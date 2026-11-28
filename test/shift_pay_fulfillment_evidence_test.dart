@@ -29,6 +29,7 @@ void main() {
     String status = 'approved',
     String sync = 'synced',
     DateTime? fulfilledAt,
+    bool fulfilled = true,
   }) => ShiftPayFulfillmentEvidence(
     scheduleId: 'schedule-a',
     date: DateTime(2026, 10, 26),
@@ -70,7 +71,11 @@ void main() {
       employmentTypeFor: (_) => EmploymentType.salaried,
       fulfillmentEvidence: [evidence(fulfilled: false)],
     );
-    expect(statement.totalAmount, 750);
+    expect(statement.totalAmount, 0);
+    expect(
+      statement.lines.single.status,
+      ShiftPayStatementLineStatus.notConfirmed,
+    );
   });
 
   test('rejects wrong recipient, unsynced and pre-end fulfillment evidence', () {
@@ -94,7 +99,10 @@ void main() {
     );
 
     expect(statement.totalAmount, 0);
-    expect(statement.lines.single.status, ShiftPayStatementLineStatus.notConfirmed);
+    expect(
+      statement.lines.single.status,
+      ShiftPayStatementLineStatus.notConfirmed,
+    );
   });
 }
 
