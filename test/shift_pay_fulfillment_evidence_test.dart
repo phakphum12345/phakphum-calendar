@@ -38,7 +38,7 @@ void main() {
     recipientEmployeeId: recipient,
     transactionStatus: status,
     syncStatus: sync,
-    fulfilledAt: fulfilledAt ?? DateTime(2026, 10, 27, 8),
+    fulfilledAt: fulfilled ? (fulfilledAt ?? DateTime(2026, 10, 27, 8)) : null,
   );
 
   test('only verified post-shift fulfillment contributes to statement', () {
@@ -68,7 +68,7 @@ void main() {
       periodEnd: DateTime(2026, 10, 31),
       generatedAtUtc: DateTime.utc(2026, 11, 1),
       employmentTypeFor: (_) => EmploymentType.salaried,
-      fulfillmentEvidence: [evidence(fulfilledAt: null)..],
+      fulfillmentEvidence: [evidence(fulfilled: false)],
     );
     expect(statement.totalAmount, 750);
   });
