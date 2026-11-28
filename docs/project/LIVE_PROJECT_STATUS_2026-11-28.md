@@ -1,5 +1,17 @@
 # Live Project Status — 2026-11-28 (reconciled)
 
+
+## Latest verified checkpoint — PR #228 merged (2026-11-28)
+
+- Repository: `phakphum12345/phakphum-calendar`; branch: `main`.
+- Current main SHA: `7e87c22f5dae803087f0b4463d0aa20a32193729` (PR #228 squash merge).
+- PR #228 `docs(status): reconcile Calendar roadmap and release evidence with current main` is merged. Exact head `aa2ef9440b37b6575563e404f7e56ae776b6b738` passed all three observed exact-head workflows: Dependency Security, Auto Detect CI and Cross-platform Runtime.
+- Post-merge main workflows at the latest check: Dependency Security `46172755823` SUCCESS; Auto Detect CI `46172755479` and Cross-platform Runtime `46172755490` IN_PROGRESS. Re-fetch these exact SHA runs before marking main green.
+- This merge updates documentation only. It does not complete Shift Pay, live Google provider acceptance, backend deployment, Web Push delivery, AI Assistant runtime, or production release.
+- `ORGANIZATION_API_BASE_URL` still needs a valid HTTPS backend origin before production deployment/Pages deployed-SHA verification can be accepted. Do not claim a deployed site or deployed SHA without evidence.
+- Continue exact-head verification; pending, skipped, cancelled, missing and unknown are not PASS.
+
+
 > Current-main checkpoint only. This is not a production-readiness declaration. Recheck the live repository and exact workflow runs before making release or operational claims.
 
 ## Latest execution checkpoint — 2026-11-28 (verified after navigation merge)
