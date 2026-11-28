@@ -1,5 +1,17 @@
 # Remaining Acceptance — 2026-11-28
 
+
+## Latest verified checkpoint — PR #228 merged (2026-11-28)
+
+- Current `main` SHA: `7e87c22f5dae803087f0b4463d0aa20a32193729` (PR #228 squash merge).
+- PR #228 documentation reconciliation merged successfully. Its exact head `aa2ef9440b37b6575563e404f7e56ae776b6b738` passed Dependency Security, Auto Detect CI and Cross-platform Runtime.
+- Post-merge workflows on this exact main SHA: Dependency Security `46172755823` SUCCESS; Auto Detect CI `46172755479` and Cross-platform Runtime `46172755490` were still running at the latest check. Re-fetch before claiming post-merge CI complete.
+- PR #228 is merged; do not list it as open or pending.
+- Web artifact creation is distinct from production Pages deployment. No valid HTTPS organization backend, live Google provider acceptance, deployed site or deployed SHA is verified.
+- Remaining acceptance work is operational backend provisioning, Calendar Sync live provider tests, Web Push delivery, original-workbook roster acceptance, Shift Pay end-to-end UI/assignment/monthly statements, public-user OAuth, AI Assistant runtime and production release verification.
+- A successful documentation PR or CI run does not mark these operational/product packages complete.
+
+
 This document turns the current project checkpoint into verifiable work packages. It distinguishes code/CI evidence from operational acceptance.\n\n## Latest execution checkpoint — 2026-11-28 (verified)
 
 - Current main SHA after PR #224 merged: `44a5c7814eb34eaaf79e807a93f56c1083ff9b8c`.
