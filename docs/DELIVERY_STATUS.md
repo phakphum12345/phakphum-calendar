@@ -49,5 +49,4 @@ application delivery gate.
 
 Android, iOS, and Linux artifacts are already built by independent workflows;
 they remain optional evidence. Making any one a required gate requires an
-explicit policy change and isolated verification. macOS remains paused and
-would require its own workflow and verification before reactivation.
+explicit policy change and isolated verification. macOS has an active optional unsigned/ad-hoc artifact workflow; this does not establish production signing, notarization or public-release readiness.
