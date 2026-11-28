@@ -2,11 +2,24 @@
 
 > Current-main checkpoint only. This is not a production-readiness declaration. Recheck the live repository and exact workflow runs before making release or operational claims.
 
-## Repository baseline
+## Latest execution checkpoint — 2026-11-28 (verified after navigation merge)
+
+- Repository: `phakphum12345/phakphum-calendar`; branch: `main`.
+- Current main SHA: `44a5c7814eb34eaaf79e807a93f56c1083ff9b8c` (PR #224 squash merge).
+- PR #224 customizable navigation merged at `44a5c7814eb34eaaf79e807a93f56c1083ff9b8c`; exact head `c13e811ae16d05a91f1ae5443623e246e1246713` passed all 12 observed exact-head workflows.
+- PR #226 stale Calendar preview write guard merged at `f1cfb6e20afd3d0130f3d8488759a76f2aa32137`; exact head `134e067d8870de4aea3ceb66698ef2754a93a4cb` passed all 12 observed exact-head workflows.
+- PR #227 merged at `5a4e83ac42b1b383768b96828a7a932db9bf3c15`; PR #223 merged at `4141e2715a15a211cc42dce2525361cd6688990e`.
+- Main post-merge CI for #226 SHA `f1cfb6e20afd3d0130f3d8488759a76f2aa32137`: all 11 workflows completed successfully — Final Gate `46171432943`, Cross-platform Runtime `46171433235`, Windows `46171432926`, Web `46171432916`, Android `46171432949`, macOS `46171432958`, iOS `46171432955`, Linux `46171432963`, Auto Detect CI `46171433070`, Dart Format Baseline Audit `46171432970`, Dependency Security `46171433454`.
+- PR #228 remains open and requires this documentation checkpoint refresh plus fresh exact-head CI. Its previous head was `ab1a2b40e942009cf64756f450c097c735d03b00`.
+- Web build artifact succeeded, but GitHub Pages deployment and published-site/deployed-SHA verification were skipped because `ORGANIZATION_API_BASE_URL` was not configured as HTTPS. This is not a production deployment PASS.
+- No live Google provider acceptance, configured HTTPS backend, deployed site, or deployed SHA is verified. Do not infer these from successful CI.
+- Continue to fetch exact-head checks after every commit. Pending, cancelled, skipped, missing and unknown are never PASS.
+
+## Repository baseline (historical checkpoint)
 
 - Repository: `phakphum12345/phakphum-calendar`
 - Branch: `main`
-- Baseline SHA when this checkpoint was prepared: `f7499d76a2d5111a7d37801462a4b837e5791ff9`
+- Baseline SHA when this earlier checkpoint was prepared: `f7499d76a2d5111a7d37801462a4b837e5791ff9`
 - This checkpoint supersedes the earlier same-date snapshot at `1f2aba7b50b59cd44a6754a7a5ea8f16ba94cef0`.
 
 ## Integrated delivery

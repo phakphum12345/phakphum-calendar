@@ -1,6 +1,16 @@
 # Remaining Acceptance — 2026-11-28
 
-This document turns the current project checkpoint into verifiable work packages. It distinguishes code/CI evidence from operational acceptance.
+This document turns the current project checkpoint into verifiable work packages. It distinguishes code/CI evidence from operational acceptance.\n\n## Latest execution checkpoint — 2026-11-28 (verified)
+
+- Current main SHA after PR #224 merged: `44a5c7814eb34eaaf79e807a93f56c1083ff9b8c`.
+- PR #224 merged; its exact head `c13e811ae16d05a91f1ae5443623e246e1246713` passed all 12 observed exact-head workflows.
+- PR #226 merged at `f1cfb6e20afd3d0130f3d8488759a76f2aa32137`; exact head `134e067d8870de4aea3ceb66698ef2754a93a4cb` passed all 12 observed exact-head workflows.
+- PR #219, #225, #227 and #223 are also merged. #227 fixed Final Gate's Web evidence mapping; #223 records Google function acceptance evidence.
+- PR #228 remains open; refresh its documentation and body to the latest main SHA, then run exact-head checks before merge.
+- Main post-merge CI for #226 SHA `f1cfb6e20afd3d0130f3d8488759a76f2aa32137` completed successfully: all 11 workflows passed, including Final Gate, Cross-platform Runtime and Windows Build/Test.
+- Web artifact creation succeeded; GitHub Pages deploy and deployed-SHA verification were skipped by the HTTPS backend guard. No live Google provider, configured HTTPS backend, production deployment or deployed-SHA acceptance is claimed.
+- Re-fetch exact-head checks after every update; pending/cancelled/skipped/missing/unknown remain non-passing.
+
 
 ## 1. Post-merge CI after PR #215
 
