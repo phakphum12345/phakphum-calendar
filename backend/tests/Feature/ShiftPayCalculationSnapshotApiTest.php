@@ -578,16 +578,16 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
         ], $this->auth('owner-token') + ['Idempotency-Key' => 'snapshot-correction-self-link-001'])
             ->assertUnprocessable();
 
-        \Illuminate\\Support\\Carbon::setTestNow('2026-11-30 10:00:00');
+        \Illuminate\Support\Carbon::setTestNow('2026-11-30 10:00:00');
         try {
-            \Illuminate\\Support\\Carbon::setTestNow(\Illuminate\\Support\\Carbon::now()->addSeconds(2));
+            \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::now()->addSeconds(2));
             $differentDateInput = $this->input();
             $differentDateInput['date'] = '2026-11-25';
             $differentDate = $this->postJson('/api/v1/shift-pay/calculations', $differentDateInput, $this->auth('owner-token') + [
                 'Idempotency-Key' => 'snapshot-correction-different-date-001',
             ])->assertCreated()->json('data');
         } finally {
-            \Illuminate\\Support\\Carbon::setTestNow();
+            \Illuminate\Support\Carbon::setTestNow();
         }
         $this->postJson('/api/v1/shift-pay/snapshots/'.$snapshot['id'].'/corrections', [
             'replacement_snapshot_id' => $differentDate['id'],
