@@ -222,7 +222,7 @@ void main() {
       find.text('ชั่วโมงทำงานจริง (กรณีคิดรายชั่วโมง)'),
       findsOneWidget,
     );
-    await tester.enterText(find.byType(TextFormField), '7.50');
+    await tester.enterText(find.byKey(const ValueKey('actual-hours-input')), '7.50');
     await tester.tap(find.text('ส่งยืนยันการปฏิบัติงาน'));
     await tester.pumpAndSettle();
     final submittedRequest = requests.firstWhere(
