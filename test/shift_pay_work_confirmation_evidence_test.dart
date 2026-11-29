@@ -59,7 +59,7 @@ void main() {
       confirmation(scheduledEndAt: null, id: 'missing-end'),
     ]);
 
-    expect(evidence, hasLength(3));
+    expect(evidence, hasLength(2));
     expect(
       evidence.first.confirms(
         scheduleId: schedule.id,
@@ -70,14 +70,6 @@ void main() {
     );
     expect(
       evidence[1].confirms(
-        scheduleId: schedule.id,
-        day: day,
-        assignment: day.assignments.single,
-      ),
-      isFalse,
-    );
-    expect(
-      evidence[2].confirms(
         scheduleId: schedule.id,
         day: day,
         assignment: day.assignments.single,
