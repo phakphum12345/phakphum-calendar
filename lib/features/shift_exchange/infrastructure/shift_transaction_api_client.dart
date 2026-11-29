@@ -640,6 +640,30 @@ class ShiftTransactionApiClient {
     }));
   }
 
+  /// Resolves the highest effective-dated version for an employee and day.
+  Future<Map<String, dynamic>?> getEffectiveEmploymentProfile({
+    String? organizationId,
+    required String employeeId,
+    required String date,
+  }) async {
+    final json = await _get(
+      'api/v1/shift-pay/employment-profiles/effective',
+      query: {
+        'organization_id': ?organizationId,
+        'employee_id': employeeId,
+        'date': date,
+      },
+    );
+    final data = json['data'];
+    if (data == null) return null;
+    if (data is! Map) {
+      throw const FormatException('Invalid effective employment profile response.');
+    }
+    return Map<String, dynamic>.unmodifiable(
+      data.map((key, value) => MapEntry(key.toString(), value)),
+    );
+  }
+
   /// Creates an immutable employment/compensation profile version.
   Future<Map<String, dynamic>> createEmploymentProfile({
     String? organizationId,
