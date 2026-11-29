@@ -818,4 +818,39 @@ void main() {
     client.close();
   });
 
+  test('creates an immutable monthly statement correction with reason and idempotency', () async {
+    http.Request? captured;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response(jsonEncode({
+          'data': {
+            'id': 'statement-2',
+            'version': 2,
+            'supersedes_statement_id': 'statement-1',
+            'correction_reason': 'Corrected rate',
+          },
+        }), 201);
+      }),
+    );
+
+    final result = await client.correctMonthlyStatement(
+      organizationId: 'org-1',
+      statementId: 'statement-1',
+      reason: 'Corrected rate',
+      idempotencyKey: 'statement-correction-001',
+    );
+
+    expect(captured!.method, 'POST');
+    expect(captured!.url.path, endsWith('/statements/statement-1/corrections'));
+    expect(captured!.headers['Authorization'], 'Bearer google-id-token');
+    expect(captured!.headers['Idempotency-Key'], 'statement-correction-001');
+    expect(jsonDecode(captured!.body), {'reason': 'Corrected rate'});
+    expect(result['version'], 2);
+    expect(result['supersedes_statement_id'], 'statement-1');
+    client.close();
+  });
+
 }
