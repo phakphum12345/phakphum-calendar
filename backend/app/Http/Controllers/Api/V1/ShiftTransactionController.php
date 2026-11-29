@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Services\ShiftTransactions\ShiftTransactionService;
+use App\Services\ShiftTransactions\ShiftTransactionCalendarEventVerifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -10,7 +11,10 @@ use Illuminate\Validation\ValidationException;
 
 class ShiftTransactionController
 {
-    public function __construct(private readonly ShiftTransactionService $transactions) {}
+    public function __construct(
+        private readonly ShiftTransactionService $transactions,
+        private readonly ShiftTransactionCalendarEventVerifier $calendarEventVerifier,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -120,6 +124,21 @@ class ShiftTransactionController
         return response()->json(['data' => $this->transactions->transition(
             $transactionId, $request->user(), 'sync_complete', $validated,
         )]);
+    }
+
+    public function verifyCalendarEvents(Request $request, string $transactionId): JsonResponse
+    {
+        $validated = $request->validate([
+            'google_access_token' => ['required', 'string', 'min:20', 'max:4096'],
+        ]);
+
+        $result = $this->calendarEventVerifier->verify(
+            $transactionId,
+            $request->user(),
+            $validated['google_access_token'],
+        );
+
+        return response()->json(['data' => $result]);
     }
 
     public function failSync(Request $request, string $transactionId): JsonResponse
