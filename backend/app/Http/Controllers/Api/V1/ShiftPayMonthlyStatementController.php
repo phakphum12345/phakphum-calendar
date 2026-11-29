@@ -706,6 +706,7 @@ class ShiftPayMonthlyStatementController
                 })
                 ->where('participant.transaction_id', $transfer->transaction_id)
                 ->where('participant.employee_id', $employeeId)
+                ->where('participant.role', 'recipient')
                 ->where('membership.organization_id', $organizationId)
                 ->where('membership.status', 'active')
                 ->first(['participant.user_id']);
@@ -714,10 +715,20 @@ class ShiftPayMonthlyStatementController
                 ->where('transaction_id', $transfer->transaction_id)
                 ->where('event_type', 'fulfill')
                 ->where('actor_user_id', $recipient->user_id)
-                ->get(['event_data']);
+                ->get(['event_data', 'occurred_at']);
             $recipientFulfilled = $fulfillmentEvents->contains(function ($event) use ($transfer): bool {
                 $data = is_string($event->event_data) ? json_decode($event->event_data, true) : [];
-                return is_array($data) && ($data['transfer_id'] ?? null) === $transfer->transfer_key;
+                if (! is_array($data) || ($data['transfer_id'] ?? null) !== $transfer->transfer_key) {
+                    return false;
+                }
+                try {
+                    $eventTime = new DateTimeImmutable($event->occurred_at, new DateTimeZone('UTC'));
+                    $shiftEnd = new DateTimeImmutable($transfer->ends_at, new DateTimeZone('UTC'));
+                    $fulfilledAt = new DateTimeImmutable($transfer->fulfilled_at, new DateTimeZone('UTC'));
+                    return $eventTime >= $shiftEnd && $eventTime <= $fulfilledAt;
+                } catch (\\Throwable) {
+                    return false;
+                }
             });
             abort_unless($recipientFulfilled, 422, 'The recipient account must have a recorded fulfillment event for this exact transfer.');
             $mapping = DB::table('shift_transaction_calendar_events')
