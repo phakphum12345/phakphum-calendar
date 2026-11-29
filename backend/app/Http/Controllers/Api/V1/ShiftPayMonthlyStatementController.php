@@ -695,12 +695,7 @@ class ShiftPayMonthlyStatementController
         );
 
         try {
-            $payload = json_decode(
-                Crypt::decryptString($schedule->schedule_payload),
-                true,
-                512,
-                JSON_THROW_ON_ERROR,
-            );
+            $payload = $this->decodeSchedulePayload($schedule->schedule_payload);
         } catch (\Throwable) {
             abort(409, 'The canonical Schedule payload cannot be verified for payroll calculation.');
         }
@@ -840,6 +835,15 @@ class ShiftPayMonthlyStatementController
                 'date_overrides_snapshot' => $dateOverrides,
             ],
         ];
+    }
+
+    private function decodeSchedulePayload(string $payload): array
+    {
+        if (str_starts_with($payload, 'enc:v1:')) {
+            $payload = Crypt::decryptString(substr($payload, strlen('enc:v1:')));
+        }
+
+        return json_decode($payload, true, 512, JSON_THROW_ON_ERROR);
     }
 
     private function decodeArray(?string $json): array
@@ -1017,12 +1021,7 @@ class ShiftPayMonthlyStatementController
             );
 
             try {
-                $payload = json_decode(
-                    Crypt::decryptString($schedule->schedule_payload),
-                    true,
-                    512,
-                    JSON_THROW_ON_ERROR,
-                );
+                $payload = $this->decodeSchedulePayload($schedule->schedule_payload);
             } catch (\Throwable) {
                 abort(409, 'The transferred shift source Schedule payload cannot be verified.');
             }
