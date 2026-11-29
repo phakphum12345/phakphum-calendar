@@ -46,14 +46,21 @@ This is the concise execution checklist. The detailed design and test criteria a
 - See `COMPLETION_STATUS.md` and `IMPLEMENTATION_EVIDENCE.md` for live status and evidence boundaries.
 
 
-## Working-branch progress — Shift Pay employment terms (not merged)
+## Working-branch progress — Shift Pay employment terms and statements (not merged)
 
-- [x] Add a versioned personal/organization employment-compensation profile API with effective dates, idempotency, and owner/admin authorization.
-- [x] Keep employment relationship, employment term, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source mode as separate fields.
-- [x] Add a personal-scope Flutter settings form and authenticated API client for profile creation and history; organization UI remains gated on member selection.
-- [x] Add a fail-closed server-side canonical roster assignment identity matcher for ordinary (non-transfer) shifts, including duplicate employee/shift/assignment rejection and stable assignment IDs. This is identity resolution only, not proof of work or payable evidence.\n- [x] Add organization-scoped work-confirmation API: manager-owned canonical Schedule link, employee self-attestation, separate owner/admin review, append-only lifecycle events, idempotency, timezone/shift-end validation, and schedule-revision fencing. Laravel Backend CI passed on exact implementation commit `f444335d682cb6329948b05fb6c7e6c9f8a1440b`.\n- [x] Add Flutter Settings journey for organization selection, own-assignment filtering, member submission, manager queue, approve and reason-required reject. Static analysis, unit tests and Linux integration tests passed on `9ea69f905400a5d6efe4db528761c24d0caddb3c`; Windows full suites were still pending at this documentation update. Personal-scope confirmation remains gated until employee identity and independent-review authorization are defined.\n- [x] Add a Flutter evidence mapper and statement-builder path for ordinary work confirmations. It requires approved status, independent reviewer, exact schedule/date/employee/shift/location, UTC timestamps after scheduled end, and matching schedule generation/fingerprint.\n- [ ] Build the server-owned monthly statement API with immutable snapshots, basis-specific calculations, audit/idempotency, and organization isolation; only approved current-revision confirmations may enter it.\n- [ ] Connect profile terms to approved assignment evidence and basis-specific server calculations.
-- [ ] Issue immutable, owner/tenant-scoped monthly statements with correction history and exact line reconciliation.
-- [ ] Add Flutter setup, review, and monthly statement journeys; pass live E2E and migration/authorization tests.
+- [x] Add versioned personal/organization employment-compensation profiles with effective dates, idempotency, owner/admin authorization, and legacy rule-classification compatibility.
+- [x] Keep employment relationship, employment term, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source mode separate.
+- [x] Add the personal-scope Flutter settings form and authenticated API client for profile creation/history. Organization profile editing remains gated until the UI can select and validate an authorized member.
+- [x] Add fail-closed canonical roster assignment identity matching for ordinary (non-transfer) shifts. This is identity resolution only, not proof of work.
+- [x] Add organization-scoped work-confirmation API: manager-owned canonical Schedule link, employee self-attestation, independent owner/admin review, append-only lifecycle events, idempotency, timezone/shift-end validation, and schedule-revision fencing.
+- [x] Add Flutter Settings journey for organization selection, own-assignment filtering, member submission, manager queue, approve, and reason-required reject.
+- [x] Add a Flutter evidence mapper and statement-builder safeguard for approved ordinary work confirmations with independent reviewer, exact schedule/date/employee/shift/location, UTC timestamps, and matching schedule generation/fingerprint.
+- [x] Add organization monthly statement API and Settings UI: manager-only issue/list/detail, immutable snapshots, effective-dated profile resolution, decimal reconciliation, idempotency, and reasoned correction versions. See [Monthly Statement API](workforce/MONTHLY_STATEMENT_API.md).
+- [ ] Integrate recipient-side transfer evidence into statements. Until then, months with approved/completed recipient transfers are blocked rather than silently undercounted.
+- [ ] Resolve per-shift-type rule dimensions and Personal / Organization / Hybrid source precedence into statement lines; current per-shift profile amount is a general rate.
+- [ ] Add approved actual-hour, workday, task, break/overtime, and salary-proration evidence before enabling hourly/daily/task or partial-month salary statements.
+- [ ] Add statement export and correction/reconciliation UI acceptance.
+- [ ] Pass backend migration, tenant-isolation, concurrency, Flutter cross-platform, and live deployed-backend acceptance for the exact final branch SHA.
 
 ## P0 — Shift Pay end-to-end completion
 
