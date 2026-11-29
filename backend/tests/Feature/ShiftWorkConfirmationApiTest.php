@@ -529,6 +529,25 @@ class ShiftWorkConfirmationApiTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        $recipientUserId = DB::table('users')->where('email', 'member@example.com')->value('id');
+        DB::table('shift_transaction_participants')->insert([
+            'transaction_id' => $transactionId,
+            'user_id' => $recipientUserId,
+            'employee_id' => 'E001',
+            'role' => 'recipient',
+            'confirmed_at' => '2026-11-27 12:00:00',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('shift_transaction_events')->insert([
+            'transaction_id' => $transactionId,
+            'organization_id' => $organizationId,
+            'actor_user_id' => $recipientUserId,
+            'event_type' => 'fulfill',
+            'transaction_version' => 5,
+            'event_data' => json_encode(['transfer_id' => $transferKey], JSON_THROW_ON_ERROR),
+            'occurred_at' => '2026-11-28 10:00:00',
+        ]);
         DB::table('shift_transaction_calendar_events')->insert([
             'transaction_id' => $transactionId,
             'transfer_key' => $transferKey,
@@ -618,6 +637,25 @@ class ShiftWorkConfirmationApiTest extends TestCase
             'fulfilled_at' => '2026-11-28 10:00:00',
             'created_at' => now(),
             'updated_at' => now(),
+        ]);
+        $recipientUserId = DB::table('users')->where('email', 'member@example.com')->value('id');
+        DB::table('shift_transaction_participants')->insert([
+            'transaction_id' => $transactionId,
+            'user_id' => $recipientUserId,
+            'employee_id' => 'E001',
+            'role' => 'recipient',
+            'confirmed_at' => '2026-11-27 12:00:00',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('shift_transaction_events')->insert([
+            'transaction_id' => $transactionId,
+            'organization_id' => $organizationId,
+            'actor_user_id' => $recipientUserId,
+            'event_type' => 'fulfill',
+            'transaction_version' => 5,
+            'event_data' => json_encode(['transfer_id' => $transferKey], JSON_THROW_ON_ERROR),
+            'occurred_at' => '2026-11-28 10:00:00',
         ]);
         DB::table('shift_transaction_calendar_events')->insert([
             'transaction_id' => $transactionId,
