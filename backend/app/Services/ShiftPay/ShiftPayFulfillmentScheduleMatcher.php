@@ -24,14 +24,14 @@ final class ShiftPayFulfillmentScheduleMatcher
         $schedule = $canonicalPayload['schedule'] ?? null;
         if (($canonicalPayload['format'] ?? null) !== 'shift-tools.canonical-schedule' ||
             ($canonicalPayload['version'] ?? null) !== 1 ||
-            !is_array($schedule) ||
-            !is_array($schedule['months'] ?? null) ||
-            !is_array($schedule['shiftTypes'] ?? null) ||
-            !is_array($schedule['employees'] ?? null)) {
+            ! is_array($schedule) ||
+            ! is_array($schedule['months'] ?? null) ||
+            ! is_array($schedule['shiftTypes'] ?? null) ||
+            ! is_array($schedule['employees'] ?? null)) {
             return $this->reject('unsupported_schedule_payload');
         }
 
-        if (!is_string($expectedScheduleId) || $expectedScheduleId === '' ||
+        if (! is_string($expectedScheduleId) || $expectedScheduleId === '' ||
             ($schedule['id'] ?? null) !== $expectedScheduleId) {
             return $this->reject('schedule_identity_mismatch');
         }
@@ -40,17 +40,17 @@ final class ShiftPayFulfillmentScheduleMatcher
         $shiftTypeId = $transfer['shift_type_id'] ?? null;
         $fromEmployeeId = $transfer['from_employee_id'] ?? null;
         $shiftCode = $transfer['shift_code'] ?? null;
-        if (!is_string($shiftId) || preg_match('/^[a-f0-9]{64}$/', $shiftId) !== 1 ||
-            !is_string($shiftTypeId) || trim($shiftTypeId) === '' ||
-            !is_string($fromEmployeeId) || trim($fromEmployeeId) === '' ||
-            !is_string($shiftCode) || trim($shiftCode) === '') {
+        if (! is_string($shiftId) || preg_match('/^[a-f0-9]{64}$/', $shiftId) !== 1 ||
+            ! is_string($shiftTypeId) || trim($shiftTypeId) === '' ||
+            ! is_string($fromEmployeeId) || trim($fromEmployeeId) === '' ||
+            ! is_string($shiftCode) || trim($shiftCode) === '') {
             return $this->reject('transfer_identity_incomplete');
         }
 
         $startsAt = $transfer['starts_at'] ?? null;
         $endsAt = $transfer['ends_at'] ?? null;
         $timestampPattern = '/^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})?$/';
-        if (!is_string($startsAt) || !is_string($endsAt) ||
+        if (! is_string($startsAt) || ! is_string($endsAt) ||
             preg_match($timestampPattern, $startsAt) !== 1 ||
             preg_match($timestampPattern, $endsAt) !== 1) {
             return $this->reject('transfer_time_invalid');
@@ -67,34 +67,34 @@ final class ShiftPayFulfillmentScheduleMatcher
 
         $matches = [];
         foreach (($schedule['months'] ?? []) as $month) {
-            if (!is_array($month)) {
+            if (! is_array($month)) {
                 continue;
             }
             foreach (($month['days'] ?? []) as $day) {
-                if (!is_array($day)) {
+                if (! is_array($day)) {
                     continue;
                 }
                 $dateValue = $day['date'] ?? null;
-                if (!is_string($dateValue) ||
+                if (! is_string($dateValue) ||
                     preg_match('/^([0-9]{4}-[0-9]{2}-[0-9]{2})/', $dateValue, $dateMatch) !== 1) {
                     continue;
                 }
                 $date = $dateMatch[1];
-                if (!$this->isValidDate($date)) {
+                if (! $this->isValidDate($date)) {
                     continue;
                 }
 
                 foreach (($day['assignments'] ?? []) as $assignment) {
-                    if (!is_array($assignment)) {
+                    if (! is_array($assignment)) {
                         continue;
                     }
                     $employee = $assignment['employeeId'] ?? null;
                     $shift = $assignment['shiftTypeId'] ?? null;
-                    if (!is_string($shift) || $shift !== $shiftTypeId ||
-                        !is_array($employee) && !is_string($employee)) {
+                    if (! is_string($shift) || $shift !== $shiftTypeId ||
+                        ! is_array($employee) && ! is_string($employee)) {
                         continue;
                     }
-                    if (!$this->matchesEmployee($schedule, $employee, $fromEmployeeId)) {
+                    if (! $this->matchesEmployee($schedule, $employee, $fromEmployeeId)) {
                         continue;
                     }
 
@@ -104,7 +104,7 @@ final class ShiftPayFulfillmentScheduleMatcher
                         $fromEmployeeId,
                         $shiftTypeId,
                     ]));
-                    if (!hash_equals($identity, $shiftId)) {
+                    if (! hash_equals($identity, $shiftId)) {
                         continue;
                     }
 
@@ -115,12 +115,12 @@ final class ShiftPayFulfillmentScheduleMatcher
                     }
                     $assignmentLocation = $assignment['location'] ?? null;
                     $transferLocation = $transfer['location'] ?? null;
-                    if (($assignmentLocation !== null && !is_string($assignmentLocation)) ||
-                        ($transferLocation !== null && !is_string($transferLocation)) ||
+                    if (($assignmentLocation !== null && ! is_string($assignmentLocation)) ||
+                        ($transferLocation !== null && ! is_string($transferLocation)) ||
                         $assignmentLocation !== $transferLocation) {
                         continue;
                     }
-                    if (!$this->durationMatches($shiftDefinition, $start, $end)) {
+                    if (! $this->durationMatches($shiftDefinition, $start, $end)) {
                         continue;
                     }
 
@@ -143,14 +143,14 @@ final class ShiftPayFulfillmentScheduleMatcher
 
     private function matchesEmployee(array $schedule, mixed $employeeId, string $expected): bool
     {
-        if (!is_string($employeeId)) {
+        if (! is_string($employeeId)) {
             return false;
         }
         if ($employeeId === $expected) {
             return true;
         }
         foreach (($schedule['employees'] ?? []) as $employee) {
-            if (!is_array($employee) || ($employee['id'] ?? null) !== $employeeId) {
+            if (! is_array($employee) || ($employee['id'] ?? null) !== $employeeId) {
                 continue;
             }
             $fullName = trim((string) ($employee['firstName'] ?? '').' '.(string) ($employee['lastName'] ?? ''));
@@ -182,7 +182,7 @@ final class ShiftPayFulfillmentScheduleMatcher
     {
         $startTime = $shift['startTimeMicroseconds'] ?? null;
         $endTime = $shift['endTimeMicroseconds'] ?? null;
-        if (!is_int($startTime) || !is_int($endTime) ||
+        if (! is_int($startTime) || ! is_int($endTime) ||
             $startTime < 0 || $startTime >= 86_400_000_000 ||
             $endTime < 0 || $endTime >= 86_400_000_000) {
             return false;
