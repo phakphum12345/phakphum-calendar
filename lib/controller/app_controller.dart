@@ -1956,7 +1956,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     required bool promptIfNecessary,
   }) async {
     final accessToken = await auth.accessTokenFor(
-      GoogleScopes.calendarWrite,
+      GoogleScopes.calendarVerification,
       promptIfNecessary: promptIfNecessary,
     );
     final result = await apiClient.verifyCalendarSync(
@@ -2069,7 +2069,7 @@ class AppController extends ChangeNotifier implements ControllerState {
         final verified = await _verifyShiftTransactionCalendarEvents(
           transaction: updated,
           apiClient: apiClient,
-          promptIfNecessary: false,
+          promptIfNecessary: true,
         );
         await _addAudit(
           'shift_transaction.calendar_sync_verified',
