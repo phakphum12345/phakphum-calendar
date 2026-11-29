@@ -104,6 +104,7 @@ class ShiftPayEmploymentProfileController
             'employment_relationship' => ['required', 'string', 'min:1', 'max:64', 'regex:/\S/'],
             'employment_term' => ['required', 'string', 'min:1', 'max:64', 'regex:/\S/'],
             'compensation_basis' => ['required', Rule::in(self::COMPENSATION_BASES)],
+            'shift_pay_rule_classification' => ['sometimes', Rule::in(['salaried', 'dailyPaid'])],
             'payment_frequency' => ['required', Rule::in(self::PAYMENT_FREQUENCIES)],
             'currency_code' => ['sometimes', 'regex:/^[A-Z]{3}$/'],
             'base_amount' => ['required', 'numeric', 'decimal:0,4', 'gt:0', 'max:9999999999.9999'],
@@ -125,7 +126,12 @@ class ShiftPayEmploymentProfileController
             ]], 422);
         }
 
-        $requestHash = hash('sha256', json_encode($validated, JSON_THROW_ON_ERROR));
+        $ruleClassification = $validated['shift_pay_rule_classification'] ?? (
+            $validated['compensation_basis'] === 'monthly_salary' ? 'salaried' : 'dailyPaid'
+        );
+        $requestHash = hash('sha256', json_encode($validated + [
+            'shift_pay_rule_classification' => $ruleClassification,
+        ], JSON_THROW_ON_ERROR));
         $existing = DB::table('employee_compensation_profiles')
             ->where('created_by_user_id', $actorId)
             ->where('idempotency_key', $idempotencyKey)
@@ -149,6 +155,7 @@ class ShiftPayEmploymentProfileController
                 $actorId,
                 $organizationId,
                 $validated,
+                $ruleClassification,
                 $idempotencyKey,
                 $requestHash,
                 $scopeKey,
@@ -202,6 +209,7 @@ class ShiftPayEmploymentProfileController
                     'employment_relationship' => trim($validated['employment_relationship']),
                     'employment_term' => trim($validated['employment_term']),
                     'compensation_basis' => $validated['compensation_basis'],
+                    'shift_pay_rule_classification' => $ruleClassification,
                     'payment_frequency' => $validated['payment_frequency'],
                     'currency_code' => $validated['currency_code'] ?? 'THB',
                     'base_amount' => $validated['base_amount'],
@@ -270,6 +278,7 @@ class ShiftPayEmploymentProfileController
             'employment_relationship' => $profile->employment_relationship,
             'employment_term' => $profile->employment_term,
             'compensation_basis' => $profile->compensation_basis,
+            'shift_pay_rule_classification' => $profile->shift_pay_rule_classification,
             'payment_frequency' => $profile->payment_frequency,
             'currency_code' => $profile->currency_code,
             'base_amount' => (string) $profile->base_amount,
