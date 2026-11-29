@@ -236,8 +236,7 @@ class _ShiftPayMonthlyStatementCardState
 
   String _csvCell(Object? value) {
     var text = value?.toString() ?? '';
-    if (RegExp(r'^[\\s]*[=+@]').hasMatch(text) ||
-        RegExp(r'^[\\s]*-').hasMatch(text)) {
+    if (RegExp(r'^\s*[=+@\\-]').hasMatch(text)) {
       text = "'$text";
     }
     return '"${text.replaceAll('"', '""')}"';
@@ -284,7 +283,7 @@ class _ShiftPayMonthlyStatementCardState
             item['amount'],
           ],
     ];
-    return '\\uFEFF${rows.map((row) => row.map(_csvCell).join(',')).join('\\r\\n')}';
+    return '\uFEFF${rows.map((row) => row.map(_csvCell).join(',')).join('\r\n')}';
   }
 
   Future<void> _copyStatementCsv(Map<String, dynamic> statement) async {
