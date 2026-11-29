@@ -26,7 +26,7 @@ class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
         $this->assertSame('matched', $result['status']);
         $this->assertSame('2026-11-28', $result['date']);
         $this->assertSame('night', $result['shift_type_id']);
-        $this->assertSame('E001', $result['employee_id']);
+        $this->assertSame('employee-1', $result['employee_id']);
         $this->assertSame('Ward A', $result['location']);
     }
 
