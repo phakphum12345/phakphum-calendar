@@ -113,6 +113,9 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/organizations/{organizationId}/work-confirmations/{confirmationId}/reject', [ShiftWorkConfirmationController::class, 'reject'])
             ->whereUuid('organizationId')->whereUuid('confirmationId')
             ->name('api.v1.organizations.work-confirmations.reject');
+        Route::get('/organizations/{organizationId}/shift-pay/my-statements', [ShiftPayMonthlyStatementController::class, 'mine'])
+            ->whereUuid('organizationId')
+            ->name('api.v1.organizations.shift-pay.my-statements');
         Route::get('/organizations/{organizationId}/shift-pay/statements', [ShiftPayMonthlyStatementController::class, 'index'])
             ->whereUuid('organizationId')
             ->name('api.v1.organizations.shift-pay.statements.index');
