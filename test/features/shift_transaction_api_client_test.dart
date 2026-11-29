@@ -538,6 +538,38 @@ void main() {
     client.close();
   });
 
+  test('resolves the effective employment profile for an employee and date', () async {
+    Uri? requestedUri;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requestedUri = request.url;
+        return http.Response(jsonEncode({
+          'data': {
+            'id': 'profile-effective',
+            'employee_id': 'EMP-1',
+            'compensation_basis': 'per_shift',
+            'version': 3,
+          },
+        }), 200);
+      }),
+    );
+
+    final profile = await client.getEffectiveEmploymentProfile(
+      employeeId: 'EMP-1',
+      date: '2026-11-29',
+    );
+
+    expect(requestedUri!.path, '/api/v1/shift-pay/employment-profiles/effective');
+    expect(requestedUri!.queryParameters, {
+      'employee_id': 'EMP-1',
+      'date': '2026-11-29',
+    });
+    expect(profile!['version'], 3);
+    client.close();
+  });
+
   test('rejects empty employment profile idempotency keys before network access', () async {
     var requestCount = 0;
     final client = ShiftTransactionApiClient(
