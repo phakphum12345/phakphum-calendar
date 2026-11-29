@@ -75,6 +75,8 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.v1.shift-pay.employment-profiles.index');
         Route::post('/shift-pay/employment-profiles', [ShiftPayEmploymentProfileController::class, 'store'])
             ->name('api.v1.shift-pay.employment-profiles.store');
+        Route::get('/shift-pay/employment-profiles/effective', [ShiftPayEmploymentProfileController::class, 'effective'])
+            ->name('api.v1.shift-pay.employment-profiles.effective');
         Route::get('/shift-pay/employment-profiles/{profileId}', [ShiftPayEmploymentProfileController::class, 'show'])
             ->whereUuid('profileId')->name('api.v1.shift-pay.employment-profiles.show');
         Route::post('/shift-pay/calculations', [ShiftPayCalculationController::class, 'store'])
