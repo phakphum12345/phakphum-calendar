@@ -61,6 +61,41 @@ class ShiftPayEmploymentProfileController
         ]);
     }
 
+    public function effective(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'organization_id' => ['sometimes', 'uuid', 'exists:organizations,id'],
+            'employee_id' => ['required', 'string', 'max:128'],
+            'date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        $query = DB::table('employee_compensation_profiles')
+            ->where('employee_id', $validated['employee_id'])
+            ->whereDate('effective_from', '<=', $validated['date'])
+            ->where(function ($builder) use ($validated): void {
+                $builder->whereNull('effective_to')
+                    ->orWhereDate('effective_to', '>=', $validated['date']);
+            });
+
+        if (isset($validated['organization_id'])) {
+            $this->requireManager($request, $validated['organization_id']);
+            $query->where('organization_id', $validated['organization_id']);
+        } else {
+            $query->whereNull('organization_id')
+                ->where('owner_user_id', $request->user()->id);
+        }
+
+        $profile = $query
+            ->orderByDesc('effective_from')
+            ->orderByDesc('version')
+            ->orderByDesc('created_at')
+            ->first();
+
+        return response()->json([
+            'data' => $profile === null ? null : $this->profileResponse($profile),
+        ]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
