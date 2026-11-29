@@ -40,6 +40,18 @@ the roster's local time with the organization's configured IANA timezone. The
 API response includes this end time, schedule generation and fingerprint so
 the client evidence mapper can fail closed rather than infer them.
 
-This gate is a domain-level calculation safeguard. It does not by itself
-complete the production API adapter, statement persistence, authorization,
-or monthly statement UI; those remain separate acceptance items.
+This gate is a domain-level calculation safeguard. The working branch now adds an
+organization-scoped monthly statement API and Settings card. Managers can issue,
+list, and read immutable statement snapshots, and create a reasoned correction
+version without changing the prior snapshot. The server resolves effective-dated
+employee compensation profiles and rechecks independent approval plus the live
+Schedule generation/fingerprint before it issues a statement.
+
+The first API version supports per-shift rates and a full-month monthly salary.
+It deliberately rejects hourly/daily/task bases without corresponding approved
+actual-work evidence, rejects mid-month salary proration, and blocks periods
+containing approved/completed transferred shifts until recipient-side fulfillment
+evidence is integrated. Per-shift-type rule resolution, transfer inclusion,
+exports, production deployment, and live acceptance remain incomplete. See
+[Monthly Statement API](MONTHLY_STATEMENT_API.md) for the exact contract and
+remaining boundaries.
