@@ -92,6 +92,7 @@ final class ShiftPayAssignmentScheduleMatcher
                             $date,
                             $employeeId,
                             $shiftTypeId,
+                            $assignmentLocation ?? '',
                         ])),
                         'start_time_microseconds' => $shift['startTimeMicroseconds'] ?? null,
                         'end_time_microseconds' => $shift['endTimeMicroseconds'] ?? null,
