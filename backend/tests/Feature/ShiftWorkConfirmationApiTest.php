@@ -692,6 +692,64 @@ class ShiftWorkConfirmationApiTest extends TestCase
         $this->assertDatabaseCount('shift_pay_monthly_statements', 0);
     }
 
+    public function test_monthly_statement_uses_the_employee_personal_shift_rule_instead_of_general_rate(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'per_shift',
+            'shift_pay_rule_classification' => 'dailyPaid',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '900.0000',
+            'effective_from' => '2026-11-01',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'statement-rule-profile-001'])
+            ->assertCreated();
+
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'personal',
+            'expected_version' => 0,
+            'personal_rules' => [[
+                'id' => 'personal-night-rate',
+                'employment_type' => 'dailyPaid',
+                'day_category' => 'regularWeekday',
+                'shift_type_id' => 'night',
+                'assignment_purpose' => 'regularCoverage',
+                'treatment' => 'additionalPay',
+                'fixed_amount' => '1250.0000',
+                'multiplier' => 1,
+                'effective_from' => '2026-11-01',
+                'active' => true,
+            ]],
+        ], $this->auth('member-token'))->assertOk();
+
+        $confirmation = $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations",
+            $this->confirmationPayload(),
+            $this->auth('member-token') + ['Idempotency-Key' => 'statement-rule-work-001'],
+        )->assertCreated()->json('data');
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations/{$confirmation['id']}/approve",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk();
+
+        $issued = $this->postJson(
+            "/api/v1/organizations/{$organizationId}/shift-pay/statements",
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'statement-rule-issue-001'],
+        )->assertCreated()
+            ->assertJsonPath('data.total_amount', '1250.0000')
+            ->assertJsonPath('data.snapshot.lines.0.rule_id', 'personal-night-rate')
+            ->assertJsonPath('data.snapshot.lines.0.rule_source', 'personal')
+            ->assertJsonPath('data.snapshot.lines.0.rate_source', 'personal_shift_pay_rule');
+    }
+
     private function createOrganizationWithMember(): string
     {
         $organization = $this->postJson('/api/v1/organizations', [
