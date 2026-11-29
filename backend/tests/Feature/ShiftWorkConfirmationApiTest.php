@@ -38,7 +38,8 @@ class ShiftWorkConfirmationApiTest extends TestCase
             ->assertJsonPath('data.status', 'pending')
             ->assertJsonPath('data.employee_id', 'E001')
             ->assertJsonPath('data.shift_type_id', 'night')
-            ->assertJsonPath('data.scheduled_end_at', '2026-11-28T09:00:00.000000Z');
+            ->assertJsonPath('data.scheduled_end_at', '2026-11-28T09:00:00.000000Z')
+            ->assertJsonPath('data.schedule_fingerprint', DB::table('schedule_records')->where('schedule_id', 'ward-november')->value('fingerprint'));
 
         $confirmationId = $submitted->json('data.id');
         $this->postJson(
