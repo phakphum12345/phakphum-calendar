@@ -15,6 +15,9 @@ return new class extends Migration
             $table->date('period_start');
             $table->date('period_end');
             $table->unsignedInteger('version')->default(1);
+            $table->foreignUuid('supersedes_statement_id')->nullable()
+                ->constrained('shift_pay_monthly_statements')->restrictOnDelete();
+            $table->text('correction_reason')->nullable();
             $table->string('status', 16)->default('issued');
             $table->foreignId('issued_by_user_id')->constrained('users')->restrictOnDelete();
             $table->string('idempotency_key', 128);
