@@ -23,6 +23,51 @@ class ShiftPayMonthlyStatementController
         private readonly ShiftPayFulfillmentScheduleMatcher $fulfillmentMatcher,
     ) {}
 
+    /**
+     * Returns only the authenticated employee's own issued statements.
+     * Managers use the separate organization-wide statement endpoint.
+     */
+    public function mine(Request $request, string $organizationId): JsonResponse
+    {
+        $membership = DB::table('organization_memberships')
+            ->where('organization_id', $organizationId)
+            ->where('user_id', $request->user()->id)
+            ->where('status', 'active')
+            ->first();
+        abort_unless(
+            $membership !== null && is_string($membership->employee_id) && trim($membership->employee_id) !== '',
+            403,
+            'An active employee membership is required to view personal statements.',
+        );
+
+        $validated = $request->validate([
+            'period' => ['sometimes', 'regex:/^\\d{4}-\\d{2}$/'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+        $query = DB::table('shift_pay_monthly_statements')
+            ->where('organization_id', $organizationId)
+            ->where('employee_id', $membership->employee_id);
+        if (isset($validated['period'])) {
+            [$year, $month] = array_map('intval', explode('-', $validated['period']));
+            if (! checkdate($month, 1, $year)) {
+                return response()->json(['error' => [
+                    'code' => 'invalid_statement_period',
+                    'message' => 'The statement period must be a valid YYYY-MM month.',
+                ]], 422);
+            }
+            $query->whereDate('period_start', sprintf('%04d-%02d-01', $year, $month));
+        }
+
+        $rows = $query->orderByDesc('period_start')
+            ->orderByDesc('version')
+            ->limit((int) ($validated['limit'] ?? 50))
+            ->get();
+
+        return response()->json([
+            'data' => $rows->map(fn (object $row): array => $this->statementResponse($row))->all(),
+        ]);
+    }
+
     public function index(Request $request, string $organizationId): JsonResponse
     {
         $this->requireManager($request, $organizationId);

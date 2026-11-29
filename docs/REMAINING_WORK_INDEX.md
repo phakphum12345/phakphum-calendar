@@ -1,13 +1,14 @@
-# Current execution index — 2026-11-29
+# Current execution index — 2026-11-30
 
 
-## Latest execution checkpoint — PR #243 merged (2026-11-29)
+## Latest execution checkpoint — PR #244 merged (2026-11-30)
 
-- Current baseline: `main` SHA `45eede0548483dc78b6447ad7c8325030a15dde0` (PR #243 squash merge).
+- Current baseline: `main` SHA `cbddecfc32140566b023dfa4e99404d3bbaff1c8` (PR #244 squash merge; PR #243 Tenant Isolation remains included).
 - PR #242 merged the integrated Shift Pay and verified work-to-statement lifecycle at parent main SHA `8e83c417a1b42155e25e40a2a5f020aadf2c753c`.
 - PR #243 added cross-tenant authorization regression tests for compensation profiles, work confirmations and monthly statements; exact-head checks passed 19/19 before merge.
-- Post-merge CI for `45eede0548483dc78b6447ad7c8325030a15dde0` was still running at the latest observation: 9 check-runs observed, 1 success, 5 in progress and 3 queued. Do not declare main green until every required check is terminal and successful.
-- Next active implementation branch: `feat/shift-pay-assignment-bound-snapshots-2026-11-29`. It adds optional binding of immutable calculation snapshots to the submitter's independently approved work confirmation and current canonical Schedule identity. Exact-head CI and review remain required before merge.
+- PR #244 bound optional calculation snapshots to independently approved canonical assignments; exact-head checks passed 10/10. Post-merge checks for `cbddecfc32140566b023dfa4e99404d3bbaff1c8` are now 9/9 completed successfully.
+
+- Active implementation branch: `feat/shift-pay-employee-self-service-2026-11-30`, based directly on the verified current main SHA. It ports employee-only statement history API, Flutter Settings card, and privacy tests; exact-head CI and review remain required before merge.
 - Remaining Shift Pay gaps include calculation-snapshot correction history, full all-mode/offline acceptance, personal-only statement issuance, recipient-linked per-task evidence, break/overtime and partial-month salary policies, production-database concurrency acceptance, and deployed-backend/provider acceptance.
 - Public OAuth configuration and non-owner login acceptance, live Google provider tests, AI server runtime, and production release acceptance remain open. Skipped production artifacts/deployment remain SKIPPED, not PASS.
 - The PR #240 and PR #228 checkpoints below are historical and retained for audit; they are not current baselines.

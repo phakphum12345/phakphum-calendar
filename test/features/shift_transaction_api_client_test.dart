@@ -891,6 +891,31 @@ void main() {
     client.close();
   });
 
+  test('lists only the authenticated employee monthly statements endpoint', () async {
+    http.Request? captured;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response(jsonEncode({'data': []}), 200);
+      }),
+    );
+
+    final statements = await client.listMyMonthlyStatements(
+      organizationId: 'org-1',
+      period: '2026-11',
+    );
+
+    expect(statements, isEmpty);
+    expect(captured!.method, 'GET');
+    expect(captured!.url.path,
+        '/api/v1/organizations/org-1/shift-pay/my-statements');
+    expect(captured!.url.queryParameters, {'period': '2026-11'});
+    expect(captured!.headers['Authorization'], 'Bearer google-id-token');
+    client.close();
+  });
+
   test('rejects an empty monthly statement idempotency key before network access', () async {
     var requestCount = 0;
     final client = ShiftTransactionApiClient(
