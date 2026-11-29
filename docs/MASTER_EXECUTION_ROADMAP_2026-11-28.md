@@ -136,7 +136,7 @@ Acceptance:
 - Recalculation does not mutate an already-issued historical statement; corrections create traceable revisions.
 - Flutter and backend calculations agree on precision and rounding for representative edge cases.
 
-Current evidence boundary: Shift Pay profile/rule persistence and backend calculation snapshot foundations are already merged. Remaining work is assignment-level integration and end-to-end acceptance, not a second rule engine.
+Current evidence boundary: organization assignment confirmation, verified transfer reconciliation, rule resolution, immutable monthly statements, correction versions and exports are integrated on main. Remaining work is employer-configurable break/overtime and partial-month salary policy, personal-scope statements with a safe identity/reviewer model, and deployed-backend/production-database acceptance.
 
 ## 6. Authentication, organization access, and AI assistant
 
@@ -181,7 +181,7 @@ Acceptance:
 1. **Package 1:** keep exact-SHA evidence current and reconcile the remaining documentation inventory; #223/#224 are already merged.
 2. **Package 2:** verify shared persistence contracts and close data-integrity gaps.
 3. **Packages 3 and 4:** proceed in parallel where interfaces are stable; Calendar provider tests depend on backend/operation contracts, while workbook acceptance depends on source fixtures.
-4. **Package 5:** integrate Shift Pay with confirmed roster assignments and backend snapshots.
+4. **Package 5:** close the remaining Shift Pay policy gaps and complete deployed-backend/production-database acceptance; do not rebuild the already-integrated assignment-to-statement path.
 5. **Package 6:** complete OAuth/organization authorization and permission-aware AI workflows.
 6. **Package 7:** run full acceptance only after the required foundations and owner-controlled service configuration exist.
 
