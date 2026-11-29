@@ -59,11 +59,13 @@ class ShiftPayProfileController
             'currency_code' => ['sometimes', 'regex:/^[A-Z]{3}$/'],
             'decimal_places' => ['sometimes', 'integer', 'min:0', 'max:4'],
             'personal_rules' => ['sometimes', 'array', 'max:200'],
-            'personal_rules.*' => ['array:id,employment_type,day_category,shift_type_id,department,location,work_point,assignment_purpose,pay_component,salary_included,treatment,compensates_shift_type_id,compensatory_weekdays,fixed_amount,hourly_rate,multiplier,active'],
+            'personal_rules.*' => ['array:id,employment_type,day_category,shift_type_id,department,location,work_point,assignment_purpose,pay_component,salary_included,treatment,compensates_shift_type_id,compensatory_weekdays,effective_from,effective_to,fixed_amount,hourly_rate,multiplier,active'],
             'personal_rules.*.id' => ['required_with:personal_rules', 'string', 'max:128'],
             'personal_rules.*.employment_type' => ['required_with:personal_rules', Rule::in(['salaried', 'dailyPaid'])],
             'personal_rules.*.day_category' => ['required_with:personal_rules', Rule::in(['regularWeekday', 'officialHoliday', 'weeklyDayOff', 'festival'])],
             'personal_rules.*.shift_type_id' => ['required_with:personal_rules', 'string', 'max:128'],
+            'personal_rules.*.effective_from' => ['nullable', 'date_format:Y-m-d'],
+            'personal_rules.*.effective_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:personal_rules.*.effective_from'],
             'personal_rules.*.department' => ['nullable', 'string', 'max:120'],
             'personal_rules.*.location' => ['nullable', 'string', 'max:120'],
             'personal_rules.*.work_point' => ['nullable', 'string', 'max:120'],
@@ -95,6 +97,7 @@ class ShiftPayProfileController
         if ($rules !== null) {
             $this->assertUniqueRuleIds($rules);
             $this->assertPayRuleAmounts($rules);
+            $this->assertRuleEffectiveIntervals($rules);
         }
 
         $now = now();
@@ -155,11 +158,13 @@ class ShiftPayProfileController
             'currency_code' => ['sometimes', 'regex:/^[A-Z]{3}$/'],
             'decimal_places' => ['sometimes', 'integer', 'min:0', 'max:4'],
             'rules' => ['required', 'array', 'max:200'],
-            'rules.*' => ['array:id,employment_type,day_category,shift_type_id,department,location,work_point,assignment_purpose,pay_component,salary_included,treatment,compensates_shift_type_id,compensatory_weekdays,fixed_amount,hourly_rate,multiplier,active'],
+            'rules.*' => ['array:id,employment_type,day_category,shift_type_id,department,location,work_point,assignment_purpose,pay_component,salary_included,treatment,compensates_shift_type_id,compensatory_weekdays,effective_from,effective_to,fixed_amount,hourly_rate,multiplier,active'],
             'rules.*.id' => ['required', 'string', 'max:128'],
             'rules.*.employment_type' => ['required', Rule::in(['salaried', 'dailyPaid'])],
             'rules.*.day_category' => ['required', Rule::in(['regularWeekday', 'officialHoliday', 'weeklyDayOff', 'festival'])],
             'rules.*.shift_type_id' => ['required', 'string', 'max:128'],
+            'rules.*.effective_from' => ['nullable', 'date_format:Y-m-d'],
+            'rules.*.effective_to' => ['nullable', 'date_format:Y-m-d'],
             'rules.*.department' => ['nullable', 'string', 'max:120'],
             'rules.*.location' => ['nullable', 'string', 'max:120'],
             'rules.*.work_point' => ['nullable', 'string', 'max:120'],
@@ -177,6 +182,7 @@ class ShiftPayProfileController
         ]);
         $this->assertUniqueRuleIds($validated['rules']);
         $this->assertPayRuleAmounts($validated['rules']);
+        $this->assertRuleEffectiveIntervals($validated['rules']);
 
         $now = now();
         DB::transaction(function () use ($request, $validated, $organizationId, $now): void {
@@ -253,6 +259,17 @@ class ShiftPayProfileController
         $ids = array_map(static fn (array $rule): string => $rule['id'], $rules);
         if (count($ids) !== count(array_unique($ids))) {
             abort(422, 'Shift-pay rule IDs must be unique within their source profile.');
+        }
+    }
+
+    private function assertRuleEffectiveIntervals(array $rules): void
+    {
+        foreach ($rules as $index => $rule) {
+            $from = $rule['effective_from'] ?? null;
+            $to = $rule['effective_to'] ?? null;
+            if ($from !== null && $to !== null && $to < $from) {
+                abort(422, \"Rule {$index} effective_to must not precede effective_from.\");
+            }
         }
     }
 
