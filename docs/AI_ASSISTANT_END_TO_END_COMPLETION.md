@@ -142,12 +142,13 @@ Do not mark a gap PASS because a screen, interface, mock provider, unit test, or
 - Publish file-level findings and exact evidence.
 
 ### Phase B — reliable local assistant
-- Connect the support screen to a typed local assistant service.
-- Load relevant versioned help documentation.
-- Support user-selected context without automatic broad roster access.
-- Improve deterministic help and roster diagnostics.
-- Add structured error states, cancellation, session reset, and accessibility.
-- Test completely offline.
+- [x] Connect the support screen to a typed deterministic local assistant service.
+- [x] Add a versioned offline help knowledge base with source-document attribution for shift transactions, Shift Pay, imports, and Calendar preview/sync.
+- [ ] Load full versioned help documentation dynamically rather than maintaining bundled topic summaries.
+- [ ] Support user-selected roster context without automatic broad roster access.
+- [x] Keep pasted CSV/TSV analysis deterministic and in-memory, with no automatic writes or sync.
+- [ ] Add structured provider error states, cancellation, session reset, and full accessibility acceptance.
+- [x] Test the offline knowledge flow with widget tests; this is not live-provider proof.
 
 ### Phase C — secure provider execution
 - Add server-side provider configuration and readiness endpoint.
