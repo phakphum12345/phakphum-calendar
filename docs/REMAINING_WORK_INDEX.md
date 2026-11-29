@@ -46,6 +46,11 @@ This is the concise execution checklist. The detailed design and test criteria a
 - See `COMPLETION_STATUS.md` and `IMPLEMENTATION_EVIDENCE.md` for live status and evidence boundaries.
 
 
+## Latest working-branch checkpoint — 2026-11-29
+
+- Working branch: `work/e2e-completion-2026-11-29`; current commit and exact-head CI must be re-fetched after every new commit. This checkpoint is separate from `main` and any other open PR.
+- Employee self-service statement access is implemented in the backend API, Flutter Settings UI, API client, and feature tests; it remains unmerged and has not passed the new exact-head CI run yet.
+
 ## Working-branch progress — Shift Pay employment terms and statements (not merged)
 
 - Latest full working-branch CI checkpoint before the transfer-reconciliation locking hardening: `c49a577925596f38caaea2a2409215feac8b4656`, 13/13 check-runs passed including 967 Windows PowerShell runtime tests. Every subsequent commit must be revalidated at its own exact SHA; this is not evidence for the current head.
@@ -61,6 +66,8 @@ This is the concise execution checklist. The detailed design and test criteria a
 - [x] Add Flutter Settings journey for organization selection, own-assignment filtering, member submission, manager queue, approve, and reason-required reject.
 - [x] Add a Flutter evidence mapper and statement-builder safeguard for approved ordinary work confirmations with independent reviewer, exact schedule/date/employee/shift/location, UTC timestamps, and matching schedule generation/fingerprint.
 - [x] Add organization monthly statement API and Settings UI: manager-only issue/list/detail, immutable snapshots, effective-dated profile resolution, decimal reconciliation, idempotency, and reasoned correction versions. See [Monthly Statement API](workforce/MONTHLY_STATEMENT_API.md).
+- [x] Add employee self-service statement history: the server derives the employee ID from the authenticated active membership, returns only that employee's immutable statement versions, and the Settings card supports read-only CSV/PDF copy and download.
+- [ ] Complete employee statement UI acceptance against the deployed backend and verify exports on supported web/desktop/mobile targets.
 - [x] Integrate recipient-side transfer evidence into statements only when all transaction legs are completed and fulfilled by the active recipient account, recipient audit chronology is valid, Google event mapping is verified, and the source Schedule fingerprint is unchanged. Incomplete or legacy evidence remains fail-closed.
 - [x] Serialize statement issuance against concurrent transfer fulfillment, Calendar verification, recipient membership changes, and source Schedule updates by locking the relevant transaction/transfer, Schedule, membership, audit-event, and Calendar mapping rows during reconciliation. Production-database concurrency acceptance remains open.
 - [x] Resolve per-shift-type rule dimensions and Personal / Organization / Hybrid source precedence into statement lines, including fail-closed source selection and immutable rule/version snapshots.
