@@ -503,6 +503,34 @@ class ShiftWorkConfirmationApiTest extends TestCase
         $this->assertDatabaseCount('shift_pay_monthly_statements', 2);
     }
 
+    public function test_partial_month_salary_is_rejected_without_an_explicit_proration_policy(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'monthly_salary',
+            'shift_pay_rule_classification' => 'salaried',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '30000.0000',
+            'effective_from' => '2026-11-15',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'partial-month-salary-profile-001'])
+            ->assertCreated();
+
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/shift-pay/statements",
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'partial-month-salary-statement-001'],
+        )->assertUnprocessable();
+
+        $this->assertDatabaseCount('shift_pay_monthly_statements', 0);
+    }
+
     public function test_monthly_salary_statement_is_issued_for_a_full_month_without_worked_shifts(): void
     {
         $organizationId = $this->createOrganizationWithMember();
