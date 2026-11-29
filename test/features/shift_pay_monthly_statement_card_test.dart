@@ -69,6 +69,8 @@ void main() {
             'shift_type_id': 'night',
             'date': '2026-11-28',
             'actual_hours': '7.50',
+            'workday_units': '0.50',
+            'base_daily_rate': '800.0000',
             'base_hourly_rate': '200.0000',
             'base_amount': '1500.0000',
             'premium_amount': '0.0000',
@@ -163,6 +165,7 @@ void main() {
     await tester.tap(statementTitle);
     await tester.pumpAndSettle();
     expect(find.textContaining('7.50 ชม.'), findsOneWidget);
+    expect(find.textContaining('0.50 วัน'), findsOneWidget);
     expect(find.text('ดาวน์โหลด CSV'), findsOneWidget);
     expect(find.text('ดาวน์โหลด PDF'), findsOneWidget);
     final copyButton = find.text('คัดลอก CSV');
