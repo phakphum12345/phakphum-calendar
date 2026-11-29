@@ -280,6 +280,8 @@ class ShiftPayStatementBuilder {
       isConfirmed: (day, assignment) => evidence.any(
         (item) => item.confirms(
           scheduleId: schedule.id,
+          scheduleGeneration: scheduleGeneration,
+          scheduleFingerprint: scheduleFingerprint,
           day: day,
           assignment: assignment,
         ),
@@ -296,6 +298,8 @@ class ShiftPayStatementBuilder {
     required String statementId,
     required Schedule schedule,
     required String scheduleRevision,
+    required int scheduleGeneration,
+    required String scheduleFingerprint,
     required ShiftPayProfile profile,
     required DateTime periodStart,
     required DateTime periodEnd,
