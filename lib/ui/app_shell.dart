@@ -27,6 +27,7 @@ import '../features/shift_exchange/presentation/pages/shift_exchange_page.dart';
 import '../features/shift_exchange/presentation/controllers/shift_exchange_controller.dart';
 import '../features/shift_exchange/infrastructure/shift_transaction_api_client.dart';
 import '../features/shift_pay/presentation/widgets/shift_pay_employment_profile_card.dart';
+import '../features/shift_pay/presentation/widgets/shift_work_confirmation_card.dart';
 import '../features/shift_exchange/application/shift_transaction_calendar_sync_preview.dart';
 import '../features/shift_parser/domain/monthly_roster_section.dart';
 import '../features/shift_parser/domain/roster_grid_axis_mapping.dart';
@@ -6000,6 +6001,27 @@ class _SettingsPage extends StatelessWidget {
                 label: employee.displayName,
                 employeeCode: employee.employeeCode,
               ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      ShiftWorkConfirmationCard(
+        apiClient: shiftPayApiClient,
+        scheduleId: controller.canonicalSchedule.id,
+        scheduleName: controller.canonicalSchedule.name,
+        assignments: [
+          for (final month in controller.canonicalSchedule.months)
+            for (final day in month.days)
+              for (var index = 0; index < day.assignments.length; index++)
+                ShiftWorkAssignmentOption(
+                  key: '${day.date.toIso8601String()}-$index',
+                  employeeId: day.assignments[index].employee.id,
+                  employeeCode: day.assignments[index].employee.employeeCode,
+                  employeeLabel: day.assignments[index].employee.displayName,
+                  date: day.date,
+                  shiftTypeId: day.assignments[index].shift.id,
+                  shiftLabel: '${day.assignments[index].shift.code} • ${day.assignments[index].shift.name}',
+                  location: day.assignments[index].location,
+                ),
         ],
       ),
       const SizedBox(height: 12),
