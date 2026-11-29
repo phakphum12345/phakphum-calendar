@@ -1,0 +1,135 @@
+# Employment relationship and compensation model
+
+- Status: domain contract for the next Shift Pay implementation phase
+- Baseline: `main` `8e83c417a1b42155e25e40a2a5f020aadf2c753c` (2026-11-29)
+- Scope: distinguish how a person is engaged, how their compensation is calculated, and when it is paid.
+- Compatibility: existing `employment_type` values (`salaried`, `dailyPaid`) remain valid legacy rule selectors until an explicit, tested migration is designed. Do not silently reinterpret historical rules or snapshots.
+
+## 1. Keep three independent dimensions
+
+The product must not combine these concepts into one enum.
+
+### A. Employment relationship / engagement
+
+Describes the legal or operational relationship, not the pay formula. The initial configurable catalogue may include:
+
+- employee;
+- independent contractor / freelancer;
+- dependent contractor (where the local legal framework recognizes it);
+- agency or outsourced worker;
+- apprentice / trainee / intern;
+- self-employed / business owner.
+
+Employment terms are a separate dimension and may include permanent, fixed-term, temporary/casual, part-time, seasonal, or project engagement. These labels are configurable descriptors, not a legal determination. The real working relationship and applicable local law may override the label in a contract.
+
+### B. Compensation basis
+
+Describes how an amount is earned. Support an extensible catalogue rather than a closed employment-type enum:
+
+| Basis | Meaning | Calculation evidence |
+|---|---|---|
+| `monthly_salary` | Fixed monthly base salary | Salary period and effective-dated salary terms; not derived from a shift count |
+| `hourly` | Amount per eligible hour | Approved actual hours and hourly rate |
+| `daily` | Amount per eligible workday | Approved workday and daily rate |
+| `per_shift` | Amount for each eligible completed shift | One confirmed assignment / completed shift |
+| `per_task` | Amount per accepted task or unit | Accepted task identity and quantity |
+| `project_fee` | Fixed or milestone-based project amount | Project/milestone acceptance |
+| `commission` | Amount or percentage tied to an agreed base | Verified transaction/sales basis |
+| `mixed` | More than one separately itemized basis | Explicit components; no implicit double counting |
+
+The first three user-facing setup presets should be:
+
+1. **Monthly salary** — configure base salary separately; add optional night/holiday/shift premiums only when explicitly configured. A shift being scheduled does not create another base-salary payment.
+2. **Hourly / daily** — choose hourly or daily rate, with approved actual hours or workdays as the calculation basis.
+3. **Per shift / task** — configure a fixed amount per completed shift or accepted task. Project fees and commission can be enabled as additional components when their evidence and reconciliation rules are implemented.
+
+These are setup presets, not employment classifications. A contractor may be paid hourly, daily, per shift, per task, by project, or by commission. An employee may also have a salary plus separately configured allowances.
+
+### C. Payment frequency
+
+When money is settled is independent of how it is earned:
+
+- weekly;
+- every two weeks;
+- twice monthly;
+- monthly;
+- per accepted milestone / deliverable;
+- custom period.
+
+Do not infer the pay frequency from employment relationship or compensation basis.
+
+## 2. Keep the existing Shift Pay source modes separate
+
+The existing `personal`, `organization`, and `hybrid` modes describe ownership and precedence of rules. They are not employment types and are not compensation bases.
+
+- Personal: a user owns private rates and rules.
+- Organization: authorized organization roles own shared rules.
+- Hybrid: the user chooses one applicable source according to the configured precedence; do not add personal and organization amounts for the same assignment.
+
+The three axes must coexist without overloading one another:
+
+`source_mode` + `employment_relationship` + `compensation_basis` + `payment_frequency`.
+
+## 3. Current implementation boundary
+
+At this baseline:
+
+- Shift Pay profiles support Personal / Organization / Hybrid rule sources.
+- Rules and calculation input currently use the legacy `employment_type` values `salaried` and `dailyPaid`.
+- The calculation engine supports a fixed amount per shift or an hourly rate multiplied by supplied hours, with explicit salary-included and compensatory-time treatments.
+- Calculation snapshots are immutable calculation records, but are not proof that a shift was worked and are not a payable monthly statement.
+- There is not yet a complete server-owned ordinary-assignment confirmation and approval lifecycle for all roster assignments.
+
+Important: `employment_type=salaried` currently acts as a legacy rule-matching category. It must not be mechanically renamed to `monthly_salary` or interpreted as the complete base-salary record. Likewise, `dailyPaid` must not be silently treated as a complete daily-pay implementation without defining actual-work evidence and period rules.
+
+## 4. Compatibility and migration rules
+
+1. Preserve every existing profile, rule, schedule, transaction, and calculation snapshot.
+2. Keep reading legacy `employment_type` while clients and stored rules are migrated.
+3. Introduce explicit, versioned `employment_relationship`, `employment_terms`, `compensation_basis`, and `payment_frequency` fields only with validation and documented defaults.
+4. Do not infer a person's legal status from the selected payment basis.
+5. Do not map legacy `salaried` or `dailyPaid` automatically to a new relationship category.
+6. If a legacy record cannot be mapped without guessing, retain its legacy value and request an explicit user/admin mapping.
+7. New snapshots must record the exact relationship/basis/rule versions used; historical snapshots must remain unchanged.
+8. Organization-scoped terms and rates require server-side tenant and role authorization. Personal terms remain private.
+9. Use effective dates and immutable versions; editing current terms must not rewrite closed periods.
+
+## 5. Calculation and evidence contract
+
+Only calculate payable amounts from the evidence appropriate to the basis:
+
+- Hourly: approved actual start/end or approved actual hours, timezone, break treatment, and rounding policy.
+- Daily: an accepted workday with explicit eligibility and no duplicate day claim.
+- Per shift: one unique confirmed/completed assignment; transferred shifts additionally pass the existing recipient-side transaction, event, schedule, and fulfillment checks.
+- Per task: one accepted task identity and accepted quantity.
+- Project / commission: verified milestone or transaction evidence and a separately defined formula.
+- Monthly salary: a salary-period record with effective dates; shift records may add only separately configured premiums.
+
+Keep planned/forecast, self-confirmed, manager-approved, calculated, issued, adjusted, and paid states distinct. A calendar event or scheduled roster row alone is not proof of work. A calculation preview is not an issued statement.
+
+## 6. Statement requirements
+
+A monthly statement must:
+
+- include only eligible, verified work evidence;
+- show relationship and compensation basis as descriptive context, not as a legal ruling;
+- itemize base salary, per-hour/day/shift/task amounts, allowances, premiums, deductions, and adjustments as separate components when those features are supported;
+- show rate source, rule/version, actual inputs, evidence reference, currency, rounding, and result for each line;
+- distinguish zero, included-in-salary, compensatory time, not configured, rejected, and unresolved states;
+- reconcile totals exactly to eligible line items;
+- be idempotent and immutable after issue; corrections create linked adjustment versions with actor, time, and reason;
+- enforce owner, organization, and role authorization on reads and writes.
+
+Do not describe this feature as statutory payroll, tax calculation, or a legal employment-status determination.
+
+## 7. Delivery sequence
+
+1. **Domain compatibility:** define versioned value objects/enums and a legacy adapter; add tests proving old payloads and snapshots are unchanged.
+2. **Profile and rule persistence:** add relationship, terms, compensation basis, payment frequency, effective dates, and explicit rate/formula fields with safe migrations and tenant tests.
+3. **Actual-work evidence:** implement server-owned confirmation/approval for ordinary roster assignments, alongside the existing transferred-shift evidence gate.
+4. **Basis-specific calculation:** implement hourly, daily, per-shift, and per-task formulas only when each has authoritative evidence and idempotency.
+5. **Statement API:** issue immutable server-owned period statements with line-level evidence, corrections, authorization, and reconciliation.
+6. **Flutter journeys:** configure the three starter presets, show missing setup/evidence states, review and approve work, inspect monthly statements, and export the same server-issued data.
+7. **Acceptance:** run migration-preservation, legacy compatibility, cross-user/tenant isolation, duplicate prevention, timezone/overnight, historical immutability, and end-to-end tests.
+
+No step may claim the feature complete until the server API, Flutter journey, and evidence-based acceptance tests all pass.
