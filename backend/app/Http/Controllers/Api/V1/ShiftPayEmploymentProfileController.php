@@ -66,8 +66,8 @@ class ShiftPayEmploymentProfileController
         $validated = $request->validate([
             'organization_id' => ['nullable', 'uuid', 'exists:organizations,id'],
             'employee_id' => ['required', 'string', 'max:128'],
-            'employment_relationship' => ['required', 'string', 'min:1', 'max:64'],
-            'employment_term' => ['required', 'string', 'min:1', 'max:64'],
+            'employment_relationship' => ['required', 'string', 'min:1', 'max:64', 'regex:/\S/'],
+            'employment_term' => ['required', 'string', 'min:1', 'max:64', 'regex:/\S/'],
             'compensation_basis' => ['required', Rule::in(self::COMPENSATION_BASES)],
             'payment_frequency' => ['required', Rule::in(self::PAYMENT_FREQUENCIES)],
             'currency_code' => ['sometimes', 'regex:/^[A-Z]{3}$/'],
