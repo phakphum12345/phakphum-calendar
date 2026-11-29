@@ -1,19 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pdf/widgets.dart' as pw;
 import 'package:phakphum_calendar/features/shift_pay/infrastructure/shift_pay_statement_export_service.dart';
 
 void main() {
   late ShiftPayStatementExportService service;
 
   setUp(() {
-    service = ShiftPayStatementExportService(
-      fontLoader: () async => (
-        regular: pw.Font.helvetica(),
-        bold: pw.Font.helvetica(),
-      ),
-    );
+    service = ShiftPayStatementExportService();
   });
 
   final statement = <String, dynamic>{
