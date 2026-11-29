@@ -132,8 +132,14 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField).at(0), 'EMP-77');
     await tester.enterText(find.byType(TextFormField).at(1), '900');
-    await tester.ensureVisible(find.text('บันทึกเงื่อนไขการจ้าง'));
-    await tester.tap(find.text('บันทึกเงื่อนไขการจ้าง'));
+    final saveButton = find.text('บันทึกเงื่อนไขการจ้าง');
+    await tester.scrollUntilVisible(
+      saveButton,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(saveButton);
     await tester.pumpAndSettle();
 
     final post = requests.firstWhere((request) => request.method == 'POST');
