@@ -578,6 +578,62 @@ class ShiftPayMonthlyStatementController
                 continue;
             }
 
+            if ($profile->compensation_basis === 'per_task') {
+                abort_unless(
+                    is_string($confirmation->task_description) &&
+                    trim($confirmation->task_description) !== '' &&
+                    $confirmation->task_units !== null &&
+                    $confirmation->accepted_task_units !== null,
+                    422,
+                    'Per-task compensation requires manager-accepted task evidence for every approved work confirmation.',
+                );
+                $reportedUnits = $this->taskUnitsHundredths((string) $confirmation->task_units);
+                $acceptedUnits = $this->taskUnitsHundredths((string) $confirmation->accepted_task_units);
+                abort_unless($acceptedUnits <= $reportedUnits, 409, 'Accepted task units exceed the employee-reported units.');
+                $baseAmount = $this->multiplyRateByTaskUnits(
+                    (string) $profile->base_amount,
+                    (string) $confirmation->accepted_task_units,
+                );
+                $premiumAmount = $ruleCalculation['amount'] ?? '0.0000';
+                $amountUnits = $this->decimalUnits($baseAmount) + $this->decimalUnits((string) $premiumAmount);
+                $totalUnits += $amountUnits;
+                $lines[] = array_merge([
+                    'line_type' => 'accepted_task',
+                    'evidence_type' => 'manager_accepted_task_units',
+                    'evidence_id' => $confirmation->id,
+                    'assignment_id' => $confirmation->assignment_id,
+                    'schedule_id' => $confirmation->schedule_id,
+                    'schedule_generation' => (int) $confirmation->schedule_generation,
+                    'schedule_fingerprint' => $confirmation->schedule_fingerprint,
+                    'date' => $confirmation->roster_date,
+                    'employee_id' => $confirmation->employee_id,
+                    'shift_type_id' => $confirmation->shift_type_id,
+                    'shift_code' => $confirmation->shift_code,
+                    'location' => $confirmation->location,
+                    'department' => $assignment['department'] ?? null,
+                    'work_point' => $assignment['work_point'] ?? null,
+                    'assignment_purpose' => $assignment['assignment_purpose'] ?? 'regularCoverage',
+                    'profile_id' => $profile->id,
+                    'profile_version' => (int) $profile->version,
+                    'compensation_basis' => $profile->compensation_basis,
+                    'payment_frequency' => $profile->payment_frequency,
+                    'rate_source' => 'organization_employee_compensation_profile_per_task_rate',
+                    'currency_code' => $profile->currency_code,
+                    'task_description' => trim($confirmation->task_description),
+                    'reported_task_units' => number_format((float) $confirmation->task_units, 2, '.', ''),
+                    'accepted_task_units' => number_format((float) $confirmation->accepted_task_units, 2, '.', ''),
+                    'base_task_rate' => number_format((float) $profile->base_amount, 4, '.', ''),
+                    'base_amount' => $baseAmount,
+                    'premium_amount' => $this->formatUnits($this->decimalUnits((string) $premiumAmount)),
+                    'amount' => $this->formatUnits($amountUnits),
+                    'submitted_at' => $confirmation->submitted_at,
+                    'reviewed_at' => $confirmation->reviewed_at,
+                    'reviewed_by_user_id' => (string) $confirmation->reviewed_by_user_id,
+                ], $ruleCalculation['line_metadata'] ?? []);
+
+                continue;
+            }
+
             if ($profile->compensation_basis === 'monthly_salary') {
                 $usedSalaryProfiles[$profile->id] = $profile;
                 if ($ruleCalculation !== null) {
@@ -936,7 +992,7 @@ class ShiftPayMonthlyStatementController
         $status = $result['status'] ?? null;
         if (
             $status === 'no_matching_rule' &&
-            in_array($compensationProfile->compensation_basis, ['monthly_salary', 'hourly', 'daily'], true)
+            in_array($compensationProfile->compensation_basis, ['monthly_salary', 'hourly', 'daily', 'per_task'], true)
         ) {
             return null;
         }
@@ -1006,6 +1062,33 @@ class ShiftPayMonthlyStatementController
         $rateUnits = $this->decimalUnits($rate);
         $amountUnits = intdiv(($rateUnits * $hundredths) + 50, 100);
         abort_unless($amountUnits <= 99_999_999_999_999, 422, 'The daily payable amount exceeds supported decimal precision.');
+
+        return $this->formatUnits($amountUnits);
+    }
+
+    private function taskUnitsHundredths(string $units): int
+    {
+        if (! preg_match('/^(?:0|[1-9]\\d{0,3})(?:\\.(\\d{1,2}))?$/', $units, $matches)) {
+            abort(422, 'Task units must be a positive decimal value with at most two places.');
+        }
+        $whole = (int) explode('.', $units)[0];
+        $hundredths = ($whole * 100) + (int) str_pad($matches[1] ?? '', 2, '0');
+        abort_unless($hundredths > 0 && $hundredths <= 1_000_000, 422, 'Task units are outside the supported range.');
+
+        return $hundredths;
+    }
+
+    private function multiplyRateByTaskUnits(string $rate, string $units): string
+    {
+        $rateUnits = $this->decimalUnits($rate);
+        $taskHundredths = $this->taskUnitsHundredths($units);
+        abort_unless(
+            $rateUnits <= intdiv(PHP_INT_MAX - 50, $taskHundredths),
+            422,
+            'The per-task payable amount exceeds supported precision.',
+        );
+        $amountUnits = intdiv(($rateUnits * $taskHundredths) + 50, 100);
+        abort_unless($amountUnits <= 99_999_999_999_999, 422, 'The per-task payable amount exceeds supported decimal precision.');
 
         return $this->formatUnits($amountUnits);
     }
