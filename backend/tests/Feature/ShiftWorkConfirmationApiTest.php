@@ -210,6 +210,19 @@ class ShiftWorkConfirmationApiTest extends TestCase
         ], $this->auth('owner-token') + ['Idempotency-Key' => 'hourly-actual-profile-001'])
             ->assertCreated();
 
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'personal',
+            'expected_version' => 0,
+            'personal_rules' => [[
+                'id' => 'hourly-premium-for-other-shift',
+                'employment_type' => 'dailyPaid',
+                'day_category' => 'regularWeekday',
+                'shift_type_id' => 'day',
+                'fixed_amount' => '500.0000',
+                'active' => true,
+            ]],
+        ], $this->auth('member-token'))->assertOk();
+
         $payload = array_merge($this->confirmationPayload(), ['actual_hours' => '7.50']);
         $confirmation = $this->postJson(
             "/api/v1/organizations/{$organizationId}/work-confirmations",
