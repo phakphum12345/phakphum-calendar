@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../shift_exchange/infrastructure/shift_transaction_api_client.dart';
 
-/// Personal-scope setup for versioned employment and compensation terms.
-///
-/// Organization-scoped editing remains available through the API and is not
-/// exposed here until the UI can select an authorized organization/member.
+/// Personal and manager-authorized organization setup for versioned
+/// employment and compensation terms.
 class ShiftPayEmploymentProfileCard extends StatefulWidget {
   const ShiftPayEmploymentProfileCard({
     super.key,
@@ -111,6 +109,15 @@ class _ShiftPayEmploymentProfileCardState
 
   Future<void> _loadProfiles() async {
     if (!widget.apiClient.isConfigured) return;
+    if (_organizationScope && _organizationId == null) {
+      if (mounted) {
+        setState(() {
+          _profiles = const [];
+          _loading = false;
+        });
+      }
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
