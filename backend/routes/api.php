@@ -121,6 +121,9 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/organizations/{organizationId}/shift-pay/statements/{statementId}', [ShiftPayMonthlyStatementController::class, 'show'])
             ->whereUuid('organizationId')->whereUuid('statementId')
             ->name('api.v1.organizations.shift-pay.statements.show');
+        Route::post('/organizations/{organizationId}/shift-pay/statements/{statementId}/corrections', [ShiftPayMonthlyStatementController::class, 'correct'])
+            ->whereUuid('organizationId')->whereUuid('statementId')
+            ->name('api.v1.organizations.shift-pay.statements.correct');
         Route::get('/organizations', [OrganizationController::class, 'index'])
             ->name('api.v1.organizations.index');
         Route::post('/organizations', [OrganizationController::class, 'store'])
