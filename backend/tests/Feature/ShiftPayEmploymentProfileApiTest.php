@@ -33,6 +33,7 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
         ])->assertCreated()
             ->assertJsonPath('data.employment_relationship', 'independent_contractor')
             ->assertJsonPath('data.compensation_basis', 'per_shift')
+            ->assertJsonPath('data.work_time_arrangement', 'part_time')
             ->assertJsonPath('data.shift_pay_rule_classification', 'dailyPaid')
             ->assertJsonPath('data.payment_frequency', 'monthly')
             ->assertJsonPath('data.version', 1);
@@ -163,6 +164,7 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
     {
         $payload = $this->payload();
         $payload['compensation_basis'] = 'commission';
+        $payload['work_time_arrangement'] = 'split_shift';
         $payload['effective_to'] = '2026-01-01';
         $payload['shift_pay_rule_classification'] = 'contractor';
 
@@ -177,6 +179,7 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
             'employee_id' => 'EMP-OWNER',
             'employment_relationship' => 'independent_contractor',
             'employment_term' => 'project',
+            'work_time_arrangement' => 'part_time',
             'compensation_basis' => 'per_shift',
             'payment_frequency' => 'monthly',
             'currency_code' => 'THB',
