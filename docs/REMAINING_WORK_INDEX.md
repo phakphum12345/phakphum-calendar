@@ -1,16 +1,16 @@
 # Current execution index — 2026-11-29
 
 
-## Latest execution checkpoint — PR #240 merged (2026-11-29)
+## Latest execution checkpoint — PR #243 merged (2026-11-29)
 
-- Current baseline: `main` SHA `8e83c417a1b42155e25e40a2a5f020aadf2c753c`.
-- PR #240 refreshed the execution checkpoint and clarified that Shift Pay calculation snapshots are not verified monthly statements.
-- PR #240 exact-head CI passed 9/9 check-runs across 3 workflows and was squash-merged.
-- Post-merge CI on this exact main SHA is being re-fetched; several platform checks were still running at the last observation. Do not declare post-merge green until every required check completes successfully.
-- No open PRs were present immediately after PR #240 merged.
-- PR #239 recipient-side Calendar event identity verification remains part of main. Live Google-account E2E, ordinary assignment confirmation, Shift Pay statement issuance, public OAuth, AI runtime, and production acceptance remain incomplete.
-- [Employment relationship and compensation model](workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md) now defines the separation between engagement relationship, compensation basis, payment frequency, and existing Personal / Organization / Hybrid rule-source modes.
-- The PR #228 checkpoint below is historical and retained for audit; it is not the current baseline.
+- Current baseline: `main` SHA `45eede0548483dc78b6447ad7c8325030a15dde0` (PR #243 squash merge).
+- PR #242 merged the integrated Shift Pay and verified work-to-statement lifecycle at parent main SHA `8e83c417a1b42155e25e40a2a5f020aadf2c753c`.
+- PR #243 added cross-tenant authorization regression tests for compensation profiles, work confirmations and monthly statements; exact-head checks passed 19/19 before merge.
+- Post-merge CI for `45eede0548483dc78b6447ad7c8325030a15dde0` was still running at the latest observation: 9 check-runs observed, 1 success, 5 in progress and 3 queued. Do not declare main green until every required check is terminal and successful.
+- Next active implementation branch: `feat/shift-pay-assignment-bound-snapshots-2026-11-29`. It adds optional binding of immutable calculation snapshots to the submitter's independently approved work confirmation and current canonical Schedule identity. Exact-head CI and review remain required before merge.
+- Remaining Shift Pay gaps include calculation-snapshot correction history, full all-mode/offline acceptance, personal-only statement issuance, recipient-linked per-task evidence, break/overtime and partial-month salary policies, production-database concurrency acceptance, and deployed-backend/provider acceptance.
+- Public OAuth configuration and non-owner login acceptance, live Google provider tests, AI server runtime, and production release acceptance remain open. Skipped production artifacts/deployment remain SKIPPED, not PASS.
+- The PR #240 and PR #228 checkpoints below are historical and retained for audit; they are not current baselines.
 
 ## Latest execution checkpoint — PR #228 merged (2026-11-28)
 
