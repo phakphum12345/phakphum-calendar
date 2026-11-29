@@ -270,7 +270,7 @@ class _ShiftPayEmploymentProfileCardState
                               return 'จำนวนเงินสูงเกินกำหนด';
                             }
                             final decimals =
-                                (value!.trim().split('.').elementAtOrNull(1) ?? '')
+                                (value!.trim().contains('.') ? value.trim().split('.').last : '')
                                     .length;
                             if (decimals > 4) return 'ทศนิยมได้ไม่เกิน 4 ตำแหน่ง';
                             return null;
