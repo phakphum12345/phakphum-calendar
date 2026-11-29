@@ -1,5 +1,14 @@
 # Remaining Acceptance — 2026-11-28
 
+## Latest checkpoint — 2026-11-29
+
+- Current main SHA: `6c43b5b3305b4e7e5749aceccb10ebd6fa162fb1`.
+- Shift Pay organization work-confirmation, verified transfer evidence, compensation profile/rule resolution, immutable organization statements, correction versions and CSV/PDF export code are present on main.
+- Exact-head CI on source-tree-equivalent commit `9bb37d3876dffff9134338baef65964fc7dc58b2` passed 28/28. Main post-merge checks are not yet fully successful: the latest fetch showed 16 success, 5 cancelled, and 5 in progress across overlapping runs.
+- Cancelled, queued, missing, skipped, or in-progress checks must not be counted as PASS. Re-fetch the exact SHA and rerun required cancelled checks before a release/merge decision.
+- Open acceptance remains: policy-configured break/overtime and partial-month salary, personal-scope statement identity/reviewer model, deployed backend and production database concurrency/migration rollback, live OAuth/Calendar/AI/Web Push, Drive restore, representative real roster inputs, and signed/deployed artifacts.
+
+
 
 ## Latest verified checkpoint — PR #228 merged (2026-11-28)
 
