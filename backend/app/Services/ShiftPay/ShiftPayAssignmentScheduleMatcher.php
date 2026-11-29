@@ -108,26 +108,25 @@ final class ShiftPayAssignmentScheduleMatcher
 
     private function matchesEmployee(array $employees, string $rosterEmployeeId, string $expected): bool
     {
-        if ($rosterEmployeeId === $expected) {
-            return true;
-        }
-
-        $matches = [];
+        $matchingEmployeeIds = [];
         foreach ($employees as $employee) {
-            if (! is_array($employee) || ($employee['id'] ?? null) !== $rosterEmployeeId) {
+            if (! is_array($employee) || ! is_string($employee['id'] ?? null)) {
                 continue;
             }
             $fullName = trim((string) ($employee['firstName'] ?? '').' '.(string) ($employee['lastName'] ?? ''));
             $nickname = trim((string) ($employee['nickname'] ?? ''));
             $displayName = $nickname === '' ? $fullName : $fullName.' ('.$nickname.')';
-            $matches[] = in_array($expected, [
-                $employee['id'] ?? null,
+            $aliases = [
+                $employee['id'],
                 $employee['employeeCode'] ?? null,
                 $displayName,
-            ], true);
+            ];
+            if (in_array($expected, $aliases, true)) {
+                $matchingEmployeeIds[] = $employee['id'];
+            }
         }
 
-        return count($matches) === 1 && $matches[0];
+        return count($matchingEmployeeIds) === 1 && $matchingEmployeeIds[0] === $rosterEmployeeId;
     }
 
     private function findUniqueShift(array $shifts, string $shiftTypeId): ?array
