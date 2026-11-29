@@ -65,7 +65,7 @@ class ShiftPayProfileController
             'personal_rules.*.day_category' => ['required_with:personal_rules', Rule::in(['regularWeekday', 'officialHoliday', 'weeklyDayOff', 'festival'])],
             'personal_rules.*.shift_type_id' => ['required_with:personal_rules', 'string', 'max:128'],
             'personal_rules.*.effective_from' => ['nullable', 'date_format:Y-m-d'],
-            'personal_rules.*.effective_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:personal_rules.*.effective_from'],
+            'personal_rules.*.effective_to' => ['nullable', 'date_format:Y-m-d'],
             'personal_rules.*.department' => ['nullable', 'string', 'max:120'],
             'personal_rules.*.location' => ['nullable', 'string', 'max:120'],
             'personal_rules.*.work_point' => ['nullable', 'string', 'max:120'],
