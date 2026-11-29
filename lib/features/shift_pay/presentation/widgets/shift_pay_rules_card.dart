@@ -332,7 +332,7 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
           const SizedBox(height: 8),
           if (shiftOptions.isNotEmpty)
             DropdownButtonFormField<String>(
-              key: ValueKey('shift-${organization}-$index-$shiftId'),
+              key: ValueKey('shift-$organization-$index-$shiftId'),
               initialValue: shiftId.isEmpty ? null : shiftId,
               isExpanded: true,
               decoration: const InputDecoration(
