@@ -291,6 +291,91 @@ class ShiftWorkConfirmationApiTest extends TestCase
         $this->assertDatabaseCount('shift_pay_monthly_statements', 0);
     }
 
+    public function test_monthly_statement_correction_creates_a_new_immutable_version_with_reason(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $profilePayload = [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'per_shift',
+            'shift_pay_rule_classification' => 'dailyPaid',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '900.0000',
+            'effective_from' => '2026-11-01',
+        ];
+        $this->postJson(
+            '/api/v1/shift-pay/employment-profiles',
+            $profilePayload,
+            $this->auth('owner-token') + ['Idempotency-Key' => 'correction-profile-001'],
+        )->assertCreated();
+
+        $confirmation = $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations",
+            $this->confirmationPayload(),
+            $this->auth('member-token') + ['Idempotency-Key' => 'correction-work-001'],
+        )->assertCreated()->json('data');
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations/{$confirmation['id']}/approve",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk();
+
+        $statementPath = "/api/v1/organizations/{$organizationId}/shift-pay/statements";
+        $original = $this->postJson(
+            $statementPath,
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'correction-statement-001'],
+        )->assertCreated()
+            ->assertJsonPath('data.version', 1)
+            ->assertJsonPath('data.total_amount', '900.0000')
+            ->json('data');
+
+        $profilePayload['base_amount'] = '1000.0000';
+        $this->postJson(
+            '/api/v1/shift-pay/employment-profiles',
+            $profilePayload,
+            $this->auth('owner-token') + ['Idempotency-Key' => 'correction-profile-002'],
+        )->assertCreated();
+
+        $correctionPath = "{$statementPath}/{$original['id']}/corrections";
+        $corrected = $this->postJson(
+            $correctionPath,
+            ['reason' => 'อัตราค่าตอบแทนเดิมบันทึกผิด'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'correction-statement-002'],
+        )->assertCreated()
+            ->assertJsonPath('data.version', 2)
+            ->assertJsonPath('data.supersedes_statement_id', $original['id'])
+            ->assertJsonPath('data.correction_reason', 'อัตราค่าตอบแทนเดิมบันทึกผิด')
+            ->assertJsonPath('data.total_amount', '1000.0000')
+            ->json('data');
+
+        $this->postJson(
+            $correctionPath,
+            ['reason' => 'อัตราค่าตอบแทนเดิมบันทึกผิด'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'correction-statement-002'],
+        )->assertOk()->assertJsonPath('data.id', $corrected['id']);
+
+        $this->getJson(
+            "{$statementPath}/{$original['id']}",
+            $this->auth('owner-token'),
+        )->assertOk()
+            ->assertJsonPath('data.version', 1)
+            ->assertJsonPath('data.total_amount', '900.0000');
+
+        $this->postJson(
+            $correctionPath,
+            ['reason' => 'attempt to branch old version'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'correction-statement-003'],
+        )->assertStatus(409);
+
+        $this->assertDatabaseCount('shift_pay_monthly_statements', 2);
+    }
+
     private function createOrganizationWithMember(): string
     {
         $organization = $this->postJson('/api/v1/organizations', [
