@@ -808,7 +808,50 @@ class ShiftPayMonthlyStatementController
                 $failMessage,
             );
 
+            try {
+                $payload = json_decode(
+                    Crypt::decryptString($schedule->schedule_payload),
+                    true,
+                    512,
+                    JSON_THROW_ON_ERROR,
+                );
+            } catch (\Throwable) {
+                abort(409, 'The transferred shift source Schedule payload cannot be verified.');
+            }
+            $sourceAssignment = $this->fulfillmentMatcher->resolve(
+                $payload,
+                $scheduleId,
+                [
+                    'shift_id' => $transfer->shift_id,
+                    'shift_type_id' => $transfer->shift_type_id,
+                    'from_employee_id' => $transfer->from_employee_id,
+                    'shift_code' => $transfer->shift_code,
+                    'location' => $transfer->location,
+                    'starts_at' => $transfer->starts_at,
+                    'ends_at' => $transfer->ends_at,
+                ],
+                $timezone->getName(),
+            );
+            abort_unless(
+                ($sourceAssignment['status'] ?? null) === 'matched' &&
+                ($sourceAssignment['date'] ?? null) === $localDate,
+                409,
+                'The transferred shift does not resolve to one exact source Schedule assignment.',
+            );
+
             $transfer->roster_date = $localDate;
+            $transfer->recipient_user_id = (string) $recipient->user_id;
+            $transfer->recipient_assignment_id = hash('sha256', implode('|', [
+                $scheduleId,
+                $localDate,
+                $employeeId,
+                $transfer->shift_type_id,
+                $transfer->location ?? '',
+            ]));
+            $transfer->department = $sourceAssignment['department'] ?? null;
+            $transfer->work_point = $sourceAssignment['work_point'] ?? null;
+            $transfer->assignment_purpose = $sourceAssignment['assignment_purpose'] ?? 'regularCoverage';
+            $transfer->holiday_name = $sourceAssignment['holiday_name'] ?? null;
             $transfer->schedule_id = $scheduleId;
             $transfer->schedule_generation = (int) $schedule->generation;
             $transfer->schedule_fingerprint = $schedule->fingerprint;
