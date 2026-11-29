@@ -656,6 +656,29 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
                 'กำหนดวัน ประเภทเวร แผนก สถานที่ และแหล่งกฎที่ใช้คำนวณ',
               ),
             ),
+            if (_profileVersion == 0) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'เริ่มต้นตั้งค่าแหล่งกฎเงินเวร',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    SizedBox(height: 4),
+                    Text('Personal: ใช้กฎส่วนตัวโดยไม่ต้องมีหน่วยงาน'),
+                    Text('Organization: ใช้กฎที่เจ้าของหรือผู้ดูแลหน่วยงานกำหนด'),
+                    Text('Hybrid: เลือกใช้กฎส่วนตัวหรือกฎหน่วยงานตามลำดับที่ตั้งไว้'),
+                  ],
+                ),
+              ),
+            ],
             if (_loading) const LinearProgressIndicator(),
             DropdownButtonFormField<String>(
               initialValue: _mode,
@@ -792,7 +815,13 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
             FilledButton.icon(
               onPressed: _savingProfile || _loading ? null : _saveProfile,
               icon: const Icon(Icons.save_outlined),
-              label: Text(_savingProfile ? 'กำลังบันทึก…' : 'บันทึกโหมดและกฎส่วนตัว'),
+              label: Text(
+                _savingProfile
+                    ? 'กำลังบันทึก…'
+                    : _profileVersion == 0
+                        ? 'เริ่มใช้งานโหมดนี้'
+                        : 'บันทึกโหมดและกฎส่วนตัว',
+              ),
             ),
             if (_needsOrganization) ...[
               const Divider(height: 28),
