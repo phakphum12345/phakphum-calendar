@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
@@ -247,7 +246,7 @@ class _ShiftPayMonthlyStatementCardState
     final employee = statement['employee_id']?.toString() ?? 'employee';
     final period = statement['period_start']?.toString() ?? 'period';
     final version = statement['version']?.toString() ?? '1';
-    final safeName = '${employee}_${period}_v${version}'.replaceAll(
+    final safeName = '${employee}_${period}_v$version'.replaceAll(
       RegExp(r'[^A-Za-z0-9_-]'),
       '_',
     );
