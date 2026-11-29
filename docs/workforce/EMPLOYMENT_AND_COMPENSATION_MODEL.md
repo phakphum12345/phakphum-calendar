@@ -104,9 +104,9 @@ The working branch now resolves existing duty-type and assignment dimensions int
 
 Hourly ordinary-work statements are now supported from employee-submitted actual hours (0.01–24.00, two decimal places) only after independent manager approval. The value is persisted on the confirmation and in its submission audit event, shown in the manager queue, and included in the issued statement. The effective-dated profile amount is the base hourly rate; matched additional rules may contribute premiums. Scheduled shift duration is never substituted for actual hours. Transfers remain fail-closed for hourly compensation until actual-hour evidence can be independently approved for the recipient.
 
-Daily and per-task statements remain blocked pending deduplicated approved workday records and accepted task identities/quantities. Break/overtime policy and mid-month salary proration are not configured. The statement API remains organization-only and is not production-accepted or merged.
+Daily statements are supported using employee-submitted workday units (0.01–1.00) on ordinary work confirmations, independently approved by a manager, and aggregated by employee, effective profile, and date. The daily base amount is multiplied by the approved aggregate; more than one full workday for a date is rejected. Daily recipient transfers remain blocked because recipient-side workday units are not yet independently attested and approved. Per-task statements remain blocked pending accepted task identities and quantities. Break/overtime policy and mid-month salary proration are not configured. The statement API remains organization-only and is not production-accepted or merged.
 
-Therefore Shift Pay E2E remains incomplete. First-run source-mode onboarding, personal-only statement issuance, daily/task evidence, break/overtime and salary-proration policies, offline/sync behavior, live provider acceptance, and deployed-runtime acceptance remain open.
+Therefore Shift Pay E2E remains incomplete. First-run source-mode onboarding, personal-only statement issuance, per-task evidence, break/overtime and salary-proration policies, hourly/daily recipient-transfer policy, offline/sync behavior, live provider acceptance, and deployed-runtime acceptance remain open.
 
 ## 4. Compatibility and migration rules
 
