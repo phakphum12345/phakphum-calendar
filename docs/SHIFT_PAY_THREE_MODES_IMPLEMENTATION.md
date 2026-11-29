@@ -2,7 +2,7 @@
 
 - Status: requirements contract with merged implementation foundations
 - Related PRs: #181 (Flutter source resolution), #183 (backend persistence), #186 (backend calculation and immutable snapshots)
-- Current status: Personal / Organization / Hybrid rule-source modes, profile persistence, calculation API, immutable calculation snapshots, decimal rounding, equal-specificity conflict handling and explicit Hybrid source-selection tests are implemented. These are foundations, not a completed pay journey. The latest repository checkpoint is `main` `4828b07108b2228bf1e2a5f805d3cd0ea958985a` (2026-11-29); all 4 post-merge workflows and 9 check-runs passed. PR #239 additionally hardened recipient-side Calendar event identity, but does not itself complete Shift Pay.
+- Main baseline when this workstream began: `8e83c417a1b42155e25e40a2a5f020aadf2c753c` (PR #240 merged). The active working branch `work/e2e-completion-2026-11-29` adds organization work confirmation, immutable monthly statements, verified transfer evidence, downloadable exports, the Personal / Organization / Hybrid Settings rule editor, and version-fenced rule-profile writes. These changes are not merged. Backend Laravel CI passed 166 tests at `ee82f9f70995af206302b58fe17a5e78ac12d786`; the latest Flutter/platform checks must be read from the exact current branch head. The implementation remains incomplete because statement lines do not yet resolve these detailed rules, and live provider/production acceptance is not established.
 - Existing foundation: `ShiftPayCalculator`, `ShiftPayRule`, `ShiftTypeDefinition`, shift templates
 
 ## 1. Product modes
@@ -185,6 +185,7 @@ Acceptance still open:
 The implementation below is present on the active working branch and is **not yet merged**. It supersedes the earlier checkpoint in this document; historical PR notes above are retained for traceability.
 
 ### Implemented on the working branch
+- The Settings rule editor now configures Personal / Organization / Hybrid source modes, Hybrid priority, currency/precision, and per-shift/day/dimension rules using current roster shift types. Personal and organization rule writes require `expected_version`; organization writes additionally serialize on the organization row and re-check owner/admin membership in the same transaction. Stale writes return 409 rather than silently overwriting newer rules.
 
 - Employment relationship, employment term, compensation basis, payment frequency, and legacy employment classification are persisted separately in versioned Personal / Organization profiles.
 - Settings UI supports personal profile management and owner/admin-authorized organization profile management, with active organization-member selection and idempotent writes.
