@@ -168,6 +168,137 @@ class ShiftPayMonthlyStatementController
         );
     }
 
+    public function correct(
+        Request $request,
+        string $organizationId,
+        string $statementId,
+    ): JsonResponse {
+        $this->requireManager($request, $organizationId);
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:1', 'max:1000'],
+        ]);
+        $reason = trim($validated['reason']);
+        abort_if($reason === '', 422, 'A correction reason is required.');
+        $idempotencyKey = (string) $request->header('Idempotency-Key', '');
+        if ($idempotencyKey === '' || strlen($idempotencyKey) > 128) {
+            return response()->json(['error' => [
+                'code' => 'idempotency_key_required',
+                'message' => 'Idempotency-Key must contain 1–128 characters.',
+            ]], 422);
+        }
+
+        try {
+            $result = DB::transaction(function () use (
+                $request,
+                $organizationId,
+                $statementId,
+                $reason,
+                $idempotencyKey,
+            ): array {
+                DB::table('organizations')->where('id', $organizationId)->lockForUpdate()->first();
+                $this->requireManager($request, $organizationId);
+                $parent = DB::table('shift_pay_monthly_statements')
+                    ->where('organization_id', $organizationId)
+                    ->where('id', $statementId)
+                    ->lockForUpdate()
+                    ->first();
+                abort_unless($parent !== null, 404, 'Monthly statement not found.');
+
+                $latest = DB::table('shift_pay_monthly_statements')
+                    ->where('organization_id', $organizationId)
+                    ->where('employee_id', $parent->employee_id)
+                    ->whereDate('period_start', $parent->period_start)
+                    ->orderByDesc('version')
+                    ->lockForUpdate()
+                    ->first();
+                abort_unless(
+                    $latest !== null && (string) $latest->id === (string) $parent->id,
+                    409,
+                    'Only the latest statement version can be corrected.',
+                );
+
+                $input = [
+                    'employee_id' => $parent->employee_id,
+                    'period' => substr($parent->period_start, 0, 7),
+                    'supersedes_statement_id' => $parent->id,
+                    'correction_reason' => $reason,
+                ];
+                $existingRequest = DB::table('shift_pay_monthly_statements')
+                    ->where('organization_id', $organizationId)
+                    ->where('issued_by_user_id', $request->user()->id)
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->first();
+                if ($existingRequest !== null) {
+                    $hash = $this->requestHash($input, $existingRequest->statement_snapshot);
+                    if (! hash_equals($existingRequest->request_hash, $hash)) {
+                        throw new ConflictHttpException('Idempotency key was already used for a different monthly statement correction.');
+                    }
+
+                    return ['row' => $existingRequest, 'created' => false];
+                }
+
+                $snapshot = $this->buildSnapshot(
+                    $organizationId,
+                    $parent->employee_id,
+                    $parent->period_start,
+                    $parent->period_end,
+                );
+                $requestHash = $this->requestHash($input, $snapshot);
+                $now = now();
+                $id = (string) Str::uuid();
+                DB::table('shift_pay_monthly_statements')->insert([
+                    'id' => $id,
+                    'organization_id' => $organizationId,
+                    'employee_id' => $parent->employee_id,
+                    'period_start' => $parent->period_start,
+                    'period_end' => $parent->period_end,
+                    'version' => ((int) $latest->version) + 1,
+                    'supersedes_statement_id' => $parent->id,
+                    'correction_reason' => $reason,
+                    'status' => 'issued',
+                    'issued_by_user_id' => $request->user()->id,
+                    'idempotency_key' => $idempotencyKey,
+                    'request_hash' => $requestHash,
+                    'currency_code' => $snapshot['currency_code'],
+                    'total_amount' => $snapshot['total_amount'],
+                    'line_count' => count($snapshot['lines']),
+                    'statement_snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
+                    'issued_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+                $row = DB::table('shift_pay_monthly_statements')->where('id', $id)->first();
+
+                return ['row' => $row, 'created' => true];
+            }, 3);
+        } catch (QueryException $exception) {
+            $existing = DB::table('shift_pay_monthly_statements')
+                ->where('organization_id', $organizationId)
+                ->where('issued_by_user_id', $request->user()->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+            if ($existing !== null) {
+                $input = [
+                    'employee_id' => $existing->employee_id,
+                    'period' => substr($existing->period_start, 0, 7),
+                    'supersedes_statement_id' => $existing->supersedes_statement_id,
+                    'correction_reason' => $reason,
+                ];
+                $hash = $this->requestHash($input, $existing->statement_snapshot);
+                if (hash_equals($existing->request_hash, $hash)) {
+                    return response()->json(['data' => $this->statementResponse($existing)]);
+                }
+                throw new ConflictHttpException('Idempotency key was already used for a different monthly statement correction.');
+            }
+            throw $exception;
+        }
+
+        return response()->json(
+            ['data' => $this->statementResponse($result['row'])],
+            $result['created'] ? 201 : 200,
+        );
+    }
+
     public function show(Request $request, string $organizationId, string $statementId): JsonResponse
     {
         $this->requireManager($request, $organizationId);
@@ -496,6 +627,8 @@ class ShiftPayMonthlyStatementController
             'period_start' => $row->period_start,
             'period_end' => $row->period_end,
             'version' => (int) $row->version,
+            'supersedes_statement_id' => $row->supersedes_statement_id,
+            'correction_reason' => $row->correction_reason,
             'status' => $row->status,
             'currency_code' => $row->currency_code,
             'total_amount' => (string) $row->total_amount,
