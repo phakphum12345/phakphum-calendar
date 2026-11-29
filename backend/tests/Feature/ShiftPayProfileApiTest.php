@@ -159,6 +159,18 @@ class ShiftPayProfileApiTest extends TestCase
         ], $this->auth('owner-token'))->assertUnprocessable();
     }
 
+    public function test_additional_pay_rules_reject_both_fixed_and_hourly_rates(): void
+    {
+        $rule = $this->rule('ambiguous-rate', 500);
+        $rule['hourly_rate'] = 250;
+
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'personal',
+            'expected_version' => 0,
+            'personal_rules' => [$rule],
+        ], $this->auth('owner-token'))->assertUnprocessable();
+    }
+
     public function test_compensatory_time_rules_require_explicit_weekdays(): void
     {
         $rule = $this->rule('compensatory-night', 0);
