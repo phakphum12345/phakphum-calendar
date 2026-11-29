@@ -255,38 +255,24 @@ final class ShiftTransactionCalendarEventVerifier
     private function assertAccessToken(string $accessToken, string $expectedSubject): void
     {
         try {
-            $response = Http::asForm()->acceptJson()->timeout(8)->post(
-                'https://oauth2.googleapis.com/tokeninfo',
-                ['access_token' => $accessToken],
-            );
-        } catch (\Throwable) {
-            throw new ServiceUnavailableHttpException(null, 'Google authorization verification is temporarily unavailable.');
+            $response = Http::withToken($accessToken)
+                ->acceptJson()
+                ->timeout(8)
+                ->get(config('services.google.userinfo_url'));
+        } catch (\\Throwable) {
+            throw new ServiceUnavailableHttpException(null, 'Google account verification is temporarily unavailable.');
+        }
+        if ($response->status() === 401 || $response->status() === 403) {
+            throw new UnauthorizedHttpException('Google', 'Google Calendar access token is invalid, expired, or lacks OpenID identity scope.');
         }
         if (! $response->successful()) {
-            throw new UnauthorizedHttpException('Google', 'Google Calendar access token is invalid or expired.');
+            throw new ServiceUnavailableHttpException(null, 'Google account verification is temporarily unavailable.');
         }
 
         $claims = $response->json();
-        $subject = is_array($claims) ? ($claims['sub'] ?? $claims['user_id'] ?? null) : null;
-        $scopes = is_array($claims) && is_string($claims['scope'] ?? null)
-            ? preg_split('/\s+/', trim($claims['scope']))
-            : [];
-        $requiredScopes = [
-            'https://www.googleapis.com/auth/calendar.events.readonly',
-            'https://www.googleapis.com/auth/calendar.events',
-            'https://www.googleapis.com/auth/calendar.readonly',
-        ];
-        $allowedAudiences = config('services.google.allowed_client_ids', []);
-        $audiences = is_array($claims)
-            ? array_filter([$claims['aud'] ?? null, $claims['azp'] ?? null, $claims['issued_to'] ?? null])
-            : [];
-        $trustedAudience = array_intersect($audiences, is_array($allowedAudiences) ? $allowedAudiences : []);
-        $expiresIn = is_array($claims) ? filter_var($claims['expires_in'] ?? null, FILTER_VALIDATE_INT) : false;
-
-        if (! is_string($subject) || ! hash_equals($expectedSubject, $subject) ||
-            ! is_array($scopes) || array_intersect($requiredScopes, $scopes) === [] ||
-            $trustedAudience === [] || $expiresIn === false || $expiresIn <= 0) {
-            throw new UnauthorizedHttpException('Google', 'Google Calendar access token identity, scope, audience, or expiry is invalid.');
+        $subject = is_array($claims) ? ($claims['sub'] ?? null) : null;
+        if (! is_string($subject) || ! hash_equals($expectedSubject, $subject)) {
+            throw new UnauthorizedHttpException('Google', 'The Google Calendar token belongs to a different account.');
         }
     }
 
