@@ -322,7 +322,7 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
               const Text('บัญชีนี้ยังไม่ได้เป็นสมาชิกของหน่วยงาน')
             else
               DropdownButtonFormField<String>(
-                value: _selectedOrganizationId,
+                initialValue: _selectedOrganizationId,
                 decoration: const InputDecoration(
                   labelText: 'หน่วยงาน',
                   border: OutlineInputBorder(),
@@ -359,7 +359,7 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
                 const Text('ไม่พบเวรที่ตรงกับรหัสบุคลากรของสมาชิกหน่วยงาน')
               else ...[
                 DropdownButtonFormField<String>(
-                  value: _selectedAssignmentKey,
+                  initialValue: _selectedAssignmentKey,
                   isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'เลือกเวรที่ปฏิบัติงานแล้ว',
