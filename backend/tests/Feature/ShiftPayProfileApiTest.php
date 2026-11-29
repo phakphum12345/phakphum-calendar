@@ -73,7 +73,12 @@ class ShiftPayProfileApiTest extends TestCase
         $this->putJson($path, [
             'expected_version' => 0,
             'rules' => [$this->rule('organization-v1', 900)],
-        ], $this->auth('owner-token'))->assertOk()->assertJsonPath('data.version', 1);
+            'weekly_days_off' => [6, 7],
+            'date_overrides' => ['2026-12-05' => 'officialHoliday'],
+        ], $this->auth('owner-token'))->assertOk()
+            ->assertJsonPath('data.version', 1)
+            ->assertJsonPath('data.weekly_days_off', [6, 7])
+            ->assertJsonPath('data.date_overrides.2026-12-05', 'officialHoliday');
 
         $this->putJson($path, [
             'expected_version' => 0,
@@ -83,7 +88,9 @@ class ShiftPayProfileApiTest extends TestCase
         $this->getJson($path, $this->auth('owner-token'))
             ->assertOk()
             ->assertJsonPath('data.version', 1)
-            ->assertJsonPath('data.rules.0.id', 'organization-v1');
+            ->assertJsonPath('data.rules.0.id', 'organization-v1')
+            ->assertJsonPath('data.weekly_days_off', [6, 7])
+            ->assertJsonPath('data.date_overrides.2026-12-05', 'officialHoliday');
     }
 
     public function test_hybrid_profile_resolves_organization_scope_and_returns_separate_sources(): void
@@ -100,11 +107,26 @@ class ShiftPayProfileApiTest extends TestCase
 
         $this->putJson("/api/v1/organizations/{$organization['id']}/shift-pay-rules", [
             'expected_version' => 0, 'currency_code' => 'THB', 'rules' => [$this->rule('org-night', 900)],
+            'weekly_days_off' => [7],
+            'date_overrides' => ['2026-12-25' => 'festival'],
         ], $this->auth('owner-token'))->assertOk()
             ->assertJsonPath('data.rules.0.id', 'org-night');
 
         $this->getJson('/api/v1/shift-pay/profile', $this->auth('owner-token'))
-            ->assertOk()->assertJsonPath('data.organization_rules.0.id', 'org-night');
+            ->assertOk()
+            ->assertJsonPath('data.organization_rules.0.id', 'org-night')
+            ->assertJsonPath('data.organization_weekly_days_off', [7])
+            ->assertJsonPath('data.organization_date_overrides.2026-12-25', 'festival');
+    }
+
+    public function test_organization_date_overrides_reject_invalid_calendar_dates(): void
+    {
+        $organization = $this->organization();
+        $this->putJson("/api/v1/organizations/{$organization['id']}/shift-pay-rules", [
+            'expected_version' => 0,
+            'rules' => [],
+            'date_overrides' => ['2026-02-30' => 'officialHoliday'],
+        ], $this->auth('owner-token'))->assertUnprocessable();
     }
 
     public function test_only_owner_or_admin_can_change_organization_shift_pay_rules(): void
