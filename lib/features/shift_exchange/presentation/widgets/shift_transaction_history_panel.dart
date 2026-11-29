@@ -458,7 +458,23 @@ class _ShiftTransactionHistoryPanelState
         googleMappings.length == item.transfers.length &&
         googleMappings.every((event) {
           final syncId = event['sync_id']?.toString() ?? '';
-          return RegExp(r'^sce-[a-f0-9]{32}
+          return RegExp(r'^sce-[a-f0-9]{32}$').hasMatch(syncId);
+        });
+    final hasUnverifiedTransferEvents = item.transfers.any((transfer) {
+      final transferKey = transfer['transfer_key']?.toString();
+      final mappings = googleMappings.where(
+        (event) => event['transfer_key'] == transferKey,
+      );
+      return mappings.length != 1 ||
+          mappings.single['verification_status'] != 'verified';
+    });
+    final canRetryServerVerification =
+        isRequester &&
+        item.status == 'approved' &&
+        item.syncStatus == 'synced' &&
+        widget.onVerifyTransaction != null &&
+        hasCanonicalSyncIds &&
+        hasUnverifiedTransferEvents;
     if (canRetryServerVerification) {
       actions.add(
         OutlinedButton.icon(
