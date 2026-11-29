@@ -42,6 +42,7 @@ class _ShiftPayEmploymentProfileCardState
   String _relationship = 'employee';
   String _term = 'permanent';
   String _basis = 'per_shift';
+  String _ruleClassification = 'dailyPaid';
   String _frequency = 'monthly';
   String _currency = 'THB';
   DateTime _effectiveFrom = DateTime.now();
@@ -74,6 +75,11 @@ class _ShiftPayEmploymentProfileCardState
     'daily': 'รายวัน',
     'per_shift': 'รายเวร',
     'per_task': 'รายงาน / ชิ้นงาน',
+  };
+
+  static const _ruleClassifications = <String, String>{
+    'salaried': 'กฎเงินเวรกลุ่มเงินเดือน',
+    'dailyPaid': 'กฎเงินเวรกลุ่มรายวัน / รายเวร',
   };
 
   static const _frequencies = <String, String>{
@@ -134,6 +140,7 @@ class _ShiftPayEmploymentProfileCardState
         employmentRelationship: _relationship,
         employmentTerm: _term,
         compensationBasis: _basis,
+        shiftPayRuleClassification: _ruleClassification,
         paymentFrequency: _frequency,
         currencyCode: _currency,
         baseAmount: _amountController.text.trim(),
@@ -289,6 +296,20 @@ class _ShiftPayEmploymentProfileCardState
                   ),
                   const SizedBox(height: 12),
                   _dropdown(
+                    label: 'กลุ่มกฎคำนวณเงินเวร',
+                    value: _ruleClassification,
+                    options: _ruleClassifications,
+                    onChanged: (value) =>
+                        setState(() => _ruleClassification = value!),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: Text(
+                      'ใช้จับคู่กับกฎเงินเวรเดิมเท่านั้น ไม่ใช่ประเภทความสัมพันธ์การจ้าง',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _dropdown(
                     label: 'รอบการจ่ายเงิน',
                     value: _frequency,
                     options: _frequencies,
@@ -408,6 +429,7 @@ class _ShiftPayEmploymentProfileCardState
                   ),
                   subtitle: Text(
                     '${profile['base_amount']} ${profile['currency_code']}'
+                    ' • ${_ruleClassifications[profile['shift_pay_rule_classification']] ?? profile['shift_pay_rule_classification']}'
                     ' • ${_frequencies[profile['payment_frequency']] ?? profile['payment_frequency']}'
                     ' • เริ่ม ${profile['effective_from']}'
                     ' • v${profile['version']}',
