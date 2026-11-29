@@ -175,6 +175,64 @@ class _ShiftPayMonthlyStatementCardState
     }
   }
 
+  Future<void> _correct(Map<String, dynamic> statement) async {
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ออกใบสรุปฉบับแก้ไข'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            labelText: 'เหตุผลการแก้ไข',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('ยกเลิก'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = controller.text.trim();
+              if (value.isNotEmpty) Navigator.of(dialogContext).pop(value);
+            },
+            child: const Text('ออกฉบับแก้ไข'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (reason == null || reason.trim().isEmpty) return;
+    final organization = _organization;
+    if (organization == null || !_isManager) return;
+
+    setState(() {
+      _saving = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await widget.apiClient.correctMonthlyStatement(
+        organizationId: organization.id,
+        statementId: statement['id'].toString(),
+        reason: reason,
+        idempotencyKey:
+            'monthly-statement-correction-${statement['id']}-${DateTime.now().toUtc().microsecondsSinceEpoch}',
+      );
+      await _loadStatements();
+      if (mounted) setState(() => _message = 'ออกใบสรุปฉบับแก้ไขแล้ว โดยเก็บฉบับเดิมไว้เป็นประวัติ');
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   bool _validPeriod(String value) {
     final match = RegExp(r'^(\d{4})-(\d{2})$').firstMatch(value);
     if (match == null) return false;
@@ -338,6 +396,17 @@ class _ShiftPayMonthlyStatementCardState
                               '${line is Map ? line['amount'] ?? '' : ''} ${statement['currency_code']}',
                             ),
                           ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: OutlinedButton.icon(
+                              onPressed: _saving ? null : () => _correct(statement),
+                              icon: const Icon(Icons.edit_note),
+                              label: const Text('ออกฉบับแก้ไข'),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
