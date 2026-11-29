@@ -160,6 +160,25 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
             ->assertJsonPath('data.shift_pay_rule_classification', 'salaried');
     }
 
+    public function test_legacy_client_omitting_work_time_arrangement_is_idempotent_with_new_default(): void
+    {
+        $legacyPayload = $this->payload();
+        unset($legacyPayload['work_time_arrangement']);
+
+        $created = $this->postJson('/api/v1/shift-pay/employment-profiles', $legacyPayload, $this->auth('owner-token') + [
+            'Idempotency-Key' => 'legacy-work-time-default-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.work_time_arrangement', 'unspecified')
+            ->json('data');
+
+        $modernPayload = $legacyPayload;
+        $modernPayload['work_time_arrangement'] = 'unspecified';
+        $this->postJson('/api/v1/shift-pay/employment-profiles', $modernPayload, $this->auth('owner-token') + [
+            'Idempotency-Key' => 'legacy-work-time-default-001',
+        ])->assertOk()
+            ->assertJsonPath('data.id', $created['id']);
+    }
+
     public function test_work_time_arrangement_is_validated_independently_from_employment_term(): void
     {
         $payload = $this->payload();
