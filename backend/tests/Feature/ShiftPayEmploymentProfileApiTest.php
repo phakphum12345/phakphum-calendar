@@ -108,6 +108,43 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
             ->assertOk()->assertJsonCount(1, 'data');
     }
 
+    public function test_organization_effective_profile_is_manager_only_and_never_leaks_into_personal_scope(): void
+    {
+        $organization = $this->postJson('/api/v1/organizations', [
+            'name' => 'Cardiology', 'employee_id' => 'EMP-OWNER',
+        ], $this->auth('owner-token'))->assertCreated()->json('data');
+
+        DB::table('organization_memberships')->insert([
+            'organization_id' => $organization['id'],
+            'user_id' => DB::table('users')->where('email', 'member@example.com')->value('id'),
+            'employee_id' => 'EMP-MEMBER', 'role' => 'staff', 'status' => 'active',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $payload = $this->payload();
+        $payload['organization_id'] = $organization['id'];
+        $payload['employee_id'] = 'EMP-MEMBER';
+        $this->postJson('/api/v1/shift-pay/employment-profiles', $payload, $this->auth('owner-token') + [
+            'Idempotency-Key' => 'organization-effective-profile-001',
+        ])->assertCreated();
+
+        $effectivePath = '/api/v1/shift-pay/employment-profiles/effective?organization_id='
+            .$organization['id'].'&employee_id=EMP-MEMBER&date=2026-11-29';
+
+        $this->getJson($effectivePath, $this->auth('owner-token'))
+            ->assertOk()
+            ->assertJsonPath('data.organization_id', $organization['id'])
+            ->assertJsonPath('data.employee_id', 'EMP-MEMBER');
+
+        $this->getJson($effectivePath, $this->auth('member-token'))->assertForbidden();
+        $this->getJson($effectivePath, $this->auth('outsider-token'))->assertForbidden();
+
+        $this->getJson(
+            '/api/v1/shift-pay/employment-profiles/effective?employee_id=EMP-MEMBER&date=2026-11-29',
+            $this->auth('owner-token'),
+        )->assertOk()->assertJsonPath('data', null);
+    }
+
     public function test_monthly_salary_defaults_to_salary_rule_classification_without_changing_employment_relationship(): void
     {
         $payload = $this->payload();
