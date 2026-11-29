@@ -44,9 +44,11 @@ class WebPushSenderTest extends TestCase
     public function test_expired_and_temporary_provider_responses_are_classified(): void
     {
         $subscription = $this->subscription();
-        Http::fakeSequence()
-            ->push('', 410)
-            ->push('', 429);
+        Http::fake([
+            'https://fcm.googleapis.com/*' => Http::sequence()
+                ->push('', 410)
+                ->push('', 429),
+        ]);
 
         $sender = app(WebPushSender::class);
         $this->assertSame(
