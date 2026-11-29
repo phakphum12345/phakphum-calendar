@@ -28,7 +28,7 @@ class ShiftPayMonthlyStatementController
         }
         if (isset($validated['period'])) {
             [$year, $month] = array_map('intval', explode('-', $validated['period']));
-            if (!checkdate($month, 1, $year)) {
+            if (! checkdate($month, 1, $year)) {
 
                 return response()->json(['error' => [
                     'code' => 'invalid_statement_period',
@@ -56,7 +56,7 @@ class ShiftPayMonthlyStatementController
             'period' => ['required', 'regex:/^\d{4}-\d{2}$/'],
         ]);
         [$year, $month] = array_map('intval', explode('-', $validated['period']));
-        if (!checkdate($month, 1, $year)) {
+        if (! checkdate($month, 1, $year)) {
 
             return response()->json(['error' => [
                 'code' => 'invalid_statement_period',
@@ -94,7 +94,7 @@ class ShiftPayMonthlyStatementController
                     ->first();
                 if ($existingRequest !== null) {
                     $hash = $this->requestHash($validated, $existingRequest->statement_snapshot);
-                    if (!hash_equals($existingRequest->request_hash, $hash)) {
+                    if (! hash_equals($existingRequest->request_hash, $hash)) {
                         throw new ConflictHttpException('Idempotency key was already used for a different monthly statement.');
                     }
 
@@ -153,7 +153,7 @@ class ShiftPayMonthlyStatementController
                 ->first();
             if ($existing !== null) {
                 $hash = $this->requestHash($validated, $existing->statement_snapshot);
-                if (!hash_equals($existing->request_hash, $hash)) {
+                if (! hash_equals($existing->request_hash, $hash)) {
                     throw new ConflictHttpException('Idempotency key was already used for a different monthly statement.');
                 }
 
@@ -230,7 +230,7 @@ class ShiftPayMonthlyStatementController
                     ->first();
                 if ($existingRequest !== null) {
                     $hash = $this->requestHash($input, $existingRequest->statement_snapshot);
-                    if (!hash_equals($existingRequest->request_hash, $hash)) {
+                    if (! hash_equals($existingRequest->request_hash, $hash)) {
                         throw new ConflictHttpException('Idempotency key was already used for a different monthly statement correction.');
                     }
 
@@ -673,7 +673,7 @@ class ShiftPayMonthlyStatementController
                 $transfer->transaction_status === 'completed' &&
                 $transfer->sync_status === 'synced' &&
                 $transfer->fulfilled_at !== null &&
-                !DB::table('shift_transaction_transfers')
+                ! DB::table('shift_transaction_transfers')
                     ->where('transaction_id', $transfer->transaction_id)
                     ->whereNull('fulfilled_at')
                     ->exists(),
@@ -725,7 +725,7 @@ class ShiftPayMonthlyStatementController
                 ->get(['event_data', 'occurred_at']);
             $recipientFulfilled = $fulfillmentEvents->contains(function ($event) use ($transfer): bool {
                 $data = is_string($event->event_data) ? json_decode($event->event_data, true) : [];
-                if (!is_array($data) || ($data['transfer_id'] ?? null) !== $transfer->transfer_key) {
+                if (! is_array($data) || ($data['transfer_id'] ?? null) !== $transfer->transfer_key) {
 
                     return false;
                 }
@@ -797,7 +797,7 @@ class ShiftPayMonthlyStatementController
 
     private function decimalUnits(string $amount): int
     {
-        if (!preg_match('/^(\d{1,10})(?:\.(\d{1,4}))?$/', $amount, $matches)) {
+        if (! preg_match('/^(\d{1,10})(?:\.(\d{1,4}))?$/', $amount, $matches)) {
             abort(422, 'A compensation amount has an unsupported decimal representation.');
         }
 
