@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class ShiftPayProfileController
 {
@@ -52,6 +53,7 @@ class ShiftPayProfileController
     {
         $validated = $request->validate([
             'mode' => ['required', 'string', Rule::in(self::MODES)],
+            'expected_version' => ['required', 'integer', 'min:0'],
             'organization_id' => ['nullable', 'uuid', 'exists:organizations,id'],
             'hybrid_priority' => ['sometimes', 'string', Rule::in(self::PRIORITIES)],
             'currency_code' => ['sometimes', 'regex:/^[A-Z]{3}$/'],
@@ -99,6 +101,10 @@ class ShiftPayProfileController
         DB::transaction(function () use ($request, $validated, $organizationId, $rules, $now): void {
             $existing = DB::table('user_shift_pay_profiles')
                 ->where('user_id', $request->user()->id)->lockForUpdate()->first();
+            $currentVersion = (int) ($existing->version ?? 0);
+            if ($currentVersion !== (int) $validated['expected_version']) {
+                throw new ConflictHttpException('The personal Shift Pay profile changed. Reload it before saving.');
+            }
             $values = [
                 'mode' => $validated['mode'],
                 'organization_id' => $organizationId,
@@ -144,6 +150,7 @@ class ShiftPayProfileController
     {
         $this->requireManager($request->user()->id, $organizationId);
         $validated = $request->validate([
+            'expected_version' => ['required', 'integer', 'min:0'],
             'currency_code' => ['sometimes', 'regex:/^[A-Z]{3}$/'],
             'decimal_places' => ['sometimes', 'integer', 'min:0', 'max:4'],
             'rules' => ['required', 'array', 'max:200'],
@@ -170,23 +177,48 @@ class ShiftPayProfileController
         $this->assertUniqueRuleIds($validated['rules']);
         $this->assertPayRuleAmounts($validated['rules']);
 
-        $existing = DB::table('organization_shift_pay_profiles')
-            ->where('organization_id', $organizationId)->first();
         $now = now();
-        $values = [
-            'currency_code' => $validated['currency_code'] ?? ($existing->currency_code ?? 'THB'),
-            'decimal_places' => $validated['decimal_places'] ?? ($existing->decimal_places ?? 2),
-            'rules' => json_encode($validated['rules'], JSON_THROW_ON_ERROR),
-            'version' => (int) ($existing->version ?? 0) + 1,
-            'updated_at' => $now,
-        ];
-        if ($existing === null) {
-            $values['organization_id'] = $organizationId;
-            $values['created_at'] = $now;
-            DB::table('organization_shift_pay_profiles')->insert($values);
-        } else {
-            DB::table('organization_shift_pay_profiles')->where('organization_id', $organizationId)->update($values);
-        }
+        DB::transaction(function () use ($request, $validated, $organizationId, $now): void {
+            DB::table('organizations')
+                ->where('id', $organizationId)
+                ->lockForUpdate()
+                ->first();
+            $membership = DB::table('organization_memberships')
+                ->where('organization_id', $organizationId)
+                ->where('user_id', $request->user()->id)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->first();
+            abort_unless(
+                $membership !== null && in_array($membership->role, ['owner', 'admin'], true),
+                403,
+                'Organization owner or admin role is required.',
+            );
+            $existing = DB::table('organization_shift_pay_profiles')
+                ->where('organization_id', $organizationId)
+                ->lockForUpdate()
+                ->first();
+            $currentVersion = (int) ($existing->version ?? 0);
+            if ($currentVersion !== (int) $validated['expected_version']) {
+                throw new ConflictHttpException('The organization Shift Pay rules changed. Reload them before saving.');
+            }
+            $values = [
+                'currency_code' => $validated['currency_code'] ?? ($existing->currency_code ?? 'THB'),
+                'decimal_places' => $validated['decimal_places'] ?? ($existing->decimal_places ?? 2),
+                'rules' => json_encode($validated['rules'], JSON_THROW_ON_ERROR),
+                'version' => $currentVersion + 1,
+                'updated_at' => $now,
+            ];
+            if ($existing === null) {
+                $values['organization_id'] = $organizationId;
+                $values['created_at'] = $now;
+                DB::table('organization_shift_pay_profiles')->insert($values);
+            } else {
+                DB::table('organization_shift_pay_profiles')
+                    ->where('organization_id', $organizationId)
+                    ->update($values);
+            }
+        });
 
         return $this->organizationRules($request, $organizationId);
     }
