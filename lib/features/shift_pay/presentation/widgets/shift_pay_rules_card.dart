@@ -81,6 +81,8 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
   int _organizationVersion = 0;
   String _organizationCurrency = 'THB';
   int _organizationDecimalPlaces = 2;
+  List<int> _organizationWeeklyDaysOff = [];
+  Map<String, String> _organizationDateOverrides = {};
   bool _loading = false;
   bool _savingProfile = false;
   bool _savingOrganization = false;
@@ -113,6 +115,8 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
       var organizationVersion = 0;
       var organizationCurrency = 'THB';
       var organizationDecimalPlaces = 2;
+      var organizationWeeklyDaysOff = <int>[];
+      var organizationDateOverrides = <String, String>{};
       if (organizationId != null && organizationId.isNotEmpty) {
         final organization = await widget.apiClient
             .getOrganizationShiftPayRules(organizationId);
@@ -123,6 +127,16 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
             organization['currency_code']?.toString() ?? 'THB';
         organizationDecimalPlaces =
             (organization['decimal_places'] as num?)?.toInt() ?? 2;
+        organizationWeeklyDaysOff = (organization['weekly_days_off'] as List?)
+                ?.whereType<num>()
+                .map((day) => day.toInt())
+                .toList() ??
+            [];
+        organizationDateOverrides = Map<String, String>.from(
+          (organization['date_overrides'] as Map? ?? {}).map(
+            (key, value) => MapEntry(key.toString(), value.toString()),
+          ),
+        );
       }
       if (!mounted) return;
       setState(() {
@@ -145,6 +159,8 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
         _organizationVersion = organizationVersion;
         _organizationCurrency = organizationCurrency;
         _organizationDecimalPlaces = organizationDecimalPlaces;
+        _organizationWeeklyDaysOff = organizationWeeklyDaysOff;
+        _organizationDateOverrides = organizationDateOverrides;
       });
     } catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
@@ -221,6 +237,8 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
         organizationId: organizationId,
         expectedVersion: _organizationVersion,
         rules: _organizationRules,
+        weeklyDaysOff: _organizationWeeklyDaysOff,
+        dateOverrides: _organizationDateOverrides,
         currencyCode: _organizationCurrency,
         decimalPlaces: _organizationDecimalPlaces,
       );
@@ -566,6 +584,362 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
     return parsed;
   }
 
+  Map<String, String>? _parseDateOverrides(String value) {
+    final result = <String, String>{};
+    for (final rawLine in value.split('\n')) {
+      final line = rawLine.trim();
+      if (line.isEmpty) continue;
+      final parts = line.split('=');
+      if (parts.length != 2 ||
+          !RegExp(r'^\d{4}-\d{2}-\d{2}    if (value.trim().isEmpty) return null;
+    return double.tryParse(value.trim());
+  }
+
+  String _friendlyError(Object error) {
+    if (error is ShiftTransactionApiException) {
+      if (error.statusCode == 409) {
+        return 'กฎถูกแก้ไขจากอีกอุปกรณ์แล้ว กรุณากดโหลดใหม่ก่อนบันทึก';
+      }
+      return error.message;
+    }
+    return 'ไม่สามารถอ่านหรือบันทึกกฎเงินเวรได้ กรุณาลองใหม่';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.apiClient.isConfigured) {
+      return const Card(
+        child: ListTile(
+          leading: CircleAvatar(child: Icon(Icons.rule_folder_outlined)),
+          title: Text('กฎเงินเวรตามประเภทเวร'),
+          subtitle: Text('ต้องเชื่อมต่อ Backend ก่อนจึงจะตั้งค่ากฎได้'),
+        ),
+      );
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(child: Icon(Icons.rule_folder_outlined)),
+              title: Text(
+                'กฎเงินเวรตามประเภทเวร',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                'กำหนดวัน ประเภทเวร แผนก สถานที่ และแหล่งกฎที่ใช้คำนวณ',
+              ),
+            ),
+            if (_loading) const LinearProgressIndicator(),
+            DropdownButtonFormField<String>(
+              initialValue: _mode,
+              decoration: const InputDecoration(
+                labelText: 'โหมดการใช้กฎ',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                for (final entry in _modes.entries)
+                  DropdownMenuItem(
+                    value: entry.key,
+                    child: Text(entry.value),
+                  ),
+              ],
+              onChanged: _loading || _savingProfile
+                  ? null
+                  : (value) => setState(() => _mode = value ?? 'personal'),
+            ),
+            if (_needsOrganization) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _organizations.any(
+                  (item) => item.id == _organizationId,
+                )
+                    ? _organizationId
+                    : null,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'หน่วยงาน',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (final organization in _organizations)
+                    DropdownMenuItem(
+                      value: organization.id,
+                      child: Text(
+                        '${organization.name} • ${organization.role}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _loading || _savingProfile
+                    ? null
+                    : (value) async {
+                        setState(() {
+                          _organizationId = value;
+                          _organizationRules = [];
+                          _organizationVersion = 0;
+                        });
+                        if (value == null) return;
+                        try {
+                          final rules = await widget.apiClient
+                              .getOrganizationShiftPayRules(value);
+                          if (!mounted) return;
+                          setState(() {
+                            _organizationRules = _records(rules['rules']);
+                            _organizationVersion =
+                                (rules['version'] as num?)?.toInt() ?? 0;
+                            _organizationCurrency = rules['currency_code']?.toString() ?? 'THB';
+                            _organizationDecimalPlaces =
+                                (rules['decimal_places'] as num?)?.toInt() ?? 2;
+                            _organizationWeeklyDaysOff =
+                                (rules['weekly_days_off'] as List?)
+                                    ?.whereType<num>()
+                                    .map((day) => day.toInt())
+                                    .toList() ??
+                                [];
+                            _organizationDateOverrides = Map<String, String>.from(
+                              (rules['date_overrides'] as Map? ?? {}).map(
+                                (key, value) => MapEntry(key.toString(), value.toString()),
+                              ),
+                            );
+                          });
+                        } catch (error) {
+                          if (mounted) {
+                            setState(() => _error = _friendlyError(error));
+                          }
+                        }
+                      },
+              ),
+            ],
+            if (_mode == 'hybrid') ...[
+              const SizedBox(height: 12),
+              _dropdown(
+                label: 'ลำดับความสำคัญของกฎ',
+                value: _priority,
+                options: _priorities,
+                enabled: !_savingProfile,
+                onChanged: (value) =>
+                    setState(() => _priority = value ?? 'requireSelection'),
+              ),
+            ],
+            const SizedBox(height: 12),
+            _dropdown(
+              label: 'สกุลเงิน',
+              value: _currency,
+              options: const {'THB': 'THB', 'USD': 'USD', 'EUR': 'EUR', 'GBP': 'GBP'},
+              enabled: !_savingProfile,
+              onChanged: (value) => setState(() => _currency = value ?? 'THB'),
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<int>(
+              initialValue: _decimalPlaces,
+              decoration: const InputDecoration(
+                labelText: 'จำนวนตำแหน่งทศนิยม',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                for (var value = 0; value <= 4; value++)
+                  DropdownMenuItem(value: value, child: Text('$value')),
+              ],
+              onChanged: _savingProfile || _savingOrganization
+                  ? null
+                  : (value) => setState(() => _decimalPlaces = value ?? 2),
+            ),
+            const SizedBox(height: 16),
+            Text('กฎส่วนตัว', style: Theme.of(context).textTheme.titleMedium),
+            if (_personalRules.isEmpty)
+              const Text('ยังไม่มีกฎส่วนตัว')
+            else
+              for (var index = 0; index < _personalRules.length; index++)
+                _ruleEditor(
+                  organization: false,
+                  index: index,
+                  rule: _personalRules[index],
+                  editable: !_savingProfile,
+                ),
+            TextButton.icon(
+              onPressed: _savingProfile ? null : () => _addRule(organization: false),
+              icon: const Icon(Icons.add),
+              label: const Text('เพิ่มกฎส่วนตัว'),
+            ),
+            FilledButton.icon(
+              onPressed: _savingProfile || _loading ? null : _saveProfile,
+              icon: const Icon(Icons.save_outlined),
+              label: Text(_savingProfile ? 'กำลังบันทึก…' : 'บันทึกโหมดและกฎส่วนตัว'),
+            ),
+            if (_needsOrganization) ...[
+              const Divider(height: 28),
+              Text(
+                'กฎของหน่วยงาน',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text(
+                _canManageOrganization
+                    ? 'คุณมีสิทธิ์แก้ไขกฎของหน่วยงาน'
+                    : 'ดูได้อย่างเดียว ต้องเป็นเจ้าของหรือผู้ดูแลจึงจะแก้ไขได้',
+              ),
+              _dropdown(
+                label: 'สกุลเงินของหน่วยงาน',
+                value: _organizationCurrency,
+                options: const {'THB': 'THB', 'USD': 'USD', 'EUR': 'EUR', 'GBP': 'GBP'},
+                enabled: _canManageOrganization && !_savingOrganization,
+                onChanged: (value) => setState(() => _organizationCurrency = value ?? 'THB'),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<int>(
+                key: ValueKey('organization-decimals-$_organizationDecimalPlaces'),
+                initialValue: _organizationDecimalPlaces,
+                decoration: const InputDecoration(
+                  labelText: 'ทศนิยมของหน่วยงาน',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (var value = 0; value <= 4; value++)
+                    DropdownMenuItem(value: value, child: Text('$value')),
+                ],
+                onChanged: _canManageOrganization && !_savingOrganization
+                    ? (value) => setState(() => _organizationDecimalPlaces = value ?? 2)
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'นโยบายวันทำงานของหน่วยงาน',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 6),
+              const Text('วันหยุดประจำสัปดาห์'),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final day in const [1, 2, 3, 4, 5, 6, 7])
+                    FilterChip(
+                      label: Text(['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'][day - 1]),
+                      selected: _organizationWeeklyDaysOff.contains(day),
+                      onSelected: _canManageOrganization && !_savingOrganization
+                          ? (selected) => setState(() {
+                                if (selected) {
+                                  _organizationWeeklyDaysOff = [
+                                    ..._organizationWeeklyDaysOff,
+                                    day,
+                                  ]..sort();
+                                } else {
+                                  _organizationWeeklyDaysOff.remove(day);
+                                }
+                              })
+                          : null,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                key: const ValueKey('organization-date-overrides'),
+                initialValue: _dateOverridesText(),
+                enabled: _canManageOrganization && !_savingOrganization,
+                minLines: 2,
+                maxLines: 5,
+                decoration: const InputDecoration(
+                  labelText: 'วันพิเศษ (YYYY-MM-DD=officialHoliday)',
+                  helperText: 'หนึ่งรายการต่อบรรทัด; ประเภท: regularWeekday, officialHoliday, weeklyDayOff, festival',
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (value) {
+                  final parsed = _parseDateOverrides(value);
+                  setState(() {
+                    if (parsed == null) {
+                      _error = 'รูปแบบวันพิเศษไม่ถูกต้อง กรุณาใช้ YYYY-MM-DD=ประเภทวัน';
+                    } else {
+                      _organizationDateOverrides = parsed;
+                      _error = null;
+                    }
+                  });
+                },
+              ),
+              const SizedBox(height: 8),
+              if (_organizationRules.isEmpty)
+                const Text('หน่วยงานยังไม่มีกฎเงินเวร')
+              else
+                for (var index = 0; index < _organizationRules.length; index++)
+                  _ruleEditor(
+                    organization: true,
+                    index: index,
+                    rule: _organizationRules[index],
+                    editable: _canManageOrganization && !_savingOrganization,
+                  ),
+              if (_canManageOrganization) ...[
+                TextButton.icon(
+                  onPressed: _savingOrganization
+                      ? null
+                      : () => _addRule(organization: true),
+                  icon: const Icon(Icons.add),
+                  label: const Text('เพิ่มกฎของหน่วยงาน'),
+                ),
+                FilledButton.icon(
+                  onPressed: _savingOrganization || _loading
+                      ? null
+                      : _saveOrganizationRules,
+                  icon: const Icon(Icons.save_outlined),
+                  label: Text(
+                    _savingOrganization
+                        ? 'กำลังบันทึก…'
+                        : 'บันทึกกฎของหน่วยงาน',
+                  ),
+                ),
+              ],
+            ],
+            const SizedBox(height: 8),
+            const Text(
+              'หมายเหตุ: กฎรายชั่วโมงยังต้องมีหลักฐานชั่วโมงทำงานจริงก่อนนำไปออกใบสรุป ส่วนใบสรุปรายเดือนปัจจุบันยังใช้โปรไฟล์ค่าตอบแทนที่ตั้งแยกไว้ ไม่ถือว่ากฎในหน้าคำนวณถูกนำไปจ่ายแล้ว',
+              style: TextStyle(fontSize: 12),
+            ),
+            if (_message != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _message!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                ),
+              ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _loading || _savingProfile || _savingOrganization
+                    ? null
+                    : _load,
+                icon: const Icon(Icons.refresh),
+                label: const Text('โหลดข้อมูลใหม่'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+).hasMatch(parts[0].trim()) ||
+          !_dayCategories.containsKey(parts[1].trim())) {
+        return null;
+      }
+      result[parts[0].trim()] = parts[1].trim();
+    }
+    return result;
+  }
+
+  String _dateOverridesText() => _organizationDateOverrides.entries
+      .map((entry) => '${entry.key}=${entry.value}')
+      .join('\n');
+
   double? _numberOrNull(String value) {
     if (value.trim().isEmpty) return null;
     return double.tryParse(value.trim());
@@ -671,6 +1045,17 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
                             _organizationCurrency = rules['currency_code']?.toString() ?? 'THB';
                             _organizationDecimalPlaces =
                                 (rules['decimal_places'] as num?)?.toInt() ?? 2;
+                            _organizationWeeklyDaysOff =
+                                (rules['weekly_days_off'] as List?)
+                                    ?.whereType<num>()
+                                    .map((day) => day.toInt())
+                                    .toList() ??
+                                [];
+                            _organizationDateOverrides = Map<String, String>.from(
+                              (rules['date_overrides'] as Map? ?? {}).map(
+                                (key, value) => MapEntry(key.toString(), value.toString()),
+                              ),
+                            );
                           });
                         } catch (error) {
                           if (mounted) {
