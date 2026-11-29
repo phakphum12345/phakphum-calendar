@@ -63,8 +63,9 @@ This is the concise execution checklist. The detailed design and test criteria a
 - [x] Add organization monthly statement API and Settings UI: manager-only issue/list/detail, immutable snapshots, effective-dated profile resolution, decimal reconciliation, idempotency, and reasoned correction versions. See [Monthly Statement API](workforce/MONTHLY_STATEMENT_API.md).
 - [x] Integrate recipient-side transfer evidence into statements only when all transaction legs are completed and fulfilled by the active recipient account, recipient audit chronology is valid, Google event mapping is verified, and the source Schedule fingerprint is unchanged. Incomplete or legacy evidence remains fail-closed.
 - [x] Serialize statement issuance against concurrent transfer fulfillment, Calendar verification, recipient membership changes, and source Schedule updates by locking the relevant transaction/transfer, Schedule, membership, audit-event, and Calendar mapping rows during reconciliation. Production-database concurrency acceptance remains open.
-- [ ] Resolve per-shift-type rule dimensions and Personal / Organization / Hybrid source precedence into statement lines; current per-shift profile amount is a general rate.
-- [ ] Add approved actual-hour, workday, task, break/overtime, and salary-proration evidence before enabling hourly/daily/task or partial-month salary statements.
+- [x] Resolve per-shift-type rule dimensions and Personal / Organization / Hybrid source precedence into statement lines, including fail-closed source selection and immutable rule/version snapshots.
+- [x] Add employee-submitted, manager-approved actual-hour evidence and hourly statement calculation; scheduled shift duration is never substituted.
+- [ ] Add deduplicated approved workday and accepted-task evidence, break/overtime policies, and partial-month salary proration before enabling daily/task or partial-month salary statements.
 - [x] Add reason-required correction UI and copy-CSV export from the immutable statement snapshot with formula-injection-safe text cells.
 - [x] Add downloadable CSV and Thai-capable PDF exports from the immutable statement snapshot, in addition to safe CSV copy.
 - [ ] Complete full correction/reconciliation UI acceptance and deployed-backend export acceptance across supported platforms.
@@ -77,9 +78,10 @@ Merged foundations: Personal / Organization / Hybrid domain model and source res
 - [ ] Add first-run mode selection; the complete rule editor is now available in Settings, but first-run onboarding is not yet connected to it.
 - [ ] Ensure Personal mode works without organization membership or backend organization context.
 - [ ] Complete organization role checks and tenant-isolation negative tests.
-- [ ] Connect confirmed/fulfilled roster assignments to one resolved rule source; a Calendar event alone is not fulfillment.
+- [x] Connect approved ordinary confirmations and fully verified recipient transfers to the resolved rule source for supported per-shift/monthly-salary calculations; hourly uses approved actual-hours confirmation and transfers remain fail-closed.
 - [ ] Persist and read back immutable assignment calculation snapshots with idempotency and correction history.
-- [x] Add the initial organization monthly statement API and Settings issue/read/correction UI; transferred-shift inclusion, duty-type rule resolution, hourly/daily/task evidence, exports, and deployed acceptance remain open.
+- [x] Add organization monthly statement API and Settings issue/read/correction UI, verified transfer inclusion, duty-type rule resolution, Personal / Organization / Hybrid precedence, hourly actual-hours evidence, and CSV/PDF exports.
+- [ ] Complete daily/task evidence, personal-only statement issuance, and deployed acceptance.
 - [ ] Complete full end-to-end tests for all three modes, migrations, history, conflict handling and offline/sync behavior.
 - [x] Persist employment relationship, engagement term, compensation basis, and payment-frequency dimensions with legacy `employment_type` compatibility; finish connecting those dimensions to every calculation mode and statement line.
 
