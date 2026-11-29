@@ -251,7 +251,7 @@ class _ShiftPayEmploymentProfileCardState
         _currency,
         _amountController.text.trim(),
         effectiveFrom,
-      ].join('|');
+      ].map((value) => '${value.toString().length}:$value').join();
       if (_pendingSubmissionSignature != submissionSignature ||
           _pendingIdempotencyKey == null) {
         _pendingSubmissionSignature = submissionSignature;
