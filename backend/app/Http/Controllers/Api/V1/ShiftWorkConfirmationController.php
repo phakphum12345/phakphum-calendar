@@ -134,6 +134,8 @@ class ShiftWorkConfirmationController
             'location' => ['nullable', 'string', 'max:120'],
             'actual_hours' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'lte:24', 'decimal:0,2'],
             'workday_units' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'lte:1', 'decimal:0,2'],
+            'task_description' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'task_units' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'lte:10000', 'decimal:0,2'],
         ]);
         $idempotencyKey = (string) $request->header('Idempotency-Key', '');
         if ($idempotencyKey === '' || strlen($idempotencyKey) > 128) {
@@ -225,6 +227,8 @@ class ShiftWorkConfirmationController
             'location' => $validated['location'] ?? null,
             'actual_hours' => $validated['actual_hours'] ?? null,
             'workday_units' => $validated['workday_units'] ?? null,
+            'task_description' => isset($validated['task_description']) ? trim($validated['task_description']) : null,
+            'task_units' => $validated['task_units'] ?? null,
         ], JSON_THROW_ON_ERROR));
 
         try {
@@ -319,6 +323,8 @@ class ShiftWorkConfirmationController
                     'location' => $assignment['location'],
                     'actual_hours' => $validated['actual_hours'] ?? null,
                     'workday_units' => $validated['workday_units'] ?? null,
+                    'task_description' => isset($validated['task_description']) ? trim($validated['task_description']) : null,
+                    'task_units' => $validated['task_units'] ?? null,
                     'status' => 'pending',
                     'submitted_by_user_id' => $request->user()->id,
                     'submitted_at' => $timestamp,
@@ -376,6 +382,7 @@ class ShiftWorkConfirmationController
     ): JsonResponse {
         $validated = $request->validate([
             'reason' => [$decision === 'rejected' ? 'required' : 'sometimes', 'string', 'min:1', 'max:1000'],
+            'accepted_task_units' => [$decision === 'approved' ? 'sometimes' : 'prohibited', 'nullable', 'numeric', 'gt:0', 'lte:10000', 'decimal:0,2'],
         ]);
         $reason = isset($validated['reason']) ? trim($validated['reason']) : null;
         abort_if($decision === 'rejected' && ($reason === null || $reason === ''), 422, 'A rejection reason is required.');
@@ -386,6 +393,7 @@ class ShiftWorkConfirmationController
             $confirmationId,
             $decision,
             $reason,
+            $validated,
         ): object {
             DB::table('organizations')->where('id', $organizationId)->lockForUpdate()->first();
             $this->requireManager($request, $organizationId);
@@ -423,11 +431,41 @@ class ShiftWorkConfirmationController
                 'The source Schedule changed after submission. Relink and submit a new confirmation.',
             );
 
+            $acceptedTaskUnits = null;
+            if ($decision === 'approved') {
+                $profile = DB::table('employee_compensation_profiles')
+                    ->where('organization_id', $organizationId)
+                    ->where('employee_id', $confirmation->employee_id)
+                    ->whereDate('effective_from', '<=', $confirmation->roster_date)
+                    ->where(function ($query) use ($confirmation): void {
+                        $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $confirmation->roster_date);
+                    })
+                    ->orderByDesc('effective_from')
+                    ->orderByDesc('version')
+                    ->lockForUpdate()
+                    ->first();
+                $requiresTaskEvidence = $profile !== null && $profile->compensation_basis === 'per_task';
+                if ($requiresTaskEvidence || $confirmation->task_units !== null) {
+                    $acceptedTaskUnits = $validated['accepted_task_units'] ?? null;
+                    abort_unless(
+                        $confirmation->task_units !== null &&
+                        is_string($confirmation->task_description) && trim($confirmation->task_description) !== '' &&
+                        $acceptedTaskUnits !== null,
+                        422,
+                        'Task-based pay requires a task description, employee-reported units, and manager-accepted units.',
+                    );
+                    $reportedHundredths = $this->taskUnitsHundredths((string) $confirmation->task_units);
+                    $acceptedHundredths = $this->taskUnitsHundredths((string) $acceptedTaskUnits);
+                    abort_unless($acceptedHundredths <= $reportedHundredths, 422, 'Accepted task units cannot exceed employee-reported task units.');
+                }
+            }
+
             $timestamp = now();
             DB::table('shift_work_confirmations')
                 ->where('id', $confirmationId)
                 ->update([
                     'status' => $decision,
+                    'accepted_task_units' => $acceptedTaskUnits,
                     'reviewed_by_user_id' => $request->user()->id,
                     'reviewed_at' => $timestamp,
                     'review_reason' => $reason,
@@ -441,6 +479,7 @@ class ShiftWorkConfirmationController
                 'pending',
                 $decision,
                 $reason,
+                $acceptedTaskUnits === null ? null : ['accepted_task_units' => number_format((float) $acceptedTaskUnits, 2, '.', '')],
             );
 
             return DB::table('shift_work_confirmations')->where('id', $confirmationId)->first();
@@ -561,6 +600,17 @@ class ShiftWorkConfirmationController
             ->format('Y-m-d\\TH:i:s.u\\Z');
     }
 
+    private function taskUnitsHundredths(string $units): int
+    {
+        if (! preg_match('/^(?:0|[1-9]\\d{0,3})(?:\\.(\\d{1,2}))?$/', $units, $matches)) {
+            abort(422, 'Task units must be a positive decimal value with at most two places.');
+        }
+        $whole = (int) explode('.', $units)[0];
+        $hundredths = ($whole * 100) + (int) str_pad($matches[1] ?? '', 2, '0');
+        abort_unless($hundredths > 0 && $hundredths <= 1_000_000, 422, 'Task units are outside the supported range.');
+        return $hundredths;
+    }
+
     private function confirmationResponse(object $row): array
     {
         return [
@@ -577,6 +627,9 @@ class ShiftWorkConfirmationController
             'location' => $row->location,
             'actual_hours' => $row->actual_hours === null ? null : number_format((float) $row->actual_hours, 2, '.', ''),
             'workday_units' => $row->workday_units === null ? null : number_format((float) $row->workday_units, 2, '.', ''),
+            'task_description' => $row->task_description,
+            'task_units' => $row->task_units === null ? null : number_format((float) $row->task_units, 2, '.', ''),
+            'accepted_task_units' => $row->accepted_task_units === null ? null : number_format((float) $row->accepted_task_units, 2, '.', ''),
             'status' => $row->status,
             'submitted_by_user_id' => (string) $row->submitted_by_user_id,
             'submitted_at' => $this->utcTimestamp($row->submitted_at),
