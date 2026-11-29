@@ -23,6 +23,23 @@ before constructing this evidence. Do not infer that identity from display
 names, shift codes alone, or event IDs. If the mapping is unavailable or
 ambiguous, omit the evidence and keep the assignment non-payable.
 
+## Ordinary work confirmation evidence gate
+
+For non-transfer assignments, the Flutter statement builder also exposes
+`buildFromWorkConfirmationEvidence`. It accepts only approved organization
+work-confirmation records with a distinct submitter and reviewer, exact
+schedule/date/employee/shift/location identity, and submitted/reviewed UTC
+timestamps no earlier than the server-derived `scheduled_end_at`. Evidence
+must match the current schedule generation and SHA-256 fingerprint supplied
+to the builder. Missing or stale revision evidence leaves the assignment
+non-payable. Calendar sync is intentionally not required for an ordinary
+worked shift.
+
+The work-confirmation API persists the scheduled end in UTC after resolving
+the roster's local time with the organization's configured IANA timezone. The
+API response includes this end time, schedule generation and fingerprint so
+the client evidence mapper can fail closed rather than infer them.
+
 This gate is a domain-level calculation safeguard. It does not by itself
 complete the production API adapter, statement persistence, authorization,
 or monthly statement UI; those remain separate acceptance items.
