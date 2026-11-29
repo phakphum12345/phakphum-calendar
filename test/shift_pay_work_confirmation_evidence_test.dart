@@ -18,6 +18,7 @@ void main() {
     date: DateTime(2026, 10, 26),
     assignments: [_assignment()],
   );
+  final scheduleFingerprint = List.filled(64, 'a').join();
   final schedule = Schedule(
     id: 'schedule-a',
     name: 'October roster',
@@ -39,6 +40,8 @@ void main() {
   }) => {
     'id': id,
     'schedule_id': 'schedule-a',
+    'schedule_generation': 3,
+    'schedule_fingerprint': List.filled(64, 'a').join(),
     'date': date,
     'employee_id': employeeId,
     'shift_type_id': shiftTypeId,
@@ -63,6 +66,8 @@ void main() {
     expect(
       evidence.first.confirms(
         scheduleId: schedule.id,
+        scheduleGeneration: 3,
+        scheduleFingerprint: scheduleFingerprint,
         day: day,
         assignment: day.assignments.single,
       ),
@@ -82,7 +87,9 @@ void main() {
     final statement = builder.buildFromWorkConfirmationEvidence(
       statementId: 'ordinary-work-confirmation',
       schedule: schedule,
-      scheduleRevision: 'revision-1',
+      scheduleRevision: scheduleFingerprint,
+      scheduleGeneration: 3,
+      scheduleFingerprint: scheduleFingerprint,
       profile: _profile(),
       periodStart: DateTime(2026, 10, 1),
       periodEnd: DateTime(2026, 10, 31),
