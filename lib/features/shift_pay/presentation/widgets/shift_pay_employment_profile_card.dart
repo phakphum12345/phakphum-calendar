@@ -52,6 +52,8 @@ class _ShiftPayEmploymentProfileCardState
   bool _loading = false;
   bool _saving = false;
   String? _error;
+  String? _pendingSubmissionSignature;
+  String? _pendingIdempotencyKey;
   List<Map<String, dynamic>> _profiles = const [];
 
   static const _relationships = <String, String>{
@@ -238,6 +240,24 @@ class _ShiftPayEmploymentProfileCardState
       if (employeeId.isEmpty) {
         throw const FormatException('กรุณาเลือกบุคลากรที่มีสิทธิ์ในขอบเขตนี้');
       }
+      final submissionSignature = [
+        _organizationScope ? _organizationId : 'personal',
+        employeeId,
+        _relationship,
+        _term,
+        _basis,
+        _ruleClassification,
+        _frequency,
+        _currency,
+        _amountController.text.trim(),
+        effectiveFrom,
+      ].join('|');
+      if (_pendingSubmissionSignature != submissionSignature ||
+          _pendingIdempotencyKey == null) {
+        _pendingSubmissionSignature = submissionSignature;
+        _pendingIdempotencyKey =
+            'employment-profile-${DateTime.now().toUtc().microsecondsSinceEpoch}';
+      }
       await widget.apiClient.createEmploymentProfile(
         organizationId: _organizationScope ? _organizationId : null,
         employeeId: employeeId,
@@ -249,9 +269,10 @@ class _ShiftPayEmploymentProfileCardState
         currencyCode: _currency,
         baseAmount: _amountController.text.trim(),
         effectiveFrom: effectiveFrom,
-        idempotencyKey:
-            'employment-profile-${DateTime.now().toUtc().microsecondsSinceEpoch}',
+        idempotencyKey: _pendingIdempotencyKey!,
       );
+      _pendingSubmissionSignature = null;
+      _pendingIdempotencyKey = null;
       await _loadProfiles();
       if (!mounted) return;
       _amountController.clear();
