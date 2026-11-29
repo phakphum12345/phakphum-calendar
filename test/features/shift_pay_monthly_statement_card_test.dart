@@ -36,6 +36,20 @@ void main() {
   testWidgets('manager issues and reads back an immutable monthly statement', (
     tester,
   ) async {
+    String? clipboardText;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboardText = (call.arguments as Map)['text'] as String?;
+          return null;
+        }
+        if (call.method == 'Clipboard.getData') {
+          return {'text': clipboardText};
+        }
+        return null;
+      },
+    );
     final requests = <http.Request>[];
     final statement = {
       'id': '=statement-1',
@@ -144,18 +158,13 @@ void main() {
     await tester.ensureVisible(statementTitle);
     await tester.tap(statementTitle);
     await tester.pumpAndSettle();
+    expect(find.text('ดาวน์โหลด CSV'), findsOneWidget);
+    expect(find.text('ดาวน์โหลด PDF'), findsOneWidget);
     final copyButton = find.text('คัดลอก CSV');
     await tester.ensureVisible(copyButton);
     await tester.tap(copyButton);
     await tester.pumpAndSettle();
-    final copiedMessage = find.text('คัดลอก CSV จากใบสรุปฉบับที่ออกไว้แล้ว');
-    await tester.scrollUntilVisible(
-      copiedMessage,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    expect(copiedMessage, findsOneWidget);
+    expect(find.text('คัดลอก CSV จากใบสรุปฉบับที่ออกไว้แล้ว'), findsOneWidget);
     final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
     expect(clipboard?.text, startsWith('\uFEFF'));
     expect(clipboard?.text, contains("'=statement-1"));
