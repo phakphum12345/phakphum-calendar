@@ -16,13 +16,13 @@ Transferred-shift evidence must pass independent server-side checks before it ca
 4. The transaction's `metadata.schedule_id` must resolve to the source schedule owned by the transaction creator. Deleted, absent, undecodable, or mismatched schedule records fail closed.
 5. The transfer must resolve to exactly one source assignment using the canonical assignment identity:
    `SHA-256(schedule_id|YYYY-MM-DD|from_employee_id|shift_type_id)`.
-   Shift type, shift code, location, and scheduled duration must also match. Missing legacy context, duplicate matches, or any mismatch produces no evidence.
+   Shift type, shift code, location, roster-local date, exact start instant, and exact end instant must also match. The matcher requires an explicit IANA roster timezone; it must come from an authoritative user or organization setting, never the server's ambient timezone. Missing legacy context, duplicate matches, or any mismatch produces no evidence.
 
 ## Source-assignment matcher
 
-`ShiftPayFulfillmentScheduleMatcher` implements the pure, fail-closed canonical-payload matching primitive and has unit coverage for exact identity, employee-code identity, schedule mismatch, location mismatch, duration mismatch, duplicate assignments, missing legacy context, and unsupported schema versions.
+`ShiftPayFulfillmentScheduleMatcher` implements the pure, fail-closed canonical-payload matching primitive and has unit coverage for exact identity, employee-code identity, schedule mismatch, location mismatch, exact timestamp mismatch, duplicate assignments, missing legacy context, and unsupported schema versions.
 
-This matcher is not yet a statement endpoint and does not calculate money. The API integration must still apply the transaction, participant, Calendar-event, fulfillment-time, schedule-owner, and organization authorization gates above. Until that integration and end-to-end tests are complete, no client-side evidence list or calculation snapshot may be represented as a verified monthly statement.
+This matcher is not yet a statement endpoint and does not calculate money. The API integration must still apply the transaction, participant, Calendar-event, fulfillment-time, schedule-owner, authoritative roster timezone, and organization authorization gates above. Until that integration and end-to-end tests are complete, no client-side evidence list or calculation snapshot may be represented as a verified monthly statement.
 
 ## Monthly statement acceptance
 
