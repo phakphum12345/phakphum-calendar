@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../shift_exchange/infrastructure/shift_transaction_api_client.dart';
 
@@ -233,6 +234,66 @@ class _ShiftPayMonthlyStatementCardState
     }
   }
 
+  String _csvCell(Object? value) {
+    var text = value?.toString() ?? '';
+    if (RegExp(r'^[\\s]*[=+@]').hasMatch(text) ||
+        RegExp(r'^[\\s]*-').hasMatch(text)) {
+      text = "'$text";
+    }
+    return '"${text.replaceAll('"', '""')}"';
+  }
+
+  String _statementCsv(Map<String, dynamic> statement) {
+    final snapshot = statement['snapshot'];
+    final lines = snapshot is Map && snapshot['lines'] is List
+        ? snapshot['lines'] as List
+        : const <dynamic>[];
+    final rows = <List<Object?>>[
+      [
+        'statement_id',
+        'version',
+        'employee_id',
+        'period_start',
+        'period_end',
+        'status',
+        'currency_code',
+        'line_type',
+        'date',
+        'shift_type_id',
+        'shift_code',
+        'evidence_type',
+        'evidence_id',
+        'amount',
+      ],
+      for (final item in lines)
+        if (item is Map)
+          [
+            statement['id'],
+            statement['version'],
+            statement['employee_id'],
+            statement['period_start'],
+            statement['period_end'],
+            statement['status'],
+            statement['currency_code'],
+            item['line_type'],
+            item['date'],
+            item['shift_type_id'],
+            item['shift_code'],
+            item['evidence_type'],
+            item['evidence_id'],
+            item['amount'],
+          ],
+    ];
+    return '\\uFEFF${rows.map((row) => row.map(_csvCell).join(',')).join('\\r\\n')}';
+  }
+
+  Future<void> _copyStatementCsv(Map<String, dynamic> statement) async {
+    await Clipboard.setData(ClipboardData(text: _statementCsv(statement)));
+    if (mounted) {
+      setState(() => _message = 'คัดลอก CSV จากใบสรุปฉบับที่ออกไว้แล้ว');
+    }
+  }
+
   bool _isLatestVersion(Map<String, dynamic> statement) {
     final employeeId = statement['employee_id']?.toString();
     final periodStart = statement['period_start']?.toString();
@@ -407,6 +468,17 @@ class _ShiftPayMonthlyStatementCardState
                               '${line is Map ? line['amount'] ?? '' : ''} ${statement['currency_code']}',
                             ),
                           ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: OutlinedButton.icon(
+                              onPressed: () => _copyStatementCsv(statement),
+                              icon: const Icon(Icons.content_copy),
+                              label: const Text('คัดลอก CSV'),
+                            ),
+                          ),
+                        ),
                         if (_isLatestVersion(statement))
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
