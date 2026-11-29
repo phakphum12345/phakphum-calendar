@@ -320,9 +320,11 @@ class ShiftPayProfileController
         foreach ($rules as $index => $rule) {
             $treatment = $rule['treatment'] ?? 'additionalPay';
             $salaryIncluded = (bool) ($rule['salary_included'] ?? false);
+            $hasFixedAmount = isset($rule['fixed_amount']);
+            $hasHourlyRate = isset($rule['hourly_rate']);
             if ($treatment === 'additionalPay' && ! $salaryIncluded &&
-                ! isset($rule['fixed_amount']) && ! isset($rule['hourly_rate'])) {
-                abort(422, "Rule {$index} requires fixed_amount or hourly_rate for additionalPay.");
+                $hasFixedAmount === $hasHourlyRate) {
+                abort(422, "Rule {$index} requires exactly one of fixed_amount or hourly_rate for additionalPay.");
             }
             if ($treatment === 'compensatoryTime' &&
                 (empty($rule['compensates_shift_type_id']) || empty($rule['compensatory_weekdays']))) {
