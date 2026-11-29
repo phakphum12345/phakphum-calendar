@@ -75,8 +75,12 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
 
         $payload = $this->payload();
         $payload['organization_id'] = $organization['id'];
-        $payload['employee_id'] = 'EMP-MEMBER';
+        $payload['employee_id'] = 'EMP-NOT-A-MEMBER';
+        $this->postJson('/api/v1/shift-pay/employment-profiles', $payload, $this->auth('owner-token') + [
+            'Idempotency-Key' => 'organization-unknown-employee-001',
+        ])->assertUnprocessable();
 
+        $payload['employee_id'] = 'EMP-MEMBER';
         $created = $this->postJson('/api/v1/shift-pay/employment-profiles', $payload, $this->auth('owner-token') + [
             'Idempotency-Key' => 'organization-terms-001',
         ])->assertCreated()->assertJsonPath('data.organization_id', $organization['id']);
