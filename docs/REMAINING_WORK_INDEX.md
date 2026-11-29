@@ -54,6 +54,7 @@ This is the concise execution checklist. The detailed design and test criteria a
 - [x] Keep employment relationship, employment term, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source mode separate.
 - [x] Add the Flutter settings form for personal and organization profiles. Organization mode filters to owner/admin organizations, selects active members, and sends tenant/member scope to server authorization.
 - [x] Add the Personal / Organization / Hybrid rule editor in Settings, including Hybrid priority, currency/precision, per-shift type/day-category/dimension rules, and manager-only organization rule editing.
+- [x] Add inclusive effective-from/effective-to dates to personal and organization rule validation, calculation matching, and the Settings editor; API and Flutter tests cover date boundaries and reversed intervals.
 - [x] Add `expected_version` fencing and transactional row locks to personal and organization rule-profile writes; stale updates return 409. Add tests for stale versions and incomplete compensatory-weekday rules.
 - [x] Add fail-closed canonical roster assignment identity matching for ordinary (non-transfer) shifts. This is identity resolution only, not proof of work.
 - [x] Add organization-scoped work-confirmation API: manager-owned canonical Schedule link, employee self-attestation, independent owner/admin review, append-only lifecycle events, idempotency, timezone/shift-end validation, and schedule-revision fencing.
