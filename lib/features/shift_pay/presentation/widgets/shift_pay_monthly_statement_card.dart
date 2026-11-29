@@ -163,7 +163,7 @@ class _ShiftPayMonthlyStatementCardState
         employeeId: employeeId,
         period: period,
         idempotencyKey:
-            'monthly-statement-$employeeId-$period-${DateTime.now().toUtc().microsecondsSinceEpoch}',
+            'monthly-statement-$employeeId-$period',
       );
       await _loadStatements();
       if (!mounted) return;
