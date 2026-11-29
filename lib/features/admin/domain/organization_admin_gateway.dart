@@ -106,6 +106,13 @@ abstract interface class OrganizationAdminGateway {
 
   Future<List<OrganizationMember>> members(String organizationId);
 
+  Future<void> addMember({
+    required String organizationId,
+    required String email,
+    required String employeeId,
+    required String role,
+  });
+
   Future<OrganizationMembershipAuditPage> membershipAudit(
     String organizationId, {
     int limit = 50,
