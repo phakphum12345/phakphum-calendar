@@ -33,6 +33,7 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
         ])->assertCreated()
             ->assertJsonPath('data.employment_relationship', 'independent_contractor')
             ->assertJsonPath('data.compensation_basis', 'per_shift')
+            ->assertJsonPath('data.shift_pay_rule_classification', 'dailyPaid')
             ->assertJsonPath('data.payment_frequency', 'monthly')
             ->assertJsonPath('data.version', 1);
 
@@ -105,6 +106,20 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
             ->assertForbidden();
         $this->getJson('/api/v1/shift-pay/employment-profiles?organization_id='.$organization['id'], $this->auth('owner-token'))
             ->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_monthly_salary_defaults_to_salary_rule_classification_without_changing_employment_relationship(): void
+    {
+        $payload = $this->payload();
+        $payload['compensation_basis'] = 'monthly_salary';
+        $payload['employment_relationship'] = 'independent_contractor';
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', $payload, $this->auth('owner-token') + [
+            'Idempotency-Key' => 'monthly-salary-rule-classification-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.employment_relationship', 'independent_contractor')
+            ->assertJsonPath('data.compensation_basis', 'monthly_salary')
+            ->assertJsonPath('data.shift_pay_rule_classification', 'salaried');
     }
 
     public function test_compensation_basis_frequency_and_effective_dates_are_validated(): void
