@@ -622,6 +622,9 @@ class _ShiftTransactionComposerDialogState
       'from_employee_id': fromEmployeeId,
       'to_employee_id': toEmployeeId,
       'shift_code': shift.code,
+      'shift_type_id': shift.id,
+      if (choice.assignment.location != null)
+        'location': choice.assignment.location,
       'starts_at': start.toUtc().toIso8601String(),
       'ends_at': end.toUtc().toIso8601String(),
       'purpose': purpose,
