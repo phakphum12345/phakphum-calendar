@@ -794,6 +794,9 @@ class ShiftPayMonthlyStatementController
         );
         $result = $calculation['result'] ?? [];
         $status = $result['status'] ?? null;
+        if ($status === 'no_matching_rule' && $compensationProfile->compensation_basis === 'monthly_salary') {
+            return null;
+        }
         if ($status !== 'calculated') {
             $message = match ($status) {
                 'source_selection_required' => 'Hybrid Shift Pay rules matched both sources. Set an explicit Personal-first or Organization-first priority before issuing this statement.',
