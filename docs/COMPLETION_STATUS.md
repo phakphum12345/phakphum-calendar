@@ -1,5 +1,10 @@
 > **Current status warning (2026-11-28):** This file is a historical 2026-11-27 snapshot and must not be used as the live PR/CI baseline. Use [current Completion Status](project/LIVE_PROJECT_STATUS_2026-11-28.md) and [Remaining Acceptance](project/REMAINING_ACCEPTANCE_2026-11-28.md), based on main SHA `f7499d76a2d5111a7d37801462a4b837e5791ff9`.
 
+## Current execution checkpoint — 2026-11-29
+
+This file remains a historical work-package snapshot; it is not the live PR or CI dashboard. Current main is `6c43b5b3305b4e7e5749aceccb10ebd6fa162fb1`. The main tree now includes organization work confirmation, verified transfer-to-payroll evidence, compensation profiles and rule resolution, immutable organization monthly statements, correction versions, and CSV/PDF exports. Exact-head CI for source-tree-equivalent commit `9bb37d3876dffff9134338baef65964fc7dc58b2` passed 28/28. Main post-merge CI currently has cancelled and in-progress checks; do not treat it as green. Use [Current execution index](REMAINING_WORK_INDEX.md) and [Master execution roadmap](MASTER_EXECUTION_ROADMAP_2026-11-28.md) for the active remaining-work list.
+
+
 # Completion Status — 2026-11-27
 
 Repository: phakphum12345/phakphum-calendar
