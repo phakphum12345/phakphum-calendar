@@ -53,6 +53,10 @@ class ShiftPayStatementExportService {
         'date',
         'shift_type_id',
         'shift_code',
+        'actual_hours',
+        'base_hourly_rate',
+        'base_amount',
+        'premium_amount',
         'evidence_type',
         'evidence_id',
         'amount',
@@ -71,6 +75,10 @@ class ShiftPayStatementExportService {
             item['date'],
             item['shift_type_id'],
             item['shift_code'],
+            item['actual_hours'],
+            item['base_hourly_rate'],
+            item['base_amount'],
+            item['premium_amount'],
             item['evidence_type'],
             item['evidence_id'],
             item['amount'],
@@ -101,20 +109,22 @@ class ShiftPayStatementExportService {
         ? snapshot['lines'] as List
         : const <dynamic>[];
     final rows = <List<String>>[
-      ['รายการ', 'วันที่', 'รหัสเวร', 'หลักฐาน', 'จำนวน'],
+      ['รายการ', 'วันที่', 'เวร', 'ชั่วโมงจริง', 'อัตรา/ชม.', 'หลักฐาน', 'จำนวน'],
       for (final item in lines)
         if (item is Map)
           [
             _display(item['line_type']),
             _display(item['date']),
             _display(item['shift_code']),
+            _display(item['actual_hours']),
+            _display(item['base_hourly_rate']),
             _display(item['evidence_type']),
             '${_display(item['amount'])} ${_display(statement['currency_code'])}',
           ],
     ];
     document.addPage(
       pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
+        pageFormat: PdfPageFormat.a4.landscape,
         margin: const pw.EdgeInsets.all(28),
         header: (context) => context.pageNumber == 1
             ? pw.SizedBox()
