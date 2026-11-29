@@ -252,7 +252,8 @@ class _ShiftPayMonthlyStatementCardState
     if (hours != null && hours.isNotEmpty) parts.add('$hours ชม.');
     if (workdayUnits != null && workdayUnits.isNotEmpty) parts.add('$workdayUnits วัน');
     if (rate != null && rate.isNotEmpty) {
-      parts.add('$rate / ${basis == 'daily' ? 'วัน' : 'ชม.'}');
+      final rateUnit = basis == 'daily' ? 'วัน' : 'ชม.';
+      parts.add('$rate / $rateUnit');
     }
     if (evidence != null && evidence.isNotEmpty) parts.add(evidence);
     return parts.join(' • ');
