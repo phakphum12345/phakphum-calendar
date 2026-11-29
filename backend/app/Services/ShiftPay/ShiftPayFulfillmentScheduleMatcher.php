@@ -3,6 +3,7 @@
 namespace App\Services\ShiftPay;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Throwable;
 
 /**
@@ -71,8 +72,8 @@ final class ShiftPayFulfillmentScheduleMatcher
         }
 
         try {
-            $timezone = new \DateTimeZone($rosterTimezone);
-        } catch (\Throwable) {
+            $timezone = new DateTimeZone($rosterTimezone);
+        } catch (Throwable) {
             return $this->reject('roster_timezone_invalid');
         }
 
@@ -203,7 +204,7 @@ final class ShiftPayFulfillmentScheduleMatcher
         string $rosterDate,
         DateTimeImmutable $actualStart,
         DateTimeImmutable $actualEnd,
-        \DateTimeZone $timezone,
+        DateTimeZone $timezone,
     ): bool {
         $startTime = $shift['startTimeMicroseconds'] ?? null;
         $endTime = $shift['endTimeMicroseconds'] ?? null;
@@ -226,7 +227,8 @@ final class ShiftPayFulfillmentScheduleMatcher
             $this->sameInstant($expectedEnd, $actualEnd);
     }
 
-    private function rosterTime(string $date, int $microseconds, \DateTimeZone $timezone): ?DateTimeImmutable {
+    private function rosterTime(string $date, int $microseconds, DateTimeZone $timezone): ?DateTimeImmutable
+    {
         $hours = intdiv($microseconds, 3_600_000_000);
         $minutes = intdiv($microseconds % 3_600_000_000, 60_000_000);
         $seconds = intdiv($microseconds % 60_000_000, 1_000_000);
@@ -237,7 +239,8 @@ final class ShiftPayFulfillmentScheduleMatcher
         return $parsed !== false && $parsed->format('Y-m-d H:i:s.u') === $value ? $parsed : null;
     }
 
-    private function sameInstant(DateTimeImmutable $left, DateTimeImmutable $right): bool {
+    private function sameInstant(DateTimeImmutable $left, DateTimeImmutable $right): bool
+    {
         return $left->getTimestamp() === $right->getTimestamp() &&
             $left->format('u') === $right->format('u');
     }
