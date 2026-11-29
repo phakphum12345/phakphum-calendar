@@ -27,6 +27,8 @@ void main() {
           'shift_type_id': 'night',
           'shift_code': 'N',
           'actual_hours': '7.50',
+          'workday_units': '0.50',
+          'base_daily_rate': '800.0000',
           'base_hourly_rate': '200.0000',
           'base_amount': '1500.0000',
           'premium_amount': '0.0000',
@@ -46,6 +48,8 @@ void main() {
     expect(csv, contains('"verified_fulfilled_shift_transfer"'));
     expect(csv, contains('"transferred_shift"'));
     expect(csv, contains('"7.50"'));
+    expect(csv, contains('"0.50"'));
+    expect(csv, contains('"800.0000"'));
     expect(csv, contains('"200.0000"'));
     expect(csv, contains('"1500.0000"'));
     expect(csv, contains('\r\n'));
