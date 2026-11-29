@@ -83,7 +83,7 @@ final class ShiftPayFulfillmentScheduleMatcher
                         ! is_array($employee) && ! is_string($employee)) {
                         continue;
                     }
-                    if (! $this->matchesEmployee($employee, $fromEmployeeId)) {
+                    if (! $this->matchesEmployee($schedule, $employee, $fromEmployeeId)) {
                         continue;
                     }
 
@@ -128,17 +128,30 @@ final class ShiftPayFulfillmentScheduleMatcher
         return ['status' => 'matched', ...$matches[0]];
     }
 
-    private function matchesEmployee(mixed $employee, string $expected): bool
+    private function matchesEmployee(array $schedule, mixed $employeeId, string $expected): bool
     {
-        if (is_string($employee)) {
-            return $employee === $expected;
+        if (! is_string($employeeId)) {
+            return false;
+        }
+        if ($employeeId === $expected) {
+            return true;
+        }
+        foreach (($schedule['employees'] ?? []) as $employee) {
+            if (! is_array($employee) || ($employee['id'] ?? null) !== $employeeId) {
+                continue;
+            }
+            $fullName = trim((string) ($employee['firstName'] ?? '').' '.(string) ($employee['lastName'] ?? ''));
+            $nickname = trim((string) ($employee['nickname'] ?? ''));
+            $displayName = $nickname === '' ? $fullName : $fullName.' ('.$nickname.')';
+
+            return in_array($expected, [
+                $employee['id'] ?? null,
+                $employee['employeeCode'] ?? null,
+                $displayName,
+            ], true);
         }
 
-        return in_array($expected, [
-            $employee['id'] ?? null,
-            $employee['employeeCode'] ?? null,
-            $employee['displayName'] ?? null,
-        ], true);
+        return false;
     }
 
     private function findShift(array $schedule, string $shiftTypeId): ?array
