@@ -152,9 +152,26 @@ class ShiftPayMonthlyStatementController
                 ->where('idempotency_key', $idempotencyKey)
                 ->first();
             if ($existing !== null) {
+                $hash = $this->requestHash($validated, $existing->statement_snapshot);
+                if (! hash_equals($existing->request_hash, $hash)) {
+                    throw new ConflictHttpException('Idempotency key was already used for a different monthly statement.');
+                }
 
                 return response()->json(['data' => $this->statementResponse($existing)]);
             }
+
+            $existingPeriod = DB::table('shift_pay_monthly_statements')
+                ->where('organization_id', $organizationId)
+                ->where('employee_id', $validated['employee_id'])
+                ->whereDate('period_start', $periodStart)
+                ->orderByDesc('version')
+                ->first();
+            if ($existingPeriod !== null) {
+                throw new ConflictHttpException(
+                    'A statement has already been issued for this employee and month. Use the correction workflow; issued statements are immutable.',
+                );
+            }
+
             throw $exception;
         }
 
