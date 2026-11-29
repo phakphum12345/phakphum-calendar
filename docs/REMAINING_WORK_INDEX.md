@@ -57,7 +57,7 @@ Merged foundations: Personal / Organization / Hybrid domain model and source res
 - [ ] Persist and read back immutable assignment calculation snapshots with idempotency and correction history.
 - [ ] Connect the monthly statement builder to a durable repository/API and user-facing monthly statement/reconciliation UI.
 - [ ] Complete full end-to-end tests for all three modes, migrations, history, conflict handling and offline/sync behavior.
-- [ ] Confirm the exact third contractor employment/payment mode before adding it to the existing `salaried` and `dailyPaid` model; do not infer or invent the user's intended mode.
+- [ ] Implement the employment relationship / engagement, compensation basis, and payment-frequency dimensions defined in [Employment and Compensation Model](workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md), retaining legacy `employment_type` compatibility until explicit migration tests pass.
 
 ## P0 — Required for a genuinely usable AI Assistant
 
