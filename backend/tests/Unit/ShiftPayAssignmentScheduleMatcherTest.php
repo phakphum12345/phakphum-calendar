@@ -38,7 +38,7 @@ class ShiftPayAssignmentScheduleMatcherTest extends TestCase
 
     public function test_it_rejects_schedule_and_date_mismatches(): void
     {
-        $this->assertSame('schedule_identity_mismatch', $this->resolve(scheduleId: 'other')->get('reason'));
+        $this->assertSame('schedule_identity_mismatch', $this->resolve(scheduleId: 'other')['reason']);
         $this->assertSame('assignment_not_found', $this->resolve(date: '2026-11-29')['reason']);
     }
 
