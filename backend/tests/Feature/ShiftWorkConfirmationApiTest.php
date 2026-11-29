@@ -1057,8 +1057,20 @@ class ShiftWorkConfirmationApiTest extends TestCase
         ], $this->auth('owner-token') + ['Idempotency-Key' => 'task-compensation-profile-001'])
             ->assertCreated();
 
+        $confirmationPath = "/api/v1/organizations/{$organizationId}/work-confirmations";
+        $this->postJson(
+            $confirmationPath,
+            $this->confirmationPayload(),
+            $this->auth('member-token') + ['Idempotency-Key' => 'task-work-missing-evidence-001'],
+        )->assertUnprocessable();
+        $this->postJson(
+            $confirmationPath,
+            array_merge($this->confirmationPayload(), ['task_units' => '5.50']),
+            $this->auth('member-token') + ['Idempotency-Key' => 'task-work-missing-description-001'],
+        )->assertUnprocessable();
+
         $confirmation = $this->postJson(
-            "/api/v1/organizations/{$organizationId}/work-confirmations",
+            $confirmationPath,
             array_merge($this->confirmationPayload(), [
                 'task_description' => 'Prepare and verify imaging reports',
                 'task_units' => '5.50',
@@ -1068,6 +1080,15 @@ class ShiftWorkConfirmationApiTest extends TestCase
             ->assertJsonPath('data.task_units', '5.50')
             ->assertJsonPath('data.accepted_task_units', null)
             ->json('data');
+
+        $this->postJson(
+            $confirmationPath,
+            array_merge($this->confirmationPayload(), [
+                'task_description' => 'Prepare and verify imaging reports',
+                'task_units' => '5.00',
+            ]),
+            $this->auth('member-token') + ['Idempotency-Key' => 'task-work-confirmation-001'],
+        )->assertConflict();
 
         $approvePath = "/api/v1/organizations/{$organizationId}/work-confirmations/{$confirmation['id']}/approve";
         $this->postJson($approvePath, [], $this->auth('owner-token'))->assertUnprocessable();

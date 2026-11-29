@@ -155,6 +155,39 @@ class ShiftWorkConfirmationController
             ]], 422);
         }
 
+        $taskDescription = isset($validated['task_description'])
+            ? trim($validated['task_description'])
+            : null;
+        if ($taskDescription === '') {
+            $taskDescription = null;
+        }
+        $taskUnits = $validated['task_units'] ?? null;
+        $hasTaskDescription = $taskDescription !== null;
+        $hasTaskUnits = $taskUnits !== null;
+        abort_unless(
+            $hasTaskDescription === $hasTaskUnits,
+            422,
+            'Task description and reported task units must be submitted together.',
+        );
+        $effectiveCompensationProfile = DB::table('employee_compensation_profiles')
+            ->where('organization_id', $organizationId)
+            ->where('employee_id', $member->employee_id)
+            ->whereDate('effective_from', '<=', $validated['date'])
+            ->where(function ($query) use ($validated): void {
+                $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $validated['date']);
+            })
+            ->orderByDesc('effective_from')
+            ->orderByDesc('version')
+            ->orderByDesc('created_at')
+            ->first();
+        abort_unless(
+            $effectiveCompensationProfile === null ||
+            $effectiveCompensationProfile->compensation_basis !== 'per_task' ||
+            ($hasTaskDescription && $hasTaskUnits),
+            422,
+            'The effective per-task compensation profile requires a task description and reported task units.',
+        );
+
         $link = DB::table('organization_schedule_links')
             ->where('organization_id', $organizationId)
             ->where('schedule_id', $validated['schedule_id'])
@@ -227,8 +260,8 @@ class ShiftWorkConfirmationController
             'location' => $validated['location'] ?? null,
             'actual_hours' => $validated['actual_hours'] ?? null,
             'workday_units' => $validated['workday_units'] ?? null,
-            'task_description' => isset($validated['task_description']) ? trim($validated['task_description']) : null,
-            'task_units' => $validated['task_units'] ?? null,
+            'task_description' => $taskDescription,
+            'task_units' => $taskUnits,
         ], JSON_THROW_ON_ERROR));
 
         try {
@@ -323,8 +356,8 @@ class ShiftWorkConfirmationController
                     'location' => $assignment['location'],
                     'actual_hours' => $validated['actual_hours'] ?? null,
                     'workday_units' => $validated['workday_units'] ?? null,
-                    'task_description' => isset($validated['task_description']) ? trim($validated['task_description']) : null,
-                    'task_units' => $validated['task_units'] ?? null,
+                    'task_description' => $taskDescription,
+                    'task_units' => $taskUnits,
                     'status' => 'pending',
                     'submitted_by_user_id' => $request->user()->id,
                     'submitted_at' => $timestamp,
