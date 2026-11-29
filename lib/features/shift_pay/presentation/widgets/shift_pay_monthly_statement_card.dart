@@ -233,6 +233,17 @@ class _ShiftPayMonthlyStatementCardState
     }
   }
 
+  bool _isLatestVersion(Map<String, dynamic> statement) {
+    final employeeId = statement['employee_id']?.toString();
+    final periodStart = statement['period_start']?.toString();
+    final version = (statement['version'] as num?)?.toInt() ?? 0;
+    return !_statements.any((candidate) {
+      return candidate['employee_id']?.toString() == employeeId &&
+          candidate['period_start']?.toString() == periodStart &&
+          ((candidate['version'] as num?)?.toInt() ?? 0) > version;
+    });
+  }
+
   bool _validPeriod(String value) {
     final match = RegExp(r'^(\d{4})-(\d{2})$').firstMatch(value);
     if (match == null) return false;
@@ -396,17 +407,18 @@ class _ShiftPayMonthlyStatementCardState
                               '${line is Map ? line['amount'] ?? '' : ''} ${statement['currency_code']}',
                             ),
                           ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: OutlinedButton.icon(
-                              onPressed: _saving ? null : () => _correct(statement),
-                              icon: const Icon(Icons.edit_note),
-                              label: const Text('ออกฉบับแก้ไข'),
+                        if (_isLatestVersion(statement))
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: OutlinedButton.icon(
+                                onPressed: _saving ? null : () => _correct(statement),
+                                icon: const Icon(Icons.edit_note),
+                                label: const Text('ออกฉบับแก้ไข'),
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),
