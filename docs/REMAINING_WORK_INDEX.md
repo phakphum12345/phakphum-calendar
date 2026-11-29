@@ -103,9 +103,10 @@ Detailed plan: [AI Assistant end-to-end completion](AI_ASSISTANT_END_TO_END_COMP
 
 ## P0 — Required for public-user access
 
-- [ ] Consolidate duplicate Google authentication services.
-- [ ] Separate basic identity login from optional Google API scopes.
-- [ ] Configure real OAuth client IDs, origins, and redirect URIs.
+- [x] Consolidate authentication behavior behind one `GoogleAuthGateway`; `GoogleAuthenticationService` delegates as a compatibility adapter.
+- [x] Separate basic identity login from optional Google API scopes and request feature scopes at point of use.
+- [x] Add fail-closed runtime diagnostics for missing/malformed Web, iOS, and macOS OAuth client IDs.
+- [ ] Configure real OAuth client IDs, origins, and redirect URIs; iOS/macOS Info.plist values remain placeholders.
 - [ ] Complete Google consent publication/verification steps as required.
 - [ ] Verify login with a non-owner, non-tester Google account.
 - [ ] Verify each platform's OAuth, refresh, sign-out, and secure-storage lifecycle.
