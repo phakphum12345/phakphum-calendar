@@ -82,7 +82,7 @@ class WebPushSenderTest extends TestCase
         );
         config([
             'services.web_push.vapid_public_key' => $encode("\x04".$vapidEc['x'].$vapidEc['y']),
-            'services.web_push.vapid_private_key' => $encode(str_pad($vapidEc['d'], 32, "\\x00", STR_PAD_LEFT)),
+            'services.web_push.vapid_private_key' => $encode(str_pad($vapidEc['d'], 32, "\x00", STR_PAD_LEFT)),
             'services.web_push.vapid_subject' => 'mailto:push@example.test',
         ]);
 
