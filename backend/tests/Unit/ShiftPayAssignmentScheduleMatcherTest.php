@@ -49,6 +49,23 @@ class ShiftPayAssignmentScheduleMatcherTest extends TestCase
         $this->assertSame('assignment_not_found', $this->resolve(location: 'Ward B')['reason']);
     }
 
+    public function test_distinct_locations_produce_distinct_assignment_identities(): void
+    {
+        $schedule = $this->schedule();
+        $schedule['schedule']['months'][0]['days'][0]['assignments'][] = [
+            'employeeId' => 'employee-1',
+            'shiftTypeId' => 'night',
+            'location' => 'Ward B',
+        ];
+
+        $wardA = $this->matcher->resolve($schedule, 'schedule-1', '2026-11-28', 'employee-1', 'night', 'Ward A');
+        $wardB = $this->matcher->resolve($schedule, 'schedule-1', '2026-11-28', 'employee-1', 'night', 'Ward B');
+
+        $this->assertSame('matched', $wardA['status']);
+        $this->assertSame('matched', $wardB['status']);
+        $this->assertNotSame($wardA['assignment_id'], $wardB['assignment_id']);
+    }
+
     public function test_it_rejects_duplicate_assignment_rows_instead_of_guessing(): void
     {
         $schedule = $this->schedule();
@@ -175,6 +192,7 @@ class ShiftPayAssignmentScheduleMatcherTest extends TestCase
             '2026-11-28',
             $employeeId,
             'night',
+            'Ward A',
         ]));
     }
 }
