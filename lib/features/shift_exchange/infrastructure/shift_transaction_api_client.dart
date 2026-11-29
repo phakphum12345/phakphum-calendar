@@ -801,6 +801,62 @@ class ShiftTransactionApiClient {
     return _mapData(json, 'Invalid rejected work confirmation response.');
   }
 
+  /// Lists immutable monthly statements for an organization.
+  Future<List<Map<String, dynamic>>> listMonthlyStatements({
+    required String organizationId,
+    String? employeeId,
+    String? period,
+  }) async {
+    final json = await _get(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay/statements',
+      query: {
+        'employee_id': ?employeeId,
+        'period': ?period,
+      },
+    );
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('Invalid monthly statement list response.');
+    }
+    return List.unmodifiable(data.map((item) {
+      if (item is! Map) {
+        throw const FormatException('Invalid monthly statement item.');
+      }
+      return Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      );
+    }));
+  }
+
+  /// Issues an immutable, server-calculated monthly statement.
+  Future<Map<String, dynamic>> issueMonthlyStatement({
+    required String organizationId,
+    required String employeeId,
+    required String period,
+    required String idempotencyKey,
+  }) async {
+    _validateIdempotencyKey(idempotencyKey);
+    final json = await _post(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay/statements',
+      body: {
+        'employee_id': employeeId,
+        'period': period,
+      },
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return _mapData(json, 'Invalid issued monthly statement response.');
+  }
+
+  Future<Map<String, dynamic>> getMonthlyStatement({
+    required String organizationId,
+    required String statementId,
+  }) async {
+    final json = await _get(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay/statements/${Uri.encodeComponent(statementId)}',
+    );
+    return _mapData(json, 'Invalid monthly statement detail response.');
+  }
+
   void _validateIdempotencyKey(String value) {
     if (value.trim().isEmpty || value.length > 128) {
       throw ArgumentError.value(value, 'idempotencyKey', 'Must contain 1–128 characters.');
