@@ -66,7 +66,8 @@ This is the concise execution checklist. The detailed design and test criteria a
 - [x] Resolve per-shift-type rule dimensions and Personal / Organization / Hybrid source precedence into statement lines, including fail-closed source selection and immutable rule/version snapshots.
 - [x] Add employee-submitted, manager-approved actual-hour evidence and hourly statement calculation; scheduled shift duration is never substituted.
 - [x] Add manager-approved workday units, deduplication across multiple shifts on one date, and daily-rate aggregation capped at one full workday.
-- [ ] Add accepted-task evidence, break/overtime policies, and partial-month salary proration.
+- [x] Add employee-reported task descriptions/units and independent manager-accepted task units; calculate per-task statement lines from accepted units only, with API, statement and Flutter review-flow tests.
+- [ ] Add break/overtime policies and partial-month salary proration.
 - [x] Add reason-required correction UI and copy-CSV export from the immutable statement snapshot with formula-injection-safe text cells.
 - [x] Add downloadable CSV and Thai-capable PDF exports from the immutable statement snapshot, in addition to safe CSV copy.
 - [ ] Complete full correction/reconciliation UI acceptance and deployed-backend export acceptance across supported platforms.
