@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Services\ShiftTransactions\ShiftTransactionService;
 use App\Services\ShiftTransactions\ShiftTransactionCalendarEventVerifier;
+use App\Services\ShiftTransactions\ShiftTransactionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -14,7 +14,8 @@ class ShiftTransactionController
     public function __construct(
         private readonly ShiftTransactionService $transactions,
         private readonly ShiftTransactionCalendarEventVerifier $calendarEventVerifier,
-    ) {}
+    ) {
+    }
 
     public function index(Request $request): JsonResponse
     {
