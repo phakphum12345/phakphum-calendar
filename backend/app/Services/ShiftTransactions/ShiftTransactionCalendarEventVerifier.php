@@ -259,7 +259,7 @@ final class ShiftTransactionCalendarEventVerifier
                 ->acceptJson()
                 ->timeout(8)
                 ->get(config('services.google.userinfo_url'));
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             throw new ServiceUnavailableHttpException(null, 'Google account verification is temporarily unavailable.');
         }
         if ($response->status() === 401 || $response->status() === 403) {
