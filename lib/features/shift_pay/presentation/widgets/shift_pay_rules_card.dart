@@ -872,12 +872,12 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
                 onChanged: (value) {
                   final parsed = _parseDateOverrides(value);
                   setState(() {
+                    _dateOverridesValid = parsed != null;
                     if (parsed == null) {
-                      _dateOverridesValid = parsed != null;
-                      _error = parsed == null
-                          ? 'รูปแบบวันพิเศษไม่ถูกต้อง กรุณาใช้ YYYY-MM-DD=ประเภทวัน'
-                          : null;
-                      if (parsed != null) _organizationDateOverrides = parsed;
+                      _error = 'รูปแบบวันพิเศษไม่ถูกต้อง กรุณาใช้ YYYY-MM-DD=ประเภทวัน';
+                    } else {
+                      _organizationDateOverrides = parsed;
+                      _error = null;
                     }
                   });
                 },
