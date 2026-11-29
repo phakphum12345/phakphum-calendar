@@ -19,7 +19,12 @@ final class ShiftPayFulfillmentScheduleMatcher
      *
      * Returns a matched assignment identity or a fail-closed rejection reason.
      */
-    public function resolve(array $canonicalPayload, string $expectedScheduleId, array $transfer): array
+    public function resolve(
+        array $canonicalPayload,
+        string $expectedScheduleId,
+        array $transfer,
+        string $rosterTimezone,
+    ): array
     {
         $schedule = $canonicalPayload['schedule'] ?? null;
         if (($canonicalPayload['format'] ?? null) !== 'shift-tools.canonical-schedule' ||
@@ -65,6 +70,14 @@ final class ShiftPayFulfillmentScheduleMatcher
             return $this->reject('transfer_time_invalid');
         }
 
+        try {
+            $timezone = new \\DateTimeZone($rosterTimezone);
+        } catch (\\Throwable) {
+            return $this->reject('roster_timezone_invalid');
+        }
+
+        $localStart = $start->setTimezone($timezone);
+        $localEnd = $end->setTimezone($timezone);
         $matches = [];
         foreach (($schedule['months'] ?? []) as $month) {
             if (! is_array($month) || ! is_array($month['days'] ?? null)) {
@@ -126,7 +139,7 @@ final class ShiftPayFulfillmentScheduleMatcher
                         $assignmentLocation !== $transferLocation) {
                         continue;
                     }
-                    if (! $this->durationMatches($shiftDefinition, $start, $end)) {
+                    if (! $this->timeRangeMatches($shiftDefinition, $date, $localStart, $localEnd, $timezone)) {
                         continue;
                     }
 
@@ -183,6 +196,50 @@ final class ShiftPayFulfillmentScheduleMatcher
         }
 
         return count($matches) === 1 ? $matches[0] : null;
+    }
+
+    private function timeRangeMatches(
+        array $shift,
+        string $rosterDate,
+        DateTimeImmutable $actualStart,
+        DateTimeImmutable $actualEnd,
+        \\DateTimeZone $timezone,
+    ): bool {
+        $startTime = $shift['startTimeMicroseconds'] ?? null;
+        $endTime = $shift['endTimeMicroseconds'] ?? null;
+        if (! is_int($startTime) || ! is_int($endTime) ||
+            $startTime < 0 || $startTime >= 86_400_000_000 ||
+            $endTime < 0 || $endTime >= 86_400_000_000) {
+            return false;
+        }
+
+        $expectedStart = $this->rosterTime($rosterDate, $startTime, $timezone);
+        $expectedEnd = $this->rosterTime($rosterDate, $endTime, $timezone);
+        if ($expectedStart === null || $expectedEnd === null) {
+            return false;
+        }
+        if ($expectedEnd <= $expectedStart) {
+            $expectedEnd = $expectedEnd->modify('+1 day');
+        }
+
+        return $this->sameInstant($expectedStart, $actualStart) &&
+            $this->sameInstant($expectedEnd, $actualEnd);
+    }
+
+    private function rosterTime(string $date, int $microseconds, \\DateTimeZone $timezone): ?DateTimeImmutable {
+        $hours = intdiv($microseconds, 3_600_000_000);
+        $minutes = intdiv($microseconds % 3_600_000_000, 60_000_000);
+        $seconds = intdiv($microseconds % 60_000_000, 1_000_000);
+        $fraction = $microseconds % 1_000_000;
+        $value = sprintf('%s %02d:%02d:%02d.%06d', $date, $hours, $minutes, $seconds, $fraction);
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s.u', $value, $timezone);
+
+        return $parsed !== false && $parsed->format('Y-m-d H:i:s.u') === $value ? $parsed : null;
+    }
+
+    private function sameInstant(DateTimeImmutable $left, DateTimeImmutable $right): bool {
+        return $left->getTimestamp() === $right->getTimestamp() &&
+            $left->format('u') === $right->format('u');
     }
 
     private function durationMatches(array $shift, DateTimeImmutable $start, DateTimeImmutable $end): bool
