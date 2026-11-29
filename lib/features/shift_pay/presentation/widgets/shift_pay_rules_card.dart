@@ -360,6 +360,24 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
             ),
           const SizedBox(height: 8),
           _textField(
+            'วันที่เริ่มใช้กฎ (YYYY-MM-DD; ว่าง = ไม่จำกัด)',
+            rule['effective_from']?.toString() ?? '',
+            enabled: editable,
+            onChanged: (value) => _updateRule(
+              organization, index, 'effective_from', value.trim(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          _textField(
+            'วันที่สิ้นสุดการใช้กฎ (YYYY-MM-DD; ว่าง = ไม่จำกัด)',
+            rule['effective_to']?.toString() ?? '',
+            enabled: editable,
+            onChanged: (value) => _updateRule(
+              organization, index, 'effective_to', value.trim(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          _textField(
             'จำนวนเงินคงที่',
             rule['fixed_amount']?.toString() ?? '',
             enabled: editable,
