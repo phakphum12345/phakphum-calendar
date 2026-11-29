@@ -7,6 +7,7 @@ abstract final class GoogleScopes {
       'https://www.googleapis.com/auth/calendar.events.readonly';
   static const String calendarEvents =
       'https://www.googleapis.com/auth/calendar.events';
+  static const String openId = 'openid';
   static const String calendarReadOnly =
       'https://www.googleapis.com/auth/calendar.readonly';
 
@@ -56,6 +57,12 @@ abstract final class GoogleScopes {
 
   /// Write access is requested only when the user starts a Calendar sync.
   static const List<String> calendarWrite = <String>[
+    calendarEvents,
+  ];
+
+  /// Minimal identity + Calendar access for server-side provider read-back.
+  static const List<String> calendarVerification = <String>[
+    openId,
     calendarEvents,
   ];
 
