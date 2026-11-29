@@ -751,6 +751,118 @@ class ShiftWorkConfirmationApiTest extends TestCase
             ->assertJsonPath('data.snapshot.lines.0.rate_source', 'personal_shift_pay_rule');
     }
 
+    public function test_hybrid_monthly_statement_requires_selection_then_honors_both_source_priorities_and_corrections(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'per_shift',
+            'shift_pay_rule_classification' => 'dailyPaid',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '900.0000',
+            'effective_from' => '2026-11-01',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'hybrid-statement-profile-001'])
+            ->assertCreated();
+
+        $personalRule = [
+            'id' => 'personal-night-hybrid',
+            'employment_type' => 'dailyPaid',
+            'day_category' => 'regularWeekday',
+            'shift_type_id' => 'night',
+            'assignment_purpose' => 'regularCoverage',
+            'treatment' => 'additionalPay',
+            'fixed_amount' => '1250.0000',
+            'active' => true,
+        ];
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'hybrid',
+            'expected_version' => 0,
+            'organization_id' => $organizationId,
+            'hybrid_priority' => 'requireSelection',
+            'personal_rules' => [$personalRule],
+        ], $this->auth('member-token'))->assertOk()
+            ->assertJsonPath('data.version', 1);
+
+        $this->putJson("/api/v1/organizations/{$organizationId}/shift-pay-rules", [
+            'expected_version' => 0,
+            'currency_code' => 'THB',
+            'rules' => [[
+                'id' => 'organization-night-hybrid',
+                'employment_type' => 'dailyPaid',
+                'day_category' => 'regularWeekday',
+                'shift_type_id' => 'night',
+                'assignment_purpose' => 'regularCoverage',
+                'treatment' => 'additionalPay',
+                'fixed_amount' => '1600.0000',
+                'active' => true,
+            ]],
+        ], $this->auth('owner-token'))->assertOk();
+
+        $confirmation = $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations",
+            $this->confirmationPayload(),
+            $this->auth('member-token') + ['Idempotency-Key' => 'hybrid-statement-work-001'],
+        )->assertCreated()->json('data');
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations/{$confirmation['id']}/approve",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk();
+
+        $statementPath = "/api/v1/organizations/{$organizationId}/shift-pay/statements";
+        $this->postJson(
+            $statementPath,
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'hybrid-require-selection-001'],
+        )->assertUnprocessable()
+            ->assertJsonPath('message', 'Hybrid Shift Pay rules matched both sources. Set an explicit Personal-first or Organization-first priority before issuing this statement.');
+        $this->assertDatabaseCount('shift_pay_monthly_statements', 0);
+
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'hybrid',
+            'expected_version' => 1,
+            'organization_id' => $organizationId,
+            'hybrid_priority' => 'personalFirst',
+        ], $this->auth('member-token'))->assertOk()
+            ->assertJsonPath('data.version', 2);
+
+        $issued = $this->postJson(
+            $statementPath,
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'hybrid-personal-first-001'],
+        )->assertCreated()
+            ->assertJsonPath('data.total_amount', '1250.0000')
+            ->assertJsonPath('data.snapshot.lines.0.rule_id', 'personal-night-hybrid')
+            ->assertJsonPath('data.snapshot.lines.0.rule_source', 'personal');
+
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'hybrid',
+            'expected_version' => 2,
+            'organization_id' => $organizationId,
+            'hybrid_priority' => 'organizationFirst',
+        ], $this->auth('member-token'))->assertOk()
+            ->assertJsonPath('data.version', 3);
+
+        $corrected = $this->postJson(
+            "{$statementPath}/{$issued->json('data.id')}/corrections",
+            ['reason' => 'เปลี่ยนลำดับการเลือกกฎเป็น Organization-first ตามข้อตกลง'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'hybrid-organization-first-correction-001'],
+        )->assertCreated()
+            ->assertJsonPath('data.version', 2)
+            ->assertJsonPath('data.total_amount', '1600.0000')
+            ->assertJsonPath('data.snapshot.lines.0.rule_id', 'organization-night-hybrid')
+            ->assertJsonPath('data.snapshot.lines.0.rule_source', 'organization');
+
+        $this->assertSame($issued->json('data.id'), $corrected->json('data.supersedes_statement_id'));
+        $this->assertDatabaseCount('shift_pay_monthly_statements', 2);
+    }
+
     public function test_monthly_salary_statement_keeps_base_salary_when_no_premium_rule_matches(): void
     {
         $organizationId = $this->createOrganizationWithMember();
