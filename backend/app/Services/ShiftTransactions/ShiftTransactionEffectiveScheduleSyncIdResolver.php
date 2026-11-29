@@ -1,8 +1,8 @@
 <?php
 
-namespace App\\Services\\ShiftTransactions;
+namespace App\Services\ShiftTransactions;
 
-use App\\Services\\ShiftPay\\ShiftPayFulfillmentScheduleMatcher;
+use App\Services\ShiftPay\ShiftPayFulfillmentScheduleMatcher;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -36,7 +36,7 @@ final class ShiftTransactionEffectiveScheduleSyncIdResolver
 
         try {
             $zone = new DateTimeZone($timezone);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             return $this->reject('roster_timezone_invalid');
         }
 
