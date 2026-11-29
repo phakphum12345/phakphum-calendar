@@ -143,6 +143,7 @@ class ShiftPayEmploymentProfileController
         $legacyRequestHash = hash('sha256', json_encode($legacyHashInput + [
             'shift_pay_rule_classification' => $ruleClassification,
         ], JSON_THROW_ON_ERROR));
+        $legacyHashCompatible = $validated['work_time_arrangement'] === 'unspecified';
         $existing = DB::table('employee_compensation_profiles')
             ->where('created_by_user_id', $actorId)
             ->where('idempotency_key', $idempotencyKey)
@@ -151,10 +152,10 @@ class ShiftPayEmploymentProfileController
             $matchesRequestHash = hash_equals(
                 $existing->request_hash,
                 $requestHash,
-            ) || hash_equals(
+            ) || ($legacyHashCompatible && hash_equals(
                 $existing->request_hash,
                 $legacyRequestHash,
-            );
+            ));
             if (! $matchesRequestHash) {
                 throw new ConflictHttpException('Idempotency key was already used for a different compensation profile.');
             }
@@ -250,10 +251,10 @@ class ShiftPayEmploymentProfileController
                 hash_equals(
                     $existing->request_hash,
                     $requestHash,
-                ) || hash_equals(
+                ) || ($legacyHashCompatible && hash_equals(
                     $existing->request_hash,
                     $legacyRequestHash,
-                )
+                ))
             );
             if ($matchesRequestHash) {
                 return response()->json(['data' => $this->profileResponse($existing)]);
