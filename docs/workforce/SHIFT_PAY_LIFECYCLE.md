@@ -28,7 +28,7 @@ The organization monthly statement API now calls this matcher during recipient-t
 
 `ShiftPayAssignmentScheduleMatcher` now resolves a non-transferred roster assignment against the encrypted, owner-scoped canonical schedule payload after it has been decoded by the server. It requires the exact schedule ID, ISO calendar date, employee identity (or a unique employee-code/display-name alias), shift type, and location; it rejects unsupported payloads, duplicate shift definitions, missing matches, and ambiguous duplicate assignments. The stable assignment key is `SHA-256(schedule_id|YYYY-MM-DD|employee_id|shift_type_id|location)`.
 
-This is deliberately an identity resolver, not a work-attendance record. It does not accept client-supplied proof, authorize a submitter or approver, persist a confirmation, or make an assignment payable. The next API layer must add organization-to-schedule ownership, active employee membership, employee self-attestation, independent manager approval/rejection, immutable audit events, and idempotent requests before this resolver can feed a statement.
+This is deliberately an identity resolver, not a work-attendance record. The separate organization work-confirmation API below supplies the authorization, employee self-attestation, independent review, immutable audit events, idempotency and schedule-revision fencing before evidence can enter a statement.
 
 ### Organization work-confirmation API
 
@@ -60,11 +60,17 @@ generation/fingerprint, independent submitter/reviewer, and effective-dated
 organization compensation profiles. A correction creates a new version linked
 to the prior version with a required reason; it never updates the old snapshot.
 
-The first calculation implementation supports per-shift profile rates and a
-full-month monthly salary. Hourly, daily, and per-task profiles fail closed
-until approved actual-hour, workday, or accepted-task evidence exists. A month
-with approved/completed recipient transfers is blocked until recipient-side
-Calendar event verification and fulfillment evidence are reconciled. The
-initial per-shift profile amount is not yet a duty-type-specific rule. The API
-and Settings card are not production-accepted or merged. See
+The current calculation implementation supports per-shift profile rates,
+full-month monthly salary, manager-approved actual hours, manager-approved
+workday units, and manager-accepted per-task units. Per-task evidence records
+the employee's task description and reported quantity separately from the
+manager's accepted quantity; statement lines calculate only the accepted
+quantity at the effective per-task rate and preserve the evidence in the
+immutable snapshot. Transfers with hourly, daily, or per-task compensation
+remain fail-closed until matching post-transfer work evidence is designed.
+Monthly salary is still full-month only; partial-month proration is not yet
+implemented. Break/overtime policy and deployed-backend acceptance remain open.
+A month with approved/completed recipient transfers is blocked until
+recipient-side Calendar event verification and fulfillment evidence are
+reconciled. The API and Settings card are not production-accepted or merged. See
 [Monthly Statement API](MONTHLY_STATEMENT_API.md).
