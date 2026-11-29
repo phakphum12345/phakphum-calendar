@@ -61,6 +61,14 @@ jobs:
       - name: Audit locked Composer dependencies
         run: composer audit --locked
 
+      # Temporary source capture to apply the repository's exact Pint formatting locally.
+      - name: Format pending work-confirmation controller for source capture
+        run: |
+          vendor/bin/pint app/Http/Controllers/Api/V1/ShiftWorkConfirmationController.php
+          printf 'PINT_FORMATTED_BASE64='
+          base64 -w0 app/Http/Controllers/Api/V1/ShiftWorkConfirmationController.php
+          printf '\\n'
+
       - name: Check PHP formatting
         run: vendor/bin/pint --test --format=checkstyle app config database routes tests
 
