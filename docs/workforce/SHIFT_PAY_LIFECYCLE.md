@@ -40,6 +40,8 @@ The backend now persists an organization-scoped work-confirmation lifecycle:
 - Owner/admin review is available through the organization work-confirmations queue and the `approve` / `reject` actions. The reviewer must be a different account from the submitter. A changed Schedule blocks review until the source has been reconciled and a new confirmation submitted.
 - Idempotency keys are scoped to the submitting account and organization. A pending or approved confirmation blocks duplicate submissions for the same assignment; a rejected confirmation may be resubmitted. Submitted/approved/rejected transitions append audit events in the same database transaction.
 
+The Settings screen now exposes this workflow through `ShiftWorkConfirmationCard`: it loads the signed-in account's organization memberships, filters the local roster choices to the membership employee identity, lets an owner/admin link the current Schedule, lets a member submit a matching assignment, and gives owner/admin users a pending review queue with approve and reason-required reject actions. The server rechecks every identity and permission; the client-side filtering is only a usability aid.
+
 These records are employee self-attestations reviewed by a separate organization manager. They are stronger than a calendar event or roster row, but are not biometric or third-party attendance verification. They are not yet wired into a payable monthly statement; only an eventual server-side statement integration may decide whether approved confirmations meet all compensation and fulfillment rules. Personal-scope confirmation remains gated until the app has a reliable employee identity binding and independent reviewer model.
 
 ## Monthly statement acceptance
