@@ -29,6 +29,7 @@ import '../features/shift_exchange/infrastructure/shift_transaction_api_client.d
 import '../features/shift_pay/presentation/widgets/shift_pay_employment_profile_card.dart';
 import '../features/shift_pay/presentation/widgets/shift_work_confirmation_card.dart';
 import '../features/shift_pay/presentation/widgets/shift_pay_monthly_statement_card.dart';
+import '../features/shift_pay/presentation/widgets/shift_pay_rules_card.dart';
 import '../features/shift_exchange/application/shift_transaction_calendar_sync_preview.dart';
 import '../features/shift_parser/domain/monthly_roster_section.dart';
 import '../features/shift_parser/domain/roster_grid_axis_mapping.dart';
@@ -6002,6 +6003,22 @@ class _SettingsPage extends StatelessWidget {
                 label: employee.displayName,
                 employeeCode: employee.employeeCode,
               ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      ShiftPayRulesCard(
+        apiClient: shiftPayApiClient,
+        shiftTypes: [
+          for (final shift
+              in controller.canonicalSchedule.months
+                  .expand((month) => month.days)
+                  .expand((day) => day.assignments)
+                  .map((assignment) => assignment.shift)
+                  .toSet())
+            ShiftPayShiftTypeOption(
+              id: shift.id,
+              label: '${shift.code} • ${shift.name}',
+            ),
         ],
       ),
       const SizedBox(height: 12),
