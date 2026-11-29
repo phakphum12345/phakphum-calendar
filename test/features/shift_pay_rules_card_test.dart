@@ -67,6 +67,22 @@ void main() {
     await tester.tap(find.text('เพิ่มกฎส่วนตัว'));
     await tester.pumpAndSettle();
     expect(find.textContaining('rule-'), findsOneWidget);
+    await tester.tap(find.textContaining('rule-'));
+    await tester.pumpAndSettle();
+    final effectiveFromField = find.byWidgetPredicate(
+      (widget) => widget is TextFormField &&
+          widget.decoration?.labelText ==
+              'วันที่เริ่มใช้กฎ (YYYY-MM-DD; ว่าง = ไม่จำกัด)',
+    );
+    await tester.ensureVisible(effectiveFromField);
+    await tester.enterText(effectiveFromField, '2026-11-01');
+    final effectiveToField = find.byWidgetPredicate(
+      (widget) => widget is TextFormField &&
+          widget.decoration?.labelText ==
+              'วันที่สิ้นสุดการใช้กฎ (YYYY-MM-DD; ว่าง = ไม่จำกัด)',
+    );
+    await tester.ensureVisible(effectiveToField);
+    await tester.enterText(effectiveToField, '2026-11-30');
 
     await tester.ensureVisible(find.text('บันทึกโหมดและกฎส่วนตัว'));
     await tester.tap(find.text('บันทึกโหมดและกฎส่วนตัว'));
@@ -78,6 +94,8 @@ void main() {
     expect(body['mode'], 'personal');
     expect((body['personal_rules'] as List), hasLength(1));
     expect((body['personal_rules'] as List).single['shift_type_id'], 'night');
+    expect((body['personal_rules'] as List).single['effective_from'], '2026-11-01');
+    expect((body['personal_rules'] as List).single['effective_to'], '2026-11-30');
     expect(find.text('บันทึกโหมดและกฎส่วนตัวแล้ว'), findsOneWidget);
     client.close();
   });
