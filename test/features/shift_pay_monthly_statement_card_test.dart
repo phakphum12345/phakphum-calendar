@@ -148,7 +148,14 @@ void main() {
     await tester.ensureVisible(copyButton);
     await tester.tap(copyButton);
     await tester.pumpAndSettle();
-    expect(find.text('คัดลอก CSV จากใบสรุปฉบับที่ออกไว้แล้ว'), findsOneWidget);
+    final copiedMessage = find.text('คัดลอก CSV จากใบสรุปฉบับที่ออกไว้แล้ว');
+    await tester.scrollUntilVisible(
+      copiedMessage,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(copiedMessage, findsOneWidget);
     final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
     expect(clipboard?.text, startsWith('\uFEFF'));
     expect(clipboard?.text, contains("'=statement-1"));
