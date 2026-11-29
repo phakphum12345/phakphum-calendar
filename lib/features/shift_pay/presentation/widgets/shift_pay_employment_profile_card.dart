@@ -10,13 +10,27 @@ class ShiftPayEmploymentProfileCard extends StatefulWidget {
   const ShiftPayEmploymentProfileCard({
     super.key,
     required this.apiClient,
+    this.employeeOptions = const [],
   });
 
   final ShiftTransactionApiClient apiClient;
+  final List<ShiftPayEmployeeOption> employeeOptions;
 
   @override
   State<ShiftPayEmploymentProfileCard> createState() =>
       _ShiftPayEmploymentProfileCardState();
+}
+
+class ShiftPayEmployeeOption {
+  const ShiftPayEmployeeOption({
+    required this.id,
+    required this.label,
+    this.employeeCode = '',
+  });
+
+  final String id;
+  final String label;
+  final String employeeCode;
 }
 
 class _ShiftPayEmploymentProfileCardState
@@ -24,6 +38,7 @@ class _ShiftPayEmploymentProfileCardState
   final _formKey = GlobalKey<FormState>();
   final _employeeIdController = TextEditingController();
   final _amountController = TextEditingController();
+  String? _selectedEmployeeId;
   String _relationship = 'employee';
   String _term = 'permanent';
   String _basis = 'per_shift';
@@ -113,7 +128,9 @@ class _ShiftPayEmploymentProfileCardState
           '${date.month.toString().padLeft(2, '0')}-'
           '${date.day.toString().padLeft(2, '0')}';
       await widget.apiClient.createEmploymentProfile(
-        employeeId: _employeeIdController.text.trim(),
+        employeeId: widget.employeeOptions.isEmpty
+            ? _employeeIdController.text.trim()
+            : (_selectedEmployeeId ?? ''),
         employmentRelationship: _relationship,
         employmentTerm: _term,
         compensationBasis: _basis,
@@ -205,18 +222,49 @@ class _ShiftPayEmploymentProfileCardState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextFormField(
-                    controller: _employeeIdController,
-                    decoration: const InputDecoration(
-                      labelText: 'รหัสพนักงานในตารางเวร',
-                      helperText:
-                          'ใช้รหัสเดียวกับ employee ID ที่บันทึกในตารางเวร',
-                      border: OutlineInputBorder(),
+                  if (widget.employeeOptions.isEmpty)
+                    TextFormField(
+                      controller: _employeeIdController,
+                      decoration: const InputDecoration(
+                        labelText: 'รหัสพนักงานในตารางเวร',
+                        helperText:
+                            'ใช้รหัสเดียวกับ employee ID ที่บันทึกในตารางเวร',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                              ? 'กรุณาระบุรหัสพนักงาน'
+                              : null,
+                    )
+                  else
+                    DropdownButtonFormField<String>(
+                      initialValue: _selectedEmployeeId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'เลือกพนักงานจากตารางเวร',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        for (final employee in widget.employeeOptions)
+                          DropdownMenuItem(
+                            value: employee.id,
+                            child: Text(
+                              employee.employeeCode.trim().isEmpty
+                                  ? employee.label
+                                  : '${employee.label} • ${employee.employeeCode}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: _saving
+                          ? null
+                          : (value) =>
+                              setState(() => _selectedEmployeeId = value),
+                      validator: (value) =>
+                          value == null || value.isEmpty
+                              ? 'กรุณาเลือกพนักงาน'
+                              : null,
                     ),
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'กรุณาระบุรหัสพนักงาน'
-                        : null,
-                  ),
                   const SizedBox(height: 12),
                   _dropdown(
                     label: 'ความสัมพันธ์การจ้าง',
