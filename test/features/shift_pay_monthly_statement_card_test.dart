@@ -150,7 +150,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('คัดลอก CSV จากใบสรุปฉบับที่ออกไว้แล้ว'), findsOneWidget);
     final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
-    expect(clipboard?.text, startsWith('\\uFEFF'));
+    expect(clipboard?.text, startsWith('\uFEFF'));
     expect(clipboard?.text, contains("'=statement-1"));
     expect(clipboard?.text, contains('approved_work_confirmation'));
     api.close();
