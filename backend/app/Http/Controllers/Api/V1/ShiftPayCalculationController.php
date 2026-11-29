@@ -13,7 +13,9 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class ShiftPayCalculationController
 {
-    public function __construct(private readonly ShiftPayCalculationService $calculator) {}
+    public function __construct(private readonly ShiftPayCalculationService $calculator)
+    {
+    }
 
     public function store(Request $request): JsonResponse
     {
@@ -279,7 +281,14 @@ class ShiftPayCalculationController
             'reason' => $reason,
         ], JSON_THROW_ON_ERROR));
 
-        $correction = DB::transaction(function () use ($userId, $snapshotId, $replacementId, $idempotencyKey, $requestHash, $reason): object {
+        $correction = DB::transaction(function () use (
+            $userId,
+            $snapshotId,
+            $replacementId,
+            $idempotencyKey,
+            $requestHash,
+            $reason,
+        ): object {
             $existing = DB::table('shift_pay_calculation_corrections')
                 ->where('user_id', $userId)
                 ->where('idempotency_key', $idempotencyKey)
