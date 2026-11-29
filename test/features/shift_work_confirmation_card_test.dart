@@ -235,6 +235,10 @@ void main() {
       '7.50',
     );
     expect(
+      jsonDecode(submittedRequest.body)['workday_units'],
+      isNull,
+    );
+    expect(
       requests.any((request) => request.url.path.contains('/approve')),
       isFalse,
     );
