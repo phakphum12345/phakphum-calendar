@@ -88,8 +88,8 @@ Merged foundations: Personal / Organization / Hybrid domain model and source res
 
 ## P0 — Required for a genuinely usable AI Assistant
 
-- [ ] Re-audit current AI Support wiring and prove the complete request path.
-- [ ] Implement reliable local/offline help grounded in versioned app documentation.
+- [x] Re-audit current AI Support wiring and prove the local deterministic request path.
+- [x] Implement initial local/offline topic answers with versioned source-document attribution; full dynamic documentation retrieval remains open.
 - [ ] Add real server-side provider readiness and at least one owner-approved live provider integration if live AI is advertised.
 - [ ] Add authenticated backend execution, organization/roster authorization, tenant isolation, quotas, timeouts, and safe errors.
 - [ ] Connect only user-selected roster context with explicit consent and data minimization.
