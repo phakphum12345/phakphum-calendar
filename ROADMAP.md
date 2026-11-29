@@ -1,5 +1,10 @@
 # Product and Engineering Roadmap
 
+## Current implementation checkpoint — 2026-11-29
+
+Current main SHA: `6c43b5b3305b4e7e5749aceccb10ebd6fa162fb1`. Shift Pay organization work-to-payroll is implemented through immutable statements and exports; Web Push has an implementation foundation; public OAuth, live Google provider, AI provider/runtime, Drive restore, representative workbook, production backend and release acceptance remain open. Exact-head branch CI and post-merge main CI must be evaluated separately; pending, cancelled, skipped, missing or unknown checks are not PASS. See [Current execution index](docs/REMAINING_WORK_INDEX.md) and [Master execution roadmap](docs/MASTER_EXECUTION_ROADMAP_2026-11-28.md) for the live evidence ledger.
+
+
 This roadmap is evidence-driven. A phase is complete only when implementation, tests, security review, documentation and exact-head CI agree. Roadmap presence is not proof of implementation.
 
 ## Phase 1 — Core roster and calendar workflows
@@ -30,35 +35,38 @@ This roadmap is evidence-driven. A phase is complete only when implementation, t
 - Audit history refreshes after membership approval, role change and removal, and ignores stale requests (covered by PR #171 tests; retain post-merge verification).
 - Exact-head CI passes; merge and post-merge main verification are recorded.
 
-## Phase 3 — Shift Pay and Calendar Sync backend foundations
+## Phase 3 — Shift Pay and Calendar Sync
 
-**Merged foundation**
-- PR #181: Personal/Organization/Hybrid source resolution with explicit precedence and no double-counting.
-- PR #183: user Shift Pay profile persistence and organization-owned rules with authorization.
-- PR #186: backend calculation and immutable, idempotent historical snapshots.
-- PR #187: durable Calendar Sync attempt history and per-transfer event reconciliation, preserving the legacy completion payload.
+**Implemented on current main**
+- Personal / Organization / Hybrid rule-source resolution with explicit precedence, effective dates, conflict rejection and version fencing.
+- Versioned personal and organization employment/compensation profiles that keep relationship, term, compensation basis and payment frequency separate.
+- Organization-owned canonical Schedule links, member self-attestation, independent owner/admin review, append-only work-confirmation events and revision fencing.
+- Immutable organization monthly statements built from approved ordinary confirmations and fully reconciled recipient transfers with verified Google Calendar event identity, source Schedule fingerprint and recipient fulfillment chronology.
+- Per-shift rule matching, monthly salary full-month line, hourly actual-hours evidence, daily workday units and manager-accepted task units.
+- Reason-required immutable correction versions and formula-safe CSV / Thai-capable PDF exports.
+- Backend and Flutter regression coverage for source selection, evidence gates, tenant isolation, idempotency and statement reconciliation.
 
 **Remaining acceptance work**
-- Connect calculations to confirmed roster assignments and monthly statements.
-- Verify Flutter/backend decimal precision behavior and rounding policy.
-- Implement actual Google Calendar provider calls, timeout handling and provider-side idempotency. PR #187 records sync outcomes; it does not create external events.
+- Define and implement employer-configurable break/overtime policy and explicit partial-month salary proration; do not infer statutory rules from shift duration.
+- Personal-scope statements remain gated until an authenticated employee identity binding and independent reviewer model exist.
+- Complete full three-mode/offline/sync and production-database concurrency/migration/rollback acceptance.
+- Prove deployed-backend statement issuance and exports; CI fixtures are not production evidence.
+- Implement real Google Calendar provider calls, timeout handling and provider-side idempotency. The existing Calendar Sync coordination API records sync outcomes but does not itself create external Google events.
 
 ## Phase 4 — Notifications and reminders
 
-**Missing implementation**
-- `NotificationService` currently defines an interface but no concrete delivery implementation was found.
+**Implemented foundation**
+- Authenticated browser subscription management and per-device opt-in/out.
+- Transactional, idempotent notification outbox; encrypted Web Push payloads; backend-owned VAPID signing; bounded retries, leases, stale-claim recovery and dead-letter behavior.
+- Laravel scheduled worker command and overlap protection.
+- Safe provider outcome classification and encrypted subscription credentials at rest.
 
-**Decisions required before implementation**
-- Supported platforms and minimum OS versions.
-- Whether reminders must fire while the app is closed or device is offline.
-- Timezone and daylight-saving policy.
-- Permission denial, rescheduling, cancellation and duplicate-delivery behavior.
-
-**Acceptance criteria**
-- Permission-aware local notification adapter and/or backend push delivery.
-- Stable notification IDs and idempotent schedule/cancel operations.
-- Tests for timezone boundaries, changed/cancelled shifts, denied permissions and app restart.
-- No secrets or roster data exposed in notification payloads or logs.
+**Remaining acceptance work**
+- Configure production VAPID secrets and a real scheduler/worker on the owner-controlled backend.
+- Verify delivery to a registered browser/device, including permission denial, browser restart, expired endpoints, throttling, retries and multi-worker contention.
+- Add per-notification delivery/failure history UI and connect scheduled assignment reminders/preferences.
+- Native local/background notifications on mobile and desktop remain separate work; browser Web Push does not imply native notification support.
+- Never expose roster details or secrets in notification payloads/logs.
 
 ## Phase 5 — Historical roster recovery
 
