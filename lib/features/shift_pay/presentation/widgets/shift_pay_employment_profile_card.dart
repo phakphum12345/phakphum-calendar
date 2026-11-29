@@ -39,6 +39,11 @@ class _ShiftPayEmploymentProfileCardState
   final _employeeIdController = TextEditingController();
   final _amountController = TextEditingController();
   String? _selectedEmployeeId;
+  bool _organizationScope = false;
+  String? _organizationId;
+  String? _organizationEmployeeId;
+  List<ShiftTransactionOrganizationSnapshot> _organizations = const [];
+  List<ShiftTransactionOrganizationMemberSnapshot> _organizationMembers = const [];
   String _relationship = 'employee';
   String _term = 'permanent';
   String _basis = 'per_shift';
@@ -111,12 +116,97 @@ class _ShiftPayEmploymentProfileCardState
       _error = null;
     });
     try {
-      final profiles = await widget.apiClient.listEmploymentProfiles();
+      final profiles = await widget.apiClient.listEmploymentProfiles(
+        organizationId: _organizationScope ? _organizationId : null,
+        employeeId: _organizationScope
+            ? _organizationEmployeeId
+            : _selectedEmployeeId,
+      );
       if (!mounted) return;
       setState(() => _profiles = profiles);
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _setOrganizationScope(bool enabled) async {
+    if (_saving || _organizationScope == enabled) return;
+    setState(() {
+      _organizationScope = enabled;
+      _error = null;
+      _profiles = const [];
+      _organizationId = null;
+      _organizationEmployeeId = null;
+      _organizationMembers = const [];
+    });
+    if (!enabled) {
+      await _loadProfiles();
+      return;
+    }
+
+    setState(() => _loading = true);
+    try {
+      final organizations = (await widget.apiClient.listOrganizations())
+          .where((item) => const {'owner', 'admin'}.contains(item.role))
+          .toList(growable: false);
+      if (!mounted) return;
+      setState(() {
+        _organizations = organizations;
+        _organizationId = organizations.isEmpty ? null : organizations.first.id;
+      });
+      if (_organizationId != null) {
+        await _loadOrganizationMembers();
+      } else {
+        setState(() => _error = 'ไม่พบหน่วยงานที่คุณมีสิทธิ์เจ้าของหรือผู้ดูแล');
+      }
+      await _loadProfiles();
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadOrganizationMembers() async {
+    final organizationId = _organizationId;
+    if (organizationId == null) return;
+    final members = await widget.apiClient.listOrganizationMembers(
+      organizationId,
+    );
+    if (!mounted) return;
+    final activeMembers = members
+        .where((member) =>
+            member.status == 'active' && member.employeeId.trim().isNotEmpty)
+        .toList(growable: false);
+    setState(() {
+      _organizationMembers = activeMembers;
+      if (!activeMembers.any(
+        (member) => member.employeeId == _organizationEmployeeId,
+      )) {
+        _organizationEmployeeId =
+            activeMembers.isEmpty ? null : activeMembers.first.employeeId;
+      }
+    });
+  }
+
+  Future<void> _selectOrganization(String? value) async {
+    if (value == null || _saving) return;
+    setState(() {
+      _organizationId = value;
+      _organizationEmployeeId = null;
+      _organizationMembers = const [];
+      _profiles = const [];
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await _loadOrganizationMembers();
+      await _loadProfiles();
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -133,10 +223,17 @@ class _ShiftPayEmploymentProfileCardState
       final effectiveFrom = '${date.year.toString().padLeft(4, '0')}-'
           '${date.month.toString().padLeft(2, '0')}-'
           '${date.day.toString().padLeft(2, '0')}';
+      final employeeId = _organizationScope
+          ? (_organizationEmployeeId ?? '')
+          : widget.employeeOptions.isEmpty
+              ? _employeeIdController.text.trim()
+              : (_selectedEmployeeId ?? '');
+      if (employeeId.isEmpty) {
+        throw const FormatException('กรุณาเลือกบุคลากรที่มีสิทธิ์ในขอบเขตนี้');
+      }
       await widget.apiClient.createEmploymentProfile(
-        employeeId: widget.employeeOptions.isEmpty
-            ? _employeeIdController.text.trim()
-            : (_selectedEmployeeId ?? ''),
+        organizationId: _organizationScope ? _organizationId : null,
+        employeeId: employeeId,
         employmentRelationship: _relationship,
         employmentTerm: _term,
         compensationBasis: _basis,
@@ -213,6 +310,74 @@ class _ShiftPayEmploymentProfileCardState
               ],
             ),
             const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: const Text('ส่วนบุคคล'),
+                  selected: !_organizationScope,
+                  onSelected: _saving ? null : (_) => _setOrganizationScope(false),
+                ),
+                ChoiceChip(
+                  label: const Text('หน่วยงาน'),
+                  selected: _organizationScope,
+                  onSelected: _saving ? null : (_) => _setOrganizationScope(true),
+                ),
+              ],
+            ),
+            if (_organizationScope) ...[
+              const SizedBox(height: 12),
+              if (_organizations.isEmpty && !_loading)
+                const Text('ต้องเป็นเจ้าของหรือผู้ดูแลหน่วยงานจึงจะตั้งค่าอัตราขององค์กรได้')
+              else if (_organizations.isNotEmpty) ...[
+                DropdownButtonFormField<String>(
+                  key: ValueKey('profile-org-$_organizationId'),
+                  initialValue: _organizationId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'หน่วยงาน',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final organization in _organizations)
+                      DropdownMenuItem(
+                        value: organization.id,
+                        child: Text(
+                          organization.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: _saving ? null : _selectOrganization,
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  key: ValueKey('profile-member-$_organizationEmployeeId'),
+                  initialValue: _organizationEmployeeId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'บุคลากรในหน่วยงาน',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final member in _organizationMembers)
+                      DropdownMenuItem(
+                        value: member.employeeId,
+                        child: Text(
+                          '${member.name ?? member.employeeId} • ${member.employeeId}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: _saving
+                      ? null
+                      : (value) {
+                          setState(() => _organizationEmployeeId = value);
+                          _loadProfiles();
+                        },
+                ),
+              ],
+            ],
             if (_error != null) ...[
               Material(
                 color: Theme.of(context).colorScheme.errorContainer,
@@ -229,7 +394,9 @@ class _ShiftPayEmploymentProfileCardState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (widget.employeeOptions.isEmpty)
+                  if (_organizationScope)
+                    const SizedBox.shrink()
+                  else if (widget.employeeOptions.isEmpty)
                     TextFormField(
                       controller: _employeeIdController,
                       decoration: const InputDecoration(
