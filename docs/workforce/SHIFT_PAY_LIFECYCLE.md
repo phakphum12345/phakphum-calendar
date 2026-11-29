@@ -30,6 +30,18 @@ This matcher is not yet a statement endpoint and does not calculate money. The A
 
 This is deliberately an identity resolver, not a work-attendance record. It does not accept client-supplied proof, authorize a submitter or approver, persist a confirmation, or make an assignment payable. The next API layer must add organization-to-schedule ownership, active employee membership, employee self-attestation, independent manager approval/rejection, immutable audit events, and idempotent requests before this resolver can feed a statement.
 
+### Organization work-confirmation API
+
+The backend now persists an organization-scoped work-confirmation lifecycle:
+
+- An active owner/admin links a live canonical Schedule they own through `PUT /api/v1/organizations/{organizationId}/schedules/{scheduleId}/link`. The link stores the exact Schedule generation and fingerprint. A changed or deleted Schedule is stale until a manager explicitly relinks it.
+- An active organization member submits `POST /api/v1/organizations/{organizationId}/work-confirmations`. The employee identity is taken from the authenticated membership, never from the request body. The server resolves the exact date/employee/shift/location against the linked canonical payload, rejects missing or ambiguous matches, and requires the organization roster timezone.
+- A submission is accepted only after the scheduled shift end in the authoritative organization timezone. A future or not-yet-ended shift is rejected.
+- Owner/admin review is available through the organization work-confirmations queue and the `approve` / `reject` actions. The reviewer must be a different account from the submitter. A changed Schedule blocks review until the source has been reconciled and a new confirmation submitted.
+- Idempotency keys are scoped to the submitting account and organization. A pending or approved confirmation blocks duplicate submissions for the same assignment; a rejected confirmation may be resubmitted. Submitted/approved/rejected transitions append audit events in the same database transaction.
+
+These records are employee self-attestations reviewed by a separate organization manager. They are stronger than a calendar event or roster row, but are not biometric or third-party attendance verification. They are not yet wired into a payable monthly statement; only an eventual server-side statement integration may decide whether approved confirmations meet all compensation and fulfillment rules. Personal-scope confirmation remains gated until the app has a reliable employee identity binding and independent reviewer model.
+
 ## Monthly statement acceptance
 
 A verified monthly statement is generated server-side from authoritative schedule and fulfillment records, never from client-submitted totals. It must preserve the exact source assignment, recipient, local roster date, shift type, location, transaction/event references, fulfillment time, rule source/version, calculation engine version, currency, and result. It must expose coverage gaps and unresolved evidence rather than silently treating missing records as zero.
