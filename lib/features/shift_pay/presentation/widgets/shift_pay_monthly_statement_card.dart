@@ -243,7 +243,7 @@ class _ShiftPayMonthlyStatementCardState
   String _statementCsv(Map<String, dynamic> statement) =>
       _exportService.csv(statement);
 
-  String _statementFileName(Map<String, dynamic> statement, String extension) {
+  String _statementFileName(Map<String, dynamic> statement) {
     final employee = statement['employee_id']?.toString() ?? 'employee';
     final period = statement['period_start']?.toString() ?? 'period';
     final version = statement['version']?.toString() ?? '1';
@@ -264,7 +264,7 @@ class _ShiftPayMonthlyStatementCardState
     });
     try {
       await FileSaver.instance.saveFile(
-        name: _statementFileName(statement, 'csv'),
+        name: _statementFileName(statement),
         bytes: Uint8List.fromList(utf8.encode(_statementCsv(statement))),
         fileExtension: 'csv',
         mimeType: MimeType.custom,
@@ -289,7 +289,7 @@ class _ShiftPayMonthlyStatementCardState
     try {
       final bytes = await _exportService.pdf(statement);
       await FileSaver.instance.saveFile(
-        name: _statementFileName(statement, 'pdf'),
+        name: _statementFileName(statement),
         bytes: bytes,
         fileExtension: 'pdf',
         mimeType: MimeType.pdf,
