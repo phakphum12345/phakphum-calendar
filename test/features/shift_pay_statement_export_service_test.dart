@@ -26,9 +26,13 @@ void main() {
           'date': '2026-11-28',
           'shift_type_id': 'night',
           'shift_code': 'N',
+          'actual_hours': '7.50',
+          'base_hourly_rate': '200.0000',
+          'base_amount': '1500.0000',
+          'premium_amount': '0.0000',
           'evidence_type': 'verified_fulfilled_shift_transfer',
           'evidence_id': '=statement-1',
-          'amount': '900.0000',
+          'amount': '1500.0000',
         },
       ],
     },
@@ -41,6 +45,9 @@ void main() {
     expect(csv, contains('"\'=statement-1"'));
     expect(csv, contains('"verified_fulfilled_shift_transfer"'));
     expect(csv, contains('"transferred_shift"'));
+    expect(csv, contains('"7.50"'));
+    expect(csv, contains('"200.0000"'));
+    expect(csv, contains('"1500.0000"'));
     expect(csv, contains('\r\n'));
   });
 
