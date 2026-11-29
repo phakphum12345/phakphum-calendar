@@ -17,6 +17,7 @@ Map<String, dynamic> transaction({
   String? confirmedAt,
   String? fulfilledAt,
   List<Map<String, dynamic>> timeline = const [],
+  List<Map<String, dynamic>> calendarEvents = const [],
 }) => {
   'id': '11111111-1111-4111-8111-111111111111',
   'mode': organizationId == null ? 'personal' : 'organization',
@@ -43,6 +44,7 @@ Map<String, dynamic> transaction({
       'is_current_user': false,
     },
   ],
+  'calendar_events': calendarEvents,
   'transfers': [
     {
       'transfer_key': 'transfer-1',
@@ -137,6 +139,54 @@ void main() {
     await tester.tap(find.text('Preview & sync Calendar'));
     await tester.pumpAndSettle();
     expect(previewRequested, isTrue);
+    client.close();
+  });
+
+  testWidgets('requires backend event verification before fulfillment and offers retry', (tester) async {
+    final item = transaction(
+      status: 'approved',
+      syncStatus: 'synced',
+      calendarEvents: [
+        {
+          'transfer_key': 'transfer-1',
+          'provider': 'google',
+          'calendar_id': 'primary',
+          'event_id': 'provider-event-1',
+          'sync_id': 'sce-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          'verification_status': 'unverified',
+        },
+      ],
+    );
+    var verificationRequested = false;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'token',
+      httpClient: MockClient((request) async =>
+          http.Response(jsonEncode({'data': [item]}), 200)),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ShiftTransactionHistoryPanel(
+            apiClient: client,
+            onVerifyTransaction: (transaction) async {
+              expect(transaction.id, item['id']);
+              verificationRequested = true;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Give up · approved'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Verify Google Calendar events'), findsOneWidget);
+    expect(find.text('Confirm fulfillment'), findsNothing);
+    await tester.tap(find.text('Verify Google Calendar events'));
+    await tester.pumpAndSettle();
+    expect(verificationRequested, isTrue);
     client.close();
   });
 
