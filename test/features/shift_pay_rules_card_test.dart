@@ -143,6 +143,8 @@ void main() {
               'currency_code': 'THB',
               'decimal_places': 2,
               'rules': [],
+              'weekly_days_off': [],
+              'date_overrides': {},
             },
           }), 200);
         }
@@ -181,6 +183,12 @@ void main() {
     await tester.ensureVisible(find.text('เพิ่มกฎของหน่วยงาน'));
     await tester.tap(find.text('เพิ่มกฎของหน่วยงาน'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('ส.'));
+    await tester.tap(find.text('ส.'));
+    await tester.enterText(
+      find.byKey(const ValueKey('organization-date-overrides')),
+      '2026-12-05=officialHoliday',
+    );
     await tester.ensureVisible(find.text('บันทึกกฎของหน่วยงาน'));
     await tester.tap(find.text('บันทึกกฎของหน่วยงาน'));
     await tester.pumpAndSettle();
@@ -192,6 +200,8 @@ void main() {
     final body = jsonDecode(update.body) as Map<String, dynamic>;
     expect(body['expected_version'], 0);
     expect((body['rules'] as List), hasLength(1));
+    expect(body['weekly_days_off'], [6]);
+    expect(body['date_overrides'], {'2026-12-05': 'officialHoliday'});
     expect(find.text('บันทึกกฎของหน่วยงานแล้ว'), findsOneWidget);
     client.close();
   });
