@@ -6,7 +6,7 @@ Rule identity includes owner/source, stable ID, version, effective dates, curren
 
 ## Evidence gates
 
-A calculation snapshot created by `POST /api/v1/shift-pay/calculations` is a rule/input preview. It is not proof that a shift was assigned or worked and must not be used as a payable monthly statement.
+A calculation snapshot created by `POST /api/v1/shift-pay/calculations` without `work_confirmation_id` remains a rule/input preview and is not proof that a shift was assigned or worked. When `work_confirmation_id` is supplied, the API binds the immutable snapshot to the submitter's independently reviewed, approved organization work confirmation and copies its canonical assignment ID, Schedule ID/generation/fingerprint, employee and roster date. The API rejects pending/rejected confirmations, cross-user or cross-organization references, mismatched date/shift/location, and stale Schedule links or fingerprints. Even an assignment-bound calculation snapshot is not itself a payable monthly statement; the monthly statement service remains the authoritative aggregation and evidence gate.
 
 Transferred-shift evidence must pass independent server-side checks before it can enter a verified statement:
 
