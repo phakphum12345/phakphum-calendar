@@ -444,6 +444,34 @@ class ShiftTransactionApiClient {
     );
   }
 
+  /// Asks the backend to independently read every mapped Google event.
+  /// The short-lived provider token is sent only for this request and is not
+  /// retained by this client.
+  Future<Map<String, dynamic>> verifyCalendarSync(
+    String id, {
+    required String googleAccessToken,
+  }) async {
+    if (googleAccessToken.trim().length < 20 ||
+        googleAccessToken.length > 4096) {
+      throw ArgumentError.value(
+        googleAccessToken,
+        'googleAccessToken',
+        'A short-lived Google access token is required.',
+      );
+    }
+    final json = await _post(
+      '${_transactionPath(id)}/calendar-sync/verify',
+      body: {'google_access_token': googleAccessToken},
+    );
+    final data = json['data'];
+    if (data is! Map) {
+      throw const FormatException('Invalid Calendar verification response.');
+    }
+    return Map<String, dynamic>.unmodifiable(
+      data.map((key, value) => MapEntry(key.toString(), value)),
+    );
+  }
+
   Future<ShiftTransactionSnapshot> failCalendarSync(
     String id, {
     String? reason,
