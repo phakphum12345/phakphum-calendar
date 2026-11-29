@@ -16,7 +16,7 @@ All routes require an active owner/admin membership in the requested organizatio
 
 ## Issuance contract
 
-The initial issue request contains only an employee ID and a `YYYY-MM` period. The server resolves all monetary inputs from persisted records; client-supplied rates, totals, work hours, or assignment evidence are not accepted.
+The initial issue request contains only an employee ID and a `YYYY-MM` period. The server resolves rates, totals, assignment identity, and approval state from persisted records. An employee may self-attest `actual_hours` when submitting a work confirmation; that value is immutable for the request, included in the audit event, visible to the reviewer, and cannot become payable until an independent organization manager approves the confirmation.
 
 Before issuance the server:
 
@@ -32,13 +32,14 @@ The statement is not recalculated when profiles, rules, or the roster later chan
 
 ## Supported calculation bases in this first API version
 
-- `per_shift`: one line per approved ordinary work confirmation or fully fulfilled, independently verified recipient transfer, using the effective-dated employee profile amount. A transfer and ordinary confirmation for the same schedule assignment are deduplicated; the verified transfer evidence takes precedence.
+- `per_shift`: one line per approved ordinary work confirmation or fully fulfilled, independently verified recipient transfer. The server resolves matching duty-type, day-category, assignment-purpose, department, location, and work-point rules using Personal / Organization / Hybrid source precedence; the effective-dated profile amount is the fallback when no rule profile is configured. A transfer and ordinary confirmation for the same schedule assignment are deduplicated; verified transfer evidence takes precedence.
+- `hourly`: one line per approved ordinary work confirmation with employee-submitted `actual_hours` (0.01–24.00, at most two decimal places). The effective-dated profile amount is the base hourly rate; explicitly matched additional rules may add premiums. The value is not inferred from scheduled shift duration. A transfer without independently approved actual-hours evidence is not eligible for hourly payment.
 - `monthly_salary`: one base-salary line when the profile covers the entire month. Mid-month proration is deliberately rejected until a policy is defined.
-- `hourly`, `daily`, and `per_task`: issuance fails closed because this confirmation schema does not yet contain approved actual hours, an accepted workday record, or accepted task quantity. Scheduled shift duration is not substituted for actual hours.
+- `daily` and `per_task`: issuance fails closed until the system has a deduplicated, manager-approved workday record or an accepted task identity and quantity. Project fees and commission also remain unavailable until their evidence sources and reconciliation policies exist.
 - Zero-work month: a zero-value statement is permitted for an effective per-shift profile. A monthly salary profile covering the full month emits the salary line even when no shifts were confirmed.
 - Mixed currencies in one employee/month are rejected.
 
-This is not yet the full duty-type rule engine. The profile amount is currently a general per-shift rate, not a per-shift-type rate. The existing rule engine and legacy `employment_type` remain unchanged.
+The statement snapshot records the exact selected rule, source, profile versions, effective-date context, actual-hours input where applicable, and supporting work evidence. The legacy `employment_type` selector remains unchanged. Personal / Organization / Hybrid rule resolution is exercised through monthly statement issuance and immutable correction versions.
 
 ## Transfer safety boundary
 
@@ -56,8 +57,9 @@ Recipient transfers are included only after the transaction is completed, every 
 ## Remaining acceptance
 
 - Complete live Google-account verification and deployed-backend acceptance for recipient-side transfer statements; unit/API tests use controlled fixtures and do not prove live Google or production behavior.
-- Extend actual-work evidence for hourly, daily, task, overtime, break, and salary-proration policies.
-- Resolve per-shift-type rules, day categories, department/location/work-point dimensions, source mode (Personal / Organization / Hybrid), and rule-version precedence into each statement line.
+- Add manager-approved daily workday evidence and accepted task quantities; define break/overtime and mid-month salary-proration policies before enabling those bases.
+- Complete personal-only statement issuance; current monthly statements are organization-scoped.
+- Validate hourly transfer policy separately; transfers currently remain blocked for hourly statements until actual-hour evidence can be independently approved for the recipient.
 - Complete signed/auditable delivery where required, locale-specific policy review, and deployed-backend export acceptance across supported platforms.
 - Run full migrations, tenant isolation, concurrency, correction-history, and live deployed backend acceptance.
 - Do not call this statutory payroll, tax calculation, or legal employment-status determination.
