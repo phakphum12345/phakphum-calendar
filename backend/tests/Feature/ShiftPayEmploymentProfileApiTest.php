@@ -177,6 +177,12 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
             'Idempotency-Key' => 'legacy-work-time-default-001',
         ])->assertOk()
             ->assertJsonPath('data.id', $created['id']);
+
+        $changedPayload = $legacyPayload;
+        $changedPayload['work_time_arrangement'] = 'part_time';
+        $this->postJson('/api/v1/shift-pay/employment-profiles', $changedPayload, $this->auth('owner-token') + [
+            'Idempotency-Key' => 'legacy-work-time-default-001',
+        ])->assertConflict();
     }
 
     public function test_work_time_arrangement_is_validated_independently_from_employment_term(): void
