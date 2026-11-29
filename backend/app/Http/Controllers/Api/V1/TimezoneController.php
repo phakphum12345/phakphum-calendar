@@ -27,7 +27,10 @@ class TimezoneController
             'updated_at' => now(),
         ]);
 
-        return $this->showPersonal($request);
+        return response()->json(['data' => [
+            'timezone' => $validated['timezone'],
+            'configured' => true,
+        ]]);
     }
 
     public function showOrganizationRoster(Request $request, string $organizationId): JsonResponse
