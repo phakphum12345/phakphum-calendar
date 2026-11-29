@@ -469,6 +469,12 @@ class ShiftPayMonthlyStatementController
         }
         abort_unless(count($currencies) === 1, 422, 'A statement cannot combine multiple currencies. Issue separate statements after configuring one currency per employee and period.');
 
+        abort_unless(
+            $totalUnits <= 99_999_999_999_999,
+            422,
+            'The statement total exceeds the supported decimal precision.',
+        );
+
         $currency = (string) array_key_first($currencies);
 
         return [
