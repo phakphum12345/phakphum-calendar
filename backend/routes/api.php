@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\ScheduleImportJournalController;
 use App\Http\Controllers\Api\V1\ShiftPayCalculationController;
 use App\Http\Controllers\Api\V1\ShiftPayProfileController;
 use App\Http\Controllers\Api\V1\ShiftTransactionController;
+use App\Http\Controllers\Api\V1\TimezoneController;
 use App\Http\Controllers\Api\V1\WebPushSubscriptionController;
 use Illuminate\Support\Facades\Route;
 
@@ -59,6 +60,16 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.v1.schedules.import-journals.store');
         Route::get('/me', [GoogleAccountController::class, 'show'])
             ->name('api.v1.me');
+        Route::get('/me/timezone', [TimezoneController::class, 'showPersonal'])
+            ->name('api.v1.me.timezone.show');
+        Route::put('/me/timezone', [TimezoneController::class, 'updatePersonal'])
+            ->name('api.v1.me.timezone.update');
+        Route::get('/organizations/{organizationId}/roster-timezone', [TimezoneController::class, 'showOrganizationRoster'])
+            ->whereUuid('organizationId')
+            ->name('api.v1.organizations.roster-timezone.show');
+        Route::put('/organizations/{organizationId}/roster-timezone', [TimezoneController::class, 'updateOrganizationRoster'])
+            ->whereUuid('organizationId')
+            ->name('api.v1.organizations.roster-timezone.update');
         Route::post('/shift-pay/calculations', [ShiftPayCalculationController::class, 'store'])
             ->name('api.v1.shift-pay.calculations.store');
         Route::get('/shift-pay/snapshots', [ShiftPayCalculationController::class, 'index'])
