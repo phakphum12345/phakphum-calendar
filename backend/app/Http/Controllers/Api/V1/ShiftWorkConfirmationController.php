@@ -29,16 +29,6 @@ class ShiftWorkConfirmationController
             ->first();
         abort_unless($record !== null, 404, 'A live Schedule owned by this manager is required.');
 
-        $payload = $this->decodeSchedule($record->schedule_payload);
-        abort_unless(
-            is_array($payload) &&
-            ($payload['format'] ?? null) === 'shift-tools.canonical-schedule' &&
-            ($payload['version'] ?? null) === 1 &&
-            ($payload['schedule']['id'] ?? null) === $scheduleId,
-            422,
-            'The Schedule payload is not a supported canonical roster.',
-        );
-
         $result = DB::transaction(function () use ($request, $organizationId, $scheduleId): array {
             DB::table('organizations')->where('id', $organizationId)->lockForUpdate()->first();
             $this->requireManager($request, $organizationId);
@@ -50,12 +40,12 @@ class ShiftWorkConfirmationController
                 ->first();
             abort_unless($current !== null, 404, 'A live Schedule owned by this manager is required.');
 
-            $currentPayload = $this->decodeSchedule($current->schedule_payload);
+            $payload = $this->decodeSchedule($current->schedule_payload);
             abort_unless(
-                is_array($currentPayload) &&
-                ($currentPayload['format'] ?? null) === 'shift-tools.canonical-schedule' &&
-                ($currentPayload['version'] ?? null) === 1 &&
-                ($currentPayload['schedule']['id'] ?? null) === $scheduleId,
+                is_array($payload) &&
+                ($payload['format'] ?? null) === 'shift-tools.canonical-schedule' &&
+                ($payload['version'] ?? null) === 1 &&
+                ($payload['schedule']['id'] ?? null) === $scheduleId,
                 422,
                 'The Schedule payload is not a supported canonical roster.',
             );
@@ -65,6 +55,7 @@ class ShiftWorkConfirmationController
                 ->where('schedule_id', $scheduleId)
                 ->lockForUpdate()
                 ->first();
+            $created = $existing === null;
             $values = [
                 'schedule_owner_user_id' => $request->user()->id,
                 'schedule_generation' => $current->generation,
@@ -72,7 +63,7 @@ class ShiftWorkConfirmationController
                 'linked_by_user_id' => $request->user()->id,
                 'updated_at' => now(),
             ];
-            if ($existing === null) {
+            if ($created) {
                 $values['id'] = (string) Str::uuid();
                 $values['organization_id'] = $organizationId;
                 $values['schedule_id'] = $scheduleId;
@@ -89,18 +80,22 @@ class ShiftWorkConfirmationController
                     ->update($values);
             }
 
-            return DB::table('organization_schedule_links')
-                ->where('organization_id', $organizationId)
-                ->where('schedule_id', $scheduleId)
-                ->first();
-        });
+            return [
+                'link' => DB::table('organization_schedule_links')
+                    ->where('organization_id', $organizationId)
+                    ->where('schedule_id', $scheduleId)
+                    ->first(),
+                'created' => $created,
+            ];
+        }, 3);
+        $link = $result['link'];
 
         return response()->json(['data' => [
             'organization_id' => $link->organization_id,
             'schedule_id' => $link->schedule_id,
             'schedule_generation' => (int) $link->schedule_generation,
             'schedule_fingerprint' => $link->schedule_fingerprint,
-        ]], $record->generation === $link->schedule_generation ? 200 : 201);
+        ]], $result['created'] ? 201 : 200);
     }
 
     public function index(Request $request, string $organizationId): JsonResponse
@@ -417,6 +412,7 @@ class ShiftWorkConfirmationController
             ->where('organization_id', $organizationId)
             ->where('user_id', $request->user()->id)
             ->where('status', 'active')
+            ->lockForUpdate()
             ->first();
         abort_unless($membership !== null, 403, 'Active organization membership is required.');
 
