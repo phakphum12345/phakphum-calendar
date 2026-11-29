@@ -80,6 +80,13 @@ final class ShiftPayAssignmentScheduleMatcher
                         continue;
                     }
 
+                    $assignmentPurpose = $assignment['assignmentPurpose'] ?? 'regularCoverage';
+                    $workPoint = $assignment['workPoint'] ?? null;
+                    if (! is_string($assignmentPurpose) ||
+                        ! in_array($assignmentPurpose, ['regularCoverage', 'breakRelief', 'premiumDuty', 'replacement', 'other'], true) ||
+                        ($workPoint !== null && ! is_string($workPoint))) {
+                        continue;
+                    }
                     $matches[] = [
                         'date' => $date,
                         'schedule_id' => $expectedScheduleId,
@@ -87,6 +94,10 @@ final class ShiftPayAssignmentScheduleMatcher
                         'shift_type_id' => $shiftTypeId,
                         'shift_code' => $shift['code'],
                         'location' => $assignmentLocation,
+                        'department' => $this->departmentName($schedule, $assignment['employeeId']),
+                        'work_point' => is_string($workPoint) ? $workPoint : null,
+                        'assignment_purpose' => $assignmentPurpose,
+                        'holiday_name' => is_string($day['holidayName'] ?? null) ? $day['holidayName'] : null,
                         'assignment_id' => hash('sha256', implode('|', [
                             $expectedScheduleId,
                             $date,
@@ -106,6 +117,28 @@ final class ShiftPayAssignmentScheduleMatcher
         }
 
         return ['status' => 'matched', ...$matches[0]];
+    }
+
+    private function departmentName(array $schedule, string $employeeId): ?string
+    {
+        $employees = array_values(array_filter(
+            $schedule['employees'] ?? [],
+            static fn (mixed $employee): bool => is_array($employee) &&
+                ($employee['id'] ?? null) === $employeeId,
+        ));
+        if (count($employees) !== 1 || ! is_string($employees[0]['departmentId'] ?? null)) {
+            return null;
+        }
+        $departmentId = $employees[0]['departmentId'];
+        $departments = array_values(array_filter(
+            $schedule['departments'] ?? [],
+            static fn (mixed $department): bool => is_array($department) &&
+                ($department['id'] ?? null) === $departmentId,
+        ));
+
+        return count($departments) === 1 && is_string($departments[0]['name'] ?? null)
+            ? $departments[0]['name']
+            : null;
     }
 
     private function matchesEmployee(array $employees, string $rosterEmployeeId, string $expected): bool
