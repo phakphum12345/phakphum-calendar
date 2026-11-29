@@ -45,7 +45,7 @@ class ShiftPayAssignmentScheduleMatcherTest extends TestCase
     public function test_it_rejects_employee_shift_and_location_mismatches(): void
     {
         $this->assertSame('assignment_not_found', $this->resolve(employeeId: 'employee-2')['reason']);
-        $this->assertSame('assignment_not_found', $this->resolve(shiftTypeId: 'morning')['reason']);
+        $this->assertSame('shift_definition_missing_or_ambiguous', $this->resolve(shiftTypeId: 'morning')['reason']);
         $this->assertSame('assignment_not_found', $this->resolve(location: 'Ward B')['reason']);
     }
 
