@@ -26,7 +26,7 @@ This matcher is not yet a statement endpoint and does not calculate money. The A
 
 ### Ordinary assignment identity foundation
 
-`ShiftPayAssignmentScheduleMatcher` now resolves a non-transferred roster assignment against the encrypted, owner-scoped canonical schedule payload after it has been decoded by the server. It requires the exact schedule ID, ISO calendar date, employee identity (or a unique employee-code/display-name alias), shift type, and location; it rejects unsupported payloads, duplicate shift definitions, missing matches, and ambiguous duplicate assignments. The stable assignment key is `SHA-256(schedule_id|YYYY-MM-DD|employee_id|shift_type_id)`.
+`ShiftPayAssignmentScheduleMatcher` now resolves a non-transferred roster assignment against the encrypted, owner-scoped canonical schedule payload after it has been decoded by the server. It requires the exact schedule ID, ISO calendar date, employee identity (or a unique employee-code/display-name alias), shift type, and location; it rejects unsupported payloads, duplicate shift definitions, missing matches, and ambiguous duplicate assignments. The stable assignment key is `SHA-256(schedule_id|YYYY-MM-DD|employee_id|shift_type_id|location)`.
 
 This is deliberately an identity resolver, not a work-attendance record. It does not accept client-supplied proof, authorize a submitter or approver, persist a confirmation, or make an assignment payable. The next API layer must add organization-to-schedule ownership, active employee membership, employee self-attestation, independent manager approval/rejection, immutable audit events, and idempotent requests before this resolver can feed a statement.
 
