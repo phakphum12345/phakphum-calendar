@@ -1,0 +1,410 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+
+class ShiftPayMonthlyStatementController
+{
+    public function index(Request $request, string $organizationId): JsonResponse
+    {
+        $this->requireManager($request, $organizationId);
+        $validated = $request->validate([
+            'employee_id' => ['sometimes', 'string', 'max:128'],
+            'period' => ['sometimes', 'regex:/^\d{4}-\d{2}$/'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+        $query = DB::table('shift_pay_monthly_statements')
+            ->where('organization_id', $organizationId);
+        if (isset($validated['employee_id'])) {
+            $query->where('employee_id', $validated['employee_id']);
+        }
+        if (isset($validated['period'])) {
+            [$year, $month] = array_map('intval', explode('-', $validated['period']));
+            if (! checkdate($month, 1, $year)) {
+                return response()->json(['error' => [
+                    'code' => 'invalid_statement_period',
+                    'message' => 'The statement period must be a valid YYYY-MM month.',
+                ]], 422);
+            }
+            $query->whereDate('period_start', sprintf('%04d-%02d-01', $year, $month));
+        }
+        $rows = $query->orderByDesc('period_start')
+            ->orderBy('employee_id')
+            ->orderByDesc('version')
+            ->limit((int) ($validated['limit'] ?? 50))
+            ->get();
+
+        return response()->json([
+            'data' => $rows->map(fn (object $row): array => $this->statementResponse($row))->all(),
+        ]);
+    }
+
+    public function store(Request $request, string $organizationId): JsonResponse
+    {
+        $this->requireManager($request, $organizationId);
+        $validated = $request->validate([
+            'employee_id' => ['required', 'string', 'max:128'],
+            'period' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+        ]);
+        [$year, $month] = array_map('intval', explode('-', $validated['period']));
+        if (! checkdate($month, 1, $year)) {
+            return response()->json(['error' => [
+                'code' => 'invalid_statement_period',
+                'message' => 'The statement period must be a valid YYYY-MM month.',
+            ]], 422);
+        }
+        $idempotencyKey = (string) $request->header('Idempotency-Key', '');
+        if ($idempotencyKey === '' || strlen($idempotencyKey) > 128) {
+            return response()->json(['error' => [
+                'code' => 'idempotency_key_required',
+                'message' => 'Idempotency-Key must contain 1–128 characters.',
+            ]], 422);
+        }
+        $periodStart = sprintf('%04d-%02d-01', $year, $month);
+        $periodEnd = (new DateTimeImmutable($periodStart, new DateTimeZone('UTC')))
+            ->modify('last day of this month')->format('Y-m-d');
+
+        try {
+            $result = DB::transaction(function () use (
+                $request,
+                $organizationId,
+                $validated,
+                $idempotencyKey,
+                $periodStart,
+                $periodEnd,
+            ): array {
+                DB::table('organizations')->where('id', $organizationId)->lockForUpdate()->first();
+                $this->requireManager($request, $organizationId);
+
+                $existingRequest = DB::table('shift_pay_monthly_statements')
+                    ->where('organization_id', $organizationId)
+                    ->where('issued_by_user_id', $request->user()->id)
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->first();
+                if ($existingRequest !== null) {
+                    $hash = $this->requestHash($validated, $existingRequest->statement_snapshot);
+                    if (! hash_equals($existingRequest->request_hash, $hash)) {
+                        throw new ConflictHttpException('Idempotency key was already used for a different monthly statement.');
+                    }
+
+                    return ['row' => $existingRequest, 'created' => false];
+                }
+
+                $existingPeriod = DB::table('shift_pay_monthly_statements')
+                    ->where('organization_id', $organizationId)
+                    ->where('employee_id', $validated['employee_id'])
+                    ->whereDate('period_start', $periodStart)
+                    ->orderByDesc('version')
+                    ->first();
+                if ($existingPeriod !== null) {
+                    throw new ConflictHttpException(
+                        'A statement has already been issued for this employee and month. Use the correction workflow; issued statements are immutable.',
+                    );
+                }
+
+                $snapshot = $this->buildSnapshot(
+                    $organizationId,
+                    $validated['employee_id'],
+                    $periodStart,
+                    $periodEnd,
+                );
+                $requestHash = $this->requestHash($validated, $snapshot);
+                $now = now();
+                $id = (string) Str::uuid();
+                DB::table('shift_pay_monthly_statements')->insert([
+                    'id' => $id,
+                    'organization_id' => $organizationId,
+                    'employee_id' => $validated['employee_id'],
+                    'period_start' => $periodStart,
+                    'period_end' => $periodEnd,
+                    'version' => 1,
+                    'status' => 'issued',
+                    'issued_by_user_id' => $request->user()->id,
+                    'idempotency_key' => $idempotencyKey,
+                    'request_hash' => $requestHash,
+                    'currency_code' => $snapshot['currency_code'],
+                    'total_amount' => $snapshot['total_amount'],
+                    'line_count' => count($snapshot['lines']),
+                    'statement_snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
+                    'issued_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+                $row = DB::table('shift_pay_monthly_statements')->where('id', $id)->first();
+
+                return ['row' => $row, 'created' => true];
+            }, 3);
+        } catch (QueryException $exception) {
+            $existing = DB::table('shift_pay_monthly_statements')
+                ->where('organization_id', $organizationId)
+                ->where('issued_by_user_id', $request->user()->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+            if ($existing !== null) {
+                return response()->json(['data' => $this->statementResponse($existing)]);
+            }
+            throw $exception;
+        }
+
+        return response()->json(
+            ['data' => $this->statementResponse($result['row'])],
+            $result['created'] ? 201 : 200,
+        );
+    }
+
+    public function show(Request $request, string $organizationId, string $statementId): JsonResponse
+    {
+        $this->requireManager($request, $organizationId);
+        $row = DB::table('shift_pay_monthly_statements')
+            ->where('organization_id', $organizationId)
+            ->where('id', $statementId)
+            ->first();
+        abort_unless($row !== null, 404, 'Monthly statement not found.');
+
+        return response()->json(['data' => $this->statementResponse($row)]);
+    }
+
+    private function buildSnapshot(
+        string $organizationId,
+        string $employeeId,
+        string $periodStart,
+        string $periodEnd,
+    ): array {
+        abort_unless(
+            DB::table('organization_memberships')
+                ->where('organization_id', $organizationId)
+                ->where('employee_id', $employeeId)
+                ->where('status', 'active')
+                ->exists(),
+            422,
+            'The statement employee must be an active organization member.',
+        );
+
+        $confirmations = DB::table('shift_work_confirmations')
+            ->where('organization_id', $organizationId)
+            ->where('employee_id', $employeeId)
+            ->where('status', 'approved')
+            ->whereBetween('roster_date', [$periodStart, $periodEnd])
+            ->orderBy('roster_date')
+            ->orderBy('shift_type_id')
+            ->orderBy('id')
+            ->get();
+
+        $lines = [];
+        $currencies = [];
+        $totalUnits = 0;
+        $usedSalaryProfiles = [];
+        foreach ($confirmations as $confirmation) {
+            abort_unless(
+                (string) $confirmation->submitted_by_user_id !== (string) $confirmation->reviewed_by_user_id &&
+                $confirmation->reviewed_by_user_id !== null &&
+                $confirmation->reviewed_at !== null &&
+                new DateTimeImmutable($confirmation->submitted_at, new DateTimeZone('UTC')) >=
+                    new DateTimeImmutable($confirmation->scheduled_end_at, new DateTimeZone('UTC')) &&
+                new DateTimeImmutable($confirmation->reviewed_at, new DateTimeZone('UTC')) >=
+                    new DateTimeImmutable($confirmation->submitted_at, new DateTimeZone('UTC')),
+                409,
+                'An approved work confirmation has an invalid independent-review timeline.',
+            );
+            $this->assertCurrentScheduleEvidence($confirmation);
+            $profile = $this->effectiveProfile(
+                $organizationId,
+                $employeeId,
+                $confirmation->roster_date,
+            );
+            abort_unless($profile !== null, 422, 'No effective compensation profile exists for an approved work date.');
+            $currencies[$profile->currency_code] = true;
+
+            if ($profile->compensation_basis === 'per_shift') {
+                $amountUnits = $this->decimalUnits((string) $profile->base_amount);
+                $totalUnits += $amountUnits;
+                $lines[] = [
+                    'line_type' => 'worked_shift',
+                    'evidence_type' => 'approved_work_confirmation',
+                    'evidence_id' => $confirmation->id,
+                    'assignment_id' => $confirmation->assignment_id,
+                    'schedule_id' => $confirmation->schedule_id,
+                    'schedule_generation' => (int) $confirmation->schedule_generation,
+                    'schedule_fingerprint' => $confirmation->schedule_fingerprint,
+                    'date' => $confirmation->roster_date,
+                    'employee_id' => $confirmation->employee_id,
+                    'shift_type_id' => $confirmation->shift_type_id,
+                    'shift_code' => $confirmation->shift_code,
+                    'location' => $confirmation->location,
+                    'profile_id' => $profile->id,
+                    'profile_version' => (int) $profile->version,
+                    'compensation_basis' => $profile->compensation_basis,
+                    'payment_frequency' => $profile->payment_frequency,
+                    'rate_source' => 'organization_employee_compensation_profile',
+                    'currency_code' => $profile->currency_code,
+                    'amount' => $this->formatUnits($amountUnits),
+                    'submitted_at' => $confirmation->submitted_at,
+                    'reviewed_at' => $confirmation->reviewed_at,
+                    'reviewed_by_user_id' => (string) $confirmation->reviewed_by_user_id,
+                ];
+                continue;
+            }
+
+            if ($profile->compensation_basis === 'monthly_salary') {
+                $usedSalaryProfiles[$profile->id] = $profile;
+                continue;
+            }
+
+            abort(422, 'This statement basis requires actual-hour, workday, or accepted-task evidence that is not yet supported. No partial statement was issued.');
+        }
+
+        foreach ($usedSalaryProfiles as $profile) {
+            abort_unless(
+                $profile->effective_from <= $periodStart &&
+                ($profile->effective_to === null || $profile->effective_to >= $periodEnd),
+                422,
+                'A monthly salary profile must cover the entire statement month; mid-month proration is not configured.',
+            );
+            $currencies[$profile->currency_code] = true;
+            $amountUnits = $this->decimalUnits((string) $profile->base_amount);
+            $totalUnits += $amountUnits;
+            $lines[] = [
+                'line_type' => 'monthly_base_salary',
+                'evidence_type' => 'effective_compensation_profile',
+                'evidence_id' => $profile->id,
+                'profile_id' => $profile->id,
+                'profile_version' => (int) $profile->version,
+                'compensation_basis' => $profile->compensation_basis,
+                'payment_frequency' => $profile->payment_frequency,
+                'rate_source' => 'organization_employee_compensation_profile',
+                'currency_code' => $profile->currency_code,
+                'amount' => $this->formatUnits($amountUnits),
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+            ];
+        }
+
+        if ($currencies === []) {
+            $profile = $this->effectiveProfile($organizationId, $employeeId, $periodStart);
+            abort_unless($profile !== null, 422, 'Configure an effective compensation profile before issuing a statement.');
+            abort_unless($profile->compensation_basis === 'per_shift', 422, 'A zero-work statement currently requires a per-shift compensation profile.');
+            $currencies[$profile->currency_code] = true;
+        }
+        abort_unless(count($currencies) === 1, 422, 'A statement cannot combine multiple currencies. Issue separate statements after configuring one currency per employee and period.');
+
+        $currency = (string) array_key_first($currencies);
+        return [
+            'schema_version' => 1,
+            'organization_id' => $organizationId,
+            'employee_id' => $employeeId,
+            'period_start' => $periodStart,
+            'period_end' => $periodEnd,
+            'currency_code' => $currency,
+            'calculation_policy' => 'approved_evidence_only_v1',
+            'total_amount' => $this->formatUnits($totalUnits),
+            'lines' => $lines,
+            'reconciliation' => [
+                'line_count' => count($lines),
+                'total_amount' => $this->formatUnits($totalUnits),
+            ],
+        ];
+    }
+
+    private function assertCurrentScheduleEvidence(object $confirmation): void
+    {
+        $link = DB::table('organization_schedule_links')
+            ->where('organization_id', $confirmation->organization_id)
+            ->where('schedule_id', $confirmation->schedule_id)
+            ->first();
+        $schedule = DB::table('schedule_records')
+            ->where('owner_user_id', $confirmation->schedule_owner_user_id)
+            ->where('schedule_id', $confirmation->schedule_id)
+            ->where('state', 'live')
+            ->first();
+        abort_unless(
+            $link !== null && $schedule !== null &&
+            (int) $link->schedule_generation === (int) $confirmation->schedule_generation &&
+            hash_equals((string) $link->schedule_fingerprint, (string) $confirmation->schedule_fingerprint) &&
+            (int) $schedule->generation === (int) $confirmation->schedule_generation &&
+            hash_equals((string) $schedule->fingerprint, (string) $confirmation->schedule_fingerprint),
+            409,
+            'An approved work confirmation refers to a stale or unavailable roster revision.',
+        );
+    }
+
+    private function effectiveProfile(string $organizationId, string $employeeId, string $date): ?object
+    {
+        return DB::table('employee_compensation_profiles')
+            ->where('organization_id', $organizationId)
+            ->where('employee_id', $employeeId)
+            ->whereDate('effective_from', '<=', $date)
+            ->where(function ($query) use ($date): void {
+                $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $date);
+            })
+            ->orderByDesc('effective_from')
+            ->orderByDesc('version')
+            ->orderByDesc('created_at')
+            ->first();
+    }
+
+    private function requestHash(array $validated, string|array $snapshot): string
+    {
+        return hash('sha256', json_encode([
+            'input' => $validated,
+            'snapshot' => is_string($snapshot)
+                ? json_decode($snapshot, true, 512, JSON_THROW_ON_ERROR)
+                : $snapshot,
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    private function decimalUnits(string $amount): int
+    {
+        if (! preg_match('/^(\d{1,10})(?:\.(\d{1,4}))?$/', $amount, $matches)) {
+            abort(422, 'A compensation amount has an unsupported decimal representation.');
+        }
+        return ((int) $matches[1] * 10_000) + (int) str_pad($matches[2] ?? '', 4, '0');
+    }
+
+    private function formatUnits(int $units): string
+    {
+        return intdiv($units, 10_000).'.'.str_pad((string) ($units % 10_000), 4, '0', STR_PAD_LEFT);
+    }
+
+    private function requireManager(Request $request, string $organizationId): object
+    {
+        $membership = DB::table('organization_memberships')
+            ->where('organization_id', $organizationId)
+            ->where('user_id', $request->user()->id)
+            ->where('status', 'active')
+            ->first();
+        abort_unless(
+            $membership !== null && in_array($membership->role, ['owner', 'admin'], true),
+            403,
+            'Organization owner or admin role is required to manage monthly statements.',
+        );
+        return $membership;
+    }
+
+    private function statementResponse(object $row): array
+    {
+        return [
+            'id' => $row->id,
+            'organization_id' => $row->organization_id,
+            'employee_id' => $row->employee_id,
+            'period_start' => $row->period_start,
+            'period_end' => $row->period_end,
+            'version' => (int) $row->version,
+            'status' => $row->status,
+            'currency_code' => $row->currency_code,
+            'total_amount' => (string) $row->total_amount,
+            'line_count' => (int) $row->line_count,
+            'snapshot' => json_decode($row->statement_snapshot, true, 512, JSON_THROW_ON_ERROR),
+            'issued_by_user_id' => (string) $row->issued_by_user_id,
+            'issued_at' => (new DateTimeImmutable($row->issued_at, new DateTimeZone('UTC')))
+                ->format('Y-m-d\\TH:i:s.u\\Z'),
+        ];
+    }
+}
