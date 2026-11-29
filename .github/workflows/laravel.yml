@@ -1,5 +1,6 @@
 name: Laravel Backend CI
 
+# Keep backend tests runnable on the private E2E work branch without opening a PR.
 on:
   pull_request:
     paths:
