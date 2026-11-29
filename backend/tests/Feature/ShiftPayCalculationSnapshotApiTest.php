@@ -500,6 +500,77 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
         )->assertStatus(409);
     }
 
+    public function test_calculation_correction_history_links_immutable_snapshots_and_is_private(): void
+    {
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'personal',
+            'expected_version' => 0,
+            'personal_rules' => [$this->rule('night-correction', 700)],
+        ], $this->auth('owner-token'))->assertOk();
+
+        \Illuminate\Support\Carbon::setTestNow('2026-11-30 10:00:00');
+        try {
+            $original = $this->postJson('/api/v1/shift-pay/calculations', $this->input(), $this->auth('owner-token') + [
+                'Idempotency-Key' => 'snapshot-correction-original-001',
+            ])->assertCreated()->json('data');
+
+            \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::now()->addSeconds(2));
+            $replacementInput = $this->input();
+            $replacementInput['hours'] = 10;
+            $replacement = $this->postJson('/api/v1/shift-pay/calculations', $replacementInput, $this->auth('owner-token') + [
+                'Idempotency-Key' => 'snapshot-correction-replacement-001',
+            ])->assertCreated()->json('data');
+        } finally {
+            \Illuminate\Support\Carbon::setTestNow();
+        }
+
+        $this->postJson('/api/v1/shift-pay/snapshots/'.$original['id'].'/corrections', [
+            'replacement_snapshot_id' => $replacement['id'],
+            'reason' => 'Corrected approved hours after source review.',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'snapshot-correction-link-001'])
+            ->assertCreated()
+            ->assertJsonPath('data.original_snapshot_id', $original['id'])
+            ->assertJsonPath('data.replacement_snapshot_id', $replacement['id'])
+            ->assertJsonPath('data.reason', 'Corrected approved hours after source review.');
+
+        $this->assertDatabaseCount('shift_pay_calculation_corrections', 1);
+        $this->assertDatabaseHas('shift_pay_calculation_snapshots', [
+            'id' => $original['id'],
+            'input_snapshot->hours' => 8,
+        ]);
+        $this->assertDatabaseHas('shift_pay_calculation_snapshots', [
+            'id' => $replacement['id'],
+            'input_snapshot->hours' => 10,
+        ]);
+
+        $this->getJson('/api/v1/shift-pay/snapshots/'.$original['id'].'/corrections', $this->auth('owner-token'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.original.id', $original['id'])
+            ->assertJsonPath('data.0.replacement.id', $replacement['id']);
+        $this->getJson('/api/v1/shift-pay/snapshots/'.$original['id'].'/corrections', $this->auth('outsider-token'))
+            ->assertNotFound();
+    }
+
+    public function test_calculation_correction_rejects_self_replacement_and_changed_assignment_context(): void
+    {
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'personal',
+            'expected_version' => 0,
+            'personal_rules' => [$this->rule('night-correction', 700)],
+        ], $this->auth('owner-token'))->assertOk();
+        $snapshot = $this->postJson('/api/v1/shift-pay/calculations', $this->input(), $this->auth('owner-token') + [
+            'Idempotency-Key' => 'snapshot-correction-self-001',
+        ])->assertCreated()->json('data');
+
+        $this->postJson('/api/v1/shift-pay/snapshots/'.$snapshot['id'].'/corrections', [
+            'replacement_snapshot_id' => $snapshot['id'],
+            'reason' => 'Attempted self replacement.',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'snapshot-correction-self-link-001'])
+            ->assertUnprocessable();
+        $this->assertDatabaseCount('shift_pay_calculation_corrections', 0);
+    }
+
     private function createWorkConfirmation(string $status): array
     {
         $ownerId = DB::table('users')->orderBy('id')->value('id');
