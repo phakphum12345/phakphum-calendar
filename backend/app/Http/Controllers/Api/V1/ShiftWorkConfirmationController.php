@@ -232,6 +232,7 @@ class ShiftWorkConfirmationController
                 $scheduleRecord,
                 $organization,
                 $assignment,
+                $scheduledEnd,
                 $idempotencyKey,
                 $requestHash,
             ): array {
@@ -315,6 +316,7 @@ class ShiftWorkConfirmationController
                     'status' => 'pending',
                     'submitted_by_user_id' => $request->user()->id,
                     'submitted_at' => $timestamp,
+                    'scheduled_end_at' => $scheduledEnd->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
                     'idempotency_key' => $idempotencyKey,
                     'request_hash' => $requestHash,
                     'created_at' => $timestamp,
@@ -557,6 +559,7 @@ class ShiftWorkConfirmationController
             'status' => $row->status,
             'submitted_by_user_id' => (string) $row->submitted_by_user_id,
             'submitted_at' => $row->submitted_at,
+            'scheduled_end_at' => $row->scheduled_end_at,
             'reviewed_by_user_id' => $row->reviewed_by_user_id === null ? null : (string) $row->reviewed_by_user_id,
             'reviewed_at' => $row->reviewed_at,
             'review_reason' => $row->review_reason,
