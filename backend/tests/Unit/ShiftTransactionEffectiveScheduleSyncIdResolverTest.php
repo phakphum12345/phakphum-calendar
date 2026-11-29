@@ -1,9 +1,9 @@
 <?php
 
-namespace Tests\\Unit;
+namespace Tests\Unit;
 
-use App\\Services\\ShiftTransactions\\ShiftTransactionEffectiveScheduleSyncIdResolver;
-use Tests\\TestCase;
+use App\Services\ShiftTransactions\ShiftTransactionEffectiveScheduleSyncIdResolver;
+use Tests\TestCase;
 
 class ShiftTransactionEffectiveScheduleSyncIdResolverTest extends TestCase
 {
