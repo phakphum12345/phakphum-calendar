@@ -71,8 +71,8 @@ final class ShiftPayFulfillmentScheduleMatcher
         }
 
         try {
-            $timezone = new \\DateTimeZone($rosterTimezone);
-        } catch (\\Throwable) {
+            $timezone = new \DateTimeZone($rosterTimezone);
+        } catch (\Throwable) {
             return $this->reject('roster_timezone_invalid');
         }
 
@@ -203,7 +203,7 @@ final class ShiftPayFulfillmentScheduleMatcher
         string $rosterDate,
         DateTimeImmutable $actualStart,
         DateTimeImmutable $actualEnd,
-        \\DateTimeZone $timezone,
+        \DateTimeZone $timezone,
     ): bool {
         $startTime = $shift['startTimeMicroseconds'] ?? null;
         $endTime = $shift['endTimeMicroseconds'] ?? null;
@@ -226,7 +226,7 @@ final class ShiftPayFulfillmentScheduleMatcher
             $this->sameInstant($expectedEnd, $actualEnd);
     }
 
-    private function rosterTime(string $date, int $microseconds, \\DateTimeZone $timezone): ?DateTimeImmutable {
+    private function rosterTime(string $date, int $microseconds, \DateTimeZone $timezone): ?DateTimeImmutable {
         $hours = intdiv($microseconds, 3_600_000_000);
         $minutes = intdiv($microseconds % 3_600_000_000, 60_000_000);
         $seconds = intdiv($microseconds % 60_000_000, 1_000_000);
@@ -240,26 +240,6 @@ final class ShiftPayFulfillmentScheduleMatcher
     private function sameInstant(DateTimeImmutable $left, DateTimeImmutable $right): bool {
         return $left->getTimestamp() === $right->getTimestamp() &&
             $left->format('u') === $right->format('u');
-    }
-
-    private function durationMatches(array $shift, DateTimeImmutable $start, DateTimeImmutable $end): bool
-    {
-        $startTime = $shift['startTimeMicroseconds'] ?? null;
-        $endTime = $shift['endTimeMicroseconds'] ?? null;
-        if (! is_int($startTime) || ! is_int($endTime) ||
-            $startTime < 0 || $startTime >= 86_400_000_000 ||
-            $endTime < 0 || $endTime >= 86_400_000_000) {
-            return false;
-        }
-
-        $expected = $endTime - $startTime;
-        if ($expected <= 0) {
-            $expected += 86_400_000_000;
-        }
-        $actual = ($end->getTimestamp() - $start->getTimestamp()) * 1_000_000
-            + ((int) $end->format('u') - (int) $start->format('u'));
-
-        return $actual === $expected;
     }
 
     private function isValidDate(string $date): bool
