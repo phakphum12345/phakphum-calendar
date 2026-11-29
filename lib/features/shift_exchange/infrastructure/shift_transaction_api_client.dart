@@ -453,9 +453,7 @@ class ShiftTransactionApiClient {
   }) async {
     if (googleAccessToken.trim().length < 20 ||
         googleAccessToken.length > 4096) {
-      throw ArgumentError.value(
-        googleAccessToken,
-        'googleAccessToken',
+      throw ArgumentError(
         'A short-lived Google access token is required.',
       );
     }
