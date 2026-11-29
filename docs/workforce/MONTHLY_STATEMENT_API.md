@@ -36,7 +36,7 @@ The statement is not recalculated when profiles, rules, or the roster later chan
 - `hourly`: one line per approved ordinary work confirmation with employee-submitted `actual_hours` (0.01–24.00, at most two decimal places). The effective-dated profile amount is the base hourly rate; explicitly matched additional rules may add premiums. The value is not inferred from scheduled shift duration. A transfer without independently approved actual-hours evidence is not eligible for hourly payment.
 - `daily`: one line per employee/profile/date, aggregating manager-approved `workday_units` from 0.01 to 1.00 across approved ordinary work confirmations. Multiple shifts may contribute fractional units to one day, but the aggregate cannot exceed 1.00. The effective-dated profile amount is the daily rate multiplied by the approved aggregate; matching additional rules are itemized separately. Recipient transfers are not eligible for daily payment until recipient-side workday units can be independently approved.
 - `monthly_salary`: one base-salary line when the profile covers the entire month. Mid-month proration is deliberately rejected until a policy is defined.
-- `per_task`: issuance fails closed until the system has an accepted task identity and quantity. Project fees and commission also remain unavailable until their evidence sources and reconciliation policies exist.
+- `per_task`: an employee submits a task description and reported quantity with the work confirmation; an independent owner/admin must explicitly accept a quantity no greater than the reported quantity. Statement lines multiply the accepted quantity by the effective-dated per-task profile rate, preserve both reported and accepted quantities plus reviewer evidence in the immutable snapshot, and include task details in CSV/PDF exports. Transfers with per-task profiles remain fail-closed until task evidence can be independently linked to the recipient transfer. Project fees and commission remain unavailable until their evidence sources and reconciliation policies exist.
 - Zero-work month: a zero-value statement is permitted for an effective per-shift profile. A monthly salary profile covering the full month emits the salary line even when no shifts were confirmed.
 - Mixed currencies in one employee/month are rejected.
 
@@ -58,7 +58,7 @@ Recipient transfers are included only after the transaction is completed, every 
 ## Remaining acceptance
 
 - Complete live Google-account verification and deployed-backend acceptance for recipient-side transfer statements; unit/API tests use controlled fixtures and do not prove live Google or production behavior.
-- Add accepted task quantities; define break/overtime and mid-month salary-proration policies before enabling those calculations.
+- Define break/overtime and mid-month salary-proration policies before enabling those calculations.
 - Complete personal-only statement issuance; current monthly statements are organization-scoped.
 - Validate hourly/daily transfer policy separately; transfers remain blocked for those bases until recipient actual-hour/workday evidence can be independently approved.
 - Complete signed/auditable delivery where required, locale-specific policy review, and deployed-backend export acceptance across supported platforms.
