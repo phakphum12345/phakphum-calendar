@@ -230,6 +230,7 @@ class ShiftWorkConfirmationController
                 $validated,
                 $member,
                 $scheduleRecord,
+                $organization,
                 $assignment,
                 $idempotencyKey,
                 $requestHash,
@@ -254,6 +255,36 @@ class ShiftWorkConfirmationController
 
                     return ['row' => $existing, 'created' => false];
                 }
+
+                $currentOrganization = DB::table('organizations')
+                    ->where('id', $organizationId)
+                    ->first();
+                abort_unless(
+                    $currentOrganization !== null &&
+                    $currentOrganization->roster_timezone === $organization->roster_timezone,
+                    409,
+                    'The organization roster timezone changed during confirmation.',
+                );
+                $currentLink = DB::table('organization_schedule_links')
+                    ->where('organization_id', $organizationId)
+                    ->where('schedule_id', $validated['schedule_id'])
+                    ->lockForUpdate()
+                    ->first();
+                $currentSchedule = DB::table('schedule_records')
+                    ->where('owner_user_id', $scheduleRecord->owner_user_id)
+                    ->where('schedule_id', $validated['schedule_id'])
+                    ->where('state', 'live')
+                    ->lockForUpdate()
+                    ->first();
+                abort_unless(
+                    $currentLink !== null && $currentSchedule !== null &&
+                    (int) $currentSchedule->generation === (int) $scheduleRecord->generation &&
+                    hash_equals((string) $currentSchedule->fingerprint, (string) $scheduleRecord->fingerprint) &&
+                    (int) $currentLink->schedule_generation === (int) $scheduleRecord->generation &&
+                    hash_equals((string) $currentLink->schedule_fingerprint, (string) $scheduleRecord->fingerprint),
+                    409,
+                    'The linked Schedule changed during confirmation. Refresh and retry.',
+                );
 
                 $active = DB::table('shift_work_confirmations')
                     ->where('organization_id', $organizationId)
