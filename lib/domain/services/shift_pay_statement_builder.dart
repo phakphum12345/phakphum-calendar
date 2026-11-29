@@ -6,6 +6,7 @@ import '../entities/schedule.dart';
 import '../entities/schedule_day.dart';
 import '../entities/shift_assignment.dart';
 import 'shift_pay_calculator.dart';
+import 'shift_pay_fulfillment_evidence.dart';
 import 'shift_pay_profile.dart';
 
 enum ShiftPayStatementLineStatus {
@@ -239,6 +240,49 @@ class ShiftPayStatementBuilder {
       decimalPlaces: statementDecimalPlaces,
       totalMinorUnits: totalMinorUnits,
       lines: List.unmodifiable(lines),
+    );
+  }
+
+  /// Builds a statement using persisted transaction fulfillment evidence.
+  ///
+  /// An assignment is eligible only when a matching receiving-employee
+  /// confirmation exists for this exact schedule, date, shift type and
+  /// location. Evidence must also record approved/completed transaction state,
+  /// successful Calendar sync and fulfillment no earlier than shift end.
+  ShiftPayStatement buildFromFulfillmentEvidence({
+    required String statementId,
+    required Schedule schedule,
+    required String scheduleRevision,
+    required ShiftPayProfile profile,
+    required DateTime periodStart,
+    required DateTime periodEnd,
+    required DateTime generatedAtUtc,
+    required ShiftEmploymentTypeResolver employmentTypeFor,
+    required Iterable<ShiftPayFulfillmentEvidence> fulfillmentEvidence,
+    Map<String, WorkDayCategory> dateOverrides = const {},
+    ShiftPaySourceResolver? selectedSourceFor,
+  }) {
+    final evidence = List<ShiftPayFulfillmentEvidence>.unmodifiable(
+      fulfillmentEvidence,
+    );
+    return build(
+      statementId: statementId,
+      schedule: schedule,
+      scheduleRevision: scheduleRevision,
+      profile: profile,
+      periodStart: periodStart,
+      periodEnd: periodEnd,
+      generatedAtUtc: generatedAtUtc,
+      employmentTypeFor: employmentTypeFor,
+      dateOverrides: dateOverrides,
+      selectedSourceFor: selectedSourceFor,
+      isConfirmed: (day, assignment) => evidence.any(
+        (item) => item.confirms(
+          scheduleId: schedule.id,
+          day: day,
+          assignment: assignment,
+        ),
+      ),
     );
   }
 
