@@ -239,6 +239,20 @@ class _ShiftPayMonthlyStatementCardState
     }
   }
 
+  String _lineSubtitle(dynamic line) {
+    if (line is! Map) return '';
+    final parts = <String>[];
+    final date = line['date']?.toString();
+    final hours = line['actual_hours']?.toString();
+    final rate = line['base_hourly_rate']?.toString();
+    final evidence = line['evidence_type']?.toString();
+    if (date != null && date.isNotEmpty) parts.add(date);
+    if (hours != null && hours.isNotEmpty) parts.add('$hours ชม.');
+    if (rate != null && rate.isNotEmpty) parts.add('$rate / ชม.');
+    if (evidence != null && evidence.isNotEmpty) parts.add(evidence);
+    return parts.join(' • ');
+  }
+
   String _statementCsv(Map<String, dynamic> statement) =>
       _exportService.csv(statement);
 
@@ -475,9 +489,7 @@ class _ShiftPayMonthlyStatementCardState
                             title: Text(
                               '${line is Map ? line['line_type'] ?? line['shift_type_id'] ?? 'รายการ' : 'รายการ'}',
                             ),
-                            subtitle: Text(
-                              '${line is Map ? line['date'] ?? line['evidence_type'] ?? '' : ''}',
-                            ),
+                            subtitle: Text(_lineSubtitle(line)),
                             trailing: Text(
                               '${line is Map ? line['amount'] ?? '' : ''} ${statement['currency_code']}',
                             ),
