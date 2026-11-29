@@ -1,8 +1,17 @@
-# Master Execution Roadmap — 2026-11-28
+# Master Execution Roadmap — 2026-11-29
 
 > Repository: `phakphum12345/phakphum-calendar`  
-> Base snapshot for this plan: `9aed0905e731efdf0c02b07bddffcd04f2f056b0`  
+> Base snapshot for this plan: `4828b07108b2228bf1e2a5f805d3cd0ea958985a`  
 > Status: execution plan; package acceptance is **not** implied by this document.
+
+## Latest verified checkpoint — 2026-11-29
+
+- `main`: `4828b07108b2228bf1e2a5f805d3cd0ea958985a` (PR #239).
+- PR #239 verifies the expected recipient-side Calendar sync identity from the canonical effective schedule and rejects source-side or ambiguous mappings.
+- PR #239 exact-head validation passed 10/10 checks. Post-merge validation on this exact `main` SHA completed all 4 workflows and all 9 check-runs successfully.
+- No open PRs or issues were present when this checkpoint was recorded.
+- The earlier Package 1 evidence boundary below is historical. Current remaining work is continued documentation reconciliation, live provider acceptance, Shift Pay assignment/statement integration, public OAuth, AI runtime, and production acceptance.
+
 
 This roadmap consolidates the remaining work into seven independently verifiable work packages. It is an execution index, not a second implementation specification. Existing domain documents and source code remain canonical; update those documents rather than duplicating their details.
 
@@ -39,7 +48,7 @@ Acceptance:
 - Documentation identifies its baseline SHA and does not label historical observations as current.
 - No merge occurs while required checks are failing, pending, skipped, or unverifiable.
 
-Current evidence boundary: main was observed at the base SHA above after PR #222 merged. PR #223 is the Google function acceptance matrix; PR #224 is the customizable navigation layout. Their latest exact-head checks must be fetched again before merge.
+Historical evidence boundary at the time this plan was first written: main was observed after PR #222. PR #223 (Google function acceptance matrix) and PR #224 (customizable navigation layout) subsequently merged as `4141e2715a15a211cc42dce2525361cd6688990e` and `44a5c7814eb34eaaf79e807a93f56c1083ff9b8c`, respectively. This is superseded by the latest verified checkpoint above; neither PR remains open.
 
 ## 2. Shared backend, persistence, and data integrity
 
@@ -166,7 +175,7 @@ Acceptance:
 
 ## Execution order and dependency rules
 
-1. **Package 1:** refresh evidence and safely resolve #223/#224.
+1. **Package 1:** keep exact-SHA evidence current and reconcile the remaining documentation inventory; #223/#224 are already merged.
 2. **Package 2:** verify shared persistence contracts and close data-integrity gaps.
 3. **Packages 3 and 4:** proceed in parallel where interfaces are stable; Calendar provider tests depend on backend/operation contracts, while workbook acceptance depends on source fixtures.
 4. **Package 5:** integrate Shift Pay with confirmed roster assignments and backend snapshots.
@@ -193,7 +202,7 @@ Update this table only with evidence observed for the specific SHA or controlled
 
 | Package | Status | Evidence / blocker | Next action |
 |---|---|---|---|
-| 1. Evidence, CI/CD, docs | IN PROGRESS | PR #222 merged as `9aed0905e731efdf0c02b07bddffcd04f2f056b0`; post-merge CI pending; PR #223 docs and PR #224 navigation remain open | Verify post-merge main CI, refresh PR #223/#224 against current main, merge only when all required checks pass |
+| 1. Evidence, CI/CD, docs | IN PROGRESS | Current main `4828b07108b2228bf1e2a5f805d3cd0ea958985a`; PR #239 merged; post-merge CI 4/4 workflows and 9/9 check-runs success. This checkpoint refreshes the execution index; full docs inventory still needs reconciliation. | Reconcile remaining status/index docs against current source and keep historical snapshots clearly labeled |
 | 2. Shared backend/data integrity | NOT VERIFIED | Existing Laravel/API foundations; full writer/CAS/ledger/restore acceptance not established by this plan | Audit canonical implementation and tests |
 | 3. Calendar Sync/Web Push | PARTIAL / NOT VERIFIED | Foundations merged; real provider and browser delivery acceptance not established | Run controlled provider and push integration tests |
 | 4. Universal Roster | PARTIAL / NOT VERIFIED | Flexible discovery/review foundations and canonical design exist; exact-head implementation coverage still needs audit | Audit implementation against the canonical flexible-layout spec; expand semantic/metamorphic tests and use real workbooks as examples, not templates |

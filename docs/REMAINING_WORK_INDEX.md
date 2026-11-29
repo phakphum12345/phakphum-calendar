@@ -1,4 +1,14 @@
-# Current execution index — 2026-11-28
+# Current execution index — 2026-11-29
+
+
+## Latest execution checkpoint — PR #239 merged (2026-11-29)
+
+- Current baseline: `main` SHA `4828b07108b2228bf1e2a5f805d3cd0ea958985a`.
+- PR #239 (server-derived recipient-side effective-schedule Calendar sync identity) merged successfully as this commit.
+- Exact-head PR checks passed 10/10; post-merge `main` validation completed with all 4 workflows and all 9 check-runs completed/success.
+- At this checkpoint there were no open pull requests or open issues.
+- PR #239 closes the server-side recipient-event identity verification gap. It does not complete live Google-account E2E, Shift Pay assignment/monthly statement integration, public OAuth, AI runtime, or production deployment acceptance.
+- The PR #228 checkpoint below is historical and retained for audit; it is not the current baseline.
 
 
 ## Latest execution checkpoint — PR #228 merged (2026-11-28)
@@ -83,11 +93,12 @@ Detailed plan: [AI Assistant end-to-end completion](AI_ASSISTANT_END_TO_END_COMP
 
 ## P1 — Repository reconciliation and release hardening
 
-- [ ] Rebase/reconcile PR #178 against current main after PR #179.
-- [ ] Review PR #180 docs package and PR #181 implementation independently.
+- [x] PR #181 Shift Pay three-mode source-resolution foundation is merged; its later acceptance gaps remain tracked above.
+- [ ] PR #178 was closed without merge. Compare its intended documentation changes with current `main`; reopen only if a specific still-missing requirement is found.
+- [ ] PR #180 was closed without merge. The current documentation tree exists; verify whether any unique intended content was lost before proposing a replacement. Do not rebase the closed PR.
 - [ ] Verify main branch protection/rulesets and required status-check policy.
 - [ ] Ensure deployment gate verifies the Deploy job and published exact SHA, not only parent workflow success.
-- [ ] Refresh README/docs index and current implementation/traceability/roadmap snapshots after each merged delivery unit.
+- [ ] Refresh README/docs index and current implementation/traceability/roadmap snapshots after each merged delivery unit. PR #223 (Google function acceptance matrix) and PR #224 (customizable navigation) are already merged; do not treat them as open work.
 
 ## Existing backlog outside the immediate shift-pay/public-auth release scope
 
