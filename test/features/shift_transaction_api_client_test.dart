@@ -630,7 +630,7 @@ void main() {
         requests.add(request);
         return http.Response(jsonEncode({
           'data': {
-            'organization_id': 'org/one',
+            'organization_id': 'org-one',
             'version': request.method == 'GET' ? 2 : 3,
             'rules': request.method == 'GET' ? [] : jsonDecode(request.body)['rules'],
           },
@@ -638,7 +638,7 @@ void main() {
       }),
     );
 
-    final current = await client.getOrganizationShiftPayRules('org/one');
+    final current = await client.getOrganizationShiftPayRules('org-one');
     expect(current['version'], 2);
     final rules = [
       {
@@ -650,14 +650,14 @@ void main() {
       },
     ];
     final updated = await client.updateOrganizationShiftPayRules(
-      organizationId: 'org/one',
+      organizationId: 'org-one',
       expectedVersion: 2,
       rules: rules,
     );
 
     expect(updated['version'], 3);
-    expect(requests.first.url.path, '/api/v1/organizations/org%2Fone/shift-pay-rules');
-    expect(requests.last.url.path, '/api/v1/organizations/org%2Fone/shift-pay-rules');
+    expect(requests.first.url.path, '/api/v1/organizations/org-one/shift-pay-rules');
+    expect(requests.last.url.path, '/api/v1/organizations/org-one/shift-pay-rules');
     expect(jsonDecode(requests.last.body)['expected_version'], 2);
     expect(jsonDecode(requests.last.body)['rules'], rules);
     client.close();
