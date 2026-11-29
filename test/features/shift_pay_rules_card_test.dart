@@ -177,4 +177,74 @@ void main() {
     expect(find.text('บันทึกกฎของหน่วยงานแล้ว'), findsOneWidget);
     client.close();
   });
+
+  testWidgets('organization rules remain read-only for staff members', (tester) async {
+    final requests = <http.Request>[];
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        if (request.url.path == '/api/v1/shift-pay/profile') {
+          return http.Response(jsonEncode({
+            'data': {
+              'mode': 'organization',
+              'version': 1,
+              'organization_id': 'org-1',
+              'personal_rules': [],
+              'organization_rules': [],
+              'hybrid_priority': 'requireSelection',
+              'currency_code': 'THB',
+              'decimal_places': 2,
+            },
+          }), 200);
+        }
+        if (request.url.path == '/api/v1/organizations') {
+          return http.Response(jsonEncode({
+            'data': [
+              {
+                'id': 'org-1',
+                'name': 'Radiology',
+                'slug': 'radiology',
+                'employee_id': 'E001',
+                'role': 'staff',
+              },
+            ],
+          }), 200);
+        }
+        if (request.url.path == '/api/v1/organizations/org-1/shift-pay-rules') {
+          return http.Response(jsonEncode({
+            'data': {
+              'organization_id': 'org-1',
+              'version': 2,
+              'currency_code': 'THB',
+              'decimal_places': 2,
+              'rules': [],
+            },
+          }), 200);
+        }
+        return http.Response(jsonEncode({'error': {'message': 'Unexpected request'}}), 500);
+      }),
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: ShiftPayRulesCard(
+            apiClient: client,
+            shiftTypes: const [
+              ShiftPayShiftTypeOption(id: 'night', label: 'N • เวรดึก'),
+            ],
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ดูได้อย่างเดียว ต้องเป็นเจ้าของหรือผู้ดูแลจึงจะแก้ไขได้'), findsOneWidget);
+    expect(find.text('เพิ่มกฎของหน่วยงาน'), findsNothing);
+    expect(find.text('บันทึกกฎของหน่วยงาน'), findsNothing);
+    expect(requests.where((request) => request.method == 'PUT'), isEmpty);
+    client.close();
+  });
 }
