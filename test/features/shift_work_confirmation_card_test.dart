@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import 'package:shift_tools/features/shift_exchange/infrastructure/shift_transaction_api_client.dart';
-import 'package:shift_tools/features/shift_pay/presentation/widgets/shift_work_confirmation_card.dart';
+import 'package:phakphum_calendar/features/shift_exchange/infrastructure/shift_transaction_api_client.dart';
+import 'package:phakphum_calendar/features/shift_pay/presentation/widgets/shift_work_confirmation_card.dart';
 
 void main() {
   ShiftWorkAssignmentOption assignment() => ShiftWorkAssignmentOption(
