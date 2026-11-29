@@ -132,6 +132,7 @@ class ShiftWorkConfirmationController
             'date' => ['required', 'date_format:Y-m-d'],
             'shift_type_id' => ['required', 'string', 'max:128'],
             'location' => ['nullable', 'string', 'max:120'],
+            'actual_hours' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'lte:24', 'decimal:0,2'],
         ]);
         $idempotencyKey = (string) $request->header('Idempotency-Key', '');
         if ($idempotencyKey === '' || strlen($idempotencyKey) > 128) {
@@ -221,6 +222,7 @@ class ShiftWorkConfirmationController
             'assignment_id' => $assignment['assignment_id'],
             'employee_id' => $member->employee_id,
             'location' => $validated['location'] ?? null,
+            'actual_hours' => $validated['actual_hours'] ?? null,
         ], JSON_THROW_ON_ERROR));
 
         try {
@@ -313,6 +315,7 @@ class ShiftWorkConfirmationController
                     'shift_type_id' => $assignment['shift_type_id'],
                     'shift_code' => $assignment['shift_code'],
                     'location' => $assignment['location'],
+                    'actual_hours' => $validated['actual_hours'] ?? null,
                     'status' => 'pending',
                     'submitted_by_user_id' => $request->user()->id,
                     'submitted_at' => $timestamp,
@@ -325,6 +328,7 @@ class ShiftWorkConfirmationController
                 $this->recordEvent($organizationId, $id, $request->user()->id, 'submitted', null, 'pending', null, [
                     'schedule_generation' => (int) $scheduleRecord->generation,
                     'schedule_fingerprint' => $scheduleRecord->fingerprint,
+                    'actual_hours' => $validated['actual_hours'] ?? null,
                 ]);
 
                 return [
@@ -567,6 +571,7 @@ class ShiftWorkConfirmationController
             'shift_type_id' => $row->shift_type_id,
             'shift_code' => $row->shift_code,
             'location' => $row->location,
+            'actual_hours' => $row->actual_hours === null ? null : (string) $row->actual_hours,
             'status' => $row->status,
             'submitted_by_user_id' => (string) $row->submitted_by_user_id,
             'submitted_at' => $this->utcTimestamp($row->submitted_at),
