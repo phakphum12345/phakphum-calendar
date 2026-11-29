@@ -1,7 +1,12 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../shift_exchange/infrastructure/shift_transaction_api_client.dart';
+import '../../infrastructure/shift_pay_statement_export_service.dart';
 
 /// Manager-only issuance and read-back of immutable monthly statements.
 class ShiftPayMonthlyStatementCard extends StatefulWidget {
@@ -20,6 +25,7 @@ class ShiftPayMonthlyStatementCard extends StatefulWidget {
 class _ShiftPayMonthlyStatementCardState
     extends State<ShiftPayMonthlyStatementCard> {
   final _periodController = TextEditingController();
+  final _exportService = ShiftPayStatementExportService();
   List<ShiftTransactionOrganizationSnapshot> _organizations = const [];
   List<ShiftTransactionOrganizationMemberSnapshot> _members = const [];
   List<Map<String, dynamic>> _statements = const [];
@@ -234,56 +240,66 @@ class _ShiftPayMonthlyStatementCardState
     }
   }
 
-  String _csvCell(Object? value) {
-    var text = value?.toString() ?? '';
-    if (RegExp(r'^\s*[=+@-]').hasMatch(text)) {
-      text = "'$text";
-    }
-    return '"${text.replaceAll('"', '""')}"';
+  String _statementCsv(Map<String, dynamic> statement) =>
+      _exportService.csv(statement);
+
+  String _statementFileName(Map<String, dynamic> statement, String extension) {
+    final employee = statement['employee_id']?.toString() ?? 'employee';
+    final period = statement['period_start']?.toString() ?? 'period';
+    final version = statement['version']?.toString() ?? '1';
+    final safeName = '${employee}_${period}_v${version}'.replaceAll(
+      RegExp(r'[^A-Za-z0-9_-]'),
+      '_',
+    );
+    return 'shift_pay_statement_$safeName';
   }
 
-  String _statementCsv(Map<String, dynamic> statement) {
-    final snapshot = statement['snapshot'];
-    final lines = snapshot is Map && snapshot['lines'] is List
-        ? snapshot['lines'] as List
-        : const <dynamic>[];
-    final rows = <List<Object?>>[
-      [
-        'statement_id',
-        'version',
-        'employee_id',
-        'period_start',
-        'period_end',
-        'status',
-        'currency_code',
-        'line_type',
-        'date',
-        'shift_type_id',
-        'shift_code',
-        'evidence_type',
-        'evidence_id',
-        'amount',
-      ],
-      for (final item in lines)
-        if (item is Map)
-          [
-            statement['id'],
-            statement['version'],
-            statement['employee_id'],
-            statement['period_start'],
-            statement['period_end'],
-            statement['status'],
-            statement['currency_code'],
-            item['line_type'],
-            item['date'],
-            item['shift_type_id'],
-            item['shift_code'],
-            item['evidence_type'],
-            item['evidence_id'],
-            item['amount'],
-          ],
-    ];
-    return '\uFEFF${rows.map((row) => row.map(_csvCell).join(',')).join('\r\n')}';
+  Future<void> _downloadStatementCsv(
+    Map<String, dynamic> statement,
+  ) async {
+    setState(() {
+      _saving = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await FileSaver.instance.saveFile(
+        name: _statementFileName(statement, 'csv'),
+        bytes: Uint8List.fromList(utf8.encode(_statementCsv(statement))),
+        fileExtension: 'csv',
+        mimeType: MimeType.custom,
+        customMimeType: 'text/csv;charset=utf-8',
+      );
+      if (mounted) setState(() => _message = 'บันทึกไฟล์ CSV จาก snapshot แล้ว');
+    } catch (_) {
+      if (mounted) setState(() => _error = 'ไม่สามารถบันทึกไฟล์ CSV ได้');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _downloadStatementPdf(
+    Map<String, dynamic> statement,
+  ) async {
+    setState(() {
+      _saving = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      final bytes = await _exportService.pdf(statement);
+      await FileSaver.instance.saveFile(
+        name: _statementFileName(statement, 'pdf'),
+        bytes: bytes,
+        fileExtension: 'pdf',
+        mimeType: MimeType.pdf,
+      );
+      if (mounted) setState(() => _message = 'บันทึกไฟล์ PDF จาก snapshot แล้ว');
+    } catch (_) {
+      if (mounted) setState(() => _error = 'ไม่สามารถสร้างหรือบันทึกไฟล์ PDF ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _copyStatementCsv(Map<String, dynamic> statement) async {
@@ -471,10 +487,32 @@ class _ShiftPayMonthlyStatementCardState
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                           child: Align(
                             alignment: Alignment.centerRight,
-                            child: OutlinedButton.icon(
-                              onPressed: () => _copyStatementCsv(statement),
-                              icon: const Icon(Icons.content_copy),
-                              label: const Text('คัดลอก CSV'),
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: _saving
+                                      ? null
+                                      : () => _copyStatementCsv(statement),
+                                  icon: const Icon(Icons.content_copy),
+                                  label: const Text('คัดลอก CSV'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: _saving
+                                      ? null
+                                      : () => _downloadStatementCsv(statement),
+                                  icon: const Icon(Icons.download_outlined),
+                                  label: const Text('ดาวน์โหลด CSV'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: _saving
+                                      ? null
+                                      : () => _downloadStatementPdf(statement),
+                                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                                  label: const Text('ดาวน์โหลด PDF'),
+                                ),
+                              ],
                             ),
                           ),
                         ),
