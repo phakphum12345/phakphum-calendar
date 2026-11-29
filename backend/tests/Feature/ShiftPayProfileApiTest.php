@@ -99,7 +99,7 @@ class ShiftPayProfileApiTest extends TestCase
             ->assertJsonPath('data.personal_rules.0.id', 'personal-night');
 
         $this->putJson("/api/v1/organizations/{$organization['id']}/shift-pay-rules", [
-            'expected_version' => 0, 'currency_code' => 'THB', 'expected_version' => 0, 'rules' => [$this->rule('org-night', 900)],
+            'expected_version' => 0, 'currency_code' => 'THB', 'rules' => [$this->rule('org-night', 900)],
         ], $this->auth('owner-token'))->assertOk()
             ->assertJsonPath('data.rules.0.id', 'org-night');
 
