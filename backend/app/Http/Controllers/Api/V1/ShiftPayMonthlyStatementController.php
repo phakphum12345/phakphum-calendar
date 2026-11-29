@@ -340,15 +340,22 @@ class ShiftPayMonthlyStatementController
         string $periodStart,
         string $periodEnd,
     ): array {
+        $employeeMembership = DB::table('organization_memberships')
+            ->where('organization_id', $organizationId)
+            ->where('employee_id', $employeeId)
+            ->where('status', 'active')
+            ->lockForUpdate()
+            ->first();
         abort_unless(
-            DB::table('organization_memberships')
-                ->where('organization_id', $organizationId)
-                ->where('employee_id', $employeeId)
-                ->where('status', 'active')
-                ->exists(),
+            $employeeMembership !== null,
             422,
             'The statement employee must be an active organization member.',
         );
+        $employeeUserId = (string) $employeeMembership->user_id;
+        $organizationRuleProfile = DB::table('organization_shift_pay_profiles')
+            ->where('organization_id', $organizationId)
+            ->lockForUpdate()
+            ->first();
 
         $transfers = $this->reconciledTransfers(
             $organizationId,
