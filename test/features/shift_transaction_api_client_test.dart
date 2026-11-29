@@ -454,4 +454,116 @@ void main() {
     client.close();
   });
 
+
+  test('lists employment profiles in the authenticated personal scope', () async {
+    Uri? requestedUri;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requestedUri = request.url;
+        expect(request.headers['Authorization'], 'Bearer google-id-token');
+        return http.Response(jsonEncode({
+          'data': [
+            {
+              'id': 'profile-1',
+              'employee_id': 'EMP-1',
+              'compensation_basis': 'per_shift',
+              'base_amount': '1500.0000',
+              'version': 1,
+            },
+          ],
+        }), 200);
+      }),
+    );
+
+    final profiles = await client.listEmploymentProfiles(employeeId: 'EMP-1');
+
+    expect(requestedUri!.path, '/api/v1/shift-pay/employment-profiles');
+    expect(requestedUri!.queryParameters, {'employee_id': 'EMP-1'});
+    expect(profiles.single['id'], 'profile-1');
+    expect(profiles.single['version'], 1);
+    client.close();
+  });
+
+  test('creates versioned employment profiles with idempotency and separate axes', () async {
+    http.Request? captured;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response(jsonEncode({
+          'data': {
+            'id': 'profile-2',
+            'employee_id': 'EMP-2',
+            'employment_relationship': 'independent_contractor',
+            'employment_term': 'project',
+            'compensation_basis': 'per_task',
+            'payment_frequency': 'per_milestone',
+            'base_amount': '250.00',
+            'version': 2,
+          },
+        }), 201);
+      }),
+    );
+
+    final result = await client.createEmploymentProfile(
+      employeeId: 'EMP-2',
+      employmentRelationship: 'independent_contractor',
+      employmentTerm: 'project',
+      compensationBasis: 'per_task',
+      paymentFrequency: 'per_milestone',
+      currencyCode: 'THB',
+      baseAmount: '250.00',
+      effectiveFrom: '2026-11-29',
+      idempotencyKey: 'employment-profile-test-001',
+    );
+
+    expect(captured!.method, 'POST');
+    expect(captured!.url.path, '/api/v1/shift-pay/employment-profiles');
+    expect(captured!.headers['Authorization'], 'Bearer google-id-token');
+    expect(captured!.headers['Idempotency-Key'], 'employment-profile-test-001');
+    expect(jsonDecode(captured!.body), {
+      'employee_id': 'EMP-2',
+      'employment_relationship': 'independent_contractor',
+      'employment_term': 'project',
+      'compensation_basis': 'per_task',
+      'payment_frequency': 'per_milestone',
+      'currency_code': 'THB',
+      'base_amount': '250.00',
+      'effective_from': '2026-11-29',
+    });
+    expect(result['version'], 2);
+    client.close();
+  });
+
+  test('rejects empty employment profile idempotency keys before network access', () async {
+    var requestCount = 0;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'token',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        return http.Response('{}', 200);
+      }),
+    );
+
+    await expectLater(
+      client.createEmploymentProfile(
+        employeeId: 'EMP-1',
+        employmentRelationship: 'employee',
+        employmentTerm: 'permanent',
+        compensationBasis: 'monthly_salary',
+        paymentFrequency: 'monthly',
+        currencyCode: 'THB',
+        baseAmount: '30000',
+        effectiveFrom: '2026-11-29',
+        idempotencyKey: ' ',
+      ),
+      throwsArgumentError,
+    );
+    expect(requestCount, 0);
+    client.close();
+  });
 }
