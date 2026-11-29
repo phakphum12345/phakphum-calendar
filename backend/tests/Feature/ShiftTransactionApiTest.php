@@ -454,8 +454,13 @@ class ShiftTransactionApiTest extends TestCase
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/confirm", [], $this->auth('bob-token'))->assertOk();
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/start", ['preview_confirmed' => true], $this->auth('alice-token'))->assertOk();
 
-        $syncId = 'sce-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-        $eventId = 'sce'.hash('sha256', $syncId);
+        $sourceSideSyncId = 'sce-'.substr(hash('sha256', implode('|', [
+            $scheduleId, $rosterDate, 'employee-a', 'night', '0',
+        ])), 0, 32);
+        $syncId = 'sce-'.substr(hash('sha256', implode('|', [
+            $scheduleId, $rosterDate, 'employee-b', 'night', '0',
+        ])), 0, 32);
+        $eventId = 'sce'.hash('sha256', $sourceSideSyncId);
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/complete", [
             'calendar_events' => [[
                 'transfer_id' => 'transfer-verify',
@@ -474,15 +479,29 @@ class ShiftTransactionApiTest extends TestCase
                 'aud' => 'calendar-test-client.apps.googleusercontent.com',
                 'expires_in' => '1800',
             ], 200),
-            'https://www.googleapis.com/calendar/v3/calendars/primary/events/*' => Http::response([
-                'id' => $eventId,
-                'status' => 'confirmed',
-                'etag' => 'google-etag-1',
-                'extendedProperties' => ['private' => ['sceSyncId' => $syncId]],
-                'start' => ['dateTime' => '2026-11-27T20:00:00+07:00'],
-                'end' => ['dateTime' => '2026-11-28T08:00:00+07:00'],
-            ], 200),
+            'https://www.googleapis.com/calendar/v3/calendars/primary/events/*' => function () use (&$eventId, &$syncId) {
+                return Http::response([
+                    'id' => $eventId,
+                    'status' => 'confirmed',
+                    'etag' => 'google-etag-1',
+                    'extendedProperties' => ['private' => ['sceSyncId' => $syncId]],
+                    'start' => ['dateTime' => '2026-11-27T20:00:00+07:00'],
+                    'end' => ['dateTime' => '2026-11-28T08:00:00+07:00'],
+                ], 200);
+            },
         ]);
+
+        // A syntactically valid event derived from the source employee must not
+        // pass: the server derives the recipient-side identity independently.
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/verify", [
+            'google_access_token' => 'short-lived-google-access-token-value',
+        ], $this->auth('alice-token'))->assertConflict();
+
+        $eventId = 'sce'.hash('sha256', $syncId);
+        DB::table('shift_transaction_calendar_events')
+            ->where('transaction_id', $created['id'])
+            ->where('transfer_key', 'transfer-verify')
+            ->update(['sync_id' => $syncId, 'event_id' => $eventId]);
 
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/verify", [
             'google_access_token' => 'short-lived-google-access-token-value',
