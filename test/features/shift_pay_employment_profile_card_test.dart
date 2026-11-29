@@ -236,12 +236,12 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField).at(0), 'EMP-77');
     await tester.enterText(find.byType(TextFormField).at(1), '900');
-    final workTimeField = find.text('รูปแบบเวลาทำงาน');
-    await tester.scrollUntilVisible(
-      workTimeField,
-      180,
-      scrollable: find.byType(Scrollable).first,
+    final workTimeField = find.byWidgetPredicate(
+      (widget) =>
+          widget is DropdownButtonFormField<String> &&
+          widget.decoration.labelText == 'รูปแบบเวลาทำงาน',
     );
+    await tester.ensureVisible(workTimeField);
     await tester.pumpAndSettle();
     await tester.tap(workTimeField);
     await tester.pumpAndSettle();
