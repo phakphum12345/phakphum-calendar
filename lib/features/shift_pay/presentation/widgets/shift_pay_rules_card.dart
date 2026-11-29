@@ -86,6 +86,7 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
   bool _loading = false;
   bool _savingProfile = false;
   bool _savingOrganization = false;
+  bool _dateOverridesValid = true;
   String? _error;
   String? _message;
 
@@ -161,6 +162,7 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
         _organizationDecimalPlaces = organizationDecimalPlaces;
         _organizationWeeklyDaysOff = organizationWeeklyDaysOff;
         _organizationDateOverrides = organizationDateOverrides;
+        _dateOverridesValid = true;
       });
     } catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
@@ -227,6 +229,10 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
   Future<void> _saveOrganizationRules() async {
     final organizationId = _organizationId;
     if (organizationId == null || !_canManageOrganization) return;
+    if (!_dateOverridesValid) {
+      setState(() => _error = 'กรุณาแก้ไขรูปแบบวันพิเศษก่อนบันทึก');
+      return;
+    }
     setState(() {
       _savingOrganization = true;
       _error = null;
@@ -696,6 +702,7 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
                     : (value) async {
                         setState(() {
                           _organizationId = value;
+                          _dateOverridesValid = true;
                           _organizationRules = [];
                           _organizationVersion = 0;
                         });
@@ -866,10 +873,11 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
                   final parsed = _parseDateOverrides(value);
                   setState(() {
                     if (parsed == null) {
-                      _error = 'รูปแบบวันพิเศษไม่ถูกต้อง กรุณาใช้ YYYY-MM-DD=ประเภทวัน';
-                    } else {
-                      _organizationDateOverrides = parsed;
-                      _error = null;
+                      _dateOverridesValid = parsed != null;
+                      _error = parsed == null
+                          ? 'รูปแบบวันพิเศษไม่ถูกต้อง กรุณาใช้ YYYY-MM-DD=ประเภทวัน'
+                          : null;
+                      if (parsed != null) _organizationDateOverrides = parsed;
                     }
                   });
                 },
@@ -894,7 +902,7 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
                   label: const Text('เพิ่มกฎของหน่วยงาน'),
                 ),
                 FilledButton.icon(
-                  onPressed: _savingOrganization || _loading
+                  onPressed: _savingOrganization || _loading || !_dateOverridesValid
                       ? null
                       : _saveOrganizationRules,
                   icon: const Icon(Icons.save_outlined),
