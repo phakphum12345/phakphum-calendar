@@ -99,6 +99,7 @@ class ShiftPayProfileController
 
         $now = now();
         DB::transaction(function () use ($request, $validated, $organizationId, $rules, $now): void {
+            DB::table('users')->where('id', $request->user()->id)->lockForUpdate()->first();
             $existing = DB::table('user_shift_pay_profiles')
                 ->where('user_id', $request->user()->id)->lockForUpdate()->first();
             $currentVersion = (int) ($existing->version ?? 0);
