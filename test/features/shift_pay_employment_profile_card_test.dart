@@ -54,6 +54,7 @@ void main() {
                 'employment_relationship': 'employee',
                 'employment_term': 'permanent',
                 'compensation_basis': 'per_shift',
+                'shift_pay_rule_classification': 'dailyPaid',
                 'payment_frequency': 'monthly',
                 'currency_code': 'THB',
                 'base_amount': '1500.0000',
@@ -105,6 +106,7 @@ void main() {
               'employment_relationship': 'employee',
               'employment_term': 'permanent',
               'compensation_basis': 'per_shift',
+              'shift_pay_rule_classification': 'dailyPaid',
               'payment_frequency': 'monthly',
               'currency_code': 'THB',
               'base_amount': '900',
@@ -140,6 +142,7 @@ void main() {
     expect(post.headers['Idempotency-Key'], startsWith('employment-profile-'));
     expect(payload['employee_id'], 'EMP-77');
     expect(payload['compensation_basis'], 'per_shift');
+    expect(payload['shift_pay_rule_classification'], 'dailyPaid');
     expect(payload['payment_frequency'], 'monthly');
     expect(payload['base_amount'], '900');
     expect(requests.where((request) => request.method == 'GET'), hasLength(2));
