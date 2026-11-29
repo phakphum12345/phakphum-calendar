@@ -723,6 +723,121 @@ class ShiftPayMonthlyStatementController
         return $assignment;
     }
 
+    private function calculateStatementRule(
+        string $userId,
+        string $organizationId,
+        object $compensationProfile,
+        string $date,
+        array $assignment,
+        ?object $organizationRuleProfile,
+    ): ?array {
+        DB::table('users')->where('id', $userId)->lockForUpdate()->first();
+        $personalProfile = DB::table('user_shift_pay_profiles')
+            ->where('user_id', $userId)
+            ->lockForUpdate()
+            ->first();
+        if ($personalProfile === null && $organizationRuleProfile === null) {
+            return null;
+        }
+
+        $mode = $personalProfile->mode ?? 'organization';
+        $profileOrganizationId = $personalProfile->organization_id ?? $organizationId;
+        if (in_array($mode, ['organization', 'hybrid'], true)) {
+            abort_unless(
+                (string) $profileOrganizationId === $organizationId,
+                422,
+                'The employee Shift Pay rule profile is linked to a different organization.',
+            );
+        }
+
+        $personalRules = $this->decodeArray($personalProfile->personal_rules ?? null);
+        $organizationRules = $this->decodeArray($organizationRuleProfile->rules ?? null);
+        $weeklyDaysOff = $this->decodeArray($organizationRuleProfile->weekly_days_off ?? null);
+        $dateOverrides = $this->decodeArray($organizationRuleProfile->date_overrides ?? null);
+        if (! array_key_exists($date, $dateOverrides) && ! empty($assignment['holiday_name'])) {
+            $dateOverrides[$date] = 'festival';
+        }
+
+        $profile = [
+            'mode' => $mode,
+            'organization_id' => $profileOrganizationId,
+            'hybrid_priority' => $personalProfile->hybrid_priority ?? 'requireSelection',
+            'currency_code' => $personalProfile->currency_code ?? 'THB',
+            'decimal_places' => (int) ($personalProfile->decimal_places ?? 2),
+            'version' => (int) ($personalProfile->version ?? 0),
+            'organization_version' => (int) ($organizationRuleProfile->version ?? 0),
+            'organization_currency_code' => $organizationRuleProfile->currency_code ?? 'THB',
+            'organization_decimal_places' => (int) ($organizationRuleProfile->decimal_places ?? 2),
+        ];
+        $input = [
+            'date' => $date,
+            'employment_type' => $compensationProfile->shift_pay_rule_classification ?? 'dailyPaid',
+            'shift_type_id' => $assignment['shift_type_id'],
+            'hours' => 0,
+            'department' => $assignment['department'] ?? null,
+            'location' => $assignment['location'] ?? null,
+            'work_point' => $assignment['work_point'] ?? null,
+            'assignment_purpose' => $assignment['assignment_purpose'] ?? 'regularCoverage',
+            'weekly_days_off' => $weeklyDaysOff,
+            'date_overrides' => $dateOverrides,
+        ];
+        $calculation = $this->calculator->calculate(
+            $input,
+            $personalRules,
+            $organizationRules,
+            $profile,
+        );
+        if (($calculation['status'] ?? null) !== 'calculated') {
+            $message = match ($calculation['status'] ?? null) {
+                'source_selection_required' => 'Hybrid Shift Pay rules matched both sources. Set an explicit Personal-first or Organization-first priority before issuing this statement.',
+                'no_matching_rule' => 'No effective Shift Pay rule matches an approved work assignment. Add a rule or correct its shift/day/department/location scope.',
+                default => 'Shift Pay rules are invalid or conflicting. Correct the rules before issuing this statement.',
+            };
+            abort(422, $message);
+        }
+
+        $result = $calculation['result'] ?? [];
+        $selectedRule = $result['selected_rule'] ?? null;
+        abort_unless(is_array($selectedRule), 422, 'The Shift Pay calculation did not return one exact matched rule.');
+        if (isset($selectedRule['hourly_rate']) && ! isset($selectedRule['fixed_amount'])) {
+            abort(422, 'Hourly Shift Pay rules require approved actual-hours evidence. Scheduled shift duration is not treated as actual work time.');
+        }
+        $currencyCode = (string) ($result['currency_code'] ?? '');
+        abort_unless(
+            $currencyCode !== '' && hash_equals((string) $compensationProfile->currency_code, $currencyCode),
+            422,
+            'The selected Shift Pay rule currency must match the effective employment compensation profile currency.',
+        );
+
+        return [
+            'amount' => (string) $result['amount'],
+            'rate_source' => (string) $result['source'].'_shift_pay_rule',
+            'line_metadata' => [
+                'rule_id' => $result['rule_id'] ?? null,
+                'rule_source' => $result['source'] ?? null,
+                'rule_profile_version' => $personalProfile === null ? null : (int) $personalProfile->version,
+                'organization_rule_profile_version' => $organizationRuleProfile === null
+                    ? null
+                    : (int) $organizationRuleProfile->version,
+                'workday_policy_version' => $organizationRuleProfile === null
+                    ? null
+                    : (int) $organizationRuleProfile->version,
+                'day_category' => $result['day_category'] ?? null,
+                'treatment' => $result['treatment'] ?? null,
+                'compensates_shift_type_id' => $selectedRule['compensates_shift_type_id'] ?? null,
+                'selected_rule_snapshot' => $selectedRule,
+                'source_versions' => $calculation['source_versions'] ?? [],
+                'weekly_days_off_snapshot' => $weeklyDaysOff,
+                'date_overrides_snapshot' => $dateOverrides,
+            ],
+        ];
+    }
+
+    private function decodeArray(?string $json): array
+    {
+        return $json === null ? [] : json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+    }
+
     private function effectiveProfile(string $organizationId, string $employeeId, string $date): ?object
     {
 
