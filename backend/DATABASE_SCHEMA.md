@@ -175,7 +175,7 @@ Both tables are new and additive. Existing users, organizations, policies, shift
 - Append-only lifecycle evidence with organization, confirmation, actor, event type, from/to status, optional reason and event data. Submit/approve/reject transitions are written in the same transaction as the confirmation update.
 
 ### `employee_compensation_profiles`
-- Versioned personal or organization compensation terms: creator, personal owner or organization scope, employee identity, scope key, employment relationship, term, compensation basis, legacy rule classification, payment frequency, currency, base amount, effective interval, version, idempotency key and request hash.
+- Versioned personal or organization compensation terms: creator, personal owner or organization scope, employee identity, scope key, employment relationship, term, work-time arrangement, compensation basis, legacy rule classification, payment frequency, currency, base amount, effective interval, version, idempotency key and request hash.
 - Unique creator/idempotency key and scope/employee/version constraints. Personal rows are owner-scoped; organization rows are manager-authorized and tenant-scoped.
 
 ### `shift_pay_monthly_statements`
