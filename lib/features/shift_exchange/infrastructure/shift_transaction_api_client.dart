@@ -765,6 +765,8 @@ class ShiftTransactionApiClient {
     required String organizationId,
     required int expectedVersion,
     required List<Map<String, dynamic>> rules,
+    List<int> weeklyDaysOff = const [],
+    Map<String, String> dateOverrides = const {},
     String currencyCode = 'THB',
     int decimalPlaces = 2,
   }) async {
@@ -781,6 +783,8 @@ class ShiftTransactionApiClient {
         'currency_code': currencyCode,
         'decimal_places': decimalPlaces,
         'rules': rules,
+        'weekly_days_off': weeklyDaysOff,
+        'date_overrides': dateOverrides,
       },
     );
     return _mapData(json, 'Invalid updated organization Shift Pay rules response.');
