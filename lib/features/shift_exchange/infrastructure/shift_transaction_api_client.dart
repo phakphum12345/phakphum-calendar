@@ -713,6 +713,79 @@ class ShiftTransactionApiClient {
     );
   }
 
+  /// Reads the authenticated user's Personal / Organization / Hybrid rules.
+  Future<Map<String, dynamic>> getShiftPayProfile() async {
+    final json = await _get('api/v1/shift-pay/profile');
+    return _mapData(json, 'Invalid Shift Pay profile response.');
+  }
+
+  /// Updates a personal source and mode using optimistic version fencing.
+  Future<Map<String, dynamic>> updateShiftPayProfile({
+    required int expectedVersion,
+    required String mode,
+    String? organizationId,
+    String hybridPriority = 'requireSelection',
+    String currencyCode = 'THB',
+    int decimalPlaces = 2,
+    required List<Map<String, dynamic>> personalRules,
+  }) async {
+    if (expectedVersion < 0) {
+      throw ArgumentError.value(expectedVersion, 'expectedVersion');
+    }
+    final json = await _put(
+      'api/v1/shift-pay/profile',
+      body: {
+        'expected_version': expectedVersion,
+        'mode': mode,
+        'organization_id': ?organizationId,
+        'hybrid_priority': hybridPriority,
+        'currency_code': currencyCode,
+        'decimal_places': decimalPlaces,
+        'personal_rules': personalRules,
+      },
+    );
+    return _mapData(json, 'Invalid updated Shift Pay profile response.');
+  }
+
+  /// Reads organization rules. The server enforces active membership.
+  Future<Map<String, dynamic>> getOrganizationShiftPayRules(
+    String organizationId,
+  ) async {
+    if (organizationId.trim().isEmpty) {
+      throw ArgumentError.value(organizationId, 'organizationId');
+    }
+    final json = await _get(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay-rules',
+    );
+    return _mapData(json, 'Invalid organization Shift Pay rules response.');
+  }
+
+  /// Updates manager-owned organization rules with optimistic version fencing.
+  Future<Map<String, dynamic>> updateOrganizationShiftPayRules({
+    required String organizationId,
+    required int expectedVersion,
+    required List<Map<String, dynamic>> rules,
+    String currencyCode = 'THB',
+    int decimalPlaces = 2,
+  }) async {
+    if (organizationId.trim().isEmpty) {
+      throw ArgumentError.value(organizationId, 'organizationId');
+    }
+    if (expectedVersion < 0) {
+      throw ArgumentError.value(expectedVersion, 'expectedVersion');
+    }
+    final json = await _put(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay-rules',
+      body: {
+        'expected_version': expectedVersion,
+        'currency_code': currencyCode,
+        'decimal_places': decimalPlaces,
+        'rules': rules,
+      },
+    );
+    return _mapData(json, 'Invalid updated organization Shift Pay rules response.');
+  }
+
   /// Links a manager-owned canonical Schedule to an organization.
   Future<Map<String, dynamic>> linkOrganizationSchedule({
     required String organizationId,
