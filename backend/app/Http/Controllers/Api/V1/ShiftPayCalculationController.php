@@ -26,6 +26,7 @@ class ShiftPayCalculationController
             'location' => ['nullable', 'string', 'max:120'],
             'work_point' => ['nullable', 'string', 'max:120'],
             'assignment_purpose' => ['sometimes', Rule::in(['regularCoverage', 'breakRelief', 'premiumDuty', 'replacement', 'other'])],
+            'work_confirmation_id' => ['sometimes', 'uuid'],
             'selected_source' => ['nullable', Rule::in(['personal', 'organization'])],
             'date_overrides' => ['sometimes', 'array', 'max:366'],
             'date_overrides.*' => [Rule::in(['regularWeekday', 'officialHoliday', 'weeklyDayOff', 'festival'])],
@@ -64,6 +65,74 @@ class ShiftPayCalculationController
                 ->where('organization_id', $organizationId)->first();
         }
 
+        $assignmentIdentity = null;
+        $workConfirmation = null;
+        if (isset($validated['work_confirmation_id'])) {
+            if ($organizationId === null) {
+                return response()->json(['error' => [
+                    'code' => 'organization_required',
+                    'message' => 'Assignment-bound calculations require an organization-scoped approved work confirmation.',
+                ]], 422);
+            }
+            $workConfirmation = DB::table('shift_work_confirmations')
+                ->where('id', $validated['work_confirmation_id'])
+                ->where('organization_id', $organizationId)
+                ->first();
+            abort_unless($workConfirmation !== null, 404, 'Approved work confirmation not found.');
+            abort_unless(
+                (string) $workConfirmation->submitted_by_user_id === (string) $userId,
+                403,
+                'Only the submitting employee can bind this calculation snapshot.',
+            );
+            abort_unless(
+                $workConfirmation->status === 'approved' &&
+                $workConfirmation->reviewed_by_user_id !== null &&
+                (string) $workConfirmation->reviewed_by_user_id !== (string) $workConfirmation->submitted_by_user_id &&
+                $workConfirmation->reviewed_at !== null,
+                422,
+                'An independently reviewed, approved work confirmation is required.',
+            );
+            if ($workConfirmation->roster_date !== $validated['date'] ||
+                $workConfirmation->shift_type_id !== $validated['shift_type_id'] ||
+                $workConfirmation->location !== ($validated['location'] ?? null)) {
+                return response()->json(['error' => [
+                    'code' => 'assignment_calculation_mismatch',
+                    'message' => 'Calculation date, shift type and location must match the approved assignment.',
+                ]], 409);
+            }
+            $scheduleLink = DB::table('organization_schedule_links')
+                ->where('organization_id', $organizationId)
+                ->where('schedule_id', $workConfirmation->schedule_id)
+                ->where('schedule_owner_user_id', $workConfirmation->schedule_owner_user_id)
+                ->first();
+            $scheduleRecord = DB::table('schedule_records')
+                ->where('owner_user_id', $workConfirmation->schedule_owner_user_id)
+                ->where('schedule_id', $workConfirmation->schedule_id)
+                ->where('state', 'live')
+                ->first();
+            $identityIsCurrent = $scheduleLink !== null && $scheduleRecord !== null &&
+                (int) $scheduleLink->schedule_generation === (int) $workConfirmation->schedule_generation &&
+                (int) $scheduleRecord->generation === (int) $workConfirmation->schedule_generation &&
+                hash_equals((string) $scheduleLink->schedule_fingerprint, (string) $workConfirmation->schedule_fingerprint) &&
+                hash_equals((string) $scheduleRecord->fingerprint, (string) $workConfirmation->schedule_fingerprint) &&
+                preg_match('/^[a-f0-9]{64}$/', (string) $workConfirmation->assignment_id) === 1;
+            if (! $identityIsCurrent) {
+                return response()->json(['error' => [
+                    'code' => 'assignment_evidence_stale',
+                    'message' => 'The approved assignment no longer matches the current linked Schedule generation and fingerprint.',
+                ]], 409);
+            }
+            $assignmentIdentity = [
+                'work_confirmation_id' => $workConfirmation->id,
+                'assignment_id' => $workConfirmation->assignment_id,
+                'schedule_id' => $workConfirmation->schedule_id,
+                'schedule_generation' => (int) $workConfirmation->schedule_generation,
+                'schedule_fingerprint' => $workConfirmation->schedule_fingerprint,
+                'employee_id' => $workConfirmation->employee_id,
+                'roster_date' => $workConfirmation->roster_date,
+            ];
+        }
+
         $validated['weekly_days_off'] ??= $this->decodeArray($organizationProfile?->weekly_days_off ?? null);
         $validated['date_overrides'] ??= $this->decodeArray($organizationProfile?->date_overrides ?? null);
 
@@ -89,6 +158,7 @@ class ShiftPayCalculationController
             'organization_id' => $organizationId,
             'profile_version' => $rules['version'],
             'organization_version' => $rules['organization_version'],
+            'assignment_identity' => $assignmentIdentity,
         ], JSON_THROW_ON_ERROR));
 
         $existing = DB::table('shift_pay_calculation_snapshots')
@@ -108,6 +178,13 @@ class ShiftPayCalculationController
                 'id' => $snapshotId,
                 'user_id' => $userId,
                 'organization_id' => $organizationId,
+                'work_confirmation_id' => $assignmentIdentity['work_confirmation_id'] ?? null,
+                'assignment_id' => $assignmentIdentity['assignment_id'] ?? null,
+                'schedule_id' => $assignmentIdentity['schedule_id'] ?? null,
+                'schedule_generation' => $assignmentIdentity['schedule_generation'] ?? null,
+                'schedule_fingerprint' => $assignmentIdentity['schedule_fingerprint'] ?? null,
+                'employee_id' => $assignmentIdentity['employee_id'] ?? null,
+                'roster_date' => $assignmentIdentity['roster_date'] ?? null,
                 'idempotency_key' => $idempotencyKey,
                 'request_hash' => $requestHash,
                 'mode' => $mode,
@@ -198,6 +275,15 @@ class ShiftPayCalculationController
                 ? null : json_decode($snapshot->rule_snapshot, true, 512, JSON_THROW_ON_ERROR),
             'result' => json_decode($snapshot->result_snapshot, true, 512, JSON_THROW_ON_ERROR),
             'calculated_at' => $snapshot->calculated_at,
+            'assignment' => $snapshot->work_confirmation_id === null ? null : [
+                'work_confirmation_id' => $snapshot->work_confirmation_id,
+                'assignment_id' => $snapshot->assignment_id,
+                'schedule_id' => $snapshot->schedule_id,
+                'schedule_generation' => (int) $snapshot->schedule_generation,
+                'schedule_fingerprint' => $snapshot->schedule_fingerprint,
+                'employee_id' => $snapshot->employee_id,
+                'roster_date' => $snapshot->roster_date,
+            ],
         ];
     }
 }

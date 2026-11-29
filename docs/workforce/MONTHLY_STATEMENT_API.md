@@ -1,6 +1,6 @@
 # Organization monthly statement API
 
-- Status: working-branch implementation; not merged or production-accepted
+- Status: merged implementation on `main` after PR #242; not production-accepted
 - Scope: immutable organization-scoped monthly statement issuance, read-back and correction versions
 - API owner: authenticated organization owner/admin
 - Evidence policy: approved work confirmations only; planned roster rows and Calendar sync alone are not payable evidence
@@ -40,7 +40,7 @@ The statement is not recalculated when profiles, rules, or the roster later chan
 - Zero-work month: a zero-value statement is permitted for an effective per-shift profile. A monthly salary profile covering the full month emits the salary line even when no shifts were confirmed.
 - Mixed currencies in one employee/month are rejected.
 
-The statement snapshot records the exact selected rule, source, profile versions, effective-date context, actual-hours input where applicable, and supporting work evidence. The legacy `employment_type` selector remains unchanged. Personal / Organization / Hybrid rule resolution is exercised through monthly statement issuance and immutable correction versions.
+The statement snapshot records the exact selected rule, source, profile versions, effective-date context, actual-hours input where applicable, and supporting work evidence. Separately, `POST /api/v1/shift-pay/calculations` can now bind an immutable calculation snapshot to an independently approved work confirmation by supplying `work_confirmation_id`; the bound record preserves canonical assignment identity and the current Schedule generation/fingerprint. This calculation-history binding does not replace monthly statement issuance. The legacy `employment_type` selector remains unchanged. Personal / Organization / Hybrid rule resolution is exercised through monthly statement issuance and immutable correction versions.
 
 ## Transfer safety boundary
 

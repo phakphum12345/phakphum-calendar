@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Contracts\GoogleIdentityTokenVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Fakes\FakeGoogleIdentityTokenVerifier;
 use Tests\TestCase;
 
@@ -448,6 +449,131 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             'expected_version' => 0,
             'personal_rules' => [$rule],
         ], $this->auth('owner-token'))->assertUnprocessable();
+    }
+
+    public function test_calculation_snapshot_can_be_bound_to_an_independently_approved_current_assignment(): void
+    {
+        $evidence = $this->createWorkConfirmation('approved');
+        $response = $this->postJson(
+            '/api/v1/shift-pay/calculations',
+            $this->input() + ['work_confirmation_id' => $evidence['confirmation_id']],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'assignment-bound-snapshot-001'],
+        )->assertCreated()
+            ->assertJsonPath('data.assignment.work_confirmation_id', $evidence['confirmation_id'])
+            ->assertJsonPath('data.assignment.assignment_id', $evidence['assignment_id'])
+            ->assertJsonPath('data.assignment.schedule_id', $evidence['schedule_id'])
+            ->assertJsonPath('data.assignment.employee_id', 'EMP-OWNER')
+            ->assertJsonPath('data.assignment.roster_date', '2026-11-24');
+
+        $snapshotId = $response->json('data.id');
+        $stored = DB::table('shift_pay_calculation_snapshots')->where('id', $snapshotId)->first();
+        $this->assertSame($evidence['confirmation_id'], $stored->work_confirmation_id);
+        $this->assertSame($evidence['assignment_id'], $stored->assignment_id);
+        $this->assertSame($evidence['fingerprint'], $stored->schedule_fingerprint);
+    }
+
+    public function test_pending_work_confirmation_cannot_be_bound_to_a_calculation_snapshot(): void
+    {
+        $evidence = $this->createWorkConfirmation('pending');
+        $this->postJson(
+            '/api/v1/shift-pay/calculations',
+            $this->input() + ['work_confirmation_id' => $evidence['confirmation_id']],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'pending-assignment-snapshot-001'],
+        )->assertUnprocessable();
+
+        $this->assertDatabaseMissing('shift_pay_calculation_snapshots', [
+            'work_confirmation_id' => $evidence['confirmation_id'],
+        ]);
+    }
+
+    public function test_assignment_bound_calculation_rejects_a_stale_schedule_fingerprint(): void
+    {
+        $evidence = $this->createWorkConfirmation('approved');
+        DB::table('schedule_records')
+            ->where('schedule_id', $evidence['schedule_id'])
+            ->update(['fingerprint' => hash('sha256', 'new-schedule-generation')]);
+
+        $this->postJson(
+            '/api/v1/shift-pay/calculations',
+            $this->input() + ['work_confirmation_id' => $evidence['confirmation_id']],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'stale-assignment-snapshot-001'],
+        )->assertStatus(409);
+    }
+
+    private function createWorkConfirmation(string $status): array
+    {
+        $ownerId = DB::table('users')->orderBy('id')->value('id');
+        $reviewerId = DB::table('users')->where('id', '<>', $ownerId)->value('id');
+        $organization = $this->postJson('/api/v1/organizations', [
+            'name' => 'Snapshot Evidence Organization',
+            'employee_id' => 'EMP-OWNER',
+        ], $this->auth('owner-token'))->assertCreated()->json('data');
+
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'organization',
+            'expected_version' => 0,
+            'organization_id' => $organization['id'],
+            'personal_rules' => [],
+        ], $this->auth('owner-token'))->assertOk();
+
+        $scheduleId = 'snapshot-evidence-schedule';
+        $fingerprint = hash('sha256', 'snapshot-evidence-schedule-v1');
+        $confirmationId = (string) Str::uuid();
+        $assignmentId = hash('sha256', 'snapshot-evidence-assignment');
+        $now = now();
+        DB::table('schedule_records')->insert([
+            'owner_user_id' => $ownerId,
+            'schedule_id' => $scheduleId,
+            'generation' => 1,
+            'state' => 'live',
+            'schedule_payload' => null,
+            'fingerprint' => $fingerprint,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        DB::table('organization_schedule_links')->insert([
+            'id' => (string) Str::uuid(),
+            'organization_id' => $organization['id'],
+            'schedule_owner_user_id' => $ownerId,
+            'schedule_id' => $scheduleId,
+            'schedule_generation' => 1,
+            'schedule_fingerprint' => $fingerprint,
+            'linked_by_user_id' => $ownerId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        DB::table('shift_work_confirmations')->insert([
+            'id' => $confirmationId,
+            'organization_id' => $organization['id'],
+            'schedule_owner_user_id' => $ownerId,
+            'schedule_id' => $scheduleId,
+            'schedule_generation' => 1,
+            'schedule_fingerprint' => $fingerprint,
+            'assignment_id' => $assignmentId,
+            'roster_date' => '2026-11-24',
+            'employee_id' => 'EMP-OWNER',
+            'shift_type_id' => 'night',
+            'shift_code' => 'N',
+            'location' => null,
+            'status' => $status,
+            'submitted_by_user_id' => $ownerId,
+            'submitted_at' => $now->copy()->subDay(),
+            'scheduled_end_at' => $now->copy()->subDay(),
+            'reviewed_by_user_id' => $status === 'approved' ? $reviewerId : null,
+            'reviewed_at' => $status === 'approved' ? $now : null,
+            'review_reason' => null,
+            'idempotency_key' => 'snapshot-evidence-'.$status,
+            'request_hash' => hash('sha256', 'snapshot-evidence-'.$status),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return [
+            'confirmation_id' => $confirmationId,
+            'assignment_id' => $assignmentId,
+            'schedule_id' => $scheduleId,
+            'fingerprint' => $fingerprint,
+        ];
     }
 
     private function input(): array
