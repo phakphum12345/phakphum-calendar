@@ -162,6 +162,7 @@ void main() {
                 'provider': 'google',
                 'calendar_id': 'primary',
                 'event_id': 'provider-event-1',
+                'sync_id': transferTargets.single.syncId,
               },
             ]);
             current = transactionJson(
@@ -255,6 +256,7 @@ void main() {
                             provider: 'google',
                             calendarId: 'primary',
                             eventId: eventIds[index],
+                            syncId: transferTargets[index].syncId,
                           ),
                       ],
                     );
