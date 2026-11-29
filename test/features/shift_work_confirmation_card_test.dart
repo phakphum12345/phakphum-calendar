@@ -82,6 +82,8 @@ void main() {
                     'date': '2026-11-28',
                     'shift_code': 'N',
                     'location': 'Ward A',
+                    'task_description': 'Prepare imaging report',
+                    'task_units': '5.00',
                     'status': 'pending',
                   }]
                 : [],
@@ -98,6 +100,7 @@ void main() {
           }), 201);
         }
         if (request.method == 'POST' && request.url.path.endsWith('/confirmation-1/approve')) {
+          expect(jsonDecode(request.body)['accepted_task_units'], '4.50');
           return http.Response(jsonEncode({
             'data': {'id': 'confirmation-1', 'status': 'approved'},
           }), 200);
@@ -139,6 +142,10 @@ void main() {
     );
 
     await tester.tap(find.text('อนุมัติ'));
+    await tester.pumpAndSettle();
+    expect(find.text('ยืนยันจำนวนงานที่รับรอง'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '4.50');
+    await tester.tap(find.text('ยืนยันจำนวน'));
     await tester.pumpAndSettle();
     expect(
       requests.any((request) =>
@@ -223,6 +230,8 @@ void main() {
       findsOneWidget,
     );
     await tester.enterText(find.byKey(const ValueKey('actual-hours-input')), '7.50');
+    await tester.enterText(find.byKey(const ValueKey('task-description-input')), 'Prepare imaging report');
+    await tester.enterText(find.byKey(const ValueKey('task-units-input')), '5.00');
     await tester.tap(find.text('ส่งยืนยันการปฏิบัติงาน'));
     await tester.pumpAndSettle();
     final submittedRequest = requests.firstWhere(
@@ -238,6 +247,8 @@ void main() {
       jsonDecode(submittedRequest.body)['workday_units'],
       isNull,
     );
+    expect(jsonDecode(submittedRequest.body)['task_description'], 'Prepare imaging report');
+    expect(jsonDecode(submittedRequest.body)['task_units'], '5.00');
     expect(
       requests.any((request) => request.url.path.contains('/approve')),
       isFalse,
