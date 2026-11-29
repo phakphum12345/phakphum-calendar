@@ -1910,6 +1910,7 @@ class AppController extends ChangeNotifier implements ControllerState {
           sourceSchedule: canonicalSchedule,
           schedule: schedule,
           workflow: workflow,
+          calendarId: preparation.plan.calendarId,
           syncTargets: syncTargets,
         );
         return ShiftTransactionCalendarSyncPreview(
@@ -2010,7 +2011,7 @@ class AppController extends ChangeNotifier implements ControllerState {
             transferId: target.transferId,
             syncId: target.syncId,
             provider: 'google',
-            calendarId: 'primary',
+            calendarId: pending.calendarId,
             eventId: readBackId,
           ));
         }
@@ -3288,6 +3289,7 @@ class _PendingShiftTransactionCalendarSync {
     required this.sourceSchedule,
     required this.schedule,
     required this.workflow,
+    required this.calendarId,
     required this.syncTargets,
   });
 
@@ -3296,6 +3298,7 @@ class _PendingShiftTransactionCalendarSync {
   final Schedule sourceSchedule;
   final Schedule schedule;
   final ShiftCalendarWorkflowController workflow;
+  final String calendarId;
   final List<ShiftTransactionTransferSyncTarget> syncTargets;
 }
 
