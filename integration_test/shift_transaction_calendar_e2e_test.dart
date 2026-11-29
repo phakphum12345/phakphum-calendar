@@ -26,7 +26,9 @@ import 'package:phakphum_calendar/features/shift_exchange/presentation/widgets/s
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  final date = DateTime(2026, 11, 18);
+  final now = DateTime.now();
+  final pastDay = now.subtract(const Duration(days: 2));
+  final date = DateTime(pastDay.year, pastDay.month, pastDay.day);
   final shift = ShiftType(
     id: 'morning',
     code: 'M',
@@ -233,8 +235,20 @@ void main() {
                     },
                   ],
                 );
-                // Refresh the transaction as the recipient before fulfillment.
+                // The follow-up GET must expose the independently verified
+                // mapping to the recipient's view of this transaction.
                 currentUserRole = 'recipient';
+                final recipientSnapshot = ShiftTransactionSnapshot.fromJson(current);
+                expect(
+                  recipientSnapshot.participants.singleWhere(
+                    (participant) => participant['role'] == 'recipient',
+                  )['is_current_user'],
+                  isTrue,
+                );
+                expect(
+                  recipientSnapshot.calendarEvents.single['verification_status'],
+                  'verified',
+                );
               },
               onSyncTransaction: (transaction) async {
                 final workflow = dependencies.createShiftCalendarWorkflowController(gateway);
