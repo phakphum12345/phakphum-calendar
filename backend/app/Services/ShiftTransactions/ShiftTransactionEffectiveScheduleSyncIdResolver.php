@@ -180,7 +180,6 @@ final class ShiftTransactionEffectiveScheduleSyncIdResolver
         }
 
 
-
         return count($matches) === 1 ? $matches[0] : null;
     }
 
@@ -201,7 +200,6 @@ final class ShiftTransactionEffectiveScheduleSyncIdResolver
             $displayName = $nickname === '' ? $fullName : $fullName.' ('.$nickname.')';
             return in_array($expected, [$employee['id'], $employee['employeeCode'] ?? null, $displayName], true);
         }
-
 
         return false;
     }
@@ -239,7 +237,6 @@ final class ShiftTransactionEffectiveScheduleSyncIdResolver
             $end = $end->modify('+1 day');
         }
 
-
         return $start->getTimestamp() === $actualStart->getTimestamp() &&
             $start->format('u') === $actualStart->format('u') &&
             $end->getTimestamp() === $actualEnd->getTimestamp() &&
@@ -255,14 +252,12 @@ final class ShiftTransactionEffectiveScheduleSyncIdResolver
         $value = sprintf('%s %02d:%02d:%02d.%06d', $date, $hours, $minutes, $seconds, $fraction);
         $parsed = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s.u', $value, $zone);
 
-
         return $parsed !== false && $parsed->format('Y-m-d H:i:s.u') === $value ? $parsed : null;
     }
 
     private function validDate(string $date): bool
     {
         $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-
 
         return $parsed !== false && $parsed->format('Y-m-d') === $date;
     }
