@@ -23,21 +23,35 @@ void main() {
       'lines': [
         {
           'line_type': 'transferred_shift',
-          'date': '2026-11-28',
+          'date': '2026-11-27',
           'shift_type_id': 'night',
           'shift_code': 'N',
+          'evidence_type': 'verified_fulfilled_shift_transfer',
+          'evidence_id': '=statement-1',
+          'amount': '900.0000',
+        },
+        {
+          'line_type': 'worked_hours',
+          'date': '2026-11-28',
           'actual_hours': '7.50',
-          'workday_units': '0.50',
-          'base_daily_rate': '800.0000',
           'base_hourly_rate': '200.0000',
           'base_amount': '1500.0000',
           'premium_amount': '0.0000',
-          'evidence_type': 'verified_fulfilled_shift_transfer',
-          'evidence_id': '=statement-1',
+          'evidence_type': 'approved_work_confirmation',
+          'evidence_id': 'hourly-confirmation-1',
           'amount': '1500.0000',
         },
+        {
+          'line_type': 'worked_day',
+          'date': '2026-11-29',
+          'workday_units': '1.00',
+          'base_daily_rate': '800.0000',
+          'evidence_type': 'approved_work_confirmation_day_aggregate',
+          'evidence_id': 'daily-confirmation-1',
+          'amount': '800.0000',
+        },
       ],
-    },
+    }
   };
 
   test('CSV preserves UTF-8 BOM, quotes cells, and neutralizes formulas', () {
