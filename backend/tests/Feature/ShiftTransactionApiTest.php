@@ -354,8 +354,8 @@ class ShiftTransactionApiTest extends TestCase
                 'transfer_id' => $transferId,
                 'provider' => 'google',
                 'calendar_id' => 'primary',
-                'event_id' => 'sce'.hash('sha256', 'sce-test-sync-id'),
-                'sync_id' => 'sce-test-sync-id',
+                'event_id' => 'sce'.hash('sha256', 'sce-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),
+                'sync_id' => 'sce-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
             ]],
         ], $this->auth('alice-token'))->assertOk();
 
@@ -454,7 +454,7 @@ class ShiftTransactionApiTest extends TestCase
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/confirm", [], $this->auth('bob-token'))->assertOk();
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/start", ['preview_confirmed' => true], $this->auth('alice-token'))->assertOk();
 
-        $syncId = 'sce-test-sync-id';
+        $syncId = 'sce-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
         $eventId = 'sce'.hash('sha256', $syncId);
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/complete", [
             'calendar_events' => [[
