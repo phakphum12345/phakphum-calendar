@@ -22,7 +22,7 @@ Transferred-shift evidence must pass independent server-side checks before it ca
 
 `ShiftPayFulfillmentScheduleMatcher` implements the pure, fail-closed canonical-payload matching primitive and has unit coverage for exact identity, employee-code identity, schedule mismatch, location mismatch, exact timestamp mismatch, duplicate assignments, missing legacy context, and unsupported schema versions.
 
-This matcher is not yet a statement endpoint and does not calculate money. The API integration must still apply the transaction, participant, Calendar-event, fulfillment-time, schedule-owner, authoritative roster timezone, and organization authorization gates above. Until that integration and end-to-end tests are complete, no client-side evidence list or calculation snapshot may be represented as a verified monthly statement.
+The organization monthly statement API now calls this matcher during recipient-transfer reconciliation. It additionally checks the authenticated recipient participant and active organization membership, completed transaction state, every transfer leg fulfilled, recipient-specific fulfillment audit chronology, persisted verified Google Calendar mapping, source Schedule ownership and live generation/fingerprint, and the organization's authoritative IANA roster timezone. The resulting evidence is included in the server-owned immutable statement snapshot only after every gate succeeds. The matcher remains an identity primitive; it is not itself proof of fulfillment or a money calculator. Exact-head feature tests exercise the negative evidence and concurrency paths.
 
 ### Ordinary assignment identity foundation
 
@@ -42,7 +42,7 @@ The backend now persists an organization-scoped work-confirmation lifecycle:
 
 The Settings screen now exposes this workflow through `ShiftWorkConfirmationCard`: it loads the signed-in account's organization memberships, filters the local roster choices to the membership employee identity, lets an owner/admin link the current Schedule, lets a member submit a matching assignment, and gives owner/admin users a pending review queue with approve and reason-required reject actions. The server rechecks every identity and permission; the client-side filtering is only a usability aid.
 
-These records are employee self-attestations reviewed by a separate organization manager. They are stronger than a calendar event or roster row, but are not biometric or third-party attendance verification. They are not yet wired into a payable monthly statement; only an eventual server-side statement integration may decide whether approved confirmations meet all compensation and fulfillment rules. Personal-scope confirmation remains gated until the app has a reliable employee identity binding and independent reviewer model.
+These records are employee self-attestations reviewed by a separate organization manager. They are stronger than a calendar event or roster row, but are not biometric or third-party attendance verification. Approved ordinary confirmations are included in the organization monthly statement API only after the server rechecks the independent-review timeline and current Schedule generation/fingerprint. The statement remains fail-closed when compensation evidence is missing or unsupported. Personal-scope confirmation remains gated until the app has a reliable employee identity binding and independent reviewer model.
 
 ## Monthly statement acceptance
 
