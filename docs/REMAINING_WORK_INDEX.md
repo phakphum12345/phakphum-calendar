@@ -71,9 +71,9 @@ Merged foundations: Personal / Organization / Hybrid domain model and source res
 - [ ] Complete organization role checks and tenant-isolation negative tests.
 - [ ] Connect confirmed/fulfilled roster assignments to one resolved rule source; a Calendar event alone is not fulfillment.
 - [ ] Persist and read back immutable assignment calculation snapshots with idempotency and correction history.
-- [ ] Connect the monthly statement builder to a durable repository/API and user-facing monthly statement/reconciliation UI.
+- [x] Add the initial organization monthly statement API and Settings issue/read/correction UI; transferred-shift inclusion, duty-type rule resolution, hourly/daily/task evidence, exports, and deployed acceptance remain open.
 - [ ] Complete full end-to-end tests for all three modes, migrations, history, conflict handling and offline/sync behavior.
-- [ ] Implement the employment relationship / engagement, compensation basis, and payment-frequency dimensions defined in [Employment and Compensation Model](workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md), retaining legacy `employment_type` compatibility until explicit migration tests pass.
+- [x] Persist employment relationship, engagement term, compensation basis, and payment-frequency dimensions with legacy `employment_type` compatibility; finish connecting those dimensions to every calculation mode and statement line.
 
 ## P0 — Required for a genuinely usable AI Assistant
 
