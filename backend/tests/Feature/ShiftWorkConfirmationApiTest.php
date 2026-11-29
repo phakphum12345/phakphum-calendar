@@ -376,6 +376,96 @@ class ShiftWorkConfirmationApiTest extends TestCase
         $this->assertDatabaseCount('shift_pay_monthly_statements', 2);
     }
 
+    public function test_monthly_salary_statement_is_issued_for_a_full_month_without_worked_shifts(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'monthly_salary',
+            'shift_pay_rule_classification' => 'salaried',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '30000.0000',
+            'effective_from' => '2026-11-01',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'salary-only-profile-001'])
+            ->assertCreated();
+
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/shift-pay/statements",
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'salary-only-statement-001'],
+        )->assertCreated()
+            ->assertJsonPath('data.total_amount', '30000.0000')
+            ->assertJsonPath('data.line_count', 1)
+            ->assertJsonPath('data.snapshot.lines.0.line_type', 'monthly_base_salary');
+    }
+
+    public function test_statement_blocks_periods_with_approved_recipient_transfers_until_transfer_evidence_is_reconciled(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'per_shift',
+            'shift_pay_rule_classification' => 'dailyPaid',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '900.0000',
+            'effective_from' => '2026-11-01',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'transfer-block-profile-001'])
+            ->assertCreated();
+
+        $ownerId = DB::table('users')->where('email', 'owner@example.com')->value('id');
+        $transactionId = 'b7a6c8c2-41ef-4ef5-8c3f-6f2a4d8b1001';
+        DB::table('shift_transactions')->insert([
+            'id' => $transactionId,
+            'mode' => 'organization',
+            'type' => 'giveUp',
+            'organization_id' => $organizationId,
+            'created_by_user_id' => $ownerId,
+            'status' => 'approved',
+            'sync_status' => 'not_started',
+            'version' => 1,
+            'idempotency_key' => 'transfer-block-transaction-001',
+            'request_hash' => hash('sha256', 'transfer-block-transaction-001'),
+            'metadata' => json_encode(['schedule_id' => 'ward-november'], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('shift_transaction_transfers')->insert([
+            'transaction_id' => $transactionId,
+            'transfer_key' => str_repeat('a', 64),
+            'shift_id' => str_repeat('b', 64),
+            'from_employee_id' => 'EMP-OWNER',
+            'to_employee_id' => 'E001',
+            'shift_code' => 'N',
+            'starts_at' => '2026-11-28 01:00:00',
+            'ends_at' => '2026-11-28 09:00:00',
+            'purpose' => 'giveUp',
+            'fulfilled_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/shift-pay/statements",
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'transfer-block-statement-001'],
+        )->assertUnprocessable()
+            ->assertJsonPath('message', 'This month contains an approved transferred shift. Transfer fulfillment, recipient identity and Calendar event evidence must be reconciled before issuing the statement.');
+
+        $this->assertDatabaseCount('shift_pay_monthly_statements', 0);
+    }
+
     private function createOrganizationWithMember(): string
     {
         $organization = $this->postJson('/api/v1/organizations', [
