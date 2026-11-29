@@ -529,6 +529,12 @@ class _AppShellState extends State<AppShell> {
               onTransactionsLoaded: controller.updateShiftTransactions,
               accountId: controller.auth.account?.id,
               onSyncTransaction: _syncShiftTransactionCalendar,
+              onVerifyTransaction: (transaction) async {
+                await controller.verifyShiftTransactionCalendarEvents(
+                  transaction: transaction,
+                  apiClient: _shiftTransactionApiClient,
+                );
+              },
             ),
             MonthlyScheduleReportPage(
               schedule: controller.effectiveSchedule,

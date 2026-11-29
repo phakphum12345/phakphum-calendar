@@ -360,8 +360,11 @@ class ShiftTransactionApiTest extends TestCase
         ], $this->auth('alice-token'))->assertOk();
 
         Http::fake([
-            'https://openidconnect.googleapis.com/v1/userinfo' => Http::response([
+            'https://oauth2.googleapis.com/tokeninfo' => Http::response([
                 'sub' => 'google-bob',
+                'scope' => 'https://www.googleapis.com/auth/calendar.events.readonly',
+                'aud' => 'calendar-test-client.apps.googleusercontent.com',
+                'expires_in' => '1800',
             ], 200),
         ]);
 
@@ -463,9 +466,13 @@ class ShiftTransactionApiTest extends TestCase
             ]],
         ], $this->auth('alice-token'))->assertOk();
 
+        config(['services.google.allowed_client_ids' => ['calendar-test-client.apps.googleusercontent.com']]);
         Http::fake([
-            'https://openidconnect.googleapis.com/v1/userinfo' => Http::response([
+            'https://oauth2.googleapis.com/tokeninfo' => Http::response([
                 'sub' => 'google-alice',
+                'scope' => 'https://www.googleapis.com/auth/calendar.events.readonly',
+                'aud' => 'calendar-test-client.apps.googleusercontent.com',
+                'expires_in' => '1800',
             ], 200),
             'https://www.googleapis.com/calendar/v3/calendars/primary/events/*' => Http::response([
                 'id' => $eventId,

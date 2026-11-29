@@ -1937,6 +1937,45 @@ class AppController extends ChangeNotifier implements ControllerState {
     });
   }
 
+  Future<ShiftTransactionSnapshot> verifyShiftTransactionCalendarEvents({
+    required ShiftTransactionSnapshot transaction,
+    required ShiftTransactionApiClient apiClient,
+  }) {
+    return _run('ตรวจสอบ Google Calendar Event จาก Backend', () async {
+      return _verifyShiftTransactionCalendarEvents(
+        transaction: transaction,
+        apiClient: apiClient,
+        promptIfNecessary: true,
+      );
+    });
+  }
+
+  Future<ShiftTransactionSnapshot> _verifyShiftTransactionCalendarEvents({
+    required ShiftTransactionSnapshot transaction,
+    required ShiftTransactionApiClient apiClient,
+    required bool promptIfNecessary,
+  }) async {
+    final accessToken = await auth.accessTokenFor(
+      GoogleScopes.calendarVerification,
+      promptIfNecessary: promptIfNecessary,
+    );
+    final result = await apiClient.verifyCalendarSync(
+      transaction.id,
+      googleAccessToken: accessToken,
+    );
+    if (result['verification_status'] != 'verified') {
+      throw StateError('Backend ไม่สามารถยืนยัน Google Calendar Event ได้ครบถ้วน');
+    }
+    final updated = await apiClient.getTransaction(transaction.id);
+    _shiftTransactions = List.unmodifiable([
+      for (final item in _shiftTransactions)
+        if (item.id == updated.id) updated else item,
+    ]);
+    status = 'Backend อ่าน Google Calendar Event และยืนยันข้อมูลแล้ว';
+    notifyListeners();
+    return updated;
+  }
+
   Future<ShiftTransactionSnapshot> confirmShiftTransactionCalendarSync({
     required ShiftTransactionSnapshot transaction,
     required ShiftTransactionApiClient apiClient,
@@ -2027,14 +2066,17 @@ class AppController extends ChangeNotifier implements ControllerState {
           for (final item in _shiftTransactions)
             if (item.id == updated.id) updated else item,
         ]);
-        status = 'ซิงก์ Calendar และยืนยัน Event ID ของธุรกรรมแล้ว';
+        final verified = await _verifyShiftTransactionCalendarEvents(
+          transaction: updated,
+          apiClient: apiClient,
+          promptIfNecessary: true,
+        );
         await _addAudit(
-          'shift_transaction.calendar_sync',
-          'ยืนยัน Calendar Event ${eventIds.length} รายการสำหรับธุรกรรม ${transaction.id}',
+          'shift_transaction.calendar_sync_verified',
+          'Backend ยืนยัน Google Calendar Event ${eventIds.length} รายการสำหรับธุรกรรม ${transaction.id}',
           true,
         );
-        notifyListeners();
-        return updated;
+        return verified;
       } catch (error) {
         if (syncStartAttempted && !syncCompleted) {
           try {

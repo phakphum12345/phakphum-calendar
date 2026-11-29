@@ -18,11 +18,8 @@ provider verification. The server-side verification endpoint
 `POST /api/v1/shift-transactions/{id}/calendar-sync/verify` now:
 
 - accepts a short-lived Google Calendar access token for the transaction creator;
-- calls Google's OpenID Connect UserInfo endpoint with the access token
-  and requires its stable `sub` to match the authenticated transaction creator;
-- requires the `openid` scope for UserInfo; subsequent Calendar Events.get
-  calls themselves enforce that the token is current and has sufficient Calendar
-  read permission;
+- introspects the token with Google and requires its subject, trusted OAuth
+  audience, expiry, and Calendar read scope to match the authenticated account;
 - loads the creator-owned, encrypted canonical Schedule and requires an
   explicitly configured personal or organization roster timezone;
 - resolves each persisted transfer against exactly one canonical source

@@ -26,7 +26,9 @@ import 'package:phakphum_calendar/features/shift_exchange/presentation/widgets/s
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  final date = DateTime(2026, 11, 18);
+  final now = DateTime.now();
+  final pastDay = now.subtract(const Duration(days: 2));
+  final date = DateTime(pastDay.year, pastDay.month, pastDay.day);
   final shift = ShiftType(
     id: 'morning',
     code: 'M',
@@ -58,12 +60,15 @@ void main() {
     ],
   );
 
+  var currentUserRole = 'recipient';
+
   Map<String, dynamic> transactionJson({
     String status = 'pending_response',
     String syncStatus = 'not_started',
     int version = 1,
     bool recipientConfirmed = false,
     String? fulfilledAt,
+    List<Map<String, dynamic>> calendarEvents = const [],
   }) => {
     'id': '11111111-1111-4111-8111-111111111111',
     'mode': 'personal',
@@ -80,14 +85,14 @@ void main() {
         'role': 'requester',
         'name': 'Alice',
         'confirmed_at': '2026-11-18T00:10:00Z',
-        'is_current_user': false,
+        'is_current_user': currentUserRole == 'requester',
       },
       {
         'employee_id': 'B',
         'role': 'recipient',
         'name': 'Bob',
         'confirmed_at': recipientConfirmed ? '2026-11-18T00:11:00Z' : null,
-        'is_current_user': true,
+        'is_current_user': currentUserRole == 'recipient',
       },
     ],
     'transfers': [
@@ -104,6 +109,7 @@ void main() {
       },
     ],
     'timeline': [],
+    'calendar_events': calendarEvents,
   };
 
   testWidgets(
@@ -136,6 +142,9 @@ void main() {
           postPaths.add(request.url.path);
           final body = jsonDecode(request.body) as Map<String, dynamic>;
           if (request.url.path.endsWith('/confirm')) {
+            // The recipient confirms first; the requester then owns Calendar
+            // synchronization and server-side provider verification.
+            currentUserRole = 'requester';
             current = transactionJson(
               status: 'approved',
               version: 2,
@@ -170,6 +179,15 @@ void main() {
               syncStatus: 'synced',
               version: 4,
               recipientConfirmed: true,
+              calendarEvents: [
+                {
+                  'transfer_key': 'transfer-1',
+                  'provider': 'google',
+                  'event_id': 'provider-event-1',
+                  'sync_id': transferTargets.single.syncId,
+                  'verification_status': 'unverified',
+                },
+              ],
             );
             return http.Response(jsonEncode({'data': current}), 200);
           }
@@ -178,9 +196,10 @@ void main() {
             current = transactionJson(
               status: 'completed',
               syncStatus: 'synced',
-              version: 5,
+              version: 6,
               recipientConfirmed: true,
               fulfilledAt: DateTime.now().toIso8601String(),
+              calendarEvents: current['calendar_events'] as List<Map<String, dynamic>>,
             );
             return http.Response(jsonEncode({'data': current}), 200);
           }
@@ -195,6 +214,44 @@ void main() {
           home: Scaffold(
             body: ShiftTransactionHistoryPanel(
               apiClient: apiClient,
+              onVerifyTransaction: (transaction) async {
+                expect(transaction.calendarEvents.single['verification_status'], 'unverified');
+                postPaths.add(
+                  '/api/v1/shift-transactions/11111111-1111-4111-8111-111111111111/calendar-sync/verify',
+                );
+                // The follow-up GET must expose the independently verified
+                // mapping to the recipient's view of this transaction.
+                // Set the acting identity before serializing the response so
+                // the snapshot does not retain the requester's participant flag.
+                currentUserRole = 'recipient';
+                current = transactionJson(
+                  status: 'approved',
+                  syncStatus: 'synced',
+                  version: 5,
+                  recipientConfirmed: true,
+                  calendarEvents: [
+                    {
+                      'transfer_key': 'transfer-1',
+                      'provider': 'google',
+                      'event_id': 'provider-event-1',
+                      'sync_id': transferTargets.single.syncId,
+                      'verification_status': 'verified',
+                      'verified_at': DateTime.now().toIso8601String(),
+                    },
+                  ],
+                );
+                final recipientSnapshot = ShiftTransactionSnapshot.fromJson(current);
+                expect(
+                  recipientSnapshot.participants.singleWhere(
+                    (participant) => participant['role'] == 'recipient',
+                  )['is_current_user'],
+                  isTrue,
+                );
+                expect(
+                  recipientSnapshot.calendarEvents.single['verification_status'],
+                  'verified',
+                );
+              },
               onSyncTransaction: (transaction) async {
                 final workflow = dependencies.createShiftCalendarWorkflowController(gateway);
                 await workflow.prepareSchedule(schedule);
@@ -319,6 +376,17 @@ void main() {
         '/api/v1/shift-transactions/11111111-1111-4111-8111-111111111111/calendar-sync/complete',
       ]);
       expect(current['sync_status'], 'synced');
+      await tester.tap(find.text('Give up · approved'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm fulfillment'), findsNothing);
+      expect(find.text('Verify Google Calendar events'), findsOneWidget);
+      await tester.tap(find.text('Verify Google Calendar events'));
+      await tester.pumpAndSettle();
+      expect(postPaths.last,
+        '/api/v1/shift-transactions/11111111-1111-4111-8111-111111111111/calendar-sync/verify',
+      );
+      // The server refresh rebuilds the ExpansionTile in its collapsed
+      // state, so reopen it before checking the recipient-only action.
       await tester.tap(find.text('Give up · approved'));
       await tester.pumpAndSettle();
       expect(find.text('Confirm fulfillment'), findsOneWidget);

@@ -29,6 +29,10 @@ abstract interface class GoogleAuthGateway implements Listenable {
   Future<void> requestReadAccess();
   Future<void> signOut();
   Future<void> disconnect();
+  Future<String> accessTokenFor(
+    List<String> scopes, {
+    bool promptIfNecessary = true,
+  });
   Future<GoogleApiClient> clientFor(
     List<String> scopes, {
     bool promptIfNecessary = true,
@@ -291,6 +295,44 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
         notifyListeners();
       }
     }
+  }
+
+  @override
+  Future<String> accessTokenFor(
+    List<String> scopes, {
+    bool promptIfNecessary = true,
+  }) async {
+    final current = _account;
+    if (current == null) {
+      throw StateError('กรุณาเข้าสู่ระบบ Google ก่อน');
+    }
+    final normalizedScopes = scopes.map((scope) => scope.trim()).toSet();
+    if (normalizedScopes.isEmpty || normalizedScopes.any((scope) => scope.isEmpty)) {
+      throw ArgumentError.value(scopes, 'scopes', 'ต้องระบุ OAuth scopes ที่ถูกต้อง');
+    }
+    final headers = await current.authorizationClient.authorizationHeaders(
+      normalizedScopes.toList(growable: false),
+      promptIfNecessary: promptIfNecessary,
+    );
+    if (headers == null || _account?.id != current.id) {
+      throw StateError('สิทธิ์ Google ไม่พร้อมใช้งานหรือบัญชีเปลี่ยนระหว่างยืนยัน');
+    }
+    String? authorization;
+    for (final entry in headers.entries) {
+      if (entry.key.toLowerCase() == 'authorization') {
+        authorization = entry.value.trim();
+        break;
+      }
+    }
+    final match = authorization == null
+        ? null
+        : RegExp(r'^Bearer\s+(.+)$', caseSensitive: false)
+            .firstMatch(authorization);
+    final token = match?.group(1)?.trim();
+    if (token == null || token.isEmpty) {
+      throw StateError('Google ไม่ได้ส่ง access token สำหรับ Calendar verification');
+    }
+    return token;
   }
 
   @override
