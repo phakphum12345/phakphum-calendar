@@ -39,7 +39,7 @@ final class ShiftPayAssignmentScheduleMatcher
         }
 
         $shift = $this->findUniqueShift($schedule['shiftTypes'], $shiftTypeId);
-        if ($shift === null || ! is_string($shift['code'] ?? null) || trim($shift['code']) === '') {
+        if ($shift === null || ! is_string($shift['code'] ?? null) || trim($shift['code']) === '' ||\n            ! is_int($shift['startTimeMicroseconds'] ?? null) || ! is_int($shift['endTimeMicroseconds'] ?? null)) {
             return $this->reject('shift_definition_missing_or_ambiguous');
         }
 
