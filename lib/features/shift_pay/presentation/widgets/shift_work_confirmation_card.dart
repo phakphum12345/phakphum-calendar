@@ -397,6 +397,7 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
                 ),
                 const SizedBox(height: 8),
                 TextFormField(
+                  key: const ValueKey('actual-hours-input'),
                   controller: _actualHoursController,
                   enabled: !_saving,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -409,6 +410,7 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
                 ),
                 const SizedBox(height: 8),
                 TextFormField(
+                  key: const ValueKey('workday-units-input'),
                   controller: _workdayUnitsController,
                   enabled: !_saving,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
