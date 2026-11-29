@@ -72,6 +72,13 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
   bool _saving = false;
   String? _error;
   String? _message;
+  final TextEditingController _actualHoursController = TextEditingController();
+
+  @override
+  void dispose() {
+    _actualHoursController.dispose();
+    super.dispose();
+  }
 
   ShiftTransactionOrganizationSnapshot? get _selectedOrganization {
     for (final organization in _organizations) {
@@ -189,6 +196,9 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
         date: assignment.isoDate,
         shiftTypeId: assignment.shiftTypeId,
         location: assignment.location,
+        actualHours: _actualHoursController.text.trim().isEmpty
+            ? null
+            : _actualHoursController.text.trim(),
         idempotencyKey:
             'work-confirmation-${DateTime.now().toUtc().microsecondsSinceEpoch}',
       );
@@ -196,6 +206,7 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
       setState(() {
         _message = 'ส่งยืนยันเวรแล้ว รอผู้ดูแลหน่วยงานตรวจสอบ';
         _selectedAssignmentKey = null;
+        _actualHoursController.clear();
       });
       await _loadQueue();
     } catch (error) {
@@ -379,6 +390,18 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
                       : (value) => setState(() => _selectedAssignmentKey = value),
                 ),
                 const SizedBox(height: 8),
+                TextFormField(
+                  controller: _actualHoursController,
+                  enabled: !_saving,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'ชั่วโมงทำงานจริง (กรณีคิดรายชั่วโมง)',
+                    hintText: 'เช่น 8.00',
+                    helperText: 'ระบุเมื่อใช้ค่าตอบแทนรายชั่วโมง ระบบจะให้ผู้ดูแลตรวจสอบก่อนนำไปคำนวณ',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 FilledButton.icon(
                   onPressed: _saving || _selectedAssignment == null ? null : _submit,
                   icon: const Icon(Icons.send),
@@ -415,6 +438,8 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
                           ),
                           if (item['location'] != null)
                             Text(item['location'].toString()),
+                          if (item['actual_hours'] != null)
+                            Text('ชั่วโมงจริง: ${item['actual_hours']} ชม.'),
                           const SizedBox(height: 8),
                           Wrap(
                             alignment: WrapAlignment.end,
