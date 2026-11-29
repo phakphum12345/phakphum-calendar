@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Contracts\GoogleIdentityTokenVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Fakes\FakeGoogleIdentityTokenVerifier;
 use Tests\TestCase;
 
@@ -517,7 +518,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
 
         $scheduleId = 'snapshot-evidence-schedule';
         $fingerprint = hash('sha256', 'snapshot-evidence-schedule-v1');
-        $confirmationId = (string) \Illuminate\Support\Str::uuid();
+        $confirmationId = (string) Str::uuid();
         $assignmentId = hash('sha256', 'snapshot-evidence-assignment');
         $now = now();
         DB::table('schedule_records')->insert([
@@ -531,7 +532,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             'updated_at' => $now,
         ]);
         DB::table('organization_schedule_links')->insert([
-            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'id' => (string) Str::uuid(),
             'organization_id' => $organization['id'],
             'schedule_owner_user_id' => $ownerId,
             'schedule_id' => $scheduleId,
