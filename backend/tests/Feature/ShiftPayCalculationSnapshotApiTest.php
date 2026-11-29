@@ -102,6 +102,44 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             ->assertJsonPath('data.rule.id', 'organization-night');
     }
 
+    public function test_calculation_uses_persisted_organization_weekly_days_and_date_overrides(): void
+    {
+        $organization = $this->postJson('/api/v1/organizations', [
+            'name' => 'Outpatient', 'employee_id' => 'EMP-OWNER',
+        ], $this->auth('owner-token'))->assertCreated()->json('data');
+
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'organization',
+            'expected_version' => 0,
+            'organization_id' => $organization['id'],
+        ], $this->auth('owner-token'))->assertOk();
+
+        $festival = $this->rule('festival-night', 1100);
+        $festival['day_category'] = 'festival';
+        $weeklyDayOff = $this->rule('weekly-off-night', 900);
+        $weeklyDayOff['day_category'] = 'weeklyDayOff';
+        $this->putJson("/api/v1/organizations/{$organization['id']}/shift-pay-rules", [
+            'expected_version' => 0,
+            'rules' => [$festival, $weeklyDayOff],
+            'weekly_days_off' => [3],
+            'date_overrides' => ['2026-11-24' => 'festival'],
+        ], $this->auth('owner-token'))->assertOk();
+
+        $this->postJson('/api/v1/shift-pay/calculations', $this->input(), $this->auth('owner-token') + [
+            'Idempotency-Key' => 'organization-date-override-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.result.day_category', 'festival')
+            ->assertJsonPath('data.result.amount', 1100);
+
+        $weeklyInput = $this->input();
+        $weeklyInput['date'] = '2026-11-25';
+        $this->postJson('/api/v1/shift-pay/calculations', $weeklyInput, $this->auth('owner-token') + [
+            'Idempotency-Key' => 'organization-weekly-day-off-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.result.day_category', 'weeklyDayOff')
+            ->assertJsonPath('data.result.amount', 900);
+    }
+
     public function test_hybrid_require_selection_never_returns_or_adds_candidate_amounts(): void
     {
         $organization = $this->postJson('/api/v1/organizations', [
