@@ -42,6 +42,17 @@ void main() {
           'amount': '1500.0000',
         },
         {
+          'line_type': 'accepted_task',
+          'date': '2026-11-30',
+          'task_description': 'Prepare imaging report',
+          'reported_task_units': '5.50',
+          'accepted_task_units': '3.50',
+          'base_task_rate': '250.0000',
+          'evidence_type': 'manager_accepted_task_units',
+          'evidence_id': 'task-confirmation-1',
+          'amount': '875.0000',
+        },
+        {
           'line_type': 'worked_day',
           'date': '2026-11-29',
           'workday_units': '1.00',
@@ -65,6 +76,10 @@ void main() {
     expect(csv, contains('"1.00"'));
     expect(csv, contains('"800.0000"'));
     expect(csv, contains('"200.0000"'));
+    expect(csv, contains('"Prepare imaging report"'));
+    expect(csv, contains('"3.50"'));
+    expect(csv, contains('"250.0000"'));
+    expect(csv, contains('"manager_accepted_task_units"'));
     expect(csv, contains('"1500.0000"'));
     expect(csv, contains('\r\n'));
   });
