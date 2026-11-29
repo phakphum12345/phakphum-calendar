@@ -131,7 +131,7 @@ void main() {
 
     final post = requests.firstWhere((request) => request.method == 'POST');
     expect(post.headers['Authorization'], 'Bearer google-id-token');
-    expect(post.headers['Idempotency-Key'], startsWith('monthly-statement-E001-2026-11-'));
+    expect(post.headers['Idempotency-Key'], 'monthly-statement-E001-2026-11');
     expect(jsonDecode(post.body), {
       'employee_id': 'E001',
       'period': '2026-11',
