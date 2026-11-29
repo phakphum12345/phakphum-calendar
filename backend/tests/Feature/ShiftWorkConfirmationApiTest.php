@@ -156,7 +156,7 @@ class ShiftWorkConfirmationApiTest extends TestCase
             "/api/v1/organizations/{$organizationId}/work-confirmations",
             $future,
             $this->auth('member-token') + ['Idempotency-Key' => 'future-shift-001'],
-        )->assertUnprocessable()->assertJsonPath('error.code', 'assignment_not_confirmable');
+        )->assertUnprocessable()->assertJsonPath('error.code', 'shift_not_ended');
     }
 
     public function test_only_managers_can_link_schedules_or_read_the_confirmation_queue(): void
