@@ -560,6 +560,7 @@ class ShiftWorkConfirmationController
             'organization_id' => $row->organization_id,
             'schedule_id' => $row->schedule_id,
             'schedule_generation' => (int) $row->schedule_generation,
+            'schedule_fingerprint' => $row->schedule_fingerprint,
             'assignment_id' => $row->assignment_id,
             'date' => $row->roster_date,
             'employee_id' => $row->employee_id,
