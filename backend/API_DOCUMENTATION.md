@@ -284,3 +284,17 @@ Personal, organization and hybrid modes select at most one source. Hybrid preced
 The snapshot stores exact input, selected rule (when any), result, source, calculation engine version and profile configuration versions. Later rule edits do not recalculate or rewrite earlier snapshots. Reusing an idempotency key with the same request and same profile versions returns the original snapshot; reusing it for a different calculation returns HTTP 409.
 
 GET /api/v1/shift-pay/snapshots lists the authenticated user's snapshots using cursor pagination (limit 1–100; default 50). GET /api/v1/shift-pay/snapshots/{snapshotId} retrieves one snapshot only for the authenticated user who created it. Snapshots are audit records, not payroll postings, statutory wage determinations or payment instructions. No existing shift transaction or historical record is modified.
+
+## Work confirmation and organization monthly statements
+
+- `PUT /api/v1/organizations/{organizationId}/schedules/{scheduleId}/link`: owner/admin links a creator-owned canonical Schedule and records its generation and fingerprint. A changed source must be reconciled and explicitly relinked.
+- `POST /api/v1/organizations/{organizationId}/work-confirmations`: active member self-attests an exact assignment after its scheduled end. Employee identity comes from authenticated membership, not request data. Requires an idempotency key; the server checks canonical assignment identity and the organization's IANA roster timezone.
+- `GET /api/v1/organizations/{organizationId}/work-confirmations`: owner/admin review queue. `POST .../{confirmationId}/approve` and `POST .../{confirmationId}/reject` require an independent owner/admin reviewer; rejection requires a reason. Lifecycle events are append-only.
+- Work confirmation inputs may include employee-reported actual hours, workday units, and task description/units. They become payable evidence only after independent manager approval; task units additionally require manager-accepted units no greater than the reported quantity.
+- `GET /api/v1/shift-pay/employment-profiles`, `POST /api/v1/shift-pay/employment-profiles`, and `GET /api/v1/shift-pay/employment-profiles/effective`: read/create versioned personal or owner/admin-authorized organization employment/compensation profiles and resolve the effective profile for a date.
+- `GET /api/v1/organizations/{organizationId}/shift-pay/statements`: list immutable monthly statements for an employee/period under manager authorization.
+- `POST /api/v1/organizations/{organizationId}/shift-pay/statements`: issue a server-calculated statement from approved current-revision work and fully verified recipient transfers; request contains employee ID and `YYYY-MM` period, not client totals.
+- `GET /api/v1/organizations/{organizationId}/shift-pay/statements/{statementId}`: read the stored snapshot.
+- `POST /api/v1/organizations/{organizationId}/shift-pay/statements/{statementId}/corrections`: create a new immutable version with a required reason and idempotency key. Original versions are retained.
+- Statement issuance is deliberately fail-closed for unsupported evidence, stale schedules, missing approvals, mixed currencies, unresolved transfer verification, and monthly salary profiles that do not cover the full month. Personal-scope monthly statements, break/overtime policies, and partial-month salary proration are not yet implemented.
+- These routes are implementation contracts, not proof of deployed backend availability or production database concurrency.
