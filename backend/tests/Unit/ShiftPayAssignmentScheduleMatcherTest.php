@@ -87,6 +87,21 @@ class ShiftPayAssignmentScheduleMatcherTest extends TestCase
         $this->assertSame('assignment_not_found', $result['reason']);
     }
 
+    public function test_it_rejects_employee_code_aliases_shared_by_multiple_employees(): void
+    {
+        $schedule = $this->schedule();
+        $schedule['schedule']['employees'][] = [
+            'id' => 'employee-2',
+            'employeeCode' => 'E001',
+            'firstName' => 'Other',
+            'lastName' => 'Person',
+        ];
+
+        $result = $this->matcher->resolve($schedule, 'schedule-1', '2026-11-28', 'E001', 'night', 'Ward A');
+
+        $this->assertSame('assignment_not_found', $result['reason']);
+    }
+
     public function test_it_rejects_shift_definitions_without_exact_time_boundaries(): void
     {
         $schedule = $this->schedule();
