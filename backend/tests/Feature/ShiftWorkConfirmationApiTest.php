@@ -191,6 +191,106 @@ class ShiftWorkConfirmationApiTest extends TestCase
         )->assertForbidden();
     }
 
+    public function test_monthly_statement_uses_only_approved_current_revision_work_and_is_idempotent(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'per_shift',
+            'shift_pay_rule_classification' => 'dailyPaid',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '900.0000',
+            'effective_from' => '2026-11-01',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'statement-profile-001'])
+            ->assertCreated();
+
+        $confirmation = $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations",
+            $this->confirmationPayload(),
+            $this->auth('member-token') + ['Idempotency-Key' => 'statement-work-001'],
+        )->assertCreated()->json('data');
+
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations/{$confirmation['id']}/approve",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk()->assertJsonPath('data.status', 'approved');
+
+        $statementPath = "/api/v1/organizations/{$organizationId}/shift-pay/statements";
+        $issued = $this->postJson(
+            $statementPath,
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'statement-2026-11-E001'],
+        )->assertCreated()
+            ->assertJsonPath('data.status', 'issued')
+            ->assertJsonPath('data.total_amount', '900.0000')
+            ->assertJsonPath('data.line_count', 1)
+            ->assertJsonPath('data.snapshot.lines.0.evidence_type', 'approved_work_confirmation')
+            ->assertJsonPath('data.snapshot.lines.0.evidence_id', $confirmation['id']);
+
+        $statementId = $issued->json('data.id');
+        $this->postJson(
+            $statementPath,
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'statement-2026-11-E001'],
+        )->assertOk()->assertJsonPath('data.id', $statementId);
+
+        $this->postJson(
+            $statementPath,
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'statement-duplicate-issue'],
+        )->assertConflict();
+
+        $this->getJson($statementPath, $this->auth('member-token'))->assertForbidden();
+        $this->getJson("{$statementPath}/{$statementId}", $this->auth('outsider-token'))->assertForbidden();
+        $this->assertDatabaseCount('shift_pay_monthly_statements', 1);
+    }
+
+    public function test_monthly_statement_fails_closed_for_unsupported_actual_work_evidence_basis(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'hourly',
+            'shift_pay_rule_classification' => 'dailyPaid',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '150.0000',
+            'effective_from' => '2026-11-01',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'hourly-statement-profile-001'])
+            ->assertCreated();
+
+        $confirmation = $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations",
+            $this->confirmationPayload(),
+            $this->auth('member-token') + ['Idempotency-Key' => 'hourly-statement-work-001'],
+        )->assertCreated()->json('data');
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations/{$confirmation['id']}/approve",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk();
+
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/shift-pay/statements",
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'hourly-statement-issue-001'],
+        )->assertUnprocessable();
+
+        $this->assertDatabaseCount('shift_pay_monthly_statements', 0);
+    }
+
     private function createOrganizationWithMember(): string
     {
         $organization = $this->postJson('/api/v1/organizations', [
