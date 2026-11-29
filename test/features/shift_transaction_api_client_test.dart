@@ -573,6 +573,96 @@ void main() {
     client.close();
   });
 
+  test('loads and version-safely updates Personal / Hybrid Shift Pay profile', () async {
+    final requests = <http.Request>[];
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        if (request.method == 'GET') {
+          return http.Response(jsonEncode({
+            'data': {'mode': 'personal', 'version': 4, 'personal_rules': []},
+          }), 200);
+        }
+        return http.Response(jsonEncode({
+          'data': {'mode': 'hybrid', 'version': 5, 'personal_rules': jsonDecode(request.body)['personal_rules']},
+        }), 200);
+      }),
+    );
+
+    final current = await client.getShiftPayProfile();
+    expect(current['version'], 4);
+    final rules = [
+      {
+        'id': 'night-ward',
+        'employment_type': 'dailyPaid',
+        'day_category': 'regularWeekday',
+        'shift_type_id': 'night',
+        'fixed_amount': 850,
+      },
+    ];
+    final updated = await client.updateShiftPayProfile(
+      expectedVersion: 4,
+      mode: 'hybrid',
+      organizationId: 'org-1',
+      personalRules: rules,
+    );
+
+    expect(updated['version'], 5);
+    expect(requests.map((request) => request.method), ['GET', 'PUT']);
+    expect(requests.last.url.path, '/api/v1/shift-pay/profile');
+    expect(requests.last.headers['Authorization'], 'Bearer google-id-token');
+    final body = jsonDecode(requests.last.body) as Map<String, dynamic>;
+    expect(body['expected_version'], 4);
+    expect(body['mode'], 'hybrid');
+    expect(body['organization_id'], 'org-1');
+    expect(body['personal_rules'], rules);
+    client.close();
+  });
+
+  test('loads and version-safely updates organization Shift Pay rules', () async {
+    final requests = <http.Request>[];
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        return http.Response(jsonEncode({
+          'data': {
+            'organization_id': 'org/one',
+            'version': request.method == 'GET' ? 2 : 3,
+            'rules': request.method == 'GET' ? [] : jsonDecode(request.body)['rules'],
+          },
+        }), 200);
+      }),
+    );
+
+    final current = await client.getOrganizationShiftPayRules('org/one');
+    expect(current['version'], 2);
+    final rules = [
+      {
+        'id': 'holiday-night',
+        'employment_type': 'salaried',
+        'day_category': 'officialHoliday',
+        'shift_type_id': 'night',
+        'fixed_amount': 1200,
+      },
+    ];
+    final updated = await client.updateOrganizationShiftPayRules(
+      organizationId: 'org/one',
+      expectedVersion: 2,
+      rules: rules,
+    );
+
+    expect(updated['version'], 3);
+    expect(requests.first.url.path, '/api/v1/organizations/org%2Fone/shift-pay-rules');
+    expect(requests.last.url.path, '/api/v1/organizations/org%2Fone/shift-pay-rules');
+    expect(jsonDecode(requests.last.body)['expected_version'], 2);
+    expect(jsonDecode(requests.last.body)['rules'], rules);
+    client.close();
+  });
+
   test('rejects empty employment profile idempotency keys before network access', () async {
     var requestCount = 0;
     final client = ShiftTransactionApiClient(
