@@ -1,0 +1,526 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Services\ShiftPay\ShiftPayAssignmentScheduleMatcher;
+use DateTimeImmutable;
+use DateTimeZone;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+
+class ShiftWorkConfirmationController
+{
+    public function __construct(
+        private readonly ShiftPayAssignmentScheduleMatcher $matcher,
+    ) {}
+
+    public function linkSchedule(Request $request, string $organizationId, string $scheduleId): JsonResponse
+    {
+        $this->requireManager($request, $organizationId);
+        $record = DB::table('schedule_records')
+            ->where('owner_user_id', $request->user()->id)
+            ->where('schedule_id', $scheduleId)
+            ->where('state', 'live')
+            ->first();
+        abort_unless($record !== null, 404, 'A live Schedule owned by this manager is required.');
+
+        $payload = $this->decodeSchedule($record->schedule_payload);
+        abort_unless(
+            is_array($payload) &&
+            ($payload['format'] ?? null) === 'shift-tools.canonical-schedule' &&
+            ($payload['version'] ?? null) === 1 &&
+            ($payload['schedule']['id'] ?? null) === $scheduleId,
+            422,
+            'The Schedule payload is not a supported canonical roster.',
+        );
+
+        $link = DB::transaction(function () use ($request, $organizationId, $scheduleId): object {
+            DB::table('organizations')->where('id', $organizationId)->lockForUpdate()->first();
+            $this->requireManager($request, $organizationId);
+            $current = DB::table('schedule_records')
+                ->where('owner_user_id', $request->user()->id)
+                ->where('schedule_id', $scheduleId)
+                ->where('state', 'live')
+                ->lockForUpdate()
+                ->first();
+            abort_unless($current !== null, 404, 'A live Schedule owned by this manager is required.');
+
+            $existing = DB::table('organization_schedule_links')
+                ->where('organization_id', $organizationId)
+                ->where('schedule_id', $scheduleId)
+                ->lockForUpdate()
+                ->first();
+            $values = [
+                'schedule_owner_user_id' => $request->user()->id,
+                'schedule_generation' => $current->generation,
+                'schedule_fingerprint' => $current->fingerprint,
+                'linked_by_user_id' => $request->user()->id,
+                'updated_at' => now(),
+            ];
+            if ($existing === null) {
+                $values['id'] = (string) Str::uuid();
+                $values['organization_id'] = $organizationId;
+                $values['schedule_id'] = $scheduleId;
+                $values['created_at'] = now();
+                DB::table('organization_schedule_links')->insert($values);
+            } else {
+                abort_unless(
+                    (string) $existing->schedule_owner_user_id === (string) $request->user()->id,
+                    409,
+                    'This Schedule is already linked by a different owner.',
+                );
+                DB::table('organization_schedule_links')
+                    ->where('id', $existing->id)
+                    ->update($values);
+            }
+
+            return DB::table('organization_schedule_links')
+                ->where('organization_id', $organizationId)
+                ->where('schedule_id', $scheduleId)
+                ->first();
+        });
+
+        return response()->json(['data' => [
+            'organization_id' => $link->organization_id,
+            'schedule_id' => $link->schedule_id,
+            'schedule_generation' => (int) $link->schedule_generation,
+            'schedule_fingerprint' => $link->schedule_fingerprint,
+        ]], $record->generation === $link->schedule_generation ? 200 : 201);
+    }
+
+    public function index(Request $request, string $organizationId): JsonResponse
+    {
+        $this->requireManager($request, $organizationId);
+        $validated = $request->validate([
+            'status' => ['sometimes', 'in:pending,approved,rejected'],
+            'employee_id' => ['sometimes', 'string', 'max:128'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $query = DB::table('shift_work_confirmations')
+            ->where('organization_id', $organizationId);
+        if (isset($validated['status'])) {
+            $query->where('status', $validated['status']);
+        }
+        if (isset($validated['employee_id'])) {
+            $query->where('employee_id', $validated['employee_id']);
+        }
+        $rows = $query->orderByDesc('submitted_at')
+            ->orderByDesc('id')
+            ->limit((int) ($validated['limit'] ?? 50))
+            ->get();
+
+        return response()->json([
+            'data' => $rows->map(fn (object $row): array => $this->confirmationResponse($row))->all(),
+        ]);
+    }
+
+    public function store(Request $request, string $organizationId): JsonResponse
+    {
+        $validated = $request->validate([
+            'schedule_id' => ['required', 'string', 'max:128'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'shift_type_id' => ['required', 'string', 'max:128'],
+            'location' => ['nullable', 'string', 'max:120'],
+        ]);
+        $idempotencyKey = (string) $request->header('Idempotency-Key', '');
+        if ($idempotencyKey === '' || strlen($idempotencyKey) > 128) {
+            return response()->json(['error' => [
+                'code' => 'idempotency_key_required',
+                'message' => 'Idempotency-Key must contain 1–128 characters.',
+            ]], 422);
+        }
+
+        $member = $this->requireMembership($request, $organizationId);
+        $organization = DB::table('organizations')->where('id', $organizationId)->first();
+        abort_unless($organization !== null, 404, 'Organization not found.');
+        if (! is_string($organization->roster_timezone) || trim($organization->roster_timezone) === '') {
+            return response()->json(['error' => [
+                'code' => 'roster_timezone_required',
+                'message' => 'Configure the organization roster timezone before confirming worked shifts.',
+            ]], 422);
+        }
+
+        $link = DB::table('organization_schedule_links')
+            ->where('organization_id', $organizationId)
+            ->where('schedule_id', $validated['schedule_id'])
+            ->first();
+        abort_unless($link !== null, 404, 'The Schedule is not linked to this organization.');
+
+        $scheduleRecord = DB::table('schedule_records')
+            ->where('owner_user_id', $link->schedule_owner_user_id)
+            ->where('schedule_id', $link->schedule_id)
+            ->where('state', 'live')
+            ->first();
+        abort_unless($scheduleRecord !== null, 404, 'The linked Schedule is no longer available.');
+        if ((int) $scheduleRecord->generation !== (int) $link->schedule_generation ||
+            ! hash_equals((string) $scheduleRecord->fingerprint, (string) $link->schedule_fingerprint)) {
+            return response()->json(['error' => [
+                'code' => 'schedule_link_stale',
+                'message' => 'The roster changed after it was linked. A manager must review and relink it.',
+            ]], 409);
+        }
+
+        $payload = $this->decodeSchedule($scheduleRecord->schedule_payload);
+        if (! is_array($payload)) {
+            return response()->json(['error' => [
+                'code' => 'schedule_payload_unavailable',
+                'message' => 'The canonical Schedule could not be decoded.',
+            ]], 409);
+        }
+        $assignment = $this->matcher->resolve(
+            $payload,
+            $validated['schedule_id'],
+            $validated['date'],
+            (string) $member->employee_id,
+            $validated['shift_type_id'],
+            $validated['location'] ?? null,
+        );
+        if (($assignment['status'] ?? null) !== 'matched') {
+            return response()->json(['error' => [
+                'code' => 'assignment_not_confirmable',
+                'reason' => $assignment['reason'] ?? 'assignment_unresolved',
+                'message' => 'The employee, date, shift and location must match exactly one canonical roster assignment.',
+            ]], 422);
+        }
+
+        $scheduledEnd = $this->scheduledEnd(
+            $validated['date'],
+            $assignment['start_time_microseconds'],
+            $assignment['end_time_microseconds'],
+            $organization->roster_timezone,
+        );
+        if ($scheduledEnd === null) {
+            return response()->json(['error' => [
+                'code' => 'roster_shift_time_invalid',
+                'message' => 'The canonical shift does not contain valid time boundaries.',
+            ]], 422);
+        }
+        if (now()->toDateTimeImmutable()->setTimezone(new DateTimeZone($organization->roster_timezone)) < $scheduledEnd) {
+            return response()->json(['error' => [
+                'code' => 'shift_not_ended',
+                'message' => 'A shift can only be submitted for confirmation after its scheduled end time.',
+            ]], 422);
+        }
+
+        $requestHash = hash('sha256', json_encode([
+            'organization_id' => $organizationId,
+            'schedule_id' => $validated['schedule_id'],
+            'schedule_generation' => (int) $scheduleRecord->generation,
+            'schedule_fingerprint' => $scheduleRecord->fingerprint,
+            'assignment_id' => $assignment['assignment_id'],
+            'employee_id' => $member->employee_id,
+            'location' => $validated['location'] ?? null,
+        ], JSON_THROW_ON_ERROR));
+
+        try {
+            $result = DB::transaction(function () use (
+                $request,
+                $organizationId,
+                $validated,
+                $member,
+                $scheduleRecord,
+                $assignment,
+                $idempotencyKey,
+                $requestHash,
+            ): array {
+                DB::table('organizations')->where('id', $organizationId)->lockForUpdate()->first();
+                $currentMember = $this->requireMembership($request, $organizationId);
+                abort_unless(
+                    (string) $currentMember->employee_id === (string) $member->employee_id,
+                    409,
+                    'The employee membership changed during confirmation.',
+                );
+
+                $existing = DB::table('shift_work_confirmations')
+                    ->where('organization_id', $organizationId)
+                    ->where('submitted_by_user_id', $request->user()->id)
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->first();
+                if ($existing !== null) {
+                    if (! hash_equals($existing->request_hash, $requestHash)) {
+                        throw new ConflictHttpException('Idempotency key was already used for a different work confirmation.');
+                    }
+
+                    return ['row' => $existing, 'created' => false];
+                }
+
+                $active = DB::table('shift_work_confirmations')
+                    ->where('organization_id', $organizationId)
+                    ->where('schedule_id', $validated['schedule_id'])
+                    ->where('assignment_id', $assignment['assignment_id'])
+                    ->whereIn('status', ['pending', 'approved'])
+                    ->lockForUpdate()
+                    ->first();
+                if ($active !== null) {
+                    throw new ConflictHttpException('This assignment already has a pending or approved work confirmation.');
+                }
+
+                $id = (string) Str::uuid();
+                $timestamp = now();
+                DB::table('shift_work_confirmations')->insert([
+                    'id' => $id,
+                    'organization_id' => $organizationId,
+                    'schedule_owner_user_id' => $scheduleRecord->owner_user_id,
+                    'schedule_id' => $validated['schedule_id'],
+                    'schedule_generation' => $scheduleRecord->generation,
+                    'schedule_fingerprint' => $scheduleRecord->fingerprint,
+                    'assignment_id' => $assignment['assignment_id'],
+                    'roster_date' => $validated['date'],
+                    'employee_id' => $member->employee_id,
+                    'shift_type_id' => $assignment['shift_type_id'],
+                    'shift_code' => $assignment['shift_code'],
+                    'location' => $assignment['location'],
+                    'status' => 'pending',
+                    'submitted_by_user_id' => $request->user()->id,
+                    'submitted_at' => $timestamp,
+                    'idempotency_key' => $idempotencyKey,
+                    'request_hash' => $requestHash,
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ]);
+                $this->recordEvent($organizationId, $id, $request->user()->id, 'submitted', null, 'pending', null, [
+                    'schedule_generation' => (int) $scheduleRecord->generation,
+                    'schedule_fingerprint' => $scheduleRecord->fingerprint,
+                ]);
+
+                return [
+                    'row' => DB::table('shift_work_confirmations')->where('id', $id)->first(),
+                    'created' => true,
+                ];
+            }, 3);
+        } catch (QueryException $exception) {
+            $existing = DB::table('shift_work_confirmations')
+                ->where('organization_id', $organizationId)
+                ->where('submitted_by_user_id', $request->user()->id)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+            if ($existing !== null && hash_equals($existing->request_hash, $requestHash)) {
+                return response()->json(['data' => $this->confirmationResponse($existing)]);
+            }
+            throw $exception;
+        }
+
+        return response()->json(
+            ['data' => $this->confirmationResponse($result['row'])],
+            $result['created'] ? 201 : 200,
+        );
+    }
+
+    public function approve(Request $request, string $organizationId, string $confirmationId): JsonResponse
+    {
+        return $this->review($request, $organizationId, $confirmationId, 'approved');
+    }
+
+    public function reject(Request $request, string $organizationId, string $confirmationId): JsonResponse
+    {
+        return $this->review($request, $organizationId, $confirmationId, 'rejected');
+    }
+
+    private function review(
+        Request $request,
+        string $organizationId,
+        string $confirmationId,
+        string $decision,
+    ): JsonResponse {
+        $validated = $request->validate([
+            'reason' => [$decision === 'rejected' ? 'required' : 'sometimes', 'string', 'min:1', 'max:1000'],
+        ]);
+        $reason = isset($validated['reason']) ? trim($validated['reason']) : null;
+        abort_if($reason !== '' && $reason !== null && trim($reason) !== $reason, 422);
+
+        $row = DB::transaction(function () use (
+            $request,
+            $organizationId,
+            $confirmationId,
+            $decision,
+            $reason,
+        ): object {
+            DB::table('organizations')->where('id', $organizationId)->lockForUpdate()->first();
+            $this->requireManager($request, $organizationId);
+            $confirmation = DB::table('shift_work_confirmations')
+                ->where('organization_id', $organizationId)
+                ->where('id', $confirmationId)
+                ->lockForUpdate()
+                ->first();
+            abort_unless($confirmation !== null, 404, 'Work confirmation not found.');
+            abort_unless($confirmation->status === 'pending', 409, 'Only pending work confirmations can be reviewed.');
+            abort_unless(
+                (string) $confirmation->submitted_by_user_id !== (string) $request->user()->id,
+                409,
+                'Independent review is required; the submitter cannot approve or reject their own confirmation.',
+            );
+
+            $link = DB::table('organization_schedule_links')
+                ->where('organization_id', $organizationId)
+                ->where('schedule_id', $confirmation->schedule_id)
+                ->first();
+            $schedule = DB::table('schedule_records')
+                ->where('owner_user_id', $confirmation->schedule_owner_user_id)
+                ->where('schedule_id', $confirmation->schedule_id)
+                ->where('state', 'live')
+                ->first();
+            abort_unless(
+                $link !== null && $schedule !== null &&
+                (int) $schedule->generation === (int) $confirmation->schedule_generation &&
+                hash_equals((string) $schedule->fingerprint, (string) $confirmation->schedule_fingerprint) &&
+                (int) $link->schedule_generation === (int) $confirmation->schedule_generation &&
+                hash_equals((string) $link->schedule_fingerprint, (string) $confirmation->schedule_fingerprint),
+                409,
+                'The source Schedule changed after submission. Relink and submit a new confirmation.',
+            );
+
+            $timestamp = now();
+            DB::table('shift_work_confirmations')
+                ->where('id', $confirmationId)
+                ->update([
+                    'status' => $decision,
+                    'reviewed_by_user_id' => $request->user()->id,
+                    'reviewed_at' => $timestamp,
+                    'review_reason' => $reason,
+                    'updated_at' => $timestamp,
+                ]);
+            $this->recordEvent(
+                $organizationId,
+                $confirmationId,
+                $request->user()->id,
+                $decision,
+                'pending',
+                $decision,
+                $reason,
+            );
+
+            return DB::table('shift_work_confirmations')->where('id', $confirmationId)->first();
+        }, 3);
+
+        return response()->json(['data' => $this->confirmationResponse($row)]);
+    }
+
+    private function requireMembership(Request $request, string $organizationId): object
+    {
+        $membership = DB::table('organization_memberships')
+            ->where('organization_id', $organizationId)
+            ->where('user_id', $request->user()->id)
+            ->where('status', 'active')
+            ->first();
+        abort_unless($membership !== null, 403, 'Active organization membership is required.');
+
+        return $membership;
+    }
+
+    private function requireManager(Request $request, string $organizationId): object
+    {
+        $membership = $this->requireMembership($request, $organizationId);
+        abort_unless(in_array($membership->role, ['owner', 'admin'], true), 403, 'Organization owner or admin role is required.');
+
+        return $membership;
+    }
+
+    private function decodeSchedule(?string $stored): ?array
+    {
+        if ($stored === null) {
+            return null;
+        }
+        $payload = str_starts_with($stored, 'enc:v1:')
+            ? Crypt::decryptString(substr($stored, strlen('enc:v1:')))
+            : $stored;
+        try {
+            $decoded = json_decode($payload, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return null;
+        }
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    private function scheduledEnd(
+        string $date,
+        mixed $startMicroseconds,
+        mixed $endMicroseconds,
+        string $timezone,
+    ): ?DateTimeImmutable {
+        if (! is_int($startMicroseconds) || ! is_int($endMicroseconds) ||
+            $startMicroseconds < 0 || $startMicroseconds >= 86_400_000_000 ||
+            $endMicroseconds < 0 || $endMicroseconds >= 86_400_000_000) {
+            return null;
+        }
+        try {
+            $zone = new DateTimeZone($timezone);
+        } catch (\Throwable) {
+            return null;
+        }
+        $start = $this->rosterInstant($date, $startMicroseconds, $zone);
+        $end = $this->rosterInstant($date, $endMicroseconds, $zone);
+        if ($start === null || $end === null) {
+            return null;
+        }
+        if ($end <= $start) {
+            $end = $end->modify('+1 day');
+        }
+
+        return $end;
+    }
+
+    private function rosterInstant(string $date, int $microseconds, DateTimeZone $timezone): ?DateTimeImmutable
+    {
+        $hours = intdiv($microseconds, 3_600_000_000);
+        $minutes = intdiv($microseconds % 3_600_000_000, 60_000_000);
+        $seconds = intdiv($microseconds % 60_000_000, 1_000_000);
+        $fraction = $microseconds % 1_000_000;
+        $value = sprintf('%s %02d:%02d:%02d.%06d', $date, $hours, $minutes, $seconds, $fraction);
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s.u', $value, $timezone);
+
+        return $parsed !== false && $parsed->format('Y-m-d H:i:s.u') === $value ? $parsed : null;
+    }
+
+    private function recordEvent(
+        string $organizationId,
+        string $confirmationId,
+        int|string $actorUserId,
+        string $eventType,
+        ?string $fromStatus,
+        string $toStatus,
+        ?string $reason,
+        ?array $eventData = null,
+    ): void {
+        DB::table('shift_work_confirmation_events')->insert([
+            'id' => (string) Str::uuid(),
+            'organization_id' => $organizationId,
+            'confirmation_id' => $confirmationId,
+            'actor_user_id' => $actorUserId,
+            'event_type' => $eventType,
+            'from_status' => $fromStatus,
+            'to_status' => $toStatus,
+            'reason' => $reason,
+            'event_data' => $eventData === null ? null : json_encode($eventData, JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+        ]);
+    }
+
+    private function confirmationResponse(object $row): array
+    {
+        return [
+            'id' => $row->id,
+            'organization_id' => $row->organization_id,
+            'schedule_id' => $row->schedule_id,
+            'schedule_generation' => (int) $row->schedule_generation,
+            'assignment_id' => $row->assignment_id,
+            'date' => $row->roster_date,
+            'employee_id' => $row->employee_id,
+            'shift_type_id' => $row->shift_type_id,
+            'shift_code' => $row->shift_code,
+            'location' => $row->location,
+            'status' => $row->status,
+            'submitted_by_user_id' => (string) $row->submitted_by_user_id,
+            'submitted_at' => $row->submitted_at,
+            'reviewed_by_user_id' => $row->reviewed_by_user_id === null ? null : (string) $row->reviewed_by_user_id,
+            'reviewed_at' => $row->reviewed_at,
+            'review_reason' => $row->review_reason,
+        ];
+    }
+}
