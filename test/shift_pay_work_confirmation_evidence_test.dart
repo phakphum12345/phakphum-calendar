@@ -85,6 +85,16 @@ void main() {
     );
   });
 
+  test('mapper rejects malformed or missing source revision fingerprints', () {
+    final malformed = confirmation()..['schedule_fingerprint'] = 'not-a-sha256';
+    final missingGeneration = confirmation()..remove('schedule_generation');
+
+    expect(
+      mapper.fromConfirmations([malformed, missingGeneration]),
+      isEmpty,
+    );
+  });
+
   test('approved ordinary work confirmation can confirm without Calendar sync', () {
     final statement = builder.buildFromWorkConfirmationEvidence(
       statementId: 'ordinary-work-confirmation',
