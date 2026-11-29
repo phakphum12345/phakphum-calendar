@@ -1,0 +1,186 @@
+<?php
+
+namespace App\\Services\\ShiftPay;
+
+use DateTimeImmutable;
+use Throwable;
+
+/**
+ * Resolves a transferred shift against the immutable identity of an assignment
+ * in the versioned canonical roster payload.
+ *
+ * This is deliberately a fail-closed primitive. It does not calculate money
+ * and it does not treat client-provided fields as proof by themselves.
+ */
+final class ShiftPayFulfillmentScheduleMatcher
+{
+    /**
+     * @param array<string, mixed> $canonicalPayload Versioned canonical schedule.
+     * @param array<string, mixed> $transfer Persisted transfer row attributes.
+     * @return array{status: 'matched', date: string, shift_type_id: string, employee_id: string, location: ?string}|array{status: 'rejected', reason: string}
+     */
+    public function resolve(array $canonicalPayload, string $expectedScheduleId, array $transfer): array
+    {
+        $schedule = $canonicalPayload['schedule'] ?? null;
+        if (($canonicalPayload['format'] ?? null) !== 'shift-tools.canonical-schedule' ||
+            ($canonicalPayload['version'] ?? null) !== 1 ||
+            ! is_array($schedule)) {
+            return $this->reject('unsupported_schedule_payload');
+        }
+
+        if (! is_string($expectedScheduleId) || $expectedScheduleId === '' ||
+            ($schedule['id'] ?? null) !== $expectedScheduleId) {
+            return $this->reject('schedule_identity_mismatch');
+        }
+
+        $shiftId = $transfer['shift_id'] ?? null;
+        $shiftTypeId = $transfer['shift_type_id'] ?? null;
+        $fromEmployeeId = $transfer['from_employee_id'] ?? null;
+        $shiftCode = $transfer['shift_code'] ?? null;
+        if (! is_string($shiftId) || preg_match('/^[a-f0-9]{64}$/', $shiftId) !== 1 ||
+            ! is_string($shiftTypeId) || trim($shiftTypeId) === '' ||
+            ! is_string($fromEmployeeId) || trim($fromEmployeeId) === '' ||
+            ! is_string($shiftCode) || trim($shiftCode) === '') {
+            return $this->reject('transfer_identity_incomplete');
+        }
+
+        try {
+            $start = new DateTimeImmutable((string) ($transfer['starts_at'] ?? ''));
+            $end = new DateTimeImmutable((string) ($transfer['ends_at'] ?? ''));
+        } catch (Throwable) {
+            return $this->reject('transfer_time_invalid');
+        }
+        if ($end <= $start) {
+            return $this->reject('transfer_time_invalid');
+        }
+
+        $matches = [];
+        foreach (($schedule['months'] ?? []) as $month) {
+            if (! is_array($month)) {
+                continue;
+            }
+            foreach (($month['days'] ?? []) as $day) {
+                if (! is_array($day)) {
+                    continue;
+                }
+                $dateValue = $day['date'] ?? null;
+                if (! is_string($dateValue) ||
+                    preg_match('/^([0-9]{4}-[0-9]{2}-[0-9]{2})/', $dateValue, $dateMatch) !== 1) {
+                    continue;
+                }
+                $date = $dateMatch[1];
+                if (! $this->isValidDate($date)) {
+                    continue;
+                }
+
+                foreach (($day['assignments'] ?? []) as $assignment) {
+                    if (! is_array($assignment)) {
+                        continue;
+                    }
+                    $employee = $assignment['employeeId'] ?? null;
+                    $shift = $assignment['shiftTypeId'] ?? null;
+                    if (! is_string($shift) || $shift !== $shiftTypeId ||
+                        ! is_array($employee) && ! is_string($employee)) {
+                        continue;
+                    }
+                    if (! $this->matchesEmployee($employee, $fromEmployeeId)) {
+                        continue;
+                    }
+
+                    $identity = hash('sha256', implode('|', [
+                        $expectedScheduleId,
+                        $date,
+                        $fromEmployeeId,
+                        $shiftTypeId,
+                    ]));
+                    if (! hash_equals($identity, $shiftId)) {
+                        continue;
+                    }
+
+                    $shiftDefinition = $this->findShift($schedule, $shiftTypeId);
+                    if ($shiftDefinition === null ||
+                        ($shiftDefinition['code'] ?? null) !== $shiftCode) {
+                        continue;
+                    }
+                    $assignmentLocation = $assignment['location'] ?? null;
+                    $transferLocation = $transfer['location'] ?? null;
+                    if ($assignmentLocation !== $transferLocation) {
+                        continue;
+                    }
+                    if (! $this->durationMatches($shiftDefinition, $start, $end)) {
+                        continue;
+                    }
+
+                    $matches[] = [
+                        'date' => $date,
+                        'shift_type_id' => $shiftTypeId,
+                        'employee_id' => $fromEmployeeId,
+                        'location' => is_string($assignmentLocation) ? $assignmentLocation : null,
+                    ];
+                }
+            }
+        }
+
+        if (count($matches) !== 1) {
+            return $this->reject($matches === [] ? 'source_assignment_not_found' : 'source_assignment_ambiguous');
+        }
+
+        return ['status' => 'matched', ...$matches[0]];
+    }
+
+    private function matchesEmployee(mixed $employee, string $expected): bool
+    {
+        if (is_string($employee)) {
+            return $employee === $expected;
+        }
+
+        return in_array($expected, [
+            $employee['id'] ?? null,
+            $employee['employeeCode'] ?? null,
+            $employee['displayName'] ?? null,
+        ], true);
+    }
+
+    private function findShift(array $schedule, string $shiftTypeId): ?array
+    {
+        foreach (($schedule['shiftTypes'] ?? []) as $shift) {
+            if (is_array($shift) && ($shift['id'] ?? null) === $shiftTypeId) {
+                return $shift;
+            }
+        }
+
+        return null;
+    }
+
+    private function durationMatches(array $shift, DateTimeImmutable $start, DateTimeImmutable $end): bool
+    {
+        $startTime = $shift['startTimeMicroseconds'] ?? null;
+        $endTime = $shift['endTimeMicroseconds'] ?? null;
+        if (! is_int($startTime) || ! is_int($endTime) ||
+            $startTime < 0 || $startTime >= 86_400_000_000 ||
+            $endTime < 0 || $endTime >= 86_400_000_000) {
+            return false;
+        }
+
+        $expected = $endTime - $startTime;
+        if ($expected <= 0) {
+            $expected += 86_400_000_000;
+        }
+        $actual = ($end->getTimestamp() - $start->getTimestamp()) * 1_000_000
+            + ((int) $end->format('u') - (int) $start->format('u'));
+
+        return $actual === $expected;
+    }
+
+    private function isValidDate(string $date): bool
+    {
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+        return $parsed !== false && $parsed->format('Y-m-d') === $date;
+    }
+
+    private function reject(string $reason): array
+    {
+        return ['status' => 'rejected', 'reason' => $reason];
+    }
+}
