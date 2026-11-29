@@ -317,68 +317,17 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
     if (headers == null || _account?.id != current.id) {
       throw StateError('สิทธิ์ Google ไม่พร้อมใช้งานหรือบัญชีเปลี่ยนระหว่างยืนยัน');
     }
-    final authorization = headers.entries
-        .where((entry) => entry.key.toLowerCase() == 'authorization')
-        .map((entry) => entry.value.trim())
-        .firstOrNull;
+    String? authorization;
+    for (final entry in headers.entries) {
+      if (entry.key.toLowerCase() == 'authorization') {
+        authorization = entry.value.trim();
+        break;
+      }
+    }
     final match = authorization == null
         ? null
-        : RegExp(r'^Bearer\\s+(.+)
-    final current = _account;
-    if (current == null) {
-      throw StateError('กรุณาเข้าสู่ระบบ Google ก่อน');
-    }
-    final normalizedScopes = scopes.map((scope) => scope.trim()).toSet();
-    if (normalizedScopes.isEmpty || normalizedScopes.any((scope) => scope.isEmpty)) {
-      throw ArgumentError.value(scopes, 'scopes', 'ต้องระบุ OAuth scopes ที่ถูกต้อง');
-    }
-    final headers = await current.authorizationClient.authorizationHeaders(
-      normalizedScopes.toList(growable: false),
-      promptIfNecessary: promptIfNecessary,
-    );
-    if (headers == null) {
-      throw StateError('ยังไม่ได้อนุญาตสิทธิ์ที่จำเป็น');
-    }
-    final accountId = current.id;
-    return GoogleApiClient.withHeaderProvider(() async {
-      final activeAccount = _account;
-      if (activeAccount == null || activeAccount.id != accountId) {
-        throw StateError(
-          'บัญชี Google เปลี่ยนหรือถูกตัดการเชื่อมต่อ กรุณาเชื่อมต่อใหม่',
-        );
-      }
-      final refreshedHeaders = await activeAccount.authorizationClient
-          .authorizationHeaders(
-            normalizedScopes.toList(growable: false),
-            promptIfNecessary: false,
-          );
-      if (refreshedHeaders == null) {
-        throw StateError(
-          'สิทธิ์ Google หมดอายุหรือถูกเพิกถอน กรุณาเชื่อมต่อบัญชีและอนุญาตใหม่',
-        );
-      }
-      if (_account?.id != accountId) {
-        throw StateError('บัญชี Google เปลี่ยนระหว่างส่งคำขอ กรุณาลองใหม่');
-      }
-      return refreshedHeaders;
-    });
-  }
-
-  String _friendlyError(Object error) {
-    final text = error.toString();
-    if (text.contains('clientId') || text.contains('client_id')) {
-      return 'ยังไม่ได้ตั้งค่า Google OAuth Client ID';
-    }
-    return text.replaceFirst('Exception: ', '');
-  }
-
-  @override
-  void dispose() {
-    _subscription?.cancel();
-    super.dispose();
-  }
-}
-, caseSensitive: false).firstMatch(authorization);
+        : RegExp(r'^Bearer\s+(.+)$', caseSensitive: false)
+            .firstMatch(authorization);
     final token = match?.group(1)?.trim();
     if (token == null || token.isEmpty) {
       throw StateError('Google ไม่ได้ส่ง access token สำหรับ Calendar verification');
