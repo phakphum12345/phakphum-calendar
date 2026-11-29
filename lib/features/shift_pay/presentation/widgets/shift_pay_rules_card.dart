@@ -289,6 +289,8 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
     if (value == null || value == '') {
       updated.remove(key);
     } else {
+      if (key == 'fixed_amount') updated.remove('hourly_rate');
+      if (key == 'hourly_rate') updated.remove('fixed_amount');
       updated[key] = value;
     }
     setState(() => rules[index] = updated);
