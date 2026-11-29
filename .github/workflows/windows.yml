@@ -19,7 +19,7 @@ on:
       - "DISKPATH.md"
       - ".github/workflows/**"
   push:
-    branches: [main]
+    branches: [main, "work/**"]
     paths:
       - "lib/**"
       - "assets/**"
