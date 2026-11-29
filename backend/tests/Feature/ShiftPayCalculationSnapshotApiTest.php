@@ -365,6 +365,53 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             ->assertJsonPath('data.result.source_conflicts.personal.1', 'personal-night-b');
     }
 
+    public function test_rules_are_selected_only_inside_their_inclusive_effective_date_interval(): void
+    {
+        $rule = $this->rule('night-effective', 725);
+        $rule['effective_from'] = '2026-11-24';
+        $rule['effective_to'] = '2026-11-26';
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'personal',
+            'expected_version' => 0,
+            'personal_rules' => [$rule],
+        ], $this->auth('owner-token'))->assertOk();
+
+        $inside = $this->input();
+        $this->postJson('/api/v1/shift-pay/calculations', $inside, $this->auth('owner-token') + [
+            'Idempotency-Key' => 'effective-rule-inside-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.result.status', 'calculated')
+            ->assertJsonPath('data.result.amount', 725);
+
+        $before = $this->input();
+        $before['date'] = '2026-11-23';
+        $this->postJson('/api/v1/shift-pay/calculations', $before, $this->auth('owner-token') + [
+            'Idempotency-Key' => 'effective-rule-before-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.result.status', 'no_matching_rule')
+            ->assertJsonPath('data.result.amount', null);
+
+        $after = $this->input();
+        $after['date'] = '2026-11-27';
+        $this->postJson('/api/v1/shift-pay/calculations', $after, $this->auth('owner-token') + [
+            'Idempotency-Key' => 'effective-rule-after-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.result.status', 'no_matching_rule')
+            ->assertJsonPath('data.result.amount', null);
+    }
+
+    public function test_rule_effective_interval_rejects_end_before_start(): void
+    {
+        $rule = $this->rule('night-invalid-interval', 725);
+        $rule['effective_from'] = '2026-11-26';
+        $rule['effective_to'] = '2026-11-24';
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'personal',
+            'expected_version' => 0,
+            'personal_rules' => [$rule],
+        ], $this->auth('owner-token'))->assertUnprocessable();
+    }
+
     private function input(): array
     {
         return [
