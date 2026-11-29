@@ -127,6 +127,7 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
         $payload = $this->payload();
         $payload['compensation_basis'] = 'commission';
         $payload['effective_to'] = '2026-01-01';
+        $payload['shift_pay_rule_classification'] = 'contractor';
 
         $this->postJson('/api/v1/shift-pay/employment-profiles', $payload, $this->auth('owner-token') + [
             'Idempotency-Key' => 'invalid-terms-001',
