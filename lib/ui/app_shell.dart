@@ -26,6 +26,7 @@ import '../features/dashboard/presentation/widgets/dashboard_summary_grid.dart';
 import '../features/shift_exchange/presentation/pages/shift_exchange_page.dart';
 import '../features/shift_exchange/presentation/controllers/shift_exchange_controller.dart';
 import '../features/shift_exchange/infrastructure/shift_transaction_api_client.dart';
+import '../features/shift_pay/presentation/widgets/shift_pay_employment_profile_card.dart';
 import '../features/shift_exchange/application/shift_transaction_calendar_sync_preview.dart';
 import '../features/shift_parser/domain/monthly_roster_section.dart';
 import '../features/shift_parser/domain/roster_grid_axis_mapping.dart';
@@ -557,6 +558,7 @@ class _AppShellState extends State<AppShell> {
               changeEdition: _selectEdition,
               syncGoogleAccount: _startGoogleSync,
               openSetup: _openSetupFromSettings,
+              shiftPayApiClient: _shiftTransactionApiClient,
             ),
           ];
           assert(
@@ -5965,6 +5967,7 @@ class _SettingsPage extends StatelessWidget {
     required this.changeEdition,
     required this.syncGoogleAccount,
     required this.openSetup,
+    required this.shiftPayApiClient,
   });
   final AppController controller;
   final Future<void> Function(String template, String newTitle)
@@ -5974,12 +5977,15 @@ class _SettingsPage extends StatelessWidget {
   final Future<void> Function(AppEdition edition) changeEdition;
   final Future<void> Function() syncGoogleAccount;
   final Future<void> Function() openSetup;
+  final ShiftTransactionApiClient shiftPayApiClient;
 
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(20),
     children: [
       Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.tune_outlined)), title: const Text('ตั้งค่าหน่วยงานและเวร'), subtitle: Text('${controller.settings.organizationName.isEmpty ? 'ยังไม่ได้ตั้งค่า' : controller.settings.organizationName} • ${controller.settings.officerName}'), trailing: const Icon(Icons.edit_outlined), onTap: openSetup)),
+      const SizedBox(height: 12),
+      ShiftPayEmploymentProfileCard(apiClient: shiftPayApiClient),
       const SizedBox(height: 12),
       Card(
         child: Padding(
