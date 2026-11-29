@@ -628,7 +628,7 @@ class ShiftPayMonthlyStatementController
             'correction_reason' => $row->correction_reason,
             'status' => $row->status,
             'currency_code' => $row->currency_code,
-            'total_amount' => (string) $row->total_amount,
+            'total_amount' => $this->formatUnits($this->decimalUnits((string) $row->total_amount)),
             'line_count' => (int) $row->line_count,
             'snapshot' => json_decode($row->statement_snapshot, true, 512, JSON_THROW_ON_ERROR),
             'issued_by_user_id' => (string) $row->issued_by_user_id,
