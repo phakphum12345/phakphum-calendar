@@ -76,15 +76,15 @@ This is the concise execution checklist. The detailed design and test criteria a
 
 Merged foundations: Personal / Organization / Hybrid domain model and source resolution (#181), profile/rule persistence (#183), calculation API and immutable snapshots (#186), and subsequent conflict/source-selection work. These are implementation foundations, not a completed user journey.
 
-- [ ] Add first-run mode selection; the complete rule editor is now available in Settings, but first-run onboarding is not yet connected to it.
-- [ ] Ensure Personal mode works without organization membership or backend organization context.
+- [x] Add first-run Personal / Organization / Hybrid mode selection and a guided first-save flow in Settings.
+- [x] Ensure Personal rule setup and persistence works without organization membership or backend organization context; personal-only monthly statement issuance remains open.
 - [ ] Complete organization role checks and tenant-isolation negative tests.
-- [x] Connect approved ordinary confirmations and fully verified recipient transfers to the resolved rule source for supported per-shift/monthly-salary calculations; hourly uses approved actual-hours confirmation and transfers remain fail-closed.
+- [x] Connect approved ordinary confirmations and fully verified recipient transfers to resolved rules for per-shift/monthly-salary calculations; hourly and daily use independent manager-approved actual-hours/workday units, while hourly/daily transfers remain fail-closed.
 - [ ] Persist and read back immutable assignment calculation snapshots with idempotency and correction history.
-- [x] Add organization monthly statement API and Settings issue/read/correction UI, verified transfer inclusion, duty-type rule resolution, Personal / Organization / Hybrid precedence, hourly actual-hours evidence, and CSV/PDF exports.
-- [ ] Complete daily/task evidence, personal-only statement issuance, and deployed acceptance.
+- [x] Add organization monthly statement API and Settings issue/read/correction UI, verified transfer inclusion, duty-type rule resolution, Personal / Organization / Hybrid precedence, hourly and daily actual-work evidence, and CSV/PDF exports.
+- [x] Complete ordinary hourly and daily actual-work evidence; per-task acceptance, personal-only statement issuance, and deployed acceptance remain open.
 - [ ] Complete full end-to-end tests for all three modes, migrations, history, conflict handling and offline/sync behavior.
-- [x] Persist employment relationship, engagement term, compensation basis, and payment-frequency dimensions with legacy `employment_type` compatibility; finish connecting those dimensions to every calculation mode and statement line.
+- [x] Persist employment relationship, engagement term, compensation basis, and payment-frequency dimensions with legacy `employment_type` compatibility; connect supported monthly-salary, hourly, daily, and per-shift bases to statement lines. Per-task/project/commission remain gated on missing evidence.
 
 ## P0 — Required for a genuinely usable AI Assistant
 
