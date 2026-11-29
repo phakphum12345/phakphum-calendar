@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/core/google/google_scopes.dart';
 import 'package:phakphum_calendar/services/google_auth_service.dart';
@@ -27,6 +28,54 @@ void main() {
         GoogleAuthService.isValidWebClientId('GOCSPX-example-client-secret'),
         isFalse,
       );
+    });
+
+    test('accepts the shared native Google OAuth client ID format', () {
+      expect(
+        GoogleAuthService.isValidGoogleOAuthClientId(
+          '123456789012-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com',
+        ),
+        isTrue,
+      );
+    });
+
+    test('rejects empty or placeholder native client IDs', () {
+      expect(GoogleAuthService.isValidGoogleOAuthClientId(''), isFalse);
+      expect(
+        GoogleAuthService.isValidGoogleOAuthClientId('REPLACE_WITH_IOS_CLIENT_ID'),
+        isFalse,
+      );
+    });
+
+  });
+
+  group('Native OAuth readiness', () {
+    tearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    test('iOS reports missing owner-side client ID instead of pretending ready', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      final service = GoogleAuthService();
+      addTearDown(service.dispose);
+
+      expect(
+        service.oauthUnavailableMessage,
+        contains('GOOGLE_IOS_CLIENT_ID'),
+      );
+      expect(service.oauthConfigured, isFalse);
+    });
+
+    test('macOS reports missing owner-side client ID instead of pretending ready', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      final service = GoogleAuthService();
+      addTearDown(service.dispose);
+
+      expect(
+        service.oauthUnavailableMessage,
+        contains('GOOGLE_MACOS_CLIENT_ID'),
+      );
+      expect(service.oauthConfigured, isFalse);
     });
   });
 
