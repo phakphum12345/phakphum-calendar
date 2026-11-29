@@ -245,14 +245,18 @@ class _ShiftPayMonthlyStatementCardState
     final date = line['date']?.toString();
     final hours = line['actual_hours']?.toString();
     final workdayUnits = line['workday_units']?.toString();
-    final rate = (line['base_daily_rate'] ?? line['base_hourly_rate'])?.toString();
+    final acceptedTaskUnits = line['accepted_task_units']?.toString();
+    final taskDescription = line['task_description']?.toString();
+    final rate = (line['base_task_rate'] ?? line['base_daily_rate'] ?? line['base_hourly_rate'])?.toString();
     final basis = line['compensation_basis']?.toString();
     final evidence = line['evidence_type']?.toString();
     if (date != null && date.isNotEmpty) parts.add(date);
     if (hours != null && hours.isNotEmpty) parts.add('$hours ชม.');
     if (workdayUnits != null && workdayUnits.isNotEmpty) parts.add('$workdayUnits วัน');
+    if (taskDescription != null && taskDescription.isNotEmpty) parts.add(taskDescription);
+    if (acceptedTaskUnits != null && acceptedTaskUnits.isNotEmpty) parts.add('รับรอง $acceptedTaskUnits หน่วย');
     if (rate != null && rate.isNotEmpty) {
-      final rateUnit = basis == 'daily' ? 'วัน' : 'ชม.';
+      final rateUnit = basis == 'daily' ? 'วัน' : (basis == 'per_task' ? 'งาน' : 'ชม.');
       parts.add('$rate / $rateUnit');
     }
     if (evidence != null && evidence.isNotEmpty) parts.add(evidence);
