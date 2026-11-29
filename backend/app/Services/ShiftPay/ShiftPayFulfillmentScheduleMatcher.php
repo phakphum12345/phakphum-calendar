@@ -24,7 +24,10 @@ final class ShiftPayFulfillmentScheduleMatcher
         $schedule = $canonicalPayload['schedule'] ?? null;
         if (($canonicalPayload['format'] ?? null) !== 'shift-tools.canonical-schedule' ||
             ($canonicalPayload['version'] ?? null) !== 1 ||
-            ! is_array($schedule)) {
+            ! is_array($schedule) ||
+            ! is_array($schedule['months'] ?? null) ||
+            ! is_array($schedule['shiftTypes'] ?? null) ||
+            ! is_array($schedule['employees'] ?? null)) {
             return $this->reject('unsupported_schedule_payload');
         }
 
@@ -44,9 +47,17 @@ final class ShiftPayFulfillmentScheduleMatcher
             return $this->reject('transfer_identity_incomplete');
         }
 
+        $startsAt = $transfer['starts_at'] ?? null;
+        $endsAt = $transfer['ends_at'] ?? null;
+        $timestampPattern = '/^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})?$/';
+        if (! is_string($startsAt) || ! is_string($endsAt) ||
+            preg_match($timestampPattern, $startsAt) !== 1 ||
+            preg_match($timestampPattern, $endsAt) !== 1) {
+            return $this->reject('transfer_time_invalid');
+        }
         try {
-            $start = new DateTimeImmutable((string) ($transfer['starts_at'] ?? ''));
-            $end = new DateTimeImmutable((string) ($transfer['ends_at'] ?? ''));
+            $start = new DateTimeImmutable($startsAt);
+            $end = new DateTimeImmutable($endsAt);
         } catch (Throwable) {
             return $this->reject('transfer_time_invalid');
         }
@@ -104,7 +115,9 @@ final class ShiftPayFulfillmentScheduleMatcher
                     }
                     $assignmentLocation = $assignment['location'] ?? null;
                     $transferLocation = $transfer['location'] ?? null;
-                    if ($assignmentLocation !== $transferLocation) {
+                    if (($assignmentLocation !== null && ! is_string($assignmentLocation)) ||
+                        ($transferLocation !== null && ! is_string($transferLocation)) ||
+                        $assignmentLocation !== $transferLocation) {
                         continue;
                     }
                     if (! $this->durationMatches($shiftDefinition, $start, $end)) {
