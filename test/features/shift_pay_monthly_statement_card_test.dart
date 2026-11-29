@@ -60,15 +60,19 @@ void main() {
       'version': 1,
       'status': 'issued',
       'currency_code': 'THB',
-      'total_amount': '900.0000',
+      'total_amount': '1500.0000',
       'line_count': 1,
       'snapshot': {
         'lines': [
           {
-            'line_type': 'worked_shift',
+            'line_type': 'worked_hours',
             'shift_type_id': 'night',
             'date': '2026-11-28',
-            'amount': '900.0000',
+            'actual_hours': '7.50',
+            'base_hourly_rate': '200.0000',
+            'base_amount': '1500.0000',
+            'premium_amount': '0.0000',
+            'amount': '1500.0000',
             'evidence_type': 'approved_work_confirmation',
           },
         ],
@@ -151,13 +155,14 @@ void main() {
       'employee_id': 'E001',
       'period': '2026-11',
     });
-    expect(find.text('900.0000 THB • issued'), findsOneWidget);
+    expect(find.text('1500.0000 THB • issued'), findsOneWidget);
     expect(find.textContaining('ออกใบสรุปค่าตอบแทนประจำเดือนแล้ว'), findsOneWidget);
 
     final statementTitle = find.text('E001 • 2026-11-01');
     await tester.ensureVisible(statementTitle);
     await tester.tap(statementTitle);
     await tester.pumpAndSettle();
+    expect(find.textContaining('7.50 ชม.'), findsOneWidget);
     expect(find.text('ดาวน์โหลด CSV'), findsOneWidget);
     expect(find.text('ดาวน์โหลด PDF'), findsOneWidget);
     final copyButton = find.text('คัดลอก CSV');
@@ -169,6 +174,8 @@ void main() {
     expect(clipboard?.text, startsWith('\uFEFF'));
     expect(clipboard?.text, contains("'=statement-1"));
     expect(clipboard?.text, contains('approved_work_confirmation'));
+    expect(clipboard?.text, contains('7.50'));
+    expect(clipboard?.text, contains('200.0000'));
     api.close();
   });
 }
