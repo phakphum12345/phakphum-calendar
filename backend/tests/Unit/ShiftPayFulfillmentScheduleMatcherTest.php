@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use App\Services\ShiftPay\ShiftPayFulfillmentScheduleMatcher;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
 {
