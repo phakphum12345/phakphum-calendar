@@ -836,6 +836,7 @@ class ShiftTransactionApiClient {
     required String date,
     required String shiftTypeId,
     String? location,
+    String? actualHours,
     required String idempotencyKey,
   }) async {
     _validateIdempotencyKey(idempotencyKey);
@@ -846,6 +847,7 @@ class ShiftTransactionApiClient {
         'date': date,
         'shift_type_id': shiftTypeId,
         'location': ?location,
+        'actual_hours': ?actualHours,
       },
       headers: {'Idempotency-Key': idempotencyKey},
     );
