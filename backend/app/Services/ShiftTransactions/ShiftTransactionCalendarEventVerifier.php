@@ -196,7 +196,16 @@ final class ShiftTransactionCalendarEventVerifier
                         'updated_at' => now(),
                     ]);
                 if ($updated !== 1) {
-                    throw new ConflictHttpException('A Calendar event mapping changed during verification.');
+                    $stored = DB::table('shift_transaction_calendar_events')
+                        ->where('transaction_id', $transactionId)
+                        ->where('transfer_key', $item['transfer_key'])
+                        ->first();
+                    if ($stored === null ||
+                        $stored->event_id !== $item['event_id'] ||
+                        $stored->verification_status !== 'verified' ||
+                        $stored->verification_fingerprint !== $item['fingerprint']) {
+                        throw new ConflictHttpException('A Calendar event mapping changed during verification.');
+                    }
                 }
             }
 
