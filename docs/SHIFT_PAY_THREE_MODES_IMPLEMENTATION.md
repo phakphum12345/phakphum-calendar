@@ -182,12 +182,24 @@ Acceptance still open:
 
 ## 13. Current acceptance checkpoint — 2026-11-29
 
-The following items remain open and must not be marked complete based only on green CI:
+The implementation below is present on the active working branch and is **not yet merged**. It supersedes the earlier checkpoint in this document; historical PR notes above are retained for traceability.
 
-- No persisted server-owned confirmation lifecycle currently supplies a complete authoritative set of ordinary worked assignments to a monthly statement. Transaction fulfillment evidence covers transferred shifts only.
-- The Flutter statement builder exists, but it is not connected to a persisted statement repository/API or a user-facing monthly Shift Pay statement screen.
-- The backend calculation snapshot endpoint is a calculation record, not a verified payable statement. It must not be presented as proof that work occurred.
-- The current employment-type contract supports `salaried` and `dailyPaid`. The exact third contractor employment/payment mode remains undefined; do not invent a value or widen the enum until its intended semantics are confirmed.
-- Assignment-level rule selection, server-side evidence verification, immutable statement issuance/correction history, owner/tenant authorization, and read-back acceptance remain required.
+### Implemented on the working branch
 
-Latest verified code baseline: `4828b07108b2228bf1e2a5f805d3cd0ea958985a`. Repository CI was fully green after PR #239; Shift Pay-specific live acceptance remains partial.
+- Employment relationship, employment term, compensation basis, payment frequency, and legacy employment classification are persisted separately in versioned Personal / Organization profiles.
+- Settings UI supports personal profile management and owner/admin-authorized organization profile management, with active organization-member selection and idempotent writes.
+- The organization work-confirmation API resolves a member's assignment against the live canonical Schedule, accepts submissions only after shift end, and requires independent owner/admin review. Approval, rejection, and audit events are persisted.
+- The monthly statement API issues organization-scoped immutable snapshots from approved work confirmations and eligible full-month salary profiles. Corrections create new immutable versions with a required reason and idempotency protection.
+- Recipient-side transferred shifts are included only when all transaction legs are completed, the exact recipient account recorded fulfillment after shift end, the recipient remains an active organization member, the Google Calendar event has verified identity/Sync ID/ETag/fingerprint, and the creator-owned source Schedule fingerprint is still current. A matching ordinary confirmation is deduplicated.
+- Statement exports include formula-safe UTF-8 CSV and Thai-capable PDF generated from the stored snapshot. These files are informational payroll summaries, not signed payroll documents or proof of bank transfer.
+- Statement issuance now takes transaction/transfer, source Schedule, participant/membership, event and mapping row locks while reconciling transferred evidence, so concurrent fulfillment, verification, membership changes, or Schedule writes cannot silently race the snapshot. Production database concurrency acceptance is still required.
+
+### Remaining acceptance — do not infer completion from green CI
+
+- Per-shift-type and dimension-specific rate resolution (shift type, day category, department, location/work point, assignment purpose) must be integrated into each statement line using the existing Personal / Organization / Hybrid precedence and explicit source selection. The current employment profile amount remains a general per-shift rate.
+- Hourly, daily, per-task, break/overtime, actual-hours/workday/task evidence, and partial-month salary proration remain fail-closed until the product has an approved evidence and policy contract. Scheduled duration must never be treated as actual worked hours.
+- Personal-scope work confirmation and monthly statements remain gated until an authenticated employee-to-roster identity binding and independent reviewer model exist.
+- Live Google-account verification, deployed-backend acceptance, production database locking/concurrency, migration/rollback, tenant-isolation, export behavior across supported platforms, and locale/legal policy review remain unverified.
+- The existing employment classification contract remains `salaried` / `dailyPaid`. Do not invent a third enum value; define contractor semantics separately from compensation basis if a future requirement needs it.
+
+Latest main baseline at the time this workstream began: `8e83c417a1b42155e25e40a2a5f020aadf2c753c`. The working branch is intentionally kept separate until all required implementation and exact-head CI gates pass.
