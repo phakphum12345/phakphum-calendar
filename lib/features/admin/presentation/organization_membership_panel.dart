@@ -26,6 +26,9 @@ class _OrganizationMembershipPanelState
     extends State<OrganizationMembershipPanel> {
   final _organizationSlug = TextEditingController();
   final _employeeId = TextEditingController();
+  final _newMemberEmail = TextEditingController();
+  final _newMemberEmployeeId = TextEditingController();
+  StaffRole _newMemberRole = StaffRole.staff;
   final Map<int, StaffRole> _selectedRoles = {};
 
   List<OrganizationMembership> _organizations = const [];
@@ -68,6 +71,8 @@ class _OrganizationMembershipPanelState
   void dispose() {
     _organizationSlug.dispose();
     _employeeId.dispose();
+    _newMemberEmail.dispose();
+    _newMemberEmployeeId.dispose();
     super.dispose();
   }
 
@@ -390,6 +395,7 @@ class _OrganizationMembershipPanelState
           const SizedBox(height: 16),
           _buildMembers(context),
           if (_selectedOrganization?.canReviewRequests == true) ...[
+            _buildAddMember(context),
             _buildMembershipAudit(context),
             _buildPendingRequests(context),
           ],
@@ -409,6 +415,35 @@ class _OrganizationMembershipPanelState
     return null;
   }
 
+
+  Future<void> _addOrReactivateMember() async {
+    final organizationId = _selectedOrganizationId;
+    final email = _newMemberEmail.text.trim();
+    final employeeId = _newMemberEmployeeId.text.trim();
+    if (organizationId == null) return;
+    if (!email.contains('@') || employeeId.isEmpty) {
+      setState(() => _error = 'กรอกอีเมล Google และรหัสพนักงานให้ถูกต้อง');
+      return;
+    }
+
+    await _run(() async {
+      await widget.gateway.addMember(
+        organizationId: organizationId,
+        email: email,
+        employeeId: employeeId,
+        role: _newMemberRole.name,
+      );
+      _newMemberEmail.clear();
+      _newMemberEmployeeId.clear();
+      await _refresh();
+      await _loadMembershipAudit();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('เพิ่มหรือเปิดใช้งานสมาชิกแล้ว')),
+        );
+      }
+    });
+  }
 
   Future<void> _changeMemberRole(OrganizationMember member) async {
     final organizationId = _selectedOrganizationId;
@@ -494,6 +529,63 @@ class _OrganizationMembershipPanelState
       await _loadMembershipAudit();
     });
   }
+
+  Widget _buildAddMember(BuildContext context) => Card(
+    child: ExpansionTile(
+      key: const ValueKey('organization-add-member'),
+      title: const Text('เพิ่มหรือเปิดใช้งานสมาชิกเดิม'),
+      subtitle: const Text(
+        'ใช้บัญชี Google ที่ลงทะเบียนแล้ว หากเคยถูกนำออก ระบบจะเปิดใช้งานสมาชิกเดิม',
+      ),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      children: [
+        TextField(
+          key: const ValueKey('organization-new-member-email'),
+          controller: _newMemberEmail,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(
+            labelText: 'อีเมลบัญชี Google',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          key: const ValueKey('organization-new-member-employee-id'),
+          controller: _newMemberEmployeeId,
+          decoration: const InputDecoration(
+            labelText: 'รหัสพนักงาน',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<StaffRole>(
+          initialValue: _newMemberRole,
+          decoration: const InputDecoration(
+            labelText: 'บทบาทสมาชิก',
+            border: OutlineInputBorder(),
+          ),
+          items: [
+            for (final role in StaffRole.values)
+              DropdownMenuItem(value: role, child: Text(_roleLabel(role))),
+          ],
+          onChanged: _busy
+              ? null
+              : (role) {
+                  if (role != null) setState(() => _newMemberRole = role);
+                },
+        ),
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton.icon(
+            onPressed: _busy ? null : _addOrReactivateMember,
+            icon: const Icon(Icons.person_add_alt_1),
+            label: const Text('เพิ่ม / เปิดใช้งานสมาชิก'),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _buildMembers(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
