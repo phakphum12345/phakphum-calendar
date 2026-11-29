@@ -1,0 +1,28 @@
+name: Temporary PHP format diagnostic
+
+on:
+  push:
+    branches:
+      - fix/verify-recipient-effective-schedule-sync-id
+
+permissions:
+  contents: read
+
+jobs:
+  format-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Install backend dependencies
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+      - name: Apply formatter to changed PHP files and print exact diff
+        run: |
+          cd backend
+          vendor/bin/pint app/Services/ShiftTransactions/ShiftTransactionEffectiveScheduleSyncIdResolver.php tests/Unit/ShiftTransactionEffectiveScheduleSyncIdResolverTest.php
+          cd ..
+          git diff -- backend/app/Services/ShiftTransactions/ShiftTransactionEffectiveScheduleSyncIdResolver.php backend/tests/Unit/ShiftTransactionEffectiveScheduleSyncIdResolverTest.php
