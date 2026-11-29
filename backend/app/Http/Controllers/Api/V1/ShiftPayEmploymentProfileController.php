@@ -112,6 +112,8 @@ class ShiftPayEmploymentProfileController
             'effective_from' => ['required', 'date_format:Y-m-d'],
             'effective_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
         ]);
+        // Canonicalize the additive field so old and new clients share the same idempotency hash.
+        $validated['work_time_arrangement'] ??= 'unspecified';
 
         $actorId = $request->user()->id;
         $organizationId = $validated['organization_id'] ?? null;
