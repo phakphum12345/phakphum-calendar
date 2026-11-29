@@ -219,6 +219,11 @@ void main() {
                 postPaths.add(
                   '/api/v1/shift-transactions/11111111-1111-4111-8111-111111111111/calendar-sync/verify',
                 );
+                // The follow-up GET must expose the independently verified
+                // mapping to the recipient's view of this transaction.
+                // Set the acting identity before serializing the response so
+                // the snapshot does not retain the requester's participant flag.
+                currentUserRole = 'recipient';
                 current = transactionJson(
                   status: 'approved',
                   syncStatus: 'synced',
@@ -235,9 +240,6 @@ void main() {
                     },
                   ],
                 );
-                // The follow-up GET must expose the independently verified
-                // mapping to the recipient's view of this transaction.
-                currentUserRole = 'recipient';
                 final recipientSnapshot = ShiftTransactionSnapshot.fromJson(current);
                 expect(
                   recipientSnapshot.participants.singleWhere(
