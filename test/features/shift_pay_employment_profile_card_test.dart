@@ -84,4 +84,66 @@ void main() {
     expect(find.textContaining('1500.0000 THB'), findsOneWidget);
     api.close();
   });
+
+  testWidgets('submits a personal compensation profile and refreshes history', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final api = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        if (request.method == 'GET') {
+          return http.Response(jsonEncode({'data': []}), 200);
+        }
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'id': 'profile-created',
+              'employee_id': 'EMP-77',
+              'employment_relationship': 'employee',
+              'employment_term': 'permanent',
+              'compensation_basis': 'per_shift',
+              'payment_frequency': 'monthly',
+              'currency_code': 'THB',
+              'base_amount': '900',
+              'effective_from': '2026-11-29',
+              'version': 1,
+            },
+          }),
+          201,
+        );
+      }),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [ShiftPayEmploymentProfileCard(apiClient: api)],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'EMP-77');
+    await tester.enterText(find.byType(TextFormField).at(1), '900');
+    await tester.ensureVisible(find.text('บันทึกเงื่อนไขการจ้าง'));
+    await tester.tap(find.text('บันทึกเงื่อนไขการจ้าง'));
+    await tester.pumpAndSettle();
+
+    final post = requests.firstWhere((request) => request.method == 'POST');
+    final payload = jsonDecode(post.body) as Map<String, dynamic>;
+    expect(post.headers['Authorization'], 'Bearer google-id-token');
+    expect(post.headers['Idempotency-Key'], startsWith('employment-profile-'));
+    expect(payload['employee_id'], 'EMP-77');
+    expect(payload['compensation_basis'], 'per_shift');
+    expect(payload['payment_frequency'], 'monthly');
+    expect(payload['base_amount'], '900');
+    expect(requests.where((request) => request.method == 'GET'), hasLength(2));
+    expect(find.text('บันทึกเงื่อนไขค่าตอบแทนแล้ว'), findsOneWidget);
+    api.close();
+  });
 }
