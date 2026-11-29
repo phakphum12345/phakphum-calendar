@@ -46,8 +46,8 @@ A real Google account and a real roster are still required to verify OAuth scope
 
 ## Latest implementation checkpoint — 2026-11-29
 
-- PR #237 added short-lived Google Calendar event verification and a separate recipient fulfillment gate.
-- PR #238 corrected exact-head CI evidence matching for platform workflows.
-- PR #239 added server-side derivation of each expected recipient-side `sync_id` from the canonical schedule after applying all persisted transfer legs. The verifier rejects source-side/arbitrary IDs and missing or ambiguous recipient assignments while retaining provider event ID, ETag, status, and exact timestamp checks.
-- PR #239 merged as `4828b07108b2228bf1e2a5f805d3cd0ea958985a`; exact-head checks passed 10/10 and post-merge `main` CI passed all 4 workflows / 9 check-runs.
+- PR #239's recipient-side Calendar event identity verification is integrated on main.
+- Main SHA `6c43b5b3305b4e7e5749aceccb10ebd6fa162fb1` includes the subsequent organization work-confirmation and Shift Pay monthly-statement lifecycle. Transfer evidence is eligible only after recipient identity, all transfer legs, fulfillment chronology, verified provider mapping (including Sync ID/ETag/fingerprint), and live source Schedule generation/fingerprint all reconcile.
+- Statement issuance locks the relevant transaction/transfer, source Schedule, participant/membership, audit event and Calendar mapping rows during reconciliation. SQLite CI tests do not prove production database concurrency semantics.
+- Exact-head branch commit `9bb37d3876dffff9134338baef65964fc7dc58b2` passed 28/28 check-runs; follow-up Laravel security tests passed 180 tests / 1,484 assertions on `2e925051bc2cfb58e134edeb3f49bd2ab48f90b0`.
 - Live Google-account E2E remains NOT VERIFIED until a controlled real account confirms insert/update/read-back, cross-device refresh, and recipient fulfillment. Mocks and CI are not substitutes for that acceptance.
