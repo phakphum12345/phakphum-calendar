@@ -30,6 +30,7 @@ class ShiftExchangePage extends StatefulWidget {
     this.rosterTimelines = const {},
     this.accountId,
     this.onSyncTransaction,
+    this.onVerifyTransaction,
     super.key,
   });
 
@@ -42,6 +43,7 @@ class ShiftExchangePage extends StatefulWidget {
   final Map<String, RosterAssignmentTimeline> rosterTimelines;
   final String? accountId;
   final Future<void> Function(ShiftTransactionSnapshot transaction)? onSyncTransaction;
+  final Future<void> Function(ShiftTransactionSnapshot transaction)? onVerifyTransaction;
 
   @override
   State<ShiftExchangePage> createState() => _ShiftExchangePageState();
@@ -288,6 +290,7 @@ class _ShiftExchangePageState extends State<ShiftExchangePage> {
             rosterTimelines: widget.rosterTimelines,
             onTransactionsLoaded: _handleTransactionsLoaded,
             onSyncTransaction: widget.onSyncTransaction,
+            onVerifyTransaction: widget.onVerifyTransaction,
           ),
         const SizedBox(height: 16),
         Wrap(
