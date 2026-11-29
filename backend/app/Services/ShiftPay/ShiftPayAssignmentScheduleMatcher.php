@@ -1,0 +1,159 @@
+<?php
+
+namespace App\\Services\\ShiftPay;
+
+/**
+ * Resolves an ordinary roster assignment to one stable canonical identity.
+ *
+ * This matcher establishes assignment identity only. It is not proof that work
+ * occurred, does not authorize a user, and must never make an assignment payable.
+ */
+final class ShiftPayAssignmentScheduleMatcher
+{
+    public function resolve(
+        array $canonicalPayload,
+        string $expectedScheduleId,
+        string $date,
+        string $employeeId,
+        string $shiftTypeId,
+        ?string $location,
+    ): array {
+        if (($canonicalPayload['format'] ?? null) !== 'shift-tools.canonical-schedule' ||
+            ($canonicalPayload['version'] ?? null) !== 1 ||
+            ! is_array($canonicalPayload['schedule'] ?? null) ||
+            ! is_array($canonicalPayload['schedule']['months'] ?? null) ||
+            ! is_array($canonicalPayload['schedule']['employees'] ?? null) ||
+            ! is_array($canonicalPayload['schedule']['shiftTypes'] ?? null)) {
+            return $this->reject('unsupported_schedule_payload');
+        }
+
+        $schedule = $canonicalPayload['schedule'];
+        if ($expectedScheduleId === '' || ($schedule['id'] ?? null) !== $expectedScheduleId) {
+            return $this->reject('schedule_identity_mismatch');
+        }
+        if (! $this->validDate($date) || trim($employeeId) === '' || trim($shiftTypeId) === '') {
+            return $this->reject('assignment_identity_incomplete');
+        }
+        if ($location !== null && trim($location) === '') {
+            return $this->reject('assignment_identity_incomplete');
+        }
+
+        $shift = $this->findUniqueShift($schedule['shiftTypes'], $shiftTypeId);
+        if ($shift === null || ! is_string($shift['code'] ?? null) || trim($shift['code']) === '') {
+            return $this->reject('shift_definition_missing_or_ambiguous');
+        }
+
+        $matches = [];
+        foreach ($schedule['months'] as $month) {
+            if (! is_array($month) || ! is_array($month['days'] ?? null)) {
+                continue;
+            }
+            $monthValue = $month['month'] ?? null;
+            if (! is_string($monthValue) ||
+                preg_match('/^([0-9]{4}-[0-9]{2})-[0-9]{2}/', $monthValue, $monthMatch) !== 1 ||
+                substr($date, 0, 7) !== $monthMatch[1]) {
+                continue;
+            }
+
+            foreach ($month['days'] as $day) {
+                if (! is_array($day) || ! is_array($day['assignments'] ?? null)) {
+                    continue;
+                }
+                $dayValue = $day['date'] ?? null;
+                if (! is_string($dayValue) ||
+                    preg_match('/^([0-9]{4}-[0-9]{2}-[0-9]{2})/', $dayValue, $dayMatch) !== 1 ||
+                    $dayMatch[1] !== $date) {
+                    continue;
+                }
+
+                foreach ($day['assignments'] as $assignment) {
+                    if (! is_array($assignment) ||
+                        ($assignment['shiftTypeId'] ?? null) !== $shiftTypeId ||
+                        ! is_string($assignment['employeeId'] ?? null) ||
+                        ! $this->matchesEmployee($schedule['employees'], $assignment['employeeId'], $employeeId)) {
+                        continue;
+                    }
+                    $assignmentLocation = $assignment['location'] ?? null;
+                    if (($assignmentLocation !== null && ! is_string($assignmentLocation)) ||
+                        $assignmentLocation !== $location) {
+                        continue;
+                    }
+
+                    $matches[] = [
+                        'date' => $date,
+                        'schedule_id' => $expectedScheduleId,
+                        'employee_id' => $employeeId,
+                        'shift_type_id' => $shiftTypeId,
+                        'shift_code' => $shift['code'],
+                        'location' => $assignmentLocation,
+                        'assignment_id' => hash('sha256', implode('|', [
+                            $expectedScheduleId,
+                            $date,
+                            $employeeId,
+                            $shiftTypeId,
+                        ])),
+                        'start_time_microseconds' => $shift['startTimeMicroseconds'] ?? null,
+                        'end_time_microseconds' => $shift['endTimeMicroseconds'] ?? null,
+                    ];
+                }
+            }
+        }
+
+        if (count($matches) !== 1) {
+            return $this->reject($matches === [] ? 'assignment_not_found' : 'assignment_ambiguous');
+        }
+
+        return ['status' => 'matched', ...$matches[0]];
+    }
+
+    private function matchesEmployee(array $employees, string $rosterEmployeeId, string $expected): bool
+    {
+        if ($rosterEmployeeId === $expected) {
+            return true;
+        }
+
+        $matches = [];
+        foreach ($employees as $employee) {
+            if (! is_array($employee) || ($employee['id'] ?? null) !== $rosterEmployeeId) {
+                continue;
+            }
+            $fullName = trim((string) ($employee['firstName'] ?? '').' '.(string) ($employee['lastName'] ?? ''));
+            $nickname = trim((string) ($employee['nickname'] ?? ''));
+            $displayName = $nickname === '' ? $fullName : $fullName.' ('.$nickname.')';
+            $matches[] = in_array($expected, [
+                $employee['id'] ?? null,
+                $employee['employeeCode'] ?? null,
+                $displayName,
+            ], true);
+        }
+
+        return count($matches) === 1 && $matches[0];
+    }
+
+    private function findUniqueShift(array $shifts, string $shiftTypeId): ?array
+    {
+        $matches = [];
+        foreach ($shifts as $shift) {
+            if (is_array($shift) && ($shift['id'] ?? null) === $shiftTypeId) {
+                $matches[] = $shift;
+            }
+        }
+
+        return count($matches) === 1 ? $matches[0] : null;
+    }
+
+    private function validDate(string $date): bool
+    {
+        if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', $date) !== 1) {
+            return false;
+        }
+        $parsed = \\DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+        return $parsed !== false && $parsed->format('Y-m-d') === $date;
+    }
+
+    private function reject(string $reason): array
+    {
+        return ['status' => 'rejected', 'reason' => $reason];
+    }
+}
