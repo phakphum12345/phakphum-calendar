@@ -236,6 +236,17 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField).at(0), 'EMP-77');
     await tester.enterText(find.byType(TextFormField).at(1), '900');
+    final workTimeField = find.text('รูปแบบเวลาทำงาน');
+    await tester.scrollUntilVisible(
+      workTimeField,
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(workTimeField);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ไม่เต็มเวลา').last);
+    await tester.pumpAndSettle();
     final saveButton = find.text('บันทึกเงื่อนไขการจ้าง');
     await tester.scrollUntilVisible(
       saveButton,
@@ -252,6 +263,7 @@ void main() {
     expect(post.headers['Idempotency-Key'], startsWith('employment-profile-'));
     expect(payload['employee_id'], 'EMP-77');
     expect(payload['compensation_basis'], 'per_shift');
+    expect(payload['work_time_arrangement'], 'part_time');
     expect(payload['shift_pay_rule_classification'], 'dailyPaid');
     expect(payload['payment_frequency'], 'monthly');
     expect(payload['base_amount'], '900');
