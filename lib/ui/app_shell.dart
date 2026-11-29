@@ -28,6 +28,7 @@ import '../features/shift_exchange/presentation/controllers/shift_exchange_contr
 import '../features/shift_exchange/infrastructure/shift_transaction_api_client.dart';
 import '../features/shift_pay/presentation/widgets/shift_pay_employment_profile_card.dart';
 import '../features/shift_pay/presentation/widgets/shift_work_confirmation_card.dart';
+import '../features/shift_pay/presentation/widgets/shift_pay_monthly_statement_card.dart';
 import '../features/shift_exchange/application/shift_transaction_calendar_sync_preview.dart';
 import '../features/shift_parser/domain/monthly_roster_section.dart';
 import '../features/shift_parser/domain/roster_grid_axis_mapping.dart';
@@ -6024,6 +6025,8 @@ class _SettingsPage extends StatelessWidget {
                 ),
         ],
       ),
+      const SizedBox(height: 12),
+      ShiftPayMonthlyStatementCard(apiClient: shiftPayApiClient),
       const SizedBox(height: 12),
       Card(
         child: Padding(
