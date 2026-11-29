@@ -81,6 +81,7 @@ void main() {
 
     expect(find.text('เงื่อนไขการจ้างและเงินเวร'), findsOneWidget);
     expect(find.text('ประวัติเงื่อนไขค่าตอบแทน'), findsOneWidget);
+    expect(find.text('รูปแบบเวลาทำงาน'), findsOneWidget);
     expect(find.text('EMP-1 • รายเวร'), findsOneWidget);
     expect(find.textContaining('1500.0000 THB'), findsOneWidget);
     api.close();
