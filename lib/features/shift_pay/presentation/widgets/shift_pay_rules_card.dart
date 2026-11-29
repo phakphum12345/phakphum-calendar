@@ -73,6 +73,8 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
   int _decimalPlaces = 2;
   int _profileVersion = 0;
   int _organizationVersion = 0;
+  String _organizationCurrency = 'THB';
+  int _organizationDecimalPlaces = 2;
   bool _loading = false;
   bool _savingProfile = false;
   bool _savingOrganization = false;
@@ -112,6 +114,18 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
         organizationVersion =
             (organization['version'] as num?)?.toInt() ?? organizationVersion;
       }
+      final organizationCurrency = organizationId == null
+          ? 'THB'
+          : (profile['organization_currency_code']?.toString() ?? 'THB');
+      final organizationDecimalPlaces = organizationId == null
+          ? 2
+          : (profile['organization_decimal_places'] as num?)?.toInt() ?? 2;
+      if (organizationId != null && organizationId.isNotEmpty) {
+        final organization = await widget.apiClient
+            .getOrganizationShiftPayRules(organizationId);
+        _organizationVersion = (organization['version'] as num?)?.toInt() ?? organizationVersion;
+      }
+      }
       if (!mounted) return;
       setState(() {
         _profile = profile;
@@ -132,6 +146,8 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
             (profile['decimal_places'] as num?)?.toInt() ?? 2;
         _profileVersion = (profile['version'] as num?)?.toInt() ?? 0;
         _organizationVersion = organizationVersion;
+        _organizationCurrency = organizationCurrency;
+        _organizationDecimalPlaces = organizationDecimalPlaces;
       });
     } catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
@@ -209,8 +225,8 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
         organizationId: organizationId,
         expectedVersion: _organizationVersion,
         rules: _organizationRules,
-        currencyCode: _currency,
-        decimalPlaces: _decimalPlaces,
+        currencyCode: _organizationCurrency,
+        decimalPlaces: _organizationDecimalPlaces,
       );
       if (!mounted) return;
       setState(() {
@@ -467,6 +483,7 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
   }) {
     final safeValue = options.containsKey(value) ? value : options.keys.first;
     return DropdownButtonFormField<String>(
+      key: ValueKey('$label-$safeValue'),
       initialValue: safeValue,
       isExpanded: true,
       decoration: InputDecoration(
@@ -488,7 +505,7 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
     TextInputType? keyboardType,
     required ValueChanged<String> onChanged,
   }) => TextFormField(
-    key: ValueKey('$label-$initialValue'),
+    key: ValueKey(label),
     initialValue: initialValue,
     enabled: enabled,
     keyboardType: keyboardType,
@@ -602,6 +619,9 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
                             _organizationRules = _records(rules['rules']);
                             _organizationVersion =
                                 (rules['version'] as num?)?.toInt() ?? 0;
+                            _organizationCurrency = rules['currency_code']?.toString() ?? 'THB';
+                            _organizationDecimalPlaces =
+                                (rules['decimal_places'] as num?)?.toInt() ?? 2;
                           });
                         } catch (error) {
                           if (mounted) {
@@ -678,6 +698,30 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
                     ? 'คุณมีสิทธิ์แก้ไขกฎของหน่วยงาน'
                     : 'ดูได้อย่างเดียว ต้องเป็นเจ้าของหรือผู้ดูแลจึงจะแก้ไขได้',
               ),
+              _dropdown(
+                label: 'สกุลเงินของหน่วยงาน',
+                value: _organizationCurrency,
+                options: const {'THB': 'THB', 'USD': 'USD', 'EUR': 'EUR', 'GBP': 'GBP'},
+                enabled: _canManageOrganization && !_savingOrganization,
+                onChanged: (value) => setState(() => _organizationCurrency = value ?? 'THB'),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<int>(
+                key: ValueKey('organization-decimals-$_organizationDecimalPlaces'),
+                initialValue: _organizationDecimalPlaces,
+                decoration: const InputDecoration(
+                  labelText: 'ทศนิยมของหน่วยงาน',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (var value = 0; value <= 4; value++)
+                    DropdownMenuItem(value: value, child: Text('$value')),
+                ],
+                onChanged: _canManageOrganization && !_savingOrganization
+                    ? (value) => setState(() => _organizationDecimalPlaces = value ?? 2)
+                    : null,
+              ),
+              const SizedBox(height: 8),
               if (_organizationRules.isEmpty)
                 const Text('หน่วยงานยังไม่มีกฎเงินเวร')
               else
