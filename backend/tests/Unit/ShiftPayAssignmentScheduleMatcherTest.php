@@ -1,9 +1,9 @@
 <?php
 
-namespace Tests\\Unit;
+namespace Tests\Unit;
 
-use App\\Services\\ShiftPay\\ShiftPayAssignmentScheduleMatcher;
-use Tests\\TestCase;
+use App\Services\ShiftPay\ShiftPayAssignmentScheduleMatcher;
+use Tests\TestCase;
 
 class ShiftPayAssignmentScheduleMatcherTest extends TestCase
 {
