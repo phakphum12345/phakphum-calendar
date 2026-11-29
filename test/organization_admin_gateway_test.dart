@@ -113,6 +113,48 @@ void main() {
     );
   });
 
+  test('add or reactivate member sends normalized identity and selected role', () async {
+    http.Request? captured;
+    final gateway = HttpOrganizationAdminGateway(
+      baseUrl: 'https://api.example.com',
+      idToken: () async => 'test-id-token',
+      client: MockClient((request) async {
+        captured = request;
+        return http.Response(
+          jsonEncode({'data': {'user_id': '42', 'role': 'staff', 'status': 'active'}}),
+          201,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    await gateway.addMember(
+      organizationId: 'organization-id',
+      email: '  Member@Example.com ',
+      employeeId: ' EMP-042 ',
+      role: 'staff',
+    );
+    await expectLater(
+      gateway.addMember(
+        organizationId: 'organization-id',
+        email: 'member@example.com',
+        employeeId: 'EMP-042',
+        role: 'owner',
+      ),
+      throwsArgumentError,
+    );
+    gateway.close();
+
+    expect(captured!.method, 'POST');
+    expect(captured!.url.path, '/api/v1/organizations/organization-id/members');
+    expect(captured!.headers['Authorization'], 'Bearer test-id-token');
+    expect(jsonDecode(captured!.body), {
+      'email': 'member@example.com',
+      'employee_id': 'EMP-042',
+      'role': 'staff',
+    });
+  });
+
   test('membership audit uses authenticated cursor pagination and parses states', () async {
     final client = MockClient((request) async {
       expect(request.method, 'GET');
