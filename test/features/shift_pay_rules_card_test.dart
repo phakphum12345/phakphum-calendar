@@ -63,6 +63,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('กฎเงินเวรตามประเภทเวร'), findsOneWidget);
+    expect(find.text('เริ่มต้นตั้งค่าแหล่งกฎเงินเวร'), findsOneWidget);
+    expect(find.text('Personal: ใช้กฎส่วนตัวโดยไม่ต้องมีหน่วยงาน'), findsOneWidget);
     await tester.ensureVisible(find.text('เพิ่มกฎส่วนตัว'));
     await tester.tap(find.text('เพิ่มกฎส่วนตัว'));
     await tester.pumpAndSettle();
@@ -80,8 +82,8 @@ void main() {
     await tester.ensureVisible(effectiveToField);
     await tester.enterText(effectiveToField, '2026-11-30');
 
-    await tester.ensureVisible(find.text('บันทึกโหมดและกฎส่วนตัว'));
-    await tester.tap(find.text('บันทึกโหมดและกฎส่วนตัว'));
+    await tester.ensureVisible(find.text('เริ่มใช้งานโหมดนี้'));
+    await tester.tap(find.text('เริ่มใช้งานโหมดนี้'));
     await tester.pumpAndSettle();
 
     final update = requests.singleWhere((request) => request.method == 'PUT');
