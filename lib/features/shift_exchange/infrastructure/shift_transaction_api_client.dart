@@ -710,6 +710,164 @@ class ShiftTransactionApiClient {
     );
   }
 
+  /// Links a manager-owned canonical Schedule to an organization.
+  Future<Map<String, dynamic>> linkOrganizationSchedule({
+    required String organizationId,
+    required String scheduleId,
+  }) async {
+    final json = await _put(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/schedules/${Uri.encodeComponent(scheduleId)}/link',
+      body: const {},
+    );
+    return _mapData(json, 'Invalid organization Schedule link response.');
+  }
+
+  /// Lists the manager-visible organization work-confirmation queue.
+  Future<List<Map<String, dynamic>>> listWorkConfirmations({
+    required String organizationId,
+    String? status,
+    String? employeeId,
+  }) async {
+    final json = await _get(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/work-confirmations',
+      query: {
+        'status': ?status,
+        'employee_id': ?employeeId,
+      },
+    );
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('Invalid work confirmation list response.');
+    }
+    return List.unmodifiable(data.map((item) {
+      if (item is! Map) {
+        throw const FormatException('Invalid work confirmation item.');
+      }
+      return Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      );
+    }));
+  }
+
+  /// Submits the authenticated member's own roster assignment for review.
+  Future<Map<String, dynamic>> submitWorkConfirmation({
+    required String organizationId,
+    required String scheduleId,
+    required String date,
+    required String shiftTypeId,
+    String? location,
+    required String idempotencyKey,
+  }) async {
+    _validateIdempotencyKey(idempotencyKey);
+    final json = await _post(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/work-confirmations',
+      body: {
+        'schedule_id': scheduleId,
+        'date': date,
+        'shift_type_id': shiftTypeId,
+        'location': ?location,
+      },
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return _mapData(json, 'Invalid work confirmation response.');
+  }
+
+  Future<Map<String, dynamic>> approveWorkConfirmation({
+    required String organizationId,
+    required String confirmationId,
+  }) async {
+    final json = await _post(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/work-confirmations/${Uri.encodeComponent(confirmationId)}/approve',
+      body: const {},
+    );
+    return _mapData(json, 'Invalid approved work confirmation response.');
+  }
+
+  Future<Map<String, dynamic>> rejectWorkConfirmation({
+    required String organizationId,
+    required String confirmationId,
+    required String reason,
+  }) async {
+    if (reason.trim().isEmpty) {
+      throw ArgumentError.value(reason, 'reason', 'A rejection reason is required.');
+    }
+    final json = await _post(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/work-confirmations/${Uri.encodeComponent(confirmationId)}/reject',
+      body: {'reason': reason.trim()},
+    );
+    return _mapData(json, 'Invalid rejected work confirmation response.');
+  }
+
+  void _validateIdempotencyKey(String value) {
+    if (value.trim().isEmpty || value.length > 128) {
+      throw ArgumentError.value(value, 'idempotencyKey', 'Must contain 1–128 characters.');
+    }
+  }
+
+  Map<String, dynamic> _mapData(Map<String, dynamic> json, String message) {
+    final data = json['data'];
+    if (data is! Map) throw FormatException(message);
+    return Map<String, dynamic>.unmodifiable(
+      data.map((key, value) => MapEntry(key.toString(), value)),
+    );
+  }
+
+  Future<Map<String, dynamic>> _put(
+    String path, {
+    required Map<String, dynamic> body,
+    Map<String, String>? headers,
+  }) async {
+    final base = _baseUri;
+    if (base == null) {
+      throw const ShiftTransactionApiException(0, 'Transaction API URL is not configured.');
+    }
+    final token = await idTokenProvider();
+    if (token == null || token.trim().isEmpty) {
+      throw const ShiftTransactionApiException(401, 'Please sign in with Google again.');
+    }
+    final requestId = _requestIdProvider();
+    final response = await _http.put(
+      base.resolve(path),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+        ...?headers,
+        'X-Request-ID': requestId,
+      },
+      body: jsonEncode(body),
+    );
+    final correlationId = response.headers['x-request-id'] ?? requestId;
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } on FormatException {
+      throw ShiftTransactionApiException(
+        response.statusCode,
+        'The server returned an invalid response.',
+        correlationId: correlationId,
+      );
+    }
+    if (decoded is! Map) {
+      throw ShiftTransactionApiException(
+        response.statusCode,
+        'The server returned an invalid response.',
+        correlationId: correlationId,
+      );
+    }
+    final result = decoded.map((key, value) => MapEntry(key.toString(), value));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final error = result['error'];
+      final message = error is Map ? error['message']?.toString() : null;
+      throw ShiftTransactionApiException(
+        response.statusCode,
+        message ?? 'Unable to link the Schedule to the organization.',
+        correlationId: correlationId,
+      );
+    }
+    return result;
+  }
+
   void close() {
     if (_ownsHttpClient) _http.close();
   }
