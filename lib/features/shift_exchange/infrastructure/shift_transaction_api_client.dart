@@ -914,6 +914,29 @@ class ShiftTransactionApiClient {
     }));
   }
 
+  /// Lists only statements belonging to the authenticated employee membership.
+  Future<List<Map<String, dynamic>>> listMyMonthlyStatements({
+    required String organizationId,
+    String? period,
+  }) async {
+    final json = await _get(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay/my-statements',
+      query: {'period': ?period},
+    );
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('Invalid personal monthly statement list response.');
+    }
+    return List.unmodifiable(data.map((item) {
+      if (item is! Map) {
+        throw const FormatException('Invalid personal monthly statement item.');
+      }
+      return Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      );
+    }));
+  }
+
   /// Issues an immutable, server-calculated monthly statement.
   Future<Map<String, dynamic>> issueMonthlyStatement({
     required String organizationId,
