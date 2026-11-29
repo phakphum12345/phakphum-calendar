@@ -69,17 +69,13 @@ void main() {
     expect(find.textContaining('rule-'), findsOneWidget);
     await tester.tap(find.textContaining('rule-'));
     await tester.pumpAndSettle();
-    final effectiveFromField = find.byWidgetPredicate(
-      (widget) => widget is TextFormField &&
-          widget.decoration?.labelText ==
-              'วันที่เริ่มใช้กฎ (YYYY-MM-DD; ว่าง = ไม่จำกัด)',
+    final effectiveFromField = find.byKey(
+      const ValueKey('วันที่เริ่มใช้กฎ (YYYY-MM-DD; ว่าง = ไม่จำกัด)'),
     );
     await tester.ensureVisible(effectiveFromField);
     await tester.enterText(effectiveFromField, '2026-11-01');
-    final effectiveToField = find.byWidgetPredicate(
-      (widget) => widget is TextFormField &&
-          widget.decoration?.labelText ==
-              'วันที่สิ้นสุดการใช้กฎ (YYYY-MM-DD; ว่าง = ไม่จำกัด)',
+    final effectiveToField = find.byKey(
+      const ValueKey('วันที่สิ้นสุดการใช้กฎ (YYYY-MM-DD; ว่าง = ไม่จำกัด)'),
     );
     await tester.ensureVisible(effectiveToField);
     await tester.enterText(effectiveToField, '2026-11-30');
