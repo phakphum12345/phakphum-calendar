@@ -1068,7 +1068,7 @@ class ShiftPayMonthlyStatementController
 
     private function taskUnitsHundredths(string $units): int
     {
-        if (! preg_match('/^(?:0|[1-9]\\d{0,3})(?:\\.(\\d{1,2}))?$/', $units, $matches)) {
+        if (! preg_match('/^(?:0|[1-9]\\d{0,3}|10000)(?:\\.(\\d{1,2}))?$/', $units, $matches)) {
             abort(422, 'Task units must be a positive decimal value with at most two places.');
         }
         $whole = (int) explode('.', $units)[0];
