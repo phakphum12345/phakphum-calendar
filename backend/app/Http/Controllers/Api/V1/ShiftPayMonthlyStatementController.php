@@ -2,17 +2,27 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Services\ShiftPay\ShiftPayAssignmentScheduleMatcher;
+use App\Services\ShiftPay\ShiftPayCalculationService;
+use App\Services\ShiftPay\ShiftPayFulfillmentScheduleMatcher;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class ShiftPayMonthlyStatementController
 {
+    public function __construct(
+        private readonly ShiftPayCalculationService $calculator,
+        private readonly ShiftPayAssignmentScheduleMatcher $assignmentMatcher,
+        private readonly ShiftPayFulfillmentScheduleMatcher $fulfillmentMatcher,
+    ) {}
+
     public function index(Request $request, string $organizationId): JsonResponse
     {
         $this->requireManager($request, $organizationId);
@@ -577,7 +587,7 @@ class ShiftPayMonthlyStatementController
         ];
     }
 
-    private function assertCurrentScheduleEvidence(object $confirmation): void
+    private function assertCurrentScheduleEvidence(object $confirmation): array
     {
         $link = DB::table('organization_schedule_links')
             ->where('organization_id', $confirmation->organization_id)
@@ -599,6 +609,34 @@ class ShiftPayMonthlyStatementController
             409,
             'An approved work confirmation refers to a stale or unavailable roster revision.',
         );
+
+        try {
+            $payload = json_decode(
+                Crypt::decryptString($schedule->schedule_payload),
+                true,
+                512,
+                JSON_THROW_ON_ERROR,
+            );
+        } catch (\Throwable) {
+            abort(409, 'The canonical Schedule payload cannot be verified for payroll calculation.');
+        }
+        $assignment = $this->assignmentMatcher->resolve(
+            $payload,
+            $confirmation->schedule_id,
+            $confirmation->roster_date,
+            $confirmation->employee_id,
+            $confirmation->shift_type_id,
+            $confirmation->location,
+        );
+        abort_unless(
+            ($assignment['status'] ?? null) === 'matched' &&
+            hash_equals((string) $confirmation->assignment_id, (string) $assignment['assignment_id']) &&
+            hash_equals((string) $confirmation->shift_code, (string) $assignment['shift_code']),
+            409,
+            'The approved work confirmation no longer matches one exact canonical roster assignment.',
+        );
+
+        return $assignment;
     }
 
     private function effectiveProfile(string $organizationId, string $employeeId, string $date): ?object
