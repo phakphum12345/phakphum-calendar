@@ -499,6 +499,15 @@ class ShiftTransactionService
                         if ($transfer->to_employee_id !== $participant->employee_id) {
                             throw new AccessDeniedHttpException('Only the employee receiving this shift may confirm its fulfillment.');
                         }
+                        $verification = DB::table('shift_transaction_calendar_events')
+                            ->where('transaction_id', $id)
+                            ->where('transfer_key', $transfer->transfer_key)
+                            ->where('verification_status', 'verified')
+                            ->whereNotNull('verified_at')
+                            ->first();
+                        if ($verification === null) {
+                            throw new ConflictHttpException('The Google Calendar event must be independently verified before fulfillment.');
+                        }
                         if ($now->lt(Carbon::parse($transfer->ends_at))) {
                             throw new ConflictHttpException('A shift cannot be fulfilled before its scheduled end.');
                         }
