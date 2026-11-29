@@ -7,12 +7,13 @@
 
 ## Routes
 
+- `GET /api/v1/organizations/{organizationId}/shift-pay/my-statements` (active employee self-service; no employee ID accepted from the client)
 - `GET /api/v1/organizations/{organizationId}/shift-pay/statements`
 - `POST /api/v1/organizations/{organizationId}/shift-pay/statements`
 - `GET /api/v1/organizations/{organizationId}/shift-pay/statements/{statementId}`
 - `POST /api/v1/organizations/{organizationId}/shift-pay/statements/{statementId}/corrections`
 
-All routes require an active owner/admin membership in the requested organization. Reads and writes are organization-scoped. Issuance and correction requests require an `Idempotency-Key` (1–128 characters).
+The organization-wide list, issue, detail, and correction routes require an active owner/admin membership. The `my-statements` route requires an active membership and derives the employee ID exclusively from the authenticated user's membership; it cannot read another employee's statements. Issuance and correction requests require an `Idempotency-Key` (1–128 characters).
 
 ## Issuance contract
 
@@ -54,6 +55,10 @@ Recipient transfers are included only after the transaction is completed, every 
 - Correction creates a new row with version + 1, `supersedes_statement_id`, and `correction_reason`. The original row and snapshot are never updated or deleted.
 - A stale parent version cannot be used to branch a correction history.
 - The correction's own idempotency key is bound to the parent statement and reason.
+
+## Employee self-service read access
+
+An active member can read only the immutable statement versions whose `employee_id` matches the employee ID bound to that authenticated membership. The client cannot supply or override the employee ID. The self-service endpoint is read-only and does not expose issue or correction operations. The Flutter Settings card lists the signed-in member's own statements and supports copy/download of CSV and PDF representations from the persisted snapshot.
 
 ## Remaining acceptance
 
