@@ -385,8 +385,8 @@ void main() {
       expect(postPaths.last,
         '/api/v1/shift-transactions/11111111-1111-4111-8111-111111111111/calendar-sync/verify',
       );
-      await tester.tap(find.text('Give up · approved'));
-      await tester.pumpAndSettle();
+      // Verification refreshes the same expanded history item. Do not tap
+      // its ExpansionTile header again: that would collapse the action area.
       expect(find.text('Confirm fulfillment'), findsOneWidget);
       await tester.tap(find.text('Confirm fulfillment'));
       await tester.pumpAndSettle();
