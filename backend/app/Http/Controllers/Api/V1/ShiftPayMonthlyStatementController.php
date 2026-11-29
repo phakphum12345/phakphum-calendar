@@ -647,6 +647,10 @@ class ShiftPayMonthlyStatementController
             ->whereIn('tx.status', ['approved', 'completed'])
             ->where('transfer.to_employee_id', $employeeId)
             ->whereBetween('transfer.starts_at', [$start, $end])
+            // Serialize statement issuance against transfer fulfillment, Calendar
+            // verification, and transaction state transitions. Both rows are
+            // changed under the transaction row lock in ShiftTransactionService.
+            ->lockForUpdate()
             ->get([
                 'transfer.*',
                 'tx.id as transaction_id',
@@ -694,6 +698,7 @@ class ShiftPayMonthlyStatementController
                 ->where('owner_user_id', $transfer->created_by_user_id)
                 ->where('schedule_id', $scheduleId)
                 ->where('state', 'live')
+                ->lockForUpdate()
                 ->first();
             abort_unless($schedule !== null, 409, 'The transferred shift source Schedule is no longer live.');
             $creatorGoogleSubject = DB::table('users')
@@ -709,12 +714,14 @@ class ShiftPayMonthlyStatementController
                 ->where('participant.role', 'recipient')
                 ->where('membership.organization_id', $organizationId)
                 ->where('membership.status', 'active')
+                ->lockForUpdate()
                 ->first(['participant.user_id']);
             abort_unless($recipient !== null, 422, 'The transferred shift recipient account is not an active member for this employee identity.');
             $fulfillmentEvents = DB::table('shift_transaction_events')
                 ->where('transaction_id', $transfer->transaction_id)
                 ->where('event_type', 'fulfill')
                 ->where('actor_user_id', $recipient->user_id)
+                ->lockForUpdate()
                 ->get(['event_data', 'occurred_at']);
             $recipientFulfilled = $fulfillmentEvents->contains(function ($event) use ($transfer): bool {
                 $data = is_string($event->event_data) ? json_decode($event->event_data, true) : [];
@@ -734,6 +741,7 @@ class ShiftPayMonthlyStatementController
             $mapping = DB::table('shift_transaction_calendar_events')
                 ->where('transaction_id', $transfer->transaction_id)
                 ->where('transfer_key', $transfer->transfer_key)
+                ->lockForUpdate()
                 ->first();
             abort_unless(
                 $mapping !== null &&
