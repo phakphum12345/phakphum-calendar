@@ -56,7 +56,7 @@ This is the concise execution checklist. The detailed design and test criteria a
 - [x] Add Flutter Settings journey for organization selection, own-assignment filtering, member submission, manager queue, approve, and reason-required reject.
 - [x] Add a Flutter evidence mapper and statement-builder safeguard for approved ordinary work confirmations with independent reviewer, exact schedule/date/employee/shift/location, UTC timestamps, and matching schedule generation/fingerprint.
 - [x] Add organization monthly statement API and Settings UI: manager-only issue/list/detail, immutable snapshots, effective-dated profile resolution, decimal reconciliation, idempotency, and reasoned correction versions. See [Monthly Statement API](workforce/MONTHLY_STATEMENT_API.md).
-- [ ] Integrate recipient-side transfer evidence into statements. Until then, months with approved/completed recipient transfers are blocked rather than silently undercounted.
+- [x] Integrate recipient-side transfer evidence into statements only when all transaction legs are completed and fulfilled by the active recipient account, recipient audit chronology is valid, Google event mapping is verified, and the source Schedule fingerprint is unchanged. Incomplete or legacy evidence remains fail-closed.
 - [ ] Resolve per-shift-type rule dimensions and Personal / Organization / Hybrid source precedence into statement lines; current per-shift profile amount is a general rate.
 - [ ] Add approved actual-hour, workday, task, break/overtime, and salary-proration evidence before enabling hourly/daily/task or partial-month salary statements.
 - [x] Add reason-required correction UI and copy-CSV export from the immutable statement snapshot with formula-injection-safe text cells.
