@@ -222,7 +222,7 @@ class _ShiftPayMonthlyStatementCardState
         statementId: statement['id'].toString(),
         reason: reason,
         idempotencyKey:
-            "monthly-statement-correction-${statement['id']}-${DateTime.now().toUtc().microsecondsSinceEpoch}",
+            "monthly-statement-correction-${statement['id']}",
       );
       await _loadStatements();
       if (mounted) setState(() => _message = 'ออกใบสรุปฉบับแก้ไขแล้ว โดยเก็บฉบับเดิมไว้เป็นประวัติ');
