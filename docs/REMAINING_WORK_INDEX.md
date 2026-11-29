@@ -133,7 +133,7 @@ Detailed plan: [AI Assistant end-to-end completion](AI_ASSISTANT_END_TO_END_COMP
 
 These items were previously identified in repository audit documentation and should remain separately prioritized; they are not prerequisites to falsely mark shift-pay or Google Auth complete:
 
-- [ ] Scheduled platform notifications with verified background delivery behavior.
+- [ ] Verify deployed Web Push delivery with real VAPID secrets, scheduler and browser/device tests; connect scheduled assignment reminders and delivery-history UI. Native local/background notifications remain unimplemented.
 - [ ] Drive revision restore workflow (distinct from read-only history/timeline viewing).
 - [ ] Complete cross-month weekly schedule behavior and the year overview.
 - [ ] Organization member role changes, soft removal, and reactivation.
