@@ -39,6 +39,10 @@ These documents collectively cover the calendar engine and synchronization topic
 
 - [Shift transaction calendar-sync E2E](docs/SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md)
 - [Shift pay rules](docs/SHIFT_PAY_RULES.md)
+- [Workforce compensation and employment model](docs/workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md) — employment relationship, term, compensation basis and payment frequency.
+- [Shift Pay lifecycle](docs/workforce/SHIFT_PAY_LIFECYCLE.md) — evidence gates from roster assignment through approved work and verified transfers to statements.
+- [Monthly statement API](docs/workforce/MONTHLY_STATEMENT_API.md) — immutable organization statements, corrections, authorization and exports.
+- [Rule conflict and precedence policy](docs/workforce/RULE_CONFLICT_AND_PRECEDENCE_POLICY.md) — deterministic Personal / Organization / Hybrid resolution.
 - [Flexible workforce requirements](docs/flexible-workforce/REQUIREMENTS.md)
 - [Flexible workforce traceability matrix](docs/flexible-workforce/TRACEABILITY_MATRIX.md)
 - [Timeline archive implementation](lib/services/timeline_archive_service.dart)
