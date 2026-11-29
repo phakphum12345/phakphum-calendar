@@ -198,6 +198,7 @@ final class ShiftTransactionCalendarEventVerifier
                 'event_id' => $mapping->event_id,
                 'etag' => $eventEtag,
                 'fingerprint' => $fingerprint,
+                'schedule_fingerprint' => $scheduleRecord->fingerprint,
             ];
         }
 
@@ -218,6 +219,7 @@ final class ShiftTransactionCalendarEventVerifier
                         'verified_google_subject' => $creator->google_subject,
                         'verified_etag' => $item['etag'],
                         'verification_fingerprint' => $item['fingerprint'],
+                        'verified_schedule_fingerprint' => $item['schedule_fingerprint'],
                         'verified_at' => now(),
                         'updated_at' => now(),
                     ]);
