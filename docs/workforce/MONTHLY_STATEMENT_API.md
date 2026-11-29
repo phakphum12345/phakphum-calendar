@@ -28,7 +28,7 @@ Before issuance the server:
 6. Uses exact decimal integer arithmetic at four decimal places, requires one currency per statement, and reconciles the stored total to the line items.
 7. Persists a JSON snapshot and immutable statement row under an organization/employee/period/version key.
 
-The statement is not recalculated when profiles, rules, or the roster later change. A new correction version is required. The Settings card reads the persisted snapshot and can copy a UTF-8 CSV representation; CSV text cells are escaped and formula-prefixed values are neutralized. This copy action is not a downloadable file or a signed payroll document.
+The statement is not recalculated when profiles, rules, or the roster later change. A new correction version is required. The Settings card reads only the persisted snapshot and supports copy-to-clipboard CSV plus downloadable UTF-8 CSV and Thai-capable PDF exports. CSV cells are quoted and formula-prefixed values are neutralized. The PDF identifies the statement ID/version and explicitly states that it is not proof of bank transfer or a receipt. These exports are representations of the immutable statement, not signed payroll documents.
 
 ## Supported calculation bases in this first API version
 
@@ -58,6 +58,6 @@ Recipient transfers are included only after the transaction is completed, every 
 - Complete live Google-account verification and deployed-backend acceptance for recipient-side transfer statements; unit/API tests use controlled fixtures and do not prove live Google or production behavior.
 - Extend actual-work evidence for hourly, daily, task, overtime, break, and salary-proration policies.
 - Resolve per-shift-type rules, day categories, department/location/work-point dimensions, source mode (Personal / Organization / Hybrid), and rule-version precedence into each statement line.
-- Add downloadable PDF/CSV files from the same immutable server snapshot, with locale-aware presentation and signed/auditable delivery where required.
+- Complete signed/auditable delivery where required, locale-specific policy review, and deployed-backend export acceptance across supported platforms.
 - Run full migrations, tenant isolation, concurrency, correction-history, and live deployed backend acceptance.
 - Do not call this statutory payroll, tax calculation, or legal employment-status determination.
