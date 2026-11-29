@@ -290,8 +290,37 @@ class ShiftPayMonthlyStatementController
         if ($currencies === []) {
             $profile = $this->effectiveProfile($organizationId, $employeeId, $periodStart);
             abort_unless($profile !== null, 422, 'Configure an effective compensation profile before issuing a statement.');
-            abort_unless($profile->compensation_basis === 'per_shift', 422, 'A zero-work statement currently requires a per-shift compensation profile.');
             $currencies[$profile->currency_code] = true;
+            if ($profile->compensation_basis === 'monthly_salary') {
+                abort_unless(
+                    $profile->effective_from <= $periodStart &&
+                    ($profile->effective_to === null || $profile->effective_to >= $periodEnd),
+                    422,
+                    'A monthly salary profile must cover the entire statement month; mid-month proration is not configured.',
+                );
+                $amountUnits = $this->decimalUnits((string) $profile->base_amount);
+                $totalUnits += $amountUnits;
+                $lines[] = [
+                    'line_type' => 'monthly_base_salary',
+                    'evidence_type' => 'effective_compensation_profile',
+                    'evidence_id' => $profile->id,
+                    'profile_id' => $profile->id,
+                    'profile_version' => (int) $profile->version,
+                    'compensation_basis' => $profile->compensation_basis,
+                    'payment_frequency' => $profile->payment_frequency,
+                    'rate_source' => 'organization_employee_compensation_profile',
+                    'currency_code' => $profile->currency_code,
+                    'amount' => $this->formatUnits($amountUnits),
+                    'period_start' => $periodStart,
+                    'period_end' => $periodEnd,
+                ];
+            } else {
+                abort_unless(
+                    $profile->compensation_basis === 'per_shift',
+                    422,
+                    'A zero-work statement currently requires a per-shift or full-month salary profile.',
+                );
+            }
         }
         abort_unless(count($currencies) === 1, 422, 'A statement cannot combine multiple currencies. Issue separate statements after configuring one currency per employee and period.');
 
