@@ -450,7 +450,6 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
         ], $this->auth('owner-token'))->assertUnprocessable();
     }
 
-
     public function test_calculation_snapshot_can_be_bound_to_an_independently_approved_current_assignment(): void
     {
         $evidence = $this->createWorkConfirmation('approved');
