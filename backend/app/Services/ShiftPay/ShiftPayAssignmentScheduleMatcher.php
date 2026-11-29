@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Services\\ShiftPay;
+namespace App\Services\ShiftPay;
 
 /**
  * Resolves an ordinary roster assignment to one stable canonical identity.
@@ -147,7 +147,7 @@ final class ShiftPayAssignmentScheduleMatcher
         if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', $date) !== 1) {
             return false;
         }
-        $parsed = \\DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
 
         return $parsed !== false && $parsed->format('Y-m-d') === $date;
     }
