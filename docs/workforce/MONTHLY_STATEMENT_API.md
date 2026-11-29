@@ -7,12 +7,13 @@
 
 ## Routes
 
+- `GET /api/v1/organizations/{organizationId}/shift-pay/my-statements` — authenticated employee's own statements; derives `employee_id` from the active membership and ignores client-supplied employee scope.
 - `GET /api/v1/organizations/{organizationId}/shift-pay/statements`
 - `POST /api/v1/organizations/{organizationId}/shift-pay/statements`
 - `GET /api/v1/organizations/{organizationId}/shift-pay/statements/{statementId}`
 - `POST /api/v1/organizations/{organizationId}/shift-pay/statements/{statementId}/corrections`
 
-All routes require an active owner/admin membership in the requested organization. Reads and writes are organization-scoped. Issuance and correction requests require an `Idempotency-Key` (1–128 characters).
+Manager routes require an active owner/admin membership in the requested organization. The `my-statements` route requires an active membership with a non-empty employee ID and returns only that membership's employee ID; it accepts an optional `period=YYYY-MM` and `limit` (1–100), and never accepts employee ID as an authorization selector. Reads and writes are organization-scoped. Issuance and correction requests require an `Idempotency-Key` (1–128 characters).
 
 ## Issuance contract
 
@@ -29,6 +30,10 @@ Before issuance the server:
 7. Persists a JSON snapshot and immutable statement row under an organization/employee/period/version key.
 
 The statement is not recalculated when profiles, rules, or the roster later change. A new correction version is required. The Settings card reads only the persisted snapshot and supports copy-to-clipboard CSV plus downloadable UTF-8 CSV and Thai-capable PDF exports. CSV cells are quoted and formula-prefixed values are neutralized. The PDF identifies the statement ID/version and explicitly states that it is not proof of bank transfer or a receipt. These exports are representations of the immutable statement, not signed payroll documents.
+
+## Employee self-service read access
+
+`GET /api/v1/organizations/{organizationId}/shift-pay/my-statements` is a read-only employee route. It resolves the authenticated user's active organization membership on the server, scopes every row by both organization ID and the membership's employee ID, and rejects users without an active employee membership. A supplied `employee_id` query parameter is not used for authorization or filtering. The Flutter Settings card lists the signed-in employee's issued statement history and offers read-only CSV/PDF exports of the persisted snapshots.
 
 ## Supported calculation bases in this first API version
 
