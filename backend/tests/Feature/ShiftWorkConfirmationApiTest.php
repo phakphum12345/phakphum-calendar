@@ -517,7 +517,7 @@ class ShiftWorkConfirmationApiTest extends TestCase
         DB::table('shift_transaction_transfers')->insert([
             'transaction_id' => $transactionId,
             'transfer_key' => $transferKey,
-            'shift_id' => 'recipient-assignment-001',
+            'shift_id' => hash('sha256', implode('|', ['ward-november', '2026-11-28', 'EMP-OWNER', 'night'])),
             'from_employee_id' => 'EMP-OWNER',
             'to_employee_id' => 'E001',
             'shift_code' => 'N',
