@@ -1,7 +1,7 @@
 # Employment relationship and compensation model
 
-- Status: domain contract for the next Shift Pay implementation phase
-- Baseline: `main` `8e83c417a1b42155e25e40a2a5f020aadf2c753c` (2026-11-29)
+- Status: current domain contract; organization work-to-payroll implementation is integrated, while policy and production acceptance remain open
+- Baseline: `main` `6c43b5b3305b4e7e5749aceccb10ebd6fa162fb1` (2026-11-29)
 - Scope: distinguish how a person is engaged, how their compensation is calculated, and when it is paid.
 - Compatibility: existing `employment_type` values (`salaried`, `dailyPaid`) remain valid legacy rule selectors until an explicit, tested migration is designed. Do not silently reinterpret historical rules or snapshots.
 
@@ -20,7 +20,7 @@ Describes the legal or operational relationship, not the pay formula. The initia
 - apprentice / trainee / intern;
 - self-employed / business owner.
 
-Employment terms are a separate dimension and may include permanent, fixed-term, temporary/casual, part-time, seasonal, or project engagement. These labels are configurable descriptors, not a legal determination. The real working relationship and applicable local law may override the label in a contract.
+Employment term describes duration and may include permanent/open-ended, fixed-term, temporary, seasonal, project, apprenticeship, or internship. Work-time arrangement is a separate dimension: full-time, part-time, casual, on-call, variable hours, or job-share. These labels are configurable descriptors, not a legal determination. The real working relationship and applicable local law may override the label in a contract.
 
 ### B. Compensation basis
 
@@ -68,9 +68,9 @@ The existing `personal`, `organization`, and `hybrid` modes describe ownership a
 
 The three axes must coexist without overloading one another:
 
-`source_mode` + `employment_relationship` + `compensation_basis` + `payment_frequency`.
+`source_mode` + `employment_relationship` + `employment_term` + `work_time_arrangement` + `compensation_basis` + `payment_frequency`.
 
-## 3. Current implementation boundary
+## 3. Historical implementation boundary (before the organization statement integration)
 
 At this baseline:
 
@@ -82,7 +82,7 @@ At this baseline:
 
 Important: `employment_type=salaried` currently acts as a legacy rule-matching category. It must not be mechanically renamed to `monthly_salary` or interpreted as the complete base-salary record. Likewise, `dailyPaid` must not be silently treated as a complete daily-pay implementation without defining actual-work evidence and period rules.
 
-## 3A. Working-branch implementation evidence (not yet merged)
+## 3A. Historical working-branch implementation notes (superseded)
 
 The E2E work branch introduces an initial server-owned, append-only employment/compensation profile API:
 
@@ -108,11 +108,33 @@ Daily statements are supported using employee-submitted workday units (0.01–1.
 
 Therefore Shift Pay E2E remains incomplete. First-run source-mode onboarding, personal-only statement issuance, per-task evidence, break/overtime and salary-proration policies, hourly/daily recipient-transfer policy, offline/sync behavior, live provider acceptance, and deployed-runtime acceptance remain open.
 
+## 3B. Current implementation on main — 2026-11-29
+
+The organization work-to-payroll path is integrated on main. The current data model persists these independent dimensions on versioned compensation profiles:
+
+- `employment_relationship`: extensible descriptive relationship (employee, independent/dependent contractor, agency/platform worker, self-employed, employer/owner-operator, contributing family worker, apprentice/intern, other).
+- `employment_term`: duration/engagement term (permanent, fixed-term, temporary, seasonal, project, apprenticeship, internship, other).
+- `work_time_arrangement`: full-time, part-time, casual, on-call, variable-hours, job-share, or unspecified. This is not an employment relationship or a contract duration.
+- `compensation_basis`: monthly salary, hourly, daily, per shift, or per task in the current statement calculation contract.
+- `payment_frequency`: weekly, biweekly, twice monthly, monthly, per milestone, or custom.
+
+The additive `work_time_arrangement` migration defaults existing profiles to `unspecified`; it does not rewrite historical employment terms, rules, or statements. The Flutter Settings form now exposes this dimension separately from relationship and term.
+
+The server issues immutable organization monthly statements from approved ordinary work confirmations and fully verified recipient transfers. It applies effective-dated compensation profiles and Personal / Organization / Hybrid duty-type rule precedence; supports per-shift, hourly actual-hours, daily approved workday units, and manager-accepted task units; and creates reason-required immutable correction versions. CSV/PDF exports are generated from the stored snapshot.
+
+### Remaining policy and acceptance gaps
+
+- Break/overtime and partial-month salary proration require explicit employer-configured policy and evidence. No statutory rate or unpaid break is inferred.
+- Personal-only statements remain gated until employee-to-roster identity and independent review are reliable.
+- Project fees, commission, revenue/profit share and mixed components remain unavailable until their evidence and reconciliation contracts are implemented.
+- Production database locking/concurrency, migration/rollback, backups, deployed-backend exports, live Google-account E2E, and jurisdiction review remain unverified.
+- Do not add a new legacy `employment_type` enum for contractor or work-time arrangements; keep the dimensions independent.
+
 ## 4. Compatibility and migration rules
 
 1. Preserve every existing profile, rule, schedule, transaction, and calculation snapshot.
 2. Keep reading legacy `employment_type` while clients and stored rules are migrated.
-3. Introduce explicit, versioned `employment_relationship`, `employment_terms`, `compensation_basis`, and `payment_frequency` fields only with validation and documented defaults.
+3. Introduce explicit, versioned `employment_relationship`, `employment_term`, `work_time_arrangement`, `compensation_basis`, and `payment_frequency` fields only with validation and documented defaults.
 4. Do not infer a person's legal status from the selected payment basis.
 5. Do not map legacy `salaried` or `dailyPaid` automatically to a new relationship category.
 6. If a legacy record cannot be mapped without guessing, retain its legacy value and request an explicit user/admin mapping.
