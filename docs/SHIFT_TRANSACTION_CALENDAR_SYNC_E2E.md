@@ -42,3 +42,12 @@ Connect an approved shift transaction to the effective roster and the existing G
 ## Remaining manual E2E
 
 A real Google account and a real roster are still required to verify OAuth scopes, provider latency, Calendar UI appearance, cross-device history refresh, and the recipient's post-shift fulfillment action. CI success alone does not prove those live-provider steps.
+
+
+## Latest implementation checkpoint — 2026-11-29
+
+- PR #237 added short-lived Google Calendar event verification and a separate recipient fulfillment gate.
+- PR #238 corrected exact-head CI evidence matching for platform workflows.
+- PR #239 added server-side derivation of each expected recipient-side `sync_id` from the canonical schedule after applying all persisted transfer legs. The verifier rejects source-side/arbitrary IDs and missing or ambiguous recipient assignments while retaining provider event ID, ETag, status, and exact timestamp checks.
+- PR #239 merged as `4828b07108b2228bf1e2a5f805d3cd0ea958985a`; exact-head checks passed 10/10 and post-merge `main` CI passed all 4 workflows / 9 check-runs.
+- Live Google-account E2E remains NOT VERIFIED until a controlled real account confirms insert/update/read-back, cross-device refresh, and recipient fulfillment. Mocks and CI are not substitutes for that acceptance.
