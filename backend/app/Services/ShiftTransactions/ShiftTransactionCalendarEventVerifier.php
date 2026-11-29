@@ -36,6 +36,16 @@ final class ShiftTransactionCalendarEventVerifier
         if ((int) $transaction->created_by_user_id !== (int) $actor->id) {
             throw new AccessDeniedHttpException('Only the Calendar sync initiator may verify its Google events.');
         }
+        if ($transaction->organization_id !== null) {
+            $activeMembership = DB::table('organization_memberships')
+                ->where('organization_id', $transaction->organization_id)
+                ->where('user_id', $actor->id)
+                ->where('status', 'active')
+                ->exists();
+            if (! $activeMembership) {
+                throw new AccessDeniedHttpException('Active organization membership is required to verify this transaction.');
+            }
+        }
         if ($transaction->status !== 'approved' || $transaction->sync_status !== 'synced') {
             throw new ConflictHttpException('An approved transaction with completed Calendar writes is required.');
         }
@@ -100,7 +110,8 @@ final class ShiftTransactionCalendarEventVerifier
             $mapping = $mappings->get($transfer->transfer_key);
             if ($mapping === null || $mapping->provider !== 'google' ||
                 ! is_string($mapping->calendar_id) || $mapping->calendar_id === '' ||
-                ! is_string($mapping->sync_id) || $mapping->sync_id === '' ||
+                ! is_string($mapping->sync_id) ||
+                preg_match('/^sce-[a-f0-9]{32}$/', $mapping->sync_id) !== 1 ||
                 ! is_string($mapping->event_id) || $mapping->event_id === '') {
                 throw new ConflictHttpException('A transfer has an incomplete or legacy Google event mapping.');
             }
@@ -162,6 +173,7 @@ final class ShiftTransactionCalendarEventVerifier
                 'calendar_id' => $mapping->calendar_id,
                 'event_id' => $mapping->event_id,
                 'sync_id' => $mapping->sync_id,
+                'source_schedule_fingerprint' => $scheduleRecord->fingerprint,
                 'etag' => $eventEtag,
                 'start' => $event['start']['dateTime'],
                 'end' => $event['end']['dateTime'],
@@ -283,13 +295,17 @@ final class ShiftTransactionCalendarEventVerifier
         if (! is_string($providerValue) || ! is_string($storedValue)) {
             throw new ConflictHttpException('The Google event must have explicit start and end date-time values.');
         }
+        if (preg_match('/(?:Z|[+-][0-9]{2}:[0-9]{2})$/', $providerValue) !== 1) {
+            throw new ConflictHttpException('Google event date-time values must include an explicit UTC offset.');
+        }
         try {
             $provider = new DateTimeImmutable($providerValue);
             $stored = new DateTimeImmutable($storedValue, new DateTimeZone('UTC'));
         } catch (\Throwable) {
             throw new ConflictHttpException('A Google event or transfer timestamp is invalid.');
         }
-        if ($provider->getTimestamp() !== $stored->getTimestamp()) {
+        if ($provider->getTimestamp() !== $stored->getTimestamp() ||
+            $provider->format('u') !== $stored->format('u')) {
             throw new ConflictHttpException('The Google event time range does not match the persisted transfer.');
         }
     }
