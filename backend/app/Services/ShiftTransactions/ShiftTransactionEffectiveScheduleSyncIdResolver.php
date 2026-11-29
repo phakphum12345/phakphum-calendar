@@ -18,7 +18,7 @@ final class ShiftTransactionEffectiveScheduleSyncIdResolver
     ) {}
 
     /**
-     * @param  array<int, array<string, mixed>> $transfers
+     * @param  array<int, array<string, mixed>>  $transfers
      * @return array{status: string, sync_id?: string, reason?: string}
      */
     public function resolve(
@@ -179,7 +179,6 @@ final class ShiftTransactionEffectiveScheduleSyncIdResolver
             }
         }
 
-
         return count($matches) === 1 ? $matches[0] : null;
     }
 
@@ -198,6 +197,7 @@ final class ShiftTransactionEffectiveScheduleSyncIdResolver
             $fullName = trim((string) ($employee['firstName'] ?? '').' '.(string) ($employee['lastName'] ?? ''));
             $nickname = trim((string) ($employee['nickname'] ?? ''));
             $displayName = $nickname === '' ? $fullName : $fullName.' ('.$nickname.')';
+
             return in_array($expected, [$employee['id'], $employee['employeeCode'] ?? null, $displayName], true);
         }
 
