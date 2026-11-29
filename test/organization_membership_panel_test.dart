@@ -145,6 +145,40 @@ void main() {
     expect(find.byTooltip('จัดการสมาชิก'), findsNothing);
   });
 
+  testWidgets('admin can add or reactivate a registered member', (tester) async {
+    final gateway = _FakeOrganizationAdminGateway();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: OrganizationMembershipPanel(
+            apiBaseUrl: 'https://api.example.com',
+            currentEmail: 'admin@example.com',
+            gateway: gateway,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('เพิ่มหรือเปิดใช้งานสมาชิกเดิม'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('organization-new-member-email')),
+      'former.member@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('organization-new-member-employee-id')),
+      'EMP-REJOIN',
+    );
+    await tester.tap(find.text('เพิ่ม / เปิดใช้งานสมาชิก'));
+    await tester.pumpAndSettle();
+
+    expect(gateway.addedMemberEmail, 'former.member@example.com');
+    expect(gateway.addedMemberEmployeeId, 'EMP-REJOIN');
+    expect(gateway.addedMemberRole, 'staff');
+    expect(find.text('เพิ่มหรือเปิดใช้งานสมาชิกแล้ว'), findsOneWidget);
+  });
+
   testWidgets('admin can view organization membership audit history', (
     tester,
   ) async {
@@ -227,6 +261,9 @@ class _FakeOrganizationAdminGateway implements OrganizationAdminGateway {
   String? approvedRole;
   String? updatedRole;
   String? removedMemberId;
+  String? addedMemberEmail;
+  String? addedMemberEmployeeId;
+  String? addedMemberRole;
   int auditRequests = 0;
   List<OrganizationMember> _members = const [
     OrganizationMember(
@@ -284,6 +321,29 @@ class _FakeOrganizationAdminGateway implements OrganizationAdminGateway {
         ),
       ],
     );
+  }
+
+  @override
+  Future<void> addMember({
+    required String organizationId,
+    required String email,
+    required String employeeId,
+    required String role,
+  }) async {
+    addedMemberEmail = email;
+    addedMemberEmployeeId = employeeId;
+    addedMemberRole = role;
+    _members = [
+      ..._members,
+      OrganizationMember(
+        userId: 'reactivated-member-id',
+        name: 'Reactivated Member',
+        email: email,
+        employeeId: employeeId,
+        role: role,
+        status: 'active',
+      ),
+    ];
   }
 
   @override
