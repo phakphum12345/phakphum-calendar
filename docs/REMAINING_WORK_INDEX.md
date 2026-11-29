@@ -1,16 +1,16 @@
 # Current execution index — 2026-11-29
 
 
-## Latest execution checkpoint — PR #240 merged (2026-11-29)
+## Latest execution checkpoint — 2026-11-29
 
-- Current baseline: `main` SHA `8e83c417a1b42155e25e40a2a5f020aadf2c753c`.
-- PR #240 refreshed the execution checkpoint and clarified that Shift Pay calculation snapshots are not verified monthly statements.
-- PR #240 exact-head CI passed 9/9 check-runs across 3 workflows and was squash-merged.
-- Post-merge CI on this exact main SHA is being re-fetched; several platform checks were still running at the last observation. Do not declare post-merge green until every required check completes successfully.
-- No open PRs were present immediately after PR #240 merged.
-- PR #239 recipient-side Calendar event identity verification remains part of main. Live Google-account E2E, ordinary assignment confirmation, Shift Pay statement issuance, public OAuth, AI runtime, and production acceptance remain incomplete.
-- [Employment relationship and compensation model](workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md) now defines the separation between engagement relationship, compensation basis, payment frequency, and existing Personal / Organization / Hybrid rule-source modes.
-- The PR #228 checkpoint below is historical and retained for audit; it is not the current baseline.
+- Current baseline: `main` SHA `6c43b5b3305b4e7e5749aceccb10ebd6fa162fb1`.
+- Main contains the verified Shift Pay work-to-payroll lifecycle: employment/compensation profiles, Personal / Organization / Hybrid rule resolution, organization work confirmation and independent review, verified recipient-transfer evidence, immutable organization monthly statements, correction versions, and CSV/PDF exports.
+- Working-branch commit `9bb37d3876dffff9134338baef65964fc7dc58b2` has the same source tree as the current main commit and passed 28/28 exact-head check-runs, including Dart/Flutter, PHP/Laravel, Windows, Linux, macOS/iOS unsigned builds, Android APK, Web build, and dependency security.
+- Post-merge checks for main SHA `6c43b5b3305b4e7e5749aceccb10ebd6fa162fb1` were still running at the latest observation (23 check-runs across overlapping workflows; 8 success, 14 in progress, 1 queued). Do not call post-merge CI green until every required check is terminal and successful.
+- A new follow-up branch is based directly on this main SHA for remaining implementation and documentation reconciliation. No follow-up PR has been opened.
+- Remaining product/acceptance gaps include break/overtime policy and partial-month salary proration, personal-scope monthly statements, deployed-backend and production-database concurrency acceptance, public OAuth with ordinary users, live Google-account E2E, live AI provider/runtime, real Web Push delivery, Drive revision restore, remaining roster scenarios, and production release/signing/deployment verification.
+- [Employment relationship and compensation model](workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md) remains the canonical distinction between engagement relationship, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source modes.
+- Older PR #240/#228 checkpoints below are historical and retained for audit; they are not the current baseline.
 
 ## Latest execution checkpoint — PR #228 merged (2026-11-28)
 
@@ -46,9 +46,9 @@ This is the concise execution checklist. The detailed design and test criteria a
 - See `COMPLETION_STATUS.md` and `IMPLEMENTATION_EVIDENCE.md` for live status and evidence boundaries.
 
 
-## Working-branch progress — Shift Pay employment terms and statements (not merged)
+## Integrated Shift Pay implementation — current main
 
-- Latest full working-branch CI checkpoint before the transfer-reconciliation locking hardening: `c49a577925596f38caaea2a2409215feac8b4656`, 13/13 check-runs passed including 967 Windows PowerShell runtime tests. Every subsequent commit must be revalidated at its own exact SHA; this is not evidence for the current head.
+- The current main tree includes the implementation described below. Exact-head branch validation passed 28/28 check-runs on `9bb37d3876dffff9134338baef65964fc7dc58b2`; post-merge main checks remain separately pending as recorded above.
 
 - [x] Add versioned personal/organization employment-compensation profiles with effective dates, idempotency, owner/admin authorization, and legacy rule-classification compatibility.
 - [x] Keep employment relationship, employment term, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source mode separate.
