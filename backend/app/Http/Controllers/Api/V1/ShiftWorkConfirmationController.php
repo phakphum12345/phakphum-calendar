@@ -269,6 +269,8 @@ class ShiftWorkConfirmationController
                 $request,
                 $organizationId,
                 $validated,
+                $taskDescription,
+                $taskUnits,
                 $member,
                 $scheduleRecord,
                 $organization,
