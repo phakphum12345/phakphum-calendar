@@ -277,15 +277,16 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
   }
 
   Future<String?> _askAcceptedTaskUnits(String reportedUnits) async {
-    final controller = TextEditingController(text: reportedUnits);
-    final accepted = await showDialog<String>(
+    var acceptedUnits = reportedUnits;
+    return showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('ยืนยันจำนวนงานที่รับรอง'),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
+          initialValue: reportedUnits,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (value) => acceptedUnits = value,
           decoration: const InputDecoration(
             labelText: 'จำนวนหน่วยงานที่อนุมัติ',
             helperText: 'ต้องไม่เกินจำนวนที่ผู้ปฏิบัติงานรายงาน',
@@ -299,7 +300,7 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
           ),
           FilledButton(
             onPressed: () {
-              final value = controller.text.trim();
+              final value = acceptedUnits.trim();
               if (value.isNotEmpty) Navigator.of(dialogContext).pop(value);
             },
             child: const Text('ยืนยันจำนวน'),
@@ -307,8 +308,6 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
         ],
       ),
     );
-    controller.dispose();
-    return accepted;
   }
 
   Future<String?> _askRejectionReason() async {

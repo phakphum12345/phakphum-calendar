@@ -33,7 +33,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('ต้องตรวจอะไรก่อนซิงก์?'), findsOneWidget);
-    expect(find.textContaining('ก่อนซิงก์'), findsOneWidget);
+    expect(
+      find.textContaining('ก่อนซิงก์ ให้ตรวจรายการใน Preview'),
+      findsOneWidget,
+    );
     expect(find.textContaining('AI Support ไม่ได้เริ่มซิงก์'), findsOneWidget);
   });
 

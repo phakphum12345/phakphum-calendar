@@ -175,7 +175,12 @@ void main() {
     expect(find.text('ดาวน์โหลด CSV'), findsOneWidget);
     expect(find.text('ดาวน์โหลด PDF'), findsOneWidget);
     final copyButton = find.text('คัดลอก CSV');
-    await tester.ensureVisible(copyButton);
+    await tester.scrollUntilVisible(
+      copyButton,
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(copyButton);
     await tester.pumpAndSettle();
     expect(find.text('คัดลอก CSV จากใบสรุปฉบับที่ออกไว้แล้ว'), findsOneWidget);
