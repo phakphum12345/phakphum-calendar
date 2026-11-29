@@ -376,7 +376,7 @@ class ShiftPayMonthlyStatementController
         foreach ($transfers as $transfer) {
             $transferAssignmentKeys[json_encode([
                 $transfer->schedule_id,
-                $transfer->shift_id,
+                $transfer->recipient_assignment_id,
                 $transfer->roster_date,
                 $employeeId,
                 $transfer->shift_type_id,
