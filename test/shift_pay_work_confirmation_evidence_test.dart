@@ -76,6 +76,8 @@ void main() {
     expect(
       evidence[1].confirms(
         scheduleId: schedule.id,
+        scheduleGeneration: 3,
+        scheduleFingerprint: scheduleFingerprint,
         day: day,
         assignment: day.assignments.single,
       ),
@@ -127,7 +129,9 @@ void main() {
     final statement = builder.buildFromWorkConfirmationEvidence(
       statementId: 'invalid-work-confirmations',
       schedule: schedule,
-      scheduleRevision: 'revision-1',
+      scheduleRevision: scheduleFingerprint,
+      scheduleGeneration: 3,
+      scheduleFingerprint: scheduleFingerprint,
       profile: _profile(),
       periodStart: DateTime(2026, 10, 1),
       periodEnd: DateTime(2026, 10, 31),
