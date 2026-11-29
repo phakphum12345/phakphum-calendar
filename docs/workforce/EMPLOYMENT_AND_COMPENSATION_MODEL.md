@@ -98,7 +98,11 @@ The API also exposes an effective-date resolver for a specific employee and date
 
 The working branch now also includes an authenticated Flutter settings card for personal-scope profile creation and history, backed by the shared transaction API client. It exposes the three recommended setup presets through separate relationship, employment-term, compensation-basis, and payment-frequency fields, plus currency, amount, and effective date. Client API and widget tests cover authentication, idempotency headers, profile history, and the unconfigured-backend state. Organization editing is intentionally not exposed in the UI until an organization/member selector can enforce the same server authorization model.
 
-This remains a profile-configuration foundation. It is not yet wired into assignment confirmation, basis-specific calculation, issued monthly statements, or actual payable workflows. Do not mark Shift Pay E2E complete until those paths and their acceptance tests are implemented and pass.
+The working branch now also adds a manager-only monthly statement journey in Settings. The server can issue, list, and read immutable organization statements from approved ordinary work confirmations and effective-dated compensation profiles. A correction creates a new linked version with a required reason; the prior statement snapshot remains unchanged. The client displays statement lines and supports the correction workflow.
+
+The first server calculation version supports general per-shift profile amounts and a monthly salary that covers the full month. It does not yet resolve the existing per-shift-type rule dimensions into each statement line. Hourly, daily, and per-task statements are rejected until approved actual-work evidence exists; mid-month salary proration is not configured; periods containing approved/completed recipient transfers are blocked until the separate recipient-side fulfillment and Calendar event evidence is integrated. The statement API is organization-only and is not production-accepted or merged. See [Monthly Statement API](MONTHLY_STATEMENT_API.md).
+
+Therefore Shift Pay E2E remains incomplete. Personal/Organization/Hybrid source-mode onboarding, per-shift-type rules, transferred-shift statement inclusion, hourly/daily/task evidence, offline/sync behavior, export, and deployed-runtime acceptance remain open.
 
 ## 4. Compatibility and migration rules
 
