@@ -44,6 +44,7 @@ class _ShiftPayEmploymentProfileCardState
   List<ShiftTransactionOrganizationMemberSnapshot> _organizationMembers = const [];
   String _relationship = 'employee';
   String _term = 'permanent';
+  String _workTimeArrangement = 'unspecified';
   String _basis = 'per_shift';
   String _ruleClassification = 'dailyPaid';
   String _frequency = 'monthly';
@@ -57,21 +58,40 @@ class _ShiftPayEmploymentProfileCardState
   List<Map<String, dynamic>> _profiles = const [];
 
   static const _relationships = <String, String>{
-    'employee': 'พนักงาน',
+    'employee': 'ลูกจ้าง / พนักงาน',
     'independent_contractor': 'ผู้รับจ้างอิสระ',
     'dependent_contractor': 'ผู้รับจ้างที่พึ่งพาผู้ว่าจ้าง',
-    'agency_worker': 'พนักงานผ่านบริษัทจัดหา',
-    'apprentice': 'ผู้ฝึกงาน / นักศึกษา',
-    'self_employed': 'ประกอบอาชีพอิสระ',
+    'agency_worker': 'ลูกจ้างผ่านบริษัทจัดหา',
+    'platform_worker': 'ผู้ทำงานผ่านแพลตฟอร์ม',
+    'casual_worker': 'ลูกจ้างรายครั้ง / ไม่ประจำ',
+    'self_employed': 'ผู้ประกอบอาชีพอิสระ',
+    'employer': 'นายจ้าง',
+    'owner_operator': 'เจ้าของกิจการที่ทำงานเอง',
+    'contributing_family_worker': 'ผู้ช่วยงานในครอบครัว',
+    'apprentice': 'ผู้ฝึกงาน',
+    'intern': 'นักศึกษาฝึกงาน',
+    'other': 'รูปแบบอื่น',
   };
 
   static const _terms = <String, String>{
-    'permanent': 'ประจำ',
+    'permanent': 'ไม่มีกำหนดสิ้นสุด',
     'fixed_term': 'มีกำหนดระยะเวลา',
-    'temporary': 'ชั่วคราว / รายครั้ง',
-    'part_time': 'ไม่เต็มเวลา',
+    'temporary': 'ชั่วคราว',
     'seasonal': 'ตามฤดูกาล',
     'project': 'ตามโครงการ',
+    'apprenticeship': 'ตามระยะเวลาฝึกงาน',
+    'internship': 'ตามระยะเวลาฝึกประสบการณ์',
+    'other': 'เงื่อนไขระยะเวลาอื่น',
+  };
+
+  static const _workTimeArrangements = <String, String>{
+    'unspecified': 'ไม่ระบุ',
+    'full_time': 'เต็มเวลา',
+    'part_time': 'ไม่เต็มเวลา',
+    'casual': 'ทำงานเป็นครั้งคราว',
+    'on_call': 'เรียกทำงานตามความต้องการ',
+    'variable_hours': 'ชั่วโมงทำงานไม่แน่นอน',
+    'job_share': 'แบ่งปันตำแหน่งงาน',
   };
 
   static const _bases = <String, String>{
@@ -245,6 +265,7 @@ class _ShiftPayEmploymentProfileCardState
         employeeId,
         _relationship,
         _term,
+        _workTimeArrangement,
         _basis,
         _ruleClassification,
         _frequency,
@@ -263,6 +284,7 @@ class _ShiftPayEmploymentProfileCardState
         employeeId: employeeId,
         employmentRelationship: _relationship,
         employmentTerm: _term,
+        workTimeArrangement: _workTimeArrangement,
         compensationBasis: _basis,
         shiftPayRuleClassification: _ruleClassification,
         paymentFrequency: _frequency,
@@ -481,6 +503,14 @@ class _ShiftPayEmploymentProfileCardState
                     value: _term,
                     options: _terms,
                     onChanged: (value) => setState(() => _term = value!),
+                  ),
+                  const SizedBox(height: 12),
+                  _dropdown(
+                    label: 'รูปแบบเวลาทำงาน',
+                    value: _workTimeArrangement,
+                    options: _workTimeArrangements,
+                    onChanged: (value) =>
+                        setState(() => _workTimeArrangement = value!),
                   ),
                   const SizedBox(height: 12),
                   _dropdown(
