@@ -86,6 +86,109 @@ void main() {
     api.close();
   });
 
+  testWidgets('manager creates an organization-scoped profile for an active member', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final api = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        if (request.url.path == '/api/v1/organizations') {
+          return http.Response(jsonEncode({
+            'data': [
+              {
+                'id': 'org-1',
+                'name': 'Radiology',
+                'slug': 'radiology',
+                'employee_id': 'EMP-OWNER',
+                'role': 'owner',
+              },
+            ],
+          }), 200);
+        }
+        if (request.url.path == '/api/v1/organizations/org-1/members') {
+          return http.Response(jsonEncode({
+            'data': [
+              {
+                'user_id': 'user-1',
+                'name': 'Anan',
+                'email': 'anan@example.test',
+                'employee_id': 'E001',
+                'role': 'staff',
+                'status': 'active',
+              },
+            ],
+          }), 200);
+        }
+        if (request.url.path == '/api/v1/shift-pay/employment-profiles' &&
+            request.method == 'GET') {
+          expect(request.headers['Authorization'], 'Bearer google-id-token');
+          return http.Response(jsonEncode({'data': []}), 200);
+        }
+        if (request.url.path == '/api/v1/shift-pay/employment-profiles' &&
+            request.method == 'POST') {
+          return http.Response(jsonEncode({
+            'data': {
+              'id': 'organization-profile-1',
+              'organization_id': 'org-1',
+              'employee_id': 'E001',
+              'employment_relationship': 'employee',
+              'employment_term': 'permanent',
+              'compensation_basis': 'per_shift',
+              'shift_pay_rule_classification': 'dailyPaid',
+              'payment_frequency': 'monthly',
+              'currency_code': 'THB',
+              'base_amount': '1200.0000',
+              'effective_from': '2026-11-29',
+              'version': 1,
+            },
+          }), 201);
+        }
+        fail('Unexpected request: ${request.method} ${request.url}');
+      }),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            children: [ShiftPayEmploymentProfileCard(apiClient: api)],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('หน่วยงาน'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Radiology'), findsOneWidget);
+    expect(find.textContaining('Anan • E001'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, '1200');
+    final saveButton = find.text('บันทึกเงื่อนไขการจ้าง');
+    await tester.scrollUntilVisible(
+      saveButton,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(saveButton);
+    await tester.pumpAndSettle();
+
+    final post = requests.firstWhere((request) => request.method == 'POST');
+    final payload = jsonDecode(post.body) as Map<String, dynamic>;
+    expect(post.headers['Authorization'], 'Bearer google-id-token');
+    expect(payload['organization_id'], 'org-1');
+    expect(payload['employee_id'], 'E001');
+    expect(payload['base_amount'], '1200');
+    expect(requests.where((request) =>
+        request.url.path == '/api/v1/organizations/org-1/members'), isNotEmpty);
+    expect(find.text('บันทึกเงื่อนไขค่าตอบแทนแล้ว'), findsOneWidget);
+    api.close();
+  });
+
   testWidgets('submits a personal compensation profile and refreshes history', (
     tester,
   ) async {
