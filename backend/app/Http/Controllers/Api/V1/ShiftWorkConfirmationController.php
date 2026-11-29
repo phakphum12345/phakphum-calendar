@@ -571,7 +571,7 @@ class ShiftWorkConfirmationController
             'shift_type_id' => $row->shift_type_id,
             'shift_code' => $row->shift_code,
             'location' => $row->location,
-            'actual_hours' => $row->actual_hours === null ? null : (string) $row->actual_hours,
+            'actual_hours' => $row->actual_hours === null ? null : number_format((float) $row->actual_hours, 2, '.', ''),
             'status' => $row->status,
             'submitted_by_user_id' => (string) $row->submitted_by_user_id,
             'submitted_at' => $this->utcTimestamp($row->submitted_at),
