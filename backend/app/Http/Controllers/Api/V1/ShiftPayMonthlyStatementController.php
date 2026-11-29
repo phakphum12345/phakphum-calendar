@@ -510,26 +510,52 @@ class ShiftPayMonthlyStatementController
         }
 
         foreach ($transfers as $transfer) {
+            abort_unless(
+                (string) $transfer->recipient_user_id === $employeeUserId,
+                409,
+                'A fulfilled transfer recipient does not match the employee account linked to this roster member.',
+            );
             $profile = $this->effectiveProfile($organizationId, $employeeId, $transfer->roster_date);
             abort_unless($profile !== null, 422, 'No effective compensation profile exists for a fulfilled transferred shift.');
             $currencies[$profile->currency_code] = true;
+            $assignment = [
+                'shift_type_id' => $transfer->shift_type_id,
+                'department' => $transfer->department,
+                'work_point' => $transfer->work_point,
+                'assignment_purpose' => $transfer->assignment_purpose,
+                'location' => $transfer->location,
+                'holiday_name' => $transfer->holiday_name,
+            ];
+            $ruleCalculation = $this->calculateStatementRule(
+                $employeeUserId,
+                $organizationId,
+                $profile,
+                $transfer->roster_date,
+                $assignment,
+                $organizationRuleProfile,
+            );
             $amountUnits = 0;
             if ($profile->compensation_basis === 'per_shift') {
-                $amountUnits = $this->decimalUnits((string) $profile->base_amount);
+                $amount = $ruleCalculation['amount'] ?? (string) $profile->base_amount;
+                $amountUnits = $this->decimalUnits($amount);
                 $totalUnits += $amountUnits;
             } elseif ($profile->compensation_basis === 'monthly_salary') {
                 $usedSalaryProfiles[$profile->id] = $profile;
+                if ($ruleCalculation !== null) {
+                    $amountUnits = $this->decimalUnits($ruleCalculation['amount']);
+                    $totalUnits += $amountUnits;
+                }
             } else {
                 abort(422, 'This transferred shift basis requires actual-hour, workday, or accepted-task evidence that is not yet supported. No partial statement was issued.');
             }
 
-            $lines[] = [
+            $lines[] = array_merge([
                 'line_type' => 'transferred_shift',
                 'evidence_type' => 'verified_fulfilled_shift_transfer',
                 'evidence_id' => $transfer->transaction_id.':'.$transfer->transfer_key,
                 'transaction_id' => $transfer->transaction_id,
                 'transfer_id' => $transfer->transfer_key,
-                'assignment_id' => $transfer->shift_id,
+                'assignment_id' => $transfer->recipient_assignment_id,
                 'schedule_id' => $transfer->schedule_id,
                 'schedule_generation' => (int) $transfer->schedule_generation,
                 'schedule_fingerprint' => $transfer->schedule_fingerprint,
@@ -538,11 +564,15 @@ class ShiftPayMonthlyStatementController
                 'shift_type_id' => $transfer->shift_type_id,
                 'shift_code' => $transfer->shift_code,
                 'location' => $transfer->location,
+                'department' => $transfer->department,
+                'work_point' => $transfer->work_point,
+                'assignment_purpose' => $transfer->assignment_purpose,
                 'profile_id' => $profile->id,
                 'profile_version' => (int) $profile->version,
+                'employment_type' => $profile->shift_pay_rule_classification ?? 'dailyPaid',
                 'compensation_basis' => $profile->compensation_basis,
                 'payment_frequency' => $profile->payment_frequency,
-                'rate_source' => 'organization_employee_compensation_profile',
+                'rate_source' => $ruleCalculation['rate_source'] ?? 'organization_employee_compensation_profile',
                 'currency_code' => $profile->currency_code,
                 'amount' => $this->formatUnits($amountUnits),
                 'calendar_event_id' => $transfer->event_id,
@@ -550,7 +580,7 @@ class ShiftPayMonthlyStatementController
                 'calendar_event_verified_at' => $transfer->verified_at,
                 'verification_fingerprint' => $transfer->verification_fingerprint,
                 'fulfilled_at' => $transfer->fulfilled_at,
-            ];
+            ], $ruleCalculation['line_metadata'] ?? []);
         }
 
         foreach ($usedSalaryProfiles as $profile) {
