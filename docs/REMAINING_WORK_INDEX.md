@@ -71,7 +71,7 @@ This is the concise execution checklist. The detailed design and test criteria a
 - [x] Add reason-required correction UI and copy-CSV export from the immutable statement snapshot with formula-injection-safe text cells.
 - [x] Add downloadable CSV and Thai-capable PDF exports from the immutable statement snapshot, in addition to safe CSV copy.
 - [ ] Complete full correction/reconciliation UI acceptance and deployed-backend export acceptance across supported platforms.
-- [ ] Pass backend migration, tenant-isolation, concurrency, Flutter cross-platform, and live deployed-backend acceptance for the exact final branch SHA.
+- [ ] Pass backend migration, concurrency, Flutter cross-platform, and live deployed-backend acceptance for the exact final branch SHA.
 
 ## P0 — Shift Pay end-to-end completion
 
@@ -79,13 +79,13 @@ Merged foundations: Personal / Organization / Hybrid domain model and source res
 
 - [x] Add first-run Personal / Organization / Hybrid mode selection and a guided first-save flow in Settings.
 - [x] Ensure Personal rule setup and persistence works without organization membership or backend organization context; personal-only monthly statement issuance remains open.
-- [ ] Complete organization role checks and tenant-isolation negative tests.
+- [x] Complete organization role checks and tenant-isolation negative tests across compensation profiles/effective lookup, work-confirmation queue/submission/approval, and monthly-statement list/read/correction endpoints.
 - [x] Connect approved ordinary confirmations and fully verified recipient transfers to resolved rules for per-shift/monthly-salary calculations; hourly and daily use independent manager-approved actual-hours/workday units, while hourly/daily transfers remain fail-closed.
-- [ ] Persist and read back immutable assignment calculation snapshots with idempotency and correction history.
+- [ ] Bind existing immutable, idempotent calculation snapshots to verified canonical assignment identity and add auditable correction history.
 - [x] Add organization monthly statement API and Settings issue/read/correction UI, verified transfer inclusion, duty-type rule resolution, Personal / Organization / Hybrid precedence, hourly and daily actual-work evidence, and CSV/PDF exports.
-- [x] Complete ordinary hourly and daily actual-work evidence; per-task acceptance, personal-only statement issuance, and deployed acceptance remain open.
+- [x] Complete ordinary hourly and daily actual-work evidence and manager-accepted per-task quantities/exports; personal-only statement issuance, recipient-linked per-task transfer evidence, and deployed acceptance remain open.
 - [ ] Complete full end-to-end tests for all three modes, migrations, history, conflict handling and offline/sync behavior.
-- [x] Persist employment relationship, engagement term, compensation basis, and payment-frequency dimensions with legacy `employment_type` compatibility; connect supported monthly-salary, hourly, daily, and per-shift bases to statement lines. Per-task/project/commission remain gated on missing evidence.
+- [x] Persist employment relationship, engagement term, compensation basis, and payment-frequency dimensions with legacy `employment_type` compatibility; connect monthly-salary, hourly, daily, per-shift, and manager-accepted per-task bases to statement lines. Project fees and commission remain gated on missing evidence.
 
 ## P0 — Required for a genuinely usable AI Assistant
 
