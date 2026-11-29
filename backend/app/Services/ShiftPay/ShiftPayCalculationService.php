@@ -198,7 +198,11 @@ class ShiftPayCalculationService
     {
         $candidates = [];
         foreach ($rules as $index => $rule) {
-            if (($rule['active'] ?? true) !== true ||
+            $effectiveFrom = $rule['effective_from'] ?? null;
+            $effectiveTo = $rule['effective_to'] ?? null;
+            if (($effectiveFrom !== null && (! is_string($effectiveFrom) || $input['date'] < $effectiveFrom)) ||
+                ($effectiveTo !== null && (! is_string($effectiveTo) || $input['date'] > $effectiveTo)) ||
+                ($rule['active'] ?? true) !== true ||
                 ($rule['employment_type'] ?? null) !== $input['employment_type'] ||
                 ($rule['day_category'] ?? null) !== $dayCategory ||
                 ($rule['shift_type_id'] ?? null) !== $input['shift_type_id'] ||
