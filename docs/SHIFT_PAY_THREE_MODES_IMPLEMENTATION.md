@@ -2,7 +2,7 @@
 
 - Status: requirements contract with merged implementation foundations
 - Related PRs: #181 (Flutter source resolution), #183 (backend persistence), #186 (backend calculation and immutable snapshots)
-- Current status: modes, persistence and calculation APIs are merged; profile-specific decimal rounding is supported. PR #201 adds deterministic equal-specificity conflict detection in Dart and backend calculation snapshots; all 12 workflows passed on the prior exact head. Hybrid conflict and explicit source-selection API regression tests were then added and require a fresh exact-head CI run. Confirmed-roster integration and monthly statements remain open.
+- Current status: Personal / Organization / Hybrid rule-source modes, profile persistence, calculation API, immutable calculation snapshots, decimal rounding, equal-specificity conflict handling and explicit Hybrid source-selection tests are implemented. These are foundations, not a completed pay journey. The latest repository checkpoint is `main` `4828b07108b2228bf1e2a5f805d3cd0ea958985a` (2026-11-29); all 4 post-merge workflows and 9 check-runs passed. PR #239 additionally hardened recipient-side Calendar event identity, but does not itself complete Shift Pay.
 - Existing foundation: `ShiftPayCalculator`, `ShiftPayRule`, `ShiftTypeDefinition`, shift templates
 
 ## 1. Product modes
@@ -178,3 +178,16 @@ Acceptance still open:
 - The repository does not yet contain a confirmed-assignment lifecycle contract that this builder can consume; callers must supply the confirmation predicate.
 - Employee currently exposes no persisted employment/payment mode. The existing calculator enum has salaried and dailyPaid; the previously discussed third contractor mode has no retrievable exact definition and must not be guessed.
 - Backend authorization, organization ownership, statement retention/export and read-back verification remain unimplemented.
+
+
+## 13. Current acceptance checkpoint — 2026-11-29
+
+The following items remain open and must not be marked complete based only on green CI:
+
+- No persisted server-owned confirmation lifecycle currently supplies a complete authoritative set of ordinary worked assignments to a monthly statement. Transaction fulfillment evidence covers transferred shifts only.
+- The Flutter statement builder exists, but it is not connected to a persisted statement repository/API or a user-facing monthly Shift Pay statement screen.
+- The backend calculation snapshot endpoint is a calculation record, not a verified payable statement. It must not be presented as proof that work occurred.
+- The current employment-type contract supports `salaried` and `dailyPaid`. The exact third contractor employment/payment mode remains undefined; do not invent a value or widen the enum until its intended semantics are confirmed.
+- Assignment-level rule selection, server-side evidence verification, immutable statement issuance/correction history, owner/tenant authorization, and read-back acceptance remain required.
+
+Latest verified code baseline: `4828b07108b2228bf1e2a5f805d3cd0ea958985a`. Repository CI was fully green after PR #239; Shift Pay-specific live acceptance remains partial.
