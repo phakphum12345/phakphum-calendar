@@ -50,7 +50,7 @@ This is the concise execution checklist. The detailed design and test criteria a
 
 - [x] Add versioned personal/organization employment-compensation profiles with effective dates, idempotency, owner/admin authorization, and legacy rule-classification compatibility.
 - [x] Keep employment relationship, employment term, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source mode separate.
-- [x] Add the personal-scope Flutter settings form and authenticated API client for profile creation/history. Organization profile editing remains gated until the UI can select and validate an authorized member.
+- [x] Add the Flutter settings form for personal and organization profiles. Organization mode filters to owner/admin organizations, selects active members, and sends tenant/member scope to server authorization.
 - [x] Add fail-closed canonical roster assignment identity matching for ordinary (non-transfer) shifts. This is identity resolution only, not proof of work.
 - [x] Add organization-scoped work-confirmation API: manager-owned canonical Schedule link, employee self-attestation, independent owner/admin review, append-only lifecycle events, idempotency, timezone/shift-end validation, and schedule-revision fencing.
 - [x] Add Flutter Settings journey for organization selection, own-assignment filtering, member submission, manager queue, approve, and reason-required reject.
@@ -59,7 +59,8 @@ This is the concise execution checklist. The detailed design and test criteria a
 - [ ] Integrate recipient-side transfer evidence into statements. Until then, months with approved/completed recipient transfers are blocked rather than silently undercounted.
 - [ ] Resolve per-shift-type rule dimensions and Personal / Organization / Hybrid source precedence into statement lines; current per-shift profile amount is a general rate.
 - [ ] Add approved actual-hour, workday, task, break/overtime, and salary-proration evidence before enabling hourly/daily/task or partial-month salary statements.
-- [ ] Add statement export and correction/reconciliation UI acceptance.
+- [x] Add reason-required correction UI and copy-CSV export from the immutable statement snapshot with formula-injection-safe text cells.
+- [ ] Add downloadable CSV/PDF export and full correction/reconciliation UI acceptance.
 - [ ] Pass backend migration, tenant-isolation, concurrency, Flutter cross-platform, and live deployed-backend acceptance for the exact final branch SHA.
 
 ## P0 — Shift Pay end-to-end completion
