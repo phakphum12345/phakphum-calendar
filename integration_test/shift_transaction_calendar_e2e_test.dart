@@ -64,6 +64,7 @@ void main() {
     int version = 1,
     bool recipientConfirmed = false,
     String? fulfilledAt,
+    List<Map<String, dynamic>> calendarEvents = const [],
   }) => {
     'id': '11111111-1111-4111-8111-111111111111',
     'mode': 'personal',
@@ -104,6 +105,7 @@ void main() {
       },
     ],
     'timeline': [],
+    'calendar_events': calendarEvents,
   };
 
   testWidgets(
@@ -170,6 +172,15 @@ void main() {
               syncStatus: 'synced',
               version: 4,
               recipientConfirmed: true,
+              calendarEvents: [
+                {
+                  'transfer_key': 'transfer-1',
+                  'provider': 'google',
+                  'event_id': 'provider-event-1',
+                  'sync_id': transferTargets.single.syncId,
+                  'verification_status': 'unverified',
+                },
+              ],
             );
             return http.Response(jsonEncode({'data': current}), 200);
           }
@@ -178,9 +189,10 @@ void main() {
             current = transactionJson(
               status: 'completed',
               syncStatus: 'synced',
-              version: 5,
+              version: 6,
               recipientConfirmed: true,
               fulfilledAt: DateTime.now().toIso8601String(),
+              calendarEvents: current['calendar_events'] as List<Map<String, dynamic>>,
             );
             return http.Response(jsonEncode({'data': current}), 200);
           }
@@ -195,6 +207,28 @@ void main() {
           home: Scaffold(
             body: ShiftTransactionHistoryPanel(
               apiClient: apiClient,
+              onVerifyTransaction: (transaction) async {
+                expect(transaction.calendarEvents.single['verification_status'], 'unverified');
+                postPaths.add(
+                  '/api/v1/shift-transactions/11111111-1111-4111-8111-111111111111/calendar-sync/verify',
+                );
+                current = transactionJson(
+                  status: 'approved',
+                  syncStatus: 'synced',
+                  version: 5,
+                  recipientConfirmed: true,
+                  calendarEvents: [
+                    {
+                      'transfer_key': 'transfer-1',
+                      'provider': 'google',
+                      'event_id': 'provider-event-1',
+                      'sync_id': transferTargets.single.syncId,
+                      'verification_status': 'verified',
+                      'verified_at': DateTime.now().toIso8601String(),
+                    },
+                  ],
+                );
+              },
               onSyncTransaction: (transaction) async {
                 final workflow = dependencies.createShiftCalendarWorkflowController(gateway);
                 await workflow.prepareSchedule(schedule);
@@ -319,6 +353,15 @@ void main() {
         '/api/v1/shift-transactions/11111111-1111-4111-8111-111111111111/calendar-sync/complete',
       ]);
       expect(current['sync_status'], 'synced');
+      await tester.tap(find.text('Give up · approved'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm fulfillment'), findsNothing);
+      expect(find.text('Verify Google Calendar events'), findsOneWidget);
+      await tester.tap(find.text('Verify Google Calendar events'));
+      await tester.pumpAndSettle();
+      expect(postPaths.last,
+        '/api/v1/shift-transactions/11111111-1111-4111-8111-111111111111/calendar-sync/verify',
+      );
       await tester.tap(find.text('Give up · approved'));
       await tester.pumpAndSettle();
       expect(find.text('Confirm fulfillment'), findsOneWidget);
