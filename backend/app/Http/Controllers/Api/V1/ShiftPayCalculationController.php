@@ -62,6 +62,9 @@ class ShiftPayCalculationController
                 ->where('organization_id', $organizationId)->first();
         }
 
+        $validated['weekly_days_off'] ??= $this->decodeArray($organizationProfile?->weekly_days_off ?? null);
+        $validated['date_overrides'] ??= $this->decodeArray($organizationProfile?->date_overrides ?? null);
+
         $rules = [
             'mode' => $mode,
             'hybrid_priority' => $profile->hybrid_priority ?? 'requireSelection',
@@ -156,6 +159,11 @@ class ShiftPayCalculationController
         abort_unless($snapshot !== null, 404, 'Shift Pay snapshot not found.');
 
         return response()->json(['data' => $this->snapshotResponse($snapshot)]);
+    }
+
+    private function decodeArray(?string $json): array
+    {
+        return $json === null ? [] : json_decode($json, true, 512, JSON_THROW_ON_ERROR);
     }
 
     private function snapshotResponse(object $snapshot): array
