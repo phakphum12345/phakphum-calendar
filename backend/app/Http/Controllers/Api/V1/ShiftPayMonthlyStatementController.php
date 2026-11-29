@@ -752,6 +752,11 @@ class ShiftPayMonthlyStatementController
 
         $personalRules = $this->decodeArray($personalProfile->personal_rules ?? null);
         $organizationRules = $this->decodeArray($organizationRuleProfile->rules ?? null);
+        if (($mode === 'personal' && $personalRules === []) ||
+            ($mode === 'organization' && $organizationRules === []) ||
+            ($mode === 'hybrid' && $personalRules === [] && $organizationRules === [])) {
+            return null;
+        }
         $weeklyDaysOff = $this->decodeArray($organizationRuleProfile->weekly_days_off ?? null);
         $dateOverrides = $this->decodeArray($organizationRuleProfile->date_overrides ?? null);
         if (! array_key_exists($date, $dateOverrides) && ! empty($assignment['holiday_name'])) {
@@ -1041,6 +1046,7 @@ class ShiftPayMonthlyStatementController
 
             $transfer->roster_date = $localDate;
             $transfer->recipient_user_id = (string) $recipient->user_id;
+            $transfer->location = $sourceAssignment['location'] ?? $transfer->location;
             $transfer->recipient_assignment_id = hash('sha256', implode('|', [
                 $scheduleId,
                 $localDate,
