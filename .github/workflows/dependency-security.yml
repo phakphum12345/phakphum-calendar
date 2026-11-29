@@ -3,7 +3,7 @@ name: Dependency Security
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "work/**"]
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:

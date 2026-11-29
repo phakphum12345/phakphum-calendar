@@ -611,6 +611,427 @@ class ShiftTransactionApiClient {
     return result;
   }
 
+  /// Lists employment and compensation terms visible in the current personal scope.
+  /// Organization scope is intentionally requested only through an explicit
+  /// organization ID so the server can enforce manager authorization.
+  Future<List<Map<String, dynamic>>> listEmploymentProfiles({
+    String? organizationId,
+    String? employeeId,
+  }) async {
+    final query = <String, String>{
+      'organization_id': ?organizationId,
+      'employee_id': ?employeeId,
+    };
+    final json = await _get(
+      'api/v1/shift-pay/employment-profiles',
+      query: query,
+    );
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('Invalid employment profile list response.');
+    }
+    return List.unmodifiable(data.map((item) {
+      if (item is! Map) {
+        throw const FormatException('Invalid employment profile item.');
+      }
+      return Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      );
+    }));
+  }
+
+  /// Resolves the highest effective-dated version for an employee and day.
+  Future<Map<String, dynamic>?> getEffectiveEmploymentProfile({
+    String? organizationId,
+    required String employeeId,
+    required String date,
+  }) async {
+    final json = await _get(
+      'api/v1/shift-pay/employment-profiles/effective',
+      query: {
+        'organization_id': ?organizationId,
+        'employee_id': employeeId,
+        'date': date,
+      },
+    );
+    final data = json['data'];
+    if (data == null) return null;
+    if (data is! Map) {
+      throw const FormatException('Invalid effective employment profile response.');
+    }
+    return Map<String, dynamic>.unmodifiable(
+      data.map((key, value) => MapEntry(key.toString(), value)),
+    );
+  }
+
+  /// Creates an immutable employment/compensation profile version.
+  Future<Map<String, dynamic>> createEmploymentProfile({
+    String? organizationId,
+    required String employeeId,
+    required String employmentRelationship,
+    required String employmentTerm,
+    required String compensationBasis,
+    String? shiftPayRuleClassification,
+    required String paymentFrequency,
+    required String currencyCode,
+    required String baseAmount,
+    required String effectiveFrom,
+    String? effectiveTo,
+    required String idempotencyKey,
+  }) async {
+    if (idempotencyKey.trim().isEmpty || idempotencyKey.length > 128) {
+      throw ArgumentError.value(
+        idempotencyKey,
+        'idempotencyKey',
+        'Must contain 1–128 characters.',
+      );
+    }
+    final json = await _post(
+      'api/v1/shift-pay/employment-profiles',
+      body: {
+        'organization_id': ?organizationId,
+        'employee_id': employeeId,
+        'employment_relationship': employmentRelationship,
+        'employment_term': employmentTerm,
+        'compensation_basis': compensationBasis,
+        'shift_pay_rule_classification': shiftPayRuleClassification ??
+            (compensationBasis == 'monthly_salary' ? 'salaried' : 'dailyPaid'),
+        'payment_frequency': paymentFrequency,
+        'currency_code': currencyCode,
+        'base_amount': baseAmount,
+        'effective_from': effectiveFrom,
+        'effective_to': ?effectiveTo,
+      },
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    final data = json['data'];
+    if (data is! Map) {
+      throw const FormatException('Invalid employment profile response.');
+    }
+    return Map<String, dynamic>.unmodifiable(
+      data.map((key, value) => MapEntry(key.toString(), value)),
+    );
+  }
+
+  /// Reads the authenticated user's Personal / Organization / Hybrid rules.
+  Future<Map<String, dynamic>> getShiftPayProfile() async {
+    final json = await _get('api/v1/shift-pay/profile');
+    return _mapData(json, 'Invalid Shift Pay profile response.');
+  }
+
+  /// Updates a personal source and mode using optimistic version fencing.
+  Future<Map<String, dynamic>> updateShiftPayProfile({
+    required int expectedVersion,
+    required String mode,
+    String? organizationId,
+    String hybridPriority = 'requireSelection',
+    String currencyCode = 'THB',
+    int decimalPlaces = 2,
+    required List<Map<String, dynamic>> personalRules,
+  }) async {
+    if (expectedVersion < 0) {
+      throw ArgumentError.value(expectedVersion, 'expectedVersion');
+    }
+    final json = await _put(
+      'api/v1/shift-pay/profile',
+      body: {
+        'expected_version': expectedVersion,
+        'mode': mode,
+        'organization_id': ?organizationId,
+        'hybrid_priority': hybridPriority,
+        'currency_code': currencyCode,
+        'decimal_places': decimalPlaces,
+        'personal_rules': personalRules,
+      },
+    );
+    return _mapData(json, 'Invalid updated Shift Pay profile response.');
+  }
+
+  /// Reads organization rules. The server enforces active membership.
+  Future<Map<String, dynamic>> getOrganizationShiftPayRules(
+    String organizationId,
+  ) async {
+    if (organizationId.trim().isEmpty) {
+      throw ArgumentError.value(organizationId, 'organizationId');
+    }
+    final json = await _get(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay-rules',
+    );
+    return _mapData(json, 'Invalid organization Shift Pay rules response.');
+  }
+
+  /// Updates manager-owned organization rules with optimistic version fencing.
+  Future<Map<String, dynamic>> updateOrganizationShiftPayRules({
+    required String organizationId,
+    required int expectedVersion,
+    required List<Map<String, dynamic>> rules,
+    List<int> weeklyDaysOff = const [],
+    Map<String, String> dateOverrides = const {},
+    String currencyCode = 'THB',
+    int decimalPlaces = 2,
+  }) async {
+    if (organizationId.trim().isEmpty) {
+      throw ArgumentError.value(organizationId, 'organizationId');
+    }
+    if (expectedVersion < 0) {
+      throw ArgumentError.value(expectedVersion, 'expectedVersion');
+    }
+    final json = await _put(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay-rules',
+      body: {
+        'expected_version': expectedVersion,
+        'currency_code': currencyCode,
+        'decimal_places': decimalPlaces,
+        'rules': rules,
+        'weekly_days_off': weeklyDaysOff,
+        'date_overrides': dateOverrides,
+      },
+    );
+    return _mapData(json, 'Invalid updated organization Shift Pay rules response.');
+  }
+
+  /// Links a manager-owned canonical Schedule to an organization.
+  Future<Map<String, dynamic>> linkOrganizationSchedule({
+    required String organizationId,
+    required String scheduleId,
+  }) async {
+    final json = await _put(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/schedules/${Uri.encodeComponent(scheduleId)}/link',
+      body: const {},
+    );
+    return _mapData(json, 'Invalid organization Schedule link response.');
+  }
+
+  /// Lists the manager-visible organization work-confirmation queue.
+  Future<List<Map<String, dynamic>>> listWorkConfirmations({
+    required String organizationId,
+    String? status,
+    String? employeeId,
+  }) async {
+    final json = await _get(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/work-confirmations',
+      query: {
+        'status': ?status,
+        'employee_id': ?employeeId,
+      },
+    );
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('Invalid work confirmation list response.');
+    }
+    return List.unmodifiable(data.map((item) {
+      if (item is! Map) {
+        throw const FormatException('Invalid work confirmation item.');
+      }
+      return Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      );
+    }));
+  }
+
+  /// Submits the authenticated member's own roster assignment for review.
+  Future<Map<String, dynamic>> submitWorkConfirmation({
+    required String organizationId,
+    required String scheduleId,
+    required String date,
+    required String shiftTypeId,
+    String? location,
+    String? actualHours,
+    String? workdayUnits,
+    String? taskDescription,
+    String? taskUnits,
+    required String idempotencyKey,
+  }) async {
+    _validateIdempotencyKey(idempotencyKey);
+    final json = await _post(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/work-confirmations',
+      body: {
+        'schedule_id': scheduleId,
+        'date': date,
+        'shift_type_id': shiftTypeId,
+        'location': ?location,
+        'actual_hours': ?actualHours,
+        'workday_units': ?workdayUnits,
+        'task_description': ?taskDescription,
+        'task_units': ?taskUnits,
+      },
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return _mapData(json, 'Invalid work confirmation response.');
+  }
+
+  Future<Map<String, dynamic>> approveWorkConfirmation({
+    required String organizationId,
+    required String confirmationId,
+    String? acceptedTaskUnits,
+  }) async {
+    final json = await _post(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/work-confirmations/${Uri.encodeComponent(confirmationId)}/approve',
+      body: {'accepted_task_units': ?acceptedTaskUnits},
+    );
+    return _mapData(json, 'Invalid approved work confirmation response.');
+  }
+
+  Future<Map<String, dynamic>> rejectWorkConfirmation({
+    required String organizationId,
+    required String confirmationId,
+    required String reason,
+  }) async {
+    if (reason.trim().isEmpty) {
+      throw ArgumentError.value(reason, 'reason', 'A rejection reason is required.');
+    }
+    final json = await _post(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/work-confirmations/${Uri.encodeComponent(confirmationId)}/reject',
+      body: {'reason': reason.trim()},
+    );
+    return _mapData(json, 'Invalid rejected work confirmation response.');
+  }
+
+  /// Lists immutable monthly statements for an organization.
+  Future<List<Map<String, dynamic>>> listMonthlyStatements({
+    required String organizationId,
+    String? employeeId,
+    String? period,
+  }) async {
+    final json = await _get(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay/statements',
+      query: {
+        'employee_id': ?employeeId,
+        'period': ?period,
+      },
+    );
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('Invalid monthly statement list response.');
+    }
+    return List.unmodifiable(data.map((item) {
+      if (item is! Map) {
+        throw const FormatException('Invalid monthly statement item.');
+      }
+      return Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      );
+    }));
+  }
+
+  /// Issues an immutable, server-calculated monthly statement.
+  Future<Map<String, dynamic>> issueMonthlyStatement({
+    required String organizationId,
+    required String employeeId,
+    required String period,
+    required String idempotencyKey,
+  }) async {
+    _validateIdempotencyKey(idempotencyKey);
+    final json = await _post(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay/statements',
+      body: {
+        'employee_id': employeeId,
+        'period': period,
+      },
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return _mapData(json, 'Invalid issued monthly statement response.');
+  }
+
+  Future<Map<String, dynamic>> getMonthlyStatement({
+    required String organizationId,
+    required String statementId,
+  }) async {
+    final json = await _get(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay/statements/${Uri.encodeComponent(statementId)}',
+    );
+    return _mapData(json, 'Invalid monthly statement detail response.');
+  }
+
+  /// Issues a new immutable version linked to the prior statement.
+  Future<Map<String, dynamic>> correctMonthlyStatement({
+    required String organizationId,
+    required String statementId,
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    if (reason.trim().isEmpty) {
+      throw ArgumentError.value(reason, 'reason', 'A correction reason is required.');
+    }
+    _validateIdempotencyKey(idempotencyKey);
+    final json = await _post(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay/statements/${Uri.encodeComponent(statementId)}/corrections',
+      body: {'reason': reason.trim()},
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return _mapData(json, 'Invalid corrected monthly statement response.');
+  }
+
+  void _validateIdempotencyKey(String value) {
+    if (value.trim().isEmpty || value.length > 128) {
+      throw ArgumentError.value(value, 'idempotencyKey', 'Must contain 1–128 characters.');
+    }
+  }
+
+  Map<String, dynamic> _mapData(Map<String, dynamic> json, String message) {
+    final data = json['data'];
+    if (data is! Map) throw FormatException(message);
+    return Map<String, dynamic>.unmodifiable(
+      data.map((key, value) => MapEntry(key.toString(), value)),
+    );
+  }
+
+  Future<Map<String, dynamic>> _put(
+    String path, {
+    required Map<String, dynamic> body,
+    Map<String, String>? headers,
+  }) async {
+    final base = _baseUri;
+    if (base == null) {
+      throw const ShiftTransactionApiException(0, 'Transaction API URL is not configured.');
+    }
+    final token = await idTokenProvider();
+    if (token == null || token.trim().isEmpty) {
+      throw const ShiftTransactionApiException(401, 'Please sign in with Google again.');
+    }
+    final requestId = _requestIdProvider();
+    final response = await _http.put(
+      base.resolve(path),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+        ...?headers,
+        'X-Request-ID': requestId,
+      },
+      body: jsonEncode(body),
+    );
+    final correlationId = response.headers['x-request-id'] ?? requestId;
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } on FormatException {
+      throw ShiftTransactionApiException(
+        response.statusCode,
+        'The server returned an invalid response.',
+        correlationId: correlationId,
+      );
+    }
+    if (decoded is! Map) {
+      throw ShiftTransactionApiException(
+        response.statusCode,
+        'The server returned an invalid response.',
+        correlationId: correlationId,
+      );
+    }
+    final result = decoded.map((key, value) => MapEntry(key.toString(), value));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final error = result['error'];
+      final message = error is Map ? error['message']?.toString() : null;
+      throw ShiftTransactionApiException(
+        response.statusCode,
+        message ?? 'Unable to link the Schedule to the organization.',
+        correlationId: correlationId,
+      );
+    }
+    return result;
+  }
+
   void close() {
     if (_ownsHttpClient) _http.close();
   }

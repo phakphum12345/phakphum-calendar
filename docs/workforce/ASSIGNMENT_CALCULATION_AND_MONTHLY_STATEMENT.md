@@ -23,6 +23,35 @@ before constructing this evidence. Do not infer that identity from display
 names, shift codes alone, or event IDs. If the mapping is unavailable or
 ambiguous, omit the evidence and keep the assignment non-payable.
 
-This gate is a domain-level calculation safeguard. It does not by itself
-complete the production API adapter, statement persistence, authorization,
-or monthly statement UI; those remain separate acceptance items.
+## Ordinary work confirmation evidence gate
+
+For non-transfer assignments, the Flutter statement builder also exposes
+`buildFromWorkConfirmationEvidence`. It accepts only approved organization
+work-confirmation records with a distinct submitter and reviewer, exact
+schedule/date/employee/shift/location identity, and submitted/reviewed UTC
+timestamps no earlier than the server-derived `scheduled_end_at`. Evidence
+must match the current schedule generation and SHA-256 fingerprint supplied
+to the builder. Missing or stale revision evidence leaves the assignment
+non-payable. Calendar sync is intentionally not required for an ordinary
+worked shift.
+
+The work-confirmation API persists the scheduled end in UTC after resolving
+the roster's local time with the organization's configured IANA timezone. The
+API response includes this end time, schedule generation and fingerprint so
+the client evidence mapper can fail closed rather than infer them.
+
+This gate is a domain-level calculation safeguard. The working branch now adds an
+organization-scoped monthly statement API and Settings card. Managers can issue,
+list, and read immutable statement snapshots, and create a reasoned correction
+version without changing the prior snapshot. The server resolves effective-dated
+employee compensation profiles and rechecks independent approval plus the live
+Schedule generation/fingerprint before it issues a statement.
+
+The first API version supports per-shift rates and a full-month monthly salary.
+It deliberately rejects hourly/daily/task bases without corresponding approved
+actual-work evidence, rejects mid-month salary proration, and blocks periods
+containing approved/completed transferred shifts until recipient-side fulfillment
+evidence is integrated. Per-shift-type rule resolution, transfer inclusion,
+exports, production deployment, and live acceptance remain incomplete. See
+[Monthly Statement API](MONTHLY_STATEMENT_API.md) for the exact contract and
+remaining boundaries.

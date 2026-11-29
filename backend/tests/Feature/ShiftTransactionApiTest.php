@@ -515,6 +515,7 @@ class ShiftTransactionApiTest extends TestCase
             'verification_status' => 'verified',
             'verified_google_subject' => 'google-alice',
             'verified_etag' => 'google-etag-1',
+            'verified_schedule_fingerprint' => hash('sha256', $encodedSchedule),
         ]);
 
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/fulfill", [

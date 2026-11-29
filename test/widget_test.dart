@@ -451,7 +451,13 @@ void main() {
     );
     await tester.tap(settingsEntry);
     await tester.pumpAndSettle();
-    expect(find.text('สร้างชีตเดือนล่วงหน้า'), findsOneWidget);
+    final monthlySheetCard = find.text('สร้างชีตเดือนล่วงหน้า');
+    await tester.scrollUntilVisible(
+      monthlySheetCard,
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(monthlySheetCard, findsOneWidget);
     expect(find.textContaining('Passkey'), findsNothing);
     expect(find.textContaining('passkey'), findsNothing);
   });

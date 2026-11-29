@@ -1,5 +1,6 @@
 name: Laravel Backend CI
 
+# Keep backend tests runnable on the private E2E work branch without opening a PR.
 on:
   pull_request:
     paths:
@@ -8,6 +9,7 @@ on:
   push:
     branches:
       - main
+      - "work/**"
     paths:
       - "backend/**"
       - ".github/workflows/laravel.yml"
@@ -58,6 +60,7 @@ jobs:
 
       - name: Audit locked Composer dependencies
         run: composer audit --locked
+
 
       - name: Check PHP formatting
         run: vendor/bin/pint --test --format=checkstyle app config database routes tests

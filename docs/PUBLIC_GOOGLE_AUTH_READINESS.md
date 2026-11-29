@@ -15,23 +15,25 @@ A user should not need to grant every optional data scope merely to sign in. Req
 
 ## 2. Current repository observations
 
-- The user-facing OAuth Client ID entry flow has been removed from the app. The app expects application-owner build/deployment configuration; a missing client ID is an owner-side release configuration issue, not a task for ordinary users.
-- The inspected iOS `Info.plist` contains placeholder OAuth client identifiers.
-- The repository still contains two Google authentication service entry points (`GoogleAuthService` and `GoogleAuthenticationService`). Consolidation behind the accepted shared gateway contract remains required; this change does not claim that migration is complete.
-- Windows/Linux native sign-in is not established in the current implementation.
+- The user-facing OAuth Client ID entry flow has been removed. The app expects application-owner build/deployment configuration; ordinary users only sign in with their own Google accounts.
+- `GoogleAuthService` is the single `GoogleAuthGateway`; `GoogleAuthenticationService` is a compatibility adapter that delegates to that gateway and does not create another `GoogleSignIn` lifecycle.
+- Basic identity sign-in does not request Calendar/Drive/Sheets/Contacts scopes. Feature scopes are requested through the shared gateway when the corresponding feature is used.
+- The inspected iOS and macOS `Info.plist` files still contain placeholder client IDs and URL schemes. Runtime readiness now fails closed when the iOS/macOS compile-time client ID is missing or invalid; this is a diagnostic improvement, not proof that the native redirect is configured.
+- Web OAuth readiness also rejects a missing or malformed owner-configured Web client ID. Windows/Linux native sign-in remains unsupported.
 - The accepted ADR requires platform adapters, one app-facing session model, incremental scopes, secure token storage, and no plugin-specific account types leaking into application services.
 - A successful compile or a sign-in test using the project owner/tester account is insufficient evidence for public-user readiness.
 
 ## 3. Required implementation
 
-- Consolidate sign-in/sign-out/current-user/session handling behind one contract.
-- Keep basic identity sign-in separate from optional Calendar/Drive/Sheets/Contacts access.
+- [x] Route sign-in/sign-out/current-user/session handling through one `GoogleAuthGateway`; the legacy authentication service is only an adapter.
+- [x] Keep basic identity sign-in separate from optional Calendar/Drive/Sheets/Contacts access.
 - Use least-privilege scopes and incremental consent.
 - Handle consent cancellation, denied scopes, revoked grants, token expiry, re-consent, offline/provider failures, and sign-out.
 - Keep tokens and secrets out of logs, repository files, build artifacts, and insecure preferences.
 - Use secure platform storage for long-lived credentials; fail safely if secure storage is unavailable.
 - Configure and test each platform independently. Do not label an unsupported platform as Google-auth capable.
-- Keep OAuth client configuration in application-owner build/deployment configuration. Do not expose a Client ID text field or browser-local Client ID persistence to end users.
+- [x] Keep OAuth client configuration in application-owner build/deployment configuration. Do not expose a Client ID text field or browser-local Client ID persistence to end users.
+- [x] Fail closed with owner-action guidance when Web, iOS, or macOS client IDs are missing or malformed; native URL-scheme and console configuration still require owner verification.
 - Maintain privacy disclosures and explain what data each optional permission enables.
 
 ## 4. Platform acceptance
@@ -82,4 +84,4 @@ Do not invent client IDs or claim these steps have been completed without owner-
 - A real authorized request succeeds for every Google API feature advertised on that platform.
 - Privacy and installation documentation matches the actual behavior.
 
-Until all applicable gates pass, status remains **NOT PUBLICLY VERIFIED**.
+Until all applicable gates pass, status remains **NOT PUBLICLY VERIFIED**. Source tests and fail-closed configuration diagnostics do not replace Google Cloud Console publication, valid platform client IDs/redirects, or sign-in with a normal non-owner account.

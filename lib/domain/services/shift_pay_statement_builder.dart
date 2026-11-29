@@ -8,6 +8,7 @@ import '../entities/shift_assignment.dart';
 import 'shift_pay_calculator.dart';
 import 'shift_pay_fulfillment_evidence.dart';
 import 'shift_pay_profile.dart';
+import 'shift_pay_work_confirmation_evidence.dart';
 
 enum ShiftPayStatementLineStatus {
   notConfirmed,
@@ -279,6 +280,52 @@ class ShiftPayStatementBuilder {
       isConfirmed: (day, assignment) => evidence.any(
         (item) => item.confirms(
           scheduleId: schedule.id,
+          day: day,
+          assignment: assignment,
+        ),
+      ),
+    );
+  }
+
+  /// Builds a statement using independently approved ordinary work records.
+  ///
+  /// Unlike shift-transfer fulfillment, ordinary attendance confirmation does
+  /// not require Calendar sync. It does require a separate reviewer and UTC
+  /// timestamps proving submission/review did not precede the scheduled end.
+  ShiftPayStatement buildFromWorkConfirmationEvidence({
+    required String statementId,
+    required Schedule schedule,
+    required String scheduleRevision,
+    required int scheduleGeneration,
+    required String scheduleFingerprint,
+    required ShiftPayProfile profile,
+    required DateTime periodStart,
+    required DateTime periodEnd,
+    required DateTime generatedAtUtc,
+    required ShiftEmploymentTypeResolver employmentTypeFor,
+    required Iterable<ShiftPayWorkConfirmationEvidence> confirmations,
+    Map<String, WorkDayCategory> dateOverrides = const {},
+    ShiftPaySourceResolver? selectedSourceFor,
+  }) {
+    final evidence = List<ShiftPayWorkConfirmationEvidence>.unmodifiable(
+      confirmations,
+    );
+    return build(
+      statementId: statementId,
+      schedule: schedule,
+      scheduleRevision: scheduleRevision,
+      profile: profile,
+      periodStart: periodStart,
+      periodEnd: periodEnd,
+      generatedAtUtc: generatedAtUtc,
+      employmentTypeFor: employmentTypeFor,
+      dateOverrides: dateOverrides,
+      selectedSourceFor: selectedSourceFor,
+      isConfirmed: (day, assignment) => evidence.any(
+        (item) => item.confirms(
+          scheduleId: schedule.id,
+          scheduleGeneration: scheduleGeneration,
+          scheduleFingerprint: scheduleFingerprint,
           day: day,
           assignment: assignment,
         ),

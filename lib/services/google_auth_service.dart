@@ -107,8 +107,18 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
       return 'Google Sign-In ยังไม่รองรับ Windows/Linux โดยแพ็กเกจที่ใช้ '
           'กรุณาใช้แอปเวอร์ชันเว็บสำหรับการเชื่อมต่อ Google';
     }
-    if (kIsWeb && webClientId.isEmpty) {
-      return 'Google Login ยังไม่พร้อมใช้งาน เจ้าของแอปต้องตั้งค่า OAuth Client ID สำหรับ Web ก่อน ผู้ใช้ไม่ต้องกรอกหรือตั้งค่า Client ID เอง';
+    if (kIsWeb && !isValidGoogleOAuthClientId(webClientId)) {
+      return 'Google Login ยังไม่พร้อมใช้งาน เจ้าของแอปต้องตั้งค่า GOOGLE_WEB_CLIENT_ID และ Web origin/redirect URI ให้ถูกต้องก่อน ผู้ใช้ไม่ต้องกรอกหรือตั้งค่า Client ID เอง';
+    }
+    if (!kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        !isValidGoogleOAuthClientId(_iosClientId)) {
+      return 'Google Login บน iOS ยังไม่พร้อมใช้งาน เจ้าของแอปต้องตั้งค่า GOOGLE_IOS_CLIENT_ID, GIDClientID และ URL scheme ที่ตรงกับ OAuth client ก่อน';
+    }
+    if (!kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.macOS &&
+        !isValidGoogleOAuthClientId(_macosClientId)) {
+      return 'Google Login บน macOS ยังไม่พร้อมใช้งาน เจ้าของแอปต้องตั้งค่า GOOGLE_MACOS_CLIENT_ID, GIDClientID และ URL scheme ที่ตรงกับ OAuth client ก่อน';
     }
     return null;
   }
@@ -116,7 +126,7 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
   @override
   bool get oauthConfigured => oauthUnavailableMessage == null;
 
-  static bool isValidWebClientId(String value) {
+  static bool isValidGoogleOAuthClientId(String value) {
     final clientId = value.trim();
     return clientId.length >= 30 &&
         RegExp(
@@ -124,6 +134,8 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
         ).hasMatch(clientId);
   }
 
+  static bool isValidWebClientId(String value) =>
+      isValidGoogleOAuthClientId(value);
   @override
   bool validateWebClientId(String value) => isValidWebClientId(value);
 

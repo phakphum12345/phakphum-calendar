@@ -454,4 +454,500 @@ void main() {
     client.close();
   });
 
+
+  test('lists employment profiles in the authenticated personal scope', () async {
+    Uri? requestedUri;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requestedUri = request.url;
+        expect(request.headers['Authorization'], 'Bearer google-id-token');
+        return http.Response(jsonEncode({
+          'data': [
+            {
+              'id': 'profile-1',
+              'employee_id': 'EMP-1',
+              'compensation_basis': 'per_shift',
+              'base_amount': '1500.0000',
+              'version': 1,
+            },
+          ],
+        }), 200);
+      }),
+    );
+
+    final profiles = await client.listEmploymentProfiles(employeeId: 'EMP-1');
+
+    expect(requestedUri!.path, '/api/v1/shift-pay/employment-profiles');
+    expect(requestedUri!.queryParameters, {'employee_id': 'EMP-1'});
+    expect(profiles.single['id'], 'profile-1');
+    expect(profiles.single['version'], 1);
+    client.close();
+  });
+
+  test('creates versioned employment profiles with idempotency and separate axes', () async {
+    http.Request? captured;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response(jsonEncode({
+          'data': {
+            'id': 'profile-2',
+            'employee_id': 'EMP-2',
+            'employment_relationship': 'independent_contractor',
+            'employment_term': 'project',
+            'compensation_basis': 'per_task',
+            'shift_pay_rule_classification': 'dailyPaid',
+            'payment_frequency': 'per_milestone',
+            'base_amount': '250.00',
+            'version': 2,
+          },
+        }), 201);
+      }),
+    );
+
+    final result = await client.createEmploymentProfile(
+      employeeId: 'EMP-2',
+      employmentRelationship: 'independent_contractor',
+      employmentTerm: 'project',
+      compensationBasis: 'per_task',
+      shiftPayRuleClassification: 'dailyPaid',
+      paymentFrequency: 'per_milestone',
+      currencyCode: 'THB',
+      baseAmount: '250.00',
+      effectiveFrom: '2026-11-29',
+      idempotencyKey: 'employment-profile-test-001',
+    );
+
+    expect(captured!.method, 'POST');
+    expect(captured!.url.path, '/api/v1/shift-pay/employment-profiles');
+    expect(captured!.headers['Authorization'], 'Bearer google-id-token');
+    expect(captured!.headers['Idempotency-Key'], 'employment-profile-test-001');
+    expect(jsonDecode(captured!.body), {
+      'employee_id': 'EMP-2',
+      'employment_relationship': 'independent_contractor',
+      'employment_term': 'project',
+      'compensation_basis': 'per_task',
+      'shift_pay_rule_classification': 'dailyPaid',
+      'payment_frequency': 'per_milestone',
+      'currency_code': 'THB',
+      'base_amount': '250.00',
+      'effective_from': '2026-11-29',
+    });
+    expect(result['version'], 2);
+    client.close();
+  });
+
+  test('resolves the effective employment profile for an employee and date', () async {
+    Uri? requestedUri;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requestedUri = request.url;
+        return http.Response(jsonEncode({
+          'data': {
+            'id': 'profile-effective',
+            'employee_id': 'EMP-1',
+            'compensation_basis': 'per_shift',
+            'version': 3,
+          },
+        }), 200);
+      }),
+    );
+
+    final profile = await client.getEffectiveEmploymentProfile(
+      employeeId: 'EMP-1',
+      date: '2026-11-29',
+    );
+
+    expect(requestedUri!.path, '/api/v1/shift-pay/employment-profiles/effective');
+    expect(requestedUri!.queryParameters, {
+      'employee_id': 'EMP-1',
+      'date': '2026-11-29',
+    });
+    expect(profile!['version'], 3);
+    client.close();
+  });
+
+  test('loads and version-safely updates Personal / Hybrid Shift Pay profile', () async {
+    final requests = <http.Request>[];
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        if (request.method == 'GET') {
+          return http.Response(jsonEncode({
+            'data': {'mode': 'personal', 'version': 4, 'personal_rules': []},
+          }), 200);
+        }
+        return http.Response(jsonEncode({
+          'data': {'mode': 'hybrid', 'version': 5, 'personal_rules': jsonDecode(request.body)['personal_rules']},
+        }), 200);
+      }),
+    );
+
+    final current = await client.getShiftPayProfile();
+    expect(current['version'], 4);
+    final rules = [
+      {
+        'id': 'night-ward',
+        'employment_type': 'dailyPaid',
+        'day_category': 'regularWeekday',
+        'shift_type_id': 'night',
+        'fixed_amount': 850,
+      },
+    ];
+    final updated = await client.updateShiftPayProfile(
+      expectedVersion: 4,
+      mode: 'hybrid',
+      organizationId: 'org-1',
+      personalRules: rules,
+    );
+
+    expect(updated['version'], 5);
+    expect(requests.map((request) => request.method), ['GET', 'PUT']);
+    expect(requests.last.url.path, '/api/v1/shift-pay/profile');
+    expect(requests.last.headers['Authorization'], 'Bearer google-id-token');
+    final body = jsonDecode(requests.last.body) as Map<String, dynamic>;
+    expect(body['expected_version'], 4);
+    expect(body['mode'], 'hybrid');
+    expect(body['organization_id'], 'org-1');
+    expect(body['personal_rules'], rules);
+    client.close();
+  });
+
+  test('loads and version-safely updates organization Shift Pay rules', () async {
+    final requests = <http.Request>[];
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        return http.Response(jsonEncode({
+          'data': {
+            'organization_id': 'org-one',
+            'version': request.method == 'GET' ? 2 : 3,
+            'rules': request.method == 'GET' ? [] : jsonDecode(request.body)['rules'],
+          },
+        }), 200);
+      }),
+    );
+
+    final current = await client.getOrganizationShiftPayRules('org-one');
+    expect(current['version'], 2);
+    final rules = [
+      {
+        'id': 'holiday-night',
+        'employment_type': 'salaried',
+        'day_category': 'officialHoliday',
+        'shift_type_id': 'night',
+        'fixed_amount': 1200,
+      },
+    ];
+    final updated = await client.updateOrganizationShiftPayRules(
+      organizationId: 'org-one',
+      expectedVersion: 2,
+      rules: rules,
+      weeklyDaysOff: const [6, 7],
+      dateOverrides: const {'2026-12-05': 'officialHoliday'},
+    );
+
+    expect(updated['version'], 3);
+    expect(requests.first.url.path, '/api/v1/organizations/org-one/shift-pay-rules');
+    expect(requests.last.url.path, '/api/v1/organizations/org-one/shift-pay-rules');
+    expect(jsonDecode(requests.last.body)['expected_version'], 2);
+    expect(jsonDecode(requests.last.body)['rules'], rules);
+    expect(jsonDecode(requests.last.body)['weekly_days_off'], [6, 7]);
+    expect(
+      jsonDecode(requests.last.body)['date_overrides'],
+      {'2026-12-05': 'officialHoliday'},
+    );
+    client.close();
+  });
+
+  test('rejects empty employment profile idempotency keys before network access', () async {
+    var requestCount = 0;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'token',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        return http.Response('{}', 200);
+      }),
+    );
+
+    await expectLater(
+      client.createEmploymentProfile(
+        employeeId: 'EMP-1',
+        employmentRelationship: 'employee',
+        employmentTerm: 'permanent',
+        compensationBasis: 'monthly_salary',
+        paymentFrequency: 'monthly',
+        currencyCode: 'THB',
+        baseAmount: '30000',
+        effectiveFrom: '2026-11-29',
+        idempotencyKey: ' ',
+      ),
+      throwsArgumentError,
+    );
+    expect(requestCount, 0);
+    client.close();
+  });
+  test('links an organization Schedule with an authenticated PUT request', () async {
+    http.Request? captured;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response(jsonEncode({
+          'data': {
+            'organization_id': 'org-1',
+            'schedule_id': 'roster-1',
+            'schedule_generation': 2,
+            'schedule_fingerprint': List.filled(64, 'a').join(),
+          },
+        }), 201);
+      }),
+    );
+
+    final result = await client.linkOrganizationSchedule(
+      organizationId: 'org-1',
+      scheduleId: 'roster-1',
+    );
+
+    expect(captured!.method, 'PUT');
+    expect(captured!.url.path, '/api/v1/organizations/org-1/schedules/roster-1/link');
+    expect(captured!.headers['Authorization'], 'Bearer google-id-token');
+    expect(result['schedule_generation'], 2);
+    client.close();
+  });
+
+  test('submits own work confirmation with an idempotency key and no employee override', () async {
+    http.Request? captured;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response(jsonEncode({
+          'data': {
+            'id': 'confirmation-1',
+            'employee_id': 'E001',
+            'status': 'pending',
+          },
+        }), 201);
+      }),
+    );
+
+    final result = await client.submitWorkConfirmation(
+      organizationId: 'org-1',
+      scheduleId: 'roster-1',
+      date: '2026-11-28',
+      shiftTypeId: 'night',
+      location: 'Ward A',
+      idempotencyKey: 'worked-shift-001',
+    );
+
+    expect(captured!.method, 'POST');
+    expect(captured!.url.path, '/api/v1/organizations/org-1/work-confirmations');
+    expect(captured!.headers['Idempotency-Key'], 'worked-shift-001');
+    expect(jsonDecode(captured!.body), {
+      'schedule_id': 'roster-1',
+      'date': '2026-11-28',
+      'shift_type_id': 'night',
+      'location': 'Ward A',
+    });
+    expect(result['employee_id'], 'E001');
+    client.close();
+  });
+
+  test('loads the manager queue and submits approval or rejection actions', () async {
+    final requests = <http.Request>[];
+    final responses = [
+      {'data': [{'id': 'confirmation-1', 'status': 'pending'}]},
+      {'data': {'id': 'confirmation-1', 'status': 'approved'}},
+      {'data': {'id': 'confirmation-2', 'status': 'rejected'}},
+    ];
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        return http.Response(jsonEncode(responses.removeAt(0)), 200);
+      }),
+    );
+
+    final queue = await client.listWorkConfirmations(
+      organizationId: 'org-1',
+      status: 'pending',
+    );
+    final approved = await client.approveWorkConfirmation(
+      organizationId: 'org-1',
+      confirmationId: 'confirmation-1',
+    );
+    final rejected = await client.rejectWorkConfirmation(
+      organizationId: 'org-1',
+      confirmationId: 'confirmation-2',
+      reason: 'ไม่มีหลักฐานการปฏิบัติงานครบถ้วน',
+    );
+
+    expect(queue.single['status'], 'pending');
+    expect(approved['status'], 'approved');
+    expect(rejected['status'], 'rejected');
+    expect(requests.map((request) => request.method), ['GET', 'POST', 'POST']);
+    expect(requests[0].url.queryParameters, {'status': 'pending'});
+    expect(requests[1].url.path, endsWith('/confirmation-1/approve'));
+    expect(jsonDecode(requests[2].body), {'reason': 'ไม่มีหลักฐานการปฏิบัติงานครบถ้วน'});
+    client.close();
+  });
+
+  test('rejects invalid work confirmation requests before network access', () async {
+    var requestCount = 0;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'token',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        return http.Response('{}', 200);
+      }),
+    );
+
+    await expectLater(
+      client.submitWorkConfirmation(
+        organizationId: 'org-1',
+        scheduleId: 'roster-1',
+        date: '2026-11-28',
+        shiftTypeId: 'night',
+        idempotencyKey: ' ',
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      client.rejectWorkConfirmation(
+        organizationId: 'org-1',
+        confirmationId: 'confirmation-1',
+        reason: ' ',
+      ),
+      throwsArgumentError,
+    );
+    expect(requestCount, 0);
+    client.close();
+  });
+
+  test('lists, issues and reads immutable monthly statements', () async {
+    final requests = <http.Request>[];
+    final responses = [
+      {'data': [{'id': 'statement-1', 'status': 'issued'}]},
+      {'data': {'id': 'statement-1', 'status': 'issued'}},
+      {'data': {'id': 'statement-1', 'status': 'issued'}},
+    ];
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        return http.Response(jsonEncode(responses.removeAt(0)), 200);
+      }),
+    );
+
+    final listed = await client.listMonthlyStatements(
+      organizationId: 'org-1',
+      employeeId: 'E001',
+      period: '2026-11',
+    );
+    final issued = await client.issueMonthlyStatement(
+      organizationId: 'org-1',
+      employeeId: 'E001',
+      period: '2026-11',
+      idempotencyKey: 'statement-2026-11-E001',
+    );
+    final detail = await client.getMonthlyStatement(
+      organizationId: 'org-1',
+      statementId: 'statement-1',
+    );
+
+    expect(listed.single['status'], 'issued');
+    expect(issued['id'], 'statement-1');
+    expect(detail['id'], 'statement-1');
+    expect(requests.map((request) => request.method), ['GET', 'POST', 'GET']);
+    expect(requests[0].url.path, '/api/v1/organizations/org-1/shift-pay/statements');
+    expect(requests[0].url.queryParameters, {
+      'employee_id': 'E001',
+      'period': '2026-11',
+    });
+    expect(requests[1].headers['Authorization'], 'Bearer google-id-token');
+    expect(requests[1].headers['Idempotency-Key'], 'statement-2026-11-E001');
+    expect(jsonDecode(requests[1].body), {
+      'employee_id': 'E001',
+      'period': '2026-11',
+    });
+    expect(requests[2].url.path, endsWith('/statements/statement-1'));
+    client.close();
+  });
+
+  test('rejects an empty monthly statement idempotency key before network access', () async {
+    var requestCount = 0;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'token',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        return http.Response('{}', 200);
+      }),
+    );
+
+    await expectLater(
+      client.issueMonthlyStatement(
+        organizationId: 'org-1',
+        employeeId: 'E001',
+        period: '2026-11',
+        idempotencyKey: ' ',
+      ),
+      throwsArgumentError,
+    );
+    expect(requestCount, 0);
+    client.close();
+  });
+
+  test('creates an immutable monthly statement correction with reason and idempotency', () async {
+    http.Request? captured;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response(jsonEncode({
+          'data': {
+            'id': 'statement-2',
+            'version': 2,
+            'supersedes_statement_id': 'statement-1',
+            'correction_reason': 'Corrected rate',
+          },
+        }), 201);
+      }),
+    );
+
+    final result = await client.correctMonthlyStatement(
+      organizationId: 'org-1',
+      statementId: 'statement-1',
+      reason: 'Corrected rate',
+      idempotencyKey: 'statement-correction-001',
+    );
+
+    expect(captured!.method, 'POST');
+    expect(captured!.url.path, endsWith('/statements/statement-1/corrections'));
+    expect(captured!.headers['Authorization'], 'Bearer google-id-token');
+    expect(captured!.headers['Idempotency-Key'], 'statement-correction-001');
+    expect(jsonDecode(captured!.body), {'reason': 'Corrected rate'});
+    expect(result['version'], 2);
+    expect(result['supersedes_statement_id'], 'statement-1');
+    client.close();
+  });
+
 }

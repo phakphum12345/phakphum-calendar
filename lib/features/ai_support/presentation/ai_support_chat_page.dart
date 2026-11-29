@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../application/ai_support_local_assistant.dart';
+
 import '../../ai_roster_analyzer/application/ai_roster_analyzer.dart';
 import '../../ai_roster_analyzer/domain/roster_analysis_models.dart';
 
@@ -17,6 +19,7 @@ class AiSupportChatPage extends StatefulWidget {
 class _AiSupportChatPageState extends State<AiSupportChatPage> {
   final _input = TextEditingController();
   final _scrollController = ScrollController();
+  final _localAssistant = const AiSupportLocalAssistant();
   final List<_ChatMessage> _messages = [
     const _ChatMessage(
       text: 'สวัสดีครับ ผมคือ AI Support รุ่นทดลอง\n'
@@ -43,11 +46,22 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
   void _send([String? suggested]) {
     final text = (suggested ?? _input.text).trim();
     if (text.isEmpty) return;
+    final tableAnalysis = _analyzePastedTable(text);
+    final localAnswer = tableAnalysis == null
+        ? _localAssistant.answer(text)
+        : null;
     setState(() {
       _messages.add(_ChatMessage(text: text, fromUser: true));
       _messages.add(_ChatMessage(
-        text: _analyzePastedTable(text) ?? _localGuidance(text),
+        text: tableAnalysis ?? localAnswer!.text,
         fromUser: false,
+        sourceTitle: tableAnalysis == null
+            ? localAnswer!.sourceTitle
+            : 'วิเคราะห์ CSV/TSV ในเครื่อง',
+        sourcePath: tableAnalysis == null
+            ? localAnswer!.sourcePath
+            : 'docs/AI_SUPPORT_CHAT.md',
+        knowledgeBaseVersion: AiSupportLocalAssistant.knowledgeBaseVersion,
       ));
       _input.clear();
     });
@@ -148,37 +162,6 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
     return values;
   }
 
-  String _localGuidance(String question) {
-    final value = question.toLowerCase();
-    if (value.contains('ซิงก์') || value.contains('sync')) {
-      return 'ก่อนซิงก์: 1) ตรวจวันและเดือน 2) ตรวจชื่อผู้ปฏิบัติงาน '
-          '3) ตรวจรหัสและเวลาเวร 4) ตรวจรายการซ้ำ/รายการที่ขาด '
-          '5) ยืนยันรายการที่จะส่งทุกครั้ง\n\n'
-          'หน้านี้ยังไม่เริ่มซิงก์ให้ และไม่ได้เปลี่ยนข้อมูลใด ๆ';
-    }
-    if (value.contains('excel') || value.contains('csv') ||
-        value.contains('นำเข้า')) {
-      return 'เลือกไฟล์ต้นฉบับผ่านเมนูนำเข้า แล้วตรวจการจับคู่คอลัมน์ '
-          'ชื่อบุคลากร วันที่ และรหัสเวร จากนั้นดูตัวอย่างก่อนบันทึก '
-          'หากอ่านไม่ตรง ให้หยุดและแก้การจับคู่ก่อนดำเนินการต่อ';
-    }
-    if (value.contains('รหัสเวร') || value.contains('เช้า') ||
-        value.contains('บ่าย') || value.contains('ดึก')) {
-      return 'ควรใช้รหัสเวรที่กำหนดไว้ในเทมเพลตของหน่วยงานเป็นหลัก '
-          'อย่าเดาเวลาเมื่อรหัสไม่ตรงกัน ให้ตรวจชื่อเวร เวลาเริ่ม-สิ้นสุด '
-          'และกรณีข้ามเที่ยงคืน แล้วให้ผู้ใช้ยืนยันค่าที่ถูกต้อง';
-    }
-    if (value.contains('อ่าน') || value.contains('ไม่ครบ') ||
-        value.contains('ผิด')) {
-      return 'เพื่อหาสาเหตุ ให้เทียบวัน/เดือน ชื่อคน และรหัสเวรจากต้นฉบับ '
-          'กับรายการที่นำเข้า ทำเครื่องหมายรายการที่ขาด ซ้ำ หรือไม่แน่ใจ '
-          'อย่าแก้หรือซิงก์รายการที่ยังไม่ได้ตรวจสอบ';
-    }
-    return 'ผมรับคำถามไว้ในหน้าจอนี้แล้ว แต่ยังไม่มีบริการ AI เชื่อมต่อ '
-        'จึงตอบได้เฉพาะแนวทางพื้นฐาน: ตรวจข้อมูลกับต้นฉบับ '
-        'และยืนยันทุกค่าที่ไม่แน่ใจก่อนบันทึกหรือซิงก์';
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -238,7 +221,20 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
                               : colors.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(18),
                         ),
-                        child: Text(message.text),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(message.text),
+                            if (!message.fromUser && message.sourceTitle != null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                'อ้างอิง: ${message.sourceTitle} • ${message.sourcePath} • ฐานความรู้ ${message.knowledgeBaseVersion}',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   if (_messages.length == 1) ...[
@@ -302,7 +298,17 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
 }
 
 class _ChatMessage {
-  const _ChatMessage({required this.text, required this.fromUser});
+  const _ChatMessage({
+    required this.text,
+    required this.fromUser,
+    this.sourceTitle,
+    this.sourcePath,
+    this.knowledgeBaseVersion,
+  });
+
   final String text;
   final bool fromUser;
+  final String? sourceTitle;
+  final String? sourcePath;
+  final String? knowledgeBaseVersion;
 }

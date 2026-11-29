@@ -8,8 +8,11 @@ use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\ScheduleController;
 use App\Http\Controllers\Api\V1\ScheduleImportJournalController;
 use App\Http\Controllers\Api\V1\ShiftPayCalculationController;
+use App\Http\Controllers\Api\V1\ShiftPayEmploymentProfileController;
+use App\Http\Controllers\Api\V1\ShiftPayMonthlyStatementController;
 use App\Http\Controllers\Api\V1\ShiftPayProfileController;
 use App\Http\Controllers\Api\V1\ShiftTransactionController;
+use App\Http\Controllers\Api\V1\ShiftWorkConfirmationController;
 use App\Http\Controllers\Api\V1\TimezoneController;
 use App\Http\Controllers\Api\V1\WebPushSubscriptionController;
 use Illuminate\Support\Facades\Route;
@@ -70,6 +73,14 @@ Route::prefix('v1')->group(function (): void {
         Route::put('/organizations/{organizationId}/roster-timezone', [TimezoneController::class, 'updateOrganizationRoster'])
             ->whereUuid('organizationId')
             ->name('api.v1.organizations.roster-timezone.update');
+        Route::get('/shift-pay/employment-profiles', [ShiftPayEmploymentProfileController::class, 'index'])
+            ->name('api.v1.shift-pay.employment-profiles.index');
+        Route::post('/shift-pay/employment-profiles', [ShiftPayEmploymentProfileController::class, 'store'])
+            ->name('api.v1.shift-pay.employment-profiles.store');
+        Route::get('/shift-pay/employment-profiles/effective', [ShiftPayEmploymentProfileController::class, 'effective'])
+            ->name('api.v1.shift-pay.employment-profiles.effective');
+        Route::get('/shift-pay/employment-profiles/{profileId}', [ShiftPayEmploymentProfileController::class, 'show'])
+            ->whereUuid('profileId')->name('api.v1.shift-pay.employment-profiles.show');
         Route::post('/shift-pay/calculations', [ShiftPayCalculationController::class, 'store'])
             ->name('api.v1.shift-pay.calculations.store');
         Route::get('/shift-pay/snapshots', [ShiftPayCalculationController::class, 'index'])
@@ -87,6 +98,33 @@ Route::prefix('v1')->group(function (): void {
         Route::put('/organizations/{organizationId}/shift-pay-rules', [ShiftPayProfileController::class, 'updateOrganizationRules'])
             ->whereUuid('organizationId')
             ->name('api.v1.organizations.shift-pay-rules.update');
+        Route::put('/organizations/{organizationId}/schedules/{scheduleId}/link', [ShiftWorkConfirmationController::class, 'linkSchedule'])
+            ->whereUuid('organizationId')->where('scheduleId', '[A-Za-z0-9._:-]{1,128}')
+            ->name('api.v1.organizations.schedules.link');
+        Route::get('/organizations/{organizationId}/work-confirmations', [ShiftWorkConfirmationController::class, 'index'])
+            ->whereUuid('organizationId')
+            ->name('api.v1.organizations.work-confirmations.index');
+        Route::post('/organizations/{organizationId}/work-confirmations', [ShiftWorkConfirmationController::class, 'store'])
+            ->whereUuid('organizationId')
+            ->name('api.v1.organizations.work-confirmations.store');
+        Route::post('/organizations/{organizationId}/work-confirmations/{confirmationId}/approve', [ShiftWorkConfirmationController::class, 'approve'])
+            ->whereUuid('organizationId')->whereUuid('confirmationId')
+            ->name('api.v1.organizations.work-confirmations.approve');
+        Route::post('/organizations/{organizationId}/work-confirmations/{confirmationId}/reject', [ShiftWorkConfirmationController::class, 'reject'])
+            ->whereUuid('organizationId')->whereUuid('confirmationId')
+            ->name('api.v1.organizations.work-confirmations.reject');
+        Route::get('/organizations/{organizationId}/shift-pay/statements', [ShiftPayMonthlyStatementController::class, 'index'])
+            ->whereUuid('organizationId')
+            ->name('api.v1.organizations.shift-pay.statements.index');
+        Route::post('/organizations/{organizationId}/shift-pay/statements', [ShiftPayMonthlyStatementController::class, 'store'])
+            ->whereUuid('organizationId')
+            ->name('api.v1.organizations.shift-pay.statements.store');
+        Route::get('/organizations/{organizationId}/shift-pay/statements/{statementId}', [ShiftPayMonthlyStatementController::class, 'show'])
+            ->whereUuid('organizationId')->whereUuid('statementId')
+            ->name('api.v1.organizations.shift-pay.statements.show');
+        Route::post('/organizations/{organizationId}/shift-pay/statements/{statementId}/corrections', [ShiftPayMonthlyStatementController::class, 'correct'])
+            ->whereUuid('organizationId')->whereUuid('statementId')
+            ->name('api.v1.organizations.shift-pay.statements.correct');
         Route::get('/organizations', [OrganizationController::class, 'index'])
             ->name('api.v1.organizations.index');
         Route::post('/organizations', [OrganizationController::class, 'store'])
