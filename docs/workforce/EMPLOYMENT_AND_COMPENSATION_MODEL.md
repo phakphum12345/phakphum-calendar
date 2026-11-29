@@ -82,6 +82,20 @@ At this baseline:
 
 Important: `employment_type=salaried` currently acts as a legacy rule-matching category. It must not be mechanically renamed to `monthly_salary` or interpreted as the complete base-salary record. Likewise, `dailyPaid` must not be silently treated as a complete daily-pay implementation without defining actual-work evidence and period rules.
 
+## 3A. Working-branch implementation evidence (not yet merged)
+
+The E2E work branch introduces an initial server-owned, append-only employment/compensation profile API:
+
+- Personal profiles are private to the authenticated owner.
+- Organization profiles require an active owner/admin membership; staff and outsiders cannot read or write compensation terms.
+- Organization employee IDs must belong to an active member in that organization.
+- Relationship and employment-term labels remain descriptive, extensible strings; the initial supported calculation-basis catalogue is monthly salary, hourly, daily, per shift, and per task.
+- Payment frequency is stored independently from compensation basis.
+- Effective dates, immutable version numbers, request hashes, and idempotency keys are persisted. Revisions append a new version instead of overwriting history.
+- Legacy employment_type, existing rules, and calculation snapshots are not changed.
+
+This is a persistence/API foundation only. It is not yet wired into assignment confirmation, basis-specific calculation, issued monthly statements, or Flutter configuration UI. Do not mark Shift Pay E2E complete until those paths and their acceptance tests are implemented and pass.
+
 ## 4. Compatibility and migration rules
 
 1. Preserve every existing profile, rule, schedule, transaction, and calculation snapshot.
