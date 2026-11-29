@@ -5988,7 +5988,12 @@ class _SettingsPage extends StatelessWidget {
       ShiftPayEmploymentProfileCard(
         apiClient: shiftPayApiClient,
         employeeOptions: [
-          for (final employee in controller.canonicalSchedule.employees)
+          for (final employee
+              in controller.canonicalSchedule.months
+                  .expand((month) => month.days)
+                  .expand((day) => day.assignments)
+                  .map((assignment) => assignment.employee)
+                  .toSet())
             if (employee.active)
               ShiftPayEmployeeOption(
                 id: employee.id,
