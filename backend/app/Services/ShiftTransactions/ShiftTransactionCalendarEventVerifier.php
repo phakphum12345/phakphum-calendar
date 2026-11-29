@@ -17,6 +17,7 @@ final class ShiftTransactionCalendarEventVerifier
 {
     public function __construct(
         private readonly ShiftPayFulfillmentScheduleMatcher $scheduleMatcher,
+        private readonly ShiftTransactionEffectiveScheduleSyncIdResolver $effectiveScheduleSyncIdResolver,
     ) {}
 
     /**
@@ -124,6 +125,19 @@ final class ShiftTransactionCalendarEventVerifier
             );
             if (($source['status'] ?? null) !== 'matched') {
                 throw new ConflictHttpException('The transfer does not resolve to exactly one canonical source assignment.');
+            }
+
+            $effectiveIdentity = $this->effectiveScheduleSyncIdResolver->resolve(
+                $canonicalSchedule,
+                $scheduleId,
+                $transfers->map(fn ($item): array => (array) $item)->all(),
+                $transfer->transfer_key,
+                $timezone,
+            );
+            if (($effectiveIdentity['status'] ?? null) !== 'matched' ||
+                ! is_string($effectiveIdentity['sync_id'] ?? null) ||
+                ! hash_equals($effectiveIdentity['sync_id'], $mapping->sync_id)) {
+                throw new ConflictHttpException('The Google event Sync ID does not identify the recipient assignment in the effective canonical Schedule.');
             }
 
             $expectedEventId = 'sce'.hash('sha256', $mapping->sync_id);
