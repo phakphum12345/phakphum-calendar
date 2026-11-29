@@ -240,6 +240,139 @@ class ShiftPayCalculationController
         return response()->json(['data' => $this->snapshotResponse($snapshot)]);
     }
 
+    /**
+     * Appends an auditable link from an immutable calculation to its corrected replacement.
+     * Both snapshots remain unchanged; the replacement must be a later snapshot owned by the same user.
+     */
+    public function createCorrection(Request $request, string $snapshotId): JsonResponse
+    {
+        $validated = $request->validate([
+            'replacement_snapshot_id' => ['required', 'uuid'],
+            'reason' => ['required', 'string', 'max:2000'],
+        ]);
+        $reason = trim($validated['reason']);
+        if ($reason === '') {
+            return response()->json(['error' => [
+                'code' => 'correction_reason_required',
+                'message' => 'A non-empty correction reason is required.',
+            ]], 422);
+        }
+        $idempotencyKey = (string) $request->header('Idempotency-Key', '');
+        if ($idempotencyKey === '' || strlen($idempotencyKey) > 128) {
+            return response()->json(['error' => [
+                'code' => 'idempotency_key_required',
+                'message' => 'Idempotency-Key must contain 1–128 characters.',
+            ]], 422);
+        }
+
+        $userId = $request->user()->id;
+        $replacementId = $validated['replacement_snapshot_id'];
+        if ($snapshotId === $replacementId) {
+            return response()->json(['error' => [
+                'code' => 'invalid_correction_replacement',
+                'message' => 'A calculation snapshot cannot replace itself.',
+            ]], 422);
+        }
+        $requestHash = hash('sha256', json_encode([
+            'original_snapshot_id' => $snapshotId,
+            'replacement_snapshot_id' => $replacementId,
+            'reason' => $reason,
+        ], JSON_THROW_ON_ERROR));
+
+        $correction = DB::transaction(function () use ($userId, $snapshotId, $replacementId, $idempotencyKey, $requestHash, $reason): object {
+            $existing = DB::table('shift_pay_calculation_corrections')
+                ->where('user_id', $userId)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+            if ($existing !== null) {
+                if (! hash_equals($existing->request_hash, $requestHash)) {
+                    throw new ConflictHttpException('Idempotency key was already used for a different correction.');
+                }
+                return $existing;
+            }
+
+            $original = DB::table('shift_pay_calculation_snapshots')
+                ->where('id', $snapshotId)->where('user_id', $userId)->lockForUpdate()->first();
+            $replacement = DB::table('shift_pay_calculation_snapshots')
+                ->where('id', $replacementId)->where('user_id', $userId)->lockForUpdate()->first();
+            abort_unless($original !== null && $replacement !== null, 404, 'Both calculation snapshots must belong to the authenticated user.');
+
+            if ($original->organization_id !== $replacement->organization_id ||
+                $original->work_confirmation_id !== $replacement->work_confirmation_id ||
+                $original->assignment_id !== $replacement->assignment_id ||
+                $original->schedule_id !== $replacement->schedule_id ||
+                $original->schedule_generation !== $replacement->schedule_generation ||
+                $original->schedule_fingerprint !== $replacement->schedule_fingerprint ||
+                $original->employee_id !== $replacement->employee_id ||
+                $original->roster_date !== $replacement->roster_date ||
+                strcmp((string) $replacement->calculated_at, (string) $original->calculated_at) <= 0) {
+                return abort(409, 'The replacement must be a later calculation for the same organization and assignment context.');
+            }
+
+            $id = (string) Str::uuid();
+            $now = now();
+            DB::table('shift_pay_calculation_corrections')->insert([
+                'id' => $id,
+                'user_id' => $userId,
+                'original_snapshot_id' => $snapshotId,
+                'replacement_snapshot_id' => $replacementId,
+                'idempotency_key' => $idempotencyKey,
+                'request_hash' => $requestHash,
+                'reason' => $reason,
+                'created_at' => $now,
+            ]);
+
+            return DB::table('shift_pay_calculation_corrections')->where('id', $id)->first();
+        });
+
+        return response()->json(['data' => $this->correctionResponse($correction)], 201);
+    }
+
+    /** Lists direct immutable correction links touching the requested snapshot. */
+    public function corrections(Request $request, string $snapshotId): JsonResponse
+    {
+        $validated = $request->validate([
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+        $snapshot = DB::table('shift_pay_calculation_snapshots')
+            ->where('id', $snapshotId)->where('user_id', $request->user()->id)->first();
+        abort_unless($snapshot !== null, 404, 'Shift Pay snapshot not found.');
+
+        $rows = DB::table('shift_pay_calculation_corrections')
+            ->where('user_id', $request->user()->id)
+            ->where(function ($query) use ($snapshotId): void {
+                $query->where('original_snapshot_id', $snapshotId)
+                    ->orWhere('replacement_snapshot_id', $snapshotId);
+            })
+            ->orderBy('created_at')
+            ->limit((int) ($validated['limit'] ?? 50))
+            ->get();
+
+        return response()->json([
+            'data' => $rows->map(fn (object $row): array => $this->correctionResponse($row))->all(),
+        ]);
+    }
+
+    private function correctionResponse(object $correction): array
+    {
+        $original = DB::table('shift_pay_calculation_snapshots')
+            ->where('id', $correction->original_snapshot_id)
+            ->where('user_id', $correction->user_id)->first();
+        $replacement = DB::table('shift_pay_calculation_snapshots')
+            ->where('id', $correction->replacement_snapshot_id)
+            ->where('user_id', $correction->user_id)->first();
+
+        return [
+            'id' => $correction->id,
+            'original_snapshot_id' => $correction->original_snapshot_id,
+            'replacement_snapshot_id' => $correction->replacement_snapshot_id,
+            'reason' => $correction->reason,
+            'created_at' => $correction->created_at,
+            'original' => $original === null ? null : $this->snapshotResponse($original),
+            'replacement' => $replacement === null ? null : $this->snapshotResponse($replacement),
+        ];
+    }
+
     private function assertDateOverrides(array $overrides): void
     {
         foreach ($overrides as $date => $category) {
