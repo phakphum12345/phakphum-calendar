@@ -1880,10 +1880,13 @@ class AppController extends ChangeNotifier implements ControllerState {
       _pendingShiftTransactionCalendarSync?.workflow.dispose();
       _pendingShiftTransactionCalendarSync = null;
       final schedule = _scheduleForActivePeriods();
-      final syncIds = const ShiftTransactionCalendarSyncMapper().map(
+      final syncTargets = const ShiftTransactionCalendarSyncMapper().mapTargets(
         schedule: schedule,
         transaction: transaction,
       );
+      final syncIds = syncTargets
+          .map((target) => target.syncId)
+          .toList(growable: false);
       final workflow = await _calendarWorkflowControllerFactory();
       try {
         await workflow.prepareSchedule(schedule);
@@ -1907,7 +1910,7 @@ class AppController extends ChangeNotifier implements ControllerState {
           sourceSchedule: canonicalSchedule,
           schedule: schedule,
           workflow: workflow,
-          syncIds: syncIds,
+          syncTargets: syncTargets,
         );
         return ShiftTransactionCalendarSyncPreview(
           transactionId: transaction.id,
@@ -1952,12 +1955,17 @@ class AppController extends ChangeNotifier implements ControllerState {
           !identical(pending.sourceSchedule, canonicalSchedule)) {
         throw StateError('ตัวอย่างหมดอายุแล้ว กรุณาเตรียม Preview ใหม่');
       }
-      final currentIds = const ShiftTransactionCalendarSyncMapper().map(
+      final currentTargets = const ShiftTransactionCalendarSyncMapper().mapTargets(
         schedule: _scheduleForActivePeriods(),
         transaction: transaction,
       );
-      if (currentIds.length != pending.syncIds.length ||
-          !currentIds.toSet().containsAll(pending.syncIds)) {
+      if (currentTargets.length != pending.syncTargets.length ||
+          List.generate(currentTargets.length, (index) {
+            final current = currentTargets[index];
+            final expected = pending.syncTargets[index];
+            return current.transferId != expected.transferId ||
+                current.syncId != expected.syncId;
+          }).any((changed) => changed)) {
         throw StateError('ตารางเวรเปลี่ยนหลัง Preview กรุณาตรวจสอบใหม่');
       }
       var syncStartAttempted = false;
@@ -1986,9 +1994,10 @@ class AppController extends ChangeNotifier implements ControllerState {
               operation.referenceId: operation.providerEventId!,
         };
         final eventIds = <String>[];
-        for (final syncId in pending.syncIds) {
-          final readBackId = providerIds[syncId];
-          final writtenId = writtenIds[syncId];
+        final eventMappings = <ShiftTransactionCalendarEventMapping>[];
+        for (final target in pending.syncTargets) {
+          final readBackId = providerIds[target.syncId];
+          final writtenId = writtenIds[target.syncId];
           if (readBackId == null ||
               readBackId.isEmpty ||
               (writtenId != null && writtenId != readBackId)) {
@@ -1997,13 +2006,20 @@ class AppController extends ChangeNotifier implements ControllerState {
             );
           }
           eventIds.add(readBackId);
+          eventMappings.add(ShiftTransactionCalendarEventMapping(
+            transferId: target.transferId,
+            syncId: target.syncId,
+            provider: 'google',
+            calendarId: 'primary',
+            eventId: readBackId,
+          ));
         }
-        if (eventIds.toSet().length != pending.syncIds.length) {
+        if (eventIds.toSet().length != pending.syncTargets.length) {
           throw StateError('Calendar read-back ไม่พบ Event ID ที่ไม่ซ้ำกันครบทุกเวร');
         }
-        final updated = await apiClient.completeCalendarSync(
+        final updated = await apiClient.completeCalendarSyncWithEvents(
           transaction.id,
-          calendarEventIds: eventIds,
+          calendarEvents: eventMappings,
         );
         syncCompleted = true;
         _shiftTransactions = List.unmodifiable([
@@ -3272,7 +3288,7 @@ class _PendingShiftTransactionCalendarSync {
     required this.sourceSchedule,
     required this.schedule,
     required this.workflow,
-    required this.syncIds,
+    required this.syncTargets,
   });
 
   final String transactionId;
@@ -3280,7 +3296,7 @@ class _PendingShiftTransactionCalendarSync {
   final Schedule sourceSchedule;
   final Schedule schedule;
   final ShiftCalendarWorkflowController workflow;
-  final List<String> syncIds;
+  final List<ShiftTransactionTransferSyncTarget> syncTargets;
 }
 
 class _ShiftOverride {
