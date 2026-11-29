@@ -467,7 +467,188 @@ class ShiftWorkConfirmationApiTest extends TestCase
             ['employee_id' => 'E001', 'period' => '2026-11'],
             $this->auth('owner-token') + ['Idempotency-Key' => 'transfer-block-statement-001'],
         )->assertUnprocessable()
-            ->assertJsonPath('message', 'This month contains an approved transferred shift. Transfer fulfillment, recipient identity and Calendar event evidence must be reconciled before issuing the statement.');
+            ->assertJsonPath('message', 'This month contains a transferred shift without complete recipient fulfillment, current Schedule revision and verified Google Calendar evidence.');
+
+        $this->assertDatabaseCount('shift_pay_monthly_statements', 0);
+    }
+
+    public function test_monthly_statement_includes_only_fulfilled_transfers_with_current_verified_calendar_evidence(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'per_shift',
+            'shift_pay_rule_classification' => 'dailyPaid',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '900.0000',
+            'effective_from' => '2026-11-01',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'transfer-pay-profile-001'])
+            ->assertCreated();
+
+        $ownerId = DB::table('users')->where('email', 'owner@example.com')->value('id');
+        $schedule = DB::table('schedule_records')
+            ->where('owner_user_id', $ownerId)
+            ->where('schedule_id', 'ward-november')
+            ->first();
+        $transactionId = 'b7a6c8c2-41ef-4ef5-8c3f-6f2a4d8b1002';
+        $transferKey = str_repeat('c', 64);
+        DB::table('shift_transactions')->insert([
+            'id' => $transactionId,
+            'mode' => 'organization',
+            'type' => 'give_up',
+            'organization_id' => $organizationId,
+            'created_by_user_id' => $ownerId,
+            'status' => 'completed',
+            'sync_status' => 'synced',
+            'version' => 5,
+            'idempotency_key' => 'transfer-pay-transaction-001',
+            'request_hash' => hash('sha256', 'transfer-pay-transaction-001'),
+            'metadata' => json_encode(['schedule_id' => 'ward-november'], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('shift_transaction_transfers')->insert([
+            'transaction_id' => $transactionId,
+            'transfer_key' => $transferKey,
+            'shift_id' => 'recipient-assignment-001',
+            'from_employee_id' => 'EMP-OWNER',
+            'to_employee_id' => 'E001',
+            'shift_code' => 'N',
+            'shift_type_id' => 'night',
+            'location' => 'Ward A',
+            'starts_at' => '2026-11-28 01:00:00',
+            'ends_at' => '2026-11-28 09:00:00',
+            'purpose' => 'giveUp',
+            'fulfilled_at' => '2026-11-28 10:00:00',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('shift_transaction_calendar_events')->insert([
+            'transaction_id' => $transactionId,
+            'transfer_key' => $transferKey,
+            'provider' => 'google',
+            'calendar_id' => 'primary',
+            'event_id' => 'verified-google-event-001',
+            'etag' => 'etag-001',
+            'sync_id' => 'sce-'.str_repeat('1', 32),
+            'synced_at' => '2026-11-28 09:10:00',
+            'verification_status' => 'verified',
+            'verified_google_subject' => 'google-owner',
+            'verified_etag' => 'etag-001',
+            'verification_fingerprint' => hash('sha256', 'verified-transfer-001'),
+            'verified_schedule_fingerprint' => $schedule->fingerprint,
+            'verified_at' => '2026-11-28 09:30:00',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $issued = $this->postJson(
+            "/api/v1/organizations/{$organizationId}/shift-pay/statements",
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'transfer-pay-statement-001'],
+        )->assertCreated()
+            ->assertJsonPath('data.total_amount', '900.0000')
+            ->assertJsonPath('data.snapshot.lines.0.line_type', 'transferred_shift')
+            ->assertJsonPath('data.snapshot.lines.0.evidence_type', 'verified_fulfilled_shift_transfer')
+            ->assertJsonPath('data.snapshot.lines.0.calendar_event_id', 'verified-google-event-001');
+
+        $this->assertSame($transferKey, $issued->json('data.snapshot.lines.0.transfer_id'));
+        $this->assertDatabaseCount('shift_pay_monthly_statements', 1);
+    }
+
+    public function test_monthly_statement_rejects_transfer_evidence_after_the_source_schedule_changes(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'per_shift',
+            'shift_pay_rule_classification' => 'dailyPaid',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '900.0000',
+            'effective_from' => '2026-11-01',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'transfer-stale-profile-001'])
+            ->assertCreated();
+
+        $ownerId = DB::table('users')->where('email', 'owner@example.com')->value('id');
+        $schedule = DB::table('schedule_records')
+            ->where('owner_user_id', $ownerId)
+            ->where('schedule_id', 'ward-november')
+            ->first();
+        $transactionId = 'b7a6c8c2-41ef-4ef5-8c3f-6f2a4d8b1003';
+        $transferKey = str_repeat('d', 64);
+        DB::table('shift_transactions')->insert([
+            'id' => $transactionId,
+            'mode' => 'organization',
+            'type' => 'give_up',
+            'organization_id' => $organizationId,
+            'created_by_user_id' => $ownerId,
+            'status' => 'completed',
+            'sync_status' => 'synced',
+            'version' => 5,
+            'idempotency_key' => 'transfer-stale-transaction-001',
+            'request_hash' => hash('sha256', 'transfer-stale-transaction-001'),
+            'metadata' => json_encode(['schedule_id' => 'ward-november'], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('shift_transaction_transfers')->insert([
+            'transaction_id' => $transactionId,
+            'transfer_key' => $transferKey,
+            'shift_id' => 'recipient-assignment-stale',
+            'from_employee_id' => 'EMP-OWNER',
+            'to_employee_id' => 'E001',
+            'shift_code' => 'N',
+            'shift_type_id' => 'night',
+            'location' => 'Ward A',
+            'starts_at' => '2026-11-28 01:00:00',
+            'ends_at' => '2026-11-28 09:00:00',
+            'purpose' => 'giveUp',
+            'fulfilled_at' => '2026-11-28 10:00:00',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('shift_transaction_calendar_events')->insert([
+            'transaction_id' => $transactionId,
+            'transfer_key' => $transferKey,
+            'provider' => 'google',
+            'calendar_id' => 'primary',
+            'event_id' => 'verified-google-event-stale',
+            'etag' => 'etag-stale',
+            'sync_id' => 'sce-'.str_repeat('2', 32),
+            'synced_at' => '2026-11-28 09:10:00',
+            'verification_status' => 'verified',
+            'verified_google_subject' => 'google-owner',
+            'verified_etag' => 'etag-stale',
+            'verification_fingerprint' => hash('sha256', 'verified-transfer-stale'),
+            'verified_schedule_fingerprint' => $schedule->fingerprint,
+            'verified_at' => '2026-11-28 09:30:00',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('schedule_records')->where('id', $schedule->id)->update([
+            'fingerprint' => hash('sha256', 'changed-schedule'),
+            'generation' => ((int) $schedule->generation) + 1,
+            'updated_at' => now(),
+        ]);
+
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/shift-pay/statements",
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'transfer-stale-statement-001'],
+        )->assertUnprocessable()
+            ->assertJsonPath('message', 'This month contains a transferred shift without complete recipient fulfillment, current Schedule revision and verified Google Calendar evidence.');
 
         $this->assertDatabaseCount('shift_pay_monthly_statements', 0);
     }
