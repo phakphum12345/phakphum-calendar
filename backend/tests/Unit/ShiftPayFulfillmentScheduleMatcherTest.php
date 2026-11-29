@@ -69,6 +69,24 @@ class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
         $this->assertSame('source_assignment_not_found', $result['reason']);
     }
 
+    public function test_it_rejects_timestamps_without_an_explicit_offset(): void
+    {
+        $transfer = $this->transfer();
+        $transfer['starts_at'] = '2026-11-28 20:00:00';
+        $transfer['ends_at'] = '2026-11-29 08:00:00';
+
+        $result = $this->matcher->resolve($this->schedule(), 'schedule-1', $transfer, 'Asia/Bangkok');
+
+        $this->assertSame('transfer_time_invalid', $result['reason']);
+    }
+
+    public function test_it_rejects_an_invalid_roster_timezone(): void
+    {
+        $result = $this->matcher->resolve($this->schedule(), 'schedule-1', $this->transfer(), 'Not/A_Timezone');
+
+        $this->assertSame('roster_timezone_invalid', $result['reason']);
+    }
+
     public function test_it_rejects_a_different_start_time_even_when_duration_matches(): void
     {
         $transfer = $this->transfer();
