@@ -598,4 +598,146 @@ void main() {
     expect(requestCount, 0);
     client.close();
   });
+  test('links an organization Schedule with an authenticated PUT request', () async {
+    http.Request? captured;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response(jsonEncode({
+          'data': {
+            'organization_id': 'org-1',
+            'schedule_id': 'roster-1',
+            'schedule_generation': 2,
+            'schedule_fingerprint': 'a' * 64,
+          },
+        }), 201);
+      }),
+    );
+
+    final result = await client.linkOrganizationSchedule(
+      organizationId: 'org-1',
+      scheduleId: 'roster-1',
+    );
+
+    expect(captured!.method, 'PUT');
+    expect(captured!.url.path, '/api/v1/organizations/org-1/schedules/roster-1/link');
+    expect(captured!.headers['Authorization'], 'Bearer google-id-token');
+    expect(result['schedule_generation'], 2);
+    client.close();
+  });
+
+  test('submits own work confirmation with an idempotency key and no employee override', () async {
+    http.Request? captured;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response(jsonEncode({
+          'data': {
+            'id': 'confirmation-1',
+            'employee_id': 'E001',
+            'status': 'pending',
+          },
+        }), 201);
+      }),
+    );
+
+    final result = await client.submitWorkConfirmation(
+      organizationId: 'org-1',
+      scheduleId: 'roster-1',
+      date: '2026-11-28',
+      shiftTypeId: 'night',
+      location: 'Ward A',
+      idempotencyKey: 'worked-shift-001',
+    );
+
+    expect(captured!.method, 'POST');
+    expect(captured!.url.path, '/api/v1/organizations/org-1/work-confirmations');
+    expect(captured!.headers['Idempotency-Key'], 'worked-shift-001');
+    expect(jsonDecode(captured!.body), {
+      'schedule_id': 'roster-1',
+      'date': '2026-11-28',
+      'shift_type_id': 'night',
+      'location': 'Ward A',
+    });
+    expect(result['employee_id'], 'E001');
+    client.close();
+  });
+
+  test('loads the manager queue and submits approval or rejection actions', () async {
+    final requests = <http.Request>[];
+    final responses = [
+      {'data': [{'id': 'confirmation-1', 'status': 'pending'}]},
+      {'data': {'id': 'confirmation-1', 'status': 'approved'}},
+      {'data': {'id': 'confirmation-2', 'status': 'rejected'}},
+    ];
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        return http.Response(jsonEncode(responses.removeAt(0)), 200);
+      }),
+    );
+
+    final queue = await client.listWorkConfirmations(
+      organizationId: 'org-1',
+      status: 'pending',
+    );
+    final approved = await client.approveWorkConfirmation(
+      organizationId: 'org-1',
+      confirmationId: 'confirmation-1',
+    );
+    final rejected = await client.rejectWorkConfirmation(
+      organizationId: 'org-1',
+      confirmationId: 'confirmation-2',
+      reason: 'ไม่มีหลักฐานการปฏิบัติงานครบถ้วน',
+    );
+
+    expect(queue.single['status'], 'pending');
+    expect(approved['status'], 'approved');
+    expect(rejected['status'], 'rejected');
+    expect(requests.map((request) => request.method), ['GET', 'POST', 'POST']);
+    expect(requests[0].url.queryParameters, {'status': 'pending'});
+    expect(requests[1].url.path, endsWith('/confirmation-1/approve'));
+    expect(jsonDecode(requests[2].body), {'reason': 'ไม่มีหลักฐานการปฏิบัติงานครบถ้วน'});
+    client.close();
+  });
+
+  test('rejects invalid work confirmation requests before network access', () async {
+    var requestCount = 0;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'token',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        return http.Response('{}', 200);
+      }),
+    );
+
+    await expectLater(
+      client.submitWorkConfirmation(
+        organizationId: 'org-1',
+        scheduleId: 'roster-1',
+        date: '2026-11-28',
+        shiftTypeId: 'night',
+        idempotencyKey: ' ',
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      client.rejectWorkConfirmation(
+        organizationId: 'org-1',
+        confirmationId: 'confirmation-1',
+        reason: ' ',
+      ),
+      throwsArgumentError,
+    );
+    expect(requestCount, 0);
+    client.close();
+  });
+
 }
