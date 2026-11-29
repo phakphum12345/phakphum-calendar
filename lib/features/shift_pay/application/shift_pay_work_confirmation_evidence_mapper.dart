@@ -12,6 +12,8 @@ class ShiftPayWorkConfirmationEvidenceMapper {
     for (final confirmation in confirmations) {
       final confirmationId = confirmation['id']?.toString();
       final scheduleId = confirmation['schedule_id']?.toString();
+      final scheduleGeneration = (confirmation['schedule_generation'] as num?)?.toInt();
+      final scheduleFingerprint = confirmation['schedule_fingerprint']?.toString();
       final employeeId = confirmation['employee_id']?.toString();
       final shiftTypeId = confirmation['shift_type_id']?.toString();
       final date = DateTime.tryParse(confirmation['date']?.toString() ?? '');
@@ -30,6 +32,10 @@ class ShiftPayWorkConfirmationEvidenceMapper {
           confirmationId.trim().isEmpty ||
           scheduleId == null ||
           scheduleId.trim().isEmpty ||
+          scheduleGeneration == null ||
+          scheduleGeneration < 1 ||
+          scheduleFingerprint == null ||
+          scheduleFingerprint.length != 64 ||
           employeeId == null ||
           employeeId.trim().isEmpty ||
           shiftTypeId == null ||
@@ -47,6 +53,8 @@ class ShiftPayWorkConfirmationEvidenceMapper {
         ShiftPayWorkConfirmationEvidence(
           confirmationId: confirmationId,
           scheduleId: scheduleId,
+          scheduleGeneration: scheduleGeneration,
+          scheduleFingerprint: scheduleFingerprint,
           date: date,
           employeeId: employeeId,
           shiftTypeId: shiftTypeId,
