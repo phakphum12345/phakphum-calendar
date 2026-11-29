@@ -61,17 +61,14 @@ This document summarizes the current Laravel migrations. The migration files, no
 - Employee ID and participant role.
 - Unique transaction/user pair; no database unique constraint is defined for participant role.
 
-### `shift_transaction_transfers` — Shift Pay context extension
-
-The additive migration `2026_11_29_000001_add_shift_pay_context_to_shift_transaction_transfers.php` adds nullable `shift_type_id` and `location` columns. They preserve canonical roster context for later exact assignment matching. Existing rows remain null; no historical transfer is backfilled or inferred. Rollback drops only these two nullable columns and preserves transfer rows and fulfillment history.
-
 ### `shift_transaction_transfers`
 
 - Auto-incrementing primary key.
 - Transaction foreign key uses `RESTRICT` on delete.
-- Transfer key, shift ID, from/to employee IDs, shift code, start/end timestamps, purpose, fulfillment timestamp and timestamps.
+- Transfer key, shift ID, from/to employee IDs, shift code, optional canonical `shift_type_id` and `location`, start/end timestamps, purpose, fulfillment timestamp and timestamps.
 - Unique transaction/transfer-key pair and unique transaction/shift-ID pair.
 - Employee IDs are domain identifiers, not foreign keys to a separate employee table.
+- Additive migration `2026_11_29_000001_add_shift_pay_context_to_shift_transaction_transfers.php` adds nullable `shift_type_id` and `location`; existing rows remain null and are not backfilled or inferred. Rollback drops only these two columns and preserves transfer rows and fulfillment history.
 
 ### `shift_transaction_sync_attempts`
 
