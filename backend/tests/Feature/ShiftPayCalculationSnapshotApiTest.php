@@ -28,6 +28,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
     {
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'personal',
+            'expected_version' => 0,
             'personal_rules' => [$this->rule('night', 700)],
         ], $this->auth('owner-token'))->assertOk();
         $this->postJson('/api/v1/shift-pay/calculations', $this->input(), $this->auth('owner-token') + [
@@ -45,6 +46,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
     {
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'personal',
+            'expected_version' => 0,
             'currency_code' => 'THB',
             'decimal_places' => 2,
             'personal_rules' => [$this->rule('night', 700)],
@@ -63,6 +65,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
 
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'personal',
+            'expected_version' => 1,
             'personal_rules' => [$this->rule('night', 950)],
         ], $this->auth('owner-token'))->assertOk();
 
@@ -82,6 +85,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
 
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'organization',
+            'expected_version' => 0,
             'organization_id' => $organization['id'],
             'personal_rules' => [$this->rule('personal-night', 700)],
         ], $this->auth('owner-token'))->assertOk();
@@ -105,6 +109,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
 
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'hybrid',
+            'expected_version' => 0,
             'organization_id' => $organization['id'],
             'hybrid_priority' => 'requireSelection',
             'personal_rules' => [$this->rule('personal-night', 700)],
@@ -131,6 +136,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
 
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'hybrid',
+            'expected_version' => 0,
             'organization_id' => $organization['id'],
             'hybrid_priority' => 'organizationFirst',
             'personal_rules' => [$this->rule('personal-night', 700)],
@@ -155,6 +161,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
 
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'hybrid',
+            'expected_version' => 0,
             'organization_id' => $organization['id'],
             'hybrid_priority' => 'personalFirst',
             'personal_rules' => [$this->rule('personal-night', 650)],
@@ -175,6 +182,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
     {
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'personal',
+            'expected_version' => 0,
             'personal_rules' => [],
         ], $this->auth('owner-token'))->assertOk();
 
@@ -199,6 +207,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
     {
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'personal',
+            'expected_version' => 0,
             'currency_code' => 'THB',
             'decimal_places' => 2,
             'personal_rules' => [[
@@ -223,6 +232,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
     {
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'personal',
+            'expected_version' => 0,
             'personal_rules' => [[
                 'id' => 'comp-night',
                 'employment_type' => 'dailyPaid',
@@ -247,6 +257,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
     {
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'personal',
+            'expected_version' => 0,
             'personal_rules' => [array_merge($this->rule('holiday-night', 1200), [
                 'day_category' => 'officialHoliday',
             ])],
@@ -266,6 +277,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
     {
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'personal',
+            'expected_version' => 0,
             'personal_rules' => [
                 $this->rule('night-a', 700),
                 $this->rule('night-b', 900),
@@ -290,6 +302,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
 
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'hybrid',
+            'expected_version' => 0,
             'organization_id' => $organization['id'],
             'hybrid_priority' => 'organizationFirst',
             'personal_rules' => [$this->rule('personal-night', 650)],
@@ -321,6 +334,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
 
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'hybrid',
+            'expected_version' => 0,
             'organization_id' => $organization['id'],
             'hybrid_priority' => 'requireSelection',
             'personal_rules' => [
