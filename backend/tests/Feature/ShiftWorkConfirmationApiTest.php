@@ -1038,6 +1038,68 @@ class ShiftWorkConfirmationApiTest extends TestCase
             ->assertJsonPath('data.snapshot.lines.0.line_type', 'monthly_base_salary');
     }
 
+    public function test_per_task_statement_uses_only_manager_accepted_task_units(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'per_task',
+            'shift_pay_rule_classification' => 'dailyPaid',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '250.0000',
+            'effective_from' => '2026-11-01',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'task-compensation-profile-001'])
+            ->assertCreated();
+
+        $confirmation = $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations",
+            array_merge($this->confirmationPayload(), [
+                'task_description' => 'Prepare and verify imaging reports',
+                'task_units' => '5.50',
+            ]),
+            $this->auth('member-token') + ['Idempotency-Key' => 'task-work-confirmation-001'],
+        )->assertCreated()
+            ->assertJsonPath('data.task_units', '5.50')
+            ->assertJsonPath('data.accepted_task_units', null)
+            ->json('data');
+
+        $approvePath = "/api/v1/organizations/{$organizationId}/work-confirmations/{$confirmation['id']}/approve";
+        $this->postJson($approvePath, [], $this->auth('owner-token'))->assertUnprocessable();
+        $this->postJson(
+            $approvePath,
+            ['accepted_task_units' => '5.75'],
+            $this->auth('owner-token'),
+        )->assertUnprocessable();
+
+        $this->postJson(
+            $approvePath,
+            ['accepted_task_units' => '3.50'],
+            $this->auth('owner-token'),
+        )->assertOk()
+            ->assertJsonPath('data.accepted_task_units', '3.50')
+            ->assertJsonPath('data.status', 'approved');
+
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/shift-pay/statements",
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'task-statement-2026-11-001'],
+        )->assertCreated()
+            ->assertJsonPath('data.total_amount', '875.0000')
+            ->assertJsonPath('data.line_count', 1)
+            ->assertJsonPath('data.snapshot.lines.0.line_type', 'accepted_task')
+            ->assertJsonPath('data.snapshot.lines.0.task_description', 'Prepare and verify imaging reports')
+            ->assertJsonPath('data.snapshot.lines.0.reported_task_units', '5.50')
+            ->assertJsonPath('data.snapshot.lines.0.accepted_task_units', '3.50')
+            ->assertJsonPath('data.snapshot.lines.0.base_task_rate', '250.0000')
+            ->assertJsonPath('data.snapshot.lines.0.amount', '875.0000');
+    }
+
     private function createOrganizationWithMember(): string
     {
         $organization = $this->postJson('/api/v1/organizations', [
