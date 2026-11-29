@@ -422,6 +422,12 @@ class ShiftWorkConfirmationApiTest extends TestCase
             ->assertJsonPath('data.0.employee_id', 'E001')
             ->assertJsonPath('data.0.total_amount', '900.0000');
 
+        // A client-supplied employee ID cannot switch the authenticated scope.
+        $this->getJson($selfPath.'?employee_id=EMP-OWNER', $this->auth('member-token'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.employee_id', 'E001');
+
         // The owner can see only the owner membership's own employee ID, not E001.
         $this->getJson($selfPath, $this->auth('owner-token'))
             ->assertOk()
