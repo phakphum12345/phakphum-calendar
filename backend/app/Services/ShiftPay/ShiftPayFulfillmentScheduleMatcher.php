@@ -67,10 +67,15 @@ final class ShiftPayFulfillmentScheduleMatcher
 
         $matches = [];
         foreach (($schedule['months'] ?? []) as $month) {
-            if (! is_array($month)) {
+            if (! is_array($month) || ! is_array($month['days'] ?? null)) {
                 continue;
             }
-            foreach (($month['days'] ?? []) as $day) {
+            $monthValue = $month['month'] ?? null;
+            if (! is_string($monthValue) ||
+                preg_match('/^([0-9]{4}-[0-9]{2})-[0-9]{2}/', $monthValue, $monthMatch) !== 1) {
+                continue;
+            }
+            foreach ($month['days'] as $day) {
                 if (! is_array($day)) {
                     continue;
                 }
@@ -80,11 +85,12 @@ final class ShiftPayFulfillmentScheduleMatcher
                     continue;
                 }
                 $date = $dateMatch[1];
-                if (! $this->isValidDate($date)) {
+                if (! $this->isValidDate($date) || substr($date, 0, 7) !== $monthMatch[1] ||
+                    ! is_array($day['assignments'] ?? null)) {
                     continue;
                 }
 
-                foreach (($day['assignments'] ?? []) as $assignment) {
+                foreach ($day['assignments'] as $assignment) {
                     if (! is_array($assignment)) {
                         continue;
                     }
@@ -149,33 +155,34 @@ final class ShiftPayFulfillmentScheduleMatcher
         if ($employeeId === $expected) {
             return true;
         }
-        foreach (($schedule['employees'] ?? []) as $employee) {
+        $matches = [];
+        foreach ($schedule['employees'] as $employee) {
             if (! is_array($employee) || ($employee['id'] ?? null) !== $employeeId) {
                 continue;
             }
             $fullName = trim((string) ($employee['firstName'] ?? '').' '.(string) ($employee['lastName'] ?? ''));
             $nickname = trim((string) ($employee['nickname'] ?? ''));
             $displayName = $nickname === '' ? $fullName : $fullName.' ('.$nickname.')';
-
-            return in_array($expected, [
+            $matches[] = in_array($expected, [
                 $employee['id'] ?? null,
                 $employee['employeeCode'] ?? null,
                 $displayName,
             ], true);
         }
 
-        return false;
+        return count($matches) === 1 && $matches[0];
     }
 
     private function findShift(array $schedule, string $shiftTypeId): ?array
     {
-        foreach (($schedule['shiftTypes'] ?? []) as $shift) {
+        $matches = [];
+        foreach ($schedule['shiftTypes'] as $shift) {
             if (is_array($shift) && ($shift['id'] ?? null) === $shiftTypeId) {
-                return $shift;
+                $matches[] = $shift;
             }
         }
 
-        return null;
+        return count($matches) === 1 ? $matches[0] : null;
     }
 
     private function durationMatches(array $shift, DateTimeImmutable $start, DateTimeImmutable $end): bool
