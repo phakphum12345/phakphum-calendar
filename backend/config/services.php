@@ -41,6 +41,7 @@ return [
             explode(',', (string) env('GOOGLE_ALLOWED_CLIENT_IDS', env('GOOGLE_SERVER_CLIENT_ID', ''))),
         ))),
         'certs_url' => env('GOOGLE_CERTS_URL', 'https://www.googleapis.com/oauth2/v1/certs'),
+        'userinfo_url' => env('GOOGLE_USERINFO_URL', 'https://openidconnect.googleapis.com/v1/userinfo'),
     ],
 
     'slack' => [

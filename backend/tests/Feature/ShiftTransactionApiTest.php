@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Contracts\GoogleIdentityTokenVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\Fakes\FakeGoogleIdentityTokenVerifier;
 use Tests\TestCase;
 
@@ -280,13 +282,13 @@ class ShiftTransactionApiTest extends TestCase
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/complete", ['calendar_event_ids' => ['different-event-1', 'different-event-2']], $this->auth('alice-token'))->assertConflict();
         $this->assertSame(2, DB::table('shift_transaction_calendar_events')->where('transaction_id', $created['id'])->count());
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/fulfill", ['transfer_id' => 'primary'], $this->auth('alice-token'))->assertForbidden();
-        $this->postJson("/api/v1/shift-transactions/{$created['id']}/fulfill", ['transfer_id' => 'primary'], $this->auth('bob-token'))->assertOk();
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/fulfill", ['transfer_id' => 'primary'], $this->auth('bob-token'))->assertConflict();
         $partial = $this->getJson("/api/v1/shift-transactions/{$created['id']}", $this->auth('bob-token'))->assertOk()->json('data');
         $this->assertSame('approved', $partial['status']);
-        $this->assertSame(1, collect($partial['transfers'])->whereNotNull('fulfilled_at')->count());
-        $this->postJson("/api/v1/shift-transactions/{$created['id']}/fulfill", ['transfer_id' => 'return'], $this->auth('alice-token'))->assertOk();
+        $this->assertSame(0, collect($partial['transfers'])->whereNotNull('fulfilled_at')->count());
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/fulfill", ['transfer_id' => 'return'], $this->auth('alice-token'))->assertConflict();
         $complete = $this->getJson("/api/v1/shift-transactions/{$created['id']}", $this->auth('alice-token'))->assertOk()->json('data');
-        $this->assertSame('completed', $complete['status']);
+        $this->assertSame('approved', $complete['status']);
     }
 
     public function test_personal_history_is_not_visible_to_an_unrelated_account(): void
@@ -333,6 +335,166 @@ class ShiftTransactionApiTest extends TestCase
         $this->assertSame('google', $retried['calendar_events'][0]['provider']);
         $this->assertSame($transferId, $retried['calendar_events'][0]['transfer_key']);
         $this->assertSame('canonical-sync-id-123', $retried['calendar_events'][0]['sync_id']);
+    }
+
+    public function test_server_verification_rejects_a_google_token_for_a_different_account(): void
+    {
+        $this->signIn('alice-token');
+        $this->signIn('bob-token');
+        $created = $this->postJson('/api/v1/shift-transactions', $this->giveUp(), [
+            'Authorization' => 'Bearer alice-token', 'Idempotency-Key' => 'verify-wrong-account',
+        ])->assertCreated()->json('data');
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/confirm", [], $this->auth('alice-token'))->assertOk();
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/confirm", [], $this->auth('bob-token'))->assertOk();
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/start", ['preview_confirmed' => true], $this->auth('alice-token'))->assertOk();
+
+        $transferId = $created['transfers'][0]['transfer_key'];
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/complete", [
+            'calendar_events' => [[
+                'transfer_id' => $transferId,
+                'provider' => 'google',
+                'calendar_id' => 'primary',
+                'event_id' => 'sce'.hash('sha256', 'sce-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),
+                'sync_id' => 'sce-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+            ]],
+        ], $this->auth('alice-token'))->assertOk();
+
+        Http::fake([
+            'https://openidconnect.googleapis.com/v1/userinfo' => Http::response([
+                'sub' => 'google-bob',
+            ], 200),
+        ]);
+
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/verify", [
+            'google_access_token' => 'short-lived-google-access-token-value',
+        ], $this->auth('alice-token'))->assertUnauthorized();
+
+        $stored = DB::table('shift_transaction_calendar_events')
+            ->where('transaction_id', $created['id'])->first();
+        $this->assertSame('unverified', $stored->verification_status);
+        $this->assertNull($stored->verified_at);
+    }
+
+    public function test_server_verification_reads_google_event_and_enables_recipient_fulfillment(): void
+    {
+        $this->signIn('alice-token');
+        $this->signIn('bob-token');
+
+        $scheduleId = 'schedule-verify';
+        $rosterDate = '2026-11-27';
+        $shiftId = hash('sha256', implode('|', [
+            $scheduleId, $rosterDate, 'A', 'night',
+        ]));
+        $schedule = [
+            'format' => 'shift-tools.canonical-schedule',
+            'version' => 1,
+            'schedule' => [
+                'id' => $scheduleId,
+                'name' => 'Verification roster',
+                'departments' => [['id' => 'ward', 'code' => 'WARD', 'name' => 'Ward']],
+                'employees' => [
+                    ['id' => 'employee-a', 'employeeCode' => 'A', 'firstName' => 'Alice', 'lastName' => 'Nurse', 'nickname' => '', 'departmentId' => 'ward'],
+                    ['id' => 'employee-b', 'employeeCode' => 'B', 'firstName' => 'Bob', 'lastName' => 'Nurse', 'nickname' => '', 'departmentId' => 'ward'],
+                ],
+                'shiftTypes' => [[
+                    'id' => 'night',
+                    'code' => 'N',
+                    'name' => 'Night',
+                    'startTimeMicroseconds' => 72000000000,
+                    'endTimeMicroseconds' => 28800000000,
+                ]],
+                'months' => [[
+                    'month' => '2026-11-01T00:00:00.000',
+                    'days' => [[
+                        'date' => $rosterDate.'T00:00:00.000',
+                        'assignments' => [[
+                            'employeeId' => 'employee-a',
+                            'shiftTypeId' => 'night',
+                            'location' => 'Ward A',
+                        ]],
+                    ]],
+                ]],
+            ],
+        ];
+        $aliceId = DB::table('users')->where('google_subject', 'google-alice')->value('id');
+        DB::table('users')->where('id', $aliceId)->update(['timezone' => 'Asia/Bangkok']);
+        $encodedSchedule = json_encode($schedule, JSON_THROW_ON_ERROR);
+        DB::table('schedule_records')->insert([
+            'owner_user_id' => $aliceId,
+            'schedule_id' => $scheduleId,
+            'generation' => 1,
+            'state' => 'live',
+            'schedule_payload' => 'enc:v1:'.Crypt::encryptString($encodedSchedule),
+            'fingerprint' => hash('sha256', $encodedSchedule),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $payload = $this->giveUp();
+        $payload['metadata'] = ['schedule_id' => $scheduleId];
+        $payload['transfers'][0] = [
+            'id' => 'transfer-verify',
+            'shift_id' => $shiftId,
+            'from_employee_id' => 'A',
+            'to_employee_id' => 'B',
+            'shift_code' => 'N',
+            'shift_type_id' => 'night',
+            'location' => 'Ward A',
+            'starts_at' => '2026-11-27T13:00:00Z',
+            'ends_at' => '2026-11-28T01:00:00Z',
+            'purpose' => 'give_up',
+        ];
+        $created = $this->postJson('/api/v1/shift-transactions', $payload, [
+            'Authorization' => 'Bearer alice-token', 'Idempotency-Key' => 'verify-google-event-success',
+        ])->assertCreated()->json('data');
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/confirm", [], $this->auth('alice-token'))->assertOk();
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/confirm", [], $this->auth('bob-token'))->assertOk();
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/start", ['preview_confirmed' => true], $this->auth('alice-token'))->assertOk();
+
+        $syncId = 'sce-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+        $eventId = 'sce'.hash('sha256', $syncId);
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/complete", [
+            'calendar_events' => [[
+                'transfer_id' => 'transfer-verify',
+                'provider' => 'google',
+                'calendar_id' => 'primary',
+                'event_id' => $eventId,
+                'sync_id' => $syncId,
+            ]],
+        ], $this->auth('alice-token'))->assertOk();
+
+        Http::fake([
+            'https://openidconnect.googleapis.com/v1/userinfo' => Http::response([
+                'sub' => 'google-alice',
+            ], 200),
+            'https://www.googleapis.com/calendar/v3/calendars/primary/events/*' => Http::response([
+                'id' => $eventId,
+                'status' => 'confirmed',
+                'etag' => 'google-etag-1',
+                'extendedProperties' => ['private' => ['sceSyncId' => $syncId]],
+                'start' => ['dateTime' => '2026-11-27T20:00:00+07:00'],
+                'end' => ['dateTime' => '2026-11-28T08:00:00+07:00'],
+            ], 200),
+        ]);
+
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/verify", [
+            'google_access_token' => 'short-lived-google-access-token-value',
+        ], $this->auth('alice-token'))->assertOk()
+            ->assertJsonPath('data.verification_status', 'verified')
+            ->assertJsonPath('data.verified_event_count', 1);
+
+        $this->assertDatabaseHas('shift_transaction_calendar_events', [
+            'transaction_id' => $created['id'],
+            'transfer_key' => 'transfer-verify',
+            'verification_status' => 'verified',
+            'verified_google_subject' => 'google-alice',
+            'verified_etag' => 'google-etag-1',
+        ]);
+
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/fulfill", [
+            'transfer_id' => 'transfer-verify',
+        ], $this->auth('bob-token'))->assertOk()
+            ->assertJsonPath('data.status', 'completed');
     }
 
     public function test_calendar_sync_requires_one_distinct_mapping_for_each_transfer_leg(): void
