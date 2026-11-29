@@ -743,4 +743,79 @@ void main() {
     client.close();
   });
 
+  test('lists, issues and reads immutable monthly statements', () async {
+    final requests = <http.Request>[];
+    final responses = [
+      {'data': [{'id': 'statement-1', 'status': 'issued'}]},
+      {'data': {'id': 'statement-1', 'status': 'issued'}},
+      {'data': {'id': 'statement-1', 'status': 'issued'}},
+    ];
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        return http.Response(jsonEncode(responses.removeAt(0)), 200);
+      }),
+    );
+
+    final listed = await client.listMonthlyStatements(
+      organizationId: 'org-1',
+      employeeId: 'E001',
+      period: '2026-11',
+    );
+    final issued = await client.issueMonthlyStatement(
+      organizationId: 'org-1',
+      employeeId: 'E001',
+      period: '2026-11',
+      idempotencyKey: 'statement-2026-11-E001',
+    );
+    final detail = await client.getMonthlyStatement(
+      organizationId: 'org-1',
+      statementId: 'statement-1',
+    );
+
+    expect(listed.single['status'], 'issued');
+    expect(issued['id'], 'statement-1');
+    expect(detail['id'], 'statement-1');
+    expect(requests.map((request) => request.method), ['GET', 'POST', 'GET']);
+    expect(requests[0].url.path, '/api/v1/organizations/org-1/shift-pay/statements');
+    expect(requests[0].url.queryParameters, {
+      'employee_id': 'E001',
+      'period': '2026-11',
+    });
+    expect(requests[1].headers['Authorization'], 'Bearer google-id-token');
+    expect(requests[1].headers['Idempotency-Key'], 'statement-2026-11-E001');
+    expect(jsonDecode(requests[1].body), {
+      'employee_id': 'E001',
+      'period': '2026-11',
+    });
+    expect(requests[2].url.path, endsWith('/statements/statement-1'));
+    client.close();
+  });
+
+  test('rejects an empty monthly statement idempotency key before network access', () async {
+    var requestCount = 0;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'token',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        return http.Response('{}', 200);
+      }),
+    );
+
+    await expectLater(
+      client.issueMonthlyStatement(
+        organizationId: 'org-1',
+        employeeId: 'E001',
+        period: '2026-11',
+        idempotencyKey: ' ',
+      ),
+      throwsArgumentError,
+    );
+    expect(requestCount, 0);
+    client.close();
+  });
+
 }
