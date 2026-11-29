@@ -257,6 +257,60 @@ class ShiftWorkConfirmationApiTest extends TestCase
             ->assertJsonPath('data.snapshot.lines.0.amount', '1500.0000');
     }
 
+    public function test_daily_statement_aggregates_approved_workday_units_once_per_date(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'daily',
+            'shift_pay_rule_classification' => 'dailyPaid',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '800.0000',
+            'effective_from' => '2026-11-01',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'daily-workday-profile-001'])
+            ->assertCreated();
+
+        $night = $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations",
+            array_merge($this->confirmationPayload(), ['workday_units' => '0.50']),
+            $this->auth('member-token') + ['Idempotency-Key' => 'daily-night-confirmation-001'],
+        )->assertCreated()->json('data');
+        $day = $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations",
+            array_merge($this->confirmationPayload(), [
+                'shift_type_id' => 'day',
+                'workday_units' => '0.50',
+            ]),
+            $this->auth('member-token') + ['Idempotency-Key' => 'daily-day-confirmation-001'],
+        )->assertCreated()->json('data');
+
+        foreach ([$night, $day] as $confirmation) {
+            $this->postJson(
+                "/api/v1/organizations/{$organizationId}/work-confirmations/{$confirmation['id']}/approve",
+                [],
+                $this->auth('owner-token'),
+            )->assertOk()->assertJsonPath('data.workday_units', '0.50');
+        }
+
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/shift-pay/statements",
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'daily-workday-statement-001'],
+        )->assertCreated()
+            ->assertJsonPath('data.total_amount', '800.0000')
+            ->assertJsonPath('data.line_count', 1)
+            ->assertJsonPath('data.snapshot.lines.0.line_type', 'worked_day')
+            ->assertJsonPath('data.snapshot.lines.0.workday_units', '1.00')
+            ->assertJsonPath('data.snapshot.lines.0.base_daily_rate', '800.0000')
+            ->assertJsonCount(2, 'data.snapshot.lines.0.evidence_ids');
+    }
+
     public function test_monthly_statement_uses_only_approved_current_revision_work_and_is_idempotent(): void
     {
         $organizationId = $this->createOrganizationWithMember();
@@ -1059,6 +1113,13 @@ class ShiftWorkConfirmationApiTest extends TestCase
                     'startTimeMicroseconds' => 28_800_000_000,
                     'endTimeMicroseconds' => 57_600_000_000,
                     'workingHours' => 8,
+                ], [
+                    'id' => 'day',
+                    'code' => 'D',
+                    'name' => 'Day',
+                    'startTimeMicroseconds' => 28_800_000_000,
+                    'endTimeMicroseconds' => 57_600_000_000,
+                    'workingHours' => 8,
                 ]],
                 'months' => [[
                     'month' => '2026-11-01T00:00:00.000',
@@ -1067,12 +1128,16 @@ class ShiftWorkConfirmationApiTest extends TestCase
                         'assignments' => [
                             ['employeeId' => 'employee-1', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
                             ['employeeId' => 'employee-2', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
+                            ['employeeId' => 'employee-1', 'shiftTypeId' => 'day', 'location' => 'Ward A'],
+                            ['employeeId' => 'employee-2', 'shiftTypeId' => 'day', 'location' => 'Ward A'],
                         ],
                     ], [
                         'date' => '2026-11-30T00:00:00.000',
                         'assignments' => [
                             ['employeeId' => 'employee-1', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
                             ['employeeId' => 'employee-2', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
+                            ['employeeId' => 'employee-1', 'shiftTypeId' => 'day', 'location' => 'Ward A'],
+                            ['employeeId' => 'employee-2', 'shiftTypeId' => 'day', 'location' => 'Ward A'],
                         ],
                     ]],
                 ]],
