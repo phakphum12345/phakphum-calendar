@@ -148,8 +148,14 @@ class ShiftPayEmploymentProfileController
             ->where('idempotency_key', $idempotencyKey)
             ->first();
         if ($existing !== null) {
-            if (! hash_equals($existing->request_hash, $requestHash) &&
-                ! hash_equals($existing->request_hash, $legacyRequestHash)) {
+            $matchesRequestHash = hash_equals(
+                $existing->request_hash,
+                $requestHash,
+            ) || hash_equals(
+                $existing->request_hash,
+                $legacyRequestHash,
+            );
+            if (! $matchesRequestHash) {
                 throw new ConflictHttpException('Idempotency key was already used for a different compensation profile.');
             }
 
@@ -170,7 +176,6 @@ class ShiftPayEmploymentProfileController
                 $ruleClassification,
                 $idempotencyKey,
                 $requestHash,
-                $legacyRequestHash,
                 $scopeKey,
                 $profileId,
                 $now,
@@ -241,10 +246,16 @@ class ShiftPayEmploymentProfileController
                 ->where('created_by_user_id', $actorId)
                 ->where('idempotency_key', $idempotencyKey)
                 ->first();
-            if ($existing !== null && (
-                hash_equals($existing->request_hash, $requestHash) ||
-                hash_equals($existing->request_hash, $legacyRequestHash)
-            )) {
+            $matchesRequestHash = $existing !== null && (
+                hash_equals(
+                    $existing->request_hash,
+                    $requestHash,
+                ) || hash_equals(
+                    $existing->request_hash,
+                    $legacyRequestHash,
+                )
+            );
+            if ($matchesRequestHash) {
                 return response()->json(['data' => $this->profileResponse($existing)]);
             }
             throw $exception;
