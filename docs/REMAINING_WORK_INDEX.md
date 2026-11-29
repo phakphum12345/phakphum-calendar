@@ -60,7 +60,8 @@ This is the concise execution checklist. The detailed design and test criteria a
 - [ ] Resolve per-shift-type rule dimensions and Personal / Organization / Hybrid source precedence into statement lines; current per-shift profile amount is a general rate.
 - [ ] Add approved actual-hour, workday, task, break/overtime, and salary-proration evidence before enabling hourly/daily/task or partial-month salary statements.
 - [x] Add reason-required correction UI and copy-CSV export from the immutable statement snapshot with formula-injection-safe text cells.
-- [ ] Add downloadable CSV/PDF export and full correction/reconciliation UI acceptance.
+- [x] Add downloadable CSV and Thai-capable PDF exports from the immutable statement snapshot, in addition to safe CSV copy.
+- [ ] Complete full correction/reconciliation UI acceptance and deployed-backend export acceptance across supported platforms.
 - [ ] Pass backend migration, tenant-isolation, concurrency, Flutter cross-platform, and live deployed-backend acceptance for the exact final branch SHA.
 
 ## P0 — Shift Pay end-to-end completion
