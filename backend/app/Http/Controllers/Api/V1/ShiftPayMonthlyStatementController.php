@@ -837,6 +837,13 @@ class ShiftPayMonthlyStatementController
         ];
     }
 
+    private function utcIsoTimestamp(string $value): string
+    {
+        return (new DateTimeImmutable($value, new DateTimeZone('UTC')))
+            ->setTimezone(new DateTimeZone('UTC'))
+            ->format('Y-m-d\\TH:i:s.u\\Z');
+    }
+
     private function decodeSchedulePayload(string $payload): array
     {
         if (str_starts_with($payload, 'enc:v1:')) {
@@ -1034,8 +1041,8 @@ class ShiftPayMonthlyStatementController
                     'from_employee_id' => $transfer->from_employee_id,
                     'shift_code' => $transfer->shift_code,
                     'location' => $transfer->location,
-                    'starts_at' => $transfer->starts_at,
-                    'ends_at' => $transfer->ends_at,
+                    'starts_at' => $this->utcIsoTimestamp($transfer->starts_at),
+                    'ends_at' => $this->utcIsoTimestamp($transfer->ends_at),
                 ],
                 $timezone->getName(),
             );
