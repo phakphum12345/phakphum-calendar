@@ -28,7 +28,7 @@ class ShiftPayMonthlyStatementController
         }
         if (isset($validated['period'])) {
             [$year, $month] = array_map('intval', explode('-', $validated['period']));
-            if (!checkdate($month, 1, $year)) {
+            if (! checkdate($month, 1, $year)) {
 
                 return response()->json(['error' => [
                     'code' => 'invalid_statement_period',
@@ -43,7 +43,6 @@ class ShiftPayMonthlyStatementController
             ->limit((int) ($validated['limit'] ?? 50))
             ->get();
 
-
         return response()->json([
             'data' => $rows->map(fn (object $row): array => $this->statementResponse($row))->all(),
         ]);
@@ -57,7 +56,7 @@ class ShiftPayMonthlyStatementController
             'period' => ['required', 'regex:/^\d{4}-\d{2}$/'],
         ]);
         [$year, $month] = array_map('intval', explode('-', $validated['period']));
-        if (!checkdate($month, 1, $year)) {
+        if (! checkdate($month, 1, $year)) {
 
             return response()->json(['error' => [
                 'code' => 'invalid_statement_period',
@@ -95,10 +94,9 @@ class ShiftPayMonthlyStatementController
                     ->first();
                 if ($existingRequest !== null) {
                     $hash = $this->requestHash($validated, $existingRequest->statement_snapshot);
-                    if (!hash_equals($existingRequest->request_hash, $hash)) {
+                    if (! hash_equals($existingRequest->request_hash, $hash)) {
                         throw new ConflictHttpException('Idempotency key was already used for a different monthly statement.');
                     }
-
 
                     return ['row' => $existingRequest, 'created' => false];
                 }
@@ -145,7 +143,6 @@ class ShiftPayMonthlyStatementController
                 ]);
                 $row = DB::table('shift_pay_monthly_statements')->where('id', $id)->first();
 
-
                 return ['row' => $row, 'created' => true];
             }, 3);
         } catch (QueryException $exception) {
@@ -160,7 +157,6 @@ class ShiftPayMonthlyStatementController
             }
             throw $exception;
         }
-
 
         return response()->json(
             ['data' => $this->statementResponse($result['row'])],
@@ -308,7 +304,6 @@ class ShiftPayMonthlyStatementController
             ->first();
         abort_unless($row !== null, 404, 'Monthly statement not found.');
 
-
         return response()->json(['data' => $this->statementResponse($row)]);
     }
 
@@ -398,11 +393,13 @@ class ShiftPayMonthlyStatementController
                     'reviewed_at' => $confirmation->reviewed_at,
                     'reviewed_by_user_id' => (string) $confirmation->reviewed_by_user_id,
                 ];
+
                 continue;
             }
 
             if ($profile->compensation_basis === 'monthly_salary') {
                 $usedSalaryProfiles[$profile->id] = $profile;
+
                 continue;
             }
 
@@ -588,7 +585,7 @@ class ShiftPayMonthlyStatementController
 
     private function decimalUnits(string $amount): int
     {
-        if (!preg_match('/^(\d{1,10})(?:\.(\d{1,4}))?$/', $amount, $matches)) {
+        if (! preg_match('/^(\d{1,10})(?:\.(\d{1,4}))?$/', $amount, $matches)) {
             abort(422, 'A compensation amount has an unsupported decimal representation.');
         }
 
