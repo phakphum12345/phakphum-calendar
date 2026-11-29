@@ -32,7 +32,7 @@ The statement is not recalculated when profiles, rules, or the roster later chan
 
 ## Supported calculation bases in this first API version
 
-- `per_shift`: one line per approved ordinary work confirmation, using the effective-dated employee profile amount.
+- `per_shift`: one line per approved ordinary work confirmation or fully fulfilled, independently verified recipient transfer, using the effective-dated employee profile amount. A transfer and ordinary confirmation for the same schedule assignment are deduplicated; the verified transfer evidence takes precedence.
 - `monthly_salary`: one base-salary line when the profile covers the entire month. Mid-month proration is deliberately rejected until a policy is defined.
 - `hourly`, `daily`, and `per_task`: issuance fails closed because this confirmation schema does not yet contain approved actual hours, an accepted workday record, or accepted task quantity. Scheduled shift duration is not substituted for actual hours.
 - Zero-work month: a zero-value statement is permitted for an effective per-shift profile. A monthly salary profile covering the full month emits the salary line even when no shifts were confirmed.
@@ -42,7 +42,7 @@ This is not yet the full duty-type rule engine. The profile amount is currently 
 
 ## Transfer safety boundary
 
-Approved/completed transferred shifts for the recipient in the statement month block issuance in this version. They must first be reconciled through the recipient-side transfer evidence path (transaction participant, approved/completed state, provider Calendar event mapping and verification, fulfilled timestamp, exact source Schedule identity, and roster timezone). This prevents an ordinary work confirmation from silently bypassing the transfer fulfillment gate or causing a partial statement that omits a transferred shift.
+Recipient transfers are included only after the transaction is completed, every transfer leg is fulfilled, the recipient is an active organization member linked to the exact recipient participant identity, and an append-only `fulfill` event from that recipient records the exact transfer after the scheduled end. The server also requires a verified Google Calendar event mapping (provider, calendar, event ID, Sync ID, ETag, verification fingerprint and verified Google identity) and the same live source Schedule fingerprint that was verified before fulfillment. A changed or unavailable Schedule, missing pay classification, missing event proof, or incomplete transfer blocks issuance. The statement snapshot records the transfer ID, assignment, schedule generation/fingerprint, Calendar event ID/ETag, verification fingerprint, and fulfillment timestamp. A matching ordinary work confirmation is deduplicated so the same assignment cannot be paid twice. Legacy or incomplete transfer mappings remain blocked.
 
 ## Immutability and corrections
 
@@ -55,7 +55,7 @@ Approved/completed transferred shifts for the recipient in the statement month b
 
 ## Remaining acceptance
 
-- Integrate verified recipient-side transferred-shift evidence into statements instead of blocking those periods.
+- Complete live Google-account verification and deployed-backend acceptance for recipient-side transfer statements; unit/API tests use controlled fixtures and do not prove live Google or production behavior.
 - Extend actual-work evidence for hourly, daily, task, overtime, break, and salary-proration policies.
 - Resolve per-shift-type rules, day categories, department/location/work-point dimensions, source mode (Personal / Organization / Hybrid), and rule-version precedence into each statement line.
 - Add downloadable PDF/CSV files from the same immutable server snapshot, with locale-aware presentation and signed/auditable delivery where required.
