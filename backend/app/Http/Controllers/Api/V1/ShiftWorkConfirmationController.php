@@ -133,6 +133,7 @@ class ShiftWorkConfirmationController
             'shift_type_id' => ['required', 'string', 'max:128'],
             'location' => ['nullable', 'string', 'max:120'],
             'actual_hours' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'lte:24', 'decimal:0,2'],
+            'workday_units' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'lte:1', 'decimal:0,2'],
         ]);
         $idempotencyKey = (string) $request->header('Idempotency-Key', '');
         if ($idempotencyKey === '' || strlen($idempotencyKey) > 128) {
@@ -223,6 +224,7 @@ class ShiftWorkConfirmationController
             'employee_id' => $member->employee_id,
             'location' => $validated['location'] ?? null,
             'actual_hours' => $validated['actual_hours'] ?? null,
+            'workday_units' => $validated['workday_units'] ?? null,
         ], JSON_THROW_ON_ERROR));
 
         try {
@@ -316,6 +318,7 @@ class ShiftWorkConfirmationController
                     'shift_code' => $assignment['shift_code'],
                     'location' => $assignment['location'],
                     'actual_hours' => $validated['actual_hours'] ?? null,
+                    'workday_units' => $validated['workday_units'] ?? null,
                     'status' => 'pending',
                     'submitted_by_user_id' => $request->user()->id,
                     'submitted_at' => $timestamp,
@@ -329,6 +332,7 @@ class ShiftWorkConfirmationController
                     'schedule_generation' => (int) $scheduleRecord->generation,
                     'schedule_fingerprint' => $scheduleRecord->fingerprint,
                     'actual_hours' => $validated['actual_hours'] ?? null,
+                    'workday_units' => $validated['workday_units'] ?? null,
                 ]);
 
                 return [
@@ -572,6 +576,7 @@ class ShiftWorkConfirmationController
             'shift_code' => $row->shift_code,
             'location' => $row->location,
             'actual_hours' => $row->actual_hours === null ? null : number_format((float) $row->actual_hours, 2, '.', ''),
+            'workday_units' => $row->workday_units === null ? null : number_format((float) $row->workday_units, 2, '.', ''),
             'status' => $row->status,
             'submitted_by_user_id' => (string) $row->submitted_by_user_id,
             'submitted_at' => $this->utcTimestamp($row->submitted_at),
