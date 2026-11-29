@@ -473,7 +473,7 @@ class ShiftPayMonthlyStatementController
                     'payment_frequency' => $profile->payment_frequency,
                     'rate_source' => $ruleCalculation['rate_source'] ?? 'organization_employee_compensation_profile_hourly_rate',
                     'currency_code' => $profile->currency_code,
-                    'base_hourly_rate' => (string) $profile->base_amount,
+                    'base_hourly_rate' => number_format((float) $profile->base_amount, 4, '.', ''),
                     'actual_hours' => number_format((float) $confirmation->actual_hours, 2, '.', ''),
                     'base_amount' => $baseAmount,
                     'premium_amount' => $this->formatUnits($this->decimalUnits((string) $premiumAmount)),
