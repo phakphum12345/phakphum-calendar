@@ -197,6 +197,13 @@ class ShiftPayMonthlyStatementController
             'The statement employee must be an active organization member.',
         );
 
+        $this->assertNoUnreconciledTransfers(
+            $organizationId,
+            $employeeId,
+            $periodStart,
+            $periodEnd,
+        );
+
         $confirmations = DB::table('shift_work_confirmations')
             ->where('organization_id', $organizationId)
             ->where('employee_id', $employeeId)
@@ -205,6 +212,7 @@ class ShiftPayMonthlyStatementController
             ->orderBy('roster_date')
             ->orderBy('shift_type_id')
             ->orderBy('id')
+            ->lockForUpdate()
             ->get();
 
         $lines = [];
@@ -357,11 +365,13 @@ class ShiftPayMonthlyStatementController
         $link = DB::table('organization_schedule_links')
             ->where('organization_id', $confirmation->organization_id)
             ->where('schedule_id', $confirmation->schedule_id)
+            ->lockForUpdate()
             ->first();
         $schedule = DB::table('schedule_records')
             ->where('owner_user_id', $confirmation->schedule_owner_user_id)
             ->where('schedule_id', $confirmation->schedule_id)
             ->where('state', 'live')
+            ->lockForUpdate()
             ->first();
         abort_unless(
             $link !== null && $schedule !== null &&
@@ -387,7 +397,51 @@ class ShiftPayMonthlyStatementController
             ->orderByDesc('effective_from')
             ->orderByDesc('version')
             ->orderByDesc('created_at')
+            ->lockForUpdate()
             ->first();
+    }
+
+    private function assertNoUnreconciledTransfers(
+        string $organizationId,
+        string $employeeId,
+        string $periodStart,
+        string $periodEnd,
+    ): void {
+        $organization = DB::table('organizations')->where('id', $organizationId)->first();
+        abort_unless(
+            $organization !== null &&
+            is_string($organization->roster_timezone) &&
+            trim($organization->roster_timezone) !== '',
+            422,
+            'Configure the organization roster timezone before issuing a monthly statement.',
+        );
+        try {
+            $timezone = new DateTimeZone($organization->roster_timezone);
+        } catch (\\Throwable) {
+            abort(422, 'The organization roster timezone is invalid.');
+        }
+        $start = (new DateTimeImmutable($periodStart.' 00:00:00', $timezone))
+            ->modify('-1 day')->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        $end = (new DateTimeImmutable($periodEnd.' 23:59:59', $timezone))
+            ->modify('+1 day')->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        $transfers = DB::table('shift_transaction_transfers as transfer')
+            ->join('shift_transactions as transaction', 'transaction.id', '=', 'transfer.transaction_id')
+            ->where('transaction.organization_id', $organizationId)
+            ->whereIn('transaction.status', ['approved', 'completed'])
+            ->where('transfer.to_employee_id', $employeeId)
+            ->whereBetween('transfer.starts_at', [$start, $end])
+            ->get(['transfer.starts_at']);
+
+        foreach ($transfers as $transfer) {
+            $localDate = (new DateTimeImmutable($transfer->starts_at, new DateTimeZone('UTC')))
+                ->setTimezone($timezone)->format('Y-m-d');
+            if ($localDate >= $periodStart && $localDate <= $periodEnd) {
+                abort(
+                    422,
+                    'This month contains an approved transferred shift. Transfer fulfillment, recipient identity and Calendar event evidence must be reconciled before issuing the statement.',
+                );
+            }
+        }
     }
 
     private function requestHash(array $validated, string|array $snapshot): string
