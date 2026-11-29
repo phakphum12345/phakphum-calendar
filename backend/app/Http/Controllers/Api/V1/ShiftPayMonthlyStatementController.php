@@ -787,8 +787,10 @@ class ShiftPayMonthlyStatementController
             $organizationRules,
             $profile,
         );
-        if (($calculation['status'] ?? null) !== 'calculated') {
-            $message = match ($calculation['status'] ?? null) {
+        $result = $calculation['result'] ?? [];
+        $status = $result['status'] ?? null;
+        if ($status !== 'calculated') {
+            $message = match ($status) {
                 'source_selection_required' => 'Hybrid Shift Pay rules matched both sources. Set an explicit Personal-first or Organization-first priority before issuing this statement.',
                 'no_matching_rule' => 'No effective Shift Pay rule matches an approved work assignment. Add a rule or correct its shift/day/department/location scope.',
                 default => 'Shift Pay rules are invalid or conflicting. Correct the rules before issuing this statement.',
@@ -796,8 +798,7 @@ class ShiftPayMonthlyStatementController
             abort(422, $message);
         }
 
-        $result = $calculation['result'] ?? [];
-        $selectedRule = $result['selected_rule'] ?? null;
+        $selectedRule = $calculation['selected_rule'] ?? null;
         abort_unless(is_array($selectedRule), 422, 'The Shift Pay calculation did not return one exact matched rule.');
         if (isset($selectedRule['hourly_rate']) && ! isset($selectedRule['fixed_amount'])) {
             abort(422, 'Hourly Shift Pay rules require approved actual-hours evidence. Scheduled shift duration is not treated as actual work time.');
