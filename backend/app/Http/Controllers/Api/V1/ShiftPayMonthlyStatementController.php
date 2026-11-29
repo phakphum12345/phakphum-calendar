@@ -413,7 +413,12 @@ class ShiftPayMonthlyStatementController
                 409,
                 'An approved work confirmation has an invalid independent-review timeline.',
             );
-            $this->assertCurrentScheduleEvidence($confirmation);
+            abort_unless(
+                (string) $confirmation->submitted_by_user_id === $employeeUserId,
+                409,
+                'An approved work confirmation was not submitted by the employee account linked to this roster member.',
+            );
+            $assignment = $this->assertCurrentScheduleEvidence($confirmation);
             $profile = $this->effectiveProfile(
                 $organizationId,
                 $employeeId,
@@ -421,11 +426,20 @@ class ShiftPayMonthlyStatementController
             );
             abort_unless($profile !== null, 422, 'No effective compensation profile exists for an approved work date.');
             $currencies[$profile->currency_code] = true;
+            $ruleCalculation = $this->calculateStatementRule(
+                $employeeUserId,
+                $organizationId,
+                $profile,
+                $confirmation->roster_date,
+                $assignment,
+                $organizationRuleProfile,
+            );
 
             if ($profile->compensation_basis === 'per_shift') {
-                $amountUnits = $this->decimalUnits((string) $profile->base_amount);
+                $amount = $ruleCalculation['amount'] ?? (string) $profile->base_amount;
+                $amountUnits = $this->decimalUnits($amount);
                 $totalUnits += $amountUnits;
-                $lines[] = [
+                $lines[] = array_merge([
                     'line_type' => 'worked_shift',
                     'evidence_type' => 'approved_work_confirmation',
                     'evidence_id' => $confirmation->id,
@@ -438,23 +452,56 @@ class ShiftPayMonthlyStatementController
                     'shift_type_id' => $confirmation->shift_type_id,
                     'shift_code' => $confirmation->shift_code,
                     'location' => $confirmation->location,
+                    'department' => $assignment['department'] ?? null,
+                    'work_point' => $assignment['work_point'] ?? null,
+                    'assignment_purpose' => $assignment['assignment_purpose'] ?? 'regularCoverage',
                     'profile_id' => $profile->id,
                     'profile_version' => (int) $profile->version,
+                    'employment_type' => $profile->shift_pay_rule_classification ?? 'dailyPaid',
                     'compensation_basis' => $profile->compensation_basis,
                     'payment_frequency' => $profile->payment_frequency,
-                    'rate_source' => 'organization_employee_compensation_profile',
+                    'rate_source' => $ruleCalculation['rate_source'] ?? 'organization_employee_compensation_profile',
                     'currency_code' => $profile->currency_code,
                     'amount' => $this->formatUnits($amountUnits),
                     'submitted_at' => $confirmation->submitted_at,
                     'reviewed_at' => $confirmation->reviewed_at,
                     'reviewed_by_user_id' => (string) $confirmation->reviewed_by_user_id,
-                ];
+                ], $ruleCalculation['line_metadata'] ?? []);
 
                 continue;
             }
 
             if ($profile->compensation_basis === 'monthly_salary') {
                 $usedSalaryProfiles[$profile->id] = $profile;
+                if ($ruleCalculation !== null) {
+                    $amountUnits = $this->decimalUnits($ruleCalculation['amount']);
+                    $totalUnits += $amountUnits;
+                    $lines[] = array_merge([
+                        'line_type' => 'worked_shift_rule',
+                        'evidence_type' => 'approved_work_confirmation',
+                        'evidence_id' => $confirmation->id,
+                        'assignment_id' => $confirmation->assignment_id,
+                        'schedule_id' => $confirmation->schedule_id,
+                        'schedule_generation' => (int) $confirmation->schedule_generation,
+                        'schedule_fingerprint' => $confirmation->schedule_fingerprint,
+                        'date' => $confirmation->roster_date,
+                        'employee_id' => $confirmation->employee_id,
+                        'shift_type_id' => $confirmation->shift_type_id,
+                        'shift_code' => $confirmation->shift_code,
+                        'location' => $confirmation->location,
+                        'department' => $assignment['department'] ?? null,
+                        'work_point' => $assignment['work_point'] ?? null,
+                        'assignment_purpose' => $assignment['assignment_purpose'] ?? 'regularCoverage',
+                        'profile_id' => $profile->id,
+                        'profile_version' => (int) $profile->version,
+                        'employment_type' => $profile->shift_pay_rule_classification ?? 'salaried',
+                        'compensation_basis' => $profile->compensation_basis,
+                        'rate_source' => $ruleCalculation['rate_source'],
+                        'currency_code' => $profile->currency_code,
+                        'amount' => $this->formatUnits($amountUnits),
+                    ], $ruleCalculation['line_metadata']);
+
+                }
 
                 continue;
             }
