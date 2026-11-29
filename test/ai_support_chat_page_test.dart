@@ -33,8 +33,33 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('ต้องตรวจอะไรก่อนซิงก์?'), findsOneWidget);
-    expect(find.textContaining('ก่อนซิงก์:'), findsOneWidget);
-    expect(find.textContaining('ไม่ได้เปลี่ยนข้อมูลใด ๆ'), findsOneWidget);
+    expect(find.textContaining('ก่อนซิงก์'), findsOneWidget);
+    expect(find.textContaining('AI Support ไม่ได้เริ่มซิงก์'), findsOneWidget);
+  });
+
+  testWidgets('answers shift transfer questions with a versioned local source', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AiSupportChatPage()));
+
+    await tester.enterText(find.byKey(const Key('ai-support-input')), 'ยกเวรกับแลกเวรต่างกันอย่างไร');
+    await tester.tap(find.byKey(const Key('ai-support-send')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('ยกเวร:'), findsOneWidget);
+    expect(find.textContaining('Calendar'), findsOneWidget);
+    expect(find.textContaining('docs/ROSTER_SHIFT_TRANSACTIONS_AND_TIMELINE.md'), findsOneWidget);
+    expect(find.textContaining('ฐานความรู้ 2026-11-29.1'), findsOneWidget);
+  });
+
+  testWidgets('explains hourly and daily pay evidence from local documentation', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AiSupportChatPage()));
+
+    await tester.enterText(find.byKey(const Key('ai-support-input')), 'คิดเงินเวรรายชั่วโมงและรายวันอย่างไร');
+    await tester.tap(find.byKey(const Key('ai-support-send')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('ชั่วโมงจริง'), findsOneWidget);
+    expect(find.textContaining('หน่วยวันจริง'), findsOneWidget);
+    expect(find.textContaining('docs/workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md'), findsOneWidget);
   });
 
   testWidgets('sends typed question and returns local fallback', (tester) async {
@@ -45,6 +70,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('สวัสดี'), findsOneWidget);
-    expect(find.textContaining('ยังไม่มีบริการ AI เชื่อมต่อ'), findsOneWidget);
+    expect(find.textContaining('ยังไม่ได้เชื่อมต่อโมเดล AI จริง'), findsOneWidget);
   });
 }
