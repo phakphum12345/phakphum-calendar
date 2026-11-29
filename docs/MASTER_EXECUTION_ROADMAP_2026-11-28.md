@@ -48,7 +48,7 @@ Acceptance:
 - Documentation identifies its baseline SHA and does not label historical observations as current.
 - No merge occurs while required checks are failing, pending, skipped, or unverifiable.
 
-Current evidence boundary: main was observed at the base SHA above after PR #222 merged. PR #223 is the Google function acceptance matrix; PR #224 is the customizable navigation layout. Their latest exact-head checks must be fetched again before merge.
+Historical evidence boundary at the time this plan was first written: main was observed after PR #222. PR #223 (Google function acceptance matrix) and PR #224 (customizable navigation layout) subsequently merged as `4141e2715a15a211cc42dce2525361cd6688990e` and `44a5c7814eb34eaaf79e807a93f56c1083ff9b8c`, respectively. This is superseded by the latest verified checkpoint above; neither PR remains open.
 
 ## 2. Shared backend, persistence, and data integrity
 
@@ -175,7 +175,7 @@ Acceptance:
 
 ## Execution order and dependency rules
 
-1. **Package 1:** refresh evidence and safely resolve #223/#224.
+1. **Package 1:** keep exact-SHA evidence current and reconcile the remaining documentation inventory; #223/#224 are already merged.
 2. **Package 2:** verify shared persistence contracts and close data-integrity gaps.
 3. **Packages 3 and 4:** proceed in parallel where interfaces are stable; Calendar provider tests depend on backend/operation contracts, while workbook acceptance depends on source fixtures.
 4. **Package 5:** integrate Shift Pay with confirmed roster assignments and backend snapshots.
