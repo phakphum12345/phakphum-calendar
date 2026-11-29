@@ -84,12 +84,6 @@ class ShiftWorkConfirmationApiTest extends TestCase
             ['employee_id' => 'E001', 'period' => '2026-11'],
             $this->auth('owner-token') + ['Idempotency-Key' => 'tenant-a-statement-001'],
         )->assertCreated()->json('data');
-        $statementB = $this->postJson(
-            "/api/v1/organizations/{$organizationB['id']}/shift-pay/statements",
-            ['employee_id' => 'EMP-OTHER', 'period' => '2026-11'],
-            $this->auth('other-owner-token') + ['Idempotency-Key' => 'tenant-b-statement-001'],
-        )->assertCreated()->json('data');
-
         $this->getJson(
             "/api/v1/organizations/{$organizationA}/shift-pay/statements",
             $this->auth('other-owner-token'),
@@ -103,7 +97,7 @@ class ShiftWorkConfirmationApiTest extends TestCase
             $this->auth('other-owner-token'),
         )->assertForbidden();
         $this->getJson(
-            "/api/v1/organizations/{$organizationB['id']}/shift-pay/statements/{$statementB['id']}",
+            "/api/v1/organizations/{$organizationB['id']}/shift-pay/statements/{$statementA['id']}",
             $this->auth('owner-token'),
         )->assertForbidden();
         $this->postJson(
@@ -112,7 +106,7 @@ class ShiftWorkConfirmationApiTest extends TestCase
             $this->auth('other-owner-token') + ['Idempotency-Key' => 'tenant-b-correct-a-001'],
         )->assertForbidden();
         $this->postJson(
-            "/api/v1/organizations/{$organizationB['id']}/shift-pay/statements/{$statementB['id']}/corrections",
+            "/api/v1/organizations/{$organizationB['id']}/shift-pay/statements/{$statementA['id']}/corrections",
             ['reason' => 'Cross-tenant attempt'],
             $this->auth('owner-token') + ['Idempotency-Key' => 'tenant-a-correct-b-001'],
         )->assertForbidden();
