@@ -155,6 +155,8 @@ void main() {
     expect(
       evidence.single.confirms(
         scheduleId: schedule.id,
+        scheduleGeneration: 3,
+        scheduleFingerprint: scheduleFingerprint,
         day: day,
         assignment: day.assignments.single,
       ),
