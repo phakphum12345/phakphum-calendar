@@ -46,6 +46,14 @@ This is the concise execution checklist. The detailed design and test criteria a
 - See `COMPLETION_STATUS.md` and `IMPLEMENTATION_EVIDENCE.md` for live status and evidence boundaries.
 
 
+## Working-branch progress — Shift Pay employment terms (not merged)
+
+- [x] Add a versioned personal/organization employment-compensation profile API with effective dates, idempotency, and owner/admin authorization.
+- [x] Keep employment relationship, employment term, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source mode as separate fields.
+- [ ] Connect profile terms to confirmed assignment evidence and basis-specific server calculations.
+- [ ] Issue immutable, owner/tenant-scoped monthly statements with correction history and exact line reconciliation.
+- [ ] Add Flutter setup, review, and monthly statement journeys; pass live E2E and migration/authorization tests.
+
 ## P0 — Shift Pay end-to-end completion
 
 Merged foundations: Personal / Organization / Hybrid domain model and source resolution (#181), profile/rule persistence (#183), calculation API and immutable snapshots (#186), and subsequent conflict/source-selection work. These are implementation foundations, not a completed user journey.
