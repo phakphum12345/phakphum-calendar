@@ -1,5 +1,16 @@
 # Repository Implementation Status
 
+## Current repository checkpoint — 2026-11-29
+
+- Current `main`: `6c43b5b3305b4e7e5749aceccb10ebd6fa162fb1`.
+- The main source tree contains the completed code path for organization-scoped Shift Pay work confirmation, independently reviewed evidence, verified recipient-transfer reconciliation, compensation profiles, Personal / Organization / Hybrid rule selection, immutable organization monthly statements, correction versions, and CSV/PDF exports.
+- Exact-head CI for source-tree-equivalent commit `9bb37d3876dffff9134338baef65964fc7dc58b2` completed 28/28 successfully. A follow-up branch based on current main adds additional statement tenant-isolation regression coverage and reconciles status documentation; its new checks are still running.
+- Main post-merge checks are not green at the latest fetch: 26 check-runs across overlapping workflows showed 16 success, 5 cancelled, and 5 in progress. Cancelled checks are not PASS; re-run/re-fetch required checks on the exact main SHA before release or merge claims.
+- Production acceptance remains open: live Google-account E2E, configured HTTPS backend and production DB concurrency/migration/rollback, ordinary-user OAuth, live AI provider, real Web Push delivery, Drive revision restore, original roster workbook acceptance, and signed/deployed release verification.
+- Remaining Shift Pay policy gaps include explicit break/overtime policy and partial-month salary proration; personal-scope monthly statements remain gated until employee identity and independent review can be safely established.
+- The sections below are historical snapshots unless their baseline SHA explicitly matches the current checkpoint.
+
+
 ## Current main snapshot — 2026-11-25
 
 **Verified main SHA:** `aed2f1177bdfc85f6ff53bb200116812a51bd9e3`
