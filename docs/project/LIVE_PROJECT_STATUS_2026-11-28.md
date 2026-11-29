@@ -1,5 +1,15 @@
 # Live Project Status — 2026-11-28 (reconciled)
 
+## Latest checkpoint — 2026-11-29
+
+- Current main SHA: `6c43b5b3305b4e7e5749aceccb10ebd6fa162fb1`.
+- Exact-head validation for source-tree-equivalent commit `9bb37d3876dffff9134338baef65964fc7dc58b2`: 28/28 check-runs successful.
+- Main post-merge checks: latest observation 26 check-runs across overlapping workflows, 16 success, 5 cancelled, 5 in progress. Cancelled/in-progress checks are not PASS; re-fetch or rerun required checks for this exact main SHA.
+- Shift Pay implementation on main now includes organization work confirmations with independent review, transfer reconciliation requiring verified Calendar event identity, effective-dated compensation profiles, Personal / Organization / Hybrid rule resolution, hourly/daily/task evidence, immutable organization monthly statements, reasoned correction versions, and CSV/PDF exports.
+- Remaining: break/overtime policy, partial-month salary proration, personal statements with a safe independent-review model, production backend/DB acceptance, live Google OAuth/Calendar, AI provider/runtime, real Web Push, Drive restore, original workbook acceptance, and signed/deployed release verification.
+- A follow-up branch from current main is in progress; no follow-up PR has been opened.
+
+
 
 ## Latest verified checkpoint — PR #228 merged (2026-11-28)
 
