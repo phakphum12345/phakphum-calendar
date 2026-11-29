@@ -50,6 +50,7 @@ This is the concise execution checklist. The detailed design and test criteria a
 
 - [x] Add a versioned personal/organization employment-compensation profile API with effective dates, idempotency, and owner/admin authorization.
 - [x] Keep employment relationship, employment term, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source mode as separate fields.
+- [x] Add a personal-scope Flutter settings form and authenticated API client for profile creation and history; organization UI remains gated on member selection.
 - [ ] Connect profile terms to confirmed assignment evidence and basis-specific server calculations.
 - [ ] Issue immutable, owner/tenant-scoped monthly statements with correction history and exact line reconciliation.
 - [ ] Add Flutter setup, review, and monthly statement journeys; pass live E2E and migration/authorization tests.
