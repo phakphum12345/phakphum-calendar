@@ -573,6 +573,7 @@ class ShiftWorkConfirmationApiTest extends TestCase
             $this->auth('owner-token') + ['Idempotency-Key' => 'transfer-pay-statement-001'],
         )->assertCreated()
             ->assertJsonPath('data.total_amount', '900.0000')
+            ->assertJsonPath('data.line_count', 1)
             ->assertJsonPath('data.snapshot.lines.0.line_type', 'transferred_shift')
             ->assertJsonPath('data.snapshot.lines.0.evidence_type', 'verified_fulfilled_shift_transfer')
             ->assertJsonPath('data.snapshot.lines.0.calendar_event_id', 'verified-google-event-001');
