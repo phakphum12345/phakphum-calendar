@@ -842,7 +842,10 @@ class ShiftPayMonthlyStatementController
         );
         $result = $calculation['result'] ?? [];
         $status = $result['status'] ?? null;
-        if ($status === 'no_matching_rule' && in_array($compensationProfile->compensation_basis, ['monthly_salary', 'hourly'], true)) {
+        if (
+            $status === 'no_matching_rule' &&
+            in_array($compensationProfile->compensation_basis, ['monthly_salary', 'hourly'], true)
+        ) {
             return null;
         }
         if ($status !== 'calculated') {
