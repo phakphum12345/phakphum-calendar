@@ -11,6 +11,7 @@ class ShiftTransactionCalendarEventMapping {
     required this.eventId,
     this.calendarId,
     this.etag,
+    this.syncId,
   });
 
   final String transferId;
@@ -18,11 +19,13 @@ class ShiftTransactionCalendarEventMapping {
   final String eventId;
   final String? calendarId;
   final String? etag;
+  final String? syncId;
 
   Map<String, dynamic> toJson() => {
     'transfer_id': transferId,
     'provider': provider,
     'event_id': eventId,
+    'sync_id': ?syncId,
     'calendar_id': ?calendarId,
     'etag': ?etag,
   };

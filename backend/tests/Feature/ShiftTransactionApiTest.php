@@ -324,6 +324,7 @@ class ShiftTransactionApiTest extends TestCase
                 'provider' => 'google',
                 'calendar_id' => 'primary',
                 'event_id' => 'google-event-retry',
+                'sync_id' => 'canonical-sync-id-123',
                 'etag' => 'etag-123',
             ]],
         ], $this->auth('alice-token'))->assertOk()->json('data');
@@ -331,6 +332,7 @@ class ShiftTransactionApiTest extends TestCase
         $this->assertSame(['failed', 'completed'], collect($retried['sync_attempts'])->pluck('status')->all());
         $this->assertSame('google', $retried['calendar_events'][0]['provider']);
         $this->assertSame($transferId, $retried['calendar_events'][0]['transfer_key']);
+        $this->assertSame('canonical-sync-id-123', $retried['calendar_events'][0]['sync_id']);
     }
 
     public function test_calendar_sync_requires_one_distinct_mapping_for_each_transfer_leg(): void

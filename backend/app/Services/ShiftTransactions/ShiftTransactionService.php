@@ -418,9 +418,10 @@ class ShiftTransactionService
                         if ($sync === 'synced') {
                             $storedMappings = DB::table('shift_transaction_calendar_events')
                                 ->where('transaction_id', $id)->orderBy('transfer_key')
-                                ->get(['transfer_key', 'provider', 'calendar_id', 'event_id', 'etag'])
+                                ->get(['transfer_key', 'sync_id', 'provider', 'calendar_id', 'event_id', 'etag'])
                                 ->map(fn ($event): array => [
                                     'transfer_id' => $event->transfer_key,
+                                    'sync_id' => $event->sync_id,
                                     'provider' => $event->provider,
                                     'calendar_id' => $event->calendar_id,
                                     'event_id' => $event->event_id,
@@ -447,6 +448,7 @@ class ShiftTransactionService
                             DB::table('shift_transaction_calendar_events')->insert([
                                 'transaction_id' => $id,
                                 'transfer_key' => $mapping['transfer_id'],
+                                'sync_id' => $mapping['sync_id'],
                                 'provider' => $mapping['provider'],
                                 'calendar_id' => $mapping['calendar_id'],
                                 'event_id' => $mapping['event_id'],
@@ -627,6 +629,7 @@ class ShiftTransactionService
                 }
                 $mappings[] = [
                     'transfer_id' => $transfer->transfer_key,
+                    'sync_id' => null,
                     'provider' => 'legacy',
                     'calendar_id' => null,
                     'event_id' => $ids[$index],
@@ -662,6 +665,7 @@ class ShiftTransactionService
 
         $normalized = array_map(static fn (array $mapping): array => [
             'transfer_id' => $mapping['transfer_id'],
+            'sync_id' => $mapping['sync_id'] ?? null,
             'provider' => $mapping['provider'],
             'calendar_id' => $mapping['calendar_id'] ?? null,
             'event_id' => $mapping['event_id'],
