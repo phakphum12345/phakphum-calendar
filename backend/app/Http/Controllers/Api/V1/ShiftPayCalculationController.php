@@ -297,6 +297,15 @@ class ShiftPayCalculationController
                 ->where('id', $replacementId)->where('user_id', $userId)->lockForUpdate()->first();
             abort_unless($original !== null && $replacement !== null, 404, 'Both calculation snapshots must belong to the authenticated user.');
 
+            $originalInput = json_decode($original->input_snapshot, true, 512, JSON_THROW_ON_ERROR);
+            $replacementInput = json_decode($replacement->input_snapshot, true, 512, JSON_THROW_ON_ERROR);
+            $sameCalculationContext = true;
+            foreach (['date', 'employment_type', 'shift_type_id', 'department', 'location', 'work_point', 'assignment_purpose'] as $field) {
+                if (($originalInput[$field] ?? null) !== ($replacementInput[$field] ?? null)) {
+                    $sameCalculationContext = false;
+                    break;
+                }
+            }
             if ($original->organization_id !== $replacement->organization_id ||
                 $original->work_confirmation_id !== $replacement->work_confirmation_id ||
                 $original->assignment_id !== $replacement->assignment_id ||
@@ -305,8 +314,16 @@ class ShiftPayCalculationController
                 $original->schedule_fingerprint !== $replacement->schedule_fingerprint ||
                 $original->employee_id !== $replacement->employee_id ||
                 $original->roster_date !== $replacement->roster_date ||
+                ! $sameCalculationContext ||
                 strcmp((string) $replacement->calculated_at, (string) $original->calculated_at) <= 0) {
-                return abort(409, 'The replacement must be a later calculation for the same organization and assignment context.');
+                abort(409, 'The replacement must be a later calculation for the same organization, date, and assignment context.');
+            }
+
+            if (DB::table('shift_pay_calculation_corrections')->where('original_snapshot_id', $snapshotId)->exists()) {
+                abort(409, 'This calculation snapshot already has a correction successor.');
+            }
+            if (DB::table('shift_pay_calculation_corrections')->where('replacement_snapshot_id', $replacementId)->exists()) {
+                abort(409, 'The replacement snapshot is already linked to another correction.');
             }
 
             $id = (string) Str::uuid();
