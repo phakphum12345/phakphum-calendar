@@ -102,35 +102,27 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
       final profile = values[0] as Map<String, dynamic>;
       final organizations =
           values[1] as List<ShiftTransactionOrganizationSnapshot>;
-      final personalRules = _records(profile['personal_rules']);
       final organizationId = profile['organization_id']?.toString();
       var organizationRules = _records(profile['organization_rules']);
-      var organizationVersion =
-          (profile['organization_version'] as num?)?.toInt() ?? 0;
+      var organizationVersion = 0;
+      var organizationCurrency = 'THB';
+      var organizationDecimalPlaces = 2;
       if (organizationId != null && organizationId.isNotEmpty) {
         final organization = await widget.apiClient
             .getOrganizationShiftPayRules(organizationId);
         organizationRules = _records(organization['rules']);
         organizationVersion =
-            (organization['version'] as num?)?.toInt() ?? organizationVersion;
-      }
-      final organizationCurrency = organizationId == null
-          ? 'THB'
-          : (profile['organization_currency_code']?.toString() ?? 'THB');
-      final organizationDecimalPlaces = organizationId == null
-          ? 2
-          : (profile['organization_decimal_places'] as num?)?.toInt() ?? 2;
-      if (organizationId != null && organizationId.isNotEmpty) {
-        final organization = await widget.apiClient
-            .getOrganizationShiftPayRules(organizationId);
-        _organizationVersion = (organization['version'] as num?)?.toInt() ?? organizationVersion;
-      }
+            (organization['version'] as num?)?.toInt() ?? 0;
+        organizationCurrency =
+            organization['currency_code']?.toString() ?? 'THB';
+        organizationDecimalPlaces =
+            (organization['decimal_places'] as num?)?.toInt() ?? 2;
       }
       if (!mounted) return;
       setState(() {
         _profile = profile;
         _organizations = organizations;
-        _personalRules = personalRules;
+        _personalRules = _records(profile['personal_rules']);
         _organizationRules = organizationRules;
         _mode = _modes.containsKey(profile['mode']?.toString())
             ? profile['mode'].toString()
