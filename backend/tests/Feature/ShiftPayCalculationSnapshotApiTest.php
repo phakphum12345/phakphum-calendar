@@ -524,14 +524,23 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             \Illuminate\Support\Carbon::setTestNow();
         }
 
-        $this->postJson('/api/v1/shift-pay/snapshots/'.$original['id'].'/corrections', [
+        $correctionPayload = [
             'replacement_snapshot_id' => $replacement['id'],
             'reason' => 'Corrected approved hours after source review.',
-        ], $this->auth('owner-token') + ['Idempotency-Key' => 'snapshot-correction-link-001'])
+        ];
+        $correctionHeaders = $this->auth('owner-token') + ['Idempotency-Key' => 'snapshot-correction-link-001'];
+        $createdCorrection = $this->postJson('/api/v1/shift-pay/snapshots/'.$original['id'].'/corrections', $correctionPayload, $correctionHeaders)
             ->assertCreated()
             ->assertJsonPath('data.original_snapshot_id', $original['id'])
             ->assertJsonPath('data.replacement_snapshot_id', $replacement['id'])
-            ->assertJsonPath('data.reason', 'Corrected approved hours after source review.');
+            ->assertJsonPath('data.reason', 'Corrected approved hours after source review.')
+            ->json('data');
+        $this->postJson('/api/v1/shift-pay/snapshots/'.$original['id'].'/corrections', $correctionPayload, $correctionHeaders)
+            ->assertCreated()->assertJsonPath('data.id', $createdCorrection['id']);
+        $this->postJson('/api/v1/shift-pay/snapshots/'.$original['id'].'/corrections', [
+            'replacement_snapshot_id' => $replacement['id'],
+            'reason' => 'Different reason with reused key.',
+        ], $correctionHeaders)->assertConflict();
 
         $this->assertDatabaseCount('shift_pay_calculation_corrections', 1);
         $this->assertDatabaseHas('shift_pay_calculation_snapshots', [
