@@ -699,6 +699,27 @@ class ShiftPayMonthlyStatementController
             $creatorGoogleSubject = DB::table('users')
                 ->where('id', $transfer->created_by_user_id)
                 ->value('google_subject');
+            $recipient = DB::table('shift_transaction_participants as participant')
+                ->join('organization_memberships as membership', function ($join): void {
+                    $join->on('membership.user_id', '=', 'participant.user_id')
+                        ->on('membership.employee_id', '=', 'participant.employee_id');
+                })
+                ->where('participant.transaction_id', $transfer->transaction_id)
+                ->where('participant.employee_id', $employeeId)
+                ->where('membership.organization_id', $organizationId)
+                ->where('membership.status', 'active')
+                ->first(['participant.user_id']);
+            abort_unless($recipient !== null, 422, 'The transferred shift recipient account is not an active member for this employee identity.');
+            $fulfillmentEvents = DB::table('shift_transaction_events')
+                ->where('transaction_id', $transfer->transaction_id)
+                ->where('event_type', 'fulfill')
+                ->where('actor_user_id', $recipient->user_id)
+                ->get(['event_data']);
+            $recipientFulfilled = $fulfillmentEvents->contains(function ($event) use ($transfer): bool {
+                $data = is_string($event->event_data) ? json_decode($event->event_data, true) : [];
+                return is_array($data) && ($data['transfer_id'] ?? null) === $transfer->transfer_key;
+            });
+            abort_unless($recipientFulfilled, 422, 'The recipient account must have a recorded fulfillment event for this exact transfer.');
             $mapping = DB::table('shift_transaction_calendar_events')
                 ->where('transaction_id', $transfer->transaction_id)
                 ->where('transfer_key', $transfer->transfer_key)
