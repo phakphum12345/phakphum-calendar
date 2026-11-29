@@ -1,16 +1,19 @@
 # Master Execution Roadmap — 2026-11-29
 
 > Repository: `phakphum12345/phakphum-calendar`  
-> Base snapshot for this plan: `4828b07108b2228bf1e2a5f805d3cd0ea958985a`  
+> Base snapshot for this plan: `8e83c417a1b42155e25e40a2a5f020aadf2c753c`  
 > Status: execution plan; package acceptance is **not** implied by this document.
 
 ## Latest verified checkpoint — 2026-11-29
 
-- `main`: `4828b07108b2228bf1e2a5f805d3cd0ea958985a` (PR #239).
-- PR #239 verifies the expected recipient-side Calendar sync identity from the canonical effective schedule and rejects source-side or ambiguous mappings.
-- PR #239 exact-head validation passed 10/10 checks. Post-merge validation on this exact `main` SHA completed all 4 workflows and all 9 check-runs successfully.
-- No open PRs or issues were present when this checkpoint was recorded.
-- The earlier Package 1 evidence boundary below is historical. Current remaining work is continued documentation reconciliation, live provider acceptance, Shift Pay assignment/statement integration, public OAuth, AI runtime, and production acceptance.
+- `main`: `8e83c417a1b42155e25e40a2a5f020aadf2c753c` (PR #240).
+- PR #239 independently verifies recipient-side Calendar sync identity from the canonical effective schedule.
+- PR #240 refreshed the execution checkpoint; exact-head PR validation passed 9/9 check-runs across 3 workflows before merge.
+- Post-merge checks on this exact main SHA were still running at the latest observation; fetch the exact SHA again before claiming green.
+- The repository had no open PRs immediately after PR #240 merged.
+- Shift Pay still requires ordinary assignment confirmation, evidence-backed calculation, and a server-issued monthly statement. The new [Employment relationship and compensation model](workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md) separates engagement relationship, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source modes.
+- Live provider acceptance, public OAuth, AI runtime, and production acceptance also remain open.
+
 
 
 This roadmap consolidates the remaining work into seven independently verifiable work packages. It is an execution index, not a second implementation specification. Existing domain documents and source code remain canonical; update those documents rather than duplicating their details.
