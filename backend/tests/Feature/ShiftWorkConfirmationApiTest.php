@@ -82,11 +82,11 @@ class ShiftWorkConfirmationApiTest extends TestCase
     public function test_submitter_cannot_review_their_own_confirmation_and_staff_cannot_review_another_member(): void
     {
         $organizationId = $this->createOrganizationWithMember();
-        $this->configureSchedule($organizationId, employeeId: 'EMP-OWNER');
+        $this->configureSchedule($organizationId);
 
         $ownerConfirmation = $this->postJson(
             "/api/v1/organizations/{$organizationId}/work-confirmations",
-            $this->confirmationPayload(employeeId: 'EMP-OWNER'),
+            $this->confirmationPayload(),
             $this->auth('owner-token') + ['Idempotency-Key' => 'owner-worked-shift-001'],
         )->assertCreated()->json('data');
 
@@ -222,7 +222,7 @@ class ShiftWorkConfirmationApiTest extends TestCase
             ->assertOk()->json('revision');
         $this->putJson('/api/v1/schedules/ward-november', [
             'expected_revision' => $absent,
-            'schedule' => $this->schedulePayload($employeeId),
+            'schedule' => $this->schedulePayload(),
         ], $this->auth('owner-token'))->assertCreated();
 
         $this->putJson(
@@ -241,13 +241,22 @@ class ShiftWorkConfirmationApiTest extends TestCase
                 'id' => 'ward-november',
                 'name' => 'November roster',
                 'departments' => [],
-                'employees' => [[
-                    'id' => 'employee-1',
-                    'employeeCode' => $employeeId,
-                    'firstName' => 'Anan',
-                    'lastName' => 'Sukjai',
-                    'nickname' => '',
-                ]],
+                'employees' => [
+                    [
+                        'id' => 'employee-1',
+                        'employeeCode' => 'E001',
+                        'firstName' => 'Anan',
+                        'lastName' => 'Sukjai',
+                        'nickname' => '',
+                    ],
+                    [
+                        'id' => 'employee-2',
+                        'employeeCode' => 'EMP-OWNER',
+                        'firstName' => 'Owner',
+                        'lastName' => 'Person',
+                        'nickname' => '',
+                    ],
+                ],
                 'shiftTypes' => [[
                     'id' => 'night',
                     'code' => 'N',
@@ -260,11 +269,16 @@ class ShiftWorkConfirmationApiTest extends TestCase
                     'month' => '2026-11-01T00:00:00.000',
                     'days' => [[
                         'date' => '2026-11-28T00:00:00.000',
-                        'assignments' => [[
-                            'employeeId' => 'employee-1',
-                            'shiftTypeId' => 'night',
-                            'location' => 'Ward A',
-                        ]],
+                        'assignments' => [
+                            ['employeeId' => 'employee-1', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
+                            ['employeeId' => 'employee-2', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
+                        ],
+                    ], [
+                        'date' => '2026-11-30T00:00:00.000',
+                        'assignments' => [
+                            ['employeeId' => 'employee-1', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
+                            ['employeeId' => 'employee-2', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
+                        ],
                     ]],
                 ]],
             ],
