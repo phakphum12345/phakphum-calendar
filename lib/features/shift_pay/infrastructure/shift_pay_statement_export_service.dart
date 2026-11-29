@@ -55,6 +55,10 @@ class ShiftPayStatementExportService {
         'shift_code',
         'actual_hours',
         'workday_units',
+        'task_description',
+        'reported_task_units',
+        'accepted_task_units',
+        'base_task_rate',
         'base_daily_rate',
         'base_hourly_rate',
         'base_amount',
@@ -79,6 +83,10 @@ class ShiftPayStatementExportService {
             item['shift_code'],
             item['actual_hours'],
             item['workday_units'],
+            item['task_description'],
+            item['reported_task_units'],
+            item['accepted_task_units'],
+            item['base_task_rate'],
             item['base_daily_rate'],
             item['base_hourly_rate'],
             item['base_amount'],
@@ -113,16 +121,18 @@ class ShiftPayStatementExportService {
         ? snapshot['lines'] as List
         : const <dynamic>[];
     final rows = <List<String>>[
-      ['รายการ', 'วันที่', 'เวร', 'ชั่วโมง', 'วันทำงาน', 'อัตรา', 'หลักฐาน', 'จำนวน'],
+      ['รายการ', 'วันที่', 'เวร', 'รายละเอียดงาน', 'หน่วยที่รับรอง', 'ชั่วโมง', 'วันทำงาน', 'อัตรา', 'หลักฐาน', 'จำนวน'],
       for (final item in lines)
         if (item is Map)
           [
             _display(item['line_type']),
             _display(item['date']),
             _display(item['shift_code']),
+            _display(item['task_description']),
+            _display(item['accepted_task_units']),
             _display(item['actual_hours']),
             _display(item['workday_units']),
-            _display(item['base_daily_rate'] ?? item['base_hourly_rate']),
+            _display(item['base_task_rate'] ?? item['base_daily_rate'] ?? item['base_hourly_rate']),
             _display(item['evidence_type']),
             '${_display(item['amount'])} ${_display(statement['currency_code'])}',
           ],
