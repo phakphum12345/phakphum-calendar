@@ -395,11 +395,13 @@ class ShiftWorkConfirmationController
             $link = DB::table('organization_schedule_links')
                 ->where('organization_id', $organizationId)
                 ->where('schedule_id', $confirmation->schedule_id)
+                ->lockForUpdate()
                 ->first();
             $schedule = DB::table('schedule_records')
                 ->where('owner_user_id', $confirmation->schedule_owner_user_id)
                 ->where('schedule_id', $confirmation->schedule_id)
                 ->where('state', 'live')
+                ->lockForUpdate()
                 ->first();
             abort_unless(
                 $link !== null && $schedule !== null &&
