@@ -344,12 +344,12 @@ class _ShiftPayEmploymentProfileCardState
                 ChoiceChip(
                   label: const Text('ส่วนบุคคล'),
                   selected: !_organizationScope,
-                  onSelected: _saving ? null : (_) => _setOrganizationScope(false),
+                  onSelected: _saving || _loading ? null : (_) => _setOrganizationScope(false),
                 ),
                 ChoiceChip(
                   label: const Text('หน่วยงาน'),
                   selected: _organizationScope,
-                  onSelected: _saving ? null : (_) => _setOrganizationScope(true),
+                  onSelected: _saving || _loading ? null : (_) => _setOrganizationScope(true),
                 ),
               ],
             ),
@@ -376,7 +376,7 @@ class _ShiftPayEmploymentProfileCardState
                         ),
                       ),
                   ],
-                  onChanged: _saving ? null : _selectOrganization,
+                  onChanged: _saving || _loading ? null : _selectOrganization,
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
@@ -397,7 +397,7 @@ class _ShiftPayEmploymentProfileCardState
                         ),
                       ),
                   ],
-                  onChanged: _saving
+                  onChanged: _saving || _loading
                       ? null
                       : (value) {
                           setState(() => _organizationEmployeeId = value);
