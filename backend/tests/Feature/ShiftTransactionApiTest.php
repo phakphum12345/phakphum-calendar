@@ -6,6 +6,7 @@ use App\Contracts\GoogleIdentityTokenVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\Fakes\FakeGoogleIdentityTokenVerifier;
 use Tests\TestCase;
 
@@ -280,13 +281,13 @@ class ShiftTransactionApiTest extends TestCase
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/complete", ['calendar_event_ids' => ['different-event-1', 'different-event-2']], $this->auth('alice-token'))->assertConflict();
         $this->assertSame(2, DB::table('shift_transaction_calendar_events')->where('transaction_id', $created['id'])->count());
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/fulfill", ['transfer_id' => 'primary'], $this->auth('alice-token'))->assertForbidden();
-        $this->postJson("/api/v1/shift-transactions/{$created['id']}/fulfill", ['transfer_id' => 'primary'], $this->auth('bob-token'))->assertOk();
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/fulfill", ['transfer_id' => 'primary'], $this->auth('bob-token'))->assertConflict();
         $partial = $this->getJson("/api/v1/shift-transactions/{$created['id']}", $this->auth('bob-token'))->assertOk()->json('data');
         $this->assertSame('approved', $partial['status']);
-        $this->assertSame(1, collect($partial['transfers'])->whereNotNull('fulfilled_at')->count());
-        $this->postJson("/api/v1/shift-transactions/{$created['id']}/fulfill", ['transfer_id' => 'return'], $this->auth('alice-token'))->assertOk();
+        $this->assertSame(0, collect($partial['transfers'])->whereNotNull('fulfilled_at')->count());
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/fulfill", ['transfer_id' => 'return'], $this->auth('alice-token'))->assertConflict();
         $complete = $this->getJson("/api/v1/shift-transactions/{$created['id']}", $this->auth('alice-token'))->assertOk()->json('data');
-        $this->assertSame('completed', $complete['status']);
+        $this->assertSame('approved', $complete['status']);
     }
 
     public function test_personal_history_is_not_visible_to_an_unrelated_account(): void
@@ -333,6 +334,47 @@ class ShiftTransactionApiTest extends TestCase
         $this->assertSame('google', $retried['calendar_events'][0]['provider']);
         $this->assertSame($transferId, $retried['calendar_events'][0]['transfer_key']);
         $this->assertSame('canonical-sync-id-123', $retried['calendar_events'][0]['sync_id']);
+    }
+
+    public function test_server_verification_rejects_a_google_token_for_a_different_account(): void
+    {
+        $this->signIn('alice-token');
+        $this->signIn('bob-token');
+        $created = $this->postJson('/api/v1/shift-transactions', $this->giveUp(), [
+            'Authorization' => 'Bearer alice-token', 'Idempotency-Key' => 'verify-wrong-account',
+        ])->assertCreated()->json('data');
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/confirm", [], $this->auth('alice-token'))->assertOk();
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/confirm", [], $this->auth('bob-token'))->assertOk();
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/start", ['preview_confirmed' => true], $this->auth('alice-token'))->assertOk();
+
+        $transferId = $created['transfers'][0]['transfer_key'];
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/complete", [
+            'calendar_events' => [[
+                'transfer_id' => $transferId,
+                'provider' => 'google',
+                'calendar_id' => 'primary',
+                'event_id' => 'sce'.hash('sha256', 'sce-test-sync-id'),
+                'sync_id' => 'sce-test-sync-id',
+            ]],
+        ], $this->auth('alice-token'))->assertOk();
+
+        Http::fake([
+            'https://oauth2.googleapis.com/tokeninfo' => Http::response([
+                'sub' => 'google-bob',
+                'scope' => 'https://www.googleapis.com/auth/calendar.events.readonly',
+                'aud' => 'calendar-test-client.apps.googleusercontent.com',
+                'expires_in' => '1800',
+            ], 200),
+        ]);
+
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/verify", [
+            'google_access_token' => 'short-lived-google-access-token-value',
+        ], $this->auth('alice-token'))->assertUnauthorized();
+
+        $stored = DB::table('shift_transaction_calendar_events')
+            ->where('transaction_id', $created['id'])->first();
+        $this->assertSame('unverified', $stored->verification_status);
+        $this->assertNull($stored->verified_at);
     }
 
     public function test_calendar_sync_requires_one_distinct_mapping_for_each_transfer_leg(): void
