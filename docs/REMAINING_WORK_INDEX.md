@@ -48,6 +48,8 @@ This is the concise execution checklist. The detailed design and test criteria a
 
 ## Working-branch progress — Shift Pay employment terms and statements (not merged)
 
+- Latest full working-branch CI checkpoint before the transfer-reconciliation locking hardening: `c49a577925596f38caaea2a2409215feac8b4656`, 13/13 check-runs passed including 967 Windows PowerShell runtime tests. Every subsequent commit must be revalidated at its own exact SHA; this is not evidence for the current head.
+
 - [x] Add versioned personal/organization employment-compensation profiles with effective dates, idempotency, owner/admin authorization, and legacy rule-classification compatibility.
 - [x] Keep employment relationship, employment term, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source mode separate.
 - [x] Add the Flutter settings form for personal and organization profiles. Organization mode filters to owner/admin organizations, selects active members, and sends tenant/member scope to server authorization.
@@ -57,6 +59,7 @@ This is the concise execution checklist. The detailed design and test criteria a
 - [x] Add a Flutter evidence mapper and statement-builder safeguard for approved ordinary work confirmations with independent reviewer, exact schedule/date/employee/shift/location, UTC timestamps, and matching schedule generation/fingerprint.
 - [x] Add organization monthly statement API and Settings UI: manager-only issue/list/detail, immutable snapshots, effective-dated profile resolution, decimal reconciliation, idempotency, and reasoned correction versions. See [Monthly Statement API](workforce/MONTHLY_STATEMENT_API.md).
 - [x] Integrate recipient-side transfer evidence into statements only when all transaction legs are completed and fulfilled by the active recipient account, recipient audit chronology is valid, Google event mapping is verified, and the source Schedule fingerprint is unchanged. Incomplete or legacy evidence remains fail-closed.
+- [x] Serialize statement issuance against concurrent transfer fulfillment, Calendar verification, recipient membership changes, and source Schedule updates by locking the relevant transaction/transfer, Schedule, membership, audit-event, and Calendar mapping rows during reconciliation. Production-database concurrency acceptance remains open.
 - [ ] Resolve per-shift-type rule dimensions and Personal / Organization / Hybrid source precedence into statement lines; current per-shift profile amount is a general rate.
 - [ ] Add approved actual-hour, workday, task, break/overtime, and salary-proration evidence before enabling hourly/daily/task or partial-month salary statements.
 - [x] Add reason-required correction UI and copy-CSV export from the immutable statement snapshot with formula-injection-safe text cells.
