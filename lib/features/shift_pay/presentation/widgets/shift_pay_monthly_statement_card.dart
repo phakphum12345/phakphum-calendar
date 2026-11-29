@@ -244,11 +244,13 @@ class _ShiftPayMonthlyStatementCardState
     final parts = <String>[];
     final date = line['date']?.toString();
     final hours = line['actual_hours']?.toString();
-    final rate = line['base_hourly_rate']?.toString();
+    final workdayUnits = line['workday_units']?.toString();
+    final rate = (line['base_daily_rate'] ?? line['base_hourly_rate'])?.toString();
     final evidence = line['evidence_type']?.toString();
     if (date != null && date.isNotEmpty) parts.add(date);
     if (hours != null && hours.isNotEmpty) parts.add('$hours ชม.');
-    if (rate != null && rate.isNotEmpty) parts.add('$rate / ชม.');
+    if (workdayUnits != null && workdayUnits.isNotEmpty) parts.add('$workdayUnits วัน');
+    if (rate != null && rate.isNotEmpty) parts.add('$rate / หน่วย');
     if (evidence != null && evidence.isNotEmpty) parts.add(evidence);
     return parts.join(' • ');
   }
