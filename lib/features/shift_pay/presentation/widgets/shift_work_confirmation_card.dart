@@ -538,6 +538,10 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
                             Text('ชั่วโมงจริง: ${item['actual_hours']} ชม.'),
                           if (item['workday_units'] != null)
                             Text('หน่วยวันจริง: ${item['workday_units']}'),
+                          if (item['task_description'] != null)
+                            Text('งาน: ${item['task_description']}'),
+                          if (item['task_units'] != null)
+                            Text('จำนวนที่รายงาน: ${item['task_units']} หน่วย'),
                           const SizedBox(height: 8),
                           Wrap(
                             alignment: WrapAlignment.end,
