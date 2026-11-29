@@ -21,6 +21,7 @@ class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
             $this->schedule(),
             'schedule-1',
             $this->transfer(),
+            'Asia/Bangkok',
         );
 
         $this->assertSame('matched', $result['status']);
@@ -36,14 +37,14 @@ class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
         $transfer['from_employee_id'] = 'E001';
         $transfer['shift_id'] = $this->identity('E001');
 
-        $result = $this->matcher->resolve($this->schedule(), 'schedule-1', $transfer);
+        $result = $this->matcher->resolve($this->schedule(), 'schedule-1', $transfer, 'Asia/Bangkok');
 
         $this->assertSame('matched', $result['status']);
     }
 
     public function test_it_rejects_a_different_schedule_identity(): void
     {
-        $result = $this->matcher->resolve($this->schedule(), 'another-schedule', $this->transfer());
+        $result = $this->matcher->resolve($this->schedule(), 'another-schedule', $this->transfer(), 'Asia/Bangkok');
 
         $this->assertSame('schedule_identity_mismatch', $result['reason']);
     }
@@ -53,7 +54,7 @@ class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
         $transfer = $this->transfer();
         $transfer['location'] = 'Ward B';
 
-        $result = $this->matcher->resolve($this->schedule(), 'schedule-1', $transfer);
+        $result = $this->matcher->resolve($this->schedule(), 'schedule-1', $transfer, 'Asia/Bangkok');
 
         $this->assertSame('source_assignment_not_found', $result['reason']);
     }
@@ -61,9 +62,20 @@ class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
     public function test_it_rejects_a_shift_duration_that_differs_from_the_source_definition(): void
     {
         $transfer = $this->transfer();
-        $transfer['ends_at'] = '2026-11-29T07:00:00Z';
+        $transfer['ends_at'] = '2026-11-29T02:00:00Z';
 
-        $result = $this->matcher->resolve($this->schedule(), 'schedule-1', $transfer);
+        $result = $this->matcher->resolve($this->schedule(), 'schedule-1', $transfer, 'Asia/Bangkok');
+
+        $this->assertSame('source_assignment_not_found', $result['reason']);
+    }
+
+    public function test_it_rejects_a_different_start_time_even_when_duration_matches(): void
+    {
+        $transfer = $this->transfer();
+        $transfer['starts_at'] = '2026-11-28T14:00:00Z';
+        $transfer['ends_at'] = '2026-11-29T02:00:00Z';
+
+        $result = $this->matcher->resolve($this->schedule(), 'schedule-1', $transfer, 'Asia/Bangkok');
 
         $this->assertSame('source_assignment_not_found', $result['reason']);
     }
@@ -74,7 +86,7 @@ class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
         $schedule['schedule']['months'][0]['days'][0]['assignments'][] =
             $schedule['schedule']['months'][0]['days'][0]['assignments'][0];
 
-        $result = $this->matcher->resolve($schedule, 'schedule-1', $this->transfer());
+        $result = $this->matcher->resolve($schedule, 'schedule-1', $this->transfer(), 'Asia/Bangkok');
 
         $this->assertSame('source_assignment_ambiguous', $result['reason']);
     }
@@ -84,7 +96,7 @@ class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
         $transfer = $this->transfer();
         unset($transfer['shift_type_id']);
 
-        $result = $this->matcher->resolve($this->schedule(), 'schedule-1', $transfer);
+        $result = $this->matcher->resolve($this->schedule(), 'schedule-1', $transfer, 'Asia/Bangkok');
 
         $this->assertSame('transfer_identity_incomplete', $result['reason']);
     }
@@ -94,7 +106,7 @@ class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
         $schedule = $this->schedule();
         $schedule['version'] = 2;
 
-        $result = $this->matcher->resolve($schedule, 'schedule-1', $this->transfer());
+        $result = $this->matcher->resolve($schedule, 'schedule-1', $this->transfer(), 'Asia/Bangkok');
 
         $this->assertSame('unsupported_schedule_payload', $result['reason']);
     }
@@ -163,8 +175,8 @@ class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
             'to_employee_id' => 'employee-2',
             'shift_code' => 'N',
             'location' => 'Ward A',
-            'starts_at' => '2026-11-28T20:00:00Z',
-            'ends_at' => '2026-11-29T08:00:00Z',
+            'starts_at' => '2026-11-28T13:00:00Z',
+            'ends_at' => '2026-11-29T01:00:00Z',
         ];
     }
 
