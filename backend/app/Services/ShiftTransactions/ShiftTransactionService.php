@@ -157,6 +157,8 @@ class ShiftTransactionService
                         'transaction_id' => $id, 'transfer_key' => $transfer['id'],
                         'shift_id' => $transfer['shift_id'], 'from_employee_id' => $transfer['from_employee_id'],
                         'to_employee_id' => $transfer['to_employee_id'], 'shift_code' => $transfer['shift_code'],
+                        'shift_type_id' => $transfer['shift_type_id'] ?? null,
+                        'location' => $transfer['location'] ?? null,
                         'starts_at' => $transfer['starts_at'], 'ends_at' => $transfer['ends_at'],
                         'purpose' => $transfer['purpose'], 'created_at' => $now, 'updated_at' => $now,
                     ]);
