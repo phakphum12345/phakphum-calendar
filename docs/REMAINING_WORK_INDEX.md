@@ -1,4 +1,14 @@
-# Current execution index — 2026-11-28
+# Current execution index — 2026-11-29
+
+
+## Latest execution checkpoint — PR #239 merged (2026-11-29)
+
+- Current baseline: `main` SHA `4828b07108b2228bf1e2a5f805d3cd0ea958985a`.
+- PR #239 (server-derived recipient-side effective-schedule Calendar sync identity) merged successfully as this commit.
+- Exact-head PR checks passed 10/10; post-merge `main` validation completed with all 4 workflows and all 9 check-runs completed/success.
+- At this checkpoint there were no open pull requests or open issues.
+- PR #239 closes the server-side recipient-event identity verification gap. It does not complete live Google-account E2E, Shift Pay assignment/monthly statement integration, public OAuth, AI runtime, or production deployment acceptance.
+- The PR #228 checkpoint below is historical and retained for audit; it is not the current baseline.
 
 
 ## Latest execution checkpoint — PR #228 merged (2026-11-28)
