@@ -19,10 +19,103 @@ class ShiftWorkConfirmationApiTest extends TestCase
             'owner-token' => ['sub' => 'google-owner', 'email' => 'owner@example.com', 'email_verified' => true, 'name' => 'Owner'],
             'member-token' => ['sub' => 'google-member', 'email' => 'member@example.com', 'email_verified' => true, 'name' => 'Member'],
             'outsider-token' => ['sub' => 'google-outsider', 'email' => 'outsider@example.com', 'email_verified' => true, 'name' => 'Outsider'],
+            'other-owner-token' => ['sub' => 'google-other-owner', 'email' => 'other-owner@example.com', 'email_verified' => true, 'name' => 'Other Owner'],
         ]));
-        foreach (['owner-token', 'member-token', 'outsider-token'] as $token) {
+        foreach (['owner-token', 'member-token', 'outsider-token', 'other-owner-token'] as $token) {
             $this->getJson('/api/v1/me', $this->auth($token))->assertOk();
         }
+    }
+
+    public function test_work_confirmation_and_monthly_statement_endpoints_are_tenant_isolated(): void
+    {
+        $organizationA = $this->createOrganizationWithMember();
+        $organizationB = $this->postJson('/api/v1/organizations', [
+            'name' => 'Other Radiology',
+            'employee_id' => 'EMP-OTHER',
+        ], $this->auth('other-owner-token'))->assertCreated()->json('data');
+
+        $this->configureSchedule($organizationA);
+        $confirmation = $this->postJson(
+            "/api/v1/organizations/{$organizationA}/work-confirmations",
+            $this->confirmationPayload(),
+            $this->auth('member-token') + ['Idempotency-Key' => 'tenant-a-confirmation-001'],
+        )->assertCreated()->json('data');
+
+        $this->getJson(
+            "/api/v1/organizations/{$organizationA}/work-confirmations?status=pending",
+            $this->auth('other-owner-token'),
+        )->assertForbidden();
+        $this->getJson(
+            "/api/v1/organizations/{$organizationB['id']}/work-confirmations",
+            $this->auth('owner-token'),
+        )->assertForbidden();
+        $this->postJson(
+            "/api/v1/organizations/{$organizationB['id']}/work-confirmations",
+            $this->confirmationPayload(),
+            $this->auth('member-token') + ['Idempotency-Key' => 'tenant-a-submit-to-b-001'],
+        )->assertForbidden();
+        $this->postJson(
+            "/api/v1/organizations/{$organizationA}/work-confirmations/{$confirmation['id']}/approve",
+            [],
+            $this->auth('other-owner-token'),
+        )->assertForbidden();
+
+        foreach ([
+            [$organizationA, 'E001', 'owner-token', 'tenant-a-salary-profile-001'],
+            [$organizationB['id'], 'EMP-OTHER', 'other-owner-token', 'tenant-b-salary-profile-001'],
+        ] as [$organizationId, $employeeId, $ownerToken, $idempotencyKey]) {
+            $this->postJson('/api/v1/shift-pay/employment-profiles', [
+                'organization_id' => $organizationId,
+                'employee_id' => $employeeId,
+                'employment_relationship' => 'employee',
+                'employment_term' => 'permanent',
+                'compensation_basis' => 'monthly_salary',
+                'shift_pay_rule_classification' => 'salaried',
+                'payment_frequency' => 'monthly',
+                'currency_code' => 'THB',
+                'base_amount' => '30000.0000',
+                'effective_from' => '2026-11-01',
+            ], $this->auth($ownerToken) + ['Idempotency-Key' => $idempotencyKey])
+                ->assertCreated();
+        }
+
+        $statementA = $this->postJson(
+            "/api/v1/organizations/{$organizationA}/shift-pay/statements",
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'tenant-a-statement-001'],
+        )->assertCreated()->json('data');
+        $statementB = $this->postJson(
+            "/api/v1/organizations/{$organizationB['id']}/shift-pay/statements",
+            ['employee_id' => 'EMP-OTHER', 'period' => '2026-11'],
+            $this->auth('other-owner-token') + ['Idempotency-Key' => 'tenant-b-statement-001'],
+        )->assertCreated()->json('data');
+
+        $this->getJson(
+            "/api/v1/organizations/{$organizationA}/shift-pay/statements",
+            $this->auth('other-owner-token'),
+        )->assertForbidden();
+        $this->getJson(
+            "/api/v1/organizations/{$organizationB['id']}/shift-pay/statements",
+            $this->auth('owner-token'),
+        )->assertForbidden();
+        $this->getJson(
+            "/api/v1/organizations/{$organizationA}/shift-pay/statements/{$statementA['id']}",
+            $this->auth('other-owner-token'),
+        )->assertForbidden();
+        $this->getJson(
+            "/api/v1/organizations/{$organizationB['id']}/shift-pay/statements/{$statementB['id']}",
+            $this->auth('owner-token'),
+        )->assertForbidden();
+        $this->postJson(
+            "/api/v1/organizations/{$organizationA}/shift-pay/statements/{$statementA['id']}/corrections",
+            ['reason' => 'Cross-tenant attempt'],
+            $this->auth('other-owner-token') + ['Idempotency-Key' => 'tenant-b-correct-a-001'],
+        )->assertForbidden();
+        $this->postJson(
+            "/api/v1/organizations/{$organizationB['id']}/shift-pay/statements/{$statementB['id']}/corrections",
+            ['reason' => 'Cross-tenant attempt'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'tenant-a-correct-b-001'],
+        )->assertForbidden();
     }
 
     public function test_member_can_submit_one_canonical_assignment_and_manager_can_independently_approve_it(): void

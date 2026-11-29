@@ -19,8 +19,9 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
             'owner-token' => ['sub' => 'google-owner', 'email' => 'owner@example.com', 'email_verified' => true, 'name' => 'Owner'],
             'member-token' => ['sub' => 'google-member', 'email' => 'member@example.com', 'email_verified' => true, 'name' => 'Member'],
             'outsider-token' => ['sub' => 'google-outsider', 'email' => 'outsider@example.com', 'email_verified' => true, 'name' => 'Outsider'],
+            'other-owner-token' => ['sub' => 'google-other-owner', 'email' => 'other-owner@example.com', 'email_verified' => true, 'name' => 'Other Owner'],
         ]));
-        foreach (['owner-token', 'member-token', 'outsider-token'] as $token) {
+        foreach (['owner-token', 'member-token', 'outsider-token', 'other-owner-token'] as $token) {
             $this->getJson('/api/v1/me', $this->auth($token))->assertOk();
         }
     }
@@ -106,6 +107,81 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
             ->assertForbidden();
         $this->getJson('/api/v1/shift-pay/employment-profiles?organization_id='.$organization['id'], $this->auth('owner-token'))
             ->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_organization_compensation_profiles_and_effective_lookup_are_isolated_between_tenants(): void
+    {
+        $organizationA = $this->postJson('/api/v1/organizations', [
+            'name' => 'Radiology A',
+            'employee_id' => 'EMP-OWNER',
+        ], $this->auth('owner-token'))->assertCreated()->json('data');
+
+        DB::table('organization_memberships')->insert([
+            'organization_id' => $organizationA['id'],
+            'user_id' => DB::table('users')->where('email', 'member@example.com')->value('id'),
+            'employee_id' => 'EMP-MEMBER',
+            'role' => 'staff',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $organizationB = $this->postJson('/api/v1/organizations', [
+            'name' => 'Radiology B',
+            'employee_id' => 'EMP-OTHER',
+        ], $this->auth('other-owner-token'))->assertCreated()->json('data');
+
+        $profileA = $this->payload();
+        $profileA['organization_id'] = $organizationA['id'];
+        $profileA['employee_id'] = 'EMP-MEMBER';
+        $profileA = $this->postJson(
+            '/api/v1/shift-pay/employment-profiles',
+            $profileA,
+            $this->auth('owner-token') + ['Idempotency-Key' => 'tenant-a-profile-001'],
+        )->assertCreated()->json('data');
+
+        $profileB = $this->payload();
+        $profileB['organization_id'] = $organizationB['id'];
+        $profileB['employee_id'] = 'EMP-OTHER';
+        $profileB = $this->postJson(
+            '/api/v1/shift-pay/employment-profiles',
+            $profileB,
+            $this->auth('other-owner-token') + ['Idempotency-Key' => 'tenant-b-profile-001'],
+        )->assertCreated()->json('data');
+
+        $this->getJson(
+            '/api/v1/shift-pay/employment-profiles?organization_id='.$organizationA['id'],
+            $this->auth('other-owner-token'),
+        )->assertForbidden();
+        $this->getJson(
+            '/api/v1/shift-pay/employment-profiles?organization_id='.$organizationB['id'],
+            $this->auth('owner-token'),
+        )->assertForbidden();
+        $this->getJson(
+            '/api/v1/shift-pay/employment-profiles/'.$profileA['id'],
+            $this->auth('other-owner-token'),
+        )->assertForbidden();
+        $this->getJson(
+            '/api/v1/shift-pay/employment-profiles/'.$profileB['id'],
+            $this->auth('owner-token'),
+        )->assertForbidden();
+        $this->getJson(
+            '/api/v1/shift-pay/employment-profiles/effective?organization_id='.$organizationA['id'].'&employee_id=EMP-MEMBER&date=2026-11-29',
+            $this->auth('other-owner-token'),
+        )->assertForbidden();
+        $this->getJson(
+            '/api/v1/shift-pay/employment-profiles/effective?organization_id='.$organizationB['id'].'&employee_id=EMP-OTHER&date=2026-11-29',
+            $this->auth('owner-token'),
+        )->assertForbidden();
+
+        $crossTenantWrite = $this->payload();
+        $crossTenantWrite['organization_id'] = $organizationA['id'];
+        $crossTenantWrite['employee_id'] = 'EMP-MEMBER';
+        $this->postJson(
+            '/api/v1/shift-pay/employment-profiles',
+            $crossTenantWrite,
+            $this->auth('other-owner-token') + ['Idempotency-Key' => 'tenant-b-write-a-001'],
+        )->assertForbidden();
     }
 
     public function test_monthly_salary_defaults_to_salary_rule_classification_without_changing_employment_relationship(): void
