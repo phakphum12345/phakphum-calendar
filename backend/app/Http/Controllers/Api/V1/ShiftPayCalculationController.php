@@ -32,6 +32,8 @@ class ShiftPayCalculationController
             'weekly_days_off' => ['sometimes', 'array', 'max:7'],
             'weekly_days_off.*' => ['integer', 'between:1,7'],
         ]);
+        $this->assertDateOverrides($validated['date_overrides'] ?? []);
+
         $idempotencyKey = (string) $request->header('Idempotency-Key', '');
         if ($idempotencyKey === '' || strlen($idempotencyKey) > 128) {
             return response()->json(['error' => [
@@ -159,6 +161,22 @@ class ShiftPayCalculationController
         abort_unless($snapshot !== null, 404, 'Shift Pay snapshot not found.');
 
         return response()->json(['data' => $this->snapshotResponse($snapshot)]);
+    }
+
+    private function assertDateOverrides(array $overrides): void
+    {
+        foreach ($overrides as $date => $category) {
+            if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', (string) $date) !== 1) {
+                abort(422, 'Date override keys must use YYYY-MM-DD.');
+            }
+            [$year, $month, $day] = array_map('intval', explode('-', (string) $date));
+            if (! checkdate($month, $day, $year)) {
+                abort(422, 'Date override keys must be valid calendar dates.');
+            }
+            if (! in_array($category, ['regularWeekday', 'officialHoliday', 'weeklyDayOff', 'festival'], true)) {
+                abort(422, 'Date override categories must be supported workday categories.');
+            }
+        }
     }
 
     private function decodeArray(?string $json): array
