@@ -58,6 +58,8 @@ void main() {
     ],
   );
 
+  var currentUserRole = 'recipient';
+
   Map<String, dynamic> transactionJson({
     String status = 'pending_response',
     String syncStatus = 'not_started',
@@ -81,14 +83,14 @@ void main() {
         'role': 'requester',
         'name': 'Alice',
         'confirmed_at': '2026-11-18T00:10:00Z',
-        'is_current_user': false,
+        'is_current_user': currentUserRole == 'requester',
       },
       {
         'employee_id': 'B',
         'role': 'recipient',
         'name': 'Bob',
         'confirmed_at': recipientConfirmed ? '2026-11-18T00:11:00Z' : null,
-        'is_current_user': true,
+        'is_current_user': currentUserRole == 'recipient',
       },
     ],
     'transfers': [
@@ -138,6 +140,9 @@ void main() {
           postPaths.add(request.url.path);
           final body = jsonDecode(request.body) as Map<String, dynamic>;
           if (request.url.path.endsWith('/confirm')) {
+            // The recipient confirms first; the requester then owns Calendar
+            // synchronization and server-side provider verification.
+            currentUserRole = 'requester';
             current = transactionJson(
               status: 'approved',
               version: 2,
@@ -228,6 +233,8 @@ void main() {
                     },
                   ],
                 );
+                // Refresh the transaction as the recipient before fulfillment.
+                currentUserRole = 'recipient';
               },
               onSyncTransaction: (transaction) async {
                 final workflow = dependencies.createShiftCalendarWorkflowController(gateway);
