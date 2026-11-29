@@ -436,12 +436,12 @@ class ShiftWorkConfirmationController
         if ($stored === null) {
             return null;
         }
-        $payload = str_starts_with($stored, 'enc:v1:')
-            ? Crypt::decryptString(substr($stored, strlen('enc:v1:')))
-            : $stored;
         try {
+            $payload = str_starts_with($stored, 'enc:v1:')
+                ? Crypt::decryptString(substr($stored, strlen('enc:v1:')))
+                : $stored;
             $decoded = json_decode($payload, true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
+        } catch (\Throwable) {
             return null;
         }
 
