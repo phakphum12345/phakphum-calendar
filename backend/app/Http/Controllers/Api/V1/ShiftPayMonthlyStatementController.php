@@ -281,7 +281,7 @@ class ShiftPayMonthlyStatementController
                 $input = [
                     'employee_id' => $existing->employee_id,
                     'period' => substr($existing->period_start, 0, 7),
-                    'supersedes_statement_id' => $existing->supersedes_statement_id,
+                    'supersedes_statement_id' => $statementId,
                     'correction_reason' => $reason,
                 ];
                 $hash = $this->requestHash($input, $existing->statement_snapshot);
