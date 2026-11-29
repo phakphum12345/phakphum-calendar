@@ -653,6 +653,8 @@ void main() {
       organizationId: 'org-one',
       expectedVersion: 2,
       rules: rules,
+      weeklyDaysOff: const [6, 7],
+      dateOverrides: const {'2026-12-05': 'officialHoliday'},
     );
 
     expect(updated['version'], 3);
@@ -660,6 +662,11 @@ void main() {
     expect(requests.last.url.path, '/api/v1/organizations/org-one/shift-pay-rules');
     expect(jsonDecode(requests.last.body)['expected_version'], 2);
     expect(jsonDecode(requests.last.body)['rules'], rules);
+    expect(jsonDecode(requests.last.body)['weekly_days_off'], [6, 7]);
+    expect(
+      jsonDecode(requests.last.body)['date_overrides'],
+      {'2026-12-05': 'officialHoliday'},
+    );
     client.close();
   });
 
