@@ -218,13 +218,21 @@ void main() {
     await tester.tap(find.textContaining('Anan Sukjai').last);
     await tester.pumpAndSettle();
 
+    expect(
+      find.text('ชั่วโมงทำงานจริง (กรณีคิดรายชั่วโมง)'),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextFormField), '7.50');
     await tester.tap(find.text('ส่งยืนยันการปฏิบัติงาน'));
     await tester.pumpAndSettle();
-    expect(
-      requests.any((request) =>
+    final submittedRequest = requests.firstWhere(
+      (request) =>
           request.method == 'POST' &&
-          request.url.path.endsWith('/work-confirmations')),
-      isTrue,
+          request.url.path.endsWith('/work-confirmations'),
+    );
+    expect(
+      jsonDecode(submittedRequest.body)['actual_hours'],
+      '7.50',
     );
     expect(
       requests.any((request) => request.url.path.contains('/approve')),
