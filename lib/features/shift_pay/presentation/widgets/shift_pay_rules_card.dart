@@ -56,6 +56,13 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
     'replacement': 'ปฏิบัติงานแทน',
     'other': 'อื่น ๆ',
   };
+  static const _components = <String, String>{
+    'shiftAllowance': 'ค่าตอบแทนเวร',
+    'premium': 'ค่าตอบแทนพิเศษ',
+    'differential': 'ส่วนต่างค่าตอบแทน',
+    'breakRelief': 'ขึ้นแทนช่วงพัก',
+    'other': 'อื่น ๆ',
+  };
   static const _treatments = <String, String>{
     'additionalPay': 'จ่ายเงินเพิ่ม',
     'includedInSalary': 'รวมอยู่ในเงินเดือน',
@@ -391,6 +398,16 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
               organization, index, 'treatment', value,
             ),
           ),
+          const SizedBox(height: 8),
+          _dropdown(
+            label: 'องค์ประกอบค่าตอบแทน',
+            value: rule['pay_component']?.toString() ?? 'shiftAllowance',
+            options: _components,
+            enabled: editable,
+            onChanged: (value) => _updateRule(
+              organization, index, 'pay_component', value,
+            ),
+          ),
           if (rule['treatment'] == 'compensatoryTime') ...[
             const SizedBox(height: 8),
             _textField(
@@ -399,6 +416,18 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
               enabled: editable,
               onChanged: (value) => _updateRule(
                 organization, index, 'compensates_shift_type_id', value.trim(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            _textField(
+              'วันในสัปดาห์ที่ใช้ชดเชย (1=จันทร์ ถึง 7=อาทิตย์)',
+              (rule['compensatory_weekdays'] as List?)?.join(', ') ?? '',
+              enabled: editable,
+              onChanged: (value) => _updateRule(
+                organization,
+                index,
+                'compensatory_weekdays',
+                _weekdaysOrNull(value),
               ),
             ),
           ],
@@ -504,6 +533,20 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
     ),
     onChanged: onChanged,
   );
+
+  List<int>? _weekdaysOrNull(String value) {
+    final parsed = value
+        .split(',')
+        .map((part) => int.tryParse(part.trim()))
+        .whereType<int>()
+        .toSet()
+        .toList()
+      ..sort();
+    if (parsed.isEmpty || parsed.any((day) => day < 1 || day > 7)) {
+      return null;
+    }
+    return parsed;
+  }
 
   double? _numberOrNull(String value) {
     if (value.trim().isEmpty) return null;
