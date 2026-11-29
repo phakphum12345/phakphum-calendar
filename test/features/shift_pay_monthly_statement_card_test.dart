@@ -61,7 +61,7 @@ void main() {
       'status': 'issued',
       'currency_code': 'THB',
       'total_amount': '2300.0000',
-      'line_count': 1,
+      'line_count': 2,
       'snapshot': {
         'lines': [
           {
