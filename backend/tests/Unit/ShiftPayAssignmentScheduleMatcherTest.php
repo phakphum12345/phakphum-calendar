@@ -77,6 +77,26 @@ class ShiftPayAssignmentScheduleMatcherTest extends TestCase
         $this->assertSame('assignment_identity_incomplete', $this->resolve(shiftTypeId: '')['reason']);
     }
 
+    public function test_it_rejects_duplicate_employee_definitions(): void
+    {
+        $schedule = $this->schedule();
+        $schedule['schedule']['employees'][] = $schedule['schedule']['employees'][0];
+
+        $result = $this->matcher->resolve($schedule, 'schedule-1', '2026-11-28', 'employee-1', 'night', 'Ward A');
+
+        $this->assertSame('assignment_not_found', $result['reason']);
+    }
+
+    public function test_it_rejects_shift_definitions_without_exact_time_boundaries(): void
+    {
+        $schedule = $this->schedule();
+        unset($schedule['schedule']['shiftTypes'][0]['startTimeMicroseconds']);
+
+        $result = $this->matcher->resolve($schedule, 'schedule-1', '2026-11-28', 'employee-1', 'night', 'Ward A');
+
+        $this->assertSame('shift_definition_missing_or_ambiguous', $result['reason']);
+    }
+
     public function test_it_rejects_unsupported_schedule_payloads(): void
     {
         $schedule = $this->schedule();
