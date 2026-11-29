@@ -160,6 +160,24 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
             ->assertJsonPath('data.shift_pay_rule_classification', 'salaried');
     }
 
+    public function test_work_time_arrangement_is_validated_independently_from_employment_term(): void
+    {
+        $payload = $this->payload();
+        $payload['employment_term'] = 'project';
+        $payload['work_time_arrangement'] = 'split_shift';
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', $payload, $this->auth('owner-token') + [
+            'Idempotency-Key' => 'invalid-work-time-arrangement-001',
+        ])->assertUnprocessable();
+
+        $payload['work_time_arrangement'] = 'part_time';
+        $this->postJson('/api/v1/shift-pay/employment-profiles', $payload, $this->auth('owner-token') + [
+            'Idempotency-Key' => 'valid-work-time-arrangement-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.employment_term', 'project')
+            ->assertJsonPath('data.work_time_arrangement', 'part_time');
+    }
+
     public function test_compensation_basis_frequency_and_effective_dates_are_validated(): void
     {
         $payload = $this->payload();
