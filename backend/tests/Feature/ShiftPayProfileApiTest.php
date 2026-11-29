@@ -33,7 +33,7 @@ class ShiftPayProfileApiTest extends TestCase
 
         $rule = $this->rule('personal-night', 700);
         $this->putJson('/api/v1/shift-pay/profile', [
-            'mode' => 'personal', 'currency_code' => 'THB',
+            'mode' => 'personal', 'expected_version' => 0, 'currency_code' => 'THB',
             'personal_rules' => [$rule],
         ], $this->auth('owner-token'))->assertOk()
             ->assertJsonPath('data.mode', 'personal')
@@ -45,11 +45,52 @@ class ShiftPayProfileApiTest extends TestCase
         ]);
     }
 
+    public function test_personal_rule_updates_reject_stale_versions_without_overwriting_newer_rules(): void
+    {
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'personal',
+            'expected_version' => 0,
+            'personal_rules' => [$this->rule('personal-v1', 700)],
+        ], $this->auth('owner-token'))->assertOk()->assertJsonPath('data.version', 1);
+
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'personal',
+            'expected_version' => 0,
+            'personal_rules' => [$this->rule('personal-stale', 800)],
+        ], $this->auth('owner-token'))->assertStatus(409);
+
+        $this->getJson('/api/v1/shift-pay/profile', $this->auth('owner-token'))
+            ->assertOk()
+            ->assertJsonPath('data.version', 1)
+            ->assertJsonPath('data.personal_rules.0.id', 'personal-v1');
+    }
+
+    public function test_organization_rule_updates_reject_stale_versions_without_overwriting_newer_rules(): void
+    {
+        $organization = $this->organization();
+        $path = "/api/v1/organizations/{$organization['id']}/shift-pay-rules";
+
+        $this->putJson($path, [
+            'expected_version' => 0,
+            'rules' => [$this->rule('organization-v1', 900)],
+        ], $this->auth('owner-token'))->assertOk()->assertJsonPath('data.version', 1);
+
+        $this->putJson($path, [
+            'expected_version' => 0,
+            'rules' => [$this->rule('organization-stale', 1000)],
+        ], $this->auth('owner-token'))->assertStatus(409);
+
+        $this->getJson($path, $this->auth('owner-token'))
+            ->assertOk()
+            ->assertJsonPath('data.version', 1)
+            ->assertJsonPath('data.rules.0.id', 'organization-v1');
+    }
+
     public function test_hybrid_profile_resolves_organization_scope_and_returns_separate_sources(): void
     {
         $organization = $this->organization();
         $this->putJson('/api/v1/shift-pay/profile', [
-            'mode' => 'hybrid', 'organization_id' => $organization['id'],
+            'mode' => 'hybrid', 'expected_version' => 0, 'organization_id' => $organization['id'],
             'hybrid_priority' => 'requireSelection',
             'personal_rules' => [$this->rule('personal-night', 700)],
         ], $this->auth('owner-token'))->assertOk()
@@ -58,7 +99,7 @@ class ShiftPayProfileApiTest extends TestCase
             ->assertJsonPath('data.personal_rules.0.id', 'personal-night');
 
         $this->putJson("/api/v1/organizations/{$organization['id']}/shift-pay-rules", [
-            'currency_code' => 'THB', 'rules' => [$this->rule('org-night', 900)],
+            'expected_version' => 0, 'currency_code' => 'THB', 'expected_version' => 0, 'rules' => [$this->rule('org-night', 900)],
         ], $this->auth('owner-token'))->assertOk()
             ->assertJsonPath('data.rules.0.id', 'org-night');
 
@@ -87,12 +128,12 @@ class ShiftPayProfileApiTest extends TestCase
     {
         $rule = $this->rule('duplicate', 100);
         $this->putJson('/api/v1/shift-pay/profile', [
-            'mode' => 'personal', 'personal_rules' => [$rule, $rule],
+            'mode' => 'personal', 'expected_version' => 0, 'personal_rules' => [$rule, $rule],
         ], $this->auth('owner-token'))->assertUnprocessable();
 
         unset($rule['fixed_amount']);
         $this->putJson('/api/v1/shift-pay/profile', [
-            'mode' => 'personal', 'personal_rules' => [$rule],
+            'mode' => 'personal', 'expected_version' => 0, 'personal_rules' => [$rule],
         ], $this->auth('owner-token'))->assertUnprocessable();
     }
 
@@ -100,7 +141,7 @@ class ShiftPayProfileApiTest extends TestCase
     {
         $organization = $this->organization();
         $this->putJson('/api/v1/shift-pay/profile', [
-            'mode' => 'organization', 'organization_id' => $organization['id'],
+            'mode' => 'organization', 'expected_version' => 0, 'organization_id' => $organization['id'],
         ], $this->auth('outsider-token'))->assertForbidden();
     }
 
