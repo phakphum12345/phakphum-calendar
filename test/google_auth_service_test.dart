@@ -81,6 +81,14 @@ void main() {
       );
     });
 
+    test('requests OpenID identity only for server Calendar verification', () {
+      expect(GoogleScopes.calendarVerification, <String>[
+        GoogleScopes.openId,
+        GoogleScopes.calendarEvents,
+      ]);
+      expect(GoogleScopes.calendarWrite, isNot(contains(GoogleScopes.openId)));
+    });
+
     test('keeps Drive backup and Contacts transfer optional', () {
       expect(GoogleScopes.driveBackup, <String>[GoogleScopes.driveAppData]);
       expect(GoogleScopes.driveArchive, <String>[GoogleScopes.driveFullAccess]);
