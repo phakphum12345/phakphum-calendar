@@ -28,7 +28,8 @@ class ShiftPayMonthlyStatementController
         }
         if (isset($validated['period'])) {
             [$year, $month] = array_map('intval', explode('-', $validated['period']));
-            if (! checkdate($month, 1, $year)) {
+            if (!checkdate($month, 1, $year)) {
+
                 return response()->json(['error' => [
                     'code' => 'invalid_statement_period',
                     'message' => 'The statement period must be a valid YYYY-MM month.',
@@ -41,6 +42,7 @@ class ShiftPayMonthlyStatementController
             ->orderByDesc('version')
             ->limit((int) ($validated['limit'] ?? 50))
             ->get();
+
 
         return response()->json([
             'data' => $rows->map(fn (object $row): array => $this->statementResponse($row))->all(),
@@ -55,7 +57,8 @@ class ShiftPayMonthlyStatementController
             'period' => ['required', 'regex:/^\d{4}-\d{2}$/'],
         ]);
         [$year, $month] = array_map('intval', explode('-', $validated['period']));
-        if (! checkdate($month, 1, $year)) {
+        if (!checkdate($month, 1, $year)) {
+
             return response()->json(['error' => [
                 'code' => 'invalid_statement_period',
                 'message' => 'The statement period must be a valid YYYY-MM month.',
@@ -63,6 +66,7 @@ class ShiftPayMonthlyStatementController
         }
         $idempotencyKey = (string) $request->header('Idempotency-Key', '');
         if ($idempotencyKey === '' || strlen($idempotencyKey) > 128) {
+
             return response()->json(['error' => [
                 'code' => 'idempotency_key_required',
                 'message' => 'Idempotency-Key must contain 1–128 characters.',
@@ -91,9 +95,10 @@ class ShiftPayMonthlyStatementController
                     ->first();
                 if ($existingRequest !== null) {
                     $hash = $this->requestHash($validated, $existingRequest->statement_snapshot);
-                    if (! hash_equals($existingRequest->request_hash, $hash)) {
+                    if (!hash_equals($existingRequest->request_hash, $hash)) {
                         throw new ConflictHttpException('Idempotency key was already used for a different monthly statement.');
                     }
+
 
                     return ['row' => $existingRequest, 'created' => false];
                 }
@@ -140,6 +145,7 @@ class ShiftPayMonthlyStatementController
                 ]);
                 $row = DB::table('shift_pay_monthly_statements')->where('id', $id)->first();
 
+
                 return ['row' => $row, 'created' => true];
             }, 3);
         } catch (QueryException $exception) {
@@ -149,10 +155,12 @@ class ShiftPayMonthlyStatementController
                 ->where('idempotency_key', $idempotencyKey)
                 ->first();
             if ($existing !== null) {
+
                 return response()->json(['data' => $this->statementResponse($existing)]);
             }
             throw $exception;
         }
+
 
         return response()->json(
             ['data' => $this->statementResponse($result['row'])],
@@ -168,6 +176,7 @@ class ShiftPayMonthlyStatementController
             ->where('id', $statementId)
             ->first();
         abort_unless($row !== null, 404, 'Monthly statement not found.');
+
 
         return response()->json(['data' => $this->statementResponse($row)]);
     }
@@ -325,6 +334,7 @@ class ShiftPayMonthlyStatementController
         abort_unless(count($currencies) === 1, 422, 'A statement cannot combine multiple currencies. Issue separate statements after configuring one currency per employee and period.');
 
         $currency = (string) array_key_first($currencies);
+
         return [
             'schema_version' => 1,
             'organization_id' => $organizationId,
@@ -366,6 +376,7 @@ class ShiftPayMonthlyStatementController
 
     private function effectiveProfile(string $organizationId, string $employeeId, string $date): ?object
     {
+
         return DB::table('employee_compensation_profiles')
             ->where('organization_id', $organizationId)
             ->where('employee_id', $employeeId)
@@ -381,6 +392,7 @@ class ShiftPayMonthlyStatementController
 
     private function requestHash(array $validated, string|array $snapshot): string
     {
+
         return hash('sha256', json_encode([
             'input' => $validated,
             'snapshot' => is_string($snapshot)
@@ -391,14 +403,16 @@ class ShiftPayMonthlyStatementController
 
     private function decimalUnits(string $amount): int
     {
-        if (! preg_match('/^(\d{1,10})(?:\.(\d{1,4}))?$/', $amount, $matches)) {
+        if (!preg_match('/^(\d{1,10})(?:\.(\d{1,4}))?$/', $amount, $matches)) {
             abort(422, 'A compensation amount has an unsupported decimal representation.');
         }
+
         return ((int) $matches[1] * 10_000) + (int) str_pad($matches[2] ?? '', 4, '0');
     }
 
     private function formatUnits(int $units): string
     {
+
         return intdiv($units, 10_000).'.'.str_pad((string) ($units % 10_000), 4, '0', STR_PAD_LEFT);
     }
 
@@ -414,11 +428,13 @@ class ShiftPayMonthlyStatementController
             403,
             'Organization owner or admin role is required to manage monthly statements.',
         );
+
         return $membership;
     }
 
     private function statementResponse(object $row): array
     {
+
         return [
             'id' => $row->id,
             'organization_id' => $row->organization_id,
