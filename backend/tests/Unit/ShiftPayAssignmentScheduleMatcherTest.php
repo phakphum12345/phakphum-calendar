@@ -25,6 +25,8 @@ class ShiftPayAssignmentScheduleMatcherTest extends TestCase
         $this->assertSame('night', $result['shift_type_id']);
         $this->assertSame('N', $result['shift_code']);
         $this->assertSame('Ward A', $result['location']);
+        $this->assertSame('Emergency', $result['department']);
+        $this->assertSame('Makha Bucha', $result['holiday_name']);
         $this->assertSame($this->identity(), $result['assignment_id']);
     }
 
@@ -157,12 +159,14 @@ class ShiftPayAssignmentScheduleMatcherTest extends TestCase
             'schedule' => [
                 'id' => 'schedule-1',
                 'name' => 'November roster',
+                'departments' => [['id' => 'er', 'code' => 'ER', 'name' => 'Emergency']],
                 'employees' => [[
                     'id' => 'employee-1',
                     'employeeCode' => 'E001',
                     'firstName' => 'Anan',
                     'lastName' => 'Sukjai',
                     'nickname' => 'Nan',
+                    'departmentId' => 'er',
                 ]],
                 'shiftTypes' => [[
                     'id' => 'night',
@@ -174,6 +178,7 @@ class ShiftPayAssignmentScheduleMatcherTest extends TestCase
                     'month' => '2026-11-01T00:00:00.000',
                     'days' => [[
                         'date' => '2026-11-28T00:00:00.000',
+                        'holidayName' => 'Makha Bucha',
                         'assignments' => [[
                             'employeeId' => 'employee-1',
                             'shiftTypeId' => 'night',
