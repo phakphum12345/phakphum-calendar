@@ -15,6 +15,7 @@ class ShiftTransactionController
         private readonly ShiftTransactionService $transactions,
         private readonly ShiftTransactionCalendarEventVerifier $calendarEventVerifier,
     ) {
+        // Dependencies are promoted to readonly properties.
     }
 
     public function index(Request $request): JsonResponse
