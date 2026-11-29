@@ -74,11 +74,15 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
   String? _message;
   final TextEditingController _actualHoursController = TextEditingController();
   final TextEditingController _workdayUnitsController = TextEditingController();
+  final TextEditingController _taskDescriptionController = TextEditingController();
+  final TextEditingController _taskUnitsController = TextEditingController();
 
   @override
   void dispose() {
     _actualHoursController.dispose();
     _workdayUnitsController.dispose();
+    _taskDescriptionController.dispose();
+    _taskUnitsController.dispose();
     super.dispose();
   }
 
@@ -204,6 +208,12 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
         workdayUnits: _workdayUnitsController.text.trim().isEmpty
             ? null
             : _workdayUnitsController.text.trim(),
+        taskDescription: _taskDescriptionController.text.trim().isEmpty
+            ? null
+            : _taskDescriptionController.text.trim(),
+        taskUnits: _taskUnitsController.text.trim().isEmpty
+            ? null
+            : _taskUnitsController.text.trim(),
         idempotencyKey:
             'work-confirmation-${DateTime.now().toUtc().microsecondsSinceEpoch}',
       );
@@ -213,6 +223,8 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
         _selectedAssignmentKey = null;
         _actualHoursController.clear();
         _workdayUnitsController.clear();
+        _taskDescriptionController.clear();
+        _taskUnitsController.clear();
       });
       await _loadQueue();
     } catch (error) {
@@ -226,6 +238,11 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
     final organization = _selectedOrganization;
     if (organization == null || !_isManager) return;
     String? reason;
+    String? acceptedTaskUnits;
+    if (approve && item['task_units'] != null) {
+      acceptedTaskUnits = await _askAcceptedTaskUnits(item['task_units'].toString());
+      if (acceptedTaskUnits == null) return;
+    }
     if (!approve) {
       reason = await _askRejectionReason();
       if (reason == null) return;
@@ -240,6 +257,7 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
         await widget.apiClient.approveWorkConfirmation(
           organizationId: organization.id,
           confirmationId: item['id'].toString(),
+          acceptedTaskUnits: acceptedTaskUnits,
         );
       } else {
         await widget.apiClient.rejectWorkConfirmation(
@@ -256,6 +274,41 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<String?> _askAcceptedTaskUnits(String reportedUnits) async {
+    final controller = TextEditingController(text: reportedUnits);
+    final accepted = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ยืนยันจำนวนงานที่รับรอง'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'จำนวนหน่วยงานที่อนุมัติ',
+            helperText: 'ต้องไม่เกินจำนวนที่ผู้ปฏิบัติงานรายงาน',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('ยกเลิก'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = controller.text.trim();
+              if (value.isNotEmpty) Navigator.of(dialogContext).pop(value);
+            },
+            child: const Text('ยืนยันจำนวน'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return accepted;
   }
 
   Future<String?> _askRejectionReason() async {
@@ -418,6 +471,29 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
                     labelText: 'หน่วยวันทำงานจริง (กรณีคิดรายวัน)',
                     hintText: 'เช่น 1.00 หรือ 0.50',
                     helperText: 'ระบุสัดส่วนวันทำงานจริง ผู้ดูแลต้องอนุมัติก่อนนำไปคำนวณ',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  key: const ValueKey('task-description-input'),
+                  controller: _taskDescriptionController,
+                  enabled: !_saving,
+                  decoration: const InputDecoration(
+                    labelText: 'รายละเอียดงานที่ทำ (กรณีคิดรายชิ้น/รายงาน)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  key: const ValueKey('task-units-input'),
+                  controller: _taskUnitsController,
+                  enabled: !_saving,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'จำนวนงานที่ส่งให้ตรวจสอบ',
+                    hintText: 'เช่น 5.00',
+                    helperText: 'ผู้ดูแลต้องระบุจำนวนที่รับรองก่อนนำไปคิดค่าตอบแทนรายชิ้น',
                     border: OutlineInputBorder(),
                   ),
                 ),
