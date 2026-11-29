@@ -35,7 +35,43 @@ class ShiftPayWorkConfirmationEvidenceMapper {
           scheduleGeneration == null ||
           scheduleGeneration < 1 ||
           scheduleFingerprint == null ||
-          scheduleFingerprint.length != 64 ||
+          !RegExp(r'^[a-f0-9]{64}
+          employeeId == null ||
+          employeeId.trim().isEmpty ||
+          shiftTypeId == null ||
+          shiftTypeId.trim().isEmpty ||
+          date == null ||
+          submittedAt == null ||
+          reviewedAt == null ||
+          scheduledEndAt == null ||
+          reviewerId == null ||
+          submitterId == null) {
+        continue;
+      }
+
+      evidence.add(
+        ShiftPayWorkConfirmationEvidence(
+          confirmationId: confirmationId,
+          scheduleId: scheduleId,
+          scheduleGeneration: scheduleGeneration,
+          scheduleFingerprint: scheduleFingerprint,
+          date: date,
+          employeeId: employeeId,
+          shiftTypeId: shiftTypeId,
+          location: confirmation['location']?.toString(),
+          status: confirmation['status']?.toString() ?? '',
+          submittedByUserId: submitterId,
+          submittedAt: submittedAt,
+          reviewedByUserId: reviewerId,
+          reviewedAt: reviewedAt,
+          scheduledEndAt: scheduledEndAt,
+        ),
+      );
+    }
+    return List.unmodifiable(evidence);
+  }
+}
+).hasMatch(scheduleFingerprint) ||
           employeeId == null ||
           employeeId.trim().isEmpty ||
           shiftTypeId == null ||
