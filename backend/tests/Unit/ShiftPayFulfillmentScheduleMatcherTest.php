@@ -29,6 +29,8 @@ class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
         $this->assertSame('night', $result['shift_type_id']);
         $this->assertSame('employee-1', $result['employee_id']);
         $this->assertSame('Ward A', $result['location']);
+        $this->assertSame('Emergency', $result['department']);
+        $this->assertSame('Makha Bucha', $result['holiday_name']);
     }
 
     public function test_it_resolves_the_employee_code_used_by_transaction_participants(): void
@@ -168,6 +170,7 @@ class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
                         'days' => [
                             [
                                 'date' => '2026-11-28T00:00:00.000',
+                                'holidayName' => 'Makha Bucha',
                                 'assignments' => [
                                     [
                                         'employeeId' => 'employee-1',
