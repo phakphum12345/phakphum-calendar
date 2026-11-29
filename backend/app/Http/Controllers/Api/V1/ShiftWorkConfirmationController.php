@@ -50,7 +50,17 @@ class ShiftWorkConfirmationController
                 ->first();
             abort_unless($current !== null, 404, 'A live Schedule owned by this manager is required.');
 
-            $currentPayload = $this->decodeSchedule($current->schedule_payload);\n            abort_unless(\n                is_array($currentPayload) &&\n                ($currentPayload['format'] ?? null) === 'shift-tools.canonical-schedule' &&\n                ($currentPayload['version'] ?? null) === 1 &&\n                ($currentPayload['schedule']['id'] ?? null) === $scheduleId,\n                422,\n                'The Schedule payload is not a supported canonical roster.',\n            );\n\n            $existing = DB::table('organization_schedule_links')
+            $currentPayload = $this->decodeSchedule($current->schedule_payload);
+            abort_unless(
+                is_array($currentPayload) &&
+                ($currentPayload['format'] ?? null) === 'shift-tools.canonical-schedule' &&
+                ($currentPayload['version'] ?? null) === 1 &&
+                ($currentPayload['schedule']['id'] ?? null) === $scheduleId,
+                422,
+                'The Schedule payload is not a supported canonical roster.',
+            );
+
+            $existing = DB::table('organization_schedule_links')
                 ->where('organization_id', $organizationId)
                 ->where('schedule_id', $scheduleId)
                 ->lockForUpdate()
@@ -332,7 +342,7 @@ class ShiftWorkConfirmationController
             'reason' => [$decision === 'rejected' ? 'required' : 'sometimes', 'string', 'min:1', 'max:1000'],
         ]);
         $reason = isset($validated['reason']) ? trim($validated['reason']) : null;
-        abort_if($reason !== '' && $reason !== null && trim($reason) !== $reason, 422);
+        abort_if($decision === 'rejected' && ($reason === null || $reason === ''), 422, 'A rejection reason is required.');
 
         $row = DB::transaction(function () use (
             $request,
