@@ -12,8 +12,10 @@ class ShiftPayWorkConfirmationEvidenceMapper {
     for (final confirmation in confirmations) {
       final confirmationId = confirmation['id']?.toString();
       final scheduleId = confirmation['schedule_id']?.toString();
-      final scheduleGeneration = (confirmation['schedule_generation'] as num?)?.toInt();
-      final scheduleFingerprint = confirmation['schedule_fingerprint']?.toString();
+      final scheduleGeneration =
+          (confirmation['schedule_generation'] as num?)?.toInt();
+      final scheduleFingerprint =
+          confirmation['schedule_fingerprint']?.toString();
       final employeeId = confirmation['employee_id']?.toString();
       final shiftTypeId = confirmation['shift_type_id']?.toString();
       final date = DateTime.tryParse(confirmation['date']?.toString() ?? '');
@@ -28,6 +30,7 @@ class ShiftPayWorkConfirmationEvidenceMapper {
       );
       final reviewerId = confirmation['reviewed_by_user_id']?.toString();
       final submitterId = confirmation['submitted_by_user_id']?.toString();
+
       if (confirmationId == null ||
           confirmationId.trim().isEmpty ||
           scheduleId == null ||
@@ -35,43 +38,7 @@ class ShiftPayWorkConfirmationEvidenceMapper {
           scheduleGeneration == null ||
           scheduleGeneration < 1 ||
           scheduleFingerprint == null ||
-          !RegExp(r'^[a-f0-9]{64}
-          employeeId == null ||
-          employeeId.trim().isEmpty ||
-          shiftTypeId == null ||
-          shiftTypeId.trim().isEmpty ||
-          date == null ||
-          submittedAt == null ||
-          reviewedAt == null ||
-          scheduledEndAt == null ||
-          reviewerId == null ||
-          submitterId == null) {
-        continue;
-      }
-
-      evidence.add(
-        ShiftPayWorkConfirmationEvidence(
-          confirmationId: confirmationId,
-          scheduleId: scheduleId,
-          scheduleGeneration: scheduleGeneration,
-          scheduleFingerprint: scheduleFingerprint,
-          date: date,
-          employeeId: employeeId,
-          shiftTypeId: shiftTypeId,
-          location: confirmation['location']?.toString(),
-          status: confirmation['status']?.toString() ?? '',
-          submittedByUserId: submitterId,
-          submittedAt: submittedAt,
-          reviewedByUserId: reviewerId,
-          reviewedAt: reviewedAt,
-          scheduledEndAt: scheduledEndAt,
-        ),
-      );
-    }
-    return List.unmodifiable(evidence);
-  }
-}
-).hasMatch(scheduleFingerprint) ||
+          !RegExp(r'^[a-f0-9]{64}$').hasMatch(scheduleFingerprint) ||
           employeeId == null ||
           employeeId.trim().isEmpty ||
           shiftTypeId == null ||
