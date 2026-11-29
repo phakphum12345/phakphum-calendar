@@ -45,6 +45,7 @@ class ShiftTransactionSnapshot {
     required this.transfers,
     required this.timeline,
     this.organizationId,
+    this.metadata,
     this.calendarEvents = const [],
     this.syncAttempts = const [],
   });
@@ -58,6 +59,7 @@ class ShiftTransactionSnapshot {
   final DateTime createdAt;
   final DateTime updatedAt;
   final String? organizationId;
+  final Map<String, dynamic>? metadata;
   final List<Map<String, dynamic>> participants;
   final List<Map<String, dynamic>> transfers;
   final List<Map<String, dynamic>> timeline;
@@ -97,6 +99,13 @@ class ShiftTransactionSnapshot {
       createdAt: date('created_at'),
       updatedAt: date('updated_at'),
       organizationId: json['organization_id']?.toString(),
+      metadata: json['metadata'] is Map
+          ? Map<String, dynamic>.unmodifiable(
+              (json['metadata'] as Map).map(
+                (key, value) => MapEntry(key.toString(), value),
+              ),
+            )
+          : null,
       participants: records('participants'),
       transfers: records('transfers'),
       timeline: records('timeline'),

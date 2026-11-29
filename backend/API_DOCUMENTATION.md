@@ -260,6 +260,17 @@ The profile response keeps personal and organization rules in separate arrays. C
 All endpoints use the existing Google account middleware and rate limit. No production migration or deployment is implied by adding this migration to source control.
 
 
+## Shift Pay fulfillment context on shift transfers
+
+Shift transaction transfer creation accepts two optional, backward-compatible fields:
+
+- `shift_type_id`: the canonical shift-type ID used by the roster assignment (not the display code or transfer identity).
+- `location`: the exact assignment location, nullable when the roster assignment has no location.
+
+The existing `shift_id` remains the stable source-assignment identity; `metadata.schedule_id` identifies the source schedule. These fields are persisted on each transfer and returned by transaction read/list responses. Existing clients may omit them; omitted values remain null and must not be guessed by the Shift Pay adapter.
+
+This is evidence context only. A transfer is not payable merely because it exists or because Calendar synchronization succeeded. Shift Pay still requires approved/completed transaction state, synced status, the recipient employee identity, exact schedule/date/shift-type/location matching, and fulfillment at or after the scheduled shift end. Transactions created before this additive migration remain readable with null context and must stay non-payable when an exact match cannot be established.
+
 ## Shift Pay calculation and immutable snapshots
 
 POST /api/v1/shift-pay/calculations calculates one assignment using the authenticated user's saved profile and persists the exact calculation as an immutable historical snapshot. Send Idempotency-Key (1–128 characters) with every calculation request.

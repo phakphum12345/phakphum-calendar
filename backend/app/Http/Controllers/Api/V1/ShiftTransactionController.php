@@ -44,6 +44,8 @@ class ShiftTransactionController
             'transfers.*.from_employee_id' => ['required', 'string', 'max:128'],
             'transfers.*.to_employee_id' => ['required', 'string', 'max:128'],
             'transfers.*.shift_code' => ['required', 'string', 'max:64'],
+            'transfers.*.shift_type_id' => ['sometimes', 'nullable', 'string', 'max:128'],
+            'transfers.*.location' => ['sometimes', 'nullable', 'string', 'max:120'],
             'transfers.*.starts_at' => ['required', 'date'],
             'transfers.*.ends_at' => ['required', 'date', 'after:transfers.*.starts_at'],
             'transfers.*.purpose' => ['required', Rule::in(['give_up', 'exchange', 'primary', 'return_shift'])],

@@ -529,6 +529,48 @@ class ShiftTransactionApiTest extends TestCase
         );
     }
 
+    public function test_transfer_context_for_shift_pay_evidence_is_persisted_and_returned(): void
+    {
+        $this->signIn('alice-token');
+        $this->signIn('bob-token');
+        $payload = $this->giveUp();
+        $payload['metadata'] = ['schedule_id' => 'schedule-main'];
+        $payload['transfers'][0]['shift_type_id'] = 'night-duty';
+        $payload['transfers'][0]['location'] = 'ward-3';
+
+        $response = $this->postJson('/api/v1/shift-transactions', $payload, [
+            'Authorization' => 'Bearer alice-token',
+            'Idempotency-Key' => 'shift-pay-context-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.metadata.schedule_id', 'schedule-main')
+            ->assertJsonPath('data.transfers.0.shift_type_id', 'night-duty')
+            ->assertJsonPath('data.transfers.0.location', 'ward-3');
+
+        $this->assertDatabaseHas('shift_transaction_transfers', [
+            'transaction_id' => $response->json('data.id'),
+            'shift_type_id' => 'night-duty',
+            'location' => 'ward-3',
+        ]);
+    }
+
+    public function test_legacy_transfer_without_shift_pay_context_remains_compatible(): void
+    {
+        $this->signIn('alice-token');
+        $this->signIn('bob-token');
+        $response = $this->postJson('/api/v1/shift-transactions', $this->giveUp(), [
+            'Authorization' => 'Bearer alice-token',
+            'Idempotency-Key' => 'shift-pay-context-legacy-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.transfers.0.shift_type_id', null)
+            ->assertJsonPath('data.transfers.0.location', null);
+
+        $this->assertDatabaseHas('shift_transaction_transfers', [
+            'transaction_id' => $response->json('data.id'),
+            'shift_type_id' => null,
+            'location' => null,
+        ]);
+    }
+
     private function signIn(string $token): void
     {
         $this->getJson('/api/v1/me', $this->auth($token))->assertOk();
