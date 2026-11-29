@@ -838,6 +838,8 @@ class ShiftTransactionApiClient {
     String? location,
     String? actualHours,
     String? workdayUnits,
+    String? taskDescription,
+    String? taskUnits,
     required String idempotencyKey,
   }) async {
     _validateIdempotencyKey(idempotencyKey);
@@ -850,6 +852,8 @@ class ShiftTransactionApiClient {
         'location': ?location,
         'actual_hours': ?actualHours,
         'workday_units': ?workdayUnits,
+        'task_description': ?taskDescription,
+        'task_units': ?taskUnits,
       },
       headers: {'Idempotency-Key': idempotencyKey},
     );
@@ -859,10 +863,11 @@ class ShiftTransactionApiClient {
   Future<Map<String, dynamic>> approveWorkConfirmation({
     required String organizationId,
     required String confirmationId,
+    String? acceptedTaskUnits,
   }) async {
     final json = await _post(
       'api/v1/organizations/${Uri.encodeComponent(organizationId)}/work-confirmations/${Uri.encodeComponent(confirmationId)}/approve',
-      body: const {},
+      body: {'accepted_task_units': ?acceptedTaskUnits},
     );
     return _mapData(json, 'Invalid approved work confirmation response.');
   }
