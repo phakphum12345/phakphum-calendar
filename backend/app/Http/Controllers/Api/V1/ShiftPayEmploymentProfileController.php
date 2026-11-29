@@ -66,12 +66,12 @@ class ShiftPayEmploymentProfileController
         $validated = $request->validate([
             'organization_id' => ['nullable', 'uuid', 'exists:organizations,id'],
             'employee_id' => ['required', 'string', 'max:128'],
-            'employment_relationship' => ['required', 'string', 'max:64'],
-            'employment_term' => ['required', 'string', 'max:64'],
+            'employment_relationship' => ['required', 'string', 'min:1', 'max:64'],
+            'employment_term' => ['required', 'string', 'min:1', 'max:64'],
             'compensation_basis' => ['required', Rule::in(self::COMPENSATION_BASES)],
             'payment_frequency' => ['required', Rule::in(self::PAYMENT_FREQUENCIES)],
             'currency_code' => ['sometimes', 'regex:/^[A-Z]{3}$/'],
-            'base_amount' => ['required', 'numeric', 'gt:0', 'max:9999999999.9999'],
+            'base_amount' => ['required', 'numeric', 'decimal:0,4', 'gt:0', 'max:9999999999.9999'],
             'effective_from' => ['required', 'date_format:Y-m-d'],
             'effective_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:effective_from'],
         ]);
@@ -120,6 +120,36 @@ class ShiftPayEmploymentProfileController
                 $profileId,
                 $now,
             ): void {
+                if ($organizationId !== null) {
+                    DB::table('organizations')
+                        ->where('id', $organizationId)
+                        ->lockForUpdate()
+                        ->first();
+
+                    $membership = DB::table('organization_memberships')
+                        ->where('organization_id', $organizationId)
+                        ->where('user_id', $actorId)
+                        ->where('status', 'active')
+                        ->lockForUpdate()
+                        ->first();
+                    abort_unless(
+                        $membership !== null && in_array($membership->role, ['owner', 'admin'], true),
+                        403,
+                        'Organization owner or admin role is required to manage compensation terms.',
+                    );
+                    abort_unless(
+                        DB::table('organization_memberships')
+                            ->where('organization_id', $organizationId)
+                            ->where('employee_id', $validated['employee_id'])
+                            ->where('status', 'active')
+                            ->exists(),
+                        422,
+                        'The employee must be an active member of this organization.',
+                    );
+                } else {
+                    DB::table('users')->where('id', $actorId)->lockForUpdate()->first();
+                }
+
                 $latest = DB::table('employee_compensation_profiles')
                     ->where('scope_key', $scopeKey)
                     ->where('employee_id', $validated['employee_id'])
