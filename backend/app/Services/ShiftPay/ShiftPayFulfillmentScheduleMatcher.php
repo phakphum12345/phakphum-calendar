@@ -25,8 +25,7 @@ final class ShiftPayFulfillmentScheduleMatcher
         string $expectedScheduleId,
         array $transfer,
         string $rosterTimezone,
-    ): array
-    {
+    ): array {
         $schedule = $canonicalPayload['schedule'] ?? null;
         if (($canonicalPayload['format'] ?? null) !== 'shift-tools.canonical-schedule' ||
             ($canonicalPayload['version'] ?? null) !== 1 ||
@@ -205,8 +204,7 @@ final class ShiftPayFulfillmentScheduleMatcher
         DateTimeImmutable $actualStart,
         DateTimeImmutable $actualEnd,
         DateTimeZone $timezone,
-    ): bool
-    {
+    ): bool {
         $startTime = $shift['startTimeMicroseconds'] ?? null;
         $endTime = $shift['endTimeMicroseconds'] ?? null;
         if (is_int($startTime) === false || is_int($endTime) === false ||
