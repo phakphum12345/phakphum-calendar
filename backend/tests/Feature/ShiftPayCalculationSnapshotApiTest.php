@@ -90,6 +90,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             'personal_rules' => [$this->rule('personal-night', 700)],
         ], $this->auth('owner-token'))->assertOk();
         $this->putJson("/api/v1/organizations/{$organization['id']}/shift-pay-rules", [
+            'expected_version' => 0,
             'rules' => [$this->rule('organization-night', 875)],
         ], $this->auth('owner-token'))->assertOk();
 
@@ -116,6 +117,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
         ], $this->auth('owner-token'))->assertOk();
 
         $this->putJson("/api/v1/organizations/{$organization['id']}/shift-pay-rules", [
+            'expected_version' => 0,
             'rules' => [$this->rule('organization-night', 900)],
         ], $this->auth('owner-token'))->assertOk();
 
@@ -142,6 +144,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             'personal_rules' => [$this->rule('personal-night', 700)],
         ], $this->auth('owner-token'))->assertOk();
         $this->putJson("/api/v1/organizations/{$organization['id']}/shift-pay-rules", [
+            'expected_version' => 0,
             'rules' => [$this->rule('organization-night', 900)],
         ], $this->auth('owner-token'))->assertOk();
 
@@ -167,6 +170,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             'personal_rules' => [$this->rule('personal-night', 650)],
         ], $this->auth('owner-token'))->assertOk();
         $this->putJson("/api/v1/organizations/{$organization['id']}/shift-pay-rules", [
+            'expected_version' => 0,
             'rules' => [$this->rule('organization-night', 950)],
         ], $this->auth('owner-token'))->assertOk();
 
@@ -308,6 +312,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             'personal_rules' => [$this->rule('personal-night', 650)],
         ], $this->auth('owner-token'))->assertOk();
         $this->putJson("/api/v1/organizations/{$organization['id']}/shift-pay-rules", [
+            'expected_version' => 0,
             'rules' => [
                 $this->rule('organization-night-a', 850),
                 $this->rule('organization-night-b', 950),
@@ -343,6 +348,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             ],
         ], $this->auth('owner-token'))->assertOk();
         $this->putJson("/api/v1/organizations/{$organization['id']}/shift-pay-rules", [
+            'expected_version' => 0,
             'rules' => [$this->rule('organization-night', 900)],
         ], $this->auth('owner-token'))->assertOk();
 
