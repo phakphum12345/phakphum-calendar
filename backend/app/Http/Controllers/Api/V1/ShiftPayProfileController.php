@@ -310,7 +310,7 @@ class ShiftPayProfileController
             $from = $rule['effective_from'] ?? null;
             $to = $rule['effective_to'] ?? null;
             if ($from !== null && $to !== null && $to < $from) {
-                abort(422, \"Rule {$index} effective_to must not precede effective_from.\");
+                abort(422, "Rule {$index} effective_to must not precede effective_from.");
             }
         }
     }
