@@ -56,6 +56,17 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
             ->assertJsonPath('data.0.id', $next->json('data.id'));
         $this->getJson('/api/v1/shift-pay/employment-profiles/'.$profileId, $this->auth('outsider-token'))
             ->assertNotFound();
+
+        $this->getJson(
+            '/api/v1/shift-pay/employment-profiles/effective?employee_id=EMP-OWNER&date=2026-11-29',
+            $this->auth('owner-token'),
+        )->assertOk()
+            ->assertJsonPath('data.id', $next->json('data.id'))
+            ->assertJsonPath('data.version', 2);
+        $this->getJson(
+            '/api/v1/shift-pay/employment-profiles/effective?employee_id=EMP-OWNER&date=2026-10-31',
+            $this->auth('owner-token'),
+        )->assertOk()->assertJsonPath('data', null);
         $this->getJson('/api/v1/shift-pay/employment-profiles', $this->auth('outsider-token'))
             ->assertOk()->assertJsonCount(0, 'data');
     }
