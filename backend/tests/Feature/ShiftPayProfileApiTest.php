@@ -137,6 +137,19 @@ class ShiftPayProfileApiTest extends TestCase
         ], $this->auth('owner-token'))->assertUnprocessable();
     }
 
+    public function test_compensatory_time_rules_require_explicit_weekdays(): void
+    {
+        $rule = $this->rule('compensatory-night', 0);
+        $rule['treatment'] = 'compensatoryTime';
+        $rule['compensates_shift_type_id'] = 'morning';
+
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'personal',
+            'expected_version' => 0,
+            'personal_rules' => [$rule],
+        ], $this->auth('owner-token'))->assertUnprocessable();
+    }
+
     public function test_profile_cannot_select_an_organization_without_active_membership(): void
     {
         $organization = $this->organization();
