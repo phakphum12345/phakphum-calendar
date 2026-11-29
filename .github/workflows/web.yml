@@ -18,7 +18,25 @@ on:
       - "DISKPATH.json"
       - "DISKPATH.md"
       - ".github/workflows/**"
-# Read-only permissions for pull-request web build verification.
+  push:
+    branches:
+      - "work/**"
+    paths:
+      - "lib/**"
+      - "assets/**"
+      - "android/**"
+      - "ios/**"
+      - "linux/**"
+      - "windows/**"
+      - "web/**"
+      - "test/**"
+      - "integration_test/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "DISKPATH.json"
+      - "DISKPATH.md"
+      - ".github/workflows/**"
+# Read-only permissions for branch and pull-request web build verification.
 permissions:
   contents: read
 
