@@ -69,5 +69,12 @@ regular coverage or as compensatory time replacing a morning duty.
 - Personal rules are writable by the signed-in user. Organization rules are readable by active members and writable only by owner/admin roles. Server authorization remains authoritative.
 - `PUT /api/v1/shift-pay/profile` and `PUT /api/v1/organizations/{organizationId}/shift-pay-rules` require `expected_version`. The server serializes profile creation/update and returns HTTP 409 for stale versions; clients must reload before retrying.
 - A compensatory-time rule requires both `compensates_shift_type_id` and at least one explicit `compensatory_weekdays` value (Monday = 1 through Sunday = 7).
-- The Settings rule editor configures the calculation engine and its immutable calculation snapshots. The organization monthly-statement API still uses effective-dated employment/compensation profiles; detailed Personal / Organization / Hybrid rule precedence has not yet been connected to statement lines. Do not describe a configured calculation rule as an issued or payable payroll amount.
+- The Settings rule editor configures the calculation engine and its immutable calculation snapshots. The organization monthly-statement API now resolves matching per-shift duty-type/day-category/dimension rules using Personal / Organization / Hybrid precedence and records selected source/rule versions in statement lines. A preview or calculation snapshot is still not an issued or payable monthly statement; only the server-issued immutable statement is the payroll-summary record.
 - Hourly calculation previews require hours in the calculation request. Monthly statements remain fail-closed until actual-hours/workday evidence is approved and independently verified.
+
+
+## Compensation basis and statement boundary
+
+Employment relationship, employment term, compensation basis and payment frequency are independent dimensions. Supported statement bases currently include monthly salary, hourly, daily, per shift and per task, each requiring its own approved evidence. Project fees and commission remain gated until their source evidence and reconciliation rules are defined. Do not add a new employment enum to represent a pay basis.
+
+The current monthly salary implementation issues one full-month base line only when the effective profile covers the complete statement month. Mid-month proration remains blocked rather than inferred. Break deductions, statutory overtime multipliers, rest-period treatment and legal payroll compliance are not inferred from roster shift duration or a generic break field; an explicit employer-configured policy and jurisdiction review are required before calculation.
