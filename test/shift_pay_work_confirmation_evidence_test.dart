@@ -147,6 +147,39 @@ void main() {
     );
   });
 
+  test('stale generation or fingerprint cannot confirm an assignment', () {
+    final evidence = mapper.fromConfirmations([confirmation()]);
+    final staleGeneration = builder.buildFromWorkConfirmationEvidence(
+      statementId: 'stale-generation',
+      schedule: schedule,
+      scheduleRevision: scheduleFingerprint,
+      scheduleGeneration: 4,
+      scheduleFingerprint: scheduleFingerprint,
+      profile: _profile(),
+      periodStart: DateTime(2026, 10, 1),
+      periodEnd: DateTime(2026, 10, 31),
+      generatedAtUtc: DateTime.utc(2026, 11, 1),
+      employmentTypeFor: (_) => EmploymentType.salaried,
+      confirmations: evidence,
+    );
+    final staleFingerprint = builder.buildFromWorkConfirmationEvidence(
+      statementId: 'stale-fingerprint',
+      schedule: schedule,
+      scheduleRevision: List.filled(64, 'b').join(),
+      scheduleGeneration: 3,
+      scheduleFingerprint: List.filled(64, 'b').join(),
+      profile: _profile(),
+      periodStart: DateTime(2026, 10, 1),
+      periodEnd: DateTime(2026, 10, 31),
+      generatedAtUtc: DateTime.utc(2026, 11, 1),
+      employmentTypeFor: (_) => EmploymentType.salaried,
+      confirmations: evidence,
+    );
+
+    expect(staleGeneration.lines.single.status, ShiftPayStatementLineStatus.notConfirmed);
+    expect(staleFingerprint.lines.single.status, ShiftPayStatementLineStatus.notConfirmed);
+  });
+
   test('maps organization employee-code identity to the canonical employee', () {
     final evidence = mapper.fromConfirmations([
       confirmation(employeeId: 'E001'),
