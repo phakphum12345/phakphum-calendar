@@ -340,7 +340,7 @@ class ShiftPayMonthlyStatementController
             'The statement employee must be an active organization member.',
         );
 
-        $this->assertNoUnreconciledTransfers(
+        $transfers = $this->reconciledTransfers(
             $organizationId,
             $employeeId,
             $periodStart,
@@ -362,7 +362,29 @@ class ShiftPayMonthlyStatementController
         $currencies = [];
         $totalUnits = 0;
         $usedSalaryProfiles = [];
+        $transferAssignmentKeys = [];
+        foreach ($transfers as $transfer) {
+            $transferAssignmentKeys[json_encode([
+                $transfer->schedule_id,
+                $transfer->shift_id,
+                $transfer->roster_date,
+                $employeeId,
+                $transfer->shift_type_id,
+            ], JSON_THROW_ON_ERROR)] = true;
+        }
         foreach ($confirmations as $confirmation) {
+            $assignmentKey = json_encode([
+                $confirmation->schedule_id,
+                $confirmation->assignment_id,
+                $confirmation->roster_date,
+                $employeeId,
+                $confirmation->shift_type_id,
+            ], JSON_THROW_ON_ERROR);
+            if (isset($transferAssignmentKeys[$assignmentKey])) {
+                // A recipient transfer and its ordinary confirmation describe one assignment.
+                // Prefer the independently verified transfer evidence; never pay it twice.
+                continue;
+            }
             abort_unless(
                 (string) $confirmation->submitted_by_user_id !== (string) $confirmation->reviewed_by_user_id &&
                 $confirmation->reviewed_by_user_id !== null &&
@@ -421,6 +443,50 @@ class ShiftPayMonthlyStatementController
             }
 
             abort(422, 'This statement basis requires actual-hour, workday, or accepted-task evidence that is not yet supported. No partial statement was issued.');
+        }
+
+        foreach ($transfers as $transfer) {
+            $profile = $this->effectiveProfile($organizationId, $employeeId, $transfer->roster_date);
+            abort_unless($profile !== null, 422, 'No effective compensation profile exists for a fulfilled transferred shift.');
+            $currencies[$profile->currency_code] = true;
+            $amountUnits = 0;
+            if ($profile->compensation_basis === 'per_shift') {
+                $amountUnits = $this->decimalUnits((string) $profile->base_amount);
+                $totalUnits += $amountUnits;
+            } elseif ($profile->compensation_basis === 'monthly_salary') {
+                $usedSalaryProfiles[$profile->id] = $profile;
+            } else {
+                abort(422, 'This transferred shift basis requires actual-hour, workday, or accepted-task evidence that is not yet supported. No partial statement was issued.');
+            }
+
+            $lines[] = [
+                'line_type' => 'transferred_shift',
+                'evidence_type' => 'verified_fulfilled_shift_transfer',
+                'evidence_id' => $transfer->transaction_id.':'.$transfer->transfer_key,
+                'transaction_id' => $transfer->transaction_id,
+                'transfer_id' => $transfer->transfer_key,
+                'assignment_id' => $transfer->shift_id,
+                'schedule_id' => $transfer->schedule_id,
+                'schedule_generation' => (int) $transfer->schedule_generation,
+                'schedule_fingerprint' => $transfer->schedule_fingerprint,
+                'date' => $transfer->roster_date,
+                'employee_id' => $employeeId,
+                'shift_type_id' => $transfer->shift_type_id,
+                'shift_code' => $transfer->shift_code,
+                'location' => $transfer->location,
+                'profile_id' => $profile->id,
+                'profile_version' => (int) $profile->version,
+                'compensation_basis' => $profile->compensation_basis,
+                'payment_frequency' => $profile->payment_frequency,
+                'rate_source' => 'organization_employee_compensation_profile',
+                'currency_code' => $profile->currency_code,
+                'amount' => $this->formatUnits($amountUnits),
+                'calendar_event_id' => $transfer->event_id,
+                'calendar_event_etag' => $transfer->verified_etag,
+                'calendar_event_verified_at' => $transfer->verified_at,
+                'verification_fingerprint' => $transfer->verification_fingerprint,
+                'fulfilled_at' => $transfer->fulfilled_at,
+            ];
         }
 
         foreach ($usedSalaryProfiles as $profile) {
@@ -552,12 +618,12 @@ class ShiftPayMonthlyStatementController
             ->first();
     }
 
-    private function assertNoUnreconciledTransfers(
+    private function reconciledTransfers(
         string $organizationId,
         string $employeeId,
         string $periodStart,
         string $periodEnd,
-    ): void {
+    ): array {
         $organization = DB::table('organizations')->where('id', $organizationId)->first();
         abort_unless(
             $organization !== null &&
@@ -575,24 +641,104 @@ class ShiftPayMonthlyStatementController
             ->modify('-1 day')->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
         $end = (new DateTimeImmutable($periodEnd.' 23:59:59', $timezone))
             ->modify('+1 day')->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
-        $transfers = DB::table('shift_transaction_transfers as transfer')
+        $candidates = DB::table('shift_transaction_transfers as transfer')
             ->join('shift_transactions as tx', 'tx.id', '=', 'transfer.transaction_id')
             ->where('tx.organization_id', $organizationId)
             ->whereIn('tx.status', ['approved', 'completed'])
             ->where('transfer.to_employee_id', $employeeId)
             ->whereBetween('transfer.starts_at', [$start, $end])
-            ->get(['transfer.starts_at']);
+            ->get([
+                'transfer.*',
+                'tx.id as transaction_id',
+                'tx.status as transaction_status',
+                'tx.sync_status',
+                'tx.created_by_user_id',
+                'tx.metadata',
+            ]);
 
-        foreach ($transfers as $transfer) {
+        $reconciled = [];
+        foreach ($candidates as $transfer) {
             $localDate = (new DateTimeImmutable($transfer->starts_at, new DateTimeZone('UTC')))
                 ->setTimezone($timezone)->format('Y-m-d');
-            if ($localDate >= $periodStart && $localDate <= $periodEnd) {
-                abort(
-                    422,
-                    'This month contains an approved transferred shift. Transfer fulfillment, recipient identity and Calendar event evidence must be reconciled before issuing the statement.',
-                );
+            if ($localDate < $periodStart || $localDate > $periodEnd) {
+                continue;
             }
+
+            $failMessage = 'This month contains a transferred shift without complete recipient fulfillment, current Schedule revision and verified Google Calendar evidence.';
+            abort_unless(
+                $transfer->transaction_status === 'completed' &&
+                $transfer->sync_status === 'synced' &&
+                $transfer->fulfilled_at !== null &&
+                ! DB::table('shift_transaction_transfers')
+                    ->where('transaction_id', $transfer->transaction_id)
+                    ->whereNull('fulfilled_at')
+                    ->exists(),
+                422,
+                $failMessage,
+            );
+            abort_unless(
+                is_string($transfer->shift_type_id) &&
+                trim($transfer->shift_type_id) !== '' &&
+                is_string($transfer->shift_code) &&
+                trim($transfer->shift_code) !== '',
+                422,
+                'A transferred shift is missing its canonical pay classification.',
+            );
+
+            $metadata = is_string($transfer->metadata)
+                ? json_decode($transfer->metadata, true)
+                : [];
+            $scheduleId = is_array($metadata) ? ($metadata['schedule_id'] ?? null) : null;
+            abort_unless(is_string($scheduleId) && $scheduleId !== '', 409, 'The transferred shift has no authoritative Schedule identity.');
+            $schedule = DB::table('schedule_records')
+                ->where('owner_user_id', $transfer->created_by_user_id)
+                ->where('schedule_id', $scheduleId)
+                ->where('state', 'live')
+                ->first();
+            abort_unless($schedule !== null, 409, 'The transferred shift source Schedule is no longer live.');
+            $creatorGoogleSubject = DB::table('users')
+                ->where('id', $transfer->created_by_user_id)
+                ->value('google_subject');
+            $mapping = DB::table('shift_transaction_calendar_events')
+                ->where('transaction_id', $transfer->transaction_id)
+                ->where('transfer_key', $transfer->transfer_key)
+                ->first();
+            abort_unless(
+                $mapping !== null &&
+                $mapping->provider === 'google' &&
+                is_string($mapping->calendar_id) && $mapping->calendar_id !== '' &&
+                is_string($mapping->event_id) && $mapping->event_id !== '' &&
+                is_string($mapping->sync_id) &&
+                preg_match('/^sce-[a-f0-9]{32}$/', $mapping->sync_id) === 1 &&
+                $mapping->verification_status === 'verified' &&
+                $mapping->verified_at !== null &&
+                $mapping->verified_schedule_fingerprint !== null &&
+                hash_equals((string) $schedule->fingerprint, (string) $mapping->verified_schedule_fingerprint) &&
+                is_string($mapping->verification_fingerprint) &&
+                preg_match('/^[a-f0-9]{64}$/', $mapping->verification_fingerprint) === 1 &&
+                is_string($mapping->verified_etag) && $mapping->verified_etag !== '' &&
+                is_string($creatorGoogleSubject) && $creatorGoogleSubject !== '' &&
+                hash_equals($creatorGoogleSubject, (string) $mapping->verified_google_subject) &&
+                new DateTimeImmutable($mapping->verified_at, new DateTimeZone('UTC')) <=
+                    new DateTimeImmutable($transfer->fulfilled_at, new DateTimeZone('UTC')) &&
+                new DateTimeImmutable($transfer->fulfilled_at, new DateTimeZone('UTC')) >=
+                    new DateTimeImmutable($transfer->ends_at, new DateTimeZone('UTC')),
+                422,
+                $failMessage,
+            );
+
+            $transfer->roster_date = $localDate;
+            $transfer->schedule_id = $scheduleId;
+            $transfer->schedule_generation = (int) $schedule->generation;
+            $transfer->schedule_fingerprint = $schedule->fingerprint;
+            $transfer->event_id = $mapping->event_id;
+            $transfer->verified_etag = $mapping->verified_etag;
+            $transfer->verified_at = $mapping->verified_at;
+            $transfer->verification_fingerprint = $mapping->verification_fingerprint;
+            $reconciled[] = $transfer;
         }
+
+        return $reconciled;
     }
 
     private function requestHash(array $validated, string|array $snapshot): string
