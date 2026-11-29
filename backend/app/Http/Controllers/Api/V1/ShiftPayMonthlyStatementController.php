@@ -417,7 +417,7 @@ class ShiftPayMonthlyStatementController
         );
         try {
             $timezone = new DateTimeZone($organization->roster_timezone);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             abort(422, 'The organization roster timezone is invalid.');
         }
         $start = (new DateTimeImmutable($periodStart.' 00:00:00', $timezone))
@@ -425,9 +425,9 @@ class ShiftPayMonthlyStatementController
         $end = (new DateTimeImmutable($periodEnd.' 23:59:59', $timezone))
             ->modify('+1 day')->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
         $transfers = DB::table('shift_transaction_transfers as transfer')
-            ->join('shift_transactions as transaction', 'transaction.id', '=', 'transfer.transaction_id')
-            ->where('transaction.organization_id', $organizationId)
-            ->whereIn('transaction.status', ['approved', 'completed'])
+            ->join('shift_transactions as tx', 'tx.id', '=', 'transfer.transaction_id')
+            ->where('tx.organization_id', $organizationId)
+            ->whereIn('tx.status', ['approved', 'completed'])
             ->where('transfer.to_employee_id', $employeeId)
             ->whereBetween('transfer.starts_at', [$start, $end])
             ->get(['transfer.starts_at']);
