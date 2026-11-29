@@ -611,6 +611,81 @@ class ShiftTransactionApiClient {
     return result;
   }
 
+  /// Lists employment and compensation terms visible in the current personal scope.
+  /// Organization scope is intentionally requested only through an explicit
+  /// organization ID so the server can enforce manager authorization.
+  Future<List<Map<String, dynamic>>> listEmploymentProfiles({
+    String? organizationId,
+    String? employeeId,
+  }) async {
+    final query = <String, String>{
+      'organization_id': ?organizationId,
+      'employee_id': ?employeeId,
+    };
+    final json = await _get(
+      'api/v1/shift-pay/employment-profiles',
+      query: query,
+    );
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('Invalid employment profile list response.');
+    }
+    return List.unmodifiable(data.map((item) {
+      if (item is! Map) {
+        throw const FormatException('Invalid employment profile item.');
+      }
+      return Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      );
+    }));
+  }
+
+  /// Creates an immutable employment/compensation profile version.
+  Future<Map<String, dynamic>> createEmploymentProfile({
+    String? organizationId,
+    required String employeeId,
+    required String employmentRelationship,
+    required String employmentTerm,
+    required String compensationBasis,
+    required String paymentFrequency,
+    required String currencyCode,
+    required String baseAmount,
+    required String effectiveFrom,
+    String? effectiveTo,
+    required String idempotencyKey,
+  }) async {
+    if (idempotencyKey.trim().isEmpty || idempotencyKey.length > 128) {
+      throw ArgumentError.value(
+        idempotencyKey,
+        'idempotencyKey',
+        'Must contain 1–128 characters.',
+      );
+    }
+    final json = await _post(
+      'api/v1/shift-pay/employment-profiles',
+      body: {
+        'organization_id': ?organizationId,
+        'employee_id': employeeId,
+        'employment_relationship': employmentRelationship,
+        'employment_term': employmentTerm,
+        'compensation_basis': compensationBasis,
+        'payment_frequency': paymentFrequency,
+        'currency_code': currencyCode,
+        'base_amount': baseAmount,
+        'effective_from': effectiveFrom,
+        'effective_to': ?effectiveTo,
+      },
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    final data = json['data'];
+    if (data is! Map) {
+      throw const FormatException('Invalid employment profile response.');
+    }
+    return Map<String, dynamic>.unmodifiable(
+      data.map((key, value) => MapEntry(key.toString(), value)),
+    );
+  }
+
   void close() {
     if (_ownsHttpClient) _http.close();
   }
