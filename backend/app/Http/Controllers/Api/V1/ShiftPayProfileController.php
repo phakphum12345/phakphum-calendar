@@ -24,6 +24,8 @@ class ShiftPayProfileController
         $organizationRules = [];
         $organizationCurrency = $profile->currency_code ?? 'THB';
         $organizationDecimalPlaces = (int) ($profile->decimal_places ?? 2);
+        $organizationWeeklyDaysOff = [];
+        $organizationDateOverrides = [];
         if ($organizationId !== null) {
             $this->requireMembership($userId, $organizationId);
             $organizationProfile = DB::table('organization_shift_pay_profiles')
@@ -32,6 +34,8 @@ class ShiftPayProfileController
                 $organizationRules = $this->decodeRules($organizationProfile->rules);
                 $organizationCurrency = $organizationProfile->currency_code;
                 $organizationDecimalPlaces = (int) $organizationProfile->decimal_places;
+                $organizationWeeklyDaysOff = $this->decodeArray($organizationProfile->weekly_days_off ?? null);
+                $organizationDateOverrides = $this->decodeArray($organizationProfile->date_overrides ?? null);
             }
         }
 
@@ -46,6 +50,8 @@ class ShiftPayProfileController
             'organization_rules' => $organizationRules,
             'organization_currency_code' => $organizationCurrency,
             'organization_decimal_places' => $organizationDecimalPlaces,
+            'organization_weekly_days_off' => $organizationWeeklyDaysOff,
+            'organization_date_overrides' => $organizationDateOverrides,
         ]]);
     }
 
@@ -147,6 +153,8 @@ class ShiftPayProfileController
             'decimal_places' => (int) ($profile->decimal_places ?? 2),
             'version' => (int) ($profile->version ?? 0),
             'rules' => $this->decodeRules($profile->rules ?? null),
+            'weekly_days_off' => $this->decodeArray($profile->weekly_days_off ?? null),
+            'date_overrides' => $this->decodeArray($profile->date_overrides ?? null),
         ]]);
     }
 
@@ -158,6 +166,10 @@ class ShiftPayProfileController
             'currency_code' => ['sometimes', 'regex:/^[A-Z]{3}$/'],
             'decimal_places' => ['sometimes', 'integer', 'min:0', 'max:4'],
             'rules' => ['required', 'array', 'max:200'],
+            'weekly_days_off' => ['sometimes', 'array', 'max:7'],
+            'weekly_days_off.*' => ['integer', 'between:1,7'],
+            'date_overrides' => ['sometimes', 'array', 'max:366'],
+            'date_overrides.*' => [Rule::in(['regularWeekday', 'officialHoliday', 'weeklyDayOff', 'festival'])],
             'rules.*' => ['array:id,employment_type,day_category,shift_type_id,department,location,work_point,assignment_purpose,pay_component,salary_included,treatment,compensates_shift_type_id,compensatory_weekdays,effective_from,effective_to,fixed_amount,hourly_rate,multiplier,active'],
             'rules.*.id' => ['required', 'string', 'max:128'],
             'rules.*.employment_type' => ['required', Rule::in(['salaried', 'dailyPaid'])],
@@ -183,6 +195,7 @@ class ShiftPayProfileController
         $this->assertUniqueRuleIds($validated['rules']);
         $this->assertPayRuleAmounts($validated['rules']);
         $this->assertRuleEffectiveIntervals($validated['rules']);
+        $this->assertDateOverrides($validated['date_overrides'] ?? []);
 
         $now = now();
         DB::transaction(function () use ($request, $validated, $organizationId, $now): void {
@@ -213,6 +226,14 @@ class ShiftPayProfileController
                 'currency_code' => $validated['currency_code'] ?? ($existing->currency_code ?? 'THB'),
                 'decimal_places' => $validated['decimal_places'] ?? ($existing->decimal_places ?? 2),
                 'rules' => json_encode($validated['rules'], JSON_THROW_ON_ERROR),
+                'weekly_days_off' => json_encode(
+                    $validated['weekly_days_off'] ?? $this->decodeArray($existing->weekly_days_off ?? null),
+                    JSON_THROW_ON_ERROR,
+                ),
+                'date_overrides' => json_encode(
+                    $validated['date_overrides'] ?? $this->decodeArray($existing->date_overrides ?? null),
+                    JSON_THROW_ON_ERROR,
+                ),
                 'version' => $currentVersion + 1,
                 'updated_at' => $now,
             ];
@@ -247,6 +268,27 @@ class ShiftPayProfileController
         abort_unless(in_array($membership->role, ['owner', 'admin'], true), 403, 'Organization owner or admin role is required.');
 
         return $membership;
+    }
+
+    private function decodeArray(?string $json): array
+    {
+        return $json === null ? [] : json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    private function assertDateOverrides(array $overrides): void
+    {
+        foreach ($overrides as $date => $category) {
+            if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/', (string) $date) !== 1) {
+                abort(422, 'Date override keys must use YYYY-MM-DD.');
+            }
+            [$year, $month, $day] = array_map('intval', explode('-', (string) $date));
+            if (! checkdate($month, $day, $year)) {
+                abort(422, 'Date override keys must be valid calendar dates.');
+            }
+            if (! in_array($category, ['regularWeekday', 'officialHoliday', 'weeklyDayOff', 'festival'], true)) {
+                abort(422, 'Date override categories must be supported workday categories.');
+            }
+        }
     }
 
     private function decodeRules(?string $json): array
