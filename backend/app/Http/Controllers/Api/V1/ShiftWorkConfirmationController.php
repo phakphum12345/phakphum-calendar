@@ -543,6 +543,16 @@ class ShiftWorkConfirmationController
         ]);
     }
 
+    private function utcTimestamp(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return (new DateTimeImmutable($value, new DateTimeZone('UTC')))
+            ->format('Y-m-d\\TH:i:s.u\\Z');
+    }
+
     private function confirmationResponse(object $row): array
     {
         return [
@@ -558,10 +568,10 @@ class ShiftWorkConfirmationController
             'location' => $row->location,
             'status' => $row->status,
             'submitted_by_user_id' => (string) $row->submitted_by_user_id,
-            'submitted_at' => $row->submitted_at,
-            'scheduled_end_at' => $row->scheduled_end_at,
+            'submitted_at' => $this->utcTimestamp($row->submitted_at),
+            'scheduled_end_at' => $this->utcTimestamp($row->scheduled_end_at),
             'reviewed_by_user_id' => $row->reviewed_by_user_id === null ? null : (string) $row->reviewed_by_user_id,
-            'reviewed_at' => $row->reviewed_at,
+            'reviewed_at' => $this->utcTimestamp($row->reviewed_at),
             'review_reason' => $row->review_reason,
         ];
     }
