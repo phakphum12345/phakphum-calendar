@@ -159,3 +159,30 @@ Both tables are new and additive. Existing users, organizations, policies, shift
 - Has no update timestamp or update endpoint; application flow inserts snapshots and only reads them afterward.
 - User/calculation-time and organization/calculation-time indexes support scoped history retrieval.
 - Snapshots preserve historical inputs and selected rule data; changing a profile does not rewrite prior results.
+
+## Organization work confirmation and monthly statements
+
+### `organization_schedule_links`
+- One organization-scoped link to a creator-owned canonical Schedule, recording the Schedule owner, ID, generation, SHA-256 fingerprint, linking manager and timestamps.
+- Unique by organization and Schedule ID. The source Schedule is not copied into this table; every evidence/statement operation re-reads and verifies the current source.
+
+### `shift_work_confirmations`
+- Organization-scoped employee self-attestation against one canonical assignment: Schedule owner/ID/generation/fingerprint, stable assignment identity, roster-local date, employee, shift type/code, location, submission status, submitter, submitted time, scheduled end, reviewer and review time/reason.
+- Idempotency is scoped by organization and submitting account. Assignment/status and queue indexes support duplicate prevention and manager review.
+- Additive evidence columns store employee-submitted `actual_hours`, `workday_units`, `task_description`, `task_units`, and manager-accepted `accepted_task_units`. Scheduled duration is never substituted for actual hours; task payable quantity is the independently accepted value.
+
+### `shift_work_confirmation_events`
+- Append-only lifecycle evidence with organization, confirmation, actor, event type, from/to status, optional reason and event data. Submit/approve/reject transitions are written in the same transaction as the confirmation update.
+
+### `employee_compensation_profiles`
+- Versioned personal or organization compensation terms: creator, personal owner or organization scope, employee identity, scope key, employment relationship, term, compensation basis, legacy rule classification, payment frequency, currency, base amount, effective interval, version, idempotency key and request hash.
+- Unique creator/idempotency key and scope/employee/version constraints. Personal rows are owner-scoped; organization rows are manager-authorized and tenant-scoped.
+
+### `shift_pay_monthly_statements`
+- Immutable organization/employee/month/version record with superseded statement link, correction reason, status, issuer, idempotency key/request hash, currency, decimal total, line count, JSON snapshot and issue timestamp.
+- Unique organization/employee/period/version and issuer/idempotency key. Corrections insert a new version; the original statement and snapshot are not updated or deleted.
+
+Migration notes:
+- The 2026-11-29 migrations create the above tables and add evidence columns in additive steps. The migration files remain the authoritative schema and rollback definitions.
+- These tables are organization-scoped; personal compensation profiles do not imply personal monthly statement issuance. Personal statements remain gated until the employee identity and independent-review contract is established.
+- CI migration tests do not replace staging/production migration, rollback, locking, backup and restore acceptance.
