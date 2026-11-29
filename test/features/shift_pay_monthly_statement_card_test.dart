@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -37,7 +38,7 @@ void main() {
   ) async {
     final requests = <http.Request>[];
     final statement = {
-      'id': 'statement-1',
+      'id': '=statement-1',
       'organization_id': 'org-1',
       'employee_id': 'E001',
       'period_start': '2026-11-01',
@@ -138,6 +139,20 @@ void main() {
     });
     expect(find.text('900.0000 THB • issued'), findsOneWidget);
     expect(find.textContaining('ออกใบสรุปค่าตอบแทนประจำเดือนแล้ว'), findsOneWidget);
+
+    final statementTitle = find.text('E001 • 2026-11-01');
+    await tester.ensureVisible(statementTitle);
+    await tester.tap(statementTitle);
+    await tester.pumpAndSettle();
+    final copyButton = find.text('คัดลอก CSV');
+    await tester.ensureVisible(copyButton);
+    await tester.tap(copyButton);
+    await tester.pumpAndSettle();
+    expect(find.text('คัดลอก CSV จากใบสรุปฉบับที่ออกไว้แล้ว'), findsOneWidget);
+    final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
+    expect(clipboard?.text, startsWith('\\uFEFF'));
+    expect(clipboard?.text, contains("'=statement-1"));
+    expect(clipboard?.text, contains('approved_work_confirmation'));
     api.close();
   });
 }
