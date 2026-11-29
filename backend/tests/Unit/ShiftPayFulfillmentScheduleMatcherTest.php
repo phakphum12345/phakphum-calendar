@@ -12,7 +12,7 @@ class ShiftPayFulfillmentScheduleMatcherTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->matcher = new ShiftPayFulfillmentScheduleMatcher();
+        $this->matcher = app(ShiftPayFulfillmentScheduleMatcher::class);
     }
 
     public function test_it_matches_the_exact_canonical_assignment_using_stable_identity(): void
