@@ -16,7 +16,9 @@ class WebPushPayloadEncryptorTest extends TestCase
         $this->assertNotFalse($clientPrivateKey);
         $details = openssl_pkey_get_details($clientPrivateKey);
         $ec = $details['ec'];
-        $clientPublicKey = "\x04".$ec['x'].$ec['y'];
+        $clientPublicKey = "\x04"
+            .str_pad($ec['x'], 32, "\x00", STR_PAD_LEFT)
+            .str_pad($ec['y'], 32, "\x00", STR_PAD_LEFT);
         $authSecret = random_bytes(16);
         $encode = static fn (string $value): string => rtrim(
             strtr(base64_encode($value), '+/', '-_'),

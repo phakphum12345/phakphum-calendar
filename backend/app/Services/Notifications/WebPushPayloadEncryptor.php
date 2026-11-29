@@ -39,13 +39,17 @@ final class WebPushPayloadEncryptor
         if (
             is_array($ec) === false
             || isset($ec['x'], $ec['y']) === false
-            || strlen($ec['x']) !== 32
-            || strlen($ec['y']) !== 32
+            || strlen($ec['x']) === 0
+            || strlen($ec['x']) > 32
+            || strlen($ec['y']) === 0
+            || strlen($ec['y']) > 32
         ) {
             throw new RuntimeException('The ephemeral Web Push key is invalid.');
         }
 
-        $serverPublicKey = "\x04".$ec['x'].$ec['y'];
+        $serverPublicKey = "\x04"
+            .str_pad($ec['x'], 32, "\x00", STR_PAD_LEFT)
+            .str_pad($ec['y'], 32, "\x00", STR_PAD_LEFT);
         $userKey = openssl_pkey_get_public($this->publicKeyPem($userPublicKey));
         if ($userKey === false) {
             throw new RuntimeException('Could not read the browser Web Push public key.');
