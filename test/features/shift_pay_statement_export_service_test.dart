@@ -18,7 +18,7 @@ void main() {
     'period_end': '2026-11-30',
     'status': 'issued',
     'currency_code': 'THB',
-    'total_amount': '900.0000',
+    'total_amount': '3200.0000',
     'snapshot': {
       'lines': [
         {
@@ -62,7 +62,7 @@ void main() {
     expect(csv, contains('"verified_fulfilled_shift_transfer"'));
     expect(csv, contains('"transferred_shift"'));
     expect(csv, contains('"7.50"'));
-    expect(csv, contains('"0.50"'));
+    expect(csv, contains('"1.00"'));
     expect(csv, contains('"800.0000"'));
     expect(csv, contains('"200.0000"'));
     expect(csv, contains('"1500.0000"'));
