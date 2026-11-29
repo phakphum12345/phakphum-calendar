@@ -1121,6 +1121,52 @@ class ShiftWorkConfirmationApiTest extends TestCase
             ->assertJsonPath('data.snapshot.lines.0.amount', '875.0000');
     }
 
+    public function test_monthly_statements_are_isolated_from_non_member_accounts_for_every_read_and_write_route(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'monthly_salary',
+            'shift_pay_rule_classification' => 'salaried',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '30000.0000',
+            'effective_from' => '2026-11-01',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'tenant-isolation-profile-001'])
+            ->assertCreated();
+
+        $statementPath = "/api/v1/organizations/{$organizationId}/shift-pay/statements";
+        $statement = $this->postJson(
+            $statementPath,
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'tenant-isolation-statement-001'],
+        )->assertCreated()->json('data');
+
+        $this->getJson($statementPath, $this->auth('outsider-token'))
+            ->assertForbidden();
+        $this->postJson(
+            $statementPath,
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('outsider-token') + ['Idempotency-Key' => 'outsider-statement-001'],
+        )->assertForbidden();
+        $this->getJson(
+            "{$statementPath}/{$statement['id']}",
+            $this->auth('outsider-token'),
+        )->assertForbidden();
+        $this->postJson(
+            "{$statementPath}/{$statement['id']}/corrections",
+            ['reason' => 'unauthorized correction'],
+            $this->auth('outsider-token') + ['Idempotency-Key' => 'outsider-correction-001'],
+        )->assertForbidden();
+
+        $this->assertDatabaseCount('shift_pay_monthly_statements', 1);
+    }
+
     private function createOrganizationWithMember(): string
     {
         $organization = $this->postJson('/api/v1/organizations', [
