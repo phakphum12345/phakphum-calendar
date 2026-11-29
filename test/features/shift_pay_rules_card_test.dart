@@ -50,21 +50,25 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
-        body: ShiftPayRulesCard(
+        body: SingleChildScrollView(
+          child: ShiftPayRulesCard(
           apiClient: client,
           shiftTypes: const [
             ShiftPayShiftTypeOption(id: 'night', label: 'N • เวรดึก'),
           ],
+          ),
         ),
       ),
     ));
     await tester.pumpAndSettle();
 
     expect(find.text('กฎเงินเวรตามประเภทเวร'), findsOneWidget);
+    await tester.ensureVisible(find.text('เพิ่มกฎส่วนตัว'));
     await tester.tap(find.text('เพิ่มกฎส่วนตัว'));
     await tester.pumpAndSettle();
     expect(find.textContaining('rule-'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('บันทึกโหมดและกฎส่วนตัว'));
     await tester.tap(find.text('บันทึกโหมดและกฎส่วนตัว'));
     await tester.pumpAndSettle();
 
@@ -154,8 +158,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('คุณมีสิทธิ์แก้ไขกฎของหน่วยงาน'), findsOneWidget);
+    await tester.ensureVisible(find.text('เพิ่มกฎของหน่วยงาน'));
     await tester.tap(find.text('เพิ่มกฎของหน่วยงาน'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('บันทึกกฎของหน่วยงาน'));
     await tester.tap(find.text('บันทึกกฎของหน่วยงาน'));
     await tester.pumpAndSettle();
 
