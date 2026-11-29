@@ -379,6 +379,59 @@ class ShiftWorkConfirmationApiTest extends TestCase
         $this->assertDatabaseCount('shift_pay_monthly_statements', 1);
     }
 
+    public function test_employee_can_read_only_their_own_issued_monthly_statements(): void
+    {
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organizationId,
+            'employee_id' => 'E001',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'permanent',
+            'compensation_basis' => 'per_shift',
+            'shift_pay_rule_classification' => 'dailyPaid',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '900.0000',
+            'effective_from' => '2026-11-01',
+        ], $this->auth('owner-token') + ['Idempotency-Key' => 'self-view-profile-001'])
+            ->assertCreated();
+
+        $confirmation = $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations",
+            $this->confirmationPayload(),
+            $this->auth('member-token') + ['Idempotency-Key' => 'self-view-work-001'],
+        )->assertCreated()->json('data');
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations/{$confirmation['id']}/approve",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk();
+
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/shift-pay/statements",
+            ['employee_id' => 'E001', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'self-view-statement-001'],
+        )->assertCreated();
+
+        $selfPath = "/api/v1/organizations/{$organizationId}/shift-pay/my-statements";
+        $this->getJson($selfPath.'?period=2026-11', $this->auth('member-token'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.employee_id', 'E001')
+            ->assertJsonPath('data.0.total_amount', '900.0000');
+
+        // The owner can see only the owner membership's own employee ID, not E001.
+        $this->getJson($selfPath, $this->auth('owner-token'))
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+        $this->getJson($selfPath, $this->auth('outsider-token'))
+            ->assertForbidden();
+        $this->getJson($selfPath.'?period=2026-13', $this->auth('member-token'))
+            ->assertUnprocessable();
+    }
+
     public function test_monthly_statement_fails_closed_for_unsupported_actual_work_evidence_basis(): void
     {
         $organizationId = $this->createOrganizationWithMember();
