@@ -1,0 +1,394 @@
+import 'package:flutter/material.dart';
+
+import '../../../shift_exchange/infrastructure/shift_transaction_api_client.dart';
+
+/// Personal-scope setup for versioned employment and compensation terms.
+///
+/// Organization-scoped editing remains available through the API and is not
+/// exposed here until the UI can select an authorized organization/member.
+class ShiftPayEmploymentProfileCard extends StatefulWidget {
+  const ShiftPayEmploymentProfileCard({
+    super.key,
+    required this.apiClient,
+  });
+
+  final ShiftTransactionApiClient apiClient;
+
+  @override
+  State<ShiftPayEmploymentProfileCard> createState() =>
+      _ShiftPayEmploymentProfileCardState();
+}
+
+class _ShiftPayEmploymentProfileCardState
+    extends State<ShiftPayEmploymentProfileCard> {
+  final _formKey = GlobalKey<FormState>();
+  final _employeeIdController = TextEditingController();
+  final _amountController = TextEditingController();
+  String _relationship = 'employee';
+  String _term = 'permanent';
+  String _basis = 'per_shift';
+  String _frequency = 'monthly';
+  String _currency = 'THB';
+  DateTime _effectiveFrom = DateTime.now();
+  bool _loading = false;
+  bool _saving = false;
+  String? _error;
+  List<Map<String, dynamic>> _profiles = const [];
+
+  static const _relationships = <String, String>{
+    'employee': 'พนักงาน',
+    'independent_contractor': 'ผู้รับจ้างอิสระ',
+    'dependent_contractor': 'ผู้รับจ้างที่พึ่งพาผู้ว่าจ้าง',
+    'agency_worker': 'พนักงานผ่านบริษัทจัดหา',
+    'apprentice': 'ผู้ฝึกงาน / นักศึกษา',
+    'self_employed': 'ประกอบอาชีพอิสระ',
+  };
+
+  static const _terms = <String, String>{
+    'permanent': 'ประจำ',
+    'fixed_term': 'มีกำหนดระยะเวลา',
+    'temporary': 'ชั่วคราว / รายครั้ง',
+    'part_time': 'ไม่เต็มเวลา',
+    'seasonal': 'ตามฤดูกาล',
+    'project': 'ตามโครงการ',
+  };
+
+  static const _bases = <String, String>{
+    'monthly_salary': 'เงินเดือนรายเดือน',
+    'hourly': 'รายชั่วโมง',
+    'daily': 'รายวัน',
+    'per_shift': 'รายเวร',
+    'per_task': 'รายงาน / ชิ้นงาน',
+  };
+
+  static const _frequencies = <String, String>{
+    'weekly': 'รายสัปดาห์',
+    'biweekly': 'ทุก 2 สัปดาห์',
+    'twice_monthly': 'เดือนละ 2 ครั้ง',
+    'monthly': 'รายเดือน',
+    'per_milestone': 'เมื่อส่งมอบงาน',
+    'custom': 'กำหนดเอง',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfiles();
+  }
+
+  @override
+  void dispose() {
+    _employeeIdController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadProfiles() async {
+    if (!widget.apiClient.isConfigured) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final profiles = await widget.apiClient.listEmploymentProfiles();
+      if (!mounted) return;
+      setState(() => _profiles = profiles);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final date = _effectiveFrom;
+      final effectiveFrom = '${date.year.toString().padLeft(4, '0')}-'
+          '${date.month.toString().padLeft(2, '0')}-'
+          '${date.day.toString().padLeft(2, '0')}';
+      await widget.apiClient.createEmploymentProfile(
+        employeeId: _employeeIdController.text.trim(),
+        employmentRelationship: _relationship,
+        employmentTerm: _term,
+        compensationBasis: _basis,
+        paymentFrequency: _frequency,
+        currencyCode: _currency,
+        baseAmount: _amountController.text.trim(),
+        effectiveFrom: effectiveFrom,
+        idempotencyKey:
+            'employment-profile-${DateTime.now().toUtc().microsecondsSinceEpoch}',
+      );
+      await _loadProfiles();
+      if (!mounted) return;
+      _amountController.clear();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('บันทึกเงื่อนไขค่าตอบแทนแล้ว')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  String _friendlyError(Object error) {
+    if (error is ShiftTransactionApiException) {
+      return error.message;
+    }
+    return 'ไม่สามารถเชื่อมต่อข้อมูลค่าตอบแทนได้ กรุณาลองอีกครั้ง';
+  }
+
+  String _dateLabel(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/'
+      '${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.apiClient.isConfigured) {
+      return Card(
+        child: ListTile(
+          leading: const CircleAvatar(child: Icon(Icons.payments_outlined)),
+          title: const Text('เงื่อนไขการจ้างและเงินเวร'),
+          subtitle: const Text(
+            'ต้องเชื่อมต่อ Backend ก่อนจึงจะจัดเก็บข้อมูลค่าตอบแทนได้',
+          ),
+        ),
+      );
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Row(
+              children: [
+                CircleAvatar(child: Icon(Icons.payments_outlined)),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'เงื่อนไขการจ้างและเงินเวร',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      SizedBox(height: 4),
+                      Text('กำหนดรูปแบบการจ้าง วิธีคิดเงิน และรอบจ่าย'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (_error != null) ...[
+              Material(
+                color: Theme.of(context).colorScheme.errorContainer,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(_error!),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    controller: _employeeIdController,
+                    decoration: const InputDecoration(
+                      labelText: 'รหัสพนักงานในตารางเวร',
+                      helperText:
+                          'ใช้รหัสเดียวกับ employee ID ที่บันทึกในตารางเวร',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'กรุณาระบุรหัสพนักงาน'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  _dropdown(
+                    label: 'ความสัมพันธ์การจ้าง',
+                    value: _relationship,
+                    options: _relationships,
+                    onChanged: (value) =>
+                        setState(() => _relationship = value!),
+                  ),
+                  const SizedBox(height: 12),
+                  _dropdown(
+                    label: 'ระยะเวลาการจ้าง',
+                    value: _term,
+                    options: _terms,
+                    onChanged: (value) => setState(() => _term = value!),
+                  ),
+                  const SizedBox(height: 12),
+                  _dropdown(
+                    label: 'วิธีคิดค่าตอบแทน',
+                    value: _basis,
+                    options: _bases,
+                    onChanged: (value) => setState(() => _basis = value!),
+                  ),
+                  const SizedBox(height: 12),
+                  _dropdown(
+                    label: 'รอบการจ่ายเงิน',
+                    value: _frequency,
+                    options: _frequencies,
+                    onChanged: (value) =>
+                        setState(() => _frequency = value!),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: TextFormField(
+                          controller: _amountController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'อัตราค่าตอบแทน',
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (value) {
+                            final amount = num.tryParse(value?.trim() ?? '');
+                            if (amount == null || amount <= 0) {
+                              return 'ระบุจำนวนเงินมากกว่า 0';
+                            }
+                            if (amount > 9999999999.9999) {
+                              return 'จำนวนเงินสูงเกินกำหนด';
+                            }
+                            final decimals =
+                                (value!.trim().split('.').elementAtOrNull(1) ?? '')
+                                    .length;
+                            if (decimals > 4) return 'ทศนิยมได้ไม่เกิน 4 ตำแหน่ง';
+                            return null;
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _currency,
+                          decoration: const InputDecoration(
+                            labelText: 'สกุลเงิน',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: const [
+                            DropdownMenuItem(value: 'THB', child: Text('THB')),
+                            DropdownMenuItem(value: 'USD', child: Text('USD')),
+                            DropdownMenuItem(value: 'EUR', child: Text('EUR')),
+                          ],
+                          onChanged: (value) =>
+                              setState(() => _currency = value!),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _saving
+                        ? null
+                        : () async {
+                            final selected = await showDatePicker(
+                              context: context,
+                              initialDate: _effectiveFrom,
+                              firstDate: DateTime(2000),
+                              lastDate: DateTime(2100),
+                            );
+                            if (selected != null && mounted) {
+                              setState(() => _effectiveFrom = selected);
+                            }
+                          },
+                    icon: const Icon(Icons.calendar_today_outlined),
+                    label: Text('วันที่เริ่มมีผล: ${_dateLabel(_effectiveFrom)}'),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _saving ? null : _save,
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.save_outlined),
+                    label: const Text('บันทึกเงื่อนไขการจ้าง'),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 28),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'ประวัติเงื่อนไขค่าตอบแทน',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'โหลดข้อมูลใหม่',
+                  onPressed: _loading ? null : _loadProfiles,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            if (_loading)
+              const Center(child: CircularProgressIndicator())
+            else if (_profiles.isEmpty)
+              const Text('ยังไม่มีข้อมูลเงื่อนไขค่าตอบแทน')
+            else
+              for (final profile in _profiles)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.history),
+                  title: Text(
+                    '${profile['employee_id']} • '
+                    '${_bases[profile['compensation_basis']] ?? profile['compensation_basis']}',
+                  ),
+                  subtitle: Text(
+                    '${profile['base_amount']} ${profile['currency_code']}'
+                    ' • ${_frequencies[profile['payment_frequency']] ?? profile['payment_frequency']}'
+                    ' • เริ่ม ${profile['effective_from']}'
+                    ' • v${profile['version']}',
+                  ),
+                  isThreeLine: true,
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dropdown({
+    required String label,
+    required String value,
+    required Map<String, String> options,
+    required ValueChanged<String?> onChanged,
+  }) =>
+      DropdownButtonFormField<String>(
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+        items: [
+          for (final entry in options.entries)
+            DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+        ],
+        onChanged: _saving ? null : onChanged,
+      );
+}
