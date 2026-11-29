@@ -169,10 +169,14 @@ void main() {
         ),
       ],
     );
+    await client.verifyCalendarSync(
+      'transaction-1',
+      googleAccessToken: 'short-lived-google-access-token',
+    );
     await client.failCalendarSync('transaction-1', reason: 'Retry later');
     await client.fulfillTransfer('transaction-1', transferId: 'transfer-1');
 
-    expect(requests, hasLength(11));
+    expect(requests, hasLength(12));
     expect(requests.first.method, 'POST');
     expect(requests.first.headers['Authorization'], 'Bearer google-id-token');
     expect(requests.first.headers['Idempotency-Key'], 'request-unique-001');
@@ -187,6 +191,7 @@ void main() {
       '/api/v1/shift-transactions/transaction-1/calendar-sync/start',
       '/api/v1/shift-transactions/transaction-1/calendar-sync/complete',
       '/api/v1/shift-transactions/transaction-1/calendar-sync/complete',
+      '/api/v1/shift-transactions/transaction-1/calendar-sync/verify',
       '/api/v1/shift-transactions/transaction-1/calendar-sync/fail',
       '/api/v1/shift-transactions/transaction-1/fulfill',
     ]);
@@ -204,7 +209,10 @@ void main() {
         },
       ],
     });
-    expect(jsonDecode(requests[10].body), {'transfer_id': 'transfer-1'});
+    expect(jsonDecode(requests[9].body), {
+      'google_access_token': 'short-lived-google-access-token',
+    });
+    expect(jsonDecode(requests[11].body), {'transfer_id': 'transfer-1'});
     client.close();
   });
 
