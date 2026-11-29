@@ -379,6 +379,7 @@ class ShiftPayMonthlyStatementController
         $currencies = [];
         $totalUnits = 0;
         $usedSalaryProfiles = [];
+        $dailyWorkdays = [];
         $transferAssignmentKeys = [];
         foreach ($transfers as $transfer) {
             $transferAssignmentKeys[json_encode([
@@ -486,6 +487,61 @@ class ShiftPayMonthlyStatementController
                 continue;
             }
 
+            if ($profile->compensation_basis === 'daily') {
+                abort_unless(
+                    $confirmation->workday_units !== null,
+                    422,
+                    'Daily compensation requires manager-approved workday units for every approved shift.',
+                );
+                $workdayHundredths = $this->workdayHundredths((string) $confirmation->workday_units);
+                $workdayKey = $profile->id.'|'.$confirmation->roster_date;
+                if (! isset($dailyWorkdays[$workdayKey])) {
+                    $dailyWorkdays[$workdayKey] = [
+                        'profile' => $profile,
+                        'date' => $confirmation->roster_date,
+                        'units' => 0,
+                        'confirmations' => [],
+                    ];
+                }
+                $dailyWorkdays[$workdayKey]['units'] += $workdayHundredths;
+                abort_unless(
+                    $dailyWorkdays[$workdayKey]['units'] <= 100,
+                    422,
+                    'Approved workday units exceed one full workday for the employee and date.',
+                );
+                $dailyWorkdays[$workdayKey]['confirmations'][] = [
+                    'confirmation' => $confirmation,
+                    'assignment' => $assignment,
+                ];
+
+                if ($ruleCalculation !== null && $this->decimalUnits($ruleCalculation['amount']) > 0) {
+                    $premiumUnits = $this->decimalUnits($ruleCalculation['amount']);
+                    $totalUnits += $premiumUnits;
+                    $lines[] = array_merge([
+                        'line_type' => 'workday_premium',
+                        'evidence_type' => 'approved_work_confirmation',
+                        'evidence_id' => $confirmation->id,
+                        'assignment_id' => $confirmation->assignment_id,
+                        'date' => $confirmation->roster_date,
+                        'employee_id' => $confirmation->employee_id,
+                        'shift_type_id' => $confirmation->shift_type_id,
+                        'shift_code' => $confirmation->shift_code,
+                        'profile_id' => $profile->id,
+                        'profile_version' => (int) $profile->version,
+                        'compensation_basis' => $profile->compensation_basis,
+                        'payment_frequency' => $profile->payment_frequency,
+                        'rate_source' => $ruleCalculation['rate_source'],
+                        'currency_code' => $profile->currency_code,
+                        'amount' => $this->formatUnits($premiumUnits),
+                        'submitted_at' => $confirmation->submitted_at,
+                        'reviewed_at' => $confirmation->reviewed_at,
+                        'reviewed_by_user_id' => (string) $confirmation->reviewed_by_user_id,
+                    ], $ruleCalculation['line_metadata']);
+                }
+
+                continue;
+            }
+
             if ($profile->compensation_basis === 'per_shift') {
                 $amount = $ruleCalculation['amount'] ?? (string) $profile->base_amount;
                 $amountUnits = $this->decimalUnits($amount);
@@ -558,6 +614,42 @@ class ShiftPayMonthlyStatementController
             }
 
             abort(422, 'This statement basis requires actual-hour, workday, or accepted-task evidence that is not yet supported. No partial statement was issued.');
+        }
+
+        foreach ($dailyWorkdays as $dailyWorkday) {
+            $profile = $dailyWorkday['profile'];
+            $workdayUnits = (int) $dailyWorkday['units'];
+            $amount = $this->multiplyRateByHundredths((string) $profile->base_amount, $workdayUnits);
+            $amountUnits = $this->decimalUnits($amount);
+            $totalUnits += $amountUnits;
+            $confirmationsForDay = $dailyWorkday['confirmations'];
+            $lines[] = [
+                'line_type' => 'worked_day',
+                'evidence_type' => 'approved_work_confirmation_day_aggregate',
+                'evidence_id' => implode(',', array_map(
+                    static fn (array $entry): string => (string) $entry['confirmation']->id,
+                    $confirmationsForDay,
+                )),
+                'evidence_ids' => array_map(
+                    static fn (array $entry): string => (string) $entry['confirmation']->id,
+                    $confirmationsForDay,
+                ),
+                'assignment_ids' => array_map(
+                    static fn (array $entry): string => (string) $entry['confirmation']->assignment_id,
+                    $confirmationsForDay,
+                ),
+                'date' => $dailyWorkday['date'],
+                'employee_id' => $employeeId,
+                'profile_id' => $profile->id,
+                'profile_version' => (int) $profile->version,
+                'compensation_basis' => 'daily',
+                'payment_frequency' => $profile->payment_frequency,
+                'rate_source' => 'organization_employee_compensation_profile_daily_rate',
+                'currency_code' => $profile->currency_code,
+                'workday_units' => number_format($workdayUnits / 100, 2, '.', ''),
+                'base_daily_rate' => number_format((float) $profile->base_amount, 4, '.', ''),
+                'amount' => $this->formatUnits($amountUnits),
+            ];
         }
 
         foreach ($transfers as $transfer) {
@@ -844,7 +936,7 @@ class ShiftPayMonthlyStatementController
         $status = $result['status'] ?? null;
         if (
             $status === 'no_matching_rule' &&
-            in_array($compensationProfile->compensation_basis, ['monthly_salary', 'hourly'], true)
+            in_array($compensationProfile->compensation_basis, ['monthly_salary', 'hourly', 'daily'], true)
         ) {
             return null;
         }
@@ -897,6 +989,27 @@ class ShiftPayMonthlyStatementController
      * Multiply a four-decimal currency rate by hours recorded to two decimals.
      * Integer arithmetic avoids binary floating-point rounding in payable amounts.
      */
+    private function workdayHundredths(string $units): int
+    {
+        if (! preg_match('/^(0|1)(?:\.(\d{1,2}))?$/', $units, $matches)) {
+            abort(422, 'Workday units must be a decimal value between 0.01 and 1.00.');
+        }
+        $hundredths = ((int) $matches[1] * 100) + (int) str_pad($matches[2] ?? '', 2, '0');
+        abort_unless($hundredths > 0 && $hundredths <= 100, 422, 'Workday units must be greater than zero and no more than one.');
+
+        return $hundredths;
+    }
+
+    private function multiplyRateByHundredths(string $rate, int $hundredths): string
+    {
+        abort_unless($hundredths > 0 && $hundredths <= 100, 422, 'Workday units are outside the supported range.');
+        $rateUnits = $this->decimalUnits($rate);
+        $amountUnits = intdiv(($rateUnits * $hundredths) + 50, 100);
+        abort_unless($amountUnits <= 99_999_999_999_999, 422, 'The daily payable amount exceeds supported decimal precision.');
+
+        return $this->formatUnits($amountUnits);
+    }
+
     private function multiplyRateByHours(string $rate, string $hours): string
     {
         $rateUnits = $this->decimalUnits($rate);
