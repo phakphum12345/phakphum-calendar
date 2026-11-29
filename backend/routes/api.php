@@ -154,6 +154,8 @@ Route::prefix('v1')->group(function (): void {
             ->whereUuid('transactionId')->name('api.v1.shift-transactions.calendar-sync.start');
         Route::post('/shift-transactions/{transactionId}/calendar-sync/complete', [ShiftTransactionController::class, 'completeSync'])
             ->whereUuid('transactionId')->name('api.v1.shift-transactions.calendar-sync.complete');
+        Route::post('/shift-transactions/{transactionId}/calendar-sync/verify', [ShiftTransactionController::class, 'verifyCalendarEvents'])
+            ->whereUuid('transactionId')->name('api.v1.shift-transactions.calendar-sync.verify');
         Route::post('/shift-transactions/{transactionId}/calendar-sync/fail', [ShiftTransactionController::class, 'failSync'])
             ->whereUuid('transactionId')->name('api.v1.shift-transactions.calendar-sync.fail');
         Route::post('/shift-transactions/{transactionId}/fulfill', [ShiftTransactionController::class, 'fulfill'])
