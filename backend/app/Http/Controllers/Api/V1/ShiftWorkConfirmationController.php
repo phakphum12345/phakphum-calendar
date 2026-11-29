@@ -641,6 +641,7 @@ class ShiftWorkConfirmationController
         $whole = (int) explode('.', $units)[0];
         $hundredths = ($whole * 100) + (int) str_pad($matches[1] ?? '', 2, '0');
         abort_unless($hundredths > 0 && $hundredths <= 1_000_000, 422, 'Task units are outside the supported range.');
+
         return $hundredths;
     }
 
