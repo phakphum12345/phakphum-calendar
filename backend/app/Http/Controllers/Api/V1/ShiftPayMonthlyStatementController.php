@@ -432,8 +432,59 @@ class ShiftPayMonthlyStatementController
                 $profile,
                 $confirmation->roster_date,
                 $assignment,
+                $confirmation->actual_hours === null ? null : (string) $confirmation->actual_hours,
                 $organizationRuleProfile,
             );
+
+            if ($profile->compensation_basis === 'hourly') {
+                abort_unless(
+                    $confirmation->actual_hours !== null &&
+                    (float) $confirmation->actual_hours > 0 &&
+                    (float) $confirmation->actual_hours <= 24,
+                    422,
+                    'Hourly compensation requires approved actual-hours evidence between 0 and 24 hours.',
+                );
+                $baseAmount = $this->multiplyRateByHours(
+                    (string) $profile->base_amount,
+                    (string) $confirmation->actual_hours,
+                );
+                $premiumAmount = $ruleCalculation['amount'] ?? '0.0000';
+                $amountUnits = $this->decimalUnits($baseAmount) + $this->decimalUnits((string) $premiumAmount);
+                $totalUnits += $amountUnits;
+                $lines[] = array_merge([
+                    'line_type' => 'worked_hours',
+                    'evidence_type' => 'approved_work_confirmation',
+                    'evidence_id' => $confirmation->id,
+                    'assignment_id' => $confirmation->assignment_id,
+                    'schedule_id' => $confirmation->schedule_id,
+                    'schedule_generation' => (int) $confirmation->schedule_generation,
+                    'schedule_fingerprint' => $confirmation->schedule_fingerprint,
+                    'date' => $confirmation->roster_date,
+                    'employee_id' => $confirmation->employee_id,
+                    'shift_type_id' => $confirmation->shift_type_id,
+                    'shift_code' => $confirmation->shift_code,
+                    'location' => $confirmation->location,
+                    'department' => $assignment['department'] ?? null,
+                    'work_point' => $assignment['work_point'] ?? null,
+                    'assignment_purpose' => $assignment['assignment_purpose'] ?? 'regularCoverage',
+                    'profile_id' => $profile->id,
+                    'profile_version' => (int) $profile->version,
+                    'compensation_basis' => $profile->compensation_basis,
+                    'payment_frequency' => $profile->payment_frequency,
+                    'rate_source' => $ruleCalculation['rate_source'] ?? 'organization_employee_compensation_profile_hourly_rate',
+                    'currency_code' => $profile->currency_code,
+                    'base_hourly_rate' => (string) $profile->base_amount,
+                    'actual_hours' => (string) $confirmation->actual_hours,
+                    'base_amount' => $baseAmount,
+                    'premium_amount' => $this->formatUnits($this->decimalUnits((string) $premiumAmount)),
+                    'amount' => $this->formatUnits($amountUnits),
+                    'submitted_at' => $confirmation->submitted_at,
+                    'reviewed_at' => $confirmation->reviewed_at,
+                    'reviewed_by_user_id' => (string) $confirmation->reviewed_by_user_id,
+                ], $ruleCalculation['line_metadata'] ?? []);
+
+                continue;
+            }
 
             if ($profile->compensation_basis === 'per_shift') {
                 $amount = $ruleCalculation['amount'] ?? (string) $profile->base_amount;
@@ -532,6 +583,7 @@ class ShiftPayMonthlyStatementController
                 $profile,
                 $transfer->roster_date,
                 $assignment,
+                null,
                 $organizationRuleProfile,
             );
             $amountUnits = 0;
@@ -724,6 +776,7 @@ class ShiftPayMonthlyStatementController
         object $compensationProfile,
         string $date,
         array $assignment,
+        ?string $actualHours,
         ?object $organizationRuleProfile,
     ): ?array {
         DB::table('users')->where('id', $userId)->lockForUpdate()->first();
@@ -773,7 +826,7 @@ class ShiftPayMonthlyStatementController
             'date' => $date,
             'employment_type' => $compensationProfile->shift_pay_rule_classification ?? 'dailyPaid',
             'shift_type_id' => $assignment['shift_type_id'],
-            'hours' => 0,
+            'hours' => $actualHours === null ? 0.0 : (float) $actualHours,
             'department' => $assignment['department'] ?? null,
             'location' => $assignment['location'] ?? null,
             'work_point' => $assignment['work_point'] ?? null,
@@ -835,6 +888,24 @@ class ShiftPayMonthlyStatementController
                 'date_overrides_snapshot' => $dateOverrides,
             ],
         ];
+    }
+
+    /**
+     * Multiply a four-decimal currency rate by hours recorded to two decimals.
+     * Integer arithmetic avoids binary floating-point rounding in payable amounts.
+     */
+    private function multiplyRateByHours(string $rate, string $hours): string
+    {
+        $rateUnits = $this->decimalUnits($rate);
+        if (! preg_match('/^(\\d{1,2})(?:\\.(\\d{1,2}))?$/', $hours, $matches)) {
+            abort(422, 'Actual hours must use a decimal value with at most two places.');
+        }
+        $hoursHundredths = ((int) $matches[1] * 100) + (int) str_pad($matches[2] ?? '', 2, '0');
+        abort_unless($hoursHundredths > 0 && $hoursHundredths <= 2400, 422, 'Actual hours must be greater than zero and no more than 24.');
+        $amountUnits = intdiv(($rateUnits * $hoursHundredths) + 50, 100);
+        abort_unless($amountUnits <= 99_999_999_999_999, 422, 'The hourly payable amount exceeds supported decimal precision.');
+
+        return $this->formatUnits($amountUnits);
     }
 
     private function utcIsoTimestamp(string $value): string
