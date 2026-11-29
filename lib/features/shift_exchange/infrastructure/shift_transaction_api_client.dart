@@ -857,6 +857,25 @@ class ShiftTransactionApiClient {
     return _mapData(json, 'Invalid monthly statement detail response.');
   }
 
+  /// Issues a new immutable version linked to the prior statement.
+  Future<Map<String, dynamic>> correctMonthlyStatement({
+    required String organizationId,
+    required String statementId,
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    if (reason.trim().isEmpty) {
+      throw ArgumentError.value(reason, 'reason', 'A correction reason is required.');
+    }
+    _validateIdempotencyKey(idempotencyKey);
+    final json = await _post(
+      'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay/statements/${Uri.encodeComponent(statementId)}/corrections',
+      body: {'reason': reason.trim()},
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return _mapData(json, 'Invalid corrected monthly statement response.');
+  }
+
   void _validateIdempotencyKey(String value) {
     if (value.trim().isEmpty || value.length > 128) {
       throw ArgumentError.value(value, 'idempotencyKey', 'Must contain 1–128 characters.');
