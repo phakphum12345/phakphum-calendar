@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\ShiftPayCalculationController;
 use App\Http\Controllers\Api\V1\ShiftPayEmploymentProfileController;
 use App\Http\Controllers\Api\V1\ShiftPayProfileController;
 use App\Http\Controllers\Api\V1\ShiftTransactionController;
+use App\Http\Controllers\Api\V1\ShiftWorkConfirmationController;
 use App\Http\Controllers\Api\V1\TimezoneController;
 use App\Http\Controllers\Api\V1\WebPushSubscriptionController;
 use Illuminate\Support\Facades\Route;
@@ -96,6 +97,21 @@ Route::prefix('v1')->group(function (): void {
         Route::put('/organizations/{organizationId}/shift-pay-rules', [ShiftPayProfileController::class, 'updateOrganizationRules'])
             ->whereUuid('organizationId')
             ->name('api.v1.organizations.shift-pay-rules.update');
+        Route::put('/organizations/{organizationId}/schedules/{scheduleId}/link', [ShiftWorkConfirmationController::class, 'linkSchedule'])
+            ->whereUuid('organizationId')->where('scheduleId', '[A-Za-z0-9._:-]{1,128}')
+            ->name('api.v1.organizations.schedules.link');
+        Route::get('/organizations/{organizationId}/work-confirmations', [ShiftWorkConfirmationController::class, 'index'])
+            ->whereUuid('organizationId')
+            ->name('api.v1.organizations.work-confirmations.index');
+        Route::post('/organizations/{organizationId}/work-confirmations', [ShiftWorkConfirmationController::class, 'store'])
+            ->whereUuid('organizationId')
+            ->name('api.v1.organizations.work-confirmations.store');
+        Route::post('/organizations/{organizationId}/work-confirmations/{confirmationId}/approve', [ShiftWorkConfirmationController::class, 'approve'])
+            ->whereUuid('organizationId')->whereUuid('confirmationId')
+            ->name('api.v1.organizations.work-confirmations.approve');
+        Route::post('/organizations/{organizationId}/work-confirmations/{confirmationId}/reject', [ShiftWorkConfirmationController::class, 'reject'])
+            ->whereUuid('organizationId')->whereUuid('confirmationId')
+            ->name('api.v1.organizations.work-confirmations.reject');
         Route::get('/organizations', [OrganizationController::class, 'index'])
             ->name('api.v1.organizations.index');
         Route::post('/organizations', [OrganizationController::class, 'store'])
