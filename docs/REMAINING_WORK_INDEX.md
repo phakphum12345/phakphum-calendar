@@ -53,6 +53,8 @@ This is the concise execution checklist. The detailed design and test criteria a
 - [x] Add versioned personal/organization employment-compensation profiles with effective dates, idempotency, owner/admin authorization, and legacy rule-classification compatibility.
 - [x] Keep employment relationship, employment term, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source mode separate.
 - [x] Add the Flutter settings form for personal and organization profiles. Organization mode filters to owner/admin organizations, selects active members, and sends tenant/member scope to server authorization.
+- [x] Add the Personal / Organization / Hybrid rule editor in Settings, including Hybrid priority, currency/precision, per-shift type/day-category/dimension rules, and manager-only organization rule editing.
+- [x] Add `expected_version` fencing and transactional row locks to personal and organization rule-profile writes; stale updates return 409. Add tests for stale versions and incomplete compensatory-weekday rules.
 - [x] Add fail-closed canonical roster assignment identity matching for ordinary (non-transfer) shifts. This is identity resolution only, not proof of work.
 - [x] Add organization-scoped work-confirmation API: manager-owned canonical Schedule link, employee self-attestation, independent owner/admin review, append-only lifecycle events, idempotency, timezone/shift-end validation, and schedule-revision fencing.
 - [x] Add Flutter Settings journey for organization selection, own-assignment filtering, member submission, manager queue, approve, and reason-required reject.
@@ -71,7 +73,7 @@ This is the concise execution checklist. The detailed design and test criteria a
 
 Merged foundations: Personal / Organization / Hybrid domain model and source resolution (#181), profile/rule persistence (#183), calculation API and immutable snapshots (#186), and subsequent conflict/source-selection work. These are implementation foundations, not a completed user journey.
 
-- [ ] Add first-run mode selection and a complete rate/shift-type/day-policy editor in the app.
+- [ ] Add first-run mode selection; the complete rule editor is now available in Settings, but first-run onboarding is not yet connected to it.
 - [ ] Ensure Personal mode works without organization membership or backend organization context.
 - [ ] Complete organization role checks and tenant-isolation negative tests.
 - [ ] Connect confirmed/fulfilled roster assignments to one resolved rule source; a Calendar event alone is not fulfillment.
