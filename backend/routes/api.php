@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\ScheduleController;
 use App\Http\Controllers\Api\V1\ScheduleImportJournalController;
 use App\Http\Controllers\Api\V1\ShiftPayCalculationController;
 use App\Http\Controllers\Api\V1\ShiftPayEmploymentProfileController;
+use App\Http\Controllers\Api\V1\ShiftPayMonthlyStatementController;
 use App\Http\Controllers\Api\V1\ShiftPayProfileController;
 use App\Http\Controllers\Api\V1\ShiftTransactionController;
 use App\Http\Controllers\Api\V1\ShiftWorkConfirmationController;
