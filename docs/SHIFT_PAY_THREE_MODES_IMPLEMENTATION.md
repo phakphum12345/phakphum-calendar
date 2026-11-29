@@ -163,6 +163,13 @@ Do not mix forecast assignments with actual totals. Do not claim statutory payro
 - Uses integer minor units for statement totals after per-line configured rounding.
 - Historical statement objects retain their calculated line amounts and profile fingerprint when later profile versions change.
 
+## 12. Transfer-to-assignment evidence contract — PR #231 work
+
+- Shift transaction transfer requests can carry optional canonical `shift_type_id` and `location` context, alongside the existing stable `shift_id` and transaction `metadata.schedule_id`.
+- The backend persists and returns these fields; the migration is additive and nullable so older clients and historical transactions remain compatible.
+- Missing context remains missing. The adapter must not derive a shift type from a display code or guess a location.
+- This is an enabling contract only. The Flutter transaction composer/adapter must still pass canonical context, and the statement workflow must still map completed transfers to the exact post-transfer roster assignment before marking any row payable.
+
 Acceptance still open:
 
 - The builder is not yet connected to a persisted statement repository, backend API or monthly statement UI.
