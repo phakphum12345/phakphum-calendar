@@ -70,6 +70,32 @@ class HttpOrganizationAdminGateway implements OrganizationAdminGateway {
   }
 
   @override
+  Future<void> addMember({
+    required String organizationId,
+    required String email,
+    required String employeeId,
+    required String role,
+  }) async {
+    if (!_roles.contains(role)) {
+      throw ArgumentError.value(role, 'role', 'Unsupported organization role');
+    }
+    final normalizedEmail = email.trim().toLowerCase();
+    final normalizedEmployeeId = employeeId.trim();
+    if (normalizedEmail.isEmpty || normalizedEmployeeId.isEmpty) {
+      throw ArgumentError('Email and employee ID are required.');
+    }
+    await _request(
+      'POST',
+      ['organizations', organizationId, 'members'],
+      body: {
+        'email': normalizedEmail,
+        'employee_id': normalizedEmployeeId,
+        'role': role,
+      },
+    );
+  }
+
+  @override
   Future<void> updateMemberRole({
     required String organizationId,
     required String userId,
