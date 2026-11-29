@@ -49,3 +49,22 @@ These records are employee self-attestations reviewed by a separate organization
 A verified monthly statement is generated server-side from authoritative schedule and fulfillment records, never from client-submitted totals. It must preserve the exact source assignment, recipient, local roster date, shift type, location, transaction/event references, fulfillment time, rule source/version, calculation engine version, currency, and result. It must expose coverage gaps and unresolved evidence rather than silently treating missing records as zero.
 
 Statement creation is idempotent. Once issued, the statement and its line items are immutable; corrections create a new version linked to the superseded statement with actor, timestamp, reason, and before/after evidence. Reads are owner-scoped and organization-scoped with active membership/role checks. No statement is payable while evidence is incomplete, ambiguous, stale, or unauthorized.
+
+
+## Monthly statement API (working branch)
+
+The backend now exposes organization-scoped statement list, issue, detail, and
+correction endpoints. Initial issuance is manager-only and stores an immutable
+snapshot based on approved ordinary work confirmations, current linked Schedule
+generation/fingerprint, independent submitter/reviewer, and effective-dated
+organization compensation profiles. A correction creates a new version linked
+to the prior version with a required reason; it never updates the old snapshot.
+
+The first calculation implementation supports per-shift profile rates and a
+full-month monthly salary. Hourly, daily, and per-task profiles fail closed
+until approved actual-hour, workday, or accepted-task evidence exists. A month
+with approved/completed recipient transfers is blocked until recipient-side
+Calendar event verification and fulfillment evidence are reconciled. The
+initial per-shift profile amount is not yet a duty-type-specific rule. The API
+and Settings card are not production-accepted or merged. See
+[Monthly Statement API](MONTHLY_STATEMENT_API.md).
