@@ -63,7 +63,6 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
   };
 
   List<ShiftTransactionOrganizationSnapshot> _organizations = const [];
-  Map<String, dynamic> _profile = const {};
   List<Map<String, dynamic>> _personalRules = [];
   List<Map<String, dynamic>> _organizationRules = [];
   String _mode = 'personal';
@@ -120,7 +119,6 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
       }
       if (!mounted) return;
       setState(() {
-        _profile = profile;
         _organizations = organizations;
         _personalRules = _records(profile['personal_rules']);
         _organizationRules = organizationRules;
@@ -193,7 +191,6 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
       );
       if (!mounted) return;
       setState(() {
-        _profile = result;
         _profileVersion = (result['version'] as num?)?.toInt() ?? _profileVersion + 1;
         _message = 'บันทึกโหมดและกฎส่วนตัวแล้ว';
       });
@@ -535,7 +532,6 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
       );
     }
 
-    final selectedOrganization = _selectedOrganization;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
