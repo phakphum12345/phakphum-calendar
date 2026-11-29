@@ -132,7 +132,15 @@ class ShiftPayEmploymentProfileController
         $ruleClassification = $validated['shift_pay_rule_classification'] ?? (
             $validated['compensation_basis'] === 'monthly_salary' ? 'salaried' : 'dailyPaid'
         );
-        $requestHash = hash('sha256', json_encode($validated + [
+        $hashInput = $validated;
+        $hashInput['shift_pay_rule_classification'] = $ruleClassification;
+        ksort($hashInput);
+        $requestHash = hash('sha256', json_encode($hashInput, JSON_THROW_ON_ERROR));
+
+        // Accept idempotency records written before work_time_arrangement existed.
+        $legacyHashInput = $validated;
+        unset($legacyHashInput['work_time_arrangement']);
+        $legacyRequestHash = hash('sha256', json_encode($legacyHashInput + [
             'shift_pay_rule_classification' => $ruleClassification,
         ], JSON_THROW_ON_ERROR));
         $existing = DB::table('employee_compensation_profiles')
@@ -140,7 +148,8 @@ class ShiftPayEmploymentProfileController
             ->where('idempotency_key', $idempotencyKey)
             ->first();
         if ($existing !== null) {
-            if (! hash_equals($existing->request_hash, $requestHash)) {
+            if (! hash_equals($existing->request_hash, $requestHash) &&
+                ! hash_equals($existing->request_hash, $legacyRequestHash)) {
                 throw new ConflictHttpException('Idempotency key was already used for a different compensation profile.');
             }
 
@@ -161,6 +170,7 @@ class ShiftPayEmploymentProfileController
                 $ruleClassification,
                 $idempotencyKey,
                 $requestHash,
+                $legacyRequestHash,
                 $scopeKey,
                 $profileId,
                 $now,
@@ -231,7 +241,10 @@ class ShiftPayEmploymentProfileController
                 ->where('created_by_user_id', $actorId)
                 ->where('idempotency_key', $idempotencyKey)
                 ->first();
-            if ($existing !== null && hash_equals($existing->request_hash, $requestHash)) {
+            if ($existing !== null && (
+                hash_equals($existing->request_hash, $requestHash) ||
+                hash_equals($existing->request_hash, $legacyRequestHash)
+            )) {
                 return response()->json(['data' => $this->profileResponse($existing)]);
             }
             throw $exception;
