@@ -733,7 +733,7 @@ class ShiftPayMonthlyStatementController
                     $shiftEnd = new DateTimeImmutable($transfer->ends_at, new DateTimeZone('UTC'));
                     $fulfilledAt = new DateTimeImmutable($transfer->fulfilled_at, new DateTimeZone('UTC'));
                     return $eventTime >= $shiftEnd && $eventTime <= $fulfilledAt;
-                } catch (\\Throwable) {
+                } catch (\Throwable) {
                     return false;
                 }
             });
