@@ -37,6 +37,7 @@ return new class extends Migration
             $table->string('status', 16)->default('pending');
             $table->foreignId('submitted_by_user_id')->constrained('users')->restrictOnDelete();
             $table->timestamp('submitted_at');
+            $table->timestamp('scheduled_end_at');
             $table->foreignId('reviewed_by_user_id')->nullable()->constrained('users')->restrictOnDelete();
             $table->timestamp('reviewed_at')->nullable();
             $table->text('review_reason')->nullable();
