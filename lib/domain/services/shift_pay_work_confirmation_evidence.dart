@@ -8,6 +8,8 @@ class ShiftPayWorkConfirmationEvidence {
   const ShiftPayWorkConfirmationEvidence({
     required this.confirmationId,
     required this.scheduleId,
+    required this.scheduleGeneration,
+    required this.scheduleFingerprint,
     required this.date,
     required this.employeeId,
     required this.shiftTypeId,
@@ -22,6 +24,8 @@ class ShiftPayWorkConfirmationEvidence {
 
   final String confirmationId;
   final String scheduleId;
+  final int scheduleGeneration;
+  final String scheduleFingerprint;
   final DateTime date;
   final String employeeId;
   final String shiftTypeId;
@@ -35,6 +39,8 @@ class ShiftPayWorkConfirmationEvidence {
 
   bool confirms({
     required String scheduleId,
+    required int scheduleGeneration,
+    required String scheduleFingerprint,
     required ScheduleDay day,
     required ShiftAssignment assignment,
   }) {
@@ -59,6 +65,8 @@ class ShiftPayWorkConfirmationEvidence {
         reviewed.isBefore(scheduledEnd) ||
         !sameEmployee ||
         this.scheduleId != scheduleId ||
+        this.scheduleGeneration != scheduleGeneration ||
+        this.scheduleFingerprint != scheduleFingerprint ||
         shiftTypeId != assignment.shift.id ||
         location != assignment.location ||
         !_sameDate(date, day.date)) {
