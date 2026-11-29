@@ -670,6 +670,7 @@ class ShiftTransactionApiClient {
     required String employeeId,
     required String employmentRelationship,
     required String employmentTerm,
+    String workTimeArrangement = 'unspecified',
     required String compensationBasis,
     String? shiftPayRuleClassification,
     required String paymentFrequency,
@@ -693,6 +694,7 @@ class ShiftTransactionApiClient {
         'employee_id': employeeId,
         'employment_relationship': employmentRelationship,
         'employment_term': employmentTerm,
+        'work_time_arrangement': workTimeArrangement,
         'compensation_basis': compensationBasis,
         'shift_pay_rule_classification': shiftPayRuleClassification ??
             (compensationBasis == 'monthly_salary' ? 'salaried' : 'dailyPaid'),
