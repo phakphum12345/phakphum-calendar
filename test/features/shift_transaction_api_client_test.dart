@@ -42,6 +42,7 @@ void main() {
         'provider': 'google',
         'calendar_id': 'primary',
         'event_id': 'event-1',
+        'sync_id': 'sync-1',
         'etag': 'etag-1',
       },
     ],
@@ -89,6 +90,7 @@ void main() {
     expect(result.single.timeline.single['event_type'], 'created');
     expect(result.single.calendarEvents.single['event_id'], 'event-1');
     expect(result.single.calendarEvents.single['etag'], 'etag-1');
+    expect(result.single.calendarEvents.single['sync_id'], 'sync-1');
     expect(result.single.syncAttempts.single['attempt_number'], 1);
     expect(result.single.participants.first.containsKey('account_subject'), isFalse);
     client.close();
@@ -163,6 +165,7 @@ void main() {
           calendarId: 'primary',
           eventId: 'provider-event-1',
           etag: 'etag-1',
+          syncId: 'canonical-sync-1',
         ),
       ],
     );
@@ -196,6 +199,7 @@ void main() {
           'provider': 'google',
           'calendar_id': 'primary',
           'event_id': 'provider-event-1',
+          'sync_id': 'canonical-sync-1',
           'etag': 'etag-1',
         },
       ],
