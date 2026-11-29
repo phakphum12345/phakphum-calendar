@@ -6,13 +6,13 @@
 
 ## Latest verified checkpoint — 2026-11-29
 
-- `main`: `8e83c417a1b42155e25e40a2a5f020aadf2c753c` (PR #240).
-- PR #239 independently verifies recipient-side Calendar sync identity from the canonical effective schedule.
-- PR #240 refreshed the execution checkpoint; exact-head PR validation passed 9/9 check-runs across 3 workflows before merge.
-- Post-merge checks on this exact main SHA were still running at the latest observation; fetch the exact SHA again before claiming green.
-- The repository had no open PRs immediately after PR #240 merged.
-- Shift Pay still requires ordinary assignment confirmation, evidence-backed calculation, and a server-issued monthly statement. The new [Employment relationship and compensation model](workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md) separates engagement relationship, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source modes.
-- Live provider acceptance, public OAuth, AI runtime, and production acceptance also remain open.
+- `main`: `6c43b5b3305b4e7e5749aceccb10ebd6fa162fb1`.
+- The main source tree includes the full current Shift Pay work-to-payroll implementation: approved ordinary work confirmations, verified recipient-transfer evidence, compensation profiles and Personal / Organization / Hybrid rules, immutable organization monthly statements, correction versions, and CSV/PDF exports.
+- Exact-head validation on branch commit `9bb37d3876dffff9134338baef65964fc7dc58b2` passed 28/28 check-runs. Its Git tree matches the current main commit.
+- Post-merge main checks were still running at the latest observation: 23 check-runs across overlapping workflows, 8 success, 14 in progress, and 1 queued. Fetch this exact SHA again before claiming post-merge green.
+- No follow-up PR is open. A new branch based on current main is being used for remaining implementation and documentation reconciliation.
+- Remaining work includes break/overtime policy, partial-month salary proration, personal-scope statements, deployed-backend and production-database acceptance, public OAuth/ordinary-user tests, live Google and AI provider E2E, real Web Push delivery, Drive revision restore, roster edge cases, and production release/deployment verification.
+- The [Employment relationship and compensation model](workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md) is the canonical distinction between engagement relationship, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source modes.
 
 
 
@@ -205,11 +205,11 @@ Update this table only with evidence observed for the specific SHA or controlled
 
 | Package | Status | Evidence / blocker | Next action |
 |---|---|---|---|
-| 1. Evidence, CI/CD, docs | IN PROGRESS | Current main `4828b07108b2228bf1e2a5f805d3cd0ea958985a`; PR #239 merged; post-merge CI 4/4 workflows and 9/9 check-runs success. This checkpoint refreshes the execution index; full docs inventory still needs reconciliation. | Reconcile remaining status/index docs against current source and keep historical snapshots clearly labeled |
+| 1. Evidence, CI/CD, docs | IN PROGRESS | Current main `6c43b5b3305b4e7e5749aceccb10ebd6fa162fb1`; exact-head branch validation 28/28 passed on matching source tree; main post-merge checks 8 success, 14 in progress, 1 queued at last fetch. | Continue full documentation/source reconciliation and re-fetch main checks until terminal |
 | 2. Shared backend/data integrity | NOT VERIFIED | Existing Laravel/API foundations; full writer/CAS/ledger/restore acceptance not established by this plan | Audit canonical implementation and tests |
 | 3. Calendar Sync/Web Push | PARTIAL / NOT VERIFIED | Foundations merged; real provider and browser delivery acceptance not established | Run controlled provider and push integration tests |
 | 4. Universal Roster | PARTIAL / NOT VERIFIED | Flexible discovery/review foundations and canonical design exist; exact-head implementation coverage still needs audit | Audit implementation against the canonical flexible-layout spec; expand semantic/metamorphic tests and use real workbooks as examples, not templates |
-| 5. Shift Pay | PARTIAL / NOT VERIFIED | Rule and calculation snapshot foundations merged; assignment-level end-to-end acceptance open | Trace confirmed roster assignment to immutable statement |
+| 5. Shift Pay | IMPLEMENTED / ACCEPTANCE OPEN | Main includes approved work confirmation, verified transfer reconciliation, Personal / Organization / Hybrid rule resolution, hourly/daily/task evidence, immutable organization statements and CSV/PDF exports; break/overtime, partial-month proration, personal statements, deployed-backend and production DB acceptance remain open. | Complete configurable policy gaps and run controlled deployed-backend/production concurrency acceptance |
 | 6. Auth and AI | PARTIAL / NOT VERIFIED | Google/organization foundations exist; public OAuth and permission-aware AI acceptance open | Audit current flows and controlled credentials/configuration |
 | 7. E2E and production | BLOCKED | Valid HTTPS shared backend configuration and real integration evidence required | Configure owner-controlled services, then run release matrix |
 
