@@ -168,7 +168,9 @@ Do not mix forecast assignments with actual totals. Do not claim statutory payro
 - Shift transaction transfer requests can carry optional canonical `shift_type_id` and `location` context, alongside the existing stable `shift_id` and transaction `metadata.schedule_id`.
 - The backend persists and returns these fields; the migration is additive and nullable so older clients and historical transactions remain compatible.
 - Missing context remains missing. The adapter must not derive a shift type from a display code or guess a location.
-- This is an enabling contract only. The Flutter transaction composer/adapter must still pass canonical context, and the statement workflow must still map completed transfers to the exact post-transfer roster assignment before marking any row payable.
+- The Flutter shift-transaction composer now sends the roster shift type ID and exact assignment location; the transaction API snapshot exposes schedule metadata.
+- `ShiftPayFulfillmentEvidenceMapper` converts only approved/completed, Calendar-synced, actually fulfilled transfer rows with complete schedule/employee/shift/location context. Missing context, missing fulfillment time, unsynced state or unapproved state yields no evidence.
+- The statement builder still performs the final exact assignment comparison and shift-end check. Persisted monthly statements, repository/API storage and statement UI remain open.
 
 Acceptance still open:
 
