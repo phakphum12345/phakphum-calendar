@@ -1,8 +1,8 @@
 # Requirements Traceability
 
-**Review date:** 2026-11-27  
-**Repository snapshot:** `68ef85361c2d08e2970160a36475592010d908f7`  
-**Status:** Evidence-based partial inventory. PARTIAL, MISSING, UNKNOWN and NEEDS REVIEW remain open work.
+**Review date:** 2026-11-29  
+**Repository snapshot:** `main` at `6c43b5b3305b4e7e5749aceccb10ebd6fa162fb1`  
+**Status:** Evidence-based partial inventory. Exact-head Laravel CI on follow-up commit `2e925051bc2cfb58e134edeb3f49bd2ab48f90b0` passed 180 tests / 1,484 assertions; remaining cross-platform checks and post-merge main checks are tracked separately. PARTIAL, MISSING, UNKNOWN and NEEDS REVIEW remain open work.
 
 | Requirement | Primary implementation | Evidence / test surface | Status and remaining gap |
 |---|---|---|---|
@@ -17,18 +17,18 @@
 | Timeline history | `RosterRevisionService`, `RosterTimelineGenerator`, timeline archive | revision reader, parser and timeline tests | PARTIAL — historical revisions are read and transformed into timelines; blank/unassigned slots and removed roster positions need explicit semantics. |
 | Historical restore | `RosterRevisionService` (read-only) | no complete restore flow established | MISSING for write/restore — define preview, conflict policy, explicit confirmation, audit trail and recovery; any Drive write-scope expansion requires separate approval. |
 | Shift transactions | `lib/features/shift_exchange/`, `backend/app/Services/ShiftTransactions/` | backend API, composer and history widget tests | IMPLEMENTED FOUNDATION — PR #173 transaction foundation plus PR #187 sync-attempt/event reconciliation are merged; live provider calls remain unimplemented. |
-| Shift Pay modes, persistence and calculation | Flutter source resolution plus backend profile/rule persistence and immutable calculation snapshots (PRs #181, #183, #186) | Flutter and Laravel tests; exact-head CI passed for merged PRs | IMPLEMENTED FOUNDATION — assignment/monthly statement integration and decimal precision parity remain open. |
+| Shift Pay modes, persistence and calculation | Flutter Personal / Organization / Hybrid editor; versioned compensation profiles; organization work confirmation; verified transfer evidence; immutable monthly statement API/UI and exports | `ShiftWorkConfirmationApiTest`, `ShiftPayEmploymentProfileApiTest`, Flutter statement/rules/work-confirmation tests; follow-up Laravel exact-head run passed 180 tests / 1,484 assertions | IMPLEMENTED — organization monthly statement lifecycle is integrated. Remaining: configurable break/overtime and partial-month salary policies, personal-only statement identity/reviewer model, production DB concurrency/migration and deployed-backend acceptance. |
 | Organization membership | `OrganizationController`, organization admin gateway/panel | Laravel API and Flutter admin tests | IMPLEMENTED; POST-MERGE VERIFICATION — PR #171 merged the authenticated Flutter gateway, organization-scoped audit panel, cursor pagination, stale-response protection and tenant-isolation tests. Verify on current main. |
 | Authentication / authorization | Google ID-token middleware and organization policies | token, middleware and authorization tests | IMPLEMENTED FOUNDATION — maintain issuer/audience/expiry and role/tenant regression coverage. |
-| Notifications / reminders | `lib/domain/services/notification_service.dart` | interface exists; no concrete implementation found in inspected source | MISSING — implement platform delivery, permission handling, schedule/cancel, lifecycle behavior and tests after deciding supported platforms. |
-| Web Push | subscription/API groundwork | backend feature tests and deployment configuration | PARTIAL — verify VAPID sender, RFC 8291 encryption, durable queue/scheduler, retries and user opt-in before claiming delivery support. |
+| Notifications / reminders | Web Push subscription bridge, service worker, notification outbox, VAPID sender, durable worker and Laravel scheduler | `WebPushSubscriptionApiTest`, `WebPushSenderTest`, `NotificationOutboxWorkerTest` and workflow CI | PARTIAL — browser push implementation exists; production VAPID/scheduler configuration, real browser delivery, delivery-history UI and scheduled assignment reminders remain open. Native local/background notifications are not implemented. |
+| Web Push | authenticated subscriptions, RFC 8291 payload encryption, VAPID ES256 sender, transactional outbox, lease/retry/dead-letter worker, scheduled command and opt-in UI | `WebPushSubscriptionApiTest`, `WebPushSenderTest`, `NotificationOutboxWorkerTest` | IMPLEMENTED FOUNDATION / LIVE DELIVERY NOT VERIFIED — real VAPID secrets, deployed scheduler, registered browser delivery and operational history remain open. |
 | Import / export | shift parser, local file service, Drive archive, PDF/report services | parser/import/report tests | PARTIAL — map supported file formats, failure recovery and export fidelity. |
 | Data validation | workbook scanner/parser diagnostics and Laravel validation | parser/API validation tests | IMPLEMENTED FOUNDATION — add property/fuzz tests for malformed, oversized and adversarial inputs. |
 | Error handling / recovery | resilient sync executor, resume service and failed-operation storage | sync recovery tests | IMPLEMENTED FOUNDATION — verify retry, ambiguous provider responses and process restart across supported platforms. |
 | Performance / reliability | batching, caching and retry services | no repository-wide baseline verified | UNKNOWN — add reproducible large-workbook, event-volume, memory and long-history benchmarks. |
 | Local data protection | SharedPreferences/local revision and failed-operation persistence | source review and platform security tests | NEEDS REVIEW — define sensitivity, encryption, retention, export and deletion semantics. |
 | Automated testing | `test/`, `integration_test/`, `backend/tests/` | unit, widget, integration and Laravel suites | PARTIAL — map every critical user journey to an assertion-bearing E2E test; file count alone is not coverage. |
-| CI/CD and deployment | `.github/workflows/` | exact-head Actions and Pages metadata | UNKNOWN for current production release — latest observed deployed source SHA predates current main `dcb51b6`; verify deployment.json and live HTTP checks for the exact main SHA. |
+| CI/CD and deployment | `.github/workflows/` | exact-head branch checks and post-merge main check runs | PARTIAL — current main `6c43b5b...` has successful CI plus cancelled/in-progress checks that must be re-fetched; Pages deployment remains guarded by valid HTTPS backend configuration and no deployed SHA is claimed. |
 | Security / dependencies | Google token middleware, Laravel authorization, Composer lockfile | security tests and `composer audit --locked` | IMPLEMENTED FOUNDATION — Composer remediation/gate merged in #154; rerun on current head and continue local-data/tenant-isolation review. |
 | Documentation | root docs, `docs/`, `backend/` | Documentation Index, API/schema guides, this matrix | IN_PROGRESS — status and roadmap require ongoing source-based reconciliation. |
 
@@ -39,8 +39,8 @@
 - Live Google Calendar behavior with an authorized account, including provider throttling, ambiguous insert outcomes and recovery after process restart.
 - Correct interpretation of the original X-OPD November 2569 and US Clinic ภปร.4 workbook layouts; the original workbooks are required.
 - Safe historical roster restoration. The inspected revision service is explicitly read-only.
-- Concrete scheduled notifications and Web Push delivery in supported production environments.
-- Post-merge membership audit behavior on current main, including owner/admin authorization, tenant isolation, pagination and refresh.
+- Real browser/device Web Push delivery with production VAPID secrets and scheduler; scheduled assignment reminders and native local/background notification delivery.
+- Production backend migration/rollback, database concurrency and backup/restore; live OAuth/Calendar provider acceptance; production AI provider/runtime; Drive restore acceptance.
 - Responsive behavior across real device sizes and accessibility navigation.
 - Performance under large workbooks, many calendar events and long revision histories.
 - Exact current-main production deployment; last observed deployed application-source SHA is older than current main.
