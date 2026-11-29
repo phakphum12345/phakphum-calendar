@@ -200,19 +200,6 @@ class ShiftPayMonthlyStatementController
                     ->first();
                 abort_unless($parent !== null, 404, 'Monthly statement not found.');
 
-                $latest = DB::table('shift_pay_monthly_statements')
-                    ->where('organization_id', $organizationId)
-                    ->where('employee_id', $parent->employee_id)
-                    ->whereDate('period_start', $parent->period_start)
-                    ->orderByDesc('version')
-                    ->lockForUpdate()
-                    ->first();
-                abort_unless(
-                    $latest !== null && (string) $latest->id === (string) $parent->id,
-                    409,
-                    'Only the latest statement version can be corrected.',
-                );
-
                 $input = [
                     'employee_id' => $parent->employee_id,
                     'period' => substr($parent->period_start, 0, 7),
@@ -232,6 +219,19 @@ class ShiftPayMonthlyStatementController
 
                     return ['row' => $existingRequest, 'created' => false];
                 }
+
+                $latest = DB::table('shift_pay_monthly_statements')
+                    ->where('organization_id', $organizationId)
+                    ->where('employee_id', $parent->employee_id)
+                    ->whereDate('period_start', $parent->period_start)
+                    ->orderByDesc('version')
+                    ->lockForUpdate()
+                    ->first();
+                abort_unless(
+                    $latest !== null && (string) $latest->id === (string) $parent->id,
+                    409,
+                    'Only the latest statement version can be corrected.',
+                );
 
                 $snapshot = $this->buildSnapshot(
                     $organizationId,
