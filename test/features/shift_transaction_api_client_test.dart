@@ -610,7 +610,7 @@ void main() {
             'organization_id': 'org-1',
             'schedule_id': 'roster-1',
             'schedule_generation': 2,
-            'schedule_fingerprint': 'a' * 64,
+            'schedule_fingerprint': List.filled(64, 'a').join(),
           },
         }), 201);
       }),
