@@ -1,15 +1,16 @@
 # Current execution index — 2026-11-29
 
 
-## Latest execution checkpoint — PR #239 merged (2026-11-29)
+## Latest execution checkpoint — PR #240 merged (2026-11-29)
 
-- Current baseline: `main` SHA `4828b07108b2228bf1e2a5f805d3cd0ea958985a`.
-- PR #239 (server-derived recipient-side effective-schedule Calendar sync identity) merged successfully as this commit.
-- Exact-head PR checks passed 10/10; post-merge `main` validation completed with all 4 workflows and all 9 check-runs completed/success.
-- At this checkpoint there were no open pull requests or open issues.
-- PR #239 closes the server-side recipient-event identity verification gap. It does not complete live Google-account E2E, Shift Pay assignment/monthly statement integration, public OAuth, AI runtime, or production deployment acceptance.
+- Current baseline: `main` SHA `8e83c417a1b42155e25e40a2a5f020aadf2c753c`.
+- PR #240 refreshed the execution checkpoint and clarified that Shift Pay calculation snapshots are not verified monthly statements.
+- PR #240 exact-head CI passed 9/9 check-runs across 3 workflows and was squash-merged.
+- Post-merge CI on this exact main SHA is being re-fetched; several platform checks were still running at the last observation. Do not declare post-merge green until every required check completes successfully.
+- No open PRs were present immediately after PR #240 merged.
+- PR #239 recipient-side Calendar event identity verification remains part of main. Live Google-account E2E, ordinary assignment confirmation, Shift Pay statement issuance, public OAuth, AI runtime, and production acceptance remain incomplete.
+- [Employment relationship and compensation model](workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md) now defines the separation between engagement relationship, compensation basis, payment frequency, and existing Personal / Organization / Hybrid rule-source modes.
 - The PR #228 checkpoint below is historical and retained for audit; it is not the current baseline.
-
 
 ## Latest execution checkpoint — PR #228 merged (2026-11-28)
 
