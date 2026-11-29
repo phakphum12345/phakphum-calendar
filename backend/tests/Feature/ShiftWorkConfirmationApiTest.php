@@ -243,6 +243,12 @@ class ShiftWorkConfirmationApiTest extends TestCase
 
         $this->postJson(
             $statementPath,
+            ['employee_id' => 'E001', 'period' => '2026-10'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'statement-2026-11-E001'],
+        )->assertConflict();
+
+        $this->postJson(
+            $statementPath,
             ['employee_id' => 'E001', 'period' => '2026-11'],
             $this->auth('owner-token') + ['Idempotency-Key' => 'statement-duplicate-issue'],
         )->assertConflict();
