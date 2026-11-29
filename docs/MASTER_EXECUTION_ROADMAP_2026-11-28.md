@@ -1,7 +1,7 @@
 # Master Execution Roadmap — 2026-11-29
 
 > Repository: `phakphum12345/phakphum-calendar`  
- > Base snapshot for this plan: `4828b07108b2228bf1e2a5f805d3cd0ea958985a`  
+> Base snapshot for this plan: `4828b07108b2228bf1e2a5f805d3cd0ea958985a`  
 > Status: execution plan; package acceptance is **not** implied by this document.
 
 ## Latest verified checkpoint — 2026-11-29
