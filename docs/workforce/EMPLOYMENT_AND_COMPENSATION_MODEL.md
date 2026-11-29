@@ -94,6 +94,8 @@ The E2E work branch introduces an initial server-owned, append-only employment/c
 - Effective dates, immutable version numbers, request hashes, and idempotency keys are persisted. Revisions append a new version instead of overwriting history.
 - Legacy employment_type, existing rules, and calculation snapshots are not changed.
 
+The API also exposes an effective-date resolver for a specific employee and date. It scopes personal results to the authenticated owner and organization results to active owner/admin membership, returning the latest effective version or `null` when no terms apply. Feature tests cover latest-version selection and dates before the first effective period.
+
 The working branch now also includes an authenticated Flutter settings card for personal-scope profile creation and history, backed by the shared transaction API client. It exposes the three recommended setup presets through separate relationship, employment-term, compensation-basis, and payment-frequency fields, plus currency, amount, and effective date. Client API and widget tests cover authentication, idempotency headers, profile history, and the unconfigured-backend state. Organization editing is intentionally not exposed in the UI until an organization/member selector can enforce the same server authorization model.
 
 This remains a profile-configuration foundation. It is not yet wired into assignment confirmation, basis-specific calculation, issued monthly statements, or actual payable workflows. Do not mark Shift Pay E2E complete until those paths and their acceptance tests are implemented and pass.
