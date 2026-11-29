@@ -266,8 +266,8 @@ class ShiftPayProfileController
                 abort(422, "Rule {$index} requires fixed_amount or hourly_rate for additionalPay.");
             }
             if ($treatment === 'compensatoryTime' &&
-                empty($rule['compensates_shift_type_id'])) {
-                abort(422, "Rule {$index} requires compensates_shift_type_id for compensatoryTime.");
+                (empty($rule['compensates_shift_type_id']) || empty($rule['compensatory_weekdays']))) {
+                abort(422, "Rule {$index} requires a compensated shift type and at least one compensatory weekday.");
             }
         }
     }
