@@ -228,7 +228,6 @@ class ShiftWorkConfirmationApiTest extends TestCase
             ['employee_id' => 'E001', 'period' => '2026-11'],
             $this->auth('owner-token') + ['Idempotency-Key' => 'statement-2026-11-E001'],
         );
-        fwrite(STDERR, 'STATEMENT_DEBUG='.$statementResponse->getContent().PHP_EOL);
         $issued = $statementResponse->assertCreated()
             ->assertJsonPath('data.status', 'issued')
             ->assertJsonPath('data.total_amount', '900.0000')
