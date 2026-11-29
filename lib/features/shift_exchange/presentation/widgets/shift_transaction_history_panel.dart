@@ -12,6 +12,7 @@ class ShiftTransactionHistoryPanel extends StatefulWidget {
     this.rosterTimelines = const {},
     this.onTransactionsLoaded,
     this.onSyncTransaction,
+    this.onVerifyTransaction,
     super.key,
   });
 
@@ -22,6 +23,7 @@ class ShiftTransactionHistoryPanel extends StatefulWidget {
   final Map<String, RosterAssignmentTimeline> rosterTimelines;
   final ValueChanged<List<ShiftTransactionSnapshot>>? onTransactionsLoaded;
   final Future<void> Function(ShiftTransactionSnapshot transaction)? onSyncTransaction;
+  final Future<void> Function(ShiftTransactionSnapshot transaction)? onVerifyTransaction;
 
   @override
   State<ShiftTransactionHistoryPanel> createState() =>
@@ -94,6 +96,9 @@ class _ShiftTransactionHistoryPanelState
           break;
         case 'sync_calendar':
           await widget.onSyncTransaction?.call(transaction);
+          break;
+        case 'verify_calendar':
+          await widget.onVerifyTransaction?.call(transaction);
           break;
         case 'recover_sync':
           await widget.apiClient.failCalendarSync(
@@ -437,7 +442,41 @@ class _ShiftTransactionHistoryPanelState
       );
     }
 
-    if (item.status == 'approved' && item.syncStatus == 'synced' &&
+    final googleMappings = item.calendarEvents
+        .where((event) => event['provider'] == 'google')
+        .toList(growable: false);
+    final allTransferEventsVerified = item.transfers.isNotEmpty &&
+        item.transfers.every((transfer) {
+          final transferKey = transfer['transfer_key']?.toString();
+          final mapping = googleMappings.where(
+            (event) => event['transfer_key'] == transferKey,
+          );
+          return mapping.length == 1 &&
+              mapping.single['verification_status'] == 'verified';
+        });
+    final canRetryServerVerification = isRequester &&
+        item.status == 'approved' &&
+        item.syncStatus == 'synced' &&
+        widget.onVerifyTransaction != null &&
+        googleMappings.length == item.transfers.length &&
+        googleMappings.every((event) {
+          final syncId = event['sync_id']?.toString() ?? '';
+          return syncId.startsWith('sce-') &&
+              event['verification_status'] != 'verified';
+        });
+    if (canRetryServerVerification) {
+      actions.add(
+        OutlinedButton.icon(
+          onPressed: () => _act(item, 'verify_calendar'),
+          icon: const Icon(Icons.verified_user_outlined),
+          label: const Text('Verify Google Calendar events'),
+        ),
+      );
+    }
+
+    if (item.status == 'approved' &&
+        item.syncStatus == 'synced' &&
+        allTransferEventsVerified &&
         currentParticipant != null) {
       for (final transfer in item.transfers) {
         final endsAt = DateTime.tryParse(transfer['ends_at']?.toString() ?? '');
