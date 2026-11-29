@@ -39,7 +39,7 @@ class ShiftWorkConfirmationController
             'The Schedule payload is not a supported canonical roster.',
         );
 
-        $link = DB::transaction(function () use ($request, $organizationId, $scheduleId): object {
+        $result = DB::transaction(function () use ($request, $organizationId, $scheduleId): array {
             DB::table('organizations')->where('id', $organizationId)->lockForUpdate()->first();
             $this->requireManager($request, $organizationId);
             $current = DB::table('schedule_records')
@@ -50,7 +50,7 @@ class ShiftWorkConfirmationController
                 ->first();
             abort_unless($current !== null, 404, 'A live Schedule owned by this manager is required.');
 
-            $existing = DB::table('organization_schedule_links')
+            $currentPayload = $this->decodeSchedule($current->schedule_payload);\n            abort_unless(\n                is_array($currentPayload) &&\n                ($currentPayload['format'] ?? null) === 'shift-tools.canonical-schedule' &&\n                ($currentPayload['version'] ?? null) === 1 &&\n                ($currentPayload['schedule']['id'] ?? null) === $scheduleId,\n                422,\n                'The Schedule payload is not a supported canonical roster.',\n            );\n\n            $existing = DB::table('organization_schedule_links')
                 ->where('organization_id', $organizationId)
                 ->where('schedule_id', $scheduleId)
                 ->lockForUpdate()
@@ -201,7 +201,7 @@ class ShiftWorkConfirmationController
                 'message' => 'The canonical shift does not contain valid time boundaries.',
             ]], 422);
         }
-        if (now()->toDateTimeImmutable()->setTimezone(new DateTimeZone($organization->roster_timezone)) < $scheduledEnd) {
+        if (new DateTimeImmutable('now', new DateTimeZone($organization->roster_timezone)) < $scheduledEnd) {
             return response()->json(['error' => [
                 'code' => 'shift_not_ended',
                 'message' => 'A shift can only be submitted for confirmation after its scheduled end time.',
