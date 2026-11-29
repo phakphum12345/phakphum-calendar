@@ -131,6 +131,8 @@ void main() {
     expect(find.text('Radiology • owner'), findsOneWidget);
     expect(find.text('ผูกตารางเวรนี้กับหน่วยงาน'), findsOneWidget);
     expect(find.textContaining('E001 • 2026-11-28 • N'), findsOneWidget);
+    expect(find.text('งาน: Prepare imaging report'), findsOneWidget);
+    expect(find.text('จำนวนที่รายงาน: 5.00 หน่วย'), findsOneWidget);
 
     await tester.tap(find.text('ผูกตารางเวรนี้กับหน่วยงาน'));
     await tester.pumpAndSettle();
