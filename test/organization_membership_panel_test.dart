@@ -170,7 +170,10 @@ void main() {
       find.byKey(const ValueKey('organization-new-member-employee-id')),
       'EMP-REJOIN',
     );
-    await tester.tap(find.text('เพิ่ม / เปิดใช้งานสมาชิก'));
+    final addMemberButton = find.text('เพิ่ม / เปิดใช้งานสมาชิก');
+    await tester.ensureVisible(addMemberButton);
+    await tester.pumpAndSettle();
+    await tester.tap(addMemberButton);
     await tester.pumpAndSettle();
 
     expect(gateway.addedMemberEmail, 'former.member@example.com');
