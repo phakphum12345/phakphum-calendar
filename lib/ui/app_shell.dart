@@ -5985,7 +5985,18 @@ class _SettingsPage extends StatelessWidget {
     children: [
       Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.tune_outlined)), title: const Text('ตั้งค่าหน่วยงานและเวร'), subtitle: Text('${controller.settings.organizationName.isEmpty ? 'ยังไม่ได้ตั้งค่า' : controller.settings.organizationName} • ${controller.settings.officerName}'), trailing: const Icon(Icons.edit_outlined), onTap: openSetup)),
       const SizedBox(height: 12),
-      ShiftPayEmploymentProfileCard(apiClient: shiftPayApiClient),
+      ShiftPayEmploymentProfileCard(
+        apiClient: shiftPayApiClient,
+        employeeOptions: [
+          for (final employee in controller.canonicalSchedule.employees)
+            if (employee.active)
+              ShiftPayEmployeeOption(
+                id: employee.id,
+                label: employee.displayName,
+                employeeCode: employee.employeeCode,
+              ),
+        ],
+      ),
       const SizedBox(height: 12),
       Card(
         child: Padding(
