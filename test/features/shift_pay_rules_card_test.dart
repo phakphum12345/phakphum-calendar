@@ -147,11 +147,13 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
-        body: ShiftPayRulesCard(
-          apiClient: client,
-          shiftTypes: const [
-            ShiftPayShiftTypeOption(id: 'night', label: 'N • เวรดึก'),
-          ],
+        body: SingleChildScrollView(
+          child: ShiftPayRulesCard(
+            apiClient: client,
+            shiftTypes: const [
+              ShiftPayShiftTypeOption(id: 'night', label: 'N • เวรดึก'),
+            ],
+          ),
         ),
       ),
     ));
