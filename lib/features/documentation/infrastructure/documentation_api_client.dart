@@ -238,7 +238,7 @@ class DocumentationApiClient {
     required String id,
     required String expectedRevision,
   }) async {
-    await _request('DELETE', 'documentation/' + id, body: {
+    await _request('DELETE', 'documentation/$id', body: {
       'expected_revision': expectedRevision,
     });
   }
