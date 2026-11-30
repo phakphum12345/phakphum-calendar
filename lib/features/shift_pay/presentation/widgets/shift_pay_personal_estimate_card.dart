@@ -287,9 +287,13 @@ class _ShiftPayPersonalEstimateCardState
 
   bool _hasStatementForEstimate(Map<String, dynamic> estimate) {
     final estimateId = estimate['id']?.toString();
-    return _statements.any(
-      (statement) => statement['estimate_id']?.toString() == estimateId,
-    );
+    final profileId = estimate['profile_id']?.toString();
+    final periodStart = estimate['period_start']?.toString();
+    return _statements.any((statement) {
+      if (statement['estimate_id']?.toString() == estimateId) return true;
+      return statement['profile_id']?.toString() == profileId &&
+          statement['period_start']?.toString() == periodStart;
+    });
   }
 
   String _statementTitle(Map<String, dynamic> statement) {
