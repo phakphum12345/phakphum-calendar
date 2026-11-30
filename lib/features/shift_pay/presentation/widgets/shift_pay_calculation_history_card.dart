@@ -132,6 +132,15 @@ class _ShiftPayCorrectionChainNodeState
     extends State<_ShiftPayCorrectionChainNode> {
   Future<List<Map<String, dynamic>>>? _corrections;
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.root) {
+      final id = widget.snapshot['id']?.toString() ?? '';
+      _corrections = widget.apiClient.listShiftPayCalculationCorrections(id);
+    }
+  }
+
   String _date(Object? value) {
     final parsed = DateTime.tryParse(value?.toString() ?? '');
     if (parsed == null) return value?.toString() ?? 'ไม่ระบุเวลา';
