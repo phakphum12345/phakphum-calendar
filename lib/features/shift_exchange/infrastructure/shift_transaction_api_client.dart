@@ -1024,7 +1024,11 @@ class ShiftTransactionApiClient {
     required String idempotencyKey,
   }) async {
     if (estimateId.trim().isEmpty || estimateId.contains('/')) {
-      throw ArgumentError.value(estimateId, 'estimateId', 'A personal estimate ID is required.');
+      throw ArgumentError.value(
+        estimateId,
+        'estimateId',
+        'A personal estimate ID is required.',
+      );
     }
     _validateIdempotencyKey(idempotencyKey);
     final json = await _post(
@@ -1043,13 +1047,21 @@ class ShiftTransactionApiClient {
     required String idempotencyKey,
   }) async {
     if (statementId.trim().isEmpty || statementId.contains('/')) {
-      throw ArgumentError.value(statementId, 'statementId', 'A personal statement ID is required.');
+      throw ArgumentError.value(
+        statementId,
+        'statementId',
+        'A personal statement ID is required.',
+      );
     }
     if (estimateId.trim().isEmpty || estimateId.contains('/')) {
       throw ArgumentError.value(estimateId, 'estimateId', 'A personal estimate ID is required.');
     }
     if (reason.trim().isEmpty) {
-      throw ArgumentError.value(reason, 'reason', 'A correction reason is required.');
+      throw ArgumentError.value(
+        reason,
+        'reason',
+        'A correction reason is required.',
+      );
     }
     _validateIdempotencyKey(idempotencyKey);
     final json = await _post(
