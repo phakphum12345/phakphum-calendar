@@ -121,6 +121,10 @@ A successful sign-in does not imply organization membership or admin permission.
 
 AI may explain, classify, compare or propose mappings and actions. It must label evidence versus inference, show uncertainty, respect privacy and tenant boundaries, and require normal user confirmation and authorization before mutation. AI must never bypass parser validation, schedule approval, pay confirmation or calendar preview.
 
+### 5.6 Browse and maintain the documentation library
+
+Users can browse authorized personal/organization documentation folders, search titles/content within scope, preview Markdown and import a local `.md` file as a new document or revision. Uploads must be previewed, size/UTF-8 validated, sanitized before rendering, versioned with compare-and-set and protected by the same owner/tenant permissions as other app data. The proposed contract is [Documentation library and Markdown import specification](DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md); no implementation is currently present.
+
 ## 6. Capability status at the reviewed baseline
 
 The following statuses are intentionally conservative and summarize the repository's dated work index and inspected source paths. They are not a substitute for exact-head tests or real-provider acceptance.
@@ -136,6 +140,7 @@ The following statuses are intentionally conservative and summarize the reposito
 | Shift transactions | Give-up/exchange workflows and backend/API evidence | Domain foundation exists; lifecycle integrations partial | Receive/exchange edge cases, recipient-side fulfillment and persisted history |
 | Shift-pay statements | Personal estimate/statement and organization statement APIs and UI modules | Partial implementation | CSV/PDF export, corrections UI, real operational period and concurrency acceptance |
 | AI assistance | Local analyzer/topic-answer foundations and provider contracts | Partial; no claim of production AI runtime | Authenticated provider runtime, consent, privacy, prompt-injection controls and citations |
+| Documentation library / Markdown import | Proposed folder, revision, access and rendering contract only; no app implementation found | MISSING | Secure tree UI/API, personal/org authorization, Markdown upload/preview/sanitization, version conflicts and restore |
 | Notifications | Web Push/outbox code and tests | Partial; operational delivery unverified | Real secrets, scheduler/worker, browser/device delivery and preferences |
 | Production release | CI workflows and platform documentation | Build/deployment evidence must be checked per SHA; not a blanket release claim | Pages deployed SHA, clean install tests, signed platform packages and operational acceptance |
 

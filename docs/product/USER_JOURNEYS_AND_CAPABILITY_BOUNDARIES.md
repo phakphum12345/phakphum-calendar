@@ -238,6 +238,19 @@ Do not convert SKIPPED or UNKNOWN into PASS. A capability remains partial until 
 6. Review drafts before any mutation; use the same approval pipeline as manual changes.
 7. Allow the user to inspect and delete reports/conversation data under the retention policy.
 
+### 13.10 Documentation library and Markdown import
+
+1. Open the documentation tree for the current personal or organization scope.
+2. Show only folders/documents the active account is authorized to read.
+3. Select a folder and upload a local `.md` file.
+4. Validate filename, UTF-8, size and content; render a safe preview without executing raw HTML or embedded content.
+5. Resolve a same-name conflict explicitly; never overwrite silently.
+6. Create a new immutable revision with expected revision and idempotency evidence.
+7. Preserve offline drafts and show a conflict review if the server revision changed.
+8. Verify that search, folder moves, restore and deletion cannot cross owner/tenant boundaries.
+
+The current implementation status is MISSING; see [the proposed Markdown library contract](DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md).
+
 ### 13.9 Platform-specific setup and update
 
 1. Detect the platform and show only supported capabilities.
@@ -262,5 +275,6 @@ Add scenarios for:
 - accessibility with keyboard/screen reader/scalable text and Thai/English;
 - clean install/update on each claimed supported platform;
 - provider outage during sync/AI/API requests with safe retry and preserved draft.
+- Markdown import with hostile HTML/URL payloads, duplicate filenames, stale revision, offline draft recovery and cross-tenant search denial.
 
 Each scenario must be mapped to a stable requirement ID and exact test/evidence before the journey is declared accepted.
