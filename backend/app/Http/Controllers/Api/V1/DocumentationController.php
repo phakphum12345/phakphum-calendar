@@ -115,11 +115,15 @@ class DocumentationController extends Controller
             'filename' => ['sometimes', 'string', 'max:160', 'regex:/^[^\\\\\/\x00-\x1F]+\.md$/i'],
         ]);
         $content = $this->validateContent($validated['content']);
-        if ($this->findAuthorized($request, $documentId, true) === null) return $this->notFound();
+        if ($this->findAuthorized($request, $documentId, true) === null) {
+            return $this->notFound();
+        }
 
         $result = DB::transaction(function () use ($request, $validated, $documentId, $content): array {
             $current = DB::table('documentation_documents')->where('id', $documentId)->lockForUpdate()->first();
-            if ($current === null || $current->deleted_at !== null) return ['status' => 'missing'];
+            if ($current === null || $current->deleted_at !== null) {
+                return ['status' => 'missing'];
+            }
             $existing = DB::table('documentation_revisions')->where('document_id', $documentId)
                 ->where('idempotency_key', $validated['idempotency_key'])->first();
             if ($existing !== null) {
@@ -127,7 +131,7 @@ class DocumentationController extends Controller
                     ? ['status' => 'saved', 'document' => $current]
                     : ['status' => 'idempotency_conflict'];
             }
-            if (!hash_equals($this->revisionToken($current), $validated['expected_revision'])) {
+            if (! hash_equals($this->revisionToken($current), $validated['expected_revision'])) {
                 return ['status' => 'stale', 'document' => $current];
             }
             $revisionId = (string) Str::uuid();
@@ -144,15 +148,23 @@ class DocumentationController extends Controller
             ]);
             return ['status' => 'saved', 'document' => DB::table('documentation_documents')->where('id', $documentId)->first()];
         });
-        if ($result['status'] === 'missing') return $this->notFound();
-        if ($result['status'] === 'stale') return $this->conflict('documentation_revision_conflict', 'The document changed after the supplied revision was read.', $result['document']);
-        if ($result['status'] === 'idempotency_conflict') return $this->conflict('idempotency_key_conflict', 'This idempotency key was already used for different content.');
+        if ($result['status'] === 'missing') {
+            return $this->notFound();
+        }
+        if ($result['status'] === 'stale') {
+            return $this->conflict('documentation_revision_conflict', 'The document changed after the supplied revision was read.', $result['document']);
+        }
+        if ($result['status'] === 'idempotency_conflict') {
+            return $this->conflict('idempotency_key_conflict', 'This idempotency key was already used for different content.');
+        }
         return response()->json(['data' => $this->withContent($result['document'])]);
     }
 
     public function revisions(Request $request, string $documentId): JsonResponse
     {
-        if ($this->findAuthorized($request, $documentId, false) === null) return $this->notFound();
+        if ($this->findAuthorized($request, $documentId, false) === null) {
+            return $this->notFound();
+        }
         $revisions = DB::table('documentation_revisions')->where('document_id', $documentId)
             ->orderByDesc('revision_number')->paginate(min(max((int) $request->query('per_page', 30), 1), 100));
         return response()->json([
@@ -172,13 +184,19 @@ class DocumentationController extends Controller
             'idempotency_key' => ['required', 'string', 'max:128'],
             'change_note' => ['sometimes', 'nullable', 'string', 'max:500'],
         ]);
-        if ($this->findAuthorized($request, $documentId, true) === null) return $this->notFound();
+        if ($this->findAuthorized($request, $documentId, true) === null) {
+            return $this->notFound();
+        }
         $result = DB::transaction(function () use ($request, $validated, $documentId): array {
             $current = DB::table('documentation_documents')->where('id', $documentId)->lockForUpdate()->first();
-            if ($current === null || $current->deleted_at !== null) return ['status' => 'missing'];
+            if ($current === null || $current->deleted_at !== null) {
+                return ['status' => 'missing'];
+            }
             $target = DB::table('documentation_revisions')->where('document_id', $documentId)
                 ->where('id', $validated['target_revision_id'])->first();
-            if ($target === null) return ['status' => 'target_missing'];
+            if ($target === null) {
+                return ['status' => 'target_missing'];
+            }
             $existing = DB::table('documentation_revisions')->where('document_id', $documentId)
                 ->where('idempotency_key', $validated['idempotency_key'])->first();
             if ($existing !== null) {
@@ -186,7 +204,9 @@ class DocumentationController extends Controller
                     ? ['status' => 'saved', 'document' => $current]
                     : ['status' => 'idempotency_conflict'];
             }
-            if (!hash_equals($this->revisionToken($current), $validated['expected_revision'])) return ['status' => 'stale', 'document' => $current];
+            if (! hash_equals($this->revisionToken($current), $validated['expected_revision'])) {
+                return ['status' => 'stale', 'document' => $current];
+            }
             $content = Crypt::decryptString($target->encrypted_content);
             $id = (string) Str::uuid();
             $number = (int) $current->current_revision_number + 1;
@@ -201,9 +221,15 @@ class DocumentationController extends Controller
             ]);
             return ['status' => 'saved', 'document' => DB::table('documentation_documents')->where('id', $documentId)->first()];
         });
-        if ($result['status'] === 'missing' || $result['status'] === 'target_missing') return $this->notFound();
-        if ($result['status'] === 'stale') return $this->conflict('documentation_revision_conflict', 'The document changed after the supplied revision was read.', $result['document']);
-        if ($result['status'] === 'idempotency_conflict') return $this->conflict('idempotency_key_conflict', 'This idempotency key was already used for a different restore.');
+        if ($result['status'] === 'missing' || $result['status'] === 'target_missing') {
+            return $this->notFound();
+        }
+        if ($result['status'] === 'stale') {
+            return $this->conflict('documentation_revision_conflict', 'The document changed after the supplied revision was read.', $result['document']);
+        }
+        if ($result['status'] === 'idempotency_conflict') {
+            return $this->conflict('idempotency_key_conflict', 'This idempotency key was already used for a different restore.');
+        }
         return response()->json(['data' => $this->withContent($result['document'])]);
     }
 
@@ -211,8 +237,10 @@ class DocumentationController extends Controller
     {
         $validated = $request->validate(['expected_revision' => ['required', 'string', 'max:160']]);
         $document = $this->findAuthorized($request, $documentId, true);
-        if ($document === null) return $this->notFound();
-        if (!hash_equals($this->revisionToken($document), $validated['expected_revision'])) {
+        if ($document === null) {
+            return $this->notFound();
+        }
+        if (! hash_equals($this->revisionToken($document), $validated['expected_revision'])) {
             return $this->conflict('documentation_revision_conflict', 'The document changed before it could be deleted.', $document);
         }
         DB::table('documentation_documents')->where('id', $documentId)->whereNull('deleted_at')
@@ -222,14 +250,20 @@ class DocumentationController extends Controller
 
     private function scope(Request $request, bool $write, string $requested = 'personal', ?string $organizationId = null): array
     {
-        if ($requested === 'personal') return [
-            'scope' => 'personal', 'owner_user_id' => $request->user()->id,
-            'organization_id' => null, 'key' => 'user:'.$request->user()->id,
-        ];
+        if ($requested === 'personal') {
+            return [
+                'scope' => 'personal', 'owner_user_id' => $request->user()->id,
+                'organization_id' => null, 'key' => 'user:'.$request->user()->id,
+            ];
+        }
         $membership = DB::table('organization_memberships')->where('organization_id', $organizationId)
             ->where('user_id', $request->user()->id)->where('status', 'active')->first();
-        if ($membership === null) abort(403);
-        if ($write && !in_array($membership->role, ['owner', 'admin'], true)) abort(403);
+        if ($membership === null) {
+            abort(403);
+        }
+        if ($write && ! in_array($membership->role, ['owner', 'admin'], true)) {
+            abort(403);
+        }
         return ['scope' => 'organization', 'owner_user_id' => null,
             'organization_id' => $organizationId, 'key' => 'organization:'.$organizationId];
     }
@@ -237,23 +271,33 @@ class DocumentationController extends Controller
     private function findAuthorized(Request $request, string $id, bool $write): ?object
     {
         $document = DB::table('documentation_documents')->where('id', $id)->whereNull('deleted_at')->first();
-        if ($document === null) return null;
+        if ($document === null) {
+            return null;
+        }
         $scope = $this->scope($request, $write, $document->scope, $document->organization_id);
         return hash_equals($document->scope_owner_key, $scope['key']) ? $document : null;
     }
 
     private function validateContent(string $content): string
     {
-        if (!mb_check_encoding($content, 'UTF-8')) throw ValidationException::withMessages(['content' => ['Markdown content must be valid UTF-8.']]);
-        if (strlen($content) > self::MAX_CONTENT_BYTES) throw ValidationException::withMessages(['content' => ['Markdown content must not exceed 2 MiB.']]);
-        if (trim($content) === '') throw ValidationException::withMessages(['content' => ['Markdown content must not be empty.']]);
+        if (! mb_check_encoding($content, 'UTF-8')) {
+            throw ValidationException::withMessages(['content' => ['Markdown content must be valid UTF-8.']]);
+        }
+        if (strlen($content) > self::MAX_CONTENT_BYTES) {
+            throw ValidationException::withMessages(['content' => ['Markdown content must not exceed 2 MiB.']]);
+        }
+        if (trim($content) === '') {
+            throw ValidationException::withMessages(['content' => ['Markdown content must not be empty.']]);
+        }
         return $content;
     }
 
     private function folderPath(string $path): string
     {
         $path = trim(str_replace('\\', '/', $path), '/');
-        if ($path === '') return '';
+        if ($path === '') {
+            return '';
+        }
         foreach (explode('/', $path) as $segment) {
             if ($segment === '' || $segment === '.' || $segment === '..' || preg_match('/[\x00-\x1F]/u', $segment)) {
                 throw ValidationException::withMessages(['folder_path' => ['Folder path contains an invalid segment.']]);
