@@ -30,7 +30,7 @@ void main() {
         }
         if (request.url.path ==
             '/api/v1/shift-pay/snapshots/snapshot-1/corrections') {
-          return http.Response(jsonEncode({
+          return http.Response.bytes(utf8.encode(jsonEncode({
             'data': [
               {
                 'id': 'correction-1',
@@ -39,7 +39,7 @@ void main() {
                 'created_at': '2026-11-30T02:00:00Z',
               },
             ],
-          }), 200);
+          })), 200, headers: {'content-type': 'application/json; charset=utf-8'});
         }
         return http.Response(jsonEncode({'error': {'message': 'Not found'}}), 404);
       }),
