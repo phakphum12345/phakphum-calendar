@@ -35,11 +35,27 @@ class ShiftPayStatementExportService {
     return (regular: regular, bold: bold);
   }
 
-  String csv(Map<String, dynamic> statement) {
+  /// Supports both organization statements (snapshot.lines) and personal-only
+  /// statements (snapshot.estimate_snapshot.lines).
+  List<dynamic> _lines(Map<String, dynamic> statement) {
     final snapshot = statement['snapshot'];
-    final lines = snapshot is Map && snapshot['lines'] is List
-        ? snapshot['lines'] as List
-        : const <dynamic>[];
+    if (snapshot is! Map) return const <dynamic>[];
+    final directLines = snapshot['lines'];
+    if (directLines is List) return directLines;
+    final estimateSnapshot = snapshot['estimate_snapshot'];
+    if (estimateSnapshot is Map && estimateSnapshot['lines'] is List) {
+      return estimateSnapshot['lines'] as List;
+    }
+    return const <dynamic>[];
+  }
+
+  bool _isPersonalOnly(Map<String, dynamic> statement) {
+    final snapshot = statement['snapshot'];
+    return snapshot is Map && snapshot['document_type'] == 'personal_only';
+  }
+
+  String csv(Map<String, dynamic> statement) {
+    final lines = _lines(statement);
     final rows = <List<Object?>>[
       [
         'statement_id',
@@ -48,19 +64,27 @@ class ShiftPayStatementExportService {
         'period_start',
         'period_end',
         'status',
+        'document_type',
+        'not_payroll_statement',
         'currency_code',
         'line_type',
         'date',
         'shift_type_id',
         'shift_code',
         'actual_hours',
+        'actual_hours_self_reported',
         'workday_units',
+        'units',
+        'unit',
+        'compensation_basis',
         'task_description',
+        'task_description_self_reported',
         'reported_task_units',
         'accepted_task_units',
         'base_task_rate',
         'base_daily_rate',
         'base_hourly_rate',
+        'base_rate',
         'base_amount',
         'premium_amount',
         'evidence_type',
@@ -76,19 +100,27 @@ class ShiftPayStatementExportService {
             statement['period_start'],
             statement['period_end'],
             statement['status'],
+            _isPersonalOnly(statement) ? 'personal_only' : 'organization',
+            _isPersonalOnly(statement),
             statement['currency_code'],
             item['line_type'],
             item['date'],
             item['shift_type_id'],
             item['shift_code'],
             item['actual_hours'],
+            item['actual_hours_self_reported'],
             item['workday_units'],
+            item['units'],
+            item['unit'],
+            item['compensation_basis'],
             item['task_description'],
+            item['task_description_self_reported'],
             item['reported_task_units'],
             item['accepted_task_units'],
             item['base_task_rate'],
             item['base_daily_rate'],
             item['base_hourly_rate'],
+            item['base_rate'],
             item['base_amount'],
             item['premium_amount'],
             item['evidence_type'],
@@ -101,7 +133,7 @@ class ShiftPayStatementExportService {
 
   String _csvCell(Object? value) {
     var text = value?.toString() ?? '';
-    if (RegExp(r'^\s*[=+@-]').hasMatch(text)) {
+    if (RegExp(r'^\\s*[=+@-]').hasMatch(text)) {
       text = "'$text";
     }
     return '"${text.replaceAll('"', '""')}"';
@@ -109,6 +141,7 @@ class ShiftPayStatementExportService {
 
   Future<Uint8List> pdf(Map<String, dynamic> statement) async {
     final fonts = await _fontLoader();
+    final personalOnly = _isPersonalOnly(statement);
     final document = pw.Document(
       theme: pw.ThemeData.withFont(
         base: fonts.regular,
@@ -116,23 +149,19 @@ class ShiftPayStatementExportService {
         fontFallback: [fonts.regular],
       ),
     );
-    final snapshot = statement['snapshot'];
-    final lines = snapshot is Map && snapshot['lines'] is List
-        ? snapshot['lines'] as List
-        : const <dynamic>[];
     final rows = <List<String>>[
-      ['รายการ', 'วันที่', 'เวร', 'รายละเอียดงาน', 'หน่วยที่รับรอง', 'ชั่วโมง', 'วันทำงาน', 'อัตรา', 'หลักฐาน', 'จำนวน'],
-      for (final item in lines)
+      ['รายการ', 'วันที่', 'เวร', 'รายละเอียดงาน', 'หน่วย', 'ชั่วโมง', 'วันทำงาน', 'อัตรา', 'หลักฐาน', 'จำนวน'],
+      for (final item in _lines(statement))
         if (item is Map)
           [
             _display(item['line_type']),
             _display(item['date']),
-            _display(item['shift_code']),
-            _display(item['task_description']),
-            _display(item['accepted_task_units']),
-            _display(item['actual_hours']),
+            _display(item['shift_code'] ?? item['shift_type_id']),
+            _display(item['task_description'] ?? item['task_description_self_reported']),
+            _display(item['accepted_task_units'] ?? item['units']),
+            _display(item['actual_hours'] ?? item['actual_hours_self_reported']),
             _display(item['workday_units']),
-            _display(item['base_task_rate'] ?? item['base_daily_rate'] ?? item['base_hourly_rate']),
+            _display(item['base_task_rate'] ?? item['base_daily_rate'] ?? item['base_hourly_rate'] ?? item['base_rate']),
             _display(item['evidence_type']),
             '${_display(item['amount'])} ${_display(statement['currency_code'])}',
           ],
@@ -144,7 +173,9 @@ class ShiftPayStatementExportService {
         header: (context) => context.pageNumber == 1
             ? pw.SizedBox()
             : pw.Text(
-                'ใบสรุปค่าตอบแทน • ${_display(statement['employee_id'])}',
+                personalOnly
+                    ? 'เอกสารสรุปส่วนตัว • ${_display(statement['period_start'])}'
+                    : 'ใบสรุปค่าตอบแทน • ${_display(statement['employee_id'])}',
                 style: pw.TextStyle(
                   fontSize: 9,
                   fontWeight: pw.FontWeight.bold,
@@ -159,11 +190,16 @@ class ShiftPayStatementExportService {
         ),
         build: (context) => [
           pw.Text(
-            'ใบสรุปค่าตอบแทนประจำเดือน',
+            personalOnly
+                ? 'เอกสารสรุปค่าตอบแทนส่วนตัว'
+                : 'ใบสรุปค่าตอบแทนประจำเดือน',
             style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
           ),
           pw.SizedBox(height: 8),
-          pw.Text('รหัสพนักงาน: ${_display(statement['employee_id'])}'),
+          if (personalOnly)
+            pw.Text('เอกสารส่วนตัวเท่านั้น • ไม่ใช่ payroll ที่องค์กรอนุมัติ')
+          else
+            pw.Text('รหัสพนักงาน: ${_display(statement['employee_id'])}'),
           pw.Text(
             'รอบ: ${_display(statement['period_start'])} ถึง ${_display(statement['period_end'])}',
           ),
@@ -196,7 +232,9 @@ class ShiftPayStatementExportService {
           ),
           pw.SizedBox(height: 10),
           pw.Text(
-            'เอกสารนี้สร้างจากข้อมูล snapshot ของใบสรุปที่ออกโดยระบบ ไม่ใช่หลักฐานการโอนเงินหรือใบเสร็จรับเงิน',
+            personalOnly
+                ? 'ข้อมูลนี้เป็นการประมาณการจากข้อมูลที่ผู้ใช้รายงานเอง ไม่ใช่ payroll ที่องค์กรอนุมัติ ไม่ใช่หลักฐานยืนยันการทำงาน คำสั่งจ่ายเงิน หรือหลักฐานการชำระเงิน'
+                : 'เอกสารนี้สร้างจากข้อมูล snapshot ของใบสรุปที่ออกโดยระบบ ไม่ใช่หลักฐานการโอนเงินหรือใบเสร็จรับเงิน',
             style: const pw.TextStyle(fontSize: 8),
           ),
           pw.Text(
