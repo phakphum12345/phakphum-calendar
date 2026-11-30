@@ -198,7 +198,8 @@ void main() {
     await tester.tap(find.text('ออกเอกสารส่วนตัว').first);
     await tester.pumpAndSettle();
     expect(issued, isTrue);
-    expect(find.text('ออกเอกสารแล้ว'), findsNWidgets(2));
+    expect(find.text('ออกเอกสารแล้ว'), findsOneWidget);
+    expect(find.text('ใช้แก้ไขได้'), findsOneWidget);
     expect(find.textContaining('เอกสารส่วนตัวเท่านั้น'), findsOneWidget);
     expect(find.text('ดาวน์โหลด CSV'), findsOneWidget);
     expect(find.text('ดาวน์โหลด PDF'), findsOneWidget);
