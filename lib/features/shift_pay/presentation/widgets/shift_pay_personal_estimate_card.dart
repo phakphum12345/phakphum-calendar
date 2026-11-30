@@ -344,7 +344,8 @@ class _ShiftPayPersonalEstimateCardState
       _message = null;
     });
     try {
-      await widget.apiClient.correctPersonalShiftPayStatement(
+      final correctedStatement =
+          await widget.apiClient.correctPersonalShiftPayStatement(
         statementId: statementId,
         estimateId: estimateId,
         reason: correction['reason']!,
@@ -353,7 +354,22 @@ class _ShiftPayPersonalEstimateCardState
       );
       await _loadEstimates();
       if (mounted) {
-        setState(() => _message = 'สร้างเอกสารส่วนตัวฉบับแก้ไขแล้ว โดยยังเก็บฉบับเดิมไว้');
+        setState(() {
+          // The correction response is the authoritative newly-issued version.
+          // Keep it visible even when the list endpoint is briefly stale after
+          // the write; retain all earlier immutable versions in history.
+          final correctedId = correctedStatement['id']?.toString();
+          if (correctedId != null &&
+              !_statements.any(
+                (item) => item['id']?.toString() == correctedId,
+              )) {
+            _statements = List<Map<String, dynamic>>.unmodifiable([
+              ..._statements,
+              correctedStatement,
+            ]);
+          }
+          _message = 'สร้างเอกสารส่วนตัวฉบับแก้ไขแล้ว โดยยังเก็บฉบับเดิมไว้';
+        });
       }
     } catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
