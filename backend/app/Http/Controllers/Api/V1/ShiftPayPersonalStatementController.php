@@ -119,7 +119,9 @@ class ShiftPayPersonalStatementController
                 ->where('user_id', $userId)
                 ->where('idempotency_key', $idempotencyKey)
                 ->first();
-            if ($existing !== null && hash_equals((string) $existing->request_hash, $requestHash)) {
+            if ($existing !== null) {
+                $this->assertSameRequest($existing, $requestHash);
+
                 return response()->json(['data' => $this->statementResponse($existing)]);
             }
             $estimate = DB::table('shift_pay_personal_estimates')
