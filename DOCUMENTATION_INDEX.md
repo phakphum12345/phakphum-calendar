@@ -53,6 +53,7 @@ The timeline services and shift documents above are the current implementation r
 - [Backend README](backend/README.md)
 - [Backend security notes](SECURITY.md)
 - [API documentation](backend/API_DOCUMENTATION.md)
+- [Documentation Library API v1](docs/api/DOCUMENTATION_LIBRARY_API_V1.md)
 - [Database schema](backend/DATABASE_SCHEMA.md)
 - [API routes](backend/routes/api.php)
 - [Database migrations](backend/database/migrations/)
