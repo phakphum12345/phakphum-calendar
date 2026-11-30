@@ -44,7 +44,7 @@ class _ShiftPayCalculationHistoryCardState
   String _date(Object? value) {
     final parsed = DateTime.tryParse(value?.toString() ?? '');
     if (parsed == null) return value?.toString() ?? 'ไม่ระบุเวลา';
-    return '${parsed.toLocal().toString().substring(0, 16)}';
+    return parsed.toLocal().toString().substring(0, 16);
   }
 
   @override
