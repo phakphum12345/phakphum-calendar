@@ -68,12 +68,10 @@ class _ShiftPayPersonalEstimateCardState
   }
 
   String _monthText(DateTime value) =>
-      value.year.toString().padLeft(4, '0') +
-      '-' +
-      value.month.toString().padLeft(2, '0');
+      '${value.year.toString().padLeft(4, "0")}-${value.month.toString().padLeft(2, "0")}';
 
   String _dateText(DateTime value) =>
-      _monthText(value) + '-' + value.day.toString().padLeft(2, '0');
+      '${_monthText(value)}-${value.day.toString().padLeft(2, "0")}';
 
   bool _validPeriod(String value) {
     final match = RegExp(r'^(\d{4})-(\d{2})$').firstMatch(value);
@@ -86,7 +84,7 @@ class _ShiftPayPersonalEstimateCardState
     final date = DateTime.tryParse(value);
     return date != null &&
         _dateText(date) == value &&
-        value.startsWith(period + '-');
+        value.startsWith('$period-');
   }
 
   Future<void> _load() async {
@@ -220,15 +218,11 @@ class _ShiftPayPersonalEstimateCardState
       _message = null;
     });
     try {
+      final profileId = profile['id'].toString();
       final key =
-          'personal-estimate-' +
-          profile['id'].toString() +
-          '-' +
-          period +
-          '-' +
-          DateTime.now().microsecondsSinceEpoch.toString();
+          'personal-estimate-$profileId-$period-${DateTime.now().microsecondsSinceEpoch}';
       await widget.apiClient.createPersonalShiftPayEstimate(
-        profileId: profile['id'].toString(),
+        profileId: profileId,
         period: period,
         workItems: List<Map<String, dynamic>>.unmodifiable(_workItems),
         idempotencyKey: key,
@@ -257,6 +251,24 @@ class _ShiftPayPersonalEstimateCardState
     final rate = profile['base_amount']?.toString() ?? '';
     final currency = profile['currency_code']?.toString() ?? '';
     return '$employee • $basis • $rate $currency';
+  }
+
+  String _workItemLabel(Map<String, dynamic> item) {
+    final date = item['date']?.toString() ?? '';
+    final shiftType = item['shift_type_id']?.toString() ?? _basis;
+    return '$date • $shiftType';
+  }
+
+  String _estimateTitle(Map<String, dynamic> estimate) {
+    final period = estimate['period_start']?.toString() ?? '';
+    final total = estimate['total_amount']?.toString() ?? '0.0000';
+    final currency = estimate['currency_code']?.toString() ?? '';
+    return '$period • $total $currency';
+  }
+
+  String _estimateSubtitle(Map<String, dynamic> estimate) {
+    final lineCount = estimate['line_count']?.toString() ?? '0';
+    return 'ประมาณการเท่านั้น • $lineCount รายการ • ไม่ใช่ payroll ที่องค์กรอนุมัติ';
   }
 
   @override
@@ -305,7 +317,8 @@ class _ShiftPayPersonalEstimateCardState
               const Text('ยังไม่มีโปรไฟล์ค่าตอบแทนส่วนตัว กรุณาสร้างโปรไฟล์ในส่วน Employment Profile ก่อน')
             else if (_profiles.isNotEmpty)
               DropdownButtonFormField<String>(
-                value: _profileId,
+                key: ValueKey(_profileId),
+                initialValue: _profileId,
                 isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'โปรไฟล์ค่าตอบแทนส่วนตัว',
@@ -411,11 +424,7 @@ class _ShiftPayPersonalEstimateCardState
               for (var index = 0; index < _workItems.length; index++)
                 ListTile(
                   dense: true,
-                  title: Text(
-                    _workItems[index]['date'].toString() +
-                        ' • ' +
-                        (_workItems[index]['shift_type_id']?.toString() ?? basis),
-                  ),
+                  title: Text(_workItemLabel(_workItems[index])),
                   subtitle: Text(
                     _workItems[index]['actual_hours']?.toString() ??
                         _workItems[index]['units']?.toString() ??
@@ -471,18 +480,8 @@ class _ShiftPayPersonalEstimateCardState
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.receipt_long_outlined),
-                title: Text(
-                  (estimate['period_start']?.toString() ?? '') +
-                      ' • ' +
-                      (estimate['total_amount']?.toString() ?? '0.0000') +
-                      ' ' +
-                      (estimate['currency_code']?.toString() ?? ''),
-                ),
-                subtitle: Text(
-                  'ประมาณการเท่านั้น • ' +
-                      (estimate['line_count']?.toString() ?? '0') +
-                      ' รายการ • ไม่ใช่ payroll ที่องค์กรอนุมัติ',
-                ),
+                title: Text(_estimateTitle(estimate)),
+                subtitle: Text(_estimateSubtitle(estimate)),
               ),
             if (_loading) const LinearProgressIndicator(),
           ],
