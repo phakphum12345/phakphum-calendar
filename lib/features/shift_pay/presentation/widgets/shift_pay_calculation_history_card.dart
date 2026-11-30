@@ -78,7 +78,7 @@ class _ShiftPayCalculationHistoryCardState
                 }
                 if (snapshot.hasError) {
                   return Text(
-                    'ไม่สามารถโหลดประวัติได้: \${snapshot.error}',
+                    'ไม่สามารถโหลดประวัติได้: ${snapshot.error}',
                     style: TextStyle(color: Theme.of(context).colorScheme.error),
                   );
                 }
@@ -90,7 +90,7 @@ class _ShiftPayCalculationHistoryCardState
                   children: [
                     for (final record in records)
                       _ShiftPayCorrectionChainNode(
-                        key: ValueKey('root-\${record['id']}'),
+                        key: ValueKey('root-${record['id']}'),
                         apiClient: widget.apiClient,
                         snapshot: record,
                         visitedSnapshotIds: {record['id'].toString()},
@@ -161,8 +161,8 @@ class _ShiftPayCorrectionChainNodeState
           dense: true,
           title: const Text('ผลการคำนวณที่บันทึกไว้'),
           subtitle: Text(
-            'แหล่งกฎ: \${widget.snapshot['source'] ?? 'ไม่ระบุ'} • '
-            'เวอร์ชันเครื่องคำนวณ: \${widget.snapshot['engine_version'] ?? 'ไม่ระบุ'}',
+            'แหล่งกฎ: ${widget.snapshot['source'] ?? 'ไม่ระบุ'} • '
+            'เวอร์ชันเครื่องคำนวณ: ${widget.snapshot['engine_version'] ?? 'ไม่ระบุ'}',
           ),
         ),
         if (_corrections == null)
@@ -182,7 +182,7 @@ class _ShiftPayCorrectionChainNodeState
                 return ListTile(
                   dense: true,
                   title: Text(
-                    'โหลดประวัติการแก้ไขไม่สำเร็จ: \${history.error}',
+                    'โหลดประวัติการแก้ไขไม่สำเร็จ: ${history.error}',
                     style: TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
                 );
@@ -231,7 +231,7 @@ class _ShiftPayCorrectionChainNodeState
       return ListTile(
         dense: true,
         leading: const Icon(Icons.link),
-        title: Text('$direction Snapshot \${adjacentId ?? 'ไม่ระบุ'}'),
+        title: Text('$direction Snapshot ${adjacentId ?? 'ไม่ระบุ'}'),
         subtitle: Text('$reason\n$createdAt'),
         isThreeLine: true,
       );
@@ -241,11 +241,10 @@ class _ShiftPayCorrectionChainNodeState
       (key, value) => MapEntry(key.toString(), value),
     );
     return ExpansionTile(
-      key: ValueKey('correction-edge-\${link['id']}-$currentSnapshotId'),
+      key: ValueKey('correction-edge-${link['id']}-$currentSnapshotId'),
       leading: const Icon(Icons.swap_horiz),
       title: Text('$direction Snapshot $adjacentId'),
       subtitle: Text('$reason\n$createdAt'),
-      isThreeLine: true,
       children: [
         _ShiftPayCorrectionChainNode(
           apiClient: widget.apiClient,
