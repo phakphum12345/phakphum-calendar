@@ -13,9 +13,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class ShiftPayCalculationController
 {
-    public function __construct(private readonly ShiftPayCalculationService $calculator)
-    {
-    }
+    public function __construct(private readonly ShiftPayCalculationService $calculator) {}
 
     public function store(Request $request): JsonResponse
     {
@@ -315,6 +313,7 @@ class ShiftPayCalculationController
                     break;
                 }
             }
+
             if ($original->organization_id !== $replacement->organization_id ||
                 $original->work_confirmation_id !== $replacement->work_confirmation_id ||
                 $original->assignment_id !== $replacement->assignment_id ||
@@ -323,7 +322,7 @@ class ShiftPayCalculationController
                 $original->schedule_fingerprint !== $replacement->schedule_fingerprint ||
                 $original->employee_id !== $replacement->employee_id ||
                 $original->roster_date !== $replacement->roster_date ||
-                ! $sameCalculationContext ||
+                $sameCalculationContext === false ||
                 strcmp((string) $replacement->calculated_at, (string) $original->calculated_at) <= 0) {
                 abort(409, 'The replacement must be a later calculation for the same organization, date, and assignment context.');
             }
