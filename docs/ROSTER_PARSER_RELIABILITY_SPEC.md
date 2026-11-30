@@ -334,7 +334,7 @@ The X-OPD evidence currently consists of a Markdown transcription in the user's 
 
 PR #255 (`test/roster-xopd-header-fidelity-2026-11-30`) now contains two complementary tests:
 - A simplified malformed numeric-day row with a blank numeric header cell, duplicate 30 and out-of-order tail; it verifies only the first 17 columns resolve and later raw cells (including `AE6 = 30`) retain their original coordinates.
-- A two-row transcription-shaped case with a blank weekday header at `AA2` while numeric day 26 remains at `AA3`, and the final day 30 remains at `AE3`. It explicitly asserts that the blank cell and adjacent numeric cell both survive in section `sourceCells` without column shifting.
+- A two-row transcription-shaped case with a blank weekday header at `AA2` while numeric day 26 remains at `AA3`, and the final day 30 remains at `AE3`. It asserts that all 30 explicit numeric day cells map to their original columns, the duplicate 30 and missing 17 remain reported as anomalies, the day-26 assignment remains at `AA4`, and the blank/adjacent cells survive in `sourceCells` without column shifting.
 
 The PR also corrects the test helper so generated `NormalizedCell.a1` values match row/column indexes. These are test-fixture changes, not parser algorithm changes. At the latest review PR #255 remained unmerged; Linux/Windows quality and Android/Web checks had passed, iOS passed, and macOS was queued for retry. Do not treat PR-branch evidence as main evidence until merge and post-merge verification.
 
