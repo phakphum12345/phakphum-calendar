@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\ShiftPayCalculationController;
 use App\Http\Controllers\Api\V1\ShiftPayEmploymentProfileController;
 use App\Http\Controllers\Api\V1\ShiftPayMonthlyStatementController;
 use App\Http\Controllers\Api\V1\ShiftPayPersonalEstimateController;
+use App\Http\Controllers\Api\V1\ShiftPayPersonalStatementController;
 use App\Http\Controllers\Api\V1\ShiftPayProfileController;
 use App\Http\Controllers\Api\V1\ShiftTransactionController;
 use App\Http\Controllers\Api\V1\ShiftWorkConfirmationController;
@@ -74,6 +75,14 @@ Route::prefix('v1')->group(function (): void {
         Route::put('/organizations/{organizationId}/roster-timezone', [TimezoneController::class, 'updateOrganizationRoster'])
             ->whereUuid('organizationId')
             ->name('api.v1.organizations.roster-timezone.update');
+        Route::get('/shift-pay/personal-statements', [ShiftPayPersonalStatementController::class, 'index'])
+            ->name('api.v1.shift-pay.personal-statements.index');
+        Route::post('/shift-pay/personal-statements', [ShiftPayPersonalStatementController::class, 'store'])
+            ->name('api.v1.shift-pay.personal-statements.store');
+        Route::get('/shift-pay/personal-statements/{statementId}', [ShiftPayPersonalStatementController::class, 'show'])
+            ->whereUuid('statementId')->name('api.v1.shift-pay.personal-statements.show');
+        Route::post('/shift-pay/personal-statements/{statementId}/corrections', [ShiftPayPersonalStatementController::class, 'correct'])
+            ->whereUuid('statementId')->name('api.v1.shift-pay.personal-statements.corrections.store');
         Route::get('/shift-pay/personal-estimates', [ShiftPayPersonalEstimateController::class, 'index'])
             ->name('api.v1.shift-pay.personal-estimates.index');
         Route::post('/shift-pay/personal-estimates', [ShiftPayPersonalEstimateController::class, 'store'])
