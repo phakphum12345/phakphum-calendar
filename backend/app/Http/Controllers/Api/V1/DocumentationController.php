@@ -17,7 +17,7 @@ class DocumentationController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $scope = $this->scope($request, false);
+        $scope = $this->scope(\n            $request, false, (string) $request->query('scope', 'personal'),\n            $request->query('organization_id') === null ? null : (string) $request->query('organization_id'),\n        );
         $query = DB::table('documentation_documents')
             ->where('scope', $scope['scope'])
             ->where('scope_owner_key', $scope['key'])
