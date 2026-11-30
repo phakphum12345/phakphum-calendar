@@ -152,3 +152,12 @@ Documentation reconciliation is complete only when:
 ## 10. Evidence limitations
 
 This baseline is a first-pass repository/document review. It does not claim that every document's full body, every source file, every migration, or every test has already been audited. It does not claim the original X-OPD workbook has been validated; the current PR fixture is explicitly based on a Markdown transcription. Those items remain open until inspected directly.
+
+
+## 8. Protocol contract package — DOC-06
+
+**Added in this reconciliation branch:** `docs/protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md`.
+
+The package records observed route and service boundaries for roster import, canonical schedule revision/CAS, shift transactions, shift-pay calculation, Google identity/Calendar synchronization, API errors/idempotency/request correlation, and backup/restore. It explicitly marks incomplete state-transition extraction, production OAuth, provider acceptance, request-correlation propagation and full backup/restore as pending. It does not add endpoints or claim end-to-end feature completion.
+
+**Validation rule:** documentation CI success validates the documentation change only. Protocol acceptance still requires the code/test/provider evidence listed in the protocol acceptance matrix.

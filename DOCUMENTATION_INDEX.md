@@ -29,6 +29,11 @@ This file is the central map of project documentation. Prefer updating an existi
 - [SCE 3.0 system design](docs/SCE_3_0_SYSTEM_DESIGN.md)
 - [SCE 3.0 implementation map](docs/SCE_3_0_IMPLEMENTATION_MAP.md)
 
+## Protocols and integration contracts
+
+- [Integration protocols and state-machine contracts](docs/protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md) — import, schedule revision/CAS, shift transactions, shift pay, Google identity/Calendar, API errors/idempotency/correlation and recovery. Evidence labels separate observed implementation from target requirements.
+- [API and integration contracts](docs/API_AND_INTEGRATION_CONTRACTS.md) — integration boundaries and API change process.
+
 ## Calendar, roster import and synchronization
 
 - [Calendar preview and sync](docs/CALENDAR_PREVIEW_AND_SYNC.md)
