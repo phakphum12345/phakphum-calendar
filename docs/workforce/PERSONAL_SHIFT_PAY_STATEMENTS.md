@@ -10,10 +10,10 @@ The source estimate is self-reported. Issuing this document does not verify atte
 
 All routes require the normal authenticated API middleware and are scoped by the server to the current user:
 
-- \`GET /api/v1/shift-pay/personal-statements?period=YYYY-MM&limit=50\` lists only the caller's personal statements.
-- \`POST /api/v1/shift-pay/personal-statements\` accepts \`estimate_id\` and an \`Idempotency-Key\` header to issue a statement from one saved personal estimate.
-- \`GET /api/v1/shift-pay/personal-statements/{statementId}\` reads one owned statement; another account receives 404.
-- \`POST /api/v1/shift-pay/personal-statements/{statementId}/corrections\` accepts a new \`estimate_id\`, a non-empty \`reason\`, and an \`Idempotency-Key\`.
+- GET /api/v1/shift-pay/personal-statements?period=YYYY-MM&limit=50 lists only the caller's personal statements.
+- POST /api/v1/shift-pay/personal-statements accepts estimate_id and an Idempotency-Key header to issue a statement from one saved personal estimate.
+- GET /api/v1/shift-pay/personal-statements/{statementId} reads one owned statement; another account receives 404.
+- POST /api/v1/shift-pay/personal-statements/{statementId}/corrections accepts a new estimate_id, a non-empty reason, and an Idempotency-Key.
 
 The API never accepts a user ID, employee ID, organization ID, amount, currency, or statement snapshot from the client. The server loads the estimate by both its ID and the authenticated owner ID, and copies the stored immutable estimate snapshot.
 
@@ -31,11 +31,11 @@ The API never accepts a user ID, employee ID, organization ID, amount, currency,
 
 Every personal statement snapshot includes:
 
-- \`kind: personal_shift_pay_statement\`
-- \`document_type: personal_only\`
-- \`not_payroll_statement: true\`
-- \`organization_approval: false\`
-- \`work_evidence: self_reported_unverified\`
+- kind: personal_shift_pay_statement
+- document_type: personal_only
+- not_payroll_statement: true
+- organization_approval: false
+- work_evidence: self_reported_unverified
 - the source estimate ID and the complete source estimate snapshot
 - explicit limitations stating that the document is not organization-approved payroll, independently verified attendance, a payment instruction, or proof of payment
 
