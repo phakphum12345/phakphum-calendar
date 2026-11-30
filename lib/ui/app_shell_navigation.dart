@@ -29,8 +29,8 @@ class AppShellNavigation {
       ],
       AppShellDestination.shiftExchange,
       AppShellDestination.reports,
-      AppShellDestination.documentation,
       if (edition == AppEdition.organization) AppShellDestination.admin,
+      AppShellDestination.documentation,
       AppShellDestination.settings,
     ];
     return AppShellNavigation._(List.unmodifiable(destinations));

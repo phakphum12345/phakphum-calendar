@@ -34,8 +34,8 @@ void main() {
         AppShellDestination.employees,
         AppShellDestination.shiftExchange,
         AppShellDestination.reports,
-        AppShellDestination.documentation,
         AppShellDestination.admin,
+        AppShellDestination.documentation,
         AppShellDestination.settings,
       ]);
       expect(navigation.primaryIndexes, [0, 1, 6]);

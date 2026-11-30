@@ -533,6 +533,11 @@ class _AppShellState extends State<AppShell> {
               openRosterEditor: _openRosterEditor,
             ),
             _MonthlyRosterPage(controller: controller, perform: _perform),
+            DocumentationLibraryPage(
+              apiClient: _documentationApiClient,
+              organizationMode: currentEdition == AppEdition.organization,
+              active: selectedDestination == AppShellDestination.documentation,
+            ),
             if (currentEdition == AppEdition.organization) ...[
               RosterNameListPage(controller: controller, perform: _perform),
               EmployeeDirectoryPage(
@@ -559,11 +564,6 @@ class _AppShellState extends State<AppShell> {
             MonthlyScheduleReportPage(
               schedule: controller.effectiveSchedule,
               controllerFactory: widget.reportControllerFactory,
-            ),
-            DocumentationLibraryPage(
-              apiClient: _documentationApiClient,
-              organizationMode: currentEdition == AppEdition.organization,
-              active: selectedDestination == AppShellDestination.documentation,
             ),
             if (currentEdition == AppEdition.organization)
               AdminAccessPage(
