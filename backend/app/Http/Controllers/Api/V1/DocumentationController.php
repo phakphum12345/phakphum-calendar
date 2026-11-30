@@ -94,8 +94,10 @@ class DocumentationController extends Controller
             if ($this->isUniqueViolation($exception)) {
                 return $this->conflict('document_name_conflict', 'A document with this filename already exists in this folder.');
             }
+
             throw $exception;
         }
+
         return response()->json(['data' => $this->withContent($document)], 201);
     }
 
@@ -131,7 +133,7 @@ class DocumentationController extends Controller
                     ? ['status' => 'saved', 'document' => $current]
                     : ['status' => 'idempotency_conflict'];
             }
-            if (! hash_equals($this->revisionToken($current), $validated['expected_revision'])) {
+            if (hash_equals($this->revisionToken($current), $validated['expected_revision']) === false) {
                 return ['status' => 'stale', 'document' => $current];
             }
             $revisionId = (string) Str::uuid();
@@ -157,6 +159,7 @@ class DocumentationController extends Controller
         if ($result['status'] === 'idempotency_conflict') {
             return $this->conflict('idempotency_key_conflict', 'This idempotency key was already used for different content.');
         }
+
         return response()->json(['data' => $this->withContent($result['document'])]);
     }
 
@@ -230,6 +233,7 @@ class DocumentationController extends Controller
         if ($result['status'] === 'idempotency_conflict') {
             return $this->conflict('idempotency_key_conflict', 'This idempotency key was already used for a different restore.');
         }
+
         return response()->json(['data' => $this->withContent($result['document'])]);
     }
 
@@ -240,7 +244,7 @@ class DocumentationController extends Controller
         if ($document === null) {
             return $this->notFound();
         }
-        if (! hash_equals($this->revisionToken($document), $validated['expected_revision'])) {
+        if (hash_equals($this->revisionToken($document), $validated['expected_revision']) === false) {
             return $this->conflict('documentation_revision_conflict', 'The document changed before it could be deleted.', $document);
         }
         DB::table('documentation_documents')->where('id', $documentId)->whereNull('deleted_at')
@@ -261,9 +265,10 @@ class DocumentationController extends Controller
         if ($membership === null) {
             abort(403);
         }
-        if ($write && ! in_array($membership->role, ['owner', 'admin'], true)) {
+        if ($write && in_array($membership->role, ['owner', 'admin'], true) === false) {
             abort(403);
         }
+
         return ['scope' => 'organization', 'owner_user_id' => null,
             'organization_id' => $organizationId, 'key' => 'organization:'.$organizationId];
     }
@@ -280,7 +285,7 @@ class DocumentationController extends Controller
 
     private function validateContent(string $content): string
     {
-        if (! mb_check_encoding($content, 'UTF-8')) {
+        if (mb_check_encoding($content, 'UTF-8') === false) {
             throw ValidationException::withMessages(['content' => ['Markdown content must be valid UTF-8.']]);
         }
         if (strlen($content) > self::MAX_CONTENT_BYTES) {
@@ -289,6 +294,7 @@ class DocumentationController extends Controller
         if (trim($content) === '') {
             throw ValidationException::withMessages(['content' => ['Markdown content must not be empty.']]);
         }
+
         return $content;
     }
 
@@ -303,6 +309,7 @@ class DocumentationController extends Controller
                 throw ValidationException::withMessages(['folder_path' => ['Folder path contains an invalid segment.']]);
             }
         }
+
         return implode('/', explode('/', $path));
     }
 
