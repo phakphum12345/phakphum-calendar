@@ -60,43 +60,81 @@ class DocumentationController extends Controller
             'idempotency_key' => ['sometimes', 'nullable', 'string', 'max:128'],
         ]);
         $content = $this->validateContent($validated['content']);
-        $scope = $this->scope($request, true, $validated['scope'] ?? 'personal', $validated['organization_id'] ?? null);
+        $scope = $this->scope(
+            $request,
+            true,
+            $validated['scope'] ?? 'personal',
+            $validated['organization_id'] ?? null,
+        );
         $folder = $this->folderPath($validated['folder_path'] ?? '');
         $filename = trim($validated['filename']);
         $documentId = (string) Str::uuid();
         $revisionId = (string) Str::uuid();
-        try {
-            $document = DB::transaction(function () use ($request, $validated, $scope, $folder, $filename, $documentId, $revisionId, $content): object {
-                $duplicate = DB::table('documentation_documents')->where('scope_owner_key', $scope['key'])
-                    ->where('folder_path', $folder)->whereRaw('lower(filename) = ?', [mb_strtolower($filename)])
-                    ->whereNull('deleted_at')->exists();
-                if ($duplicate) {
 
-                    throw new DocumentationConflict('document_name_conflict', 'A document with this filename already exists in this folder.');
+        try {
+            $document = DB::transaction(function () use (
+                $request,
+                $validated,
+                $scope,
+                $folder,
+                $filename,
+                $documentId,
+                $revisionId,
+                $content,
+            ): ?object {
+                $duplicate = DB::table('documentation_documents')
+                    ->where('scope_owner_key', $scope['key'])
+                    ->where('folder_path', $folder)
+                    ->whereRaw('lower(filename) = ?', [mb_strtolower($filename)])
+                    ->whereNull('deleted_at')
+                    ->exists();
+
+                if ($duplicate) {
+                    return null;
                 }
+
                 DB::table('documentation_documents')->insert([
-                    'id' => $documentId, 'scope' => $scope['scope'], 'owner_user_id' => $scope['owner_user_id'],
-                    'organization_id' => $scope['organization_id'], 'scope_owner_key' => $scope['key'],
-                    'folder_path' => $folder, 'title' => trim($validated['title']), 'filename' => $filename,
-                    'current_revision_id' => $revisionId, 'current_revision_number' => 1,
-                    'created_at' => now(), 'updated_at' => now(),
+                    'id' => $documentId,
+                    'scope' => $scope['scope'],
+                    'owner_user_id' => $scope['owner_user_id'],
+                    'organization_id' => $scope['organization_id'],
+                    'scope_owner_key' => $scope['key'],
+                    'folder_path' => $folder,
+                    'title' => trim($validated['title']),
+                    'filename' => $filename,
+                    'current_revision_id' => $revisionId,
+                    'current_revision_number' => 1,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
                 DB::table('documentation_revisions')->insert([
-                    'id' => $revisionId, 'document_id' => $documentId, 'revision_number' => 1,
-                    'content_sha256' => hash('sha256', $content), 'encrypted_content' => Crypt::encryptString($content),
-                    'author_user_id' => $request->user()->id, 'change_note' => $validated['change_note'] ?? 'Initial import',
-                    'idempotency_key' => $validated['idempotency_key'] ?? null, 'created_at' => now(), 'updated_at' => now(),
+                    'id' => $revisionId,
+                    'document_id' => $documentId,
+                    'revision_number' => 1,
+                    'content_sha256' => hash('sha256', $content),
+                    'encrypted_content' => Crypt::encryptString($content),
+                    'author_user_id' => $request->user()->id,
+                    'change_note' => $validated['change_note'] ?? 'Initial import',
+                    'idempotency_key' => $validated['idempotency_key'] ?? null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
 
                 return DB::table('documentation_documents')->where('id', $documentId)->first();
             });
-        } catch (DocumentationConflict $exception) {
 
-            return $this->conflict($exception->errorCode, $exception->getMessage());
+            if ($document === null) {
+                return $this->conflict(
+                    'document_name_conflict',
+                    'A document with this filename already exists in this folder.',
+                );
+            }
         } catch (QueryException $exception) {
             if ($this->isUniqueViolation($exception)) {
-
-                return $this->conflict('document_name_conflict', 'A document with this filename already exists in this folder.');
+                return $this->conflict(
+                    'document_name_conflict',
+                    'A document with this filename already exists in this folder.',
+                );
             }
 
             throw $exception;
