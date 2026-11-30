@@ -57,9 +57,11 @@ Lifecycle invariants:
 - Event mappings must be verified and linked to each transfer leg.
 - Failed sync requires a fresh preview/retry and must not mutate the source roster.
 
-Give-up is not completed transfer. Receive is not inferred from cell color. Exchange has linked legs. Exchange-and-return has linked initial and return obligations, each with identity and outcome. Rejection, cancellation, expiry, conflict, approval, sync and fulfillment are distinct facts.
+Give-up is not completed transfer. Receive is not inferred from cell color. Exchange has linked legs. Exchange-and-return has linked initial and return obligations, each with identity and outcome. Rejection, cancellation, conflict, approval, sync, provider verification and fulfillment are distinct facts.
 
-**Manual acceptance:** live Google account/provider behavior, notifications and real participant workflow are not established by automated fake-provider tests alone. Derive the exact status transition matrix from all service guards and tests before adding new states.
+The exact observed status, sync, authorization, event-verification and fulfillment guards are documented in [Shift transaction lifecycle and transition matrix](SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md). The matrix is source-reconciled, but exhaustive transition/concurrency tests and live two-account/provider acceptance remain pending.
+
+**Manual acceptance:** live Google account/provider behavior, notifications and real participant workflow are not established by automated fake-provider tests alone. No separate transaction `expired` status is implemented by the inspected transition switch; do not present expiry as an existing status.
 
 ## 4. Shift-pay lifecycle
 
@@ -96,6 +98,8 @@ Personal estimates/statements are separate from organization monthly statements.
 
 ## 5. API and security invariants
 
+See the [API identity, authorization and tenant-isolation matrix](API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md), [API error and request-correlation contract](../protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md), and [backup/restore evidence matrix](BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md) for source-level detail and explicit acceptance gaps.
+
 - Routes live in `backend/routes/api.php`; account routes use the declared authentication middleware.
 - Google identity authenticates an account; it does not prove organization membership, employee identity or role.
 - Every organization read/write checks active membership and required role at mutation time.
@@ -126,7 +130,7 @@ Outbox/queue state is not provider delivery. Distinguish queued, attempted, deli
 
 ## 9. Required engineering and acceptance
 
-1. Extract a machine-readable transaction transition matrix from service guards and test assertions.
+1. Maintain the source-reconciled transaction transition matrix and add exhaustive legal/illegal, concurrent and stale-version tests for every documented transition.
 2. Map assignments to stable source lineage/effective identity without creating competing IDs.
 3. Validate original X-OPD and PORTABLE workbooks, including blank date columns and mixed-section isolation.
 4. Verify Flutter/backend shift-pay parity with shared fixtures.

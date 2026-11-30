@@ -133,6 +133,7 @@ The calculator supports additional shift pay only. Rule matching is configurable
 | DOC-D05 | Several IDs are needed for source cell, schedule assignment, transfer and Calendar event. | Maintain distinct IDs and explicit mapping contracts. | Cross-system identity contract and reconciliation tests. |
 | DOC-D06 | Imported relationship and server transaction lifecycle are not the same state. | Keep imported classification separate from transaction aggregate/status. | End-to-end mapping and UI review evidence. |
 | DOC-D07 | Shift-pay calculator is additional pay, not payroll. | Explicitly state scope; never infer base salary/statutory overtime. | Remaining policy and legal review for each deployment jurisdiction. |
+| DOC-D08 | Employment relationship/term and compensation basis/payment frequency are separate, but relationship/term are currently free-form strings. | Keep dimensions separate; record that a required three-option contractor taxonomy is not yet implemented. | Product-approved values, migration mapping and compatibility tests. |
 
 ## 6. Acceptance criteria for DOC-04
 
