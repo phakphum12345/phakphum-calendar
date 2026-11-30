@@ -81,6 +81,15 @@ void main() {
     expect(find.textContaining('ไม่ใช่ใบสรุปเงินเดือนที่องค์กรอนุมัติ'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('personal-estimate-period')), '2026-11');
     await tester.enterText(find.byKey(const ValueKey('personal-estimate-date')), '2026-11-03');
+    await tester.enterText(find.byKey(const ValueKey('personal-estimate-units')), 'NaN');
+    await tester.tap(find.text('เพิ่มรายการ'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('กรุณาระบุจำนวนหน่วยให้มากกว่า 0 และไม่เกิน 1000'),
+      findsOneWidget,
+    );
+    expect(find.text('2026-11-03 • per_shift'), findsNothing);
+
     await tester.enterText(find.byKey(const ValueKey('personal-estimate-units')), '2.0000');
     await tester.tap(find.text('เพิ่มรายการ'));
     await tester.pumpAndSettle();

@@ -156,7 +156,10 @@ class _ShiftPayPersonalEstimateCardState
     if (_basis == 'hourly') {
       final hours = _hoursController.text.trim();
       final parsedHours = double.tryParse(hours);
-      if (parsedHours == null || parsedHours <= 0 || parsedHours > 24) {
+      if (parsedHours == null ||
+          !parsedHours.isFinite ||
+          parsedHours <= 0 ||
+          parsedHours > 24) {
         setState(() => _error = 'กรุณาระบุชั่วโมงทำงานจริงระหว่าง 0 ถึง 24');
         return;
       }
@@ -166,8 +169,13 @@ class _ShiftPayPersonalEstimateCardState
         _basis == 'per_task') {
       final units = _unitsController.text.trim();
       final parsedUnits = double.tryParse(units);
-      if (_basis != 'per_shift' &&
-          (parsedUnits == null || parsedUnits <= 0 || parsedUnits > 1000)) {
+      final unitsRequired = _basis != 'per_shift';
+      if ((unitsRequired && units.isEmpty) ||
+          (units.isNotEmpty &&
+              (parsedUnits == null ||
+                  !parsedUnits.isFinite ||
+                  parsedUnits <= 0 ||
+                  parsedUnits > 1000))) {
         setState(() => _error = 'กรุณาระบุจำนวนหน่วยให้มากกว่า 0 และไม่เกิน 1000');
         return;
       }
