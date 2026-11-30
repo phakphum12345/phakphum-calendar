@@ -1,19 +1,15 @@
 # Current execution index — 2026-11-30
 
+## Latest execution checkpoint — PR #246 merged; correction-history UI in progress
 
-## Latest execution checkpoint — PR #245 merged (2026-11-30)
-
-- Current baseline: `main` SHA `20ec24e4f2cd85a6dc33761fafed959f14ea37aa` (PR #245 squash merge).
-- PR #243 added cross-tenant authorization regression tests; exact-head checks passed 19/19 before merge.
-- PR #244 bound optional calculation snapshots to independently approved canonical assignments; exact-head checks passed 10/10 and post-merge checks passed 9/9.
-- PR #245 added authenticated employee-only statement history API, Settings card, CSV/PDF export, and privacy tests; exact-head checks passed 19/19 before merge. Post-merge checks for `20ec24e4f2cd85a6dc33761fafed959f14ea37aa` completed successfully: 18/18.
-
-- Active implementation branch: `feat/shift-pay-calculation-correction-history-2026-11-30`, based on the PR #245 merge commit. It adds append-only correction links between immutable calculation snapshots, owner-scoped history reads, idempotency, and same-assignment/date validation. Exact-head CI and review remain required before merge.
-- Remaining Shift Pay gaps include Flutter correction-history UX, full all-mode/offline acceptance, personal-only statement issuance, recipient-linked per-task evidence, break/overtime and partial-month salary policies, production-database concurrency acceptance, and deployed-backend/provider acceptance.
+- Current baseline: `main` SHA `e305df209f7bb193482c693ccd25a25f13798b7e` (PR #246 squash merge).
+- PR #246 adds append-only, owner-scoped correction links between immutable calculation snapshots, idempotency, and same-assignment/date context validation. Exact-head checks passed 10/10 before merge.
+- Post-merge checks for `e305df209f7bb193482c693ccd25a25f13798b7e` completed successfully: 9/9.
+- Active branch: `feat/shift-pay-correction-history-ui-2026-11-30`, based on the current main baseline. It adds authenticated Flutter reads for the user's calculation snapshots and direct correction links, with a Settings history card and API/widget tests. No correction write or snapshot mutation is exposed in this UI.
+- Remaining Shift Pay gaps include complete correction-chain navigation, Personal-only statement issuance, all-mode/offline acceptance, recipient-linked per-task transfer evidence, break/overtime and partial-month salary policies, production-database concurrency acceptance, and deployed-backend/provider acceptance.
 - Public OAuth configuration and non-owner login acceptance, live Google provider tests, AI server runtime, and production release acceptance remain open. Skipped production artifacts/deployment remain SKIPPED, not PASS.
-- The PR #240 and PR #228 checkpoints below are historical and retained for audit; they are not current baselines.
 
-## Latest execution checkpoint — PR #228 merged (2026-11-28)
+## Historical execution checkpoint — PR #245 merged (2026-11-30)\n\n- PR #245 added authenticated employee-only statement history API, Settings card, CSV/PDF export, and privacy tests. Its post-merge checks for `20ec24e4f2cd85a6dc33761fafed959f14ea37aa` completed successfully: 18/18.\n- PR #244 bound calculation snapshots to independently approved canonical assignments; PR #243 added cross-tenant authorization regression tests.\n\n## Latest execution checkpoint — PR #228 merged (2026-11-28)
 
 - Current baseline: `main` SHA `7e87c22f5dae803087f0b4463d0aa20a32193729`.
 - PR #228 is merged at this SHA; its exact head passed 3/3 observed exact-head workflows (Dependency Security, Auto Detect CI, Cross-platform Runtime).
