@@ -29,6 +29,7 @@ class _ShiftPayPersonalEstimateCardState
   final _taskController = TextEditingController();
   List<Map<String, dynamic>> _profiles = const [];
   List<Map<String, dynamic>> _estimates = const [];
+  List<Map<String, dynamic>> _statements = const [];
   final List<Map<String, dynamic>> _workItems = [];
   String? _profileId;
   bool _loading = false;
@@ -101,6 +102,9 @@ class _ShiftPayPersonalEstimateCardState
       final estimates = await widget.apiClient.listPersonalShiftPayEstimates(
         period: _periodController.text.trim(),
       );
+      final statements = await widget.apiClient.listPersonalShiftPayStatements(
+        period: _periodController.text.trim(),
+      );
       if (!mounted) return;
       setState(() {
         _profiles = personalProfiles;
@@ -112,6 +116,7 @@ class _ShiftPayPersonalEstimateCardState
               : personalProfiles.first['id']?.toString();
         }
         _estimates = estimates;
+        _statements = statements;
       });
     } catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
@@ -134,7 +139,15 @@ class _ShiftPayPersonalEstimateCardState
       final estimates = await widget.apiClient.listPersonalShiftPayEstimates(
         period: period,
       );
-      if (mounted) setState(() => _estimates = estimates);
+      final statements = await widget.apiClient.listPersonalShiftPayStatements(
+        period: period,
+      );
+      if (mounted) {
+        setState(() {
+          _estimates = estimates;
+          _statements = statements;
+        });
+      }
     } catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
     } finally {
@@ -246,6 +259,43 @@ class _ShiftPayPersonalEstimateCardState
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _issuePersonalStatement(Map<String, dynamic> estimate) async {
+    final estimateId = estimate['id']?.toString();
+    if (estimateId == null || estimateId.isEmpty) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await widget.apiClient.issuePersonalShiftPayStatement(
+        estimateId: estimateId,
+        idempotencyKey: 'personal-statement-$estimateId',
+      );
+      await _loadEstimates();
+      if (mounted) {
+        setState(() => _message = 'ออกเอกสารสรุปส่วนตัวแล้ว (ไม่ใช่ payroll ที่องค์กรอนุมัติ)');
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  bool _hasStatementForEstimate(Map<String, dynamic> estimate) {
+    final estimateId = estimate['id']?.toString();
+    return _statements.any((statement) => statement['estimate_id']?.toString() == estimateId);
+  }
+
+  String _statementTitle(Map<String, dynamic> statement) {
+    final period = statement['period_start']?.toString() ?? '';
+    final total = statement['total_amount']?.toString() ?? '0.0000';
+    final currency = statement['currency_code']?.toString() ?? '';
+    final version = statement['version']?.toString() ?? '1';
+    return '$period • $total $currency • v$version';
   }
 
   String _friendlyError(Object error) {
@@ -490,6 +540,35 @@ class _ShiftPayPersonalEstimateCardState
                 leading: const Icon(Icons.receipt_long_outlined),
                 title: Text(_estimateTitle(estimate)),
                 subtitle: Text(_estimateSubtitle(estimate)),
+                trailing: TextButton(
+                  onPressed: _saving || _hasStatementForEstimate(estimate)
+                      ? null
+                      : () => _issuePersonalStatement(estimate),
+                  child: Text(_hasStatementForEstimate(estimate) ? 'ออกเอกสารแล้ว' : 'ออกเอกสารส่วนตัว'),
+                ),
+              ),
+            const Divider(height: 24),
+            const Text(
+              'เอกสารสรุปส่วนตัว',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const Text(
+              'เอกสารนี้เก็บจากประมาณการที่คุณกรอกเอง ไม่ใช่ใบรับรองเงินเดือนหรือยอดที่องค์กรอนุมัติ',
+            ),
+            if (_statements.isEmpty && !_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('ยังไม่มีเอกสารสรุปส่วนตัวในเดือนที่เลือก'),
+              ),
+            for (final statement in _statements)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.description_outlined),
+                title: Text(_statementTitle(statement)),
+                subtitle: Text(
+                  'เอกสารส่วนตัวเท่านั้น • ไม่ใช่ payroll ที่องค์กรอนุมัติ'
+                  + (statement['correction_reason'] == null ? '' : ' • ' + statement['correction_reason'].toString()),
+                ),
               ),
             if (_loading) const LinearProgressIndicator(),
           ],
