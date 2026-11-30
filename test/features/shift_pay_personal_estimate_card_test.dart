@@ -1,0 +1,98 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import 'package:phakphum_calendar/features/shift_exchange/infrastructure/shift_transaction_api_client.dart';
+import 'package:phakphum_calendar/features/shift_pay/presentation/widgets/shift_pay_personal_estimate_card.dart';
+
+void main() {
+  testWidgets('creates and displays a personal estimate without presenting it as payroll', (tester) async {
+    var created = false;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        if (request.url.path == '/api/v1/shift-pay/employment-profiles') {
+          return http.Response(jsonEncode({
+            'data': [
+              {
+                'id': 'profile-1',
+                'organization_id': null,
+                'employee_id': 'PERSONAL',
+                'compensation_basis': 'per_shift',
+                'base_amount': '850.0000',
+                'currency_code': 'THB',
+              },
+            ],
+          }), 200);
+        }
+        if (request.url.path == '/api/v1/shift-pay/personal-estimates' &&
+            request.method == 'GET') {
+          return http.Response(jsonEncode({
+            'data': created
+                ? [
+                    {
+                      'id': 'estimate-1',
+                      'period_start': '2026-11-01',
+                      'total_amount': '1700.0000',
+                      'currency_code': 'THB',
+                      'line_count': 1,
+                      'status': 'estimate',
+                    },
+                  ]
+                : [],
+          }), 200);
+        }
+        if (request.url.path == '/api/v1/shift-pay/personal-estimates' &&
+            request.method == 'POST') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['profile_id'], 'profile-1');
+          expect(body['period'], '2026-11');
+          expect(body['work_items'], hasLength(1));
+          created = true;
+          return http.Response(jsonEncode({
+            'data': {
+              'id': 'estimate-1',
+              'period_start': '2026-11-01',
+              'total_amount': '1700.0000',
+              'currency_code': 'THB',
+              'line_count': 1,
+              'status': 'estimate',
+            },
+          }), 201);
+        }
+        return http.Response(jsonEncode({'error': {'message': 'Unexpected request'}}), 404);
+      }),
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ListView(
+          children: [ShiftPayPersonalEstimateCard(apiClient: client)],
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ประมาณการค่าตอบแทนส่วนตัว'), findsOneWidget);
+    expect(find.textContaining('ไม่ใช่ใบสรุปเงินเดือนที่องค์กรอนุมัติ'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('personal-estimate-period')), '2026-11');
+    await tester.enterText(find.byKey(const ValueKey('personal-estimate-date')), '2026-11-03');
+    await tester.enterText(find.byKey(const ValueKey('personal-estimate-units')), '2.0000');
+    await tester.tap(find.text('เพิ่มรายการ'));
+    await tester.pumpAndSettle();
+    expect(find.text('2.0000'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('บันทึกประมาณการ'));
+    await tester.tap(find.text('บันทึกประมาณการ'));
+    await tester.pumpAndSettle();
+
+    expect(created, isTrue);
+    expect(find.textContaining('1700.0000 THB'), findsOneWidget);
+    expect(find.textContaining('ไม่ใช่ payroll ที่องค์กรอนุมัติ'), findsOneWidget);
+    client.close();
+  });
+}
