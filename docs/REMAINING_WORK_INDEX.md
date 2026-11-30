@@ -2,10 +2,10 @@
 
 ## Latest verified checkpoint — PR #249 merged
 
-- Latest verified application-source baseline SHA (before this documentation-only index PR): 38a81c7e64c22dcdb5bbe7af29021c11b33e8427.
+- Latest verified main SHA before this Shift Pay delivery branch: a35b8c9558b30550a4a5ba7e2185f310163b41d7.
 - PR #249 Personal-only Shift Pay statements merged at this SHA. Exact-head CI passed 19/19; post-merge CI on this main SHA passed 18/18.
 - PR #248 Personal Shift Pay estimates merged at parent SHA 94723d538e84a2fef47c0a17f80dcce7de367bba. Exact-head CI passed 19/19; post-merge CI passed 18/18.
-- There are no open PRs at this checkpoint.
+- PR #251 is the current Shift Pay personal-statement delivery branch; no other open PRs were found before opening it.
 - Main CI is green, but production release is not established: GitHub Pages deployment and deployed-SHA verification were SKIPPED because ORGANIZATION_API_BASE_URL is not configured as HTTPS. The Windows production release artifact was also SKIPPED by the backend guard. Android, iOS, Linux, and macOS production artifacts were not accepted by the Final Gate. Do not report a production deployment or installable production release.
 - Main branch protection is disabled: GitHub reports protected=false and required_status_checks enforcement_level=off with no required contexts. This needs repository-owner/admin configuration; a green workflow does not protect main from unverified direct changes.
 - Repository tree inventory at this checkpoint: 1,152 files, 207 Markdown files, 34 database migrations, 237 test files, and 23 GitHub Actions workflow files. This is a structural inventory, not a claim that every Markdown file has been reconciled.
@@ -34,7 +34,7 @@ Status definitions:
 ## Immediate execution queue
 
 1. Continue reconciling stale dated project/status documents; retain older checkpoints as history, never as current status.
-2. Complete Personal-only statement exports and correction actions in the UI, preserving the explicit non-payroll/self-reported semantics.
+2. Complete offline PDF font availability for Personal-only statements and verify CSV/PDF/correction actions on supported platforms.
 3. Complete recipient-linked per-task transfer evidence and statement reconciliation without trusting sender-side task quantities.
 4. Design configurable break/overtime/holiday and partial-month salary policies. Do not hard-code statutory labor rules or infer policy without an explicit accepted rule.
 5. Implement the authenticated AI backend/provider contract with offline fallback, privacy/consent, prompt-injection defenses, and verifiable citations.
