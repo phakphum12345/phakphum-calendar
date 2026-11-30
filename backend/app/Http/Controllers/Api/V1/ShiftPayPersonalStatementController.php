@@ -49,7 +49,6 @@ class ShiftPayPersonalStatementController
 
         try {
             $result = DB::transaction(function () use (
-                $request,
                 $userId,
                 $validated,
                 $idempotencyKey,
@@ -293,7 +292,7 @@ class ShiftPayPersonalStatementController
                 ->whereDate('period_start', $parent->period_start)
                 ->orderByDesc('version')
                 ->value('id') === $parent->id;
-            if ($estimateAlreadyUsed || ($parent !== null && ! $parentIsLatest)) {
+            if ($estimateAlreadyUsed || ($parent !== null && $parentIsLatest === false)) {
                 throw new ConflictHttpException('The personal statement changed concurrently. Reload the latest version before retrying.');
             }
             throw $exception;
