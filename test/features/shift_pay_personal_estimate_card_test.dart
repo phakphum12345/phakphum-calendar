@@ -12,6 +12,7 @@ void main() {
   testWidgets('creates and displays a personal estimate without presenting it as payroll', (tester) async {
     var created = false;
     var issued = false;
+    var corrected = false;
     final client = ShiftTransactionApiClient(
       baseUrl: 'https://calendar.example.test',
       idTokenProvider: () async => 'google-id-token',
@@ -69,8 +70,9 @@ void main() {
                       'period_start': '2026-11-01',
                       'total_amount': '1700.0000',
                       'currency_code': 'THB',
-                      'version': 1,
+                      'version': corrected ? 2 : 1,
                       'status': 'issued',
+                      'correction_reason': corrected ? 'แก้ไขจำนวนเวร' : null,
                       'snapshot': {
                         'document_type': 'personal_only',
                         'not_payroll_statement': true,
@@ -91,6 +93,30 @@ void main() {
                   ]
                 : [],
           }), 200);
+        }
+        if (request.url.path ==
+                '/api/v1/shift-pay/personal-statements/statement-1/corrections' &&
+            request.method == 'POST') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['estimate_id'], 'estimate-2');
+          expect(body['reason'], 'แก้ไขจำนวนเวร');
+          expect(
+            request.headers['Idempotency-Key'],
+            'personal-statement-correction-statement-1-estimate-2',
+          );
+          corrected = true;
+          return http.Response(jsonEncode({
+            'data': {
+              'id': 'statement-2',
+              'estimate_id': 'estimate-2',
+              'profile_id': 'profile-1',
+              'period_start': '2026-11-01',
+              'total_amount': '850.0000',
+              'currency_code': 'THB',
+              'version': 2,
+              'status': 'issued',
+            },
+          }), 201);
         }
         if (request.url.path == '/api/v1/shift-pay/personal-statements' &&
             request.method == 'POST') {
@@ -176,6 +202,15 @@ void main() {
     expect(find.textContaining('เอกสารส่วนตัวเท่านั้น'), findsOneWidget);
     expect(find.text('ดาวน์โหลด CSV'), findsOneWidget);
     expect(find.text('ดาวน์โหลด PDF'), findsOneWidget);
+    expect(find.text('แก้ไขเอกสาร'), findsOneWidget);
+    await tester.tap(find.text('แก้ไขเอกสาร'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'แก้ไขจำนวนเวร');
+    await tester.tap(find.text('สร้างฉบับแก้ไข'));
+    await tester.pumpAndSettle();
+    expect(corrected, isTrue);
+    expect(find.textContaining('v2'), findsOneWidget);
+    expect(find.text('แก้ไขเอกสาร'), findsNothing);
     client.close();
   });
 }
