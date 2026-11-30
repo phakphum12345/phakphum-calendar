@@ -13,10 +13,11 @@ void main() {
         AppShellDestination.monthlyRoster,
         AppShellDestination.shiftExchange,
         AppShellDestination.reports,
+        AppShellDestination.documentation,
         AppShellDestination.settings,
       ]);
       expect(navigation.primaryIndexes, [0, 1, 4]);
-      expect(navigation.secondaryIndexes, [2, 3, 5]);
+      expect(navigation.secondaryIndexes, [2, 3, 5, 6]);
       expect(navigation.destinationIndexForPrimaryTab(2), 4);
     });
 
@@ -33,11 +34,12 @@ void main() {
         AppShellDestination.employees,
         AppShellDestination.shiftExchange,
         AppShellDestination.reports,
+        AppShellDestination.documentation,
         AppShellDestination.admin,
         AppShellDestination.settings,
       ]);
       expect(navigation.primaryIndexes, [0, 1, 6]);
-      expect(navigation.secondaryIndexes, [2, 3, 4, 5, 7, 8]);
+      expect(navigation.secondaryIndexes, [2, 3, 4, 5, 7, 8, 9]);
       expect(navigation.destinationIndexForPrimaryTab(2), 6);
     });
 

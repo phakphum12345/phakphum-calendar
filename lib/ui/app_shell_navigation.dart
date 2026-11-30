@@ -8,6 +8,7 @@ enum AppShellDestination {
   employees,
   shiftExchange,
   reports,
+  documentation,
   admin,
   settings,
 }
@@ -28,6 +29,7 @@ class AppShellNavigation {
       ],
       AppShellDestination.shiftExchange,
       AppShellDestination.reports,
+      AppShellDestination.documentation,
       if (edition == AppEdition.organization) AppShellDestination.admin,
       AppShellDestination.settings,
     ];
