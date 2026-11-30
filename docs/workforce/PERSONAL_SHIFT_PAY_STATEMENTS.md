@@ -41,6 +41,14 @@ Every personal statement snapshot includes:
 
 Do not label this document statutory payroll, a payslip issued by an employer, or an amount payable by an organization.
 
+## Flutter workflow and exports
+
+The Personal estimate Settings card supports issuing a private statement, listing its immutable versions, exporting CSV and PDF, and appending a correction from a new saved estimate for the same profile and month. The correction UI requires a reason, uses an idempotency key, offers only unused same-period estimates, and is shown only for the latest version. The prior version remains visible and unchanged.
+
+Exports read line items from the immutable personal statement snapshot's nested `estimate_snapshot.lines`; they do not reconstruct or recalculate values from editable profile state. CSV includes the personal-only / not-payroll flags, self-reported evidence, units, basis, and rate fields, and neutralizes spreadsheet formulas. PDF labels the document as personal-only and explicitly states that it is not organization-approved payroll, verified attendance, a payment instruction, or proof of payment.
+
 ## Remaining acceptance
 
-The API and Settings estimate journey provide issue/history visibility. Export formats, deployed-backend acceptance, and real-user workflow acceptance remain separate gates. No claim of production payroll acceptance is made.
+- PDF currently downloads the Thai font from Google Fonts at export time; offline PDF export and a bundled/licensed local Thai font remain open. CSV export does not require network access after the statement is loaded.
+- Deployed-backend acceptance, real-user workflow acceptance, and production-database concurrency acceptance remain separate gates.
+- No claim of production payroll acceptance is made.
