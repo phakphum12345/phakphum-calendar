@@ -3,8 +3,8 @@
 This index defines the documentation architecture, not a fixed implementation sequence. Workstreams progress according to verified dependencies and readiness.
 
 - Repository: phakphum12345/phakphum-calendar
-- Delivery: consolidated current-main documentation PR #188 (replaces stale PRs #178 and #180)
-- Rule: document presence is not implementation evidence; every status needs source/runtime evidence and exact SHA.
+- Historical delivery baseline: documentation tree introduced through PR #188. Current source reconciliation is tracked in PR #256; the root [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) is the canonical live navigation index.
+- Rule: document presence is not implementation evidence; every status needs source/runtime evidence and exact SHA. The recursive inventory and current source/test traceability are maintained in [DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md](governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md) and [REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md).
 
 ## 1. Documentation tree
 
@@ -42,6 +42,7 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
 - [Product home](product/README.md)
   - [Product scope and Personal/Organization/Hybrid modes](product/PRODUCT_SCOPE_AND_USER_MODES.md)
   - [User journeys and capability boundaries](product/USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md)
+  - [Documentation library and Markdown import specification](product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md) — proposed safe in-app Markdown tree/upload contract; implementation remains missing.
 - Existing UX references: [APP_WIDE_UX_REDESIGN.md](APP_WIDE_UX_REDESIGN.md), [NEW_APP_STRUCTURE_TH.md](NEW_APP_STRUCTURE_TH.md).
 
 ## 4. Workforce, roster and shift pay
@@ -49,7 +50,7 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
   - [Shift-pay lifecycle](workforce/SHIFT_PAY_LIFECYCLE.md)
   - [Rule conflict and precedence](workforce/RULE_CONFLICT_AND_PRECEDENCE_POLICY.md)
   - [Assignment calculation and monthly statement](workforce/ASSIGNMENT_CALCULATION_AND_MONTHLY_STATEMENT.md)
-- Existing specifications: [SHIFT_PAY_RULES.md](SHIFT_PAY_RULES.md), [SHIFT_PAY_THREE_MODES_IMPLEMENTATION.md](SHIFT_PAY_THREE_MODES_IMPLEMENTATION.md), [SHIFT_PAY_THREE_MODES_AND_PUBLIC_AUTH.md](SHIFT_PAY_THREE_MODES_AND_PUBLIC_AUTH.md), [ORGANIZATION_MEMBER_MANAGEMENT.md](ORGANIZATION_MEMBER_MANAGEMENT.md).
+- Existing specifications: [SHIFT_PAY_RULES.md](SHIFT_PAY_RULES.md), [SHIFT_PAY_THREE_MODES_IMPLEMENTATION.md](SHIFT_PAY_THREE_MODES_IMPLEMENTATION.md), [SHIFT_PAY_THREE_MODES_AND_PUBLIC_AUTH.md](SHIFT_PAY_THREE_MODES_AND_PUBLIC_AUTH.md), [ORGANIZATION_MEMBER_MANAGEMENT.md](ORGANIZATION_MEMBER_MANAGEMENT.md). [EMPLOYMENT_AND_COMPENSATION_MODEL.md](workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md) is the current source-reconciled employment/compensation contract.
 - Roster pipeline: [PARSER_FOUNDATION.md](PARSER_FOUNDATION.md), [REAL_ROSTER_PROFILE.md](REAL_ROSTER_PROFILE.md), [ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md](ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md), [ROSTER_DATE_FIRST_GENERATION.md](ROSTER_DATE_FIRST_GENERATION.md), [ROSTER_PHASE_0_SOURCE_AUDIT.md](ROSTER_PHASE_0_SOURCE_AUDIT.md), [ROSTER_SHIFT_TRANSACTIONS_AND_TIMELINE.md](ROSTER_SHIFT_TRANSACTIONS_AND_TIMELINE.md).
 - [Flexible workforce subproject](flexible-workforce/README.md): requirements, architecture, data model, roadmap, traceability and acceptance.
 
@@ -65,7 +66,7 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
 ## 6. Identity and integrations
 - [Identity home](identity/README.md)
   - [Public authentication and account lifecycle](identity/PUBLIC_AUTHENTICATION_AND_ACCOUNT_LIFECYCLE.md)
-- Existing: [PUBLIC_GOOGLE_AUTH_READINESS.md](PUBLIC_GOOGLE_AUTH_READINESS.md), [GOOGLE_SETUP.md](GOOGLE_SETUP.md), [API_FOUNDATION.md](API_FOUNDATION.md), [INTEGRATION_STATUS.md](INTEGRATION_STATUS.md), [RESEARCH_OS_CALENDAR_BRIDGE.md](RESEARCH_OS_CALENDAR_BRIDGE.md).
+- Existing: [PUBLIC_GOOGLE_AUTH_READINESS.md](PUBLIC_GOOGLE_AUTH_READINESS.md), [GOOGLE_SETUP.md](GOOGLE_SETUP.md), [API_FOUNDATION.md](API_FOUNDATION.md), [INTEGRATION_STATUS.md](INTEGRATION_STATUS.md), [RESEARCH_OS_CALENDAR_BRIDGE.md](RESEARCH_OS_CALENDAR_BRIDGE.md). Source-reconciled details: [API identity/security matrix](domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md) and [API error/request-correlation contract](protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md).
 
 ## 7. Platform and release
 - [Platform home](platform/README.md)
@@ -75,7 +76,7 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
 ## 8. Data and persistence
 - [Data home](data/README.md)
   - [Data model and migration policy](data/DATA_MODEL_AND_MIGRATION_POLICY.md)
-- Existing: [DURABLE_HISTORY_AND_RESUME.md](DURABLE_HISTORY_AND_RESUME.md), [SYNC_RELIABILITY.md](SYNC_RELIABILITY.md).
+- Existing: [DURABLE_HISTORY_AND_RESUME.md](DURABLE_HISTORY_AND_RESUME.md), [SYNC_RELIABILITY.md](SYNC_RELIABILITY.md). Current recovery boundary: [backup/restore evidence matrix](domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md) and [roster provenance reconciliation](ROSTER_PROVENANCE_AND_RECONCILIATION.md).
 
 ## 9. Engineering and quality
 - [Engineering home](engineering/README.md)
@@ -83,7 +84,7 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
   - [Change delivery protocol](engineering/CHANGE_DELIVERY_PROTOCOL.md)
 - [Quality home](quality/README.md)
   - [End-to-end test strategy](quality/END_TO_END_TEST_STRATEGY.md)
-- Existing: [CI_AUTO_DETECTION.md](CI_AUTO_DETECTION.md), [ci/SELF_HOSTED_WINDOWS_RUNNER.md](ci/SELF_HOSTED_WINDOWS_RUNNER.md), [END_TO_END_WORKFLOW.md](END_TO_END_WORKFLOW.md), [COMPARISON_FOUNDATION.md](COMPARISON_FOUNDATION.md), [CALENDAR_PREVIEW_AND_SYNC.md](CALENDAR_PREVIEW_AND_SYNC.md), [SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md](SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md).
+- Existing: [CI_AUTO_DETECTION.md](CI_AUTO_DETECTION.md), [ci/SELF_HOSTED_WINDOWS_RUNNER.md](ci/SELF_HOSTED_WINDOWS_RUNNER.md), [END_TO_END_WORKFLOW.md](END_TO_END_WORKFLOW.md), [COMPARISON_FOUNDATION.md](COMPARISON_FOUNDATION.md), [CALENDAR_PREVIEW_AND_SYNC.md](CALENDAR_PREVIEW_AND_SYNC.md), [SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md](SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md). Current contracts: [integration protocols](protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md), [Calendar preview/sync](CALENDAR_PREVIEW_AND_SYNC.md), and [transaction lifecycle matrix](domain/SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md).
 
 ## 10. Operations and governance
 - [Operations home](operations/README.md)
@@ -92,7 +93,9 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
   - [Document control and status policy](governance/DOCUMENT_CONTROL_AND_STATUS_POLICY.md)
 
 ## 11. Delivery and audit
-- [END_TO_END_COMPLETION_PLAN_2026-11-25.md](END_TO_END_COMPLETION_PLAN_2026-11-25.md)
+- [Current documentation reconciliation baseline](governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md)
+- [Requirement-to-source/test traceability](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md)
+- [Historical END_TO_END_COMPLETION_PLAN_2026-11-25.md](END_TO_END_COMPLETION_PLAN_2026-11-25.md)
 - [PR_DELIVERY_TRACKER_2026-11-25.md](PR_DELIVERY_TRACKER_2026-11-25.md)
 - [REMAINING_WORK_INDEX.md](REMAINING_WORK_INDEX.md)
 - [END_TO_END_ACCEPTANCE_MATRIX.md](END_TO_END_ACCEPTANCE_MATRIX.md)
@@ -100,7 +103,9 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
 - [PR_DELIVERY_TRACKER_2026-11-24.md](PR_DELIVERY_TRACKER_2026-11-24.md) (historical)
 - Audit history: [REPOSITORY_AUDIT.md](REPOSITORY_AUDIT.md), [PROJECT_AUDIT.md](PROJECT_AUDIT.md), [END_TO_END_REPOSITORY_AUDIT.md](END_TO_END_REPOSITORY_AUDIT.md), [END_TO_END_COMPLETION_AUDIT_2026-11-23.md](END_TO_END_COMPLETION_AUDIT_2026-11-23.md).
 
-## 12. Complete root-level Markdown inventory
+## 12. Historical root-level Markdown inventory
+
+This is a root-level-only historical list, not the complete recursive docs inventory. The current 207-file recursive inventory is linked in section 1.
 - [AI_ASSISTANT_END_TO_END_COMPLETION.md](AI_ASSISTANT_END_TO_END_COMPLETION.md)
 - [AI_PROVIDER_RESEARCH_FOUNDATION.md](AI_PROVIDER_RESEARCH_FOUNDATION.md)
 - [AI_ROSTER_ANALYZER_LOGIC_TH.md](AI_ROSTER_ANALYZER_LOGIC_TH.md)
