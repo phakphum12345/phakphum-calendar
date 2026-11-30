@@ -13,12 +13,16 @@ The current project has several recovery-related stores and workflows. They must
 | Asset | Observed implementation | What it protects | What it does not prove |
 |---|---|---|---|
 | Canonical Schedule | Local Schedule repository plus owner-scoped Laravel Schedule API with revision/CAS and encrypted payload | Current canonical schedule state and conditional remote persistence | Complete source workbook fidelity, all app settings, cross-tenant ownership transfer or full application backup |
-| Import journal | Grid roster import journal with review/commit workflow | Evidence and recovery context for interrupted import commits | Backup of all user data or arbitrary offline merge |
+| Grid import journal | Local two-slot PREPARED/COMMITTED bundle journal plus optional authenticated, owner-scoped backend journal; canonical Schedule payload and provenance are encrypted in the backend | Cross-device recovery of an accepted Grid Schedule + privacy-minimized import provenance, with explicit conflict assessment | Full workbook/source snapshot, all app data, transactions/pay/organization backup, or a distributed atomic transaction |
 | Local Timeline archive | `TimelineArchiveService` in SharedPreferences | Google Drive revision snapshots and resumable per-file checkpoints | Cloud backup, device-loss recovery, full account export or atomic multi-entity backup |
 | Drive revision reader | `RosterRevisionService` reads Google Drive revision metadata and XLSX exports | Read-only source history when provider revisions/export links are available | Guaranteed indefinite history, full workbook metadata preservation or a backup writer |
 | History restore workflow | `RosterHistoryRestoreWorkflow` scans a Drive revision, asks for review/decisions, converts and commits via import workflow | A reviewed Drive revision can be restored into a canonical Schedule using conditional commit | Restoration of transactions, pay statements, settings, all local history or a lossless workbook round-trip |
 | Monthly Drive archive | `DriveArchiveService` makes idempotent monthly copies of the original file | Separate source-file copy in user-visible Drive | Timeline archive backup, canonical Schedule backup or verified restore |
 | Cloud Timeline backup | No complete implementation found; ADR-0012 remains proposed | Not available | Cross-device recovery and disaster recovery must not be claimed |
+
+The Grid import journal is a separate recovery mechanism, not the Timeline archive. The local `GridRosterBundleJournal` keeps two alternating records and verifies PREPARED/COMMITTED writes by read-back. When the backend gateway is configured, `ScheduleImportJournalController` stores owner-scoped PREPARED/COMMITTED records, requires a matching PREPARED record before COMMITTED, validates the accepted Schedule fingerprint and encrypts Schedule/provenance payloads with Laravel Crypt. `GridRosterImportWorkflow` discovers local/remote records, shows a read-only recovery assessment and requires explicit user confirmation before replay. It refuses stale base revisions and recognizes an already-applied accepted fingerprint.
+
+This is useful cross-device recovery for a reviewed Grid import bundle, but it is not a general-purpose backup: the provenance envelope omits raw workbook bytes/cell values, and it does not cover transaction, Shift Pay, settings or all organization records. Local, remote-journal and canonical Schedule writes are separate stages with recovery logic, not one distributed transaction.
 
 ## 2. Local Timeline archive behavior
 
