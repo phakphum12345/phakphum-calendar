@@ -197,6 +197,8 @@ The observed route grouping, Google ID-token verification, account-resolution be
 - Update route/API docs, schema docs, Flutter DTOs and both server/client contract tests together.
 
 ## 8. Error, idempotency and request correlation
+The observed request-ID middleware, transaction-client behavior, unauthenticated diagnostics route, current error-shape differences and target normalized envelope are documented in [API error and request-correlation contract](API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md). The current implementation has useful correlation plumbing but is not yet a unified cross-feature error contract.
+
 
 ### 8.1 Stable error classes
 
@@ -239,6 +241,8 @@ Target contract:
 **Acceptance pending:** verify the current end-to-end propagation path and define one stable header/format before claiming correlation support. Do not invent a header name in clients until it is agreed and implemented.
 
 ## 9. Backup, restore and recovery protocol
+The evidence boundary between local Timeline archive, Drive revision reading, reviewed roster restore, monthly original-file copies and canonical Schedule persistence is documented in [Backup, restore and recovery evidence matrix](../domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md). Complete cross-device backup and full application restore remain unimplemented.
+
 
 A canonical schedule API record, import journal, local file and provider Calendar are distinct recovery assets. None alone proves a complete backup.
 
