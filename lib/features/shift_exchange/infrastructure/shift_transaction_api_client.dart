@@ -937,6 +937,58 @@ class ShiftTransactionApiClient {
     }));
   }
 
+  /// Lists only personal estimates belonging to the signed-in account.
+  Future<List<Map<String, dynamic>>> listPersonalShiftPayEstimates({
+    String? period,
+    int limit = 50,
+  }) async {
+    if (limit < 1 || limit > 100) {
+      throw ArgumentError.value(limit, 'limit', 'Must be between 1 and 100.');
+    }
+    final json = await _get(
+      'api/v1/shift-pay/personal-estimates',
+      query: {
+        'period': ?period,
+        'limit': '$limit',
+      },
+    );
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('Invalid personal estimate list response.');
+    }
+    return List.unmodifiable(data.map((item) {
+      if (item is! Map) {
+        throw const FormatException('Invalid personal estimate item.');
+      }
+      return Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      );
+    }));
+  }
+
+  /// Creates an immutable personal estimate; it is never an organization payroll statement.
+  Future<Map<String, dynamic>> createPersonalShiftPayEstimate({
+    required String profileId,
+    required String period,
+    List<Map<String, dynamic>> workItems = const [],
+    required String idempotencyKey,
+  }) async {
+    if (profileId.trim().isEmpty || profileId.contains('/')) {
+      throw ArgumentError.value(profileId, 'profileId', 'A personal profile ID is required.');
+    }
+    _validateIdempotencyKey(idempotencyKey);
+    final json = await _post(
+      'api/v1/shift-pay/personal-estimates',
+      body: {
+        'profile_id': profileId,
+        'period': period,
+        'work_items': workItems,
+      },
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return _mapData(json, 'Invalid personal estimate response.');
+  }
+
   /// Lists recent immutable calculation snapshots owned by the signed-in user.
   Future<List<Map<String, dynamic>>> listShiftPayCalculationSnapshots({
     int limit = 50,
