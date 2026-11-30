@@ -11,6 +11,7 @@ import 'package:phakphum_calendar/features/shift_pay/presentation/widgets/shift_
 void main() {
   testWidgets('creates and displays a personal estimate without presenting it as payroll', (tester) async {
     var created = false;
+    var issued = false;
     final client = ShiftTransactionApiClient(
       baseUrl: 'https://calendar.example.test',
       idTokenProvider: () async => 'google-id-token',
@@ -45,6 +46,42 @@ void main() {
                   ]
                 : [],
           }), 200);
+        }
+        if (request.url.path == '/api/v1/shift-pay/personal-statements' &&
+            request.method == 'GET') {
+          return http.Response(jsonEncode({
+            'data': issued
+                ? [
+                    {
+                      'id': 'statement-1',
+                      'estimate_id': 'estimate-1',
+                      'period_start': '2026-11-01',
+                      'total_amount': '1700.0000',
+                      'currency_code': 'THB',
+                      'version': 1,
+                      'status': 'issued',
+                    },
+                  ]
+                : [],
+          }), 200);
+        }
+        if (request.url.path == '/api/v1/shift-pay/personal-statements' &&
+            request.method == 'POST') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['estimate_id'], 'estimate-1');
+          expect(request.headers['Idempotency-Key'], 'personal-statement-estimate-1');
+          issued = true;
+          return http.Response(jsonEncode({
+            'data': {
+              'id': 'statement-1',
+              'estimate_id': 'estimate-1',
+              'period_start': '2026-11-01',
+              'total_amount': '1700.0000',
+              'currency_code': 'THB',
+              'version': 1,
+              'status': 'issued',
+            },
+          }), 201);
         }
         if (request.url.path == '/api/v1/shift-pay/personal-estimates' &&
             request.method == 'POST') {
@@ -103,6 +140,12 @@ void main() {
     expect(created, isTrue);
     expect(find.textContaining('1700.0000 THB'), findsOneWidget);
     expect(find.textContaining('ไม่ใช่ payroll ที่องค์กรอนุมัติ'), findsOneWidget);
+    expect(find.text('ออกเอกสารส่วนตัว'), findsOneWidget);
+    await tester.tap(find.text('ออกเอกสารส่วนตัว'));
+    await tester.pumpAndSettle();
+    expect(issued, isTrue);
+    expect(find.text('ออกเอกสารแล้ว'), findsOneWidget);
+    expect(find.textContaining('เอกสารส่วนตัวเท่านั้น'), findsOneWidget);
     client.close();
   });
 }
