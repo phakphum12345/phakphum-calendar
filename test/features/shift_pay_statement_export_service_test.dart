@@ -84,6 +84,67 @@ void main() {
     expect(csv, contains('\r\n'));
   });
 
+  test('personal-only CSV exports nested estimate lines and preserves limitations', () {
+    final personalStatement = <String, dynamic>{
+      'id': 'personal-statement-1',
+      'version': 2,
+      'period_start': '2026-11-01',
+      'period_end': '2026-11-30',
+      'status': 'issued',
+      'currency_code': 'THB',
+      'total_amount': '1700.0000',
+      'snapshot': {
+        'document_type': 'personal_only',
+        'not_payroll_statement': true,
+        'organization_approval': false,
+        'work_evidence': 'self_reported_unverified',
+        'estimate_snapshot': {
+          'kind': 'personal_shift_pay_estimate',
+          'lines': [
+            {
+              'line_type': 'personal_work_estimate',
+              'evidence_type': 'self_reported_unverified',
+              'date': '2026-11-27',
+              'shift_type_id': 'night',
+              'units': '2.0000',
+              'unit': 'shift',
+              'compensation_basis': 'per_shift',
+              'base_rate': '850.0000',
+              'amount': '1700.0000',
+            },
+            {
+              'line_type': 'personal_work_estimate',
+              'evidence_type': 'self_reported_unverified',
+              'date': '2026-11-28',
+              'task_description_self_reported': '=IMPORTDATA("https://example.test")',
+              'actual_hours_self_reported': '7.50',
+              'units': '7.5000',
+              'unit': 'hour',
+              'compensation_basis': 'hourly',
+              'base_rate': '200.0000',
+              'amount': '1500.0000',
+            },
+          ],
+        },
+      },
+    };
+
+    final csv = service.csv(personalStatement);
+
+    expect(csv, contains('"personal_only"'));
+    expect(csv, contains('"true"'));
+    expect(csv, contains('"personal_work_estimate"'));
+    expect(csv, contains('"2.0000"'));
+    expect(csv, contains('"shift"'));
+    expect(csv, contains('"per_shift"'));
+    expect(csv, contains('"850.0000"'));
+    expect(csv, contains('"7.50"'));
+    expect(csv, contains('"hourly"'));
+    expect(csv, contains('"\'=IMPORTDATA(""https://example.test"")"'));
+    expect(csv, contains('"self_reported_unverified"'));
+    expect(csv, contains('"1700.0000"'));
+  });
+
   test('PDF export renders a valid document from the immutable snapshot', () async {
     final bytes = await service.pdf(statement);
 

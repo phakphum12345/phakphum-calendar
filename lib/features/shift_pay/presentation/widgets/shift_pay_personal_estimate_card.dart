@@ -1,6 +1,11 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 
 import '../../../shift_exchange/infrastructure/shift_transaction_api_client.dart';
+import '../../infrastructure/shift_pay_statement_export_service.dart';
 
 /// Personal-only estimate history and entry capture.
 ///
@@ -27,6 +32,7 @@ class _ShiftPayPersonalEstimateCardState
   final _unitsController = TextEditingController(text: '1.0000');
   final _hoursController = TextEditingController();
   final _taskController = TextEditingController();
+  final _statementExportService = ShiftPayStatementExportService();
   List<Map<String, dynamic>> _profiles = const [];
   List<Map<String, dynamic>> _estimates = const [];
   List<Map<String, dynamic>> _statements = const [];
@@ -283,6 +289,165 @@ class _ShiftPayPersonalEstimateCardState
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  List<Map<String, dynamic>> _correctionEstimates(
+    Map<String, dynamic> statement,
+  ) {
+    final profileId = statement['profile_id']?.toString();
+    final periodStart = statement['period_start']?.toString();
+    return _estimates.where((estimate) {
+      if (estimate['profile_id']?.toString() != profileId ||
+          estimate['period_start']?.toString() != periodStart) {
+        return false;
+      }
+      final estimateId = estimate['id']?.toString();
+      return estimateId != null &&
+          !_statements.any(
+            (item) => item['estimate_id']?.toString() == estimateId,
+          );
+    }).toList(growable: false);
+  }
+
+  bool _isLatestPersonalStatement(Map<String, dynamic> statement) {
+    final profileId = statement['profile_id']?.toString();
+    final periodStart = statement['period_start']?.toString();
+    final version = int.tryParse(statement['version']?.toString() ?? '') ?? 0;
+    return !_statements.any((item) {
+      if (item['profile_id']?.toString() != profileId ||
+          item['period_start']?.toString() != periodStart) {
+        return false;
+      }
+      final otherVersion =
+          int.tryParse(item['version']?.toString() ?? '') ?? 0;
+      return otherVersion > version;
+    });
+  }
+
+  Future<void> _correctPersonalStatement(
+    Map<String, dynamic> statement,
+  ) async {
+    final options = _correctionEstimates(statement);
+    if (options.isEmpty || !_isLatestPersonalStatement(statement)) return;
+    final correction = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (_) => _PersonalStatementCorrectionDialog(estimates: options),
+    );
+    if (correction == null) return;
+
+    final statementId = statement['id']?.toString();
+    final estimateId = correction['estimate_id'];
+    if (statementId == null || estimateId == null) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      final correctedStatement =
+          await widget.apiClient.correctPersonalShiftPayStatement(
+        statementId: statementId,
+        estimateId: estimateId,
+        reason: correction['reason']!,
+        idempotencyKey:
+            'personal-statement-correction-$statementId-$estimateId',
+      );
+      await _loadEstimates();
+      if (mounted) {
+        setState(() {
+          // The correction response is the authoritative newly-issued version.
+          // Keep it visible even when the list endpoint is briefly stale after
+          // the write; retain all earlier immutable versions in history.
+          final correctedId = correctedStatement['id']?.toString();
+          if (correctedId != null &&
+              !_statements.any(
+                (item) => item['id']?.toString() == correctedId,
+              )) {
+            _statements = List<Map<String, dynamic>>.unmodifiable([
+              ..._statements,
+              correctedStatement,
+            ]);
+          }
+          _message = 'สร้างเอกสารส่วนตัวฉบับแก้ไขแล้ว โดยยังเก็บฉบับเดิมไว้';
+        });
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  String _personalStatementFileName(
+    Map<String, dynamic> statement,
+    String extension,
+  ) {
+    final id = statement['id']?.toString() ?? 'statement';
+    final period = statement['period_start']?.toString() ?? 'period';
+    final version = statement['version']?.toString() ?? '1';
+    final safe = '${period}_v${version}_$id'.replaceAll(
+      RegExp(r'[^A-Za-z0-9_-]'),
+      '_',
+    );
+    return 'personal_shift_pay_statement_$safe.$extension';
+  }
+
+  Future<void> _downloadPersonalStatementCsv(
+    Map<String, dynamic> statement,
+  ) async {
+    setState(() {
+      _saving = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await FileSaver.instance.saveFile(
+        name: _personalStatementFileName(statement, 'csv').replaceAll('.csv', ''),
+        bytes: Uint8List.fromList(
+          utf8.encode(_statementExportService.csv(statement)),
+        ),
+        fileExtension: 'csv',
+        mimeType: MimeType.custom,
+        customMimeType: 'text/csv;charset=utf-8',
+      );
+      if (mounted) setState(() => _message = 'บันทึก CSV ของเอกสารส่วนตัวแล้ว');
+    } catch (_) {
+      if (mounted) setState(() => _error = 'ไม่สามารถบันทึก CSV ของเอกสารส่วนตัวได้');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _downloadPersonalStatementPdf(
+    Map<String, dynamic> statement,
+  ) async {
+    setState(() {
+      _saving = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await FileSaver.instance.saveFile(
+        name: _personalStatementFileName(statement, 'pdf').replaceAll('.pdf', ''),
+        bytes: await _statementExportService.pdf(statement),
+        fileExtension: 'pdf',
+        mimeType: MimeType.pdf,
+      );
+      if (mounted) setState(() => _message = 'บันทึก PDF ของเอกสารส่วนตัวแล้ว');
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'ไม่สามารถสร้างหรือบันทึก PDF ได้ กรุณาตรวจสอบการเชื่อมต่อเพื่อโหลดฟอนต์ภาษาไทย');
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  bool _isEstimateIssued(Map<String, dynamic> estimate) {
+    final estimateId = estimate['id']?.toString();
+    return _statements.any(
+      (statement) => statement['estimate_id']?.toString() == estimateId,
+    );
   }
 
   bool _hasStatementForEstimate(Map<String, dynamic> estimate) {
@@ -558,8 +723,10 @@ class _ShiftPayPersonalEstimateCardState
                       ? null
                       : () => _issuePersonalStatement(estimate),
                   child: Text(
-                    _hasStatementForEstimate(estimate)
+                    _isEstimateIssued(estimate)
                         ? 'ออกเอกสารแล้ว'
+                        : _hasStatementForEstimate(estimate)
+                        ? 'ใช้แก้ไขได้'
                         : 'ออกเอกสารส่วนตัว',
                   ),
                 ),
@@ -578,16 +745,162 @@ class _ShiftPayPersonalEstimateCardState
                 child: Text('ยังไม่มีเอกสารสรุปส่วนตัวในเดือนที่เลือก'),
               ),
             for (final statement in _statements)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.description_outlined),
-                title: Text(_statementTitle(statement)),
-                subtitle: Text(_statementSubtitle(statement)),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.description_outlined),
+                      title: Text(_statementTitle(statement)),
+                      subtitle: Text(_statementSubtitle(statement)),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _saving
+                              ? null
+                              : () => _downloadPersonalStatementCsv(statement),
+                          icon: const Icon(Icons.table_view_outlined),
+                          label: const Text('ดาวน์โหลด CSV'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _saving
+                              ? null
+                              : () => _downloadPersonalStatementPdf(statement),
+                          icon: const Icon(Icons.picture_as_pdf_outlined),
+                          label: const Text('ดาวน์โหลด PDF'),
+                        ),
+                        if (_isLatestPersonalStatement(statement) &&
+                            _correctionEstimates(statement).isNotEmpty)
+                          OutlinedButton.icon(
+                            onPressed: _saving
+                                ? null
+                                : () => _correctPersonalStatement(statement),
+                            icon: const Icon(Icons.edit_outlined),
+                            label: const Text('แก้ไขเอกสาร'),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             if (_loading) const LinearProgressIndicator(),
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Owns the correction form controller for the full dialog route lifecycle.
+/// The route may animate out after [showDialog] completes, so the controller
+/// must not be disposed by the caller immediately after Navigator.pop.
+class _PersonalStatementCorrectionDialog extends StatefulWidget {
+  const _PersonalStatementCorrectionDialog({required this.estimates});
+
+  final List<Map<String, dynamic>> estimates;
+
+  @override
+  State<_PersonalStatementCorrectionDialog> createState() =>
+      _PersonalStatementCorrectionDialogState();
+}
+
+class _PersonalStatementCorrectionDialogState
+    extends State<_PersonalStatementCorrectionDialog> {
+  late final TextEditingController _reasonController;
+  late String _selectedEstimateId;
+
+  @override
+  void initState() {
+    super.initState();
+    _reasonController = TextEditingController();
+    _selectedEstimateId = widget.estimates.first['id'].toString();
+  }
+
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  String _estimateLabel(Map<String, dynamic> estimate) {
+    final period = estimate['period_start']?.toString() ?? '';
+    final total = estimate['total_amount']?.toString() ?? '0.0000';
+    final currency = estimate['currency_code']?.toString() ?? '';
+    return '$period • $total $currency';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('แก้ไขเอกสารสรุปส่วนตัว'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'เลือกประมาณการใหม่ของโปรไฟล์และเดือนเดิม พร้อมระบุเหตุผล การแก้ไขจะสร้างฉบับใหม่และเก็บฉบับเดิมไว้',
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _selectedEstimateId,
+              decoration: const InputDecoration(
+                labelText: 'ประมาณการฉบับใหม่',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                for (final estimate in widget.estimates)
+                  DropdownMenuItem(
+                    value: estimate['id'].toString(),
+                    child: Text(
+                      _estimateLabel(estimate),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => _selectedEstimateId = value);
+                }
+              },
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('personal-statement-correction-reason'),
+              controller: _reasonController,
+              maxLength: 1000,
+              minLines: 2,
+              maxLines: 4,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                labelText: 'เหตุผลในการแก้ไข',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('ยกเลิก'),
+        ),
+        FilledButton(
+          onPressed: _reasonController.text.trim().isEmpty
+              ? null
+              : () => Navigator.of(context).pop({
+                    'estimate_id': _selectedEstimateId,
+                    'reason': _reasonController.text.trim(),
+                  }),
+          child: const Text('สร้างฉบับแก้ไข'),
+        ),
+      ],
     );
   }
 }

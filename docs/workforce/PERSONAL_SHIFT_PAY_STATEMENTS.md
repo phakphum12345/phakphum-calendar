@@ -20,7 +20,7 @@ The API never accepts a user ID, employee ID, organization ID, amount, currency,
 ## Issuance and correction rules
 
 - One source estimate can be used by at most one personal statement.
-- Only one initial statement may be issued per user and calendar month.
+- Only one initial statement may be issued per user, personal profile, and calendar month. A user may maintain separate statements for distinct Personal profiles in the same month.
 - Issuance is idempotent. Replaying the same key and request returns the original statement; reusing a key for another request returns 409.
 - A statement records the source estimate ID, source profile ID, period, currency, total, line count, and immutable snapshot.
 - A correction appends a new version and requires a new estimate for the same month and same personal profile, plus a reason.
@@ -41,6 +41,14 @@ Every personal statement snapshot includes:
 
 Do not label this document statutory payroll, a payslip issued by an employer, or an amount payable by an organization.
 
+## Flutter workflow and exports
+
+The Personal estimate Settings card supports issuing a private statement, listing its immutable versions, exporting CSV and PDF, and appending a correction from a new saved estimate for the same profile and month. The correction UI requires a reason, uses an idempotency key, offers only unused same-period estimates, and is shown only for the latest version. The prior version remains visible and unchanged.
+
+Exports read line items from the immutable personal statement snapshot's nested `estimate_snapshot.lines`; they do not reconstruct or recalculate values from editable profile state. CSV includes the personal-only / not-payroll flags, self-reported evidence, units, basis, and rate fields, and neutralizes spreadsheet formulas. PDF labels the document as personal-only and explicitly states that it is not organization-approved payroll, verified attendance, a payment instruction, or proof of payment.
+
 ## Remaining acceptance
 
-The API and Settings estimate journey provide issue/history visibility. Export formats, deployed-backend acceptance, and real-user workflow acceptance remain separate gates. No claim of production payroll acceptance is made.
+- PDF currently downloads the Thai font from Google Fonts at export time; offline PDF export and a bundled/licensed local Thai font remain open. CSV export does not require network access after the statement is loaded.
+- Deployed-backend acceptance, real-user workflow acceptance, and production-database concurrency acceptance remain separate gates.
+- No claim of production payroll acceptance is made.
