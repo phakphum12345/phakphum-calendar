@@ -1,6 +1,6 @@
 # Employment relationship and compensation model
 
-- Status: domain contract for the next Shift Pay implementation phase
+- Status: source-reconciled domain contract; current main implementation is partial and production acceptance remains open
 - Baseline: `main` `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8` (2026-11-30)
 - Scope: distinguish how a person is engaged, how their compensation is calculated, and when it is paid.
 - Compatibility: existing `employment_type` values (`salaried`, `dailyPaid`) remain valid legacy rule selectors until an explicit, tested migration is designed. Do not silently reinterpret historical rules or snapshots.
