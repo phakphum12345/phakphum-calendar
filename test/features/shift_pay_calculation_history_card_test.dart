@@ -87,7 +87,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: ShiftPayCalculationHistoryCard(apiClient: client),
+          body: ListView(
+            children: [ShiftPayCalculationHistoryCard(apiClient: client)],
+          ),
         ),
       ),
     );
@@ -95,15 +97,18 @@ void main() {
 
     expect(find.text('Snapshot snapshot-1'), findsOneWidget);
     expect(find.text('แทนที่ด้วย Snapshot snapshot-2'), findsNothing);
+    await tester.ensureVisible(find.text('Snapshot snapshot-1'));
     await tester.tap(find.text('Snapshot snapshot-1'));
     await tester.pumpAndSettle();
     expect(find.text('แทนที่ด้วย Snapshot snapshot-2'), findsOneWidget);
     expect(find.textContaining('แก้ไขประเภทเวร'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('แทนที่ด้วย Snapshot snapshot-2'));
     await tester.tap(find.text('แทนที่ด้วย Snapshot snapshot-2'));
     await tester.pumpAndSettle();
     expect(find.text('Snapshot snapshot-2'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Snapshot snapshot-2'));
     await tester.tap(find.text('Snapshot snapshot-2'));
     await tester.pumpAndSettle();
     expect(find.text('แทนที่ด้วย Snapshot snapshot-3'), findsOneWidget);
