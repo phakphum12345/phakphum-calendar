@@ -329,74 +329,10 @@ class _ShiftPayPersonalEstimateCardState
   ) async {
     final options = _correctionEstimates(statement);
     if (options.isEmpty || !_isLatestPersonalStatement(statement)) return;
-    final reasonController = TextEditingController();
-    var selectedEstimateId = options.first['id'].toString();
     final correction = await showDialog<Map<String, String>>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('แก้ไขเอกสารสรุปส่วนตัว'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'เลือกประมาณการใหม่ของโปรไฟล์และเดือนเดิม พร้อมระบุเหตุผล การแก้ไขจะสร้างฉบับใหม่และเก็บฉบับเดิมไว้',
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: selectedEstimateId,
-                decoration: const InputDecoration(
-                  labelText: 'ประมาณการฉบับใหม่',
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  for (final estimate in options)
-                    DropdownMenuItem(
-                      value: estimate['id'].toString(),
-                      child: Text(_estimateTitle(estimate)),
-                    ),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    setDialogState(() => selectedEstimateId = value);
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const ValueKey('personal-statement-correction-reason'),
-                controller: reasonController,
-                maxLength: 1000,
-                minLines: 2,
-                maxLines: 4,
-                onChanged: (_) => setDialogState(() {}),
-                decoration: const InputDecoration(
-                  labelText: 'เหตุผลในการแก้ไข',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('ยกเลิก'),
-            ),
-            FilledButton(
-              onPressed: reasonController.text.trim().isEmpty
-                  ? null
-                  : () => Navigator.of(dialogContext).pop({
-                      'estimate_id': selectedEstimateId,
-                      'reason': reasonController.text.trim(),
-                    }),
-              child: const Text('สร้างฉบับแก้ไข'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _PersonalStatementCorrectionDialog(estimates: options),
     );
-    reasonController.dispose();
     if (correction == null) return;
 
     final statementId = statement['id']?.toString();
@@ -840,6 +776,115 @@ class _ShiftPayPersonalEstimateCardState
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Owns the correction form controller for the full dialog route lifecycle.
+/// The route may animate out after [showDialog] completes, so the controller
+/// must not be disposed by the caller immediately after Navigator.pop.
+class _PersonalStatementCorrectionDialog extends StatefulWidget {
+  const _PersonalStatementCorrectionDialog({required this.estimates});
+
+  final List<Map<String, dynamic>> estimates;
+
+  @override
+  State<_PersonalStatementCorrectionDialog> createState() =>
+      _PersonalStatementCorrectionDialogState();
+}
+
+class _PersonalStatementCorrectionDialogState
+    extends State<_PersonalStatementCorrectionDialog> {
+  late final TextEditingController _reasonController;
+  late String _selectedEstimateId;
+
+  @override
+  void initState() {
+    super.initState();
+    _reasonController = TextEditingController();
+    _selectedEstimateId = widget.estimates.first['id'].toString();
+  }
+
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  String _estimateLabel(Map<String, dynamic> estimate) {
+    final period = estimate['period_start']?.toString() ?? '';
+    final total = estimate['total_amount']?.toString() ?? '0.0000';
+    final currency = estimate['currency_code']?.toString() ?? '';
+    return '$period • $total $currency';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('แก้ไขเอกสารสรุปส่วนตัว'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'เลือกประมาณการใหม่ของโปรไฟล์และเดือนเดิม พร้อมระบุเหตุผล การแก้ไขจะสร้างฉบับใหม่และเก็บฉบับเดิมไว้',
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _selectedEstimateId,
+              decoration: const InputDecoration(
+                labelText: 'ประมาณการฉบับใหม่',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                for (final estimate in widget.estimates)
+                  DropdownMenuItem(
+                    value: estimate['id'].toString(),
+                    child: Text(
+                      _estimateLabel(estimate),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => _selectedEstimateId = value);
+                }
+              },
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('personal-statement-correction-reason'),
+              controller: _reasonController,
+              maxLength: 1000,
+              minLines: 2,
+              maxLines: 4,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                labelText: 'เหตุผลในการแก้ไข',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('ยกเลิก'),
+        ),
+        FilledButton(
+          onPressed: _reasonController.text.trim().isEmpty
+              ? null
+              : () => Navigator.of(context).pop({
+                    'estimate_id': _selectedEstimateId,
+                    'reason': _reasonController.text.trim(),
+                  }),
+          child: const Text('สร้างฉบับแก้ไข'),
+        ),
+      ],
     );
   }
 }
