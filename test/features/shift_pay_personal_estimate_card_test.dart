@@ -93,7 +93,8 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('personal-estimate-units')), '2.0000');
     await tester.tap(find.text('เพิ่มรายการ'));
     await tester.pumpAndSettle();
-    expect(find.text('2.0000'), findsOneWidget);
+    expect(find.text('2.0000'), findsNWidgets(2));
+    expect(find.text('2026-11-03 • per_shift'), findsOneWidget);
 
     await tester.ensureVisible(find.text('บันทึกประมาณการ'));
     await tester.tap(find.text('บันทึกประมาณการ'));
