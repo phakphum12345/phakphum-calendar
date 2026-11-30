@@ -133,7 +133,7 @@ class ShiftPayStatementExportService {
 
   String _csvCell(Object? value) {
     var text = value?.toString() ?? '';
-    if (RegExp(r'^\\s*[=+@-]').hasMatch(text)) {
+    if (RegExp(r'^\s*[=+@-]').hasMatch(text)) {
       text = "'$text";
     }
     return '"${text.replaceAll('"', '""')}"';
