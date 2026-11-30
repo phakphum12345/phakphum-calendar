@@ -937,6 +937,57 @@ class ShiftTransactionApiClient {
     }));
   }
 
+  /// Lists recent immutable calculation snapshots owned by the signed-in user.
+  Future<List<Map<String, dynamic>>> listShiftPayCalculationSnapshots({
+    int limit = 50,
+  }) async {
+    if (limit < 1 || limit > 100) {
+      throw ArgumentError.value(limit, 'limit', 'Must be between 1 and 100.');
+    }
+    final json = await _get('api/v1/shift-pay/snapshots', query: {'limit': '$limit'});
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('Invalid calculation snapshot list response.');
+    }
+    return List.unmodifiable(data.map((item) {
+      if (item is! Map) {
+        throw const FormatException('Invalid calculation snapshot item.');
+      }
+      return Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      );
+    }));
+  }
+
+  /// Reads direct immutable correction links touching an owned snapshot.
+  Future<List<Map<String, dynamic>>> listShiftPayCalculationCorrections(
+    String snapshotId, {
+    int limit = 50,
+  }) async {
+    if (snapshotId.trim().isEmpty || snapshotId.contains('/')) {
+      throw ArgumentError.value(snapshotId, 'snapshotId', 'A snapshot ID is required.');
+    }
+    if (limit < 1 || limit > 100) {
+      throw ArgumentError.value(limit, 'limit', 'Must be between 1 and 100.');
+    }
+    final json = await _get(
+      'api/v1/shift-pay/snapshots/${Uri.encodeComponent(snapshotId)}/corrections',
+      query: {'limit': '$limit'},
+    );
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('Invalid calculation correction history response.');
+    }
+    return List.unmodifiable(data.map((item) {
+      if (item is! Map) {
+        throw const FormatException('Invalid calculation correction item.');
+      }
+      return Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      );
+    }));
+  }
+
   /// Issues an immutable, server-calculated monthly statement.
   Future<Map<String, dynamic>> issueMonthlyStatement({
     required String organizationId,
