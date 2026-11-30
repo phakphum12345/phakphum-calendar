@@ -25,7 +25,9 @@ class _ShiftPayCalculationHistoryCardState
   }
 
   Future<List<Map<String, dynamic>>> _loadSnapshots() =>
-      widget.apiClient.listShiftPayCalculationSnapshots();
+      widget.apiClient.isConfigured
+          ? widget.apiClient.listShiftPayCalculationSnapshots()
+          : Future.value(const <Map<String, dynamic>>[]);
 
   Future<void> _refresh() async {
     setState(() {
