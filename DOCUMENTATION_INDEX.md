@@ -2,6 +2,10 @@
 
 This file is the central map of project documentation. Prefer updating an existing canonical document over creating another document with overlapping scope.
 
+## Documentation governance and reconciliation
+
+- [Documentation reconciliation baseline audit (2026-11-30)](docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md) — repository inventory snapshot, stale/overlapping source findings, provisional authority hierarchy, work packages, and acceptance criteria. This is an audit checkpoint, not a completion claim.
+
 ## Project overview and status
 
 - [Master execution roadmap — seven work packages (2026-11-28)](docs/MASTER_EXECUTION_ROADMAP_2026-11-28.md) — acceptance criteria, dependencies, blockers, and evidence-based progress log.
