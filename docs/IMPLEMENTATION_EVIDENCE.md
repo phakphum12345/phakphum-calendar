@@ -1,3 +1,5 @@
+> **Historical snapshot, not live status.** This document records repository evidence as of its stated date and must not be used for current PR/CI or feature status. Use [the 2026-11-30 documentation reconciliation baseline](governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md) and [requirement-to-source/test traceability matrix](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) for current source-based status.
+
 # Implementation Evidence — 2026-11-27
 
 Evidence levels are separate: source implementation, test source, tests executed, application integration, real-environment acceptance and post-merge verification. Do not infer a stronger level from a weaker one.

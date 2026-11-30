@@ -1,4 +1,4 @@
-> **Current status warning (2026-11-28):** This file is a historical 2026-11-27 snapshot and must not be used as the live PR/CI baseline. Use [current Completion Status](project/LIVE_PROJECT_STATUS_2026-11-28.md) and [Remaining Acceptance](project/REMAINING_ACCEPTANCE_2026-11-28.md), based on main SHA `f7499d76a2d5111a7d37801462a4b837e5791ff9`.
+> **Historical snapshot, not live status.** This file records repository evidence as of 2026-11-27. Its referenced 2026-11-28 status files are also historical. Use [the 2026-11-30 documentation reconciliation baseline](governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md) and [requirement-to-source/test traceability matrix](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) for current source-based status.
 
 # Completion Status — 2026-11-27
 
