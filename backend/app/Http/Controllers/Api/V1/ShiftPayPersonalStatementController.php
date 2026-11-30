@@ -83,6 +83,7 @@ class ShiftPayPersonalStatementController
 
                 $existingPeriod = DB::table('shift_pay_personal_statements')
                     ->where('user_id', $userId)
+                    ->where('profile_id', $estimate->profile_id)
                     ->whereDate('period_start', $estimate->period_start)
                     ->where('version', 1)
                     ->first();
@@ -133,7 +134,8 @@ class ShiftPayPersonalStatementController
                 ->where(function ($query) use ($estimate): void {
                     $query->where('estimate_id', $estimate->id)
                         ->orWhere(function ($periodQuery) use ($estimate): void {
-                            $periodQuery->whereDate('period_start', $estimate->period_start)
+                            $periodQuery->where('profile_id', $estimate->profile_id)
+                                ->whereDate('period_start', $estimate->period_start)
                                 ->where('version', 1);
                         });
                 })->exists()) {
@@ -205,6 +207,7 @@ class ShiftPayPersonalStatementController
 
                 $latest = DB::table('shift_pay_personal_statements')
                     ->where('user_id', $userId)
+                    ->where('profile_id', $parent->profile_id)
                     ->whereDate('period_start', $parent->period_start)
                     ->orderByDesc('version')
                     ->lockForUpdate()
@@ -286,6 +289,7 @@ class ShiftPayPersonalStatementController
                 ->first();
             $parentIsLatest = $parent !== null && DB::table('shift_pay_personal_statements')
                 ->where('user_id', $userId)
+                ->where('profile_id', $parent->profile_id)
                 ->whereDate('period_start', $parent->period_start)
                 ->orderByDesc('version')
                 ->value('id') === $parent->id;
