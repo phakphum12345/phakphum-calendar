@@ -31,8 +31,8 @@ return new class extends Migration
 
             $table->unique(['user_id', 'estimate_id'], 'shift_pay_personal_statement_estimate_unique');
             $table->unique(['user_id', 'idempotency_key'], 'shift_pay_personal_statement_idempotency_unique');
-            $table->unique(['user_id', 'period_start', 'version'], 'shift_pay_personal_statement_period_version_unique');
-            $table->index(['user_id', 'period_start', 'status'], 'shift_pay_personal_statement_period_index');
+            $table->unique(['user_id', 'profile_id', 'period_start', 'version'], 'shift_pay_personal_statement_period_version_unique');
+            $table->index(['user_id', 'profile_id', 'period_start', 'status'], 'shift_pay_personal_statement_period_index');
         });
     }
 
