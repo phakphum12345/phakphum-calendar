@@ -1,15 +1,57 @@
-# Current execution index — 2026-11-30
+# Master Work Index — live status 2026-11-30
 
-## Latest execution checkpoint — PR #247 merged; Personal Estimate work in progress
+## Latest verified checkpoint — PR #249 merged
 
-- Main baseline: `ae7478489adf5d62d4de35288b8c5852a3302b77` (PR #247 squash merge). PR #247 correction-history UI passed the exact-head core gate, including iOS build. Post-merge verification for this merge SHA completed **18/18 checks successfully**, including Deploy GitHub Pages, Final Gate, Backend, Web, Android, iOS, macOS, Windows, Linux, Flutter quality, and dependency security.
-- Active PR #248 branch: `feat/shift-pay-personal-estimates-2026-11-30`. It adds a private, immutable Personal Shift Pay estimate API and Settings entry point. It uses only personal compensation profiles owned by the signed-in user, requires explicit self-reported work inputs for hourly/daily/per-task/per-shift calculations, and labels each result as an estimate rather than approved payroll. Exact-head CI must be checked again after every new commit.
-- Monthly-salary personal estimates use the full-month profile amount only when the effective interval covers the whole month. Partial-month proration is rejected until a separately configured policy exists.
-- This estimate workflow does not close the separate requirement for a formal personal statement or create organization-approved pay evidence. It does not validate attendance, confirm a transferred shift, issue payment instructions, or prove payment.
-- Exact-head CI and PR review are required for this branch. No earlier commit or historical check is evidence for a later SHA.
-- Remaining Shift Pay work includes formal personal statement semantics, configurable break/overtime and partial-month salary policies, recipient-linked per-task transfer evidence, production-database concurrency acceptance, all-mode/offline sync acceptance, and deployed-backend acceptance.
-- Public OAuth setup, ordinary-account/device acceptance, AI server runtime, and installable production release acceptance remain open. Skipped or unavailable production artifacts remain SKIPPED, not PASS.
+- Current main SHA: 38a81c7e64c22dcdb5bbe7af29021c11b33e8427.
+- PR #249 Personal-only Shift Pay statements merged at this SHA. Exact-head CI passed 19/19; post-merge CI on this main SHA passed 18/18.
+- PR #248 Personal Shift Pay estimates merged at parent SHA 94723d538e84a2fef47c0a17f80dcce7de367bba. Exact-head CI passed 19/19; post-merge CI passed 18/18.
+- There are no open PRs at this checkpoint.
+- Main CI is green, but production release is not established: GitHub Pages deployment and deployed-SHA verification were SKIPPED because ORGANIZATION_API_BASE_URL is not configured as HTTPS. The Windows production release artifact was also SKIPPED by the backend guard. Android, iOS, Linux, and macOS production artifacts were not accepted by the Final Gate. Do not report a production deployment or installable production release.
+- Main branch protection is disabled: GitHub reports protected=false and required_status_checks enforcement_level=off with no required contexts. This needs repository-owner/admin configuration; a green workflow does not protect main from unverified direct changes.
+- Repository tree inventory at this checkpoint: 1,142 files, 205 Markdown files, 32 database migrations, 234 test files, and 23 GitHub Actions workflow files. This is a structural inventory, not a claim that every Markdown file has been reconciled.
 
+## Workstream status
+
+| Workstream | Status | Verified implementation | Remaining acceptance or gaps |
+|---|---|---|---|
+| Calendar and Duty Roster | Partially complete | Monthly/weekly/yearly UI foundations, schedule persistence, import/review workflows, parser and sync/transaction foundations exist in source and tests. | Real user workbook acceptance, six-month multi-department schedules, all date/parser edge cases, cross-month weekly/yearly acceptance, and override preservation across real Google sync. |
+| Shift Pay and Workforce | Partially complete | Personal/Organization/Hybrid profiles and rules, approved work confirmations, assignment-bound immutable calculation snapshots, correction history, organization statements, personal estimates, and private Personal-only statement issue/history/correction API are implemented. | Personal statement CSV/PDF and correction UI, break/overtime/holiday policies, partial-month salary policy, recipient-linked per-task transfer evidence, production-database concurrency, and full offline/all-mode acceptance. |
+| Authentication and Organization | Partially complete | Authenticated API, basic Google identity flow, organization membership/role authorization and tenant-scoped APIs exist. | Real public OAuth client IDs/origins/redirects/consent, ordinary non-owner account and device acceptance, and complete refresh/session/logout lifecycle acceptance. |
+| Google Calendar and Drive | Partially complete | OAuth scope routing, Calendar sync workflows, durable sync history/retry foundations, Drive integration and local schedule provenance exist. | Live provider acceptance, conflict/recovery/resume against real accounts, Drive revision restore, real OAuth setup, and proof overrides survive real resync. |
+| AI Assistant | Partially complete | Local deterministic/offline topic-answer foundation exists. | Authenticated server-side model/provider runtime, user-consented context, tenant authorization, prompt-injection controls, retention/privacy controls, and verifiable source citations. |
+| Notifications and Background Services | Partially complete | Web Push subscription, VAPID encryption, outbox/delivery records, retry and expired-subscription handling have code/tests. | Real VAPID secrets, scheduler/worker operations, browser/device delivery acceptance, notification preferences, and native local/background notification acceptance. |
+| UI and UX | Partially complete | Responsive application surfaces, roster/calendar views, settings workflows, and loading/error states exist. | Full mobile/tablet/desktop acceptance, accessibility, Thai/English completeness, and real-device performance/usability checks. |
+| Backend, Database and API | Partially complete | Laravel API, migrations, tenant authorization, validation, idempotency, immutable snapshots, correction history, and API regression tests exist. | Production database locking/concurrency acceptance, backup/restore drills, operational observability, shared-backend deployment, and end-to-end error/recovery acceptance. |
+| Documentation and Release | Partially complete | 205 Markdown files and platform/workflow documentation exist; recent Shift Pay contracts are documented. | Reconcile stale dated status documents, audit all Markdown for contradictions, complete admin/backup/restore guides, configure HTTPS backend, publish Pages, produce signed/verified production artifacts, and verify deployed SHA. |
+
+Status definitions:
+- Complete: source implementation and required automated acceptance are verified for the stated scope.
+- Partially complete: implementation exists but one or more user, platform, security, integration, or production acceptance gates remain.
+- Missing: no implementation was found for the stated requirement.
+- Broken: source or tests demonstrate a regression/failure.
+- Needs production acceptance: CI/build evidence exists but real credentials, providers, database, device, installation, or deployment have not been verified.
+
+## Immediate execution queue
+
+1. Reconcile the live work index and stale dated project/status documents; retain older checkpoints as history, never as current status.
+2. Complete Personal-only statement exports and correction actions in the UI, preserving the explicit non-payroll/self-reported semantics.
+3. Complete recipient-linked per-task transfer evidence and statement reconciliation without trusting sender-side task quantities.
+4. Design configurable break/overtime/holiday and partial-month salary policies. Do not hard-code statutory labor rules or infer policy without an explicit accepted rule.
+5. Implement the authenticated AI backend/provider contract with offline fallback, privacy/consent, prompt-injection defenses, and verifiable citations.
+6. Complete public Google OAuth configuration and ordinary-user acceptance on each supported platform.
+7. Complete real Web Push delivery, notification preferences, backup/restore, and Drive revision recovery.
+8. Configure a zero-cost HTTPS shared backend and production deployment, verify published SHA and artifacts, and enable main branch protection with exact required checks.
+
+## Release and governance gates
+
+- Exact-head CI must be re-fetched after every commit; historical green results never apply to a moved SHA.
+- A successful build or a successful workflow containing a skipped deployment/artifact step is not a production release.
+- Current main post-merge CI: 18/18 completed success on 38a81c7e64c22dcdb5bbe7af29021c11b33e8427. Final Gate explicitly reports Pages deployment and Windows production artifact as SKIPPED because no valid HTTPS shared-backend URL is configured.
+- Do not merge when a required check is pending, failed, skipped, missing, or unknown.
+- Branch protection is currently disabled. Repository owner/admin action is required to enable enforcement; do not represent this as completed.
+- Keep this file as the live execution index. Dated checkpoints below are historical records only and must not override this live section.
+
+---
 
 ## Historical checkpoint — PR #246 merged; correction-chain UI then in progress
 
@@ -55,7 +97,7 @@ This is the concise execution checklist. The detailed design and test criteria a
 - See `COMPLETION_STATUS.md` and `IMPLEMENTATION_EVIDENCE.md` for live status and evidence boundaries.
 
 
-## Working-branch progress — Shift Pay employment terms and statements (not merged)
+## Shift Pay delivery history — foundations merged; acceptance gaps remain
 
 - Latest full working-branch CI checkpoint before the transfer-reconciliation locking hardening: `c49a577925596f38caaea2a2409215feac8b4656`, 13/13 check-runs passed including 967 Windows PowerShell runtime tests. Every subsequent commit must be revalidated at its own exact SHA; this is not evidence for the current head.
 
@@ -87,13 +129,13 @@ This is the concise execution checklist. The detailed design and test criteria a
 Merged foundations: Personal / Organization / Hybrid domain model and source resolution (#181), profile/rule persistence (#183), calculation API and immutable snapshots (#186), and subsequent conflict/source-selection work. These are implementation foundations, not a completed user journey.
 
 - [x] Add first-run Personal / Organization / Hybrid mode selection and a guided first-save flow in Settings.
-- [x] Ensure Personal rule setup and persistence works without organization membership or backend organization context; personal-only monthly statement issuance remains open.
+- [x] Ensure Personal rule setup and persistence works without organization membership or backend organization context; Personal-only statement issuance/history is now merged in PR #249. Personal statement export formats and correction actions in the UI remain open.
 - [x] Complete organization role checks and tenant-isolation negative tests across compensation profiles/effective lookup, work-confirmation queue/submission/approval, and monthly-statement list/read/correction endpoints.
 - [x] Connect approved ordinary confirmations and fully verified recipient transfers to resolved rules for per-shift/monthly-salary calculations; hourly and daily use independent manager-approved actual-hours/workday units, while hourly/daily transfers remain fail-closed.
 - [x] Bind existing immutable, idempotent calculation snapshots to verified canonical assignment identity and preserve the canonical Schedule generation/fingerprint.\n- [x] Add backend append-only correction links between immutable calculation snapshots, with owner-scoped reads, reason, idempotency, and same-date/assignment-context validation.\n- [x] Add Flutter correction-history UX and full correction-chain navigation.
 - [ ] Complete production-database concurrency acceptance and deployed-backend verification.
 - [x] Add organization monthly statement API and Settings issue/read/correction UI, verified transfer inclusion, duty-type rule resolution, Personal / Organization / Hybrid precedence, hourly and daily actual-work evidence, and CSV/PDF exports.
-- [x] Complete ordinary hourly and daily actual-work evidence and manager-accepted per-task quantities/exports; personal-only statement issuance, recipient-linked per-task transfer evidence, and deployed acceptance remain open.
+- [x] Complete ordinary hourly and daily actual-work evidence and manager-accepted per-task quantities/exports; Personal-only statement issue/history API and UI are merged in PR #249. Recipient-linked per-task transfer evidence and deployed acceptance remain open.
 - [ ] Complete full end-to-end tests for all three modes, migrations, history, conflict handling and offline/sync behavior.
 - [x] Persist employment relationship, engagement term, compensation basis, and payment-frequency dimensions with legacy `employment_type` compatibility; connect monthly-salary, hourly, daily, per-shift, and manager-accepted per-task bases to statement lines. Project fees and commission remain gated on missing evidence.
 
