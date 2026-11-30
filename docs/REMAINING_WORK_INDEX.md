@@ -6,7 +6,7 @@
 - Current baseline: `main` SHA `20ec24e4f2cd85a6dc33761fafed959f14ea37aa` (PR #245 squash merge).
 - PR #243 added cross-tenant authorization regression tests; exact-head checks passed 19/19 before merge.
 - PR #244 bound optional calculation snapshots to independently approved canonical assignments; exact-head checks passed 10/10 and post-merge checks passed 9/9.
-- PR #245 added authenticated employee-only statement history API, Settings card, CSV/PDF export, and privacy tests; exact-head checks passed 19/19 before merge. Post-merge checks for `20ec24e4f2cd85a6dc33761fafed959f14ea37aa` must be re-fetched until all required checks are terminal and successful.
+- PR #245 added authenticated employee-only statement history API, Settings card, CSV/PDF export, and privacy tests; exact-head checks passed 19/19 before merge. Post-merge checks for `20ec24e4f2cd85a6dc33761fafed959f14ea37aa` completed successfully: 18/18.
 
 - Active implementation branch: `feat/shift-pay-calculation-correction-history-2026-11-30`, based on the PR #245 merge commit. It adds append-only correction links between immutable calculation snapshots, owner-scoped history reads, idempotency, and same-assignment/date validation. Exact-head CI and review remain required before merge.
 - Remaining Shift Pay gaps include Flutter correction-history UX, full all-mode/offline acceptance, personal-only statement issuance, recipient-linked per-task evidence, break/overtime and partial-month salary policies, production-database concurrency acceptance, and deployed-backend/provider acceptance.
