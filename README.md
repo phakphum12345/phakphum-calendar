@@ -242,7 +242,8 @@ Copyright 2026 Phakphum. Licensed under the [Apache License 2.0](LICENSE).
 ## Repository engineering documentation
 
 - [Documentation index](DOCUMENTATION_INDEX.md)
-- [Implementation status](IMPLEMENTATION_STATUS.md)
-- [Requirements traceability](REQUIREMENTS_TRACEABILITY.md)
+- [Current requirement-to-source/test traceability (2026-11-30)](docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md)
+- [Historical implementation status snapshot (2026-11-25)](IMPLEMENTATION_STATUS.md)
+- [Historical requirements traceability snapshot (2026-11-27)](REQUIREMENTS_TRACEABILITY.md)
 - [Backend API](backend/API_DOCUMENTATION.md)
 - [Backend database schema](backend/DATABASE_SCHEMA.md)

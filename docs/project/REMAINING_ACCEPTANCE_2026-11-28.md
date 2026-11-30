@@ -1,3 +1,5 @@
+> **Historical snapshot, not live status.** This document records repository evidence as of its stated date and must not be used for current PR/CI or feature status. Use [the 2026-11-30 documentation reconciliation baseline](../governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md) and [requirement-to-source/test traceability matrix](../governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) for current source-based status.
+
 # Remaining Acceptance — 2026-11-28
 
 

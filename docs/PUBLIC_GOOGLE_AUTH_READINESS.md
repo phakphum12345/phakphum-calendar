@@ -1,6 +1,7 @@
 # Public Google Authentication — Readiness and External Actions
 
 - Status: not verified for general public users
+- Source-reconciled backend identity/tenant and email-verification caveats: [API security and authorization matrix](domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md).
 - Existing architecture decision: `docs/adr/ADR-0005-google-authentication.md`
 - Existing setup guide: `docs/GOOGLE_SETUP.md`
 

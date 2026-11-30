@@ -71,3 +71,72 @@ regular coverage or as compensatory time replacing a morning duty.
 - A compensatory-time rule requires both `compensates_shift_type_id` and at least one explicit `compensatory_weekdays` value (Monday = 1 through Sunday = 7).
 - The Settings rule editor configures the calculation engine and immutable calculation snapshots. Organization monthly statements resolve effective-dated employment/compensation profiles and the applicable per-shift rule source under Personal / Organization / Hybrid precedence, preserving selected source and rule versions in the statement snapshot. A calculation preview or private Personal estimate is not an issued or payable organization payroll statement.
 - Hourly statement lines require manager-approved actual-hours evidence; daily lines require manager-approved workday units; and per-task lines use manager-accepted task quantities. Transferred hourly, daily, and per-task work remains fail-closed until recipient-side work evidence can be linked and independently verified. Personal estimates use self-reported inputs and are never organization approval.
+
+
+## Source-reconciled employment, source selection, and calculation behavior (2026-11-30)
+
+This section records the current backend/Dart implementation and separates it from requirements that still need product decisions.
+
+### Employment and compensation are separate dimensions
+
+The current compensation-profile API stores these fields independently:
+
+- `employment_relationship`: required non-empty string (maximum 64 characters); the current API does not constrain it to a closed enum.
+- `employment_term`: required non-empty string (maximum 64 characters); the current API does not constrain it to a closed enum.
+- `compensation_basis`: one of `monthly_salary`, `hourly`, `daily`, `per_shift`, or `per_task`.
+- `payment_frequency`: one of `weekly`, `biweekly`, `twice_monthly`, `monthly`, `per_milestone`, or `custom`.
+- `shift_pay_rule_classification`: `salaried` or `dailyPaid`; when omitted, current backend defaults to `salaried` for `monthly_salary` and `dailyPaid` for the other compensation bases.
+
+These dimensions must not be collapsed. For example, a profile may be an independent contractor with a project term and monthly-salary compensation basis; the test suite explicitly verifies that the employment relationship remains `independent_contractor` while rule classification becomes `salaried`.
+
+**Known distinction:** the workforce contract defines three user-facing compensation setup presets: Monthly salary; Hourly/Daily; Per shift/Task. These are not employment relationship types and do not create a contractor-only taxonomy. The current API accepts free-form non-empty `employment_relationship` and `employment_term` strings (maximum 64 characters) and five compensation bases. If a separate three-option contractor-specific relationship/condition selector is required, its exact values and mapping still need an explicit product decision; do not infer them from the three compensation presets.
+
+### Source modes and hybrid resolution
+
+The user's Shift Pay profile mode selects a rule source, not an employment relationship or global application mode:
+
+| Mode | Observed resolution |
+|---|---|
+| `personal` | Resolve only the signed-in user's personal rules |
+| `organization` | Resolve only rules from the selected organization |
+| `hybrid` | Resolve one source using explicit selection or configured precedence |
+
+Hybrid priority values are `organizationFirst`, `personalFirst`, and `requireSelection`.
+
+- With `requireSelection`, if both sources have a matching rule, the result is `source_selection_required`, with null source/rule/amount; no candidate amount is exposed.
+- If only one source matches and there is no selected-source conflict, that source is selected automatically.
+- With `personalFirst` or `organizationFirst`, the first source that matches (or has a top-specificity conflict) is authoritative. A conflict in that selected source is returned as `invalid_rule`; the engine does not silently fall back to the other source.
+- An explicit `selected_source` in Hybrid evaluates only that source. It never adds the personal and organization amounts.
+- No matching rule returns `no_matching_rule` and `amount: null`; this is unconfigured, not zero/unpaid.
+
+### Rule matching and ambiguity
+
+A rule must match the effective date interval (inclusive), active flag, rule employment classification, day category, shift type and assignment purpose. Optional department, location and work-point dimensions must match when configured.
+
+Specificity score is currently department 4 + location 2 + work point 1. The unique highest-specificity rule is selected. Two or more equally specific highest candidates produce `invalid_rule / ambiguous_rule` and null amount; the engine must not pick the first rule based on insertion order.
+
+Day classification currently applies an explicit date override first, then weekly day-off configuration, then `regularWeekday`. Holiday/festival classifications require configured date overrides; there is no universal national-holiday calendar.
+
+### Amount and snapshot behavior
+
+For a selected rule:
+- fixed amount is used when present; otherwise the base is actual hours × hourly rate;
+- multiplier defaults to 1;
+- PHP rounds to the selected source's configured decimal places using `PHP_ROUND_HALF_UP`;
+- currency and decimal precision come from the selected source (organization values for organization rules; personal values for personal rules);
+- `includedInSalary` / `salary_included` and `compensatoryTime` can legitimately yield zero cash amount, but they are configured rule treatments and are not the same as `no_matching_rule`.
+
+The backend persists an immutable calculation snapshot with input, selected rule and result snapshots, source/mode, engine version, personal/organization profile versions, idempotency identity and calculation time. When linked to approved assignment evidence, it also binds the work-confirmation, assignment, Schedule ID/generation/fingerprint, employee and roster date. Corrections append links to replacement snapshots; they do not rewrite the original calculation snapshot.
+
+### Versioning and authorization
+
+Personal Shift Pay profile updates require the caller's expected version. Organization rule updates require active owner/admin authorization and the expected organization profile version. Organization compensation terms are also owner/admin-managed and require the employee to be an active organization member. Compensation profiles are effective-dated and versioned; the effective lookup selects the most recent applicable effective date/version.
+
+### Acceptance still required
+
+- Prove exact backend/Dart parity for source selection, conflict precedence, decimal rounding boundaries, floating-point edge cases, date/timezone boundaries and every treatment.
+- Add a canonical, product-approved three-option contractor relationship/term taxonomy if that remains a requirement; migrate existing free-form values without data loss.
+- Verify issued organization statements, per-shift/per-task/hourly/daily evidence and correction chains end-to-end.
+- Verify cross-tenant reads/writes, membership revocation and assignment-bound calculations against live data.
+
+The current implementation is a configurable additional-shift-pay engine and compensation-profile foundation. It is not a statutory payroll engine or a complete employment-contract management system.
