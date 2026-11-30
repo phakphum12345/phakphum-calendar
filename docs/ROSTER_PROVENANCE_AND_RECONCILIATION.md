@@ -1,6 +1,6 @@
 # Roster Provenance, Identity and Revision Reconciliation
 
-**Status:** Target domain specification; implementation coverage is tracked separately in the capability matrix.  
+**Status:** Source-reconciled domain specification; Grid import provenance and recoverable journal foundations are implemented, while complete source retention and production recovery acceptance remain partial.  
 **Prepared:** 2026-11-24  
 **Related:** [Master plan](UNIVERSAL_ROSTER_INTELLIGENCE_MASTER_PLAN.md), [Parser reliability](ROSTER_PARSER_RELIABILITY_SPEC.md), [Data Model](../DATA_MODEL.md), [Durable History and Resume](DURABLE_HISTORY_AND_RESUME.md)
 
@@ -181,29 +181,32 @@ The current durable canonical schedule format is `shift-tools.canonical-schedule
 
 Do not add provider-specific provenance fields directly to `Schedule` or silently change canonical schedule schema version 1.
 
-Introduce a separate, versioned import/review envelope at the application boundary. The envelope should reference (not duplicate) the canonical schedule ID and contain:
-- envelope format discriminator and schema version;
-- import run ID and source snapshot reference/fingerprint;
-- source kind and parser/reader version;
-- section and source coordinate evidence;
-- normalized candidate-to-canonical assignment links;
-- identity/shift resolution decisions and review state;
-- blocking and non-blocking diagnostics;
-- included/excluded row/section decisions;
-- accepted schedule revision/fingerprint and timestamp;
-- a status lifecycle such as DRAFT, REVIEW_REQUIRED, APPROVED, COMMITTED, or FAILED.
+The separate versioned envelope is implemented as `GridRosterImportProvenance` format `shift-tools.grid-roster-import-provenance`, schema version 1. It references the canonical Schedule ID and stores:
+- import run ID, source fingerprint, parser version, creation timestamp and optional Drive source revision ID;
+- target Schedule ID and target Schedule revision;
+- import lifecycle value (`prepared`, `committed`, or `aborted` in the model; the current local/remote journal persists `prepared` and `committed`);
+- accepted Schedule fingerprint on committed provenance;
+- section ID/title/readiness code/date range/reason codes;
+- source assignment ID, section ID, optional A1 source-cell reference/date, canonical employee ID, shift-template ID, review decision (`pending`, `include`, `exclude`), shift-rule kind, reviewer ID and review timestamp;
+- diagnostic code/severity and optional section/source-cell reference.
 
-Do not store raw workbook bytes, raw cell payloads or secrets inside the envelope by default. Keep source evidence minimal and privacy-reviewed.
+This is not a full source snapshot: the durable envelope intentionally omits raw workbook bytes, raw cell values, formulas, full style data, provider credentials and arbitrary source payloads. The parser's in-memory source evidence and the durable privacy-minimizing provenance envelope are separate representations. It does not currently store the proposed DRAFT/REVIEW_REQUIRED/APPROVED/FAILED import-run lifecycle or a complete source-kind/profile mapping.
 
 ### 14.2 Atomicity and repository boundary
 
-The existing `ScheduleRepository.save` commits one canonical `Schedule`; it has no transaction method that atomically saves a schedule and a separate provenance record. Writing a schedule first and provenance second can leave a committed schedule with missing audit evidence if the second write fails.
+The current Grid import implementation has added a versioned provenance envelope and a recoverable staged bundle protocol:
 
-Before implementation, choose and test one of these explicit strategies:
-1. A new import-commit repository/use case that persists a versioned bundle containing both schedule and provenance as one durable unit, while preserving existing schedule reads and schema-v1 data; or
-2. A staged two-phase protocol with durable PREPARED/COMMITTED states, recovery on restart, and idempotent repair of incomplete commits.
+1. `GridRosterImportWorkflow` re-reads the target Schedule revision and rejects stale review/conversion results.
+2. It appends a remote PREPARED journal record when the authenticated backend gateway is configured.
+3. `GridRosterBundleJournal` writes a local two-slot PREPARED record, reads it back, replaces that inactive slot with COMMITTED and reads it back again. The previous committed slot is retained until the replacement verifies.
+4. The workflow appends the matching remote COMMITTED record. The backend requires a matching PREPARED record, same run/base revision/source fingerprint and a valid accepted Schedule fingerprint.
+5. The workflow re-reads the live target revision and saves through `ConditionalScheduleWriter` where available, then verifies the persisted Schedule.
 
-Do not claim atomicity from two independent SharedPreferences writes. Do not replace or migrate existing canonical schedules without a tested rollback and compatibility path.
+Recovery is read-only until the user reviews a `GridRosterRecoveryAssessment` and explicitly confirms it. Recovery re-reads the journal and requires the same import run, candidate payload, accepted fingerprint and base revision. A newer live Schedule produces a conflict; an already-applied fingerprint is recognized without replay.
+
+**Important boundary:** this is a staged, recoverable multi-store protocol, not one distributed database transaction. SharedPreferences does not promise durable atomic writes; the remote journal, local two-slot journal and canonical Schedule persistence can fail independently. The built-in local repository serializes conditional writes within this process. A custom repository without `ConditionalScheduleWriter` retains a best-effort read/save fallback and is not equivalent to a cross-process CAS guarantee.
+
+Do not claim full workbook backup or complete application backup from this import journal. Do not replace or migrate existing canonical schedules without a tested rollback and compatibility path.
 
 ### 14.3 Identity and lineage rules
 
@@ -214,15 +217,34 @@ Do not claim atomicity from two independent SharedPreferences writes. Do not rep
 - An excluded row remains visible in the review/audit envelope; it must not be silently discarded.
 - Re-importing the same accepted source revision must be idempotent and must not duplicate canonical assignments.
 
+### 14.5 Source-reconciled implementation evidence — 2026-11-30
+
+The current main tree includes:
+- `GridRosterImportProvenance` schema v1 and a strict JSON codec. It stores import run/source fingerprint/parser version/target Schedule revision/lifecycle, section readiness/date/reason codes, assignment source-cell reference/date/canonical employee/template, include/exclude/pending review decision, reviewer identity/time, shift-rule kind and privacy-minimized diagnostic codes.
+- The provenance envelope intentionally does not copy raw workbook cell values or source bytes. Raw cell values remain part of the in-memory parse/source evidence path; the durable envelope stores minimal lineage and review decisions.
+- `GridRosterBundleJournal` with two alternating local records, PREPARED/COMMITTED lifecycle, read-back verification, generation selection and idempotent same-run replay.
+- `BackendGridRosterImportJournalGateway` and authenticated Laravel `ScheduleImportJournalController` routes for owner-scoped cross-device discovery, PREPARED/COMMITTED append and recovery. Server schedule/provenance payloads are encrypted with Laravel Crypt using versioned envelopes; same-run/same-lifecycle unique records are idempotent only when content matches, otherwise conflict.
+- `GridRosterImportWorkflow` review, conversion, commit, read-only recovery assessment and explicit recovery-confirmation path. XLSX uses the workbook scanner to preserve merged-cell/style evidence; CSV/TSV use delimited snapshots and require a source fingerprint.
+
+Relevant tests include `test/grid_roster_import_provenance_json_codec_test.dart`, `test/grid_roster_bundle_journal_test.dart`, `test/grid_roster_import_workflow_test.dart`, `test/grid_roster_recovery_assessment_test.dart`, `test/backend_grid_roster_import_journal_gateway_test.dart`, and `backend/tests/Feature/ScheduleImportJournalDiscoveryTest.php`.
+
+**Still partial:** the envelope does not retain raw workbook bytes or every raw cell/formula/style; local SharedPreferences is not a durable backup; no distributed transaction spans remote journal, local journal and Schedule store; custom repositories without conditional-write support do not provide cross-process CAS; retention/key recovery and real cross-device crash/restart drills remain open. Track this as IMPLEMENTED FOUNDATION / PARTIAL, not UNKNOWN and not full backup acceptance.
+
 ### 14.4 Required tests before production acceptance
 
-- Decode existing schema-v1 schedule fixtures before and after introducing the envelope; existing schedules remain readable.
-- Round-trip an envelope with both tabular and grid source evidence.
-- Simulate failure between staged and committed writes; recover without losing the prior accepted schedule.
-- Retry the same import-run ID and source fingerprint; do not duplicate assignments.
-- Preserve employee/shift review decisions and excluded-row reasons after restart.
-- Verify source-cell/section lineage survives canonical conversion and reload.
-- Verify malformed section blocks only its own proposed changes and never creates mass removals.
-- Verify concurrent/stale target revision is rejected and requires a refreshed preview.
+Automated coverage already present:
+- Strict provenance JSON codec round-trip, invalid shape and unsupported schema version.
+- Existing Schedule schema-v1 codec remains separate from provenance.
+- Local bundle journal commit/recovery, same-run idempotency, stale target revision rejection, read-back verification and interrupted next-generation recovery preserving the prior committed slot.
+- Import workflow review/convert/commit, failure recovery, exact persisted Schedule verification, stale/ABA revision conflict, explicit recovery assessment and remote PREPARED/COMMITTED ordering.
+- Remote journal gateway payload, authentication and response validation; backend discovery is owner-scoped.
 
-Until these tests execute on the exact candidate commit, provenance persistence remains **UNKNOWN** and must not be represented as implemented.
+Remaining acceptance:
+- Real XLSX and delimited-source provenance round-trip through the production UI, including all supported reader metadata.
+- Cross-device crash/restart recovery against a deployed backend and multiple devices.
+- Backend duplicate/concurrent append races and membership/account revocation during recovery.
+- Retention, deletion, key rotation/recovery and restore drills.
+- Original workbook merged/hidden/formula-empty/blank-cell evidence and complete source lineage.
+- Prove no source removal or canonical Schedule overwrite occurs after partial/blocked section review.
+
+The current local/remote provenance journal foundation is implemented and has automated tests, but production provenance persistence remains **PARTIAL** until exact-head tests, real cross-device recovery, retention/key recovery and source-workbook fidelity are accepted.

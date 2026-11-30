@@ -2,8 +2,8 @@
 
 ## Status
 
-- Source: implemented as an application workflow on the generation engine.
-- Automated tests: regression source added; exact-head CI has not completed yet.
+- Source: implemented as an application workflow on the generation engine (`ScheduleGenerationReviewWorkflow`).
+- Automated tests: regression coverage is present in `test/schedule_generation_review_workflow_test.dart`; use exact-head CI for execution status, and do not infer production acceptance.
 - UI: not yet connected to a dedicated review screen.
 - Persistence: uses the revision-bound `ConditionalScheduleWriter` capability and verifies read-back.
 - Production acceptance: not accepted; no deployment or multi-device generation test is claimed.
@@ -18,7 +18,7 @@
 6. Before commit, reload the Schedule and verify the source revision and fingerprint.
 7. Verify current directory/catalog/policy revisions and re-fingerprint all request inputs.
 8. Re-run the generator and require the regenerated candidate fingerprint to equal the reviewed candidate.
-9. Commit only a complete candidate with no blocking conflicts or uncovered requirements through atomic caller-revision CAS.
+9. Commit only a complete candidate with no blocking conflicts or uncovered requirements through the revision-bound `ConditionalScheduleWriter.saveIfRevision` capability; cross-device/independent-process atomicity is not established.
 10. Read back the canonical Schedule and verify the persisted fingerprint.
 
 Partial approval is intentionally not supported by this workflow. A preview with an error conflict, uncovered requirement or no proposed assignments cannot be approved.

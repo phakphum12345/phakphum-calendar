@@ -1,6 +1,6 @@
 # Roster Parser Reliability Specification
 
-**Status:** Target behavior and regression specification; implementation status must be verified separately.  
+**Status:** Source-reconciled parser contract and regression specification; parser foundation exists, while original-workbook and production import acceptance remain partial.  
 **Prepared:** 2026-11-24  
 **Related:** [Parser foundation](PARSER_FOUNDATION.md), [AI roster analyzer](AI_ROSTER_ANALYZER_LOGIC_TH.md), [Roster knowledge architecture](ROSTER_KNOWLEDGE_BASE_ARCHITECTURE_TH.md), [Master plan](UNIVERSAL_ROSTER_INTELLIGENCE_MASTER_PLAN.md)
 
@@ -324,3 +324,20 @@ Universal-format readiness is not established by passing one named workbook. It 
 7. Regression coverage for every reported real-world failure, while keeping those workbooks as examples rather than hard-coded templates.
 
 A release may claim only the layout families exercised by the current exact-head test evidence. “Flexible” means new layouts can be discovered and reviewed without hard-coded workbook identity; it does not mean unsafe or unsupported inputs are silently accepted.
+
+
+## 15. Source reconciliation — 2026-11-30
+
+The current main tree contains section-aware monthly and vertical parsers, section-safety evaluation, workbook scanning, source-cell provenance, canonical conversion and a review/commit workflow. This is an implementation foundation; it does not make every workbook layout automatically safe.
+
+The X-OPD evidence currently consists of a Markdown transcription in the user's Library and synthetic parser fixtures, not the original Excel workbook. The transcription's X-OPD weekday-header row has a blank weekday cell at the column where the following numeric `เวร` row still contains day 26; the numeric row also contains a duplicate 30 at the earlier column followed by days 18–30. These are two different facts and must not be collapsed into one missing-day assumption.
+
+PR #255 (`test/roster-xopd-header-fidelity-2026-11-30`) now contains two complementary tests:
+- A simplified malformed numeric-day row with a blank numeric header cell, duplicate 30 and out-of-order tail; it verifies only the first 17 columns resolve and later raw cells (including `AE6 = 30`) retain their original coordinates.
+- A two-row transcription-shaped case with a blank weekday header at `AA2` while numeric day 26 remains at `AA3`, and the final day 30 remains at `AE3`. It asserts that all 30 explicit numeric day cells map to their original columns, the duplicate 30 and missing 17 remain reported as anomalies, the day-26 assignment remains at `AA4`, and the blank/adjacent cells survive in `sourceCells` without column shifting.
+
+The PR also corrects the test helper so generated `NormalizedCell.a1` values match row/column indexes. These are test-fixture changes, not parser algorithm changes. At the latest review PR #255 remained unmerged and CI was re-running on its newest test-fixture head after the added two-row provenance assertion. Check status is volatile; use the exact PR head and current checks rather than this document as a live CI indicator. Do not treat PR-branch evidence as main evidence until merge and post-merge verification.
+
+The original X-OPD/PORTABLE workbook is not present in the repository tree or the searched Library spreadsheet results. Therefore, exact Excel merged/hidden/formula-empty/style provenance and user-specific source acceptance remain blocked on the original workbook. The Markdown transcription and synthetic tests prove only the coordinates explicitly represented in those artifacts.
+
+The Grid import path now has a separate versioned provenance envelope and recoverable journal; see [Roster provenance and revision reconciliation](ROSTER_PROVENANCE_AND_RECONCILIATION.md) and [requirement traceability](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md). The canonical Schedule itself remains separate from source evidence.
