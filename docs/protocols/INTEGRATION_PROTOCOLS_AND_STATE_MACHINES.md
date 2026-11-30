@@ -182,6 +182,10 @@ Provider incremental sync tokens are a separate provider-side cursor contract. W
 **Acceptance pending:** live provider tests for partial failures, 412 ETag conflicts, ambiguous insert, expired lease, competing clients, cancellation, unmanaged events, and token invalidation/full sync.
 
 ## 7. Flutter ↔ Laravel API contract
+### 7.1 Authentication and authorization evidence
+
+The observed route grouping, Google ID-token verification, account-resolution behavior, organization membership/role guards, owner-scoped Schedule persistence and Shift Pay tenant checks are documented in [API identity, authorization and tenant-isolation matrix](../domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md). The matrix distinguishes implemented checks from OAuth, IDOR, cross-tenant and production-security acceptance that remains pending.
+
 
 - Flutter presentation calls feature/application use cases, not raw provider SDKs or arbitrary HTTP endpoints.
 - Domain interfaces isolate repositories/gateways from provider payloads.
