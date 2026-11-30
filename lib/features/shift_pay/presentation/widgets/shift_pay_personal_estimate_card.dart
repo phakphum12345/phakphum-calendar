@@ -287,7 +287,9 @@ class _ShiftPayPersonalEstimateCardState
 
   bool _hasStatementForEstimate(Map<String, dynamic> estimate) {
     final estimateId = estimate['id']?.toString();
-    return _statements.any((statement) => statement['estimate_id']?.toString() == estimateId);
+    return _statements.any(
+      (statement) => statement['estimate_id']?.toString() == estimateId,
+    );
   }
 
   String _statementTitle(Map<String, dynamic> statement) {
@@ -544,7 +546,11 @@ class _ShiftPayPersonalEstimateCardState
                   onPressed: _saving || _hasStatementForEstimate(estimate)
                       ? null
                       : () => _issuePersonalStatement(estimate),
-                  child: Text(_hasStatementForEstimate(estimate) ? 'ออกเอกสารแล้ว' : 'ออกเอกสารส่วนตัว'),
+                  child: Text(
+                    _hasStatementForEstimate(estimate)
+                        ? 'ออกเอกสารแล้ว'
+                        : 'ออกเอกสารส่วนตัว',
+                  ),
                 ),
               ),
             const Divider(height: 24),
@@ -567,7 +573,9 @@ class _ShiftPayPersonalEstimateCardState
                 title: Text(_statementTitle(statement)),
                 subtitle: Text(
                   'เอกสารส่วนตัวเท่านั้น • ไม่ใช่ payroll ที่องค์กรอนุมัติ'
-                  + (statement['correction_reason'] == null ? '' : ' • ' + statement['correction_reason'].toString()),
+                  + (statement['correction_reason'] == null
+                      ? ''
+                      : ' • ' + statement['correction_reason'].toString()),
                 ),
               ),
             if (_loading) const LinearProgressIndicator(),
