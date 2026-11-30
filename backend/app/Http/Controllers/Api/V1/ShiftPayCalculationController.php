@@ -295,7 +295,7 @@ class ShiftPayCalculationController
                 ->where('idempotency_key', $idempotencyKey)
                 ->first();
             if ($existing !== null) {
-                if (! hash_equals($existing->request_hash, $requestHash)) {
+                if (hash_equals($existing->request_hash, $requestHash) === false) {
                     throw new ConflictHttpException('Idempotency key was already used for a different correction.');
                 }
 
