@@ -12,6 +12,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
             $table->foreignUuid('estimate_id')->constrained('shift_pay_personal_estimates')->restrictOnDelete();
+            $table->foreignUuid('profile_id')->constrained('employee_compensation_profiles')->restrictOnDelete();
             $table->date('period_start');
             $table->date('period_end');
             $table->unsignedInteger('version')->default(1);
