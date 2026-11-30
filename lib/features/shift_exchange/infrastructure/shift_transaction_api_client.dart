@@ -1054,7 +1054,11 @@ class ShiftTransactionApiClient {
       );
     }
     if (estimateId.trim().isEmpty || estimateId.contains('/')) {
-      throw ArgumentError.value(estimateId, 'estimateId', 'A personal estimate ID is required.');
+      throw ArgumentError.value(
+        estimateId,
+        'estimateId',
+        'A personal estimate ID is required.',
+      );
     }
     if (reason.trim().isEmpty) {
       throw ArgumentError.value(
@@ -1064,8 +1068,12 @@ class ShiftTransactionApiClient {
       );
     }
     _validateIdempotencyKey(idempotencyKey);
+    final path =
+        'api/v1/shift-pay/personal-statements/' +
+        Uri.encodeComponent(statementId) +
+        '/corrections';
     final json = await _post(
-      'api/v1/shift-pay/personal-statements/' + Uri.encodeComponent(statementId) + '/corrections',
+      path,
       body: {
         'estimate_id': estimateId,
         'reason': reason.trim(),
