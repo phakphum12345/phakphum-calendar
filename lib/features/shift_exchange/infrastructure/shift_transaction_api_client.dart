@@ -989,6 +989,98 @@ class ShiftTransactionApiClient {
     return _mapData(json, 'Invalid personal estimate response.');
   }
 
+  /// Lists private personal statements belonging only to the signed-in account.
+  Future<List<Map<String, dynamic>>> listPersonalShiftPayStatements({
+    String? period,
+    int limit = 50,
+  }) async {
+    if (limit < 1 || limit > 100) {
+      throw ArgumentError.value(limit, 'limit', 'Must be between 1 and 100.');
+    }
+    final json = await _get(
+      'api/v1/shift-pay/personal-statements',
+      query: {
+        'period': ?period,
+        'limit': '$limit',
+      },
+    );
+    final data = json['data'];
+    if (data is! List) {
+      throw const FormatException('Invalid personal statement list response.');
+    }
+    return List.unmodifiable(data.map((item) {
+      if (item is! Map) {
+        throw const FormatException('Invalid personal statement item.');
+      }
+      return Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      );
+    }));
+  }
+
+  /// Issues a private immutable statement from one saved personal estimate.
+  Future<Map<String, dynamic>> issuePersonalShiftPayStatement({
+    required String estimateId,
+    required String idempotencyKey,
+  }) async {
+    if (estimateId.trim().isEmpty || estimateId.contains('/')) {
+      throw ArgumentError.value(
+        estimateId,
+        'estimateId',
+        'A personal estimate ID is required.',
+      );
+    }
+    _validateIdempotencyKey(idempotencyKey);
+    final json = await _post(
+      'api/v1/shift-pay/personal-statements',
+      body: {'estimate_id': estimateId},
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return _mapData(json, 'Invalid personal statement response.');
+  }
+
+  /// Appends a personal statement correction from a new estimate for the same profile and month.
+  Future<Map<String, dynamic>> correctPersonalShiftPayStatement({
+    required String statementId,
+    required String estimateId,
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    if (statementId.trim().isEmpty || statementId.contains('/')) {
+      throw ArgumentError.value(
+        statementId,
+        'statementId',
+        'A personal statement ID is required.',
+      );
+    }
+    if (estimateId.trim().isEmpty || estimateId.contains('/')) {
+      throw ArgumentError.value(
+        estimateId,
+        'estimateId',
+        'A personal estimate ID is required.',
+      );
+    }
+    if (reason.trim().isEmpty) {
+      throw ArgumentError.value(
+        reason,
+        'reason',
+        'A correction reason is required.',
+      );
+    }
+    _validateIdempotencyKey(idempotencyKey);
+    final path =
+        'api/v1/shift-pay/personal-statements/${Uri.encodeComponent(statementId)}/corrections';
+    final json = await _post(
+      path,
+      body: {
+        'estimate_id': estimateId,
+        'reason': reason.trim(),
+      },
+      headers: {'Idempotency-Key': idempotencyKey},
+    );
+    return _mapData(json, 'Invalid personal statement correction response.');
+  }
+
   /// Lists recent immutable calculation snapshots owned by the signed-in user.
   Future<List<Map<String, dynamic>>> listShiftPayCalculationSnapshots({
     int limit = 50,

@@ -982,7 +982,8 @@ void main() {
       idTokenProvider: () async => 'google-id-token',
       httpClient: MockClient((request) async {
         requests.add(request);
-        return http.Response(jsonEncode(responses.removeAt(0)), request.method == 'POST' ? 201 : 200);
+        final statusCode = request.method == 'POST' ? 201 : 200;
+        return http.Response(jsonEncode(responses.removeAt(0)), statusCode);
       }),
     );
 
@@ -1011,6 +1012,91 @@ void main() {
         {'date': '2026-11-03', 'units': '1.0000'},
       ],
     });
+    client.close();
+  });
+
+  test('lists, issues and corrects private personal statements', () async {
+    final requests = <http.Request>[];
+    final responses = [
+      {
+        'data': [
+          {'id': 'statement-1', 'estimate_id': 'estimate-1', 'status': 'issued'},
+        ],
+      },
+      {'data': {'id': 'statement-1', 'estimate_id': 'estimate-1', 'status': 'issued'}},
+      {'data': {'id': 'statement-2', 'estimate_id': 'estimate-2', 'version': 2}},
+    ];
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        final statusCode = request.method == 'POST' ? 201 : 200;
+        return http.Response(jsonEncode(responses.removeAt(0)), statusCode);
+      }),
+    );
+
+    final listed = await client.listPersonalShiftPayStatements(period: '2026-11');
+    final issued = await client.issuePersonalShiftPayStatement(
+      estimateId: 'estimate-1',
+      idempotencyKey: 'personal-statement-issue-001',
+    );
+    final corrected = await client.correctPersonalShiftPayStatement(
+      statementId: 'statement-1',
+      estimateId: 'estimate-2',
+      reason: 'Corrected self-reported inputs',
+      idempotencyKey: 'personal-statement-correction-001',
+    );
+
+    expect(listed.single['id'], 'statement-1');
+    expect(issued['status'], 'issued');
+    expect(corrected['version'], 2);
+    expect(requests[0].url.path, '/api/v1/shift-pay/personal-statements');
+    expect(requests[0].url.queryParameters, {'period': '2026-11', 'limit': '50'});
+    expect(requests[1].url.path, '/api/v1/shift-pay/personal-statements');
+    expect(requests[1].headers['Authorization'], 'Bearer google-id-token');
+    expect(requests[1].headers['Idempotency-Key'], 'personal-statement-issue-001');
+    expect(jsonDecode(requests[1].body), {'estimate_id': 'estimate-1'});
+    expect(
+      requests[2].url.path,
+      '/api/v1/shift-pay/personal-statements/statement-1/corrections',
+    );
+    expect(requests[2].headers['Idempotency-Key'], 'personal-statement-correction-001');
+    expect(jsonDecode(requests[2].body), {
+      'estimate_id': 'estimate-2',
+      'reason': 'Corrected self-reported inputs',
+    });
+    client.close();
+  });
+
+  test('rejects invalid personal statement arguments before network access', () async {
+    var requestCount = 0;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'token',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        return http.Response('{}', 200);
+      }),
+    );
+
+    await expectLater(
+      client.issuePersonalShiftPayStatement(
+        estimateId: 'bad/id',
+        idempotencyKey: 'personal-statement-001',
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      client.correctPersonalShiftPayStatement(
+        statementId: 'statement-1',
+        estimateId: 'estimate-1',
+        reason: ' ',
+        idempotencyKey: 'personal-statement-correction-001',
+      ),
+      throwsArgumentError,
+    );
+    expect(requestCount, 0);
     client.close();
   });
 
