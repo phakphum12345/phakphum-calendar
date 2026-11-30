@@ -432,7 +432,7 @@ class _ShiftPayPersonalEstimateCardState
     final id = statement['id']?.toString() ?? 'statement';
     final period = statement['period_start']?.toString() ?? 'period';
     final version = statement['version']?.toString() ?? '1';
-    final safe = '${period}_v${version}_${id}'.replaceAll(
+    final safe = '$period_v$version_$id'.replaceAll(
       RegExp(r'[^A-Za-z0-9_-]'),
       '_',
     );
