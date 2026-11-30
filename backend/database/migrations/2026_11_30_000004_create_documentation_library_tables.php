@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('folder_path', 512)->default('');
             $table->string('title', 200);
             $table->string('filename', 160);
-            $table->string('filename_key', 160);
+            $table->string('filename_key', 160)->nullable();
             $table->uuid('current_revision_id')->nullable();
             $table->unsignedInteger('current_revision_number')->default(0);
             $table->timestamp('deleted_at')->nullable();
