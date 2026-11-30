@@ -291,6 +291,139 @@ class _ShiftPayPersonalEstimateCardState
     }
   }
 
+  List<Map<String, dynamic>> _correctionEstimates(
+    Map<String, dynamic> statement,
+  ) {
+    final profileId = statement['profile_id']?.toString();
+    final periodStart = statement['period_start']?.toString();
+    return _estimates.where((estimate) {
+      if (estimate['profile_id']?.toString() != profileId ||
+          estimate['period_start']?.toString() != periodStart) {
+        return false;
+      }
+      final estimateId = estimate['id']?.toString();
+      return estimateId != null &&
+          !_statements.any(
+            (item) => item['estimate_id']?.toString() == estimateId,
+          );
+    }).toList(growable: false);
+  }
+
+  bool _isLatestPersonalStatement(Map<String, dynamic> statement) {
+    final profileId = statement['profile_id']?.toString();
+    final periodStart = statement['period_start']?.toString();
+    final version = int.tryParse(statement['version']?.toString() ?? '') ?? 0;
+    return !_statements.any((item) {
+      if (item['profile_id']?.toString() != profileId ||
+          item['period_start']?.toString() != periodStart) {
+        return false;
+      }
+      final otherVersion =
+          int.tryParse(item['version']?.toString() ?? '') ?? 0;
+      return otherVersion > version;
+    });
+  }
+
+  Future<void> _correctPersonalStatement(
+    Map<String, dynamic> statement,
+  ) async {
+    final options = _correctionEstimates(statement);
+    if (options.isEmpty || !_isLatestPersonalStatement(statement)) return;
+    final reasonController = TextEditingController();
+    var selectedEstimateId = options.first['id'].toString();
+    final correction = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('แก้ไขเอกสารสรุปส่วนตัว'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'เลือกประมาณการใหม่ของโปรไฟล์และเดือนเดิม พร้อมระบุเหตุผล การแก้ไขจะสร้างฉบับใหม่และเก็บฉบับเดิมไว้',
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: selectedEstimateId,
+                decoration: const InputDecoration(
+                  labelText: 'ประมาณการฉบับใหม่',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (final estimate in options)
+                    DropdownMenuItem(
+                      value: estimate['id'].toString(),
+                      child: Text(_estimateTitle(estimate)),
+                    ),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setDialogState(() => selectedEstimateId = value);
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: reasonController,
+                maxLength: 1000,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'เหตุผลในการแก้ไข',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('ยกเลิก'),
+            ),
+            FilledButton(
+              onPressed: reasonController.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.of(dialogContext).pop({
+                      'estimate_id': selectedEstimateId,
+                      'reason': reasonController.text.trim(),
+                    }),
+              child: const Text('สร้างฉบับแก้ไข'),
+            ),
+          ],
+        ),
+      ),
+    );
+    reasonController.dispose();
+    if (correction == null) return;
+
+    final statementId = statement['id']?.toString();
+    final estimateId = correction['estimate_id'];
+    if (statementId == null || estimateId == null) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await widget.apiClient.correctPersonalShiftPayStatement(
+        statementId: statementId,
+        estimateId: estimateId,
+        reason: correction['reason']!,
+        idempotencyKey:
+            'personal-statement-correction-$statementId-$estimateId',
+      );
+      await _loadEstimates();
+      if (mounted) {
+        setState(() => _message = 'สร้างเอกสารส่วนตัวฉบับแก้ไขแล้ว โดยยังเก็บฉบับเดิมไว้');
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   String _personalStatementFileName(
     Map<String, dynamic> statement,
     String extension,
@@ -678,6 +811,15 @@ class _ShiftPayPersonalEstimateCardState
                           icon: const Icon(Icons.picture_as_pdf_outlined),
                           label: const Text('ดาวน์โหลด PDF'),
                         ),
+                        if (_isLatestPersonalStatement(statement) &&
+                            _correctionEstimates(statement).isNotEmpty)
+                          OutlinedButton.icon(
+                            onPressed: _saving
+                                ? null
+                                : () => _correctPersonalStatement(statement),
+                            icon: const Icon(Icons.edit_note_outlined),
+                            label: const Text('แก้ไขเอกสาร'),
+                          ),
                       ],
                     ),
                   ],
