@@ -64,15 +64,15 @@ void main() {
             'data': issued
                 ? [
                     {
-                      'id': corrected ? 'statement-2' : 'statement-1',
-                      'estimate_id': corrected ? 'estimate-2' : 'estimate-1',
+                      'id': 'statement-1',
+                      'estimate_id': 'estimate-1',
                       'profile_id': 'profile-1',
                       'period_start': '2026-11-01',
-                      'total_amount': corrected ? '850.0000' : '1700.0000',
+                      'total_amount': '1700.0000',
                       'currency_code': 'THB',
-                      'version': corrected ? 2 : 1,
+                      'version': 1,
                       'status': 'issued',
-                      'correction_reason': corrected ? 'แก้ไขจำนวนเวร' : null,
+                      'correction_reason': null,
                       'snapshot': {
                         'document_type': 'personal_only',
                         'not_payroll_statement': true,
@@ -225,6 +225,9 @@ void main() {
     await tester.tap(submitCorrection);
     await tester.pumpAndSettle();
     expect(corrected, isTrue);
+    // The list endpoint may briefly lag behind the successful correction write.
+    // The immutable mutation response must still surface v2 without dropping v1.
+    expect(find.textContaining('v1'), findsOneWidget);
     expect(find.textContaining('v2'), findsOneWidget);
     expect(find.text('แก้ไขเอกสาร'), findsNothing);
     client.close();
