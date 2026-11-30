@@ -533,11 +533,6 @@ class _AppShellState extends State<AppShell> {
               openRosterEditor: _openRosterEditor,
             ),
             _MonthlyRosterPage(controller: controller, perform: _perform),
-            DocumentationLibraryPage(
-              apiClient: _documentationApiClient,
-              organizationMode: currentEdition == AppEdition.organization,
-              active: selectedDestination == AppShellDestination.documentation,
-            ),
             if (currentEdition == AppEdition.organization) ...[
               RosterNameListPage(controller: controller, perform: _perform),
               EmployeeDirectoryPage(
@@ -574,6 +569,11 @@ class _AppShellState extends State<AppShell> {
                 idToken: () async =>
                     controller.auth.account?.authentication.idToken,
               ),
+            DocumentationLibraryPage(
+              apiClient: _documentationApiClient,
+              organizationMode: currentEdition == AppEdition.organization,
+              active: selectedDestination == AppShellDestination.documentation,
+            ),
             _SettingsPage(
               controller: controller,
               createFutureSheet: _createFutureSheet,
