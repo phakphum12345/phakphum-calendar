@@ -20,7 +20,7 @@ The API never accepts a user ID, employee ID, organization ID, amount, currency,
 ## Issuance and correction rules
 
 - One source estimate can be used by at most one personal statement.
-- Only one initial statement may be issued per user and calendar month.
+- Only one initial statement may be issued per user, personal profile, and calendar month. A user may maintain separate statements for distinct Personal profiles in the same month.
 - Issuance is idempotent. Replaying the same key and request returns the original statement; reusing a key for another request returns 409.
 - A statement records the source estimate ID, source profile ID, period, currency, total, line count, and immutable snapshot.
 - A correction appends a new version and requires a new estimate for the same month and same personal profile, plus a reason.
