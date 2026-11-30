@@ -1,6 +1,6 @@
 # Roster Parser Reliability Specification
 
-**Status:** Target behavior and regression specification; implementation status must be verified separately.  
+**Status:** Source-reconciled parser contract and regression specification; parser foundation exists, while original-workbook and production import acceptance remain partial.  
 **Prepared:** 2026-11-24  
 **Related:** [Parser foundation](PARSER_FOUNDATION.md), [AI roster analyzer](AI_ROSTER_ANALYZER_LOGIC_TH.md), [Roster knowledge architecture](ROSTER_KNOWLEDGE_BASE_ARCHITECTURE_TH.md), [Master plan](UNIVERSAL_ROSTER_INTELLIGENCE_MASTER_PLAN.md)
 
@@ -324,3 +324,16 @@ Universal-format readiness is not established by passing one named workbook. It 
 7. Regression coverage for every reported real-world failure, while keeping those workbooks as examples rather than hard-coded templates.
 
 A release may claim only the layout families exercised by the current exact-head test evidence. “Flexible” means new layouts can be discovered and reviewed without hard-coded workbook identity; it does not mean unsafe or unsupported inputs are silently accepted.
+
+
+## 15. Source reconciliation — 2026-11-30
+
+The current main tree contains section-aware monthly and vertical parsers, section-safety evaluation, workbook scanning, source-cell provenance, canonical conversion and a review/commit workflow. This is an implementation foundation; it does not make every workbook layout automatically safe.
+
+The current X-OPD regression case is a synthetic transcription, not the original Excel workbook. It models a date row with days 1–16, a duplicate 30, days 18–25, a blank column, and days 27–30. The expected safe behavior is to resolve only the unambiguous initial 17 date columns, retain the later source-cell coordinates/raw values (for example the source date cell `AE6` remains day 30), report the malformed tail as unresolved rather than guessing dates, and keep the independent valid PORTABLE section convertible.
+
+PR #255 (`test/roster-xopd-header-fidelity-2026-11-30`) corrects the regression fixture so its generated `NormalizedCell.a1` values match the original row/column indexes and its expected date mapping reflects the safe 17-column result. This PR changes the test fixture/helper, not the parser algorithm. At the latest review it remained unmerged; its Linux/Windows quality and Android/Web checks had passed, while iOS/macOS platform evidence was not complete. Do not treat PR-branch evidence as main evidence until merge and post-merge verification.
+
+The original X-OPD/PORTABLE workbook is not present in the repository tree. Therefore, exact Excel merged/hidden/formula-empty/blank-cell provenance and user-specific source acceptance remain blocked on the original workbook. A synthetic fixture can prove parser behavior for its constructed coordinates but cannot certify the original workbook.
+
+The Grid import path now has a separate versioned provenance envelope and recoverable journal; see [Roster provenance and revision reconciliation](ROSTER_PROVENANCE_AND_RECONCILIATION.md) and [requirement traceability](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md). The canonical Schedule itself remains separate from source evidence.
