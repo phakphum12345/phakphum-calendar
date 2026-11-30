@@ -330,6 +330,8 @@ class ShiftPayPersonalStatementController
             'not_a_payment_instruction_or_proof_of_payment',
         ]));
 
+        $totalAmount = (string) ($estimateSnapshot['total_amount'] ?? $estimate->total_amount);
+
         return [
             'kind' => 'personal_shift_pay_statement',
             'status' => 'issued',
@@ -342,7 +344,7 @@ class ShiftPayPersonalStatementController
             'period_start' => $estimate->period_start,
             'period_end' => $estimate->period_end,
             'currency_code' => $estimate->currency_code,
-            'total_amount' => (string) $estimate->total_amount,
+            'total_amount' => $totalAmount,
             'line_count' => (int) $estimate->line_count,
             'estimate_snapshot' => $estimateSnapshot,
             'limitations' => $limitations,
@@ -351,6 +353,8 @@ class ShiftPayPersonalStatementController
 
     private function statementResponse(object $row): array
     {
+        $snapshot = json_decode((string) $row->statement_snapshot, true, 512, JSON_THROW_ON_ERROR);
+
         return [
             'id' => $row->id,
             'estimate_id' => $row->estimate_id,
@@ -361,9 +365,9 @@ class ShiftPayPersonalStatementController
             'correction_reason' => $row->correction_reason,
             'status' => $row->status,
             'currency_code' => $row->currency_code,
-            'total_amount' => (string) $row->total_amount,
+            'total_amount' => (string) ($snapshot['total_amount'] ?? $row->total_amount),
             'line_count' => (int) $row->line_count,
-            'snapshot' => json_decode((string) $row->statement_snapshot, true, 512, JSON_THROW_ON_ERROR),
+            'snapshot' => $snapshot,
             'issued_at' => $row->issued_at,
         ];
     }
