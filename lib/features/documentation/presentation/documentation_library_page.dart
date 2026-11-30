@@ -6,9 +6,10 @@ import 'package:flutter/material.dart';
 import '../infrastructure/documentation_api_client.dart';
 
 class DocumentationLibraryPage extends StatefulWidget {
-  const DocumentationLibraryPage({super.key, required this.apiClient, required this.organizationMode});
+  const DocumentationLibraryPage({super.key, required this.apiClient, required this.organizationMode, this.active = true});
   final DocumentationApiClient apiClient;
   final bool organizationMode;
+  final bool active;
 
   @override
   State<DocumentationLibraryPage> createState() => _DocumentationLibraryPageState();
@@ -33,7 +34,13 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.active) _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant DocumentationLibraryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.active && widget.active) _load();
   }
 
   @override

@@ -563,6 +563,7 @@ class _AppShellState extends State<AppShell> {
             DocumentationLibraryPage(
               apiClient: _documentationApiClient,
               organizationMode: currentEdition == AppEdition.organization,
+              active: selectedDestination == AppShellDestination.documentation,
             ),
             if (currentEdition == AppEdition.organization)
               AdminAccessPage(
