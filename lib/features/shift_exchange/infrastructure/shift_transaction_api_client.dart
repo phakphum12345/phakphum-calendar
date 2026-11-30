@@ -1069,9 +1069,7 @@ class ShiftTransactionApiClient {
     }
     _validateIdempotencyKey(idempotencyKey);
     final path =
-        'api/v1/shift-pay/personal-statements/' +
-        Uri.encodeComponent(statementId) +
-        '/corrections';
+        'api/v1/shift-pay/personal-statements/${Uri.encodeComponent(statementId)}/corrections';
     final json = await _post(
       path,
       body: {
