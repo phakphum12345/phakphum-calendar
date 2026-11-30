@@ -13,7 +13,10 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class ShiftPayCalculationController
 {
-    public function __construct(private readonly ShiftPayCalculationService $calculator) {}
+    public function __construct(private readonly ShiftPayCalculationService $calculator)
+    {
+        // Keep dependency construction explicit for Laravel's container.
+    }
 
     public function store(Request $request): JsonResponse
     {
@@ -116,7 +119,7 @@ class ShiftPayCalculationController
                 hash_equals((string) $scheduleLink->schedule_fingerprint, (string) $workConfirmation->schedule_fingerprint) &&
                 hash_equals((string) $scheduleRecord->fingerprint, (string) $workConfirmation->schedule_fingerprint) &&
                 preg_match('/^[a-f0-9]{64}$/', (string) $workConfirmation->assignment_id) === 1;
-            if (! $identityIsCurrent) {
+            if ($identityIsCurrent === false) {
                 return response()->json(['error' => [
                     'code' => 'assignment_evidence_stale',
                     'message' => 'The approved assignment no longer matches the current linked Schedule generation and fingerprint.',
@@ -164,7 +167,7 @@ class ShiftPayCalculationController
         $existing = DB::table('shift_pay_calculation_snapshots')
             ->where('user_id', $userId)->where('idempotency_key', $idempotencyKey)->first();
         if ($existing !== null) {
-            if (! hash_equals($existing->request_hash, $requestHash)) {
+            if (hash_equals($existing->request_hash, $requestHash) === false) {
                 throw new ConflictHttpException('Idempotency key was already used for a different calculation request.');
             }
 
@@ -295,6 +298,7 @@ class ShiftPayCalculationController
                 if (! hash_equals($existing->request_hash, $requestHash)) {
                     throw new ConflictHttpException('Idempotency key was already used for a different correction.');
                 }
+
                 return $existing;
             }
 
@@ -405,10 +409,10 @@ class ShiftPayCalculationController
                 abort(422, 'Date override keys must use YYYY-MM-DD.');
             }
             [$year, $month, $day] = array_map('intval', explode('-', (string) $date));
-            if (! checkdate($month, $day, $year)) {
+            if (checkdate($month, $day, $year) === false) {
                 abort(422, 'Date override keys must be valid calendar dates.');
             }
-            if (! in_array($category, ['regularWeekday', 'officialHoliday', 'weeklyDayOff', 'festival'], true)) {
+            if (in_array($category, ['regularWeekday', 'officialHoliday', 'weeklyDayOff', 'festival'], true) === false) {
                 abort(422, 'Date override categories must be supported workday categories.');
             }
         }
