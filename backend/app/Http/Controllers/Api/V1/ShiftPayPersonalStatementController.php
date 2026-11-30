@@ -269,10 +269,28 @@ class ShiftPayPersonalStatementController
                 ->where('user_id', $userId)
                 ->where('idempotency_key', $idempotencyKey)
                 ->first();
-            if ($existing !== null && hash_equals((string) $existing->request_hash, $requestHash)) {
+            if ($existing !== null) {
+                $this->assertSameRequest($existing, $requestHash);
+
                 return response()->json(['data' => $this->statementResponse($existing)]);
             }
-            throw new ConflictHttpException('The personal statement changed concurrently. Reload the latest version before retrying.');
+            $estimateAlreadyUsed = DB::table('shift_pay_personal_statements')
+                ->where('user_id', $userId)
+                ->where('estimate_id', $validated['estimate_id'])
+                ->exists();
+            $parent = DB::table('shift_pay_personal_statements')
+                ->where('id', $statementId)
+                ->where('user_id', $userId)
+                ->first();
+            $parentIsLatest = $parent !== null && DB::table('shift_pay_personal_statements')
+                ->where('user_id', $userId)
+                ->whereDate('period_start', $parent->period_start)
+                ->orderByDesc('version')
+                ->value('id') === $parent->id;
+            if ($estimateAlreadyUsed || ($parent !== null && ! $parentIsLatest)) {
+                throw new ConflictHttpException('The personal statement changed concurrently. Reload the latest version before retrying.');
+            }
+            throw $exception;
         }
 
         return response()->json(
