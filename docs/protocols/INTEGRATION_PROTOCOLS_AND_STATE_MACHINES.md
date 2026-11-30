@@ -103,22 +103,20 @@ Do not collapse these into one status:
 
 A successful Calendar API write is not equivalent to participant confirmation, organization approval or fulfillment. A transaction must not be marked fulfilled merely because an event ID was submitted.
 
-### 4.3 State transition contract
+### 4.3 Source-reconciled state transition contract
 
-The controller exposes the actions above, but this audit does not publish a complete allowed-from/allowed-to transition matrix. The exact matrix must be extracted from `ShiftTransactionService::transition`, migration constraints and feature tests before it is treated as normative.
+The exact observed transition and authorization matrix is maintained in [Shift transaction lifecycle and transition matrix](../domain/SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md). It was extracted from `ShiftTransactionService`, the API controller, transaction migrations, Calendar event verifier and feature tests at the code baseline stated in that document.
 
-Required invariants for that matrix:
-- requester/recipient identity and role are immutable after creation except through an explicit audited correction flow;
-- only authorized participants can confirm, reject or cancel; only an authorized approver can approve/reject;
-- invalid, duplicate and out-of-order actions return a stable conflict/validation error and do not partially mutate transfer legs;
-- exchange legs are linked and validated as one transaction;
-- exchange-and-return retains a separately verifiable return obligation;
-- sync start requires an explicitly confirmed preview;
-- sync completion records transfer-to-event mapping and is not itself fulfillment;
-- verification must read provider events and validate their managed identity and expected transfer mapping;
-- fulfillment is time/evidence gated and auditable.
+The observed decision statuses are `pending_response`, `partially_accepted`, `pending_approval`, `approved`, `rejected`, `cancelled` and `completed`. The independent sync statuses are `not_started`, `pending`, `synced` and `failed`. Participant confirmations, per-transfer verification and per-transfer fulfillment remain separate evidence.
 
-**Acceptance pending:** publish the exact transition table, test every legal/illegal transition, test duplicate action replay, and run live two-account/provider acceptance. Do not infer status names or legal transitions from UI labels.
+Key observed boundaries:
+- Personal requests become approved after both participants confirm; organization requests may require a separate owner/admin approval, defaulting to required when no workflow policy exists.
+- Participant rejection is limited to the response phase. Cancellation is requester-only and blocked while Calendar sync is pending or synced.
+- Sync requires approved status and explicit preview confirmation. Completion must map every transfer exactly once.
+- Google event verification is an independent provider-backed operation; fulfillment requires a verified event, the receiving employee and the scheduled shift end to have passed.
+- Multi-leg exchanges complete only after every transfer leg is fulfilled.
+
+**Acceptance pending:** exhaustive transition/authorization tests, concurrent duplicate and stale-version races, live two-account Google verification, provider failure recovery, and schedule-change/re-import evidence. The source matrix records current implementation, not complete production acceptance.
 
 ## 5. Shift-pay calculation protocol
 

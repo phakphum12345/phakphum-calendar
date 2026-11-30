@@ -126,3 +126,4 @@ Do not infer that a feature works merely because it appears in a roadmap or desi
 ## Domain contracts
 
 - [Domain rules and lifecycle contract](docs/domain/DOMAIN_RULES_AND_LIFECYCLES.md) — evidence-backed schedule, transaction, shift-pay, API/security and Calendar lifecycle rules.
+- [Shift transaction lifecycle and transition matrix (2026-11-30)](docs/domain/SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md) — exact observed transaction status, sync, verification, fulfillment and authorization transitions from the current Laravel implementation; production acceptance gaps remain explicit.
