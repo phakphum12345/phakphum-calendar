@@ -5,6 +5,7 @@ This file is the central map of project documentation. Prefer updating an existi
 ## Documentation governance and reconciliation
 
 - [Documentation reconciliation baseline audit (2026-11-30)](docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md) — repository inventory snapshot, stale/overlapping source findings, provisional authority hierarchy, work packages, and acceptance criteria. This is an audit checkpoint, not a completion claim.
+- [Complete Markdown/MDX inventory and authority map (2026-11-30)](docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md) — all 207 tracked documents classified provisionally, proposed canonical owners, and 10 conflict records. Content-to-code verification remains in progress.
 
 ## Project overview and status
 
