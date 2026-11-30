@@ -365,6 +365,7 @@ class _ShiftPayPersonalEstimateCardState
               ),
               const SizedBox(height: 12),
               TextField(
+                key: const ValueKey('personal-statement-correction-reason'),
                 controller: reasonController,
                 maxLength: 1000,
                 minLines: 2,
