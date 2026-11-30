@@ -369,6 +369,7 @@ class _ShiftPayPersonalEstimateCardState
                 maxLength: 1000,
                 minLines: 2,
                 maxLines: 4,
+                onChanged: (_) => setDialogState(() {}),
                 decoration: const InputDecoration(
                   labelText: 'เหตุผลในการแก้ไข',
                   border: OutlineInputBorder(),
