@@ -212,7 +212,17 @@ void main() {
       find.byKey(const ValueKey('personal-statement-correction-reason')),
       'แก้ไขจำนวนเวร',
     );
-    await tester.tap(find.text('สร้างฉบับแก้ไข'));
+    await tester.pumpAndSettle();
+    final submitCorrection = find.widgetWithText(
+      FilledButton,
+      'สร้างฉบับแก้ไข',
+    );
+    expect(submitCorrection, findsOneWidget);
+    expect(tester.widget<FilledButton>(submitCorrection).onPressed, isNotNull);
+    // Dismiss the software keyboard so it cannot cover the dialog action.
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(submitCorrection);
     await tester.pumpAndSettle();
     expect(corrected, isTrue);
     expect(find.textContaining('v2'), findsOneWidget);
