@@ -208,7 +208,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('แก้ไขเอกสาร'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, 'แก้ไขจำนวนเวร');
+    await tester.enterText(
+      find.byKey(const ValueKey('personal-statement-correction-reason')),
+      'แก้ไขจำนวนเวร',
+    );
     await tester.tap(find.text('สร้างฉบับแก้ไข'));
     await tester.pumpAndSettle();
     expect(corrected, isTrue);
