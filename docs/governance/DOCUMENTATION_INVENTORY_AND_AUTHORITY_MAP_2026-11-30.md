@@ -332,3 +332,39 @@ Google Calendar incremental sync requires persisted sync tokens, pagination, del
 3. Audit roster provenance, schedule persistence, shift transactions, shift pay, auth, calendar sync and backend API contracts.
 4. Update root index to link this map and label dated status documents historical.
 5. Refresh implementation status and traceability only after exact-revision evidence is collected.
+
+
+## 9. ADR status review — 2026-11-30
+
+The following status labels were read from the ADR files on the audited `main` snapshot. These are document-declared statuses, not independent proof that the implementation conforms.
+
+| File | Declared status | Governance interpretation |
+|---|---|---|
+| `ADR-0001-project-structure.md` | Accepted | Accepted decision; verify dependency boundaries against current imports. |
+| `ADR-0002-state-management.md` | Proposed | Not binding; package/version decision remains unconfirmed. |
+| `ADR-0003-local-storage.md` | Proposed | Not binding; storage package/platform decision remains unconfirmed. |
+| `ADR-0004-calendar-sync.md` | Accepted | Accepted diff-based sync decision. |
+| `ADR-0005-google-authentication.md` | Accepted; cross-platform adapter migration in progress | Accepted target contract; migration completion must be evidenced per platform. |
+| `ADR-0006-drive-file-selection.md` | Proposed | Interim browser is described; official Picker follow-up is not an accepted completed requirement. |
+| `ADR-0007-sheet-normalization.md` | Accepted | Accepted provider-to-domain normalization boundary. |
+| `ADR-0008-comparison-before-sync.md` | Accepted | Accepted preview/confirmation pipeline. |
+| `ADR-0009-managed-calendar-events.md` | Accepted | Accepted managed-event identity contract. |
+| `ADR-0010-sync-reliability.md` | Accepted | Accepted per-operation retry/history model. |
+| `ADR-0011-durable-history-storage.md` | Accepted | Accepted bounded SharedPreferences sync-state decision; do not reinterpret as approval for all schedule persistence. |
+| `ADR-0012-text-first-roster-comparison.md` | Accepted | Accepted text-first comparison; preserve color as metadata, not relationship authority. |
+| `ADR-0012-timeline-persistence-and-drive-backup.md` | Proposed; implementation and migration gates required | Separate proposal; no production migration/storage change is authorized by this ADR. |
+| `ADR-0013-block-on-unknown-shift-time.md` | Accepted | Unknown time blocks unsafe Calendar candidate creation. |
+| `ADR-0013-shift-transactions.md` | Accepted for domain foundation; persistence and server integration pending | Domain lifecycle accepted; does not claim complete persistence/server integration. |
+| `ADR-0014-multi-source-multi-period-review.md` | Accepted | Accepted multi-source/multi-period review scope. |
+| `CONDITIONAL_SCHEDULE_PERSISTENCE_AND_JOURNAL_DISCOVERY.md` | Proposed; not accepted for production implementation | Capability/prototype work only; no database package or storage engine selected. |
+
+### ADR governance defects to fix
+
+1. **Duplicate identifier 0012:** text-first comparison and timeline persistence both claim ADR-0012.
+2. **Duplicate identifier 0013:** unknown shift time and shift transaction lifecycle both claim ADR-0013.
+3. ADR-0002, ADR-0003, ADR-0006 and the conditional persistence ADR remain proposals; they must not be cited as accepted implementation mandates.
+4. ADR-0011 is specifically about bounded synchronization state and must not be generalized into approval for full roster/schedule persistence.
+5. ADR-0013 shift transactions accepts the domain foundation while explicitly leaving persistence and server integration pending. Documentation must preserve this distinction.
+6. Keep existing filenames and references stable during remediation. Add a unique ADR registry key and explicit supersession/related-decision links before any renumbering.
+
+**Next action:** create a registry that assigns unique stable identifiers without rewriting the historical filenames, then update the root index and cross-references in a separate reviewed change.
