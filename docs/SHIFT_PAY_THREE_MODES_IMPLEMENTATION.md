@@ -2,8 +2,16 @@
 
 - Status: requirements contract with merged implementation foundations
 - Related PRs: #181 (Flutter source resolution), #183 (backend persistence), #186 (backend calculation and immutable snapshots)
-- Main baseline when this workstream began: `8e83c417a1b42155e25e40a2a5f020aadf2c753c` (PR #240 merged). The active working branch `work/e2e-completion-2026-11-29` adds organization work confirmation, immutable monthly statements, verified transfer evidence, downloadable exports, the Personal / Organization / Hybrid Settings rule editor, and version-fenced rule-profile writes. These changes are not merged. Backend Laravel CI passed 166 tests at `ee82f9f70995af206302b58fe17a5e78ac12d786`; the latest Flutter/platform checks must be read from the exact current branch head. The implementation remains incomplete because statement lines do not yet resolve these detailed rules, and live provider/production acceptance is not established.
+- Historical baseline when this workstream began: `8e83c417a1b42155e25e40a2a5f020aadf2c753c` (PR #240). The older `work/e2e-completion-2026-11-29` branch checkpoint below is retained for audit only; its statements about unmerged work and missing rule resolution are not the current repository status. Organization work confirmation, immutable monthly statements, verified transfer evidence, downloadable exports, Personal / Organization / Hybrid settings and version-fenced rule writes have since been integrated. The current acceptance gaps are listed in the 2026-11-30 checkpoint below.
 - Existing foundation: `ShiftPayCalculator`, `ShiftPayRule`, `ShiftTypeDefinition`, shift templates
+
+## Current implementation checkpoint — 2026-11-30
+
+- Current main baseline: `ae7478489adf5d62d4de35288b8c5852a3302b77`. PR #247 merged the read-only correction-chain history UI. Exact-head core evidence passed, including iOS; post-merge CI completed 18/18 successfully.
+- The Personal / Organization / Hybrid source-mode editor and effective-dated rules are present. Organization monthly statement issuance, correction versions, approved work-confirmation evidence, verified recipient transfer reconciliation and CSV/PDF export are merged. This is not proof of production deployment or provider/device acceptance.
+- PR #248 is the active implementation for private Personal Shift Pay estimates. It stores immutable self-reported estimates separately from organization statements, with owner-scoped profile access, idempotency, fixed-point totals and a Settings entry point. Personal estimates are not a formal payroll statement or organization approval.
+- Break/overtime and partial-month salary policies remain unimplemented and must be explicit configurable policies; no rate, overtime multiplier, break deduction or proration divisor is assumed by this specification.
+- Recipient-linked per-task transfer evidence, full offline/sync acceptance, production-database concurrency acceptance, deployed-backend/provider verification, public OAuth acceptance, AI server runtime and installable production releases remain open.
 
 ## 1. Product modes
 
@@ -180,9 +188,9 @@ Acceptance still open:
 - Backend authorization, organization ownership, statement retention/export and read-back verification remain unimplemented.
 
 
-## 13. Current acceptance checkpoint — 2026-11-29
+## 13. Historical acceptance checkpoint — 2026-11-29 (superseded)
 
-The implementation below is present on the active working branch and is **not yet merged**. It supersedes the earlier checkpoint in this document; historical PR notes above are retained for traceability.
+The implementation below was recorded on the active working branch at that time. This is a historical snapshot and is superseded by the current 2026-11-30 checkpoint above; it is retained for traceability.
 
 ### Implemented on the working branch
 - The Settings rule editor now configures Personal / Organization / Hybrid source modes, Hybrid priority, currency/precision, and per-shift/day/dimension rules using current roster shift types. Personal and organization rule writes require `expected_version`; organization writes additionally serialize on the organization row and re-check owner/admin membership in the same transaction. Stale writes return 409 rather than silently overwriting newer rules.
@@ -203,4 +211,4 @@ The implementation below is present on the active working branch and is **not ye
 - Live Google-account verification, deployed-backend acceptance, production database locking/concurrency, migration/rollback, tenant-isolation, export behavior across supported platforms, and locale/legal policy review remain unverified.
 - The existing employment classification contract remains `salaried` / `dailyPaid`. Do not invent a third enum value; define contractor semantics separately from compensation basis if a future requirement needs it.
 
-Latest main baseline at the time this workstream began: `8e83c417a1b42155e25e40a2a5f020aadf2c753c`. The working branch is intentionally kept separate until all required implementation and exact-head CI gates pass.
+Historical main baseline at the time this workstream began: `8e83c417a1b42155e25e40a2a5f020aadf2c753c`. Do not use this old branch baseline as the current main or CI status.

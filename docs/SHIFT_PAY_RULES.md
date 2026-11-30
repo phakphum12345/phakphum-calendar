@@ -63,11 +63,11 @@ whether additional compensation is configured. Night duty may be configured as
 regular coverage or as compensatory time replacing a morning duty.
 
 
-## Current API and Settings integration — working branch, not merged
+## Current API and Settings integration (merged implementation; production acceptance open)
 
 - The Settings editor exposes Personal, Organization, and Hybrid source modes; Hybrid priority; currency/precision; and rules scoped by employment classification, work-day category, roster shift type, department, location, work point, and assignment purpose.
 - Personal rules are writable by the signed-in user. Organization rules are readable by active members and writable only by owner/admin roles. Server authorization remains authoritative.
 - `PUT /api/v1/shift-pay/profile` and `PUT /api/v1/organizations/{organizationId}/shift-pay-rules` require `expected_version`. The server serializes profile creation/update and returns HTTP 409 for stale versions; clients must reload before retrying.
 - A compensatory-time rule requires both `compensates_shift_type_id` and at least one explicit `compensatory_weekdays` value (Monday = 1 through Sunday = 7).
-- The Settings rule editor configures the calculation engine and its immutable calculation snapshots. The organization monthly-statement API still uses effective-dated employment/compensation profiles; detailed Personal / Organization / Hybrid rule precedence has not yet been connected to statement lines. Do not describe a configured calculation rule as an issued or payable payroll amount.
-- Hourly calculation previews require hours in the calculation request. Monthly statements remain fail-closed until actual-hours/workday evidence is approved and independently verified.
+- The Settings rule editor configures the calculation engine and immutable calculation snapshots. Organization monthly statements resolve effective-dated employment/compensation profiles and the applicable per-shift rule source under Personal / Organization / Hybrid precedence, preserving selected source and rule versions in the statement snapshot. A calculation preview or private Personal estimate is not an issued or payable organization payroll statement.
+- Hourly statement lines require manager-approved actual-hours evidence; daily lines require manager-approved workday units; and per-task lines use manager-accepted task quantities. Transferred hourly, daily, and per-task work remains fail-closed until recipient-side work evidence can be linked and independently verified. Personal estimates use self-reported inputs and are never organization approval.

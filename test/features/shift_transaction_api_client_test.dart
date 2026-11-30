@@ -971,6 +971,76 @@ void main() {
     client.close();
   });
 
+  test('lists and creates authenticated personal shift-pay estimates', () async {
+    final requests = <http.Request>[];
+    final responses = [
+      {'data': [{'id': 'estimate-1', 'status': 'estimate'}]},
+      {'data': {'id': 'estimate-1', 'status': 'estimate'}},
+    ];
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        return http.Response(jsonEncode(responses.removeAt(0)), request.method == 'POST' ? 201 : 200);
+      }),
+    );
+
+    final listed = await client.listPersonalShiftPayEstimates(period: '2026-11');
+    final created = await client.createPersonalShiftPayEstimate(
+      profileId: 'profile-1',
+      period: '2026-11',
+      workItems: const [
+        {'date': '2026-11-03', 'units': '1.0000'},
+      ],
+      idempotencyKey: 'personal-estimate-2026-11-001',
+    );
+
+    expect(listed.single['id'], 'estimate-1');
+    expect(created['status'], 'estimate');
+    expect(requests.map((request) => request.method), ['GET', 'POST']);
+    expect(requests[0].url.path, '/api/v1/shift-pay/personal-estimates');
+    expect(requests[0].url.queryParameters, {'period': '2026-11', 'limit': '50'});
+    expect(requests[1].url.path, '/api/v1/shift-pay/personal-estimates');
+    expect(requests[1].headers['Authorization'], 'Bearer google-id-token');
+    expect(requests[1].headers['Idempotency-Key'], 'personal-estimate-2026-11-001');
+    expect(jsonDecode(requests[1].body), {
+      'profile_id': 'profile-1',
+      'period': '2026-11',
+      'work_items': [
+        {'date': '2026-11-03', 'units': '1.0000'},
+      ],
+    });
+    client.close();
+  });
+
+  test('rejects invalid personal estimate arguments before network access', () async {
+    var requestCount = 0;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'token',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        return http.Response(jsonEncode({'data': []}), 200);
+      }),
+    );
+
+    await expectLater(
+      client.createPersonalShiftPayEstimate(
+        profileId: 'bad/id',
+        period: '2026-11',
+        idempotencyKey: 'estimate-001',
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      client.listPersonalShiftPayEstimates(limit: 101),
+      throwsArgumentError,
+    );
+    expect(requestCount, 0);
+    client.close();
+  });
+
   test('rejects an empty monthly statement idempotency key before network access', () async {
     var requestCount = 0;
     final client = ShiftTransactionApiClient(

@@ -51,7 +51,7 @@ A verified monthly statement is generated server-side from authoritative schedul
 Statement creation is idempotent. Once issued, the statement and its line items are immutable; corrections create a new version linked to the superseded statement with actor, timestamp, reason, and before/after evidence. Reads are owner-scoped and organization-scoped with active membership/role checks. No statement is payable while evidence is incomplete, ambiguous, stale, or unauthorized.
 
 
-## Monthly statement API (working branch)
+## Monthly statement API (merged implementation; not production-accepted)
 
 The backend now exposes organization-scoped statement list, issue, detail, and
 correction endpoints. Initial issuance is manager-only and stores an immutable
@@ -72,5 +72,5 @@ Monthly salary is still full-month only; partial-month proration is not yet
 implemented. Break/overtime policy and deployed-backend acceptance remain open.
 A month with approved/completed recipient transfers is blocked until
 recipient-side Calendar event verification and fulfillment evidence are
-reconciled. The API and Settings card are not production-accepted or merged. See
+reconciled. The API and Settings card are merged, but production database/provider/deployed-backend acceptance remains open. Personal-only calculations are currently separate estimates, not formal personal payroll statements; see [Personal Shift Pay estimates](PERSONAL_SHIFT_PAY_ESTIMATES.md). See
 [Monthly Statement API](MONTHLY_STATEMENT_API.md).

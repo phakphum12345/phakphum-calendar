@@ -1,0 +1,500 @@
+import 'package:flutter/material.dart';
+
+import '../../../shift_exchange/infrastructure/shift_transaction_api_client.dart';
+
+/// Personal-only estimate history and entry capture.
+///
+/// Every value submitted by this card is user-entered. The resulting record is
+/// deliberately labeled as an estimate, never as approved organization payroll.
+class ShiftPayPersonalEstimateCard extends StatefulWidget {
+  const ShiftPayPersonalEstimateCard({
+    super.key,
+    required this.apiClient,
+  });
+
+  final ShiftTransactionApiClient apiClient;
+
+  @override
+  State<ShiftPayPersonalEstimateCard> createState() =>
+      _ShiftPayPersonalEstimateCardState();
+}
+
+class _ShiftPayPersonalEstimateCardState
+    extends State<ShiftPayPersonalEstimateCard> {
+  final _periodController = TextEditingController();
+  final _dateController = TextEditingController();
+  final _shiftTypeController = TextEditingController();
+  final _unitsController = TextEditingController(text: '1.0000');
+  final _hoursController = TextEditingController();
+  final _taskController = TextEditingController();
+  List<Map<String, dynamic>> _profiles = const [];
+  List<Map<String, dynamic>> _estimates = const [];
+  final List<Map<String, dynamic>> _workItems = [];
+  String? _profileId;
+  bool _loading = false;
+  bool _saving = false;
+  String? _error;
+  String? _message;
+
+  Map<String, dynamic>? get _profile {
+    for (final profile in _profiles) {
+      if (profile['id']?.toString() == _profileId) return profile;
+    }
+    return null;
+  }
+
+  String get _basis => _profile?['compensation_basis']?.toString() ?? '';
+
+  bool get _isMonthlySalary => _basis == 'monthly_salary';
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _periodController.text = _monthText(now);
+    _dateController.text = _dateText(now);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _periodController.dispose();
+    _dateController.dispose();
+    _shiftTypeController.dispose();
+    _unitsController.dispose();
+    _hoursController.dispose();
+    _taskController.dispose();
+    super.dispose();
+  }
+
+  String _monthText(DateTime value) =>
+      '${value.year.toString().padLeft(4, "0")}-${value.month.toString().padLeft(2, "0")}';
+
+  String _dateText(DateTime value) =>
+      '${_monthText(value)}-${value.day.toString().padLeft(2, "0")}';
+
+  bool _validPeriod(String value) {
+    final match = RegExp(r'^(\d{4})-(\d{2})$').firstMatch(value);
+    if (match == null) return false;
+    final month = int.tryParse(match.group(2)!);
+    return month != null && month >= 1 && month <= 12;
+  }
+
+  bool _validDateInPeriod(String value, String period) {
+    final date = DateTime.tryParse(value);
+    return date != null &&
+        _dateText(date) == value &&
+        value.startsWith('$period-');
+  }
+
+  Future<void> _load() async {
+    if (!widget.apiClient.isConfigured) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final profiles = await widget.apiClient.listEmploymentProfiles();
+      final personalProfiles = profiles
+          .where((profile) => profile['organization_id'] == null)
+          .toList(growable: false);
+      final estimates = await widget.apiClient.listPersonalShiftPayEstimates(
+        period: _periodController.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() {
+        _profiles = personalProfiles;
+        if (!personalProfiles.any(
+          (profile) => profile['id']?.toString() == _profileId,
+        )) {
+          _profileId = personalProfiles.isEmpty
+              ? null
+              : personalProfiles.first['id']?.toString();
+        }
+        _estimates = estimates;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadEstimates() async {
+    final period = _periodController.text.trim();
+    if (!_validPeriod(period)) {
+      setState(() => _error = 'กรุณาระบุเดือนในรูปแบบ YYYY-MM');
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final estimates = await widget.apiClient.listPersonalShiftPayEstimates(
+        period: period,
+      );
+      if (mounted) setState(() => _estimates = estimates);
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _addWorkItem() {
+    final period = _periodController.text.trim();
+    final date = _dateController.text.trim();
+    if (!_validPeriod(period) || !_validDateInPeriod(date, period)) {
+      setState(() => _error = 'วันที่ของรายการต้องอยู่ในเดือน YYYY-MM ที่เลือก');
+      return;
+    }
+    final item = <String, dynamic>{'date': date};
+    final shiftType = _shiftTypeController.text.trim();
+    if (shiftType.isNotEmpty) item['shift_type_id'] = shiftType;
+
+    if (_basis == 'hourly') {
+      final hours = _hoursController.text.trim();
+      final parsedHours = double.tryParse(hours);
+      if (parsedHours == null ||
+          !parsedHours.isFinite ||
+          parsedHours <= 0 ||
+          parsedHours > 24) {
+        setState(() => _error = 'กรุณาระบุชั่วโมงทำงานจริงระหว่าง 0 ถึง 24');
+        return;
+      }
+      item['actual_hours'] = hours;
+    } else if (_basis == 'per_shift' ||
+        _basis == 'daily' ||
+        _basis == 'per_task') {
+      final units = _unitsController.text.trim();
+      final parsedUnits = double.tryParse(units);
+      final unitsRequired = _basis != 'per_shift';
+      if ((unitsRequired && units.isEmpty) ||
+          (units.isNotEmpty &&
+              (parsedUnits == null ||
+                  !parsedUnits.isFinite ||
+                  parsedUnits <= 0 ||
+                  parsedUnits > 1000))) {
+        setState(() => _error = 'กรุณาระบุจำนวนหน่วยให้มากกว่า 0 และไม่เกิน 1000');
+        return;
+      }
+      if (units.isNotEmpty) item['units'] = units;
+      if (_basis == 'per_task') {
+        final task = _taskController.text.trim();
+        if (task.isEmpty) {
+          setState(() => _error = 'กรุณาระบุรายละเอียดงานสำหรับค่าตอบแทนต่อชิ้นงาน');
+          return;
+        }
+        item['task_description'] = task;
+      }
+    } else {
+      setState(() => _error = 'ประเภทค่าตอบแทนนี้ยังไม่รองรับในหน้าประมาณการ');
+      return;
+    }
+
+    setState(() {
+      _workItems.add(Map<String, dynamic>.unmodifiable(item));
+      _error = null;
+      _message = 'เพิ่มรายการประมาณการแล้ว';
+    });
+  }
+
+  Future<void> _createEstimate() async {
+    final profile = _profile;
+    final period = _periodController.text.trim();
+    if (profile == null) {
+      setState(() => _error = 'กรุณาเลือกโปรไฟล์ค่าตอบแทนส่วนตัว');
+      return;
+    }
+    if (!_validPeriod(period)) {
+      setState(() => _error = 'กรุณาระบุเดือนในรูปแบบ YYYY-MM');
+      return;
+    }
+    if (!_isMonthlySalary && _workItems.isEmpty) {
+      setState(() => _error = 'กรุณาเพิ่มรายการทำงานที่ต้องการประมาณการ');
+      return;
+    }
+    if (_isMonthlySalary && _workItems.isNotEmpty) {
+      setState(() => _error = 'เงินเดือนใช้ยอดเต็มเดือนจากโปรไฟล์โดยไม่เพิ่มรายการเวร');
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      final profileId = profile['id'].toString();
+      final key =
+          'personal-estimate-$profileId-$period-${DateTime.now().microsecondsSinceEpoch}';
+      await widget.apiClient.createPersonalShiftPayEstimate(
+        profileId: profileId,
+        period: period,
+        workItems: List<Map<String, dynamic>>.unmodifiable(_workItems),
+        idempotencyKey: key,
+      );
+      await _loadEstimates();
+      if (!mounted) return;
+      setState(() {
+        _workItems.clear();
+        _message = 'บันทึกประมาณการส่วนตัวแล้ว (ไม่ใช่ใบรับรองเงินเดือนจากหน่วยงาน)';
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  String _friendlyError(Object error) {
+    if (error is ShiftTransactionApiException) return error.message;
+    return 'ไม่สามารถอ่านหรือบันทึกประมาณการส่วนตัวได้ กรุณาลองอีกครั้ง';
+  }
+
+  String _profileLabel(Map<String, dynamic> profile) {
+    final employee = profile['employee_id']?.toString() ?? 'Personal';
+    final basis = profile['compensation_basis']?.toString() ?? '';
+    final rate = profile['base_amount']?.toString() ?? '';
+    final currency = profile['currency_code']?.toString() ?? '';
+    return '$employee • $basis • $rate $currency';
+  }
+
+  String _workItemLabel(Map<String, dynamic> item) {
+    final date = item['date']?.toString() ?? '';
+    final shiftType = item['shift_type_id']?.toString() ?? _basis;
+    return '$date • $shiftType';
+  }
+
+  String _estimateTitle(Map<String, dynamic> estimate) {
+    final period = estimate['period_start']?.toString() ?? '';
+    final total = estimate['total_amount']?.toString() ?? '0.0000';
+    final currency = estimate['currency_code']?.toString() ?? '';
+    return '$period • $total $currency';
+  }
+
+  String _estimateSubtitle(Map<String, dynamic> estimate) {
+    final lineCount = estimate['line_count']?.toString() ?? '0';
+    return 'ประมาณการเท่านั้น • $lineCount รายการ • ไม่ใช่ payroll ที่องค์กรอนุมัติ';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.apiClient.isConfigured) {
+      return const Card(
+        child: ListTile(
+          leading: CircleAvatar(child: Icon(Icons.calculate_outlined)),
+          title: Text('ประมาณการค่าตอบแทนส่วนตัว'),
+          subtitle: Text('ตั้งค่า Backend API ก่อนใช้การบันทึกประมาณการส่วนตัว'),
+        ),
+      );
+    }
+
+    final profile = _profile;
+    final basis = _basis;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const CircleAvatar(child: Icon(Icons.calculate_outlined)),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'ประมาณการค่าตอบแทนส่วนตัว',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'โหลดใหม่',
+                  onPressed: _loading || _saving ? null : _load,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'ข้อมูลที่กรอกเองเพื่อประเมินเท่านั้น ไม่ใช่ใบสรุปเงินเดือนที่องค์กรอนุมัติ และไม่ใช่หลักฐานการจ่ายเงิน',
+            ),
+            const SizedBox(height: 12),
+            if (_profiles.isEmpty && !_loading)
+              const Text('ยังไม่มีโปรไฟล์ค่าตอบแทนส่วนตัว กรุณาสร้างโปรไฟล์ในส่วน Employment Profile ก่อน')
+            else if (_profiles.isNotEmpty)
+              DropdownButtonFormField<String>(
+                key: ValueKey(_profileId),
+                initialValue: _profileId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'โปรไฟล์ค่าตอบแทนส่วนตัว',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (final item in _profiles)
+                    DropdownMenuItem<String>(
+                      value: item['id'].toString(),
+                      child: Text(
+                        _profileLabel(item),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() {
+                        _profileId = value;
+                        _workItems.clear();
+                        _message = null;
+                        _error = null;
+                      }),
+              ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const ValueKey('personal-estimate-period'),
+              controller: _periodController,
+              decoration: const InputDecoration(
+                labelText: 'เดือน (YYYY-MM)',
+                border: OutlineInputBorder(),
+              ),
+              onSubmitted: (_) => _loadEstimates(),
+            ),
+            if (profile != null && _isMonthlySalary) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'ใช้ยอดเงินเดือนเต็มเดือนจากโปรไฟล์เท่านั้น ยังไม่มีการเฉลี่ยเงินเดือนสำหรับเดือนที่เริ่มหรือสิ้นสุดระหว่างเดือน',
+              ),
+            ],
+            if (profile != null && !_isMonthlySalary) ...[
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('personal-estimate-date'),
+                controller: _dateController,
+                decoration: const InputDecoration(
+                  labelText: 'วันที่ทำงาน (YYYY-MM-DD)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const ValueKey('personal-estimate-shift-type'),
+                controller: _shiftTypeController,
+                decoration: const InputDecoration(
+                  labelText: 'รหัสประเภทเวร (ไม่บังคับ)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (basis == 'hourly')
+                TextField(
+                  key: const ValueKey('personal-estimate-hours'),
+                  controller: _hoursController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'ชั่วโมงทำงานจริงที่กรอกเอง',
+                    border: OutlineInputBorder(),
+                  ),
+                )
+              else ...[
+                TextField(
+                  key: const ValueKey('personal-estimate-units'),
+                  controller: _unitsController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: basis == 'per_shift'
+                        ? 'จำนวนเวร (เว้นว่าง = 1 เวร)'
+                        : basis == 'daily'
+                        ? 'จำนวนหน่วยวันทำงาน'
+                        : 'จำนวนหน่วยงาน',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                if (basis == 'per_task') ...[
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const ValueKey('personal-estimate-task'),
+                    controller: _taskController,
+                    decoration: const InputDecoration(
+                      labelText: 'รายละเอียดงานที่ผู้ใช้รายงาน',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+              ],
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : _addWorkItem,
+                icon: const Icon(Icons.add),
+                label: const Text('เพิ่มรายการ'),
+              ),
+              for (var index = 0; index < _workItems.length; index++)
+                ListTile(
+                  dense: true,
+                  title: Text(_workItemLabel(_workItems[index])),
+                  subtitle: Text(
+                    _workItems[index]['actual_hours']?.toString() ??
+                        _workItems[index]['units']?.toString() ??
+                        '1.0000',
+                  ),
+                  trailing: IconButton(
+                    tooltip: 'ลบรายการประมาณการ',
+                    onPressed: _saving
+                        ? null
+                        : () => setState(() => _workItems.removeAt(index)),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ),
+            ],
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: _saving || _loading || profile == null
+                  ? null
+                  : _createEstimate,
+              icon: _saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save_outlined),
+              label: const Text('บันทึกประมาณการ'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _loading || _saving ? null : _loadEstimates,
+              child: const Text('โหลดประวัติประมาณการ'),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ],
+            if (_message != null) ...[
+              const SizedBox(height: 8),
+              Text(_message!, style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+            ],
+            const Divider(height: 24),
+            const Text(
+              'ประวัติประมาณการส่วนตัว',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            if (_estimates.isEmpty && !_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('ยังไม่มีประมาณการในเดือนที่เลือก'),
+              ),
+            for (final estimate in _estimates)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.receipt_long_outlined),
+                title: Text(_estimateTitle(estimate)),
+                subtitle: Text(_estimateSubtitle(estimate)),
+              ),
+            if (_loading) const LinearProgressIndicator(),
+          ],
+        ),
+      ),
+    );
+  }
+}
