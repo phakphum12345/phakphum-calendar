@@ -357,6 +357,7 @@ class ShiftPayPersonalStatementController
         return [
             'id' => $row->id,
             'estimate_id' => $row->estimate_id,
+            'profile_id' => $row->profile_id,
             'period_start' => $row->period_start,
             'period_end' => $row->period_end,
             'version' => (int) $row->version,
