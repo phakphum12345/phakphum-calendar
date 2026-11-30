@@ -304,6 +304,13 @@ class _ShiftPayPersonalEstimateCardState
     return '$period • $total $currency • v$version';
   }
 
+  String _statementSubtitle(Map<String, dynamic> statement) {
+    const label = 'เอกสารส่วนตัวเท่านั้น • ไม่ใช่ payroll ที่องค์กรอนุมัติ';
+    final reason = statement['correction_reason']?.toString();
+    if (reason == null || reason.isEmpty) return label;
+    return '$label • $reason';
+  }
+
   String _friendlyError(Object error) {
     if (error is ShiftTransactionApiException) return error.message;
     return 'ไม่สามารถอ่านหรือบันทึกประมาณการส่วนตัวได้ กรุณาลองอีกครั้ง';
@@ -575,12 +582,7 @@ class _ShiftPayPersonalEstimateCardState
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.description_outlined),
                 title: Text(_statementTitle(statement)),
-                subtitle: Text(
-                  'เอกสารส่วนตัวเท่านั้น • ไม่ใช่ payroll ที่องค์กรอนุมัติ'
-                  + (statement['correction_reason'] == null
-                      ? ''
-                      : ' • ' + statement['correction_reason'].toString()),
-                ),
+                subtitle: Text(_statementSubtitle(statement)),
               ),
             if (_loading) const LinearProgressIndicator(),
           ],
