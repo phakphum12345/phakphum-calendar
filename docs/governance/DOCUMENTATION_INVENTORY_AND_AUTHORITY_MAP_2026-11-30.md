@@ -368,3 +368,19 @@ The following status labels were read from the ADR files on the audited `main` s
 6. Keep existing filenames and references stable during remediation. Add a unique ADR registry key and explicit supersession/related-decision links before any renumbering.
 
 **Next action:** create a registry that assigns unique stable identifiers without rewriting the historical filenames, then update the root index and cross-references in a separate reviewed change.
+
+
+## 8. New canonical documents added by this reconciliation branch
+
+The 207-file count above is the recursive Markdown/MDX inventory at the recorded `main` baseline SHA. This PR introduces the following six new canonical documents; they are intentionally not counted as baseline files:
+
+| New document | Authority / purpose |
+|---|---|
+| `docs/domain/SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md` | Observed Laravel transaction decision, sync, verification, fulfillment and authorization state machine |
+| `docs/domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md` | Google identity checks, route authentication, organization role guards and tenant isolation |
+| `docs/domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md` | Evidence boundaries for local Timeline, Grid import recovery, Drive revisions, canonical Schedule and full backup gaps |
+| `docs/protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md` | Actual request-ID transport, diagnostics redaction, current error differences and target normalized contract |
+| `docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md` | Product-critical requirement-to-source/test mapping and honest acceptance status |
+| `docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md` | Proposed secure in-app documentation tree and Markdown import contract; implementation remains missing |
+
+After merge, the recursive inventory count should be refreshed from the merged tree rather than manually assuming a fixed count. The new documents do not replace the existing canonical product, domain, workforce or protocol specifications; they provide source-level matrices and acceptance boundaries.
