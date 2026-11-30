@@ -71,6 +71,22 @@ void main() {
                       'currency_code': 'THB',
                       'version': 1,
                       'status': 'issued',
+                      'snapshot': {
+                        'document_type': 'personal_only',
+                        'not_payroll_statement': true,
+                        'estimate_snapshot': {
+                          'lines': [
+                            {
+                              'line_type': 'personal_work_estimate',
+                              'date': '2026-11-03',
+                              'units': '2.0000',
+                              'unit': 'shift',
+                              'amount': '1700.0000',
+                              'evidence_type': 'self_reported_unverified',
+                            },
+                          ],
+                        },
+                      },
                     },
                   ]
                 : [],
@@ -158,6 +174,8 @@ void main() {
     expect(issued, isTrue);
     expect(find.text('ออกเอกสารแล้ว'), findsNWidgets(2));
     expect(find.textContaining('เอกสารส่วนตัวเท่านั้น'), findsOneWidget);
+    expect(find.text('ดาวน์โหลด CSV'), findsOneWidget);
+    expect(find.text('ดาวน์โหลด PDF'), findsOneWidget);
     client.close();
   });
 }
