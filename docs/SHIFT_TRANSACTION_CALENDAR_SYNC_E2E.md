@@ -4,6 +4,8 @@
 
 Connect an approved shift transaction to the effective roster and the existing Google Calendar synchronization engine. The imported roster remains immutable; transaction projection supplies the effective schedule.
 
+Source-reconciled on 2026-11-30 against main baseline `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`. For exact server-side status/transition guards see [transaction lifecycle matrix](domain/SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md); for the provider's current bounded-window read, ETag and no-syncToken boundary see [Calendar preview/sync contract](CALENDAR_PREVIEW_AND_SYNC.md); for identity/tenant permissions see [API security matrix](domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md). Live Google-account E2E remains NOT VERIFIED.
+
 ## User flow
 
 1. Import and validate the roster.
