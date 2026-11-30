@@ -125,6 +125,27 @@ class ShiftPayPersonalStatementApiTest extends TestCase
         $this->assertDatabaseCount('shift_pay_personal_statements', 2);
     }
 
+    public function test_one_profile_cannot_issue_two_initial_statements_for_the_same_month(): void
+    {
+        $profileId = $this->createProfile();
+        $firstEstimateId = $this->createEstimate($profileId, 'estimate-single-statement-1', '1.0000');
+        $secondEstimateId = $this->createEstimate($profileId, 'estimate-single-statement-2', '2.0000');
+        $path = '/api/v1/shift-pay/personal-statements';
+
+        $this->postJson($path, ['estimate_id' => $firstEstimateId], $this->auth('owner-token') + [
+            'Idempotency-Key' => 'personal-statement-single-month',
+        ])->assertCreated();
+
+        $this->postJson($path, ['estimate_id' => $secondEstimateId], $this->auth('owner-token') + [
+            'Idempotency-Key' => 'personal-statement-single-month',
+        ])->assertConflict();
+        $this->postJson($path, ['estimate_id' => $secondEstimateId], $this->auth('owner-token') + [
+            'Idempotency-Key' => 'personal-statement-second-initial',
+        ])->assertConflict();
+
+        $this->assertDatabaseCount('shift_pay_personal_statements', 1);
+    }
+
     public function test_one_user_can_issue_separate_same_month_statements_for_distinct_personal_profiles(): void
     {
         $firstProfileId = $this->createProfile();
