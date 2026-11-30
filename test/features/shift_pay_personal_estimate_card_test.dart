@@ -64,11 +64,11 @@ void main() {
             'data': issued
                 ? [
                     {
-                      'id': 'statement-1',
-                      'estimate_id': 'estimate-1',
+                      'id': corrected ? 'statement-2' : 'statement-1',
+                      'estimate_id': corrected ? 'estimate-2' : 'estimate-1',
                       'profile_id': 'profile-1',
                       'period_start': '2026-11-01',
-                      'total_amount': '1700.0000',
+                      'total_amount': corrected ? '850.0000' : '1700.0000',
                       'currency_code': 'THB',
                       'version': corrected ? 2 : 1,
                       'status': 'issued',
