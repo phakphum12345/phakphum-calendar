@@ -1,6 +1,6 @@
 # Schedule Generation Review and Commit Workflow
 
-**Status:** Design specification; current generation engine is application-level and no production approval/persistence workflow has been verified.  
+**Status:** Design specification partially implemented. The current source-level preview/approval/CAS workflow is documented in [SCHEDULE_GENERATION_APPROVAL.md](SCHEDULE_GENERATION_APPROVAL.md); durable approval journal, UI, cross-device acceptance and production readiness remain open.  
 **Prepared:** 2026-11-24  
 **Related:** [Master plan](UNIVERSAL_ROSTER_INTELLIGENCE_MASTER_PLAN.md), [Universal Generator](UNIVERSAL_GENERATOR_SPEC.md), [Grid import review](GRID_IMPORT_REVIEW_WORKFLOW.md), [Provenance and reconciliation](ROSTER_PROVENANCE_AND_RECONCILIATION.md)
 
@@ -15,9 +15,10 @@ The following source components were inspected:
 | `ScheduleGenerator` / `AutoAssignmentService` | Produces a candidate Schedule, conflicts, uncovered requirements and assignment count | Does not persist the result |
 | `GenerationResult` | Reports `completed` only when no uncovered requirements and no error-severity conflicts exist | `completed` is not human approval or commit status |
 | `ScheduleAssignmentWriter` | Returns a new Schedule with an assignment added | Does not write to ScheduleRepository |
+| `ScheduleGenerationReviewWorkflow` | Captures source/input/catalog/policy fingerprints, creates immutable preview, binds explicit approval to that exact preview, revalidates and reruns generation, uses `ConditionalScheduleWriter.saveIfRevision`, then reads back the Schedule fingerprint | Does not provide durable approval journal/startup recovery, a dedicated review UI, or proven cross-device/independent-process CAS |
 | `GeneratorCalendarAdapter` | Converts generator event records into Calendar preview candidates and blocking issues | Explicitly has no gateway, persistence or sync executor |
 
-Existing tests cover manual assignment, unavailable employee rejection, coverage fulfillment, insufficient capacity, duplicate assignment detection and uncovered requirements. These test sources were inspected; they were not executed in this audit.
+Existing generator tests cover manual assignment, unavailable employee rejection, coverage fulfillment, insufficient capacity, duplicate assignment detection and uncovered requirements. `test/schedule_generation_review_workflow_test.dart` additionally covers immutable non-writing preview, exact approval/CAS commit/read-back, stale Schedule rejection, directory/catalog/policy invalidation, incomplete-preview rejection and mismatched-approval rejection. Test source presence is not production acceptance; consult exact-head CI for execution evidence.
 
 ## 2. Target state lifecycle
 
@@ -152,3 +153,8 @@ The current `GeneratorCalendarAdapter` is preview-only. Do not register or descr
 7. Connect Calendar preview through the existing sync workflow only after the prior gates pass.
 
 Do not expand the current generator's responsibility to include Calendar writes. Preserve existing generation API behavior and test fixtures while adding orchestration around it.
+
+
+## 11. Source reconciliation — 2026-11-30
+
+The review/commit application workflow is now implemented in `ScheduleGenerationReviewWorkflow`; this supersedes the earlier design-only statement above. Preview is read-only, approval binds to the exact source/input/catalog/policy/candidate fingerprints, commit revalidates and reruns the generator, then calls the revision-bound `ConditionalScheduleWriter` and verifies read-back. The workflow is not yet connected to a dedicated user-facing review screen and does not persist approval/provenance in a durable recovery journal. Cross-device and independent-process atomicity remain unverified. See [current generation approval contract](SCHEDULE_GENERATION_APPROVAL.md).
