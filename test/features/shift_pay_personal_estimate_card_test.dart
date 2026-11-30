@@ -204,6 +204,8 @@ void main() {
     expect(find.text('ดาวน์โหลด CSV'), findsOneWidget);
     expect(find.text('ดาวน์โหลด PDF'), findsOneWidget);
     expect(find.text('แก้ไขเอกสาร'), findsOneWidget);
+    await tester.ensureVisible(find.text('แก้ไขเอกสาร'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('แก้ไขเอกสาร'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'แก้ไขจำนวนเวร');
