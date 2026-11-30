@@ -82,6 +82,12 @@ class DocumentationController extends Controller
                 $revisionId,
                 $content,
             ): ?object {
+                $this->scope(
+                    $request,
+                    true,
+                    $scope['scope'],
+                    $scope['organization_id'],
+                );
                 $duplicate = DB::table('documentation_documents')
                     ->where('scope_owner_key', $scope['key'])
                     ->where('folder_path', $folder)
@@ -301,20 +307,60 @@ class DocumentationController extends Controller
 
     public function destroy(Request $request, string $documentId): JsonResponse
     {
-        $validated = $request->validate(['expected_revision' => ['required', 'string', 'max:160']]);
-        $document = $this->findAuthorized($request, $documentId, true);
-        if ($document === null) {
-
+        $validated = $request->validate([
+            'expected_revision' => ['required', 'string', 'max:160'],
+        ]);
+        if ($this->findAuthorized($request, $documentId, true) === null) {
             return $this->notFound();
         }
-        if (hash_equals($this->revisionToken($document), $validated['expected_revision']) === false) {
 
-            return $this->conflict('documentation_revision_conflict', 'The document changed before it could be deleted.', $document);
+        $result = DB::transaction(function () use ($request, $documentId, $validated): array {
+            $document = DB::table('documentation_documents')
+                ->where('id', $documentId)
+                ->lockForUpdate()
+                ->first();
+            if ($document === null || $document->deleted_at !== null) {
+                return ['status' => 'missing'];
+            }
+            $scope = $this->scope(
+                $request,
+                true,
+                $document->scope,
+                $document->organization_id,
+            );
+            if (hash_equals($document->scope_owner_key, $scope['key']) === false) {
+                return ['status' => 'missing'];
+            }
+            if (hash_equals($this->revisionToken($document), $validated['expected_revision']) === false) {
+                return ['status' => 'stale', 'document' => $document];
+            }
+            DB::table('documentation_documents')
+                ->where('id', $documentId)
+                ->where('current_revision_id', $document->current_revision_id)
+                ->whereNull('deleted_at')
+                ->update([
+                    'deleted_at' => now(),
+                    'filename_key' => null,
+                    'updated_at' => now(),
+                ]);
+
+            return ['status' => 'deleted'];
+        });
+
+        if ($result['status'] === 'missing') {
+            return $this->notFound();
         }
-        DB::table('documentation_documents')->where('id', $documentId)->whereNull('deleted_at')
-            ->update(['deleted_at' => now(), 'filename_key' => null, 'updated_at' => now()]);
+        if ($result['status'] === 'stale') {
+            return $this->conflict(
+                'documentation_revision_conflict',
+                'The document changed before it could be deleted.',
+                $result['document'],
+            );
+        }
 
-        return response()->json(['data' => ['id' => $documentId, 'state' => 'deleted']]);
+        return response()->json([
+            'data' => ['id' => $documentId, 'state' => 'deleted'],
+        ]);
     }
 
     private function scope(Request $request, bool $write, string $requested = 'personal', ?string $organizationId = null): array
