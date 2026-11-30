@@ -1,6 +1,11 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 
 import '../../../shift_exchange/infrastructure/shift_transaction_api_client.dart';
+import '../../infrastructure/shift_pay_statement_export_service.dart';
 
 /// Personal-only estimate history and entry capture.
 ///
@@ -27,6 +32,7 @@ class _ShiftPayPersonalEstimateCardState
   final _unitsController = TextEditingController(text: '1.0000');
   final _hoursController = TextEditingController();
   final _taskController = TextEditingController();
+  final _statementExportService = ShiftPayStatementExportService();
   List<Map<String, dynamic>> _profiles = const [];
   List<Map<String, dynamic>> _estimates = const [];
   List<Map<String, dynamic>> _statements = const [];
@@ -280,6 +286,71 @@ class _ShiftPayPersonalEstimateCardState
       }
     } catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  String _personalStatementFileName(
+    Map<String, dynamic> statement,
+    String extension,
+  ) {
+    final id = statement['id']?.toString() ?? 'statement';
+    final period = statement['period_start']?.toString() ?? 'period';
+    final version = statement['version']?.toString() ?? '1';
+    final safe = '${period}_v${version}_${id}'.replaceAll(
+      RegExp(r'[^A-Za-z0-9_-]'),
+      '_',
+    );
+    return 'personal_shift_pay_statement_$safe.$extension';
+  }
+
+  Future<void> _downloadPersonalStatementCsv(
+    Map<String, dynamic> statement,
+  ) async {
+    setState(() {
+      _saving = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await FileSaver.instance.saveFile(
+        name: _personalStatementFileName(statement, 'csv').replaceAll('.csv', ''),
+        bytes: Uint8List.fromList(
+          utf8.encode(_statementExportService.csv(statement)),
+        ),
+        fileExtension: 'csv',
+        mimeType: MimeType.custom,
+        customMimeType: 'text/csv;charset=utf-8',
+      );
+      if (mounted) setState(() => _message = 'บันทึก CSV ของเอกสารส่วนตัวแล้ว');
+    } catch (_) {
+      if (mounted) setState(() => _error = 'ไม่สามารถบันทึก CSV ของเอกสารส่วนตัวได้');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _downloadPersonalStatementPdf(
+    Map<String, dynamic> statement,
+  ) async {
+    setState(() {
+      _saving = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await FileSaver.instance.saveFile(
+        name: _personalStatementFileName(statement, 'pdf').replaceAll('.pdf', ''),
+        bytes: await _statementExportService.pdf(statement),
+        fileExtension: 'pdf',
+        mimeType: MimeType.pdf,
+      );
+      if (mounted) setState(() => _message = 'บันทึก PDF ของเอกสารส่วนตัวแล้ว');
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'ไม่สามารถสร้างหรือบันทึก PDF ได้ กรุณาตรวจสอบการเชื่อมต่อเพื่อโหลดฟอนต์ภาษาไทย');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -578,11 +649,39 @@ class _ShiftPayPersonalEstimateCardState
                 child: Text('ยังไม่มีเอกสารสรุปส่วนตัวในเดือนที่เลือก'),
               ),
             for (final statement in _statements)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.description_outlined),
-                title: Text(_statementTitle(statement)),
-                subtitle: Text(_statementSubtitle(statement)),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.description_outlined),
+                      title: Text(_statementTitle(statement)),
+                      subtitle: Text(_statementSubtitle(statement)),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _saving
+                              ? null
+                              : () => _downloadPersonalStatementCsv(statement),
+                          icon: const Icon(Icons.table_view_outlined),
+                          label: const Text('ดาวน์โหลด CSV'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _saving
+                              ? null
+                              : () => _downloadPersonalStatementPdf(statement),
+                          icon: const Icon(Icons.picture_as_pdf_outlined),
+                          label: const Text('ดาวน์โหลด PDF'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             if (_loading) const LinearProgressIndicator(),
           ],
