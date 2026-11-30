@@ -102,6 +102,7 @@ class DocumentationController extends Controller
                     'folder_path' => $folder,
                     'title' => trim($validated['title']),
                     'filename' => $filename,
+                    'filename_key' => mb_strtolower($filename),
                     'current_revision_id' => $revisionId,
                     'current_revision_number' => 1,
                     'created_at' => now(),
@@ -157,7 +158,6 @@ class DocumentationController extends Controller
             'change_note' => ['sometimes', 'nullable', 'string', 'max:500'],
             'idempotency_key' => ['required', 'string', 'max:128'],
             'title' => ['sometimes', 'string', 'max:200'],
-            'filename' => ['sometimes', 'string', 'max:160', 'regex:/^[^\\\\\/\x00-\x1F]+\.md$/i'],
         ]);
         $content = $this->validateContent($validated['content']);
         if ($this->findAuthorized($request, $documentId, true) === null) {
@@ -192,7 +192,7 @@ class DocumentationController extends Controller
                 'idempotency_key' => $validated['idempotency_key'], 'created_at' => now(), 'updated_at' => now(),
             ]);
             DB::table('documentation_documents')->where('id', $documentId)->update([
-                'title' => $validated['title'] ?? $current->title, 'filename' => $validated['filename'] ?? $current->filename,
+                'title' => $validated['title'] ?? $current->title,
                 'current_revision_id' => $revisionId, 'current_revision_number' => $number, 'updated_at' => now(),
             ]);
 
@@ -312,7 +312,7 @@ class DocumentationController extends Controller
             return $this->conflict('documentation_revision_conflict', 'The document changed before it could be deleted.', $document);
         }
         DB::table('documentation_documents')->where('id', $documentId)->whereNull('deleted_at')
-            ->update(['deleted_at' => now(), 'updated_at' => now()]);
+            ->update(['deleted_at' => now(), 'filename_key' => null, 'updated_at' => now()]);
 
         return response()->json(['data' => ['id' => $documentId, 'state' => 'deleted']]);
     }

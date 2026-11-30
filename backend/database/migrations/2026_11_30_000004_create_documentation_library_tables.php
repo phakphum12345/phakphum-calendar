@@ -17,11 +17,12 @@ return new class extends Migration
             $table->string('folder_path', 512)->default('');
             $table->string('title', 200);
             $table->string('filename', 160);
+            $table->string('filename_key', 160);
             $table->uuid('current_revision_id')->nullable();
             $table->unsignedInteger('current_revision_number')->default(0);
             $table->timestamp('deleted_at')->nullable();
             $table->timestamps();
-            $table->unique(['scope_owner_key', 'folder_path', 'filename'], 'documentation_document_location_unique');
+            $table->unique(['scope_owner_key', 'folder_path', 'filename_key'], 'documentation_document_location_unique');
             $table->index(['scope', 'owner_user_id', 'deleted_at']);
             $table->index(['scope', 'organization_id', 'deleted_at']);
         });
