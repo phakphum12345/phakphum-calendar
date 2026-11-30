@@ -1,4 +1,6 @@
-# Requirements Traceability
+# Requirements Traceability — Historical Snapshot
+
+> **Historical record, not live status.** This evidence inventory was last reviewed on 2026-11-27 and contains statuses that have since changed (including Grid import recovery, Calendar provider integration, and compensation statements). Use [current requirement-to-source/test traceability](docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) and [documentation reconciliation baseline](docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md) for current status. This file is retained for historical decisions and backlog context.
 
 **Review date:** 2026-11-27  
 **Repository snapshot:** `68ef85361c2d08e2970160a36475592010d908f7`  

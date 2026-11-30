@@ -1,6 +1,8 @@
-# Repository Implementation Status
+# Repository Implementation Status — Historical Snapshot
 
-## Current main snapshot — 2026-11-25
+> **Historical record, not live status.** This file preserves the repository audit as of 2026-11-25. Its SHA, PR inventory and feature statuses below are not current. For current evidence use [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md), [DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md](docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md) and [REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md](docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md). The current main baseline at this reconciliation is `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`.
+
+## Historical main snapshot — 2026-11-25
 
 **Verified main SHA:** `aed2f1177bdfc85f6ff53bb200116812a51bd9e3`
 
