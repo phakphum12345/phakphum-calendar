@@ -107,12 +107,12 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('นำเข้า ' + file.name),
+        title: Text('นำเข้า ${file.name}'),
         content: SizedBox(
           width: 640,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('ชื่อเอกสาร: ' + title),
-            Text('ขนาด: ' + bytes.length.toString() + ' bytes'),
+            Text('ชื่อเอกสาร: $title'),
+            Text('ขนาด: ${bytes.length} bytes'),
             const SizedBox(height: 8),
             const Text('ตัวอย่าง Markdown (แสดงเป็นข้อความ ไม่ประมวลผล HTML)'),
             const SizedBox(height: 8),
@@ -128,7 +128,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
     try {
       await widget.apiClient.create(
@@ -245,7 +245,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
               children: [
                 for (final revision in revisions)
                   ListTile(
-                    title: Text('ฉบับที่ ' + revision['revision_number'].toString()),
+                    title: Text('ฉบับที่ ${revision['revision_number']}'),
                     subtitle: Text(revision['created_at']?.toString() ?? ''),
                     trailing: _canWrite ? IconButton(
                       tooltip: 'กู้คืนเป็นฉบับใหม่',
@@ -283,7 +283,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('ลบเอกสารนี้หรือไม่'),
-        content: Text('ลบ ' + document['filename'].toString() + ' ?'),
+        content: Text('ลบ ${document['filename']} ?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ยกเลิก')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('ลบ')),
@@ -328,7 +328,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
           if (_scope == 'organization' && widget.organizationMode) ...[
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
-              value: _organizationId,
+              initialValue: _organizationId,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'หน่วยงาน', border: OutlineInputBorder()),
               items: [
@@ -337,7 +337,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
               ],
               onChanged: (value) { setState(() => _organizationId = value); _load(); },
             ),
-            if (role.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('สิทธิ์: ' + role)),
+            if (role.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('สิทธิ์: $role')),
           ],
           const SizedBox(height: 10),
           TextField(
@@ -384,9 +384,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
                 leading: const Icon(Icons.description_outlined),
                 title: Text(document['title']?.toString() ?? document['filename']?.toString() ?? ''),
                 subtitle: Text(
-                  (document['folder_path']?.toString() ?? '') + ' • ' +
-                  (document['filename']?.toString() ?? '') + ' • v' +
-                  (document['revision_number']?.toString() ?? '0'),
+                  '${document['folder_path'] ?? ''} • ${document['filename'] ?? ''} • v${document['revision_number'] ?? '0}',
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _busy ? null : () => _open(document),

@@ -17,8 +17,7 @@ class DocumentationApiException implements Exception {
   final String? requestId;
 
   @override
-  String toString() => 'DocumentationApiException(' +
-      statusCode.toString() + ', ' + code + '): ' + message;
+  String toString() => 'DocumentationApiException($statusCode, $code): $message';
 }
 
 /// Authenticated API client for the scoped Markdown documentation library.
@@ -55,7 +54,7 @@ class DocumentationApiClient {
       );
     }
     return parsed.replace(
-      path: parsed.path.endsWith('/') ? parsed.path : parsed.path + '/',
+      path: parsed.path.endsWith('/') ? parsed.path : '${parsed.path}/',
     );
   }
 
@@ -88,13 +87,13 @@ class DocumentationApiClient {
       );
     }
     final uri = base.replace(
-      path: base.path + 'api/v1/' + path,
+      path: '${base.path}api/v1/$path',
       queryParameters: query,
     );
     final request = http.Request(method, uri)
       ..headers.addAll({
         'Accept': 'application/json',
-        'Authorization': 'Bearer ' + token,
+        'Authorization': 'Bearer $token',
         'X-Request-ID': _newKey(),
       });
     if (body != null) {
@@ -171,7 +170,7 @@ class DocumentationApiClient {
   }
 
   Future<Map<String, dynamic>> document(String id) async {
-    final response = await _request('GET', 'documentation/' + id);
+    final response = await _request('GET', 'documentation/$id');
     return _mapData(response);
   }
 
@@ -185,7 +184,7 @@ class DocumentationApiClient {
   }) async {
     final response = await _request('POST', 'documentation', body: {
       'scope': scope,
-      if (organizationId != null) 'organization_id': organizationId,
+      'organization_id': ?organizationId,
       'folder_path': folderPath,
       'title': title,
       'filename': filename,
@@ -206,13 +205,13 @@ class DocumentationApiClient {
       'content': content,
       'idempotency_key': _newKey(),
       'change_note': 'Edited in app',
-      if (title != null) 'title': title,
+      'title': ?title,
     });
     return _mapData(response);
   }
 
   Future<List<Map<String, dynamic>>> revisions(String id) async {
-    final response = await _request('GET', 'documentation/' + id + '/revisions');
+    final response = await _request('GET', 'documentation/$id/revisions');
     final data = response['data'];
     if (data is! List) throw const FormatException('Invalid revision list.');
     return List.unmodifiable(data.whereType<Map>().map(
@@ -227,7 +226,7 @@ class DocumentationApiClient {
     required String expectedRevision,
     required String targetRevisionId,
   }) async {
-    final response = await _request('POST', 'documentation/' + id + '/restore', body: {
+    final response = await _request('POST', 'documentation/$id/restore', body: {
       'expected_revision': expectedRevision,
       'target_revision_id': targetRevisionId,
       'idempotency_key': _newKey(),
