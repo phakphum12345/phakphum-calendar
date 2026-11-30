@@ -1,7 +1,7 @@
 # Employment relationship and compensation model
 
 - Status: domain contract for the next Shift Pay implementation phase
-- Baseline: `main` `8e83c417a1b42155e25e40a2a5f020aadf2c753c` (2026-11-29)
+- Baseline: `main` `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8` (2026-11-30)
 - Scope: distinguish how a person is engaged, how their compensation is calculated, and when it is paid.
 - Compatibility: existing `employment_type` values (`salaried`, `dailyPaid`) remain valid legacy rule selectors until an explicit, tested migration is designed. Do not silently reinterpret historical rules or snapshots.
 
@@ -43,7 +43,7 @@ The first three user-facing setup presets should be:
 2. **Hourly / daily** — choose hourly or daily rate, with approved actual hours or workdays as the calculation basis.
 3. **Per shift / task** — configure a fixed amount per completed shift or accepted task. Project fees and commission can be enabled as additional components when their evidence and reconciliation rules are implemented.
 
-These are setup presets, not employment classifications. A contractor may be paid hourly, daily, per shift, per task, by project, or by commission. An employee may also have a salary plus separately configured allowances.
+These are setup presets, not employment classifications. A contractor may be paid hourly, daily, per shift, per task, by project, or by commission. An employee may also have a salary plus separately configured allowances. The current API implements five compensation bases (`monthly_salary`, `hourly`, `daily`, `per_shift`, `per_task`); `project_fee`, `commission`, and `mixed` remain target catalogue items, not accepted API values.
 
 ### C. Payment frequency
 
@@ -82,31 +82,31 @@ At this baseline:
 
 Important: `employment_type=salaried` currently acts as a legacy rule-matching category. It must not be mechanically renamed to `monthly_salary` or interpreted as the complete base-salary record. Likewise, `dailyPaid` must not be silently treated as a complete daily-pay implementation without defining actual-work evidence and period rules.
 
-## 3A. Working-branch implementation evidence (not yet merged)
+## 3A. Current main implementation evidence (source-reconciled 2026-11-30)
 
 The E2E work branch introduces an initial server-owned, append-only employment/compensation profile API:
 
 - Personal profiles are private to the authenticated owner.
 - Organization profiles require an active owner/admin membership; staff and outsiders cannot read or write compensation terms.
 - Organization employee IDs must belong to an active member in that organization.
-- Relationship and employment-term labels remain descriptive, extensible strings; the initial supported calculation-basis catalogue is monthly salary, hourly, daily, per shift, and per task.
+- Relationship and employment-term labels remain descriptive, extensible strings; the initial supported calculation-basis catalogue is monthly salary, hourly, daily, per shift, and per task. The API currently accepts relationship and term as non-empty strings up to 64 characters rather than a controlled enum. The three user-facing presets above are compensation setup presets, not three contractor relationship types.
 - Payment frequency is stored independently from compensation basis.
 - Effective dates, immutable version numbers, request hashes, and idempotency keys are persisted. Revisions append a new version instead of overwriting history.
 - Legacy employment_type, existing rules, and calculation snapshots are not changed.
 
 The API also exposes an effective-date resolver for a specific employee and date. It scopes personal results to the authenticated owner and organization results to active owner/admin membership, returning the latest effective version or `null` when no terms apply. Feature tests cover latest-version selection and dates before the first effective period.
 
-The working branch now includes an authenticated Flutter settings card for both personal and organization profile creation/history, backed by the shared transaction API client. It exposes separate relationship, employment-term, compensation-basis, and payment-frequency fields, plus currency, amount, and effective date. Organization mode only lists organizations where the authenticated user is an owner/admin, loads active members from the selected organization, and submits the selected organization/member IDs; the server remains authoritative for tenant and role checks. Widget tests cover personal profile creation, manager-scoped organization profile creation, authenticated requests, profile history, and the unconfigured-backend state.
+The inspected main implementation includes an authenticated Flutter settings card for both personal and organization profile creation/history, backed by the shared transaction API client. It exposes separate relationship, employment-term, compensation-basis, and payment-frequency fields, plus currency, amount, and effective date. Organization mode only lists organizations where the authenticated user is an owner/admin, loads active members from the selected organization, and submits the selected organization/member IDs; the server remains authoritative for tenant and role checks. Widget tests cover personal profile creation, manager-scoped organization profile creation, authenticated requests, profile history, and the unconfigured-backend state.
 
-The working branch now also adds a manager-only monthly statement journey in Settings. The server can issue, list, and read immutable organization statements from approved ordinary work confirmations and effective-dated compensation profiles. A correction creates a new linked version with a required reason; the prior statement snapshot remains unchanged. The client displays statement lines, supports the reason-required correction workflow, and copies a CSV representation from the immutable stored snapshot with formula-injection-safe text cells.
+The inspected main implementation also includes a manager-only monthly statement journey in Settings. The server can issue, list, and read immutable organization statements from approved ordinary work confirmations and effective-dated compensation profiles. A correction creates a new linked version with a required reason; the prior statement snapshot remains unchanged. The client displays statement lines, supports the reason-required correction workflow, and copies a CSV representation from the immutable stored snapshot with formula-injection-safe text cells.
 
-The working branch now resolves existing duty-type and assignment dimensions into organization monthly statement lines. The server applies day category, shift type, assignment purpose, department, location, and work point, then resolves Personal / Organization / Hybrid source precedence. If both sources match while priority is `requireSelection`, issuance fails closed; explicit Personal-first and Organization-first priorities are recorded in the immutable line snapshot. Correction versions re-evaluate current evidence and rules without modifying the original statement.
+The inspected main implementation resolves existing duty-type and assignment dimensions into organization monthly statement lines. The server applies day category, shift type, assignment purpose, department, location, and work point, then resolves Personal / Organization / Hybrid source precedence. If both sources match while priority is `requireSelection`, issuance fails closed; explicit Personal-first and Organization-first priorities are recorded in the immutable line snapshot. Correction versions re-evaluate current evidence and rules without modifying the original statement.
 
 Hourly ordinary-work statements are now supported from employee-submitted actual hours (0.01–24.00, two decimal places) only after independent manager approval. The value is persisted on the confirmation and in its submission audit event, shown in the manager queue, and included in the issued statement. The effective-dated profile amount is the base hourly rate; matched additional rules may contribute premiums. Scheduled shift duration is never substituted for actual hours. Transfers remain fail-closed for hourly compensation until actual-hour evidence can be independently approved for the recipient.
 
-Daily statements are supported using employee-submitted workday units (0.01–1.00) on ordinary work confirmations, independently approved by a manager, and aggregated by employee, effective profile, and date. The daily base amount is multiplied by the approved aggregate; more than one full workday for a date is rejected. Daily recipient transfers remain blocked because recipient-side workday units are not yet independently attested and approved. Per-task statements remain blocked pending accepted task identities and quantities. Break/overtime policy and mid-month salary proration are not configured. The statement API remains organization-only and is not production-accepted or merged.
+Daily statements are supported using employee-submitted workday units (0.01–1.00) on ordinary work confirmations, independently approved by a manager, and aggregated by employee, effective profile, and date. The daily base amount is multiplied by the approved aggregate; more than one full workday for a date is rejected. Per-task statements are also supported for ordinary assignments when the employee submits a task description and quantity and a manager accepts task units; the immutable statement line records reported and accepted quantities separately. Recipient transfers with hourly, daily or per-task compensation remain fail-closed until recipient-side evidence can be independently submitted and approved. Break/overtime policy and mid-month salary proration are not configured. The statement API remains organization-only and is not production-accepted.
 
-Therefore Shift Pay E2E remains incomplete. First-run source-mode onboarding, personal-only statement issuance, per-task evidence, break/overtime and salary-proration policies, hourly/daily recipient-transfer policy, offline/sync behavior, live provider acceptance, and deployed-runtime acceptance remain open.
+Therefore Shift Pay E2E remains incomplete. First-run source-mode onboarding, personal-only statement issuance, break/overtime and salary-proration policies, hourly/daily/per-task recipient-transfer evidence, offline/sync behavior, live provider acceptance, and deployed-runtime acceptance remain open.
 
 ## 4. Compatibility and migration rules
 

@@ -89,7 +89,7 @@ The current compensation-profile API stores these fields independently:
 
 These dimensions must not be collapsed. For example, a profile may be an independent contractor with a project term and monthly-salary compensation basis; the test suite explicitly verifies that the employment relationship remains `independent_contractor` while rule classification becomes `salaried`.
 
-**Known requirement gap:** the current API does not implement a controlled three-option contractor/employment relationship taxonomy. It accepts free-form relationship and term strings. If the product requires exactly three contractor conditions, those values, transitions and compatibility mapping must be specified before changing the API; do not infer the three options from compensation basis or payment frequency.
+**Known distinction:** the workforce contract defines three user-facing compensation setup presets: Monthly salary; Hourly/Daily; Per shift/Task. These are not employment relationship types and do not create a contractor-only taxonomy. The current API accepts free-form non-empty `employment_relationship` and `employment_term` strings (maximum 64 characters) and five compensation bases. If a separate three-option contractor-specific relationship/condition selector is required, its exact values and mapping still need an explicit product decision; do not infer them from the three compensation presets.
 
 ### Source modes and hybrid resolution
 
