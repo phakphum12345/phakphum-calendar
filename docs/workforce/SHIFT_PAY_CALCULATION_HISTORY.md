@@ -1,6 +1,6 @@
 # Shift Pay calculation correction history
 
-- Status: backend API implementation in progress; exact-head CI and review required
+- Status: backend API merged in PR #246; read-only Flutter correction-chain UI is implemented on `feat/shift-pay-correction-history-ui-2026-11-30`; exact-head CI is pending
 - Scope: append-only audit links between an original immutable calculation snapshot and a later replacement snapshot
 - This is calculation-history evidence, not monthly statement issuance, payroll approval, or proof of payment.
 
@@ -21,8 +21,15 @@ Both routes require authentication and are scoped to snapshots owned by the auth
 6. Retrying the same idempotency key and identical correction returns the existing correction. Reusing the key for different correction content conflicts.
 7. The read route returns direct correction links touching the requested snapshot, including both immutable snapshot representations. Follow the replacement snapshot's correction route to traverse a longer chain.
 
+## Flutter correction-chain UI
+
+- The Settings history card starts from the authenticated user's recent immutable snapshots.
+- Each snapshot lazily loads correction links when expanded, then allows navigation to the adjacent original or replacement snapshot and onward through later corrections.
+- The UI tracks the current traversal path to avoid recursively revisiting a snapshot. It is read-only: it cannot create corrections or mutate snapshots.
+- Widget tests cover a three-snapshot correction chain, UTF-8 reasons, and the unconfigured-backend state.
+
 ## Safety boundary and remaining work
 
 - A correction link does not independently approve work, refresh stale Schedule evidence, or authorize monthly statement issuance. Assignment-bound calculation creation still requires an independently approved work confirmation and current Schedule identity.
 - Cross-user snapshot access is hidden as not found. Cross-context, non-later, self-replacement, and duplicate-successor links fail closed.
-- Flutter correction-history presentation, full correction-chain UX, migration acceptance on production database engines, concurrency tests, and deployed-backend acceptance remain open.
+- Exact-head Flutter cross-platform CI, migration acceptance on production database engines, concurrency tests, and deployed-backend acceptance remain open.
