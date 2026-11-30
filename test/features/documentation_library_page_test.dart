@@ -72,7 +72,7 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('หน่วยงาน'));
+      await tester.tap(find.text('หน่วยงาน').first);
       await tester.pumpAndSettle();
 
       expect(find.text('สิทธิ์: staff'), findsOneWidget);
