@@ -171,3 +171,91 @@ The following statuses are intentionally conservative and summarize the reposito
 
 Changes to product identity, workspace ownership, transaction semantics, compensation dimensions, privacy boundaries or external-write behavior require an update to this contract and, where architecture or compatibility changes, an accepted ADR. Update the requirement traceability and relevant tests in the same delivery.
 
+
+
+## 10. Additional product requirements that complete the scope
+
+### 10.1 Schedule vocabulary and assignment semantics
+
+The canonical schedule model must be able to distinguish, where the source and approved domain rules support them:
+
+- scheduled duty and duty type (including clinic, normal/major, extension and other configurable categories);
+- department, location/site, work point and service;
+- primary/assigned worker, actual worker, replacement/covering worker and additional staff;
+- unavailable states such as off, leave, absent and other configured reasons;
+- planned, draft, confirmed, completed, cancelled and disputed work states;
+- source ownership, user override, transaction linkage and external-calendar projection.
+
+These are separate dimensions. Do not overload a single status or color to represent all of them. The exact shift names, time ranges, color palette and category mappings must be confirmed from approved source data and domain tests before becoming global defaults. Preserve unknown labels as source metadata and require mapping review instead of discarding them.
+
+### 10.2 Calendar views and roster operations
+
+The product should support the schedule views required by the validated workflows: day, week, month, multi-month and timeline/history. Large schedules must remain navigable across departments and periods of six months or more. A dense roster grid should prioritize the schedule itself: secondary filters and controls may collapse or move to contextual panels, but must not hide required date/department context or core actions.
+
+Roster operations include create/import, inspect, correct, compare, approve, edit, cancel, archive, export and restore where supported. Every destructive or externally visible operation must show its scope and impact before confirmation.
+
+### 10.3 Data lifecycle, portability and recovery
+
+- The user must know whether data is local, account-owned, organization-owned or provider-owned.
+- Import must preserve original source evidence and a stable import/revision identity.
+- Export must make the user's own schedules and relevant history portable in documented formats where implemented.
+- Backup and restore must state which data, attachments, credentials and provider links are included or excluded.
+- Restore must preview conflicts and must not silently overwrite newer records.
+- Delete/deactivate operations must distinguish soft deactivation, retention-required history and permanent deletion.
+- Re-import must be idempotent or produce an explicit review diff; it must not duplicate assignments or erase accepted overrides.
+- Offline edits must retain their origin/revision and resolve concurrent changes explicitly when reconnecting.
+
+### 10.4 Notifications, reminders and audit history
+
+Notifications are a delivery channel, not the source of truth. The product must distinguish queued, sent, delivered where provider evidence exists, failed, expired and suppressed outcomes. Users need controls for opt-in, device subscriptions and preferences. A notification must not expose sensitive roster/pay details on a lock screen unless the user has explicitly enabled that level of detail.
+
+Audit history should identify actor, tenant, action, target, timestamp, before/after or change summary, source/reason, correlation ID and outcome, subject to data minimization. Audit history is not interchangeable with debug logs or provider sync history.
+
+### 10.5 Privacy, security and retention
+
+- Collect only information needed for the selected feature and explain external data transfer before consent.
+- Keep personal and organization data isolated in storage, API queries, AI context, exports and notifications.
+- Enforce authorization at the backend for tenant-owned resources; hiding a button is not authorization.
+- Never log access tokens, refresh tokens, secrets, private keys, raw sensitive roster content or full provider payloads unnecessarily.
+- Document retention, export, correction and deletion behavior for account data, organization records, AI conversations/reports, notification subscriptions and audit events.
+- Support account deactivation and organization membership revocation without destroying records that must remain for lawful/business audit, with ownership and retention clearly stated.
+- Security incidents and provider outages must fail safely without corrupting local data.
+
+### 10.6 Accessibility, language and interaction quality
+
+- Thai is a first-class product language; English support must not alter the meaning of shift codes, dates, pay amounts or validation messages.
+- Dates, time zones, currency and numeric formats must be explicit and consistent across import, display, API and statements.
+- Status must never be conveyed by color alone; use text, icons/labels and accessible semantics.
+- Primary journeys must support keyboard navigation, focus order, screen readers, scalable text and adequate contrast on supported platforms.
+- Validation errors must identify the affected field/source coordinate and provide a recoverable action.
+- Empty, loading, offline, permission-denied, partial-success and fatal-error states must be designed, localized and tested.
+- Responsive navigation must keep primary roster/calendar tasks accessible on phone, tablet and desktop without overflowing or hiding actions.
+
+### 10.7 Platform and deployment boundaries
+
+The product's supported build targets and its production-ready distribution targets are different concepts. A successful compile or downloadable CI artifact does not prove store-ready signing, installability on a clean device, OAuth support, background execution or operational service availability. Publish a per-platform capability matrix that records build, install, sign-in, local persistence, provider integration, notifications, update path and release evidence separately.
+
+The web app, Windows app and mobile apps may have different provider and background capabilities. Unsupported integrations must be visibly unavailable rather than presented as universal. Backend and worker operations must be independently deployable and observable; local roster workflows should remain usable when remote services are offline where the feature does not require them.
+
+### 10.8 Performance, reliability and support
+
+Define measurable budgets for cold start, roster load/render, import analysis, search/filter, persistence and sync based on representative large workbooks and six-month-plus schedules. Avoid fixed targets until measured on supported reference devices; publish the baseline and regression threshold once measured.
+
+Long-running work must expose progress, cancellation where safe, timeout and retry guidance. Retry must be idempotent. The app must preserve drafts and diagnostics after recoverable failure. Provide actionable troubleshooting information with correlation IDs while keeping secrets and sensitive source data out of logs.
+
+## 11. Product decision and acceptance gates
+
+A requirement may be marked complete only when all applicable evidence exists:
+
+1. approved user need and scope;
+2. documented state/permission boundary;
+3. domain and data contract;
+4. implementation on the audited revision;
+5. automated tests for invariants, failure paths and regression;
+6. provider/device/manual acceptance where automation cannot prove behavior;
+7. accessibility and localization acceptance for the affected journey;
+8. release artifact/install/deployment evidence for every claimed platform;
+9. user-facing help and recovery guidance;
+10. traceability entry linked to exact source/test/CI evidence.
+
+Record each item as PASS, FAIL, PENDING, SKIPPED or UNKNOWN. A feature with a missing required gate remains partial, even if the UI or API exists.

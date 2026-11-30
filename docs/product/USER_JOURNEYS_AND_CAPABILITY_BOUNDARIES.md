@@ -158,3 +158,109 @@ For each journey, record:
 - PASS, FAIL, PENDING, SKIPPED or UNKNOWN.
 
 Do not convert SKIPPED or UNKNOWN into PASS. A capability remains partial until all required acceptance evidence for its declared scope is available.
+
+
+## 13. Cross-cutting journeys currently missing from the short-form description
+
+### 13.1 First launch and recovery
+
+1. Launch without assuming network, Google OAuth, backend, AI provider or notification permission is available.
+2. Explain local versus account/organization data and the current storage/backup boundary.
+3. Offer a local starter workflow before asking for optional external permissions.
+4. If initialization fails, show the failing dependency and a safe retry/recovery action; do not silently create a second profile or discard local data.
+5. On update/reinstall, explain whether local data is preserved, migrated, restored or unavailable.
+
+### 13.2 Find, filter and navigate large rosters
+
+1. Select workspace, period and department explicitly.
+2. Keep date and department context visible while scrolling or collapsing controls.
+3. Search by worker, shift type, site and source label where those fields exist.
+4. Preserve filters and scroll context when opening a record and returning.
+5. Handle six-month-plus schedules without dropping months or silently truncating source columns.
+6. Offer clear no-result, no-permission and data-not-loaded states.
+
+### 13.3 Edit, override and resolve conflicts
+
+1. Show the original source value and current normalized value.
+2. Let the user change the smallest affected field/assignment.
+3. Record actor, time, reason and source revision for the override.
+4. Explain precedence between source refresh, accepted user override, transaction state and organization policy.
+5. Detect stale revisions/concurrent edits before writing.
+6. Offer compare/keep-local/accept-remote/merge options only where semantics are unambiguous.
+7. Never silently overwrite a confirmed assignment or transaction.
+
+### 13.4 Export, backup and restore
+
+1. Select data scope, period and destination.
+2. Explain included/excluded data and sensitive fields.
+3. Generate a preview and validate the export.
+4. Confirm before replacing an existing backup or importing a restore.
+5. Verify integrity/checksum where supported.
+6. On restore, map identities and resolve duplicates/conflicts before commit.
+7. Report the final result and preserve an audit record.
+
+### 13.5 Notifications and reminders
+
+1. Explain notification type, channel and privacy implications.
+2. Ask for permission only when enabling that channel.
+3. Let users choose event categories, quiet hours and device subscriptions where implemented.
+4. Show queued versus delivery-confirmed status honestly.
+5. Allow unsubscribe per device without affecting other devices.
+6. Recover expired subscriptions and transient provider failures without duplicating business events.
+
+### 13.6 Account, organization and membership lifecycle
+
+1. Sign up/sign in and recover account access through the supported identity provider.
+2. Create, rename, transfer ownership or close an organization only through authorized workflows.
+3. Invite/request/join and approve/reject membership with auditable transitions.
+4. Assign/revoke roles with least privilege.
+5. Handle a user belonging to multiple organizations and make the active tenant explicit.
+6. Revoke access on membership removal while retaining required historical references.
+7. Provide a safe path when the last owner attempts to leave or deactivate their account.
+
+### 13.7 Reports, statements and corrections
+
+1. Select period, organization, department and person under authorized scope.
+2. Distinguish forecast from confirmed actual work.
+3. Show calculation source, rule version, inputs, exclusions, rounding and unresolved items.
+4. Preview and issue the statement.
+5. Correct by a new adjustment/correction record linked to the original statement.
+6. Export/print with the same totals and detail evidence as the on-screen report.
+7. Prevent duplicate issue and cross-tenant/personal report access.
+
+### 13.8 AI research and assistant
+
+1. Choose the question and data/source scope.
+2. Explain whether content stays local or is sent to a configured provider.
+3. Obtain consent and apply existing role/tenant permissions.
+4. Show citations/retrieval metadata for external research; distinguish research from model-only synthesis.
+5. Label uncertainty and preserve source cell/document evidence for roster analysis.
+6. Review drafts before any mutation; use the same approval pipeline as manual changes.
+7. Allow the user to inspect and delete reports/conversation data under the retention policy.
+
+### 13.9 Platform-specific setup and update
+
+1. Detect the platform and show only supported capabilities.
+2. Explain required OAuth redirect/client setup and optional scopes before consent.
+3. Validate provider connectivity without leaking secrets.
+4. Provide an install/update path and version information.
+5. On update, migrate data transactionally or retain a recoverable backup.
+6. Clearly distinguish CI artifact, internal test build, signed production package and store release.
+
+## 14. Journey acceptance additions
+
+Add scenarios for:
+- first launch with no network and no external permissions;
+- local data recovery after interrupted write or app restart;
+- mixed valid/invalid roster sections across departments and six-month periods;
+- re-import preserving overrides, source provenance and transaction lifecycle;
+- tenant switch and cross-tenant denial;
+- multi-organization membership and last-owner safeguards;
+- duplicate notification delivery, expired subscription and quiet hours;
+- report correction without mutating issued historical snapshot;
+- export/restore with duplicate IDs and newer local revisions;
+- accessibility with keyboard/screen reader/scalable text and Thai/English;
+- clean install/update on each claimed supported platform;
+- provider outage during sync/AI/API requests with safe retry and preserved draft.
+
+Each scenario must be mapped to a stable requirement ID and exact test/evidence before the journey is declared accepted.

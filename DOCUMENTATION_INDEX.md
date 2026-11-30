@@ -110,3 +110,9 @@ Do not infer that a feature works merely because it appears in a roadmap or desi
 - [Universal Generator specification](docs/UNIVERSAL_GENERATOR_SPEC.md)
 - [Schedule generation review and commit](docs/SCHEDULE_GENERATION_REVIEW_AND_COMMIT.md)
 - [Testing and release acceptance](docs/TESTING_AND_RELEASE_ACCEPTANCE.md)
+
+
+## Product contracts
+
+- [Product scope and operating modes](docs/product/PRODUCT_SCOPE_AND_USER_MODES.md) — product mission, Personal/Organization/Hybrid boundaries, and core invariants.
+- [User journeys and capability boundaries](docs/product/USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md) — end-to-end user journeys and permission/failure states.
