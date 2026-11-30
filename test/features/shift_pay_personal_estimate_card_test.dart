@@ -37,8 +37,18 @@ void main() {
                 ? [
                     {
                       'id': 'estimate-1',
+                      'profile_id': 'profile-1',
                       'period_start': '2026-11-01',
                       'total_amount': '1700.0000',
+                      'currency_code': 'THB',
+                      'line_count': 1,
+                      'status': 'estimate',
+                    },
+                    {
+                      'id': 'estimate-2',
+                      'profile_id': 'profile-1',
+                      'period_start': '2026-11-01',
+                      'total_amount': '850.0000',
                       'currency_code': 'THB',
                       'line_count': 1,
                       'status': 'estimate',
@@ -55,6 +65,7 @@ void main() {
                     {
                       'id': 'statement-1',
                       'estimate_id': 'estimate-1',
+                      'profile_id': 'profile-1',
                       'period_start': '2026-11-01',
                       'total_amount': '1700.0000',
                       'currency_code': 'THB',
@@ -75,6 +86,7 @@ void main() {
             'data': {
               'id': 'statement-1',
               'estimate_id': 'estimate-1',
+              'profile_id': 'profile-1',
               'period_start': '2026-11-01',
               'total_amount': '1700.0000',
               'currency_code': 'THB',
@@ -138,13 +150,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(created, isTrue);
-    expect(find.textContaining('1700.0000 THB'), findsOneWidget);
+    expect(find.textContaining('1700.0000 THB'), findsNWidgets(2));
     expect(find.textContaining('ไม่ใช่ payroll ที่องค์กรอนุมัติ'), findsOneWidget);
-    expect(find.text('ออกเอกสารส่วนตัว'), findsOneWidget);
+    expect(find.text('ออกเอกสารส่วนตัว'), findsNWidgets(2));
     await tester.tap(find.text('ออกเอกสารส่วนตัว'));
     await tester.pumpAndSettle();
     expect(issued, isTrue);
-    expect(find.text('ออกเอกสารแล้ว'), findsOneWidget);
+    expect(find.text('ออกเอกสารแล้ว'), findsNWidgets(2));
     expect(find.textContaining('เอกสารส่วนตัวเท่านั้น'), findsOneWidget);
     client.close();
   });
