@@ -68,6 +68,12 @@ class DocumentationLibraryApiTest extends TestCase
 
         $this->assertSame(3, $restored['revision_number']);
         $this->assertSame("# Private\n\nAlice only.", $restored['content']);
+        $replayedRestore = $this->postJson('/api/v1/documentation/'.$created['id'].'/restore', [
+            'expected_revision' => $updated['revision'],
+            'target_revision_id' => $created['revision_id'],
+            'idempotency_key' => 'doc-restore-1',
+        ], $this->auth('alice-token'))->assertOk()->json('data');
+        $this->assertSame($restored['revision'], $replayedRestore['revision']);
         $this->assertSame(2, count($history), 'Restore must not mutate or delete prior revisions.');
         $this->assertSame(3, DB::table('documentation_revisions')->where('document_id', $created['id'])->count());
     }
@@ -123,6 +129,9 @@ class DocumentationLibraryApiTest extends TestCase
         ], $this->auth('alice-token'))->assertOk()->assertJsonPath('data.state', 'deleted');
         $this->getJson('/api/v1/documentation/'.$document['id'], $this->auth('alice-token'))->assertNotFound();
         $this->getJson('/api/v1/documentation', $this->auth('alice-token'))->assertOk()->assertJsonCount(0, 'data');
+        $replacement = $this->postJson('/api/v1/documentation', $this->payload(), $this->auth('alice-token'))
+            ->assertCreated()->json('data');
+        $this->assertNotSame($document['id'], $replacement['id']);
     }
 
     private function payload(array $overrides = []): array
