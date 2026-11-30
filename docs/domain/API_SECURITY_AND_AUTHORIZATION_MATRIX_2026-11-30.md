@@ -28,6 +28,13 @@ At the inspected route baseline:
 The route file does not apply the same authentication middleware to the health/readiness and client-error endpoints as it applies to the application API. Do not describe every v1 route as authenticated. Re-audit this table whenever routes move between groups.
 
 ## 3. Google ID-token verification and account resolution
+External Google identity guidance:
+- [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect) requires signature, issuer, audience and expiry validation before relying on an ID token.
+- [Authenticate with a backend server](https://developers.google.com/identity/sign-in/web/backend-auth) recommends using a verified ID token, HTTPS and the stable `sub` value as the account key; it cautions that `email_verified` alone is not authoritative for every non-Gmail, non-Workspace account.
+- [OpenID Connect API reference](https://developers.google.com/identity/openid-connect/reference) documents `sub` as unique and never reused and describes the `nonce` claim for replay protection.
+
+The current backend correctly resolves accounts by Google `sub` and performs local signature/issuer/audience/expiry checks. However, it marks the app email as verified for any token with `email_verified=true`, while the verifier does not require a hosted-domain claim or an independent email challenge for non-Gmail/non-Workspace identities. Because some transaction recipient flows rely on the application's `email_verified_at`, the product must decide whether to accept this class of Google identity for recipient eligibility or require an additional verification/linking step. Do not assume every Google-verified third-party email remains under Google's current authority.
+
 
 ### 3.1 Observed token checks
 
@@ -66,7 +73,7 @@ The inspected verifier/middleware does not by itself prove:
 - nonce validation, token revocation/session termination, or a complete account-switching/re-authentication UX;
 - live behavior for revoked consent, disabled accounts, provider outage, key rotation or all device/browser combinations.
 
-These require separate implementation and acceptance evidence. Basic Google ID-token authentication is not proof that Calendar data scopes have been granted.
+These require separate implementation and acceptance evidence. Basic Google ID-token authentication is not proof that Calendar data scopes have been granted. Google also recommends Cross Account Protection for security-event notifications; no such integration was found in the inspected tree.
 
 ## 4. Organization membership and role boundaries
 
@@ -150,6 +157,8 @@ The following are not established by the source inspection above and require exp
 - Cross-tenant tests for list filters, pagination, joins, nested resources and error responses.
 - Full role matrix tests for `owner`, `admin`, `manager`, `incharge` and `staff`, especially where the shared manager guard only permits owner/admin.
 - Account linking/recovery and duplicate-email migration UX; no automatic account merge.
+- Policy for non-Gmail/non-Workspace Google accounts where `email_verified=true` may not prove current third-party email ownership; transaction recipient eligibility must be reviewed.
+- OIDC nonce/replay policy and Google Cross Account Protection integration.
 - Google OAuth platform/client configuration and live consent/revocation/device acceptance.
 - Token replay/session policy, nonce policy, rate-limit behavior and provider key-rotation/outage drills.
 - Backup/export encryption, key lifecycle, retention and restore authorization.

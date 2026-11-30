@@ -165,7 +165,7 @@ Required rules:
 
 ### 6.2 Calendar projection and retry
 
-Observed Flutter sync uses a plan/preview and a resilient executor. The executor can persist local history, coordinate shared runs with a backend lease, record operation keys and payload hashes, retry bounded failures and retain failed operations. Shared coordination requires a stable schedule ID. Google event operations use deterministic managed IDs and private sync metadata; conditional updates/deletes use provider ETags and expected managed identity. The gateway paginates event reads and applies request timeouts.
+Observed Flutter sync uses a plan/preview and a resilient executor. The executor can persist local history, coordinate shared runs with a backend lease, record operation keys and payload hashes, retry bounded failures and retain failed operations. Shared coordination requires a stable schedule ID. Google event operations use deterministic managed IDs and private sync metadata; conditional updates/deletes use provider ETags and expected managed identity. The gateway paginates event reads using `nextPageToken` over a bounded `timeMin`/`timeMax` window and applies request timeouts. It currently does not persist or send Calendar `syncToken` values; this is bounded window relisting, not incremental inbound sync. It currently uses an `Asia/Bangkok` wall-time conversion in the engine gateway.
 
 Required protocol:
 1. Build a diff from canonical/effective schedule and managed provider events.
@@ -179,7 +179,7 @@ Required protocol:
 9. Release/expire the lease and retain history for resume/reconciliation.
 10. Preserve unmanaged events and user overrides; never delete an event that is not proven to be managed by this application.
 
-Provider incremental sync tokens are a separate provider-side cursor contract. When an adapter uses them, persist the token only after the complete page sequence is committed; on provider invalid-token response, discard that cursor and perform a full reconciliation as documented by Google. This rule is not evidence that the current application has a complete token-based inbound sync implementation.
+Google's official [incremental sync protocol](https://developers.google.com/workspace/calendar/api/guides/sync) requires an initial full sync, persisted `nextSyncToken`, consistent query parameters across paginated incremental requests, and a controlled full resync after HTTP 410 invalidates a sync token. The current `GoogleCalendarSyncGateway` does not implement that cursor: it re-lists the selected time window with `nextPageToken`. Do not describe current behavior as incremental token-based sync. If sync tokens are added, persist the token only after the complete page sequence and local commit; on 410, invalidate the cursor and perform a full reconciliation without wiping unrelated history.
 
 **Acceptance pending:** live provider tests for partial failures, 412 ETag conflicts, ambiguous insert, expired lease, competing clients, cancellation, unmanaged events, and token invalidation/full sync.
 

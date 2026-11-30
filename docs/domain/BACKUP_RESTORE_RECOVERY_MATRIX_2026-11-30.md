@@ -38,6 +38,13 @@ The account scope is based on the caller-supplied `accountId`; tests use an emai
 The archive is local to the device's SharedPreferences store. It is not encrypted by this service and is not a remote backup. A lost/uninstalled device can lose this archive unless another independently verified backup exists.
 
 ## 3. Google Drive revision retrieval
+Google's current Drive API documentation explicitly warns that `revisions.list` can return an incomplete history for files with large revision histories, including frequently edited Google Sheets, and that older revisions may be omitted. Google also documents that older blob revisions can be purged automatically (typically after 30 days, or earlier when the file has 100 non-Keep-Forever revisions and another revision is uploaded). Google Workspace editor revisions can be merged, so the API list is not guaranteed to expose every edit. Therefore, even a successful paginated `RosterRevisionService` read cannot be treated as a complete immutable backup or as proof that every historical version is recoverable.
+
+External references:
+- [Drive API revisions.list](https://developers.google.com/workspace/drive/api/reference/rest/v3/revisions/list)
+- [Drive API changes and revisions overview](https://developers.google.com/workspace/drive/api/guides/change-overview)
+- [Drive API manage revisions](https://developers.google.com/workspace/drive/api/guides/manage-revisions)
+
 
 Observed `RosterRevisionService`:
 - lists Drive revisions using paginated API calls;
