@@ -121,6 +121,7 @@ Do not infer that a feature works merely because it appears in a roadmap or desi
 ## Product contracts
 
 - [Product scope and operating modes](docs/product/PRODUCT_SCOPE_AND_USER_MODES.md) — product mission, Personal/Organization/Hybrid boundaries, and core invariants.
+- [Documentation library and Markdown import specification](docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md) — proposed secure folder tree, Markdown upload, revision, offline and tenant-access contract; implementation remains missing.
 - [User journeys and capability boundaries](docs/product/USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md) — end-to-end user journeys and permission/failure states.
 
 
