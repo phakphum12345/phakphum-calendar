@@ -840,6 +840,61 @@ void main() {
     client.close();
   });
 
+  test('lists owned calculation snapshots and direct correction history', () async {
+    final requests = <http.Request>[];
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        if (request.url.path == '/api/v1/shift-pay/snapshots') {
+          return http.Response(jsonEncode({'data': [{'id': 'snapshot-1'}]}), 200);
+        }
+        if (request.url.path ==
+            '/api/v1/shift-pay/snapshots/snapshot-1/corrections') {
+          return http.Response(jsonEncode({'data': [{'id': 'correction-1'}]}), 200);
+        }
+        return http.Response(jsonEncode({'error': {'message': 'Not found'}}), 404);
+      }),
+    );
+
+    final snapshots = await client.listShiftPayCalculationSnapshots();
+    final corrections = await client.listShiftPayCalculationCorrections('snapshot-1');
+
+    expect(snapshots.single['id'], 'snapshot-1');
+    expect(corrections.single['id'], 'correction-1');
+    expect(requests.map((request) => request.url.path), [
+      '/api/v1/shift-pay/snapshots',
+      '/api/v1/shift-pay/snapshots/snapshot-1/corrections',
+    ]);
+    expect(requests.every((request) => request.headers['Authorization'] ==
+        'Bearer google-id-token'), isTrue);
+    client.close();
+  });
+
+  test('rejects invalid calculation snapshot IDs and page limits before network access', () async {
+    var requestCount = 0;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'token',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        return http.Response(jsonEncode({'data': []}), 200);
+      }),
+    );
+
+    await expectLater(
+      client.listShiftPayCalculationCorrections('bad/id'),
+      throwsArgumentError,
+    );
+    await expectLater(
+      client.listShiftPayCalculationSnapshots(limit: 101),
+      throwsArgumentError,
+    );
+    expect(requestCount, 0);
+    client.close();
+  });
+
   test('lists, issues and reads immutable monthly statements', () async {
     final requests = <http.Request>[];
     final responses = [
