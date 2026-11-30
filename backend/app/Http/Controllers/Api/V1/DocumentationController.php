@@ -176,10 +176,17 @@ class DocumentationController extends Controller
         $result = DB::transaction(function () use ($request, $validated, $documentId): array {
             $current = DB::table('documentation_documents')->where('id', $documentId)->lockForUpdate()->first();
             if ($current === null || $current->deleted_at !== null) return ['status' => 'missing'];
-            if (!hash_equals($this->revisionToken($current), $validated['expected_revision'])) return ['status' => 'stale', 'document' => $current];
             $target = DB::table('documentation_revisions')->where('document_id', $documentId)
                 ->where('id', $validated['target_revision_id'])->first();
             if ($target === null) return ['status' => 'target_missing'];
+            $existing = DB::table('documentation_revisions')->where('document_id', $documentId)
+                ->where('idempotency_key', $validated['idempotency_key'])->first();
+            if ($existing !== null) {
+                return hash_equals($existing->content_sha256, $target->content_sha256)
+                    ? ['status' => 'saved', 'document' => $current]
+                    : ['status' => 'idempotency_conflict'];
+            }
+            if (!hash_equals($this->revisionToken($current), $validated['expected_revision'])) return ['status' => 'stale', 'document' => $current];
             $content = Crypt::decryptString($target->encrypted_content);
             $id = (string) Str::uuid();
             $number = (int) $current->current_revision_number + 1;
@@ -196,6 +203,7 @@ class DocumentationController extends Controller
         });
         if ($result['status'] === 'missing' || $result['status'] === 'target_missing') return $this->notFound();
         if ($result['status'] === 'stale') return $this->conflict('documentation_revision_conflict', 'The document changed after the supplied revision was read.', $result['document']);
+        if ($result['status'] === 'idempotency_conflict') return $this->conflict('idempotency_key_conflict', 'This idempotency key was already used for a different restore.');
         return response()->json(['data' => $this->withContent($result['document'])]);
     }
 
