@@ -125,6 +125,31 @@ class ShiftPayPersonalStatementApiTest extends TestCase
         $this->assertDatabaseCount('shift_pay_personal_statements', 2);
     }
 
+    public function test_one_user_can_issue_separate_same_month_statements_for_distinct_personal_profiles(): void
+    {
+        $firstProfileId = $this->createProfile();
+        $secondProfileId = $this->createProfile(['base_amount' => '900.0000']);
+        $firstEstimateId = $this->createEstimate($firstProfileId, 'estimate-distinct-profile-1', '1.0000');
+        $secondEstimateId = $this->createEstimate($secondProfileId, 'estimate-distinct-profile-2', '1.0000');
+
+        $first = $this->postJson('/api/v1/shift-pay/personal-statements', [
+            'estimate_id' => $firstEstimateId,
+        ], $this->auth('owner-token') + [
+            'Idempotency-Key' => 'personal-statement-distinct-profile-1',
+        ])->assertCreated();
+
+        $second = $this->postJson('/api/v1/shift-pay/personal-statements', [
+            'estimate_id' => $secondEstimateId,
+        ], $this->auth('owner-token') + [
+            'Idempotency-Key' => 'personal-statement-distinct-profile-2',
+        ])->assertCreated();
+
+        $this->assertNotSame($first->json('data.id'), $second->json('data.id'));
+        $this->assertSame($firstProfileId, DB::table('shift_pay_personal_statements')->where('id', $first->json('data.id'))->value('profile_id'));
+        $this->assertSame($secondProfileId, DB::table('shift_pay_personal_statements')->where('id', $second->json('data.id'))->value('profile_id'));
+        $this->assertDatabaseCount('shift_pay_personal_statements', 2);
+    }
+
     public function test_personal_statement_rejects_foreign_estimates_missing_idempotency_and_invalid_corrections(): void
     {
         $profileId = $this->createProfile();
