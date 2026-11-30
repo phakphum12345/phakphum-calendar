@@ -982,7 +982,8 @@ void main() {
       idTokenProvider: () async => 'google-id-token',
       httpClient: MockClient((request) async {
         requests.add(request);
-        return http.Response(jsonEncode(responses.removeAt(0)), request.method == 'POST' ? 201 : 200);
+        final statusCode = request.method == 'POST' ? 201 : 200;
+        return http.Response(jsonEncode(responses.removeAt(0)), statusCode);
       }),
     );
 
@@ -1017,7 +1018,11 @@ void main() {
   test('lists, issues and corrects private personal statements', () async {
     final requests = <http.Request>[];
     final responses = [
-      {'data': [{'id': 'statement-1', 'estimate_id': 'estimate-1', 'status': 'issued'}]},
+      {
+        'data': [
+          {'id': 'statement-1', 'estimate_id': 'estimate-1', 'status': 'issued'},
+        ],
+      },
       {'data': {'id': 'statement-1', 'estimate_id': 'estimate-1', 'status': 'issued'}},
       {'data': {'id': 'statement-2', 'estimate_id': 'estimate-2', 'version': 2}},
     ];
