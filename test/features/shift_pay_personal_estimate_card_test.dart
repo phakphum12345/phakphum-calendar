@@ -150,7 +150,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(created, isTrue);
-    expect(find.textContaining('1700.0000 THB'), findsNWidgets(2));
+    expect(find.textContaining('1700.0000 THB'), findsOneWidget);
     expect(find.textContaining('ไม่ใช่ payroll ที่องค์กรอนุมัติ'), findsOneWidget);
     expect(find.text('ออกเอกสารส่วนตัว'), findsNWidgets(2));
     await tester.tap(find.text('ออกเอกสารส่วนตัว'));
