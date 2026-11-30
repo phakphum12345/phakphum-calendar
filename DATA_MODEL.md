@@ -77,3 +77,8 @@ spreadsheetId | sheetId | sourceCell | date | category | period
 
 The final implementation should hash or safely encode this value before storing it in
 Google Calendar extended properties.
+
+
+## Status of this sketch
+
+This file is a historical conceptual `ShiftRecord` proposal, not the canonical persisted schema. Current schedule persistence uses the versioned `shift-tools.canonical-schedule` envelope; transaction participants/transfers/events and shift-pay snapshots/statements/corrections are stored separately. See [Domain rules and lifecycle contract](docs/domain/DOMAIN_RULES_AND_LIFECYCLES.md) and [Data model and migration policy](docs/data/DATA_MODEL_AND_MIGRATION_POLICY.md). Do not implement this sketch as a competing table or assume every listed field exists on Dart `ShiftAssignment`.

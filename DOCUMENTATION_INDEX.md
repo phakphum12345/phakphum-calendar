@@ -116,3 +116,8 @@ Do not infer that a feature works merely because it appears in a roadmap or desi
 
 - [Product scope and operating modes](docs/product/PRODUCT_SCOPE_AND_USER_MODES.md) — product mission, Personal/Organization/Hybrid boundaries, and core invariants.
 - [User journeys and capability boundaries](docs/product/USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md) — end-to-end user journeys and permission/failure states.
+
+
+## Domain contracts
+
+- [Domain rules and lifecycle contract](docs/domain/DOMAIN_RULES_AND_LIFECYCLES.md) — evidence-backed schedule, transaction, shift-pay, API/security and Calendar lifecycle rules.

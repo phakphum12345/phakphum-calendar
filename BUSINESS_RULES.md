@@ -69,3 +69,10 @@ When the user is the original owner but the color indicates the shift was given 
 ### Night-to-morning OFF validation
 A night shift may imply an OFF or restricted morning on the following day.
 In version 1.0 this is a validation warning unless a confirmed rule later requires an OFF event.
+
+
+## Documentation status and scope
+
+The shift labels, time mappings, relationship notes and colors above are source-profile observations, not universal defaults. Confirm them against the active workbook/provider, source coordinates and regression fixtures before applying them elsewhere. Unknown mappings remain unresolved; do not infer a shift time from color or label alone.
+
+See [Domain rules and lifecycle contract](docs/domain/DOMAIN_RULES_AND_LIFECYCLES.md). Keep source schedule, effective schedule, Calendar projection and actual-work confirmation distinct. Dart `ShiftAssignment` does not itself represent all provenance, transaction and compensation fields.
