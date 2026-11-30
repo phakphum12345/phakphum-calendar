@@ -490,6 +490,13 @@ class _ShiftPayPersonalEstimateCardState
     }
   }
 
+  bool _isEstimateIssued(Map<String, dynamic> estimate) {
+    final estimateId = estimate['id']?.toString();
+    return _statements.any(
+      (statement) => statement['estimate_id']?.toString() == estimateId,
+    );
+  }
+
   bool _hasStatementForEstimate(Map<String, dynamic> estimate) {
     final estimateId = estimate['id']?.toString();
     final profileId = estimate['profile_id']?.toString();
@@ -763,8 +770,10 @@ class _ShiftPayPersonalEstimateCardState
                       ? null
                       : () => _issuePersonalStatement(estimate),
                   child: Text(
-                    _hasStatementForEstimate(estimate)
+                    _isEstimateIssued(estimate)
                         ? 'ออกเอกสารแล้ว'
+                        : _hasStatementForEstimate(estimate)
+                        ? 'ใช้แก้ไขได้'
                         : 'ออกเอกสารส่วนตัว',
                   ),
                 ),
