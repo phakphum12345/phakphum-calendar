@@ -1,3 +1,5 @@
+> **Authority and verification notice (2026-11-30):** This file records known legacy roster examples and business-rule candidates. The category/time/color tables are **not universal defaults** and must not be applied to a new organization or unknown workbook without a confirmed roster profile or user review. See [Domain rules reconciliation](docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md) for conflicts against current models and product requirements. Source code, accepted domain decisions and explicit user-confirmed configuration take precedence over unverified examples.
+
 # Business Rules
 
 ## Known shift categories
