@@ -1031,7 +1031,8 @@ void main() {
       idTokenProvider: () async => 'google-id-token',
       httpClient: MockClient((request) async {
         requests.add(request);
-        return http.Response(jsonEncode(responses.removeAt(0)), request.method == 'POST' ? 201 : 200);
+        final statusCode = request.method == 'POST' ? 201 : 200;
+        return http.Response(jsonEncode(responses.removeAt(0)), statusCode);
       }),
     );
 
