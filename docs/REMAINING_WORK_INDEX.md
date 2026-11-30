@@ -1,6 +1,17 @@
 # Current execution index — 2026-11-30
 
-## Latest execution checkpoint — PR #246 merged; correction-chain UI in progress
+## Latest execution checkpoint — PR #247 merged; Personal Estimate work in progress
+
+- Main baseline: ae7478489adf5d62d4de35288b8c5852a3302b77 (PR #247 squash merge). PR #247 correction-history UI passed the exact-head core gate, including iOS build, and was merged. Post-merge workflows must still be checked against the merge SHA before claiming the repository is fully green.
+- Active branch: feat/shift-pay-personal-estimates-2026-11-30. This delivery adds a private, immutable Personal Shift Pay estimate API and Settings entry point. It uses only personal compensation profiles owned by the signed-in user, requires explicit self-reported work inputs for hourly/daily/per-task/per-shift calculations, and labels the result as an estimate rather than approved payroll.
+- Monthly-salary personal estimates use the full-month profile amount only when the effective interval covers the whole month. Partial-month proration is rejected until a separately configured policy exists.
+- This estimate workflow does not close the separate requirement for a formal personal statement or create organization-approved pay evidence. It does not validate attendance, confirm a transferred shift, issue payment instructions, or prove payment.
+- Exact-head CI and PR review are required for this branch. No earlier commit or historical check is evidence for a later SHA.
+- Remaining Shift Pay work includes formal personal statement semantics, configurable break/overtime and partial-month salary policies, recipient-linked per-task transfer evidence, production-database concurrency acceptance, all-mode/offline sync acceptance, and deployed-backend acceptance.
+- Public OAuth setup, ordinary-account/device acceptance, AI server runtime, and installable production release acceptance remain open. Skipped or unavailable production artifacts remain SKIPPED, not PASS.
+
+
+## Historical checkpoint — PR #246 merged; correction-chain UI then in progress
 
 - Current main baseline: `e305df209f7bb193482c693ccd25a25f13798b7e` (PR #246 squash merge); post-merge checks completed successfully 9/9.
 - PR #246 provides append-only, owner-scoped correction links between immutable calculation snapshots, idempotency, and same-assignment/date context validation; exact-head checks passed 10/10 before merge.
@@ -79,7 +90,8 @@ Merged foundations: Personal / Organization / Hybrid domain model and source res
 - [x] Ensure Personal rule setup and persistence works without organization membership or backend organization context; personal-only monthly statement issuance remains open.
 - [x] Complete organization role checks and tenant-isolation negative tests across compensation profiles/effective lookup, work-confirmation queue/submission/approval, and monthly-statement list/read/correction endpoints.
 - [x] Connect approved ordinary confirmations and fully verified recipient transfers to resolved rules for per-shift/monthly-salary calculations; hourly and daily use independent manager-approved actual-hours/workday units, while hourly/daily transfers remain fail-closed.
-- [x] Bind existing immutable, idempotent calculation snapshots to verified canonical assignment identity and preserve the canonical Schedule generation/fingerprint.\n- [x] Add backend append-only correction links between immutable calculation snapshots, with owner-scoped reads, reason, idempotency, and same-date/assignment-context validation.\n- [ ] Add Flutter correction-history UX, full correction-chain navigation, concurrency acceptance, and deployed-backend verification.
+- [x] Bind existing immutable, idempotent calculation snapshots to verified canonical assignment identity and preserve the canonical Schedule generation/fingerprint.\n- [x] Add backend append-only correction links between immutable calculation snapshots, with owner-scoped reads, reason, idempotency, and same-date/assignment-context validation.\n- [x] Add Flutter correction-history UX and full correction-chain navigation.
+- [ ] Complete production-database concurrency acceptance and deployed-backend verification.
 - [x] Add organization monthly statement API and Settings issue/read/correction UI, verified transfer inclusion, duty-type rule resolution, Personal / Organization / Hybrid precedence, hourly and daily actual-work evidence, and CSV/PDF exports.
 - [x] Complete ordinary hourly and daily actual-work evidence and manager-accepted per-task quantities/exports; personal-only statement issuance, recipient-linked per-task transfer evidence, and deployed acceptance remain open.
 - [ ] Complete full end-to-end tests for all three modes, migrations, history, conflict handling and offline/sync behavior.

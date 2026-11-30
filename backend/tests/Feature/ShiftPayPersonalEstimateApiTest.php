@@ -58,6 +58,15 @@ class ShiftPayPersonalEstimateApiTest extends TestCase
             'Idempotency-Key' => 'personal-estimate-001',
         ])->assertConflict();
 
+        $this->createProfile(['base_amount' => '900.0000']);
+        $storedSnapshot = DB::table('shift_pay_personal_estimates')
+            ->where('id', $estimateId)
+            ->value('estimate_snapshot');
+        $this->assertSame(
+            '2125.0000',
+            json_decode($storedSnapshot, true, 512, JSON_THROW_ON_ERROR)['total_amount'],
+        );
+
         $this->getJson($path.'?period=2026-11', $this->auth('owner-token'))
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $estimateId);
         $this->getJson($path, $this->auth('outsider-token'))->assertOk()->assertJsonCount(0, 'data');
@@ -122,6 +131,41 @@ class ShiftPayPersonalEstimateApiTest extends TestCase
         ], $this->auth('owner-token') + [
             'Idempotency-Key' => 'personal-salary-estimate-partial-001',
         ])->assertUnprocessable();
+    }
+
+    public function test_organization_owned_compensation_profile_cannot_be_used_for_a_personal_estimate(): void
+    {
+        $organization = $this->postJson('/api/v1/organizations', [
+            'name' => 'Organization Payroll',
+            'employee_id' => 'EMP-OWNER',
+        ], $this->auth('owner-token'))->assertCreated()->json('data');
+        $response = $this->postJson('/api/v1/shift-pay/employment-profiles', [
+            'organization_id' => $organization['id'],
+            'employee_id' => 'EMP-OWNER',
+            'employment_relationship' => 'employee',
+            'employment_term' => 'ongoing',
+            'compensation_basis' => 'per_shift',
+            'payment_frequency' => 'monthly',
+            'currency_code' => 'THB',
+            'base_amount' => '850.0000',
+            'effective_from' => '2026-11-01',
+            'effective_to' => '2026-11-30',
+        ], $this->auth('owner-token') + [
+            'Idempotency-Key' => 'organization-profile-for-estimate-001',
+        ])->assertCreated();
+        $organizationProfileId = $response->json('data.id');
+
+        $this->postJson('/api/v1/shift-pay/personal-estimates', [
+            'profile_id' => $organizationProfileId,
+            'period' => '2026-11',
+            'work_items' => [
+                ['date' => '2026-11-03'],
+            ],
+        ], $this->auth('owner-token') + [
+            'Idempotency-Key' => 'organization-profile-cannot-be-personal-estimate',
+        ])->assertNotFound();
+
+        $this->assertDatabaseCount('shift_pay_personal_estimates', 0);
     }
 
     public function test_personal_estimates_reject_missing_evidence_out_of_period_and_missing_idempotency(): void
