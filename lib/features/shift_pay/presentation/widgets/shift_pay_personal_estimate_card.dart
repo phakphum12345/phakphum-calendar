@@ -818,7 +818,7 @@ class _ShiftPayPersonalEstimateCardState
                             onPressed: _saving
                                 ? null
                                 : () => _correctPersonalStatement(statement),
-                            icon: const Icon(Icons.edit_note_outlined),
+                            icon: const Icon(Icons.edit_outlined),
                             label: const Text('แก้ไขเอกสาร'),
                           ),
                       ],
