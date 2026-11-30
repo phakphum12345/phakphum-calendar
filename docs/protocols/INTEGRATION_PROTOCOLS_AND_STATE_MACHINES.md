@@ -230,15 +230,20 @@ Observed: shift transaction and shift-pay calculation controllers require 1–12
 
 ### 8.3 Request correlation and logging
 
-Target contract:
-- accept or generate a validated request correlation ID at the HTTP boundary;
-- propagate it through Flutter API client, Laravel request context, service logs and queued work;
-- return it in a response header/body metadata where compatible;
-- include it in safe error reports and support diagnostics;
-- never use it as an authorization or idempotency token;
-- redact credentials, personal roster content and sensitive provider payloads.
+**Observed:**
+- Laravel API middleware accepts a valid `X-Request-ID` (8–128 characters matching the configured safe character set), generates a UUID when absent/invalid, stores it on the request and returns it in the response header.
+- The Flutter Shift Transaction API client generates a fresh 22-character Base64URL request ID for each GET/POST, sends `X-Request-ID`, and preserves the server response ID in typed API exceptions.
+- The public client-error diagnostics endpoint returns the request ID in its response body and header, logs only allowlisted metadata plus message length, and excludes message content, tokens and roster/schedule fields.
+- Feature tests cover response correlation, per-request uniqueness, client error redaction and prohibited fields.
 
-**Acceptance pending:** verify the current end-to-end propagation path and define one stable header/format before claiming correlation support. Do not invent a header name in clients until it is agreed and implemented.
+**Acceptance pending:**
+- verify that every Flutter API client uses the same request-ID behavior;
+- propagate the ID into application/service logs, queued work and provider reconciliation where required;
+- include the same ID in normalized API error body metadata as well as the response header;
+- standardize error codes and bounded field details across framework validation, auth, authorization, conflict, rate-limit and provider failures;
+- verify redaction across all logging/observability paths.
+
+A request ID is a diagnostic reference only. It is not an authorization token, idempotency key, transaction version or proof that an operation committed. See [API error and request-correlation contract](API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md) for the source-level inventory and target response shape.
 
 ## 9. Backup, restore and recovery protocol
 The evidence boundary between local Timeline archive, Drive revision reading, reviewed roster restore, monthly original-file copies and canonical Schedule persistence is documented in [Backup, restore and recovery evidence matrix](../domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md). Complete cross-device backup and full application restore remain unimplemented.
