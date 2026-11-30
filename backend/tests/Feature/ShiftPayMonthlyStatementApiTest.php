@@ -120,13 +120,17 @@ class ShiftPayMonthlyStatementApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $replacementId);
 
-        $this->assertDatabaseHas('shift_pay_monthly_statements', [
-            'id' => $originalId,
-            'version' => 1,
-            'supersedes_statement_id' => null,
-            'correction_reason' => null,
-            'statement_snapshot' => json_encode($originalSnapshot),
-        ]);
+        $storedOriginal = DB::table('shift_pay_monthly_statements')
+            ->where('id', $originalId)
+            ->first();
+        $this->assertNotNull($storedOriginal);
+        $this->assertSame(1, (int) $storedOriginal->version);
+        $this->assertNull($storedOriginal->supersedes_statement_id);
+        $this->assertNull($storedOriginal->correction_reason);
+        $this->assertSame(
+            $originalSnapshot,
+            json_decode($storedOriginal->statement_snapshot, true, 512, JSON_THROW_ON_ERROR),
+        );
         $this->assertDatabaseHas('shift_pay_monthly_statements', [
             'id' => $replacementId,
             'version' => 2,
