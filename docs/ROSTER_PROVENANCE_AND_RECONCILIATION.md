@@ -181,19 +181,16 @@ The current durable canonical schedule format is `shift-tools.canonical-schedule
 
 Do not add provider-specific provenance fields directly to `Schedule` or silently change canonical schedule schema version 1.
 
-Introduce a separate, versioned import/review envelope at the application boundary. The envelope should reference (not duplicate) the canonical schedule ID and contain:
-- envelope format discriminator and schema version;
-- import run ID and source snapshot reference/fingerprint;
-- source kind and parser/reader version;
-- section and source coordinate evidence;
-- normalized candidate-to-canonical assignment links;
-- identity/shift resolution decisions and review state;
-- blocking and non-blocking diagnostics;
-- included/excluded row/section decisions;
-- accepted schedule revision/fingerprint and timestamp;
-- a status lifecycle such as DRAFT, REVIEW_REQUIRED, APPROVED, COMMITTED, or FAILED.
+The separate versioned envelope is implemented as `GridRosterImportProvenance` format `shift-tools.grid-roster-import-provenance`, schema version 1. It references the canonical Schedule ID and stores:
+- import run ID, source fingerprint, parser version, creation timestamp and optional Drive source revision ID;
+- target Schedule ID and target Schedule revision;
+- import lifecycle value (`prepared`, `committed`, or `aborted` in the model; the current local/remote journal persists `prepared` and `committed`);
+- accepted Schedule fingerprint on committed provenance;
+- section ID/title/readiness code/date range/reason codes;
+- source assignment ID, section ID, optional A1 source-cell reference/date, canonical employee ID, shift-template ID, review decision (`pending`, `include`, `exclude`), shift-rule kind, reviewer ID and review timestamp;
+- diagnostic code/severity and optional section/source-cell reference.
 
-Do not store raw workbook bytes, raw cell payloads or secrets inside the envelope by default. Keep source evidence minimal and privacy-reviewed.
+This is not a full source snapshot: the durable envelope intentionally omits raw workbook bytes, raw cell values, formulas, full style data, provider credentials and arbitrary source payloads. The parser's in-memory source evidence and the durable privacy-minimizing provenance envelope are separate representations. It does not currently store the proposed DRAFT/REVIEW_REQUIRED/APPROVED/FAILED import-run lifecycle or a complete source-kind/profile mapping.
 
 ### 14.2 Atomicity and repository boundary
 
@@ -235,13 +232,19 @@ Relevant tests include `test/grid_roster_import_provenance_json_codec_test.dart`
 
 ### 14.4 Required tests before production acceptance
 
-- Decode existing schema-v1 schedule fixtures before and after introducing the envelope; existing schedules remain readable.
-- Round-trip an envelope with both tabular and grid source evidence.
-- Simulate failure between staged and committed writes; recover without losing the prior accepted schedule.
-- Retry the same import-run ID and source fingerprint; do not duplicate assignments.
-- Preserve employee/shift review decisions and excluded-row reasons after restart.
-- Verify source-cell/section lineage survives canonical conversion and reload.
-- Verify malformed section blocks only its own proposed changes and never creates mass removals.
-- Verify concurrent/stale target revision is rejected and requires a refreshed preview.
+Automated coverage already present:
+- Strict provenance JSON codec round-trip, invalid shape and unsupported schema version.
+- Existing Schedule schema-v1 codec remains separate from provenance.
+- Local bundle journal commit/recovery, same-run idempotency, stale target revision rejection, read-back verification and interrupted next-generation recovery preserving the prior committed slot.
+- Import workflow review/convert/commit, failure recovery, exact persisted Schedule verification, stale/ABA revision conflict, explicit recovery assessment and remote PREPARED/COMMITTED ordering.
+- Remote journal gateway payload, authentication and response validation; backend discovery is owner-scoped.
+
+Remaining acceptance:
+- Real XLSX and delimited-source provenance round-trip through the production UI, including all supported reader metadata.
+- Cross-device crash/restart recovery against a deployed backend and multiple devices.
+- Backend duplicate/concurrent append races and membership/account revocation during recovery.
+- Retention, deletion, key rotation/recovery and restore drills.
+- Original workbook merged/hidden/formula-empty/blank-cell evidence and complete source lineage.
+- Prove no source removal or canonical Schedule overwrite occurs after partial/blocked section review.
 
 The current local/remote provenance journal foundation is implemented and has automated tests, but production provenance persistence remains **PARTIAL** until exact-head tests, real cross-device recovery, retention/key recovery and source-workbook fidelity are accepted.
