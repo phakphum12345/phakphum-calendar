@@ -127,6 +127,8 @@ The v1 calculation endpoint accepts a date, employment type, shift type, hours a
 The controller reads the user's configured shift-pay mode and organization scope. Organization-backed calculation requires active membership. When bound to an organization work confirmation, the confirmation must be approved and independently reviewed; date, shift type and location must match. The controller also checks the linked canonical schedule generation and fingerprint.
 
 ### 5.2 Deterministic calculation contract
+The current employment relationship/term fields, compensation basis and payment frequency, rule classification, Personal/Organization/Hybrid source precedence, specificity/conflict behavior, amount treatment, snapshot binding and known three-option contractor taxonomy gap are detailed in [Work-day classification and shift-pay rules](../SHIFT_PAY_RULES.md). Do not equate the source mode with employment type or compensation basis.
+
 
 A calculation result must be reproducible from:
 - normalized work date and timezone context;
