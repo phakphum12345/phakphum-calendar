@@ -83,7 +83,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
       allowedExtensions: const ['md'],
       withData: true,
     );
-    if (picked == null || picked.files.isEmpty) return;
+    if (picked == null || picked.files.isEmpty || !mounted) return;
     final file = picked.files.single;
     final bytes = file.bytes;
     if (bytes == null || bytes.length > 2 * 1024 * 1024) {
