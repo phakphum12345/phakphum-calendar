@@ -2,7 +2,7 @@
 
 - Reviewed: 2026-11-30.
 - Source baseline: `main` `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`.
-- Related PR evidence: PR #255 head `e5aac39c56c5d93b16507664297ba541e3401422` (X-OPD fixture coordinate fix; not merged at review time); PR #256 is documentation-only and remains under review.
+- Related PR evidence: PR #255 head `73cc64533eaf0da0fe9107894a19a17ec3102e1c` (X-OPD fixture coordinate and blank-weekday provenance tests; not merged at review time); PR #256 is documentation-only and remains under review.
 - This is a traceability checkpoint, not a declaration that the entire product is complete.
 
 ## 1. Status definitions
@@ -43,7 +43,7 @@ A file, route, widget, test name or green check on a different SHA is not suffic
 
 At review time:
 - `main` remains `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`.
-- PR #255 head `e5aac39c56c5d93b16507664297ba541e3401422` contains the A1-coordinate test-fixture correction. Linux/Windows quality, Android/Web builds and the core platform gate succeeded; iOS/macOS evidence was not complete.
+- PR #255 head `73cc64533eaf0da0fe9107894a19a17ec3102e1c` contains the A1-coordinate fixture correction and the two-row blank-weekday/numeric-day provenance test. CI was re-running on this exact head at the latest check; do not treat the earlier head's results as evidence for this commit.
 - PR #256 contains documentation reconciliation only. Its exact-head CI, review and merge gates must complete before the documents become canonical on main.
 
 Do not copy PR-branch evidence into the main status column until the PR is merged and post-merge checks are verified.
