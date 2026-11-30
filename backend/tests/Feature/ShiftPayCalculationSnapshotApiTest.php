@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Contracts\GoogleIdentityTokenVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Fakes\FakeGoogleIdentityTokenVerifier;
@@ -508,7 +509,7 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             'personal_rules' => [$this->rule('night-correction', 700)],
         ], $this->auth('owner-token'))->assertOk();
 
-        \Illuminate\Support\Carbon::setTestNow('2026-11-30 10:00:00');
+        Carbon::setTestNow('2026-11-30 10:00:00');
         try {
             $original = $this->postJson('/api/v1/shift-pay/calculations', $this->input(), $this->auth('owner-token') + [
                 'Idempotency-Key' => 'snapshot-correction-original-001',
