@@ -1,6 +1,6 @@
 # Shift Pay calculation correction history
 
-- Status: backend API implementation in progress; exact-head CI and review required
+- Status: backend API merged in PR #246; Flutter read-only history UI is in progress on `feat/shift-pay-correction-history-ui-2026-11-30`
 - Scope: append-only audit links between an original immutable calculation snapshot and a later replacement snapshot
 - This is calculation-history evidence, not monthly statement issuance, payroll approval, or proof of payment.
 
