@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\CalendarSyncCoordinationController;
 use App\Http\Controllers\Api\V1\ClientErrorController;
+use App\Http\Controllers\Api\V1\DocumentationController;
 use App\Http\Controllers\Api\V1\GoogleAccountController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\OrganizationController;
@@ -29,6 +30,13 @@ Route::prefix('v1')->group(function (): void {
         ->name('api.v1.diagnostics.client-errors');
 
     Route::middleware(['throttle:120,1', 'google.account'])->group(function (): void {
+        Route::get('/documentation', [DocumentationController::class, 'index'])->name('api.v1.documentation.index');
+        Route::post('/documentation', [DocumentationController::class, 'store'])->name('api.v1.documentation.store');
+        Route::get('/documentation/{documentId}', [DocumentationController::class, 'show'])->whereUuid('documentId')->name('api.v1.documentation.show');
+        Route::put('/documentation/{documentId}', [DocumentationController::class, 'update'])->whereUuid('documentId')->name('api.v1.documentation.update');
+        Route::delete('/documentation/{documentId}', [DocumentationController::class, 'destroy'])->whereUuid('documentId')->name('api.v1.documentation.destroy');
+        Route::get('/documentation/{documentId}/revisions', [DocumentationController::class, 'revisions'])->whereUuid('documentId')->name('api.v1.documentation.revisions');
+        Route::post('/documentation/{documentId}/restore', [DocumentationController::class, 'restore'])->whereUuid('documentId')->name('api.v1.documentation.restore');
         Route::get('/calendar-sync/runs', [CalendarSyncCoordinationController::class, 'index'])
             ->name('api.v1.calendar-sync.runs.index');
         Route::get('/calendar-sync/runs/{runId}', [CalendarSyncCoordinationController::class, 'show'])
