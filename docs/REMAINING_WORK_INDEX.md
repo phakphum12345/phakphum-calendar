@@ -1,15 +1,15 @@
 # Current execution index — 2026-11-30
 
 
-## Latest execution checkpoint — PR #244 merged (2026-11-30)
+## Latest execution checkpoint — PR #245 merged (2026-11-30)
 
-- Current baseline: `main` SHA `cbddecfc32140566b023dfa4e99404d3bbaff1c8` (PR #244 squash merge; PR #243 Tenant Isolation remains included).
-- PR #242 merged the integrated Shift Pay and verified work-to-statement lifecycle at parent main SHA `8e83c417a1b42155e25e40a2a5f020aadf2c753c`.
-- PR #243 added cross-tenant authorization regression tests for compensation profiles, work confirmations and monthly statements; exact-head checks passed 19/19 before merge.
-- PR #244 bound optional calculation snapshots to independently approved canonical assignments; exact-head checks passed 10/10. Post-merge checks for `cbddecfc32140566b023dfa4e99404d3bbaff1c8` are now 9/9 completed successfully.
+- Current baseline: `main` SHA `20ec24e4f2cd85a6dc33761fafed959f14ea37aa` (PR #245 squash merge).
+- PR #243 added cross-tenant authorization regression tests; exact-head checks passed 19/19 before merge.
+- PR #244 bound optional calculation snapshots to independently approved canonical assignments; exact-head checks passed 10/10 and post-merge checks passed 9/9.
+- PR #245 added authenticated employee-only statement history API, Settings card, CSV/PDF export, and privacy tests; exact-head checks passed 19/19 before merge. Post-merge checks for `20ec24e4f2cd85a6dc33761fafed959f14ea37aa` completed successfully: 18/18.
 
-- Active implementation branch: `feat/shift-pay-employee-self-service-2026-11-30`, based directly on the verified current main SHA. It ports employee-only statement history API, Flutter Settings card, and privacy tests; exact-head CI and review remain required before merge.
-- Remaining Shift Pay gaps include calculation-snapshot correction history, full all-mode/offline acceptance, personal-only statement issuance, recipient-linked per-task evidence, break/overtime and partial-month salary policies, production-database concurrency acceptance, and deployed-backend/provider acceptance.
+- Active implementation branch: `feat/shift-pay-calculation-correction-history-2026-11-30`, based on the PR #245 merge commit. It adds append-only correction links between immutable calculation snapshots, owner-scoped history reads, idempotency, and same-assignment/date validation. Exact-head CI and review remain required before merge.
+- Remaining Shift Pay gaps include Flutter correction-history UX, full all-mode/offline acceptance, personal-only statement issuance, recipient-linked per-task evidence, break/overtime and partial-month salary policies, production-database concurrency acceptance, and deployed-backend/provider acceptance.
 - Public OAuth configuration and non-owner login acceptance, live Google provider tests, AI server runtime, and production release acceptance remain open. Skipped production artifacts/deployment remain SKIPPED, not PASS.
 - The PR #240 and PR #228 checkpoints below are historical and retained for audit; they are not current baselines.
 
@@ -82,7 +82,7 @@ Merged foundations: Personal / Organization / Hybrid domain model and source res
 - [x] Ensure Personal rule setup and persistence works without organization membership or backend organization context; personal-only monthly statement issuance remains open.
 - [x] Complete organization role checks and tenant-isolation negative tests across compensation profiles/effective lookup, work-confirmation queue/submission/approval, and monthly-statement list/read/correction endpoints.
 - [x] Connect approved ordinary confirmations and fully verified recipient transfers to resolved rules for per-shift/monthly-salary calculations; hourly and daily use independent manager-approved actual-hours/workday units, while hourly/daily transfers remain fail-closed.
-- [ ] Bind existing immutable, idempotent calculation snapshots to verified canonical assignment identity and add auditable correction history.
+- [x] Bind existing immutable, idempotent calculation snapshots to verified canonical assignment identity and preserve the canonical Schedule generation/fingerprint.\n- [x] Add backend append-only correction links between immutable calculation snapshots, with owner-scoped reads, reason, idempotency, and same-date/assignment-context validation.\n- [ ] Add Flutter correction-history UX, full correction-chain navigation, concurrency acceptance, and deployed-backend verification.
 - [x] Add organization monthly statement API and Settings issue/read/correction UI, verified transfer inclusion, duty-type rule resolution, Personal / Organization / Hybrid precedence, hourly and daily actual-work evidence, and CSV/PDF exports.
 - [x] Complete ordinary hourly and daily actual-work evidence and manager-accepted per-task quantities/exports; personal-only statement issuance, recipient-linked per-task transfer evidence, and deployed acceptance remain open.
 - [ ] Complete full end-to-end tests for all three modes, migrations, history, conflict handling and offline/sync behavior.

@@ -85,6 +85,12 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.v1.shift-pay.calculations.store');
         Route::get('/shift-pay/snapshots', [ShiftPayCalculationController::class, 'index'])
             ->name('api.v1.shift-pay.snapshots.index');
+        Route::get('/shift-pay/snapshots/{snapshotId}/corrections', [ShiftPayCalculationController::class, 'corrections'])
+            ->whereUuid('snapshotId')
+            ->name('api.v1.shift-pay.snapshots.corrections');
+        Route::post('/shift-pay/snapshots/{snapshotId}/corrections', [ShiftPayCalculationController::class, 'createCorrection'])
+            ->whereUuid('snapshotId')
+            ->name('api.v1.shift-pay.snapshots.corrections.store');
         Route::get('/shift-pay/snapshots/{snapshotId}', [ShiftPayCalculationController::class, 'show'])
             ->whereUuid('snapshotId')
             ->name('api.v1.shift-pay.snapshots.show');
