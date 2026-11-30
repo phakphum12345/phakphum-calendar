@@ -94,7 +94,6 @@ class _ShiftPayCalculationHistoryCardState
                         apiClient: widget.apiClient,
                         snapshot: record,
                         visitedSnapshotIds: {record['id'].toString()},
-                        root: true,
                       ),
                   ],
                 );
@@ -115,13 +114,11 @@ class _ShiftPayCorrectionChainNode extends StatefulWidget {
     required this.apiClient,
     required this.snapshot,
     required this.visitedSnapshotIds,
-    this.root = false,
   });
 
   final ShiftTransactionApiClient apiClient;
   final Map<String, dynamic> snapshot;
   final Set<String> visitedSnapshotIds;
-  final bool root;
 
   @override
   State<_ShiftPayCorrectionChainNode> createState() =>
@@ -131,15 +128,6 @@ class _ShiftPayCorrectionChainNode extends StatefulWidget {
 class _ShiftPayCorrectionChainNodeState
     extends State<_ShiftPayCorrectionChainNode> {
   Future<List<Map<String, dynamic>>>? _corrections;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.root) {
-      final id = widget.snapshot['id']?.toString() ?? '';
-      _corrections = widget.apiClient.listShiftPayCalculationCorrections(id);
-    }
-  }
 
   String _date(Object? value) {
     final parsed = DateTime.tryParse(value?.toString() ?? '');
@@ -163,7 +151,7 @@ class _ShiftPayCorrectionChainNodeState
 
     return ExpansionTile(
       key: ValueKey('correction-node-$id'),
-      initiallyExpanded: widget.root,
+      initiallyExpanded: false,
       onExpansionChanged: _loadIfNeeded,
       leading: const Icon(Icons.receipt_long),
       title: Text('Snapshot $id'),
