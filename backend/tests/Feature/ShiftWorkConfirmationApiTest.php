@@ -255,7 +255,7 @@ class ShiftWorkConfirmationApiTest extends TestCase
         $absent = $this->getJson('/api/v1/schedules/ward-november', $this->auth('owner-token'))->assertOk()->json('revision');
         $this->putJson('/api/v1/schedules/ward-november', [
             'expected_revision' => $absent,
-            'schedule' => $this->schedulePayload($employeeId, $additionalDate),
+            'schedule' => $this->schedulePayload(),
         ], $this->auth('owner-token'))->assertCreated();
 
         $this->putJson(
