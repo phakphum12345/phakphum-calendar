@@ -6,6 +6,7 @@ This file is the central map of project documentation. Prefer updating an existi
 
 - [Documentation reconciliation baseline audit (2026-11-30)](docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md) — repository inventory snapshot, stale/overlapping source findings, provisional authority hierarchy, work packages, and acceptance criteria. This is an audit checkpoint, not a completion claim.
 - [Complete Markdown/MDX inventory and authority map (2026-11-30)](docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md) — all 207 tracked documents classified provisionally, proposed canonical owners, and 10 conflict records. Content-to-code verification remains in progress.
+- [Requirement-to-source and test traceability matrix (2026-11-30)](docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) — product-critical requirements linked to source, tests, status and remaining acceptance.
 - [Domain rules and data-model reconciliation (2026-11-30)](docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md) — compares legacy shift rules and data models against current roster, transaction and shift-pay implementation; records unresolved conflicts without guessing.
 
 ## Project overview and status

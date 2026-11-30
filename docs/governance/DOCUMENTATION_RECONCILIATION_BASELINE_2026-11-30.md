@@ -149,6 +149,8 @@ Documentation reconciliation is complete only when:
 3. Refresh implementation and traceability status from current source, migrations, tests, and exact-head CI.
 4. Only then finalize the master requirements and protocol specifications for implementation planning.
 
+The source/test traceability checkpoint is maintained in [REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md](REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md). It records current-main evidence separately from PR-branch checks and marks unimplemented/partial features without treating documentation or test presence as completion.
+
 ## 10. Evidence limitations
 
 This baseline is a first-pass repository/document review. It does not claim that every document's full body, every source file, every migration, or every test has already been audited. It does not claim the original X-OPD workbook has been validated; the current PR fixture is explicitly based on a Markdown transcription. Those items remain open until inspected directly.
