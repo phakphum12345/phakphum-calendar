@@ -200,7 +200,7 @@ class DocumentationApiClient {
     required String content,
     String? title,
   }) async {
-    final response = await _request('PUT', 'documentation/' + id, body: {
+    final response = await _request('PUT', 'documentation/$id', body: {
       'expected_revision': expectedRevision,
       'content': content,
       'idempotency_key': _newKey(),
