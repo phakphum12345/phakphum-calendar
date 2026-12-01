@@ -223,7 +223,7 @@ class DocumentationBackupApiTest extends TestCase
         $afterConflict = $this->getJson('/api/v1/documentation/'.$current->id, $this->auth('alice-token'))
             ->assertOk()->json('data');
         $this->assertSame('# Changed after backup', $afterConflict['content']);
-        $this->assertSame($currentDetail['revision'] + 1, $afterConflict['revision']);
+        $this->assertSame((int) $currentDetail['revision'] + 1, (int) $afterConflict['revision']);
 
         $this->postJson('/api/v1/documentation/backup/restore', [
             'manifest' => $backup['manifest'],
