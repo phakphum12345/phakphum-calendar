@@ -1,9 +1,10 @@
 # Integration protocols and state-machine contracts
 
-- Status: cross-system protocol contract; implementation evidence and target requirements are explicitly separated.
-- Reviewed: 2026-11-30.
+- Status: historical source-reconciled protocol snapshot; implementation evidence and target requirements are explicitly separated.
+- Source snapshot reviewed: 2026-11-30.
 - Code baseline: `main` `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`.
 - Scope: roster import, schedule persistence, shift transactions, shift pay, Google identity/Calendar, Flutter–Laravel API, retries/correlation, and recovery.
+- Live status authority: [remaining work index](../REMAINING_WORK_INDEX.md) and [requirement traceability](../governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md). The source baseline below is historical; refresh source and tests before changing observed-status claims.
 - Related: [API and integration contracts](../API_AND_INTEGRATION_CONTRACTS.md), [domain rules and lifecycles](../domain/DOMAIN_RULES_AND_LIFECYCLES.md), [roster parser reliability](../ROSTER_PARSER_RELIABILITY_SPEC.md), [Calendar preview and sync](../CALENDAR_PREVIEW_AND_SYNC.md), [shift transaction Calendar E2E](../SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md).
 
 ## 1. How to read this contract
