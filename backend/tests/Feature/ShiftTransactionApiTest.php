@@ -676,6 +676,16 @@ class ShiftTransactionApiTest extends TestCase
         );
         $this->assertSame(200, $returnFulfillment->status(), $returnFulfillment->getContent());
         $returnFulfillment->assertJsonPath('data.status', 'completed');
+        $this->postJson(
+            "/api/v1/shift-transactions/{$created['id']}/fulfill",
+            ['transfer_id' => 'primary'],
+            $this->auth('alice-token'),
+        )->assertForbidden();
+        $this->postJson(
+            "/api/v1/shift-transactions/{$created['id']}/fulfill",
+            ['transfer_id' => 'primary'],
+            $this->auth('bob-token'),
+        )->assertOk()->assertJsonPath('data.status', 'completed');
         $this->assertSame(
             2,
             DB::table('shift_transaction_events')
