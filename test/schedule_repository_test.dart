@@ -119,6 +119,53 @@ void main() {
     },
   );
 
+  test('a new repository instance recovers the durable revision and rejects stale snapshots', () async {
+    final store = InMemoryScheduleKeyValueStore();
+    final firstRepository = SharedPreferencesScheduleRepository(store: store);
+    final firstWriter = firstRepository as ConditionalScheduleWriter;
+    final firstRevisions = firstRepository as ScheduleRevisionSource;
+
+    await firstRepository.findById('schedule-1');
+    final absentRevision =
+        firstRevisions.revisionForAbsentSchedule('schedule-1')!;
+    final created = await firstWriter.saveIfRevision(
+      canonicalScheduleFixture(name: 'Original'),
+      absentRevision,
+    );
+    expect(created, isA<Success<Schedule>>());
+    final original = (created as Success<Schedule>).value;
+    final staleRevision = firstRevisions.revisionForSnapshot(original)!;
+
+    // Reconstruct the repository over the same durable store, as after an
+    // application restart. Revision state must be recovered from storage.
+    final restartedRepository = SharedPreferencesScheduleRepository(
+      store: store,
+    );
+    final restartedWriter = restartedRepository as ConditionalScheduleWriter;
+    final restartedRevisions = restartedRepository as ScheduleRevisionSource;
+    final loaded = await restartedRepository.findById('schedule-1');
+    expect(loaded, isA<Success<Schedule?>>());
+    final current = (loaded as Success<Schedule?>).value!;
+    final currentRevision = restartedRevisions.revisionForSnapshot(current)!;
+
+    final updated = await restartedWriter.saveIfRevision(
+      canonicalScheduleFixture(name: 'Updated after restart'),
+      currentRevision,
+    );
+    final stale = await firstWriter.saveIfRevision(
+      canonicalScheduleFixture(name: 'Stale pre-restart overwrite'),
+      staleRevision,
+    );
+
+    expect(updated, isA<Success<Schedule>>());
+    expect(stale, isA<ValidationFailure<Schedule>>());
+    final latest = await restartedRepository.findById('schedule-1');
+    expect(
+      (latest as Success<Schedule?>).value!.name,
+      'Updated after restart',
+    );
+  });
+
   test('conditional writes reject stale revisions after a newer local save', () async {
     final repository = SharedPreferencesScheduleRepository(
       store: InMemoryScheduleKeyValueStore(),

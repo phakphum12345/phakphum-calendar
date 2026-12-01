@@ -206,6 +206,30 @@ void main() {
     expect(discovered, ['schedule-1', 'schedule-2']);
   });
 
+  test('a new journal instance discovers and recovers committed data after restart', () async {
+    await journal.commit(
+      schedule: schedule,
+      preparedProvenance: _provenance(
+        runId: 'restart-run',
+        lifecycle: GridRosterImportLifecycle.prepared,
+      ),
+      committedProvenance: _provenance(
+        runId: 'restart-run',
+        lifecycle: GridRosterImportLifecycle.committed,
+      ),
+      currentTargetRevision: 'revision-1',
+    );
+
+    // A fresh journal object must recover only from its durable store.
+    final restartedJournal = GridRosterBundleJournal(store: store);
+    expect(await restartedJournal.discoverScheduleIds(), ['schedule-1']);
+    final recovered = await restartedJournal.recover('schedule-1');
+
+    expect(recovered?.provenance.importRunId, 'restart-run');
+    expect(recovered?.provenance.lifecycle, GridRosterImportLifecycle.committed);
+    expect(recovered?.schedule.id, schedule.id);
+  });
+
   test('prepared-only record is never returned as committed', () async {
     store.failCommittedWrite = true;
     await expectLater(
