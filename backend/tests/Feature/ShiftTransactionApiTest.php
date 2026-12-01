@@ -530,6 +530,152 @@ class ShiftTransactionApiTest extends TestCase
             ->assertJsonPath('data.status', 'completed');
     }
 
+    public function test_exchange_and_return_completes_only_after_both_recipients_fulfill_their_transfer(): void
+    {
+        $this->signIn('alice-token');
+        $this->signIn('bob-token');
+
+        $payload = $this->giveUp();
+        $payload['type'] = 'exchange_and_return';
+        $payload['transfers'] = [
+            [
+                'id' => 'primary',
+                'shift_id' => 'shift-a',
+                'from_employee_id' => 'A',
+                'to_employee_id' => 'B',
+                'shift_code' => 'late',
+                'starts_at' => now()->subDays(2)->toIso8601String(),
+                'ends_at' => now()->subDay()->toIso8601String(),
+                'purpose' => 'primary',
+            ],
+            [
+                'id' => 'return',
+                'shift_id' => 'shift-b',
+                'from_employee_id' => 'B',
+                'to_employee_id' => 'A',
+                'shift_code' => 'morning',
+                'starts_at' => now()->subDay()->toIso8601String(),
+                'ends_at' => now()->subHours(2)->toIso8601String(),
+                'purpose' => 'return_shift',
+            ],
+        ];
+
+        $created = $this->postJson('/api/v1/shift-transactions', $payload, [
+            'Authorization' => 'Bearer alice-token',
+            'Idempotency-Key' => 'exchange-return-fulfillment',
+        ])->assertCreated()->json('data');
+
+        $this->postJson(
+            "/api/v1/shift-transactions/{$created['id']}/confirm",
+            [],
+            $this->auth('alice-token'),
+        )->assertOk();
+        $this->postJson(
+            "/api/v1/shift-transactions/{$created['id']}/confirm",
+            [],
+            $this->auth('bob-token'),
+        )->assertOk();
+        $this->postJson(
+            "/api/v1/shift-transactions/{$created['id']}/calendar-sync/start",
+            ['preview_confirmed' => true],
+            $this->auth('alice-token'),
+        )->assertOk();
+
+        $synced = $this->postJson(
+            "/api/v1/shift-transactions/{$created['id']}/calendar-sync/complete",
+            [
+                'calendar_events' => [
+                    [
+                        'transfer_id' => 'primary',
+                        'provider' => 'google',
+                        'calendar_id' => 'primary',
+                        'event_id' => 'exchange-primary-event',
+                        'sync_id' => 'exchange-primary-sync',
+                        'etag' => 'etag-primary',
+                    ],
+                    [
+                        'transfer_id' => 'return',
+                        'provider' => 'google',
+                        'calendar_id' => 'primary',
+                        'event_id' => 'exchange-return-event',
+                        'sync_id' => 'exchange-return-sync',
+                        'etag' => 'etag-return',
+                    ],
+                ],
+            ],
+            $this->auth('alice-token'),
+        )->assertOk()->json('data');
+
+        $this->assertSame('approved', $synced['status']);
+        $this->assertSame('synced', $synced['sync_status']);
+        $this->assertCount(2, $synced['calendar_events']);
+
+        // This test isolates the fulfillment state machine after the independent
+        // verification boundary has been satisfied by trusted server-side evidence.
+        DB::table('shift_transaction_calendar_events')
+            ->where('transaction_id', $created['id'])
+            ->update([
+                'verification_status' => 'verified',
+                'verified_at' => now(),
+            ]);
+
+        $this->postJson(
+            "/api/v1/shift-transactions/{$created['id']}/fulfill",
+            ['transfer_id' => 'primary'],
+            $this->auth('alice-token'),
+        )->assertForbidden();
+        $this->postJson(
+            "/api/v1/shift-transactions/{$created['id']}/fulfill",
+            ['transfer_id' => 'return'],
+            $this->auth('bob-token'),
+        )->assertForbidden();
+
+        $partial = $this->postJson(
+            "/api/v1/shift-transactions/{$created['id']}/fulfill",
+            ['transfer_id' => 'primary'],
+            $this->auth('bob-token'),
+        )->assertOk()->assertJsonPath('data.status', 'approved')->json('data');
+
+        $this->assertNotNull(collect($partial['transfers'])->firstWhere('transfer_key', 'primary')['fulfilled_at']);
+        $this->assertNull(collect($partial['transfers'])->firstWhere('transfer_key', 'return')['fulfilled_at']);
+
+        // Replaying one completed leg is idempotent and cannot complete the
+        // transaction while the reciprocal return obligation remains outstanding.
+        $this->postJson(
+            "/api/v1/shift-transactions/{$created['id']}/fulfill",
+            ['transfer_id' => 'primary'],
+            $this->auth('bob-token'),
+        )->assertOk()->assertJsonPath('data.status', 'approved');
+        $this->assertSame(
+            1,
+            DB::table('shift_transaction_events')
+                ->where('transaction_id', $created['id'])
+                ->where('event_type', 'fulfill')
+                ->count(),
+        );
+
+        $complete = $this->postJson(
+            "/api/v1/shift-transactions/{$created['id']}/fulfill",
+            ['transfer_id' => 'return'],
+            $this->auth('alice-token'),
+        )->assertOk()->assertJsonPath('data.status', 'completed')->json('data');
+
+        $this->assertNotNull(collect($complete['transfers'])->firstWhere('transfer_key', 'primary')['fulfilled_at']);
+        $this->assertNotNull(collect($complete['transfers'])->firstWhere('transfer_key', 'return')['fulfilled_at']);
+        $this->postJson(
+            "/api/v1/shift-transactions/{$created['id']}/fulfill",
+            ['transfer_id' => 'return'],
+            $this->auth('alice-token'),
+        )->assertOk()->assertJsonPath('data.status', 'completed');
+        $this->assertSame(
+            2,
+            DB::table('shift_transaction_events')
+                ->where('transaction_id', $created['id'])
+                ->where('event_type', 'fulfill')
+                ->count(),
+        );
+    }
+
     public function test_calendar_sync_requires_one_distinct_mapping_for_each_transfer_leg(): void
     {
         $this->signIn('alice-token');
