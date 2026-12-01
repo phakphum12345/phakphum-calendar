@@ -319,15 +319,44 @@ class ShiftPayCalculator {
   }
 
   double _roundAmount(double amount, int decimalPlaces) {
-    final factor = math.pow(10, decimalPlaces).toDouble();
-    final scaled = amount * factor;
-    // Match PHP_ROUND_HALF_UP for non-negative currency amounts. A decimal
-    // half such as 1.005 can be represented just below the binary midpoint,
-    // so compensate by two ULPs at the scaled magnitude before rounding.
-    const machineEpsilon = 2.220446049250313e-16;
-    final epsilon = scaled.abs() * machineEpsilon * 2;
-    final adjusted = scaled + (scaled.isNegative ? -epsilon : epsilon);
-    return adjusted.roundToDouble() / factor;
+    if (!amount.isFinite) return amount;
+
+    // Round the shortest decimal representation, not the scaled binary
+    // double. This matches PHP_ROUND_HALF_UP for 1.005 while keeping values
+    // such as 987.0249999999999 below the next cent.
+    final parts = amount.abs().toString().toLowerCase().split('e');
+    final mantissa = parts.first;
+    final exponent = parts.length > 1 ? int.parse(parts.last) : 0;
+    final decimalIndex = mantissa.indexOf('.');
+    final fractionalDigits =
+        decimalIndex < 0 ? 0 : mantissa.length - decimalIndex - 1;
+    var digits = mantissa.replaceAll('.', '');
+    final scale = fractionalDigits - exponent;
+    if (scale > 0 && digits.length <= scale) {
+      digits = digits.padLeft(scale + 1, '0');
+    }
+
+    var coefficient = BigInt.parse(digits);
+    if (scale > decimalPlaces) {
+      final retainedLength = digits.length - (scale - decimalPlaces);
+      final firstDiscarded = digits.codeUnitAt(retainedLength) - 48;
+      coefficient = BigInt.parse(digits.substring(0, retainedLength));
+      if (firstDiscarded >= 5) coefficient += BigInt.one;
+    } else {
+      coefficient *= BigInt.from(10).pow(decimalPlaces - scale);
+    }
+
+    final roundedDigits = coefficient.toString();
+    if (decimalPlaces == 0) {
+      return double.parse(
+        amount.isNegative ? '-$roundedDigits' : roundedDigits,
+      );
+    }
+    final padded = roundedDigits.padLeft(decimalPlaces + 1, '0');
+    final split = padded.length - decimalPlaces;
+    final rounded = '${padded.substring(0, split)}.'
+        '${padded.substring(split)}';
+    return double.parse(amount.isNegative ? '-$rounded' : rounded);
   }
 
   int _specificity(ShiftPayRule rule) =>
