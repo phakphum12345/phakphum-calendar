@@ -1,6 +1,6 @@
 # Documentation library and Markdown import specification
 
-- Status: proposed product/technical contract; no application implementation was found in the inspected main source tree.
+- Status: partially implemented in the documentation-library feature branches; folder/document APIs and initial Flutter tree/import/preview workflows exist, while export/backup/restore and offline conflict resolution remain unimplemented.
 - Reviewed: 2026-11-30.
 - Scope: browse a documentation tree, create/edit Markdown documents and import an existing `.md` file without silently overwriting another version.
 - Related: [product scope](PRODUCT_SCOPE_AND_USER_MODES.md), [user journeys](USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md), [API error/request correlation](../protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md), [security/tenant isolation](../domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md), [backup/restore](../domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md).
@@ -28,7 +28,7 @@ If the product later wants ordinary organization members to edit documents, that
 
 ## 3. Tree and document model
 
-Proposed entities:
+Target entities (folder and document foundations now exist; full recovery and offline contracts remain target):
 
 - `documentation_folders`: folder ID, scope, owner/organization ID, parent folder ID, display name, normalized slug, timestamps, deleted timestamp.
 - `documentation_documents`: document ID, scope, owner/organization ID, folder ID, title, normalized filename, MIME type fixed to Markdown, current revision ID, timestamps, deleted timestamp.
@@ -77,7 +77,7 @@ Treat uploaded Markdown as untrusted content.
 
 ## 6. API contract proposal
 
-All endpoints live under the authenticated API group and inherit request-ID middleware. Exact route names are proposals, not current endpoints.
+All endpoints live under the authenticated API group and inherit request-ID middleware. Implemented route names and remaining target behavior are documented in [Documentation Library API v1](../api/DOCUMENTATION_LIBRARY_API_V1.md).
 
 | Method | Proposed route | Purpose |
 |---|---|---|
@@ -134,7 +134,7 @@ All writes require request correlation and an idempotency key scoped to actor/op
 - Search never leaks inaccessible titles/snippets.
 - Tests cover Android, iOS, Web and Windows navigation/rendering behavior.
 
-## 11. Open decisions before implementation
+## 11. Open decisions before production acceptance
 
 The following are proposed defaults, not user-approved product policy:
 - maximum upload size (default 2 MiB);

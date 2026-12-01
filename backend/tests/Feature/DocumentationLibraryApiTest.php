@@ -159,6 +159,8 @@ class DocumentationLibraryApiTest extends TestCase
         $this->assertSame(3, DB::table('documentation_audit_events')->where('document_id', $created['id'])->count());
         $this->assertSame('deleted', DB::table('documentation_audit_events')
             ->where('document_id', $created['id'])->where('action', 'deleted')->value('action'));
+        $this->getJson('/api/v1/documentation/'.$created['id'].'/activity', $this->auth('alice-token'))
+            ->assertOk()->assertJsonPath('data.0.action', 'deleted');
     }
 
     private function payload(array $overrides = []): array

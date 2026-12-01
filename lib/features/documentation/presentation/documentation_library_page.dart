@@ -18,9 +18,14 @@ class DocumentationLibraryPage extends StatefulWidget {
 
 class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
   final _search = TextEditingController();
-  final _folder = TextEditingController();
   List<Map<String, dynamic>> _documents = [];
+  List<Map<String, dynamic>> _folders = [];
+  List<Map<String, dynamic>> _allFolders = [];
   List<Map<String, dynamic>> _organizations = [];
+  final List<Map<String, dynamic>> _folderStack = [];
+
+  String? get _currentFolderId => _folderStack.isEmpty ? null : _folderStack.last['id']?.toString();
+  String get _currentFolderPath => _folderStack.map((folder) => folder['name'].toString()).join('/');
   String _scope = 'personal';
   String? _organizationId;
   bool _busy = false;
@@ -47,7 +52,6 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
   @override
   void dispose() {
     _search.dispose();
-    _folder.dispose();
     super.dispose();
   }
 
@@ -64,14 +68,25 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
           _organizationId = _organizations.isEmpty ? null : _organizations.first['id']?.toString();
         }
       }
-      _documents = _scope == 'personal' || _organizationId != null
-          ? await widget.apiClient.documents(
-              scope: _scope,
-              organizationId: _organizationId,
-              folderPath: _folder.text.trim(),
-              query: _search.text,
-            )
-          : [];
+      if (_scope == 'personal' || _organizationId != null) {
+        final organizationId = _scope == 'organization' ? _organizationId : null;
+        _allFolders = await widget.apiClient.folders(
+          scope: _scope,
+          organizationId: organizationId,
+        );
+        final tree = await widget.apiClient.folderTree(
+          scope: _scope,
+          organizationId: organizationId,
+          parentId: _currentFolderId,
+          query: _search.text,
+        );
+        _folders = _maps(tree['folders']);
+        _documents = _maps(tree['documents']);
+      } else {
+        _allFolders = [];
+        _folders = [];
+        _documents = [];
+      }
     } on DocumentationApiException catch (e) {
       _error = e.message;
     } on Object catch (e) {
@@ -143,7 +158,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
         title: title,
         filename: file.name,
         content: content,
-        folderPath: _folder.text.trim(),
+        folderPath: _currentFolderPath,
         scope: _scope,
         organizationId: _scope == 'organization' ? _organizationId : null,
       );
@@ -155,6 +170,207 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
       _message('นำเข้าไม่สำเร็จ: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  List<Map<String, dynamic>> _maps(Object? value) {
+    if (value is! List) return [];
+    return value.whereType<Map>().map(
+      (item) => item.map((key, value) => MapEntry(key.toString(), value)),
+    ).toList();
+  }
+
+  Map<String, dynamic>? _folderById(String id) {
+    for (final folder in _allFolders) {
+      if (folder['id']?.toString() == id) return folder;
+    }
+    return null;
+  }
+
+  bool _isDescendantOf(String candidateId, String folderId) {
+    var current = _folderById(candidateId);
+    while (current != null && current['parent_id'] != null) {
+      final parentId = current['parent_id'].toString();
+      if (parentId == folderId) return true;
+      current = _folderById(parentId);
+    }
+    return false;
+  }
+
+  Future<void> _enterFolder(Map<String, dynamic> folder) async {
+    setState(() => _folderStack.add(folder));
+    await _load();
+  }
+
+  Future<void> _goToRoot() async {
+    setState(_folderStack.clear);
+    await _load();
+  }
+
+  Future<void> _goToBreadcrumb(int index) async {
+    setState(() => _folderStack.removeRange(index + 1, _folderStack.length));
+    await _load();
+  }
+
+  Future<void> _createFolder() async {
+    final name = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('สร้างโฟลเดอร์'),
+        content: TextField(
+          controller: name,
+          autofocus: true,
+          maxLength: 128,
+          decoration: const InputDecoration(labelText: 'ชื่อโฟลเดอร์'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('ยกเลิก')),
+          FilledButton(onPressed: () => Navigator.pop(context, name.text.trim()), child: const Text('สร้าง')),
+        ],
+      ),
+    );
+    name.dispose();
+    if (value == null || value.isEmpty) return;
+    try {
+      await widget.apiClient.createFolder(
+        name: value,
+        parentId: _currentFolderId,
+        scope: _scope,
+        organizationId: _scope == 'organization' ? _organizationId : null,
+      );
+      _message('สร้างโฟลเดอร์แล้ว');
+      await _load();
+    } on DocumentationApiException catch (e) {
+      _message(e.message);
+    } on Object catch (e) {
+      _message('สร้างโฟลเดอร์ไม่สำเร็จ: $e');
+    }
+  }
+
+  Future<void> _editFolder(Map<String, dynamic> folder) async {
+    final name = TextEditingController(text: folder['name']?.toString() ?? '');
+    final folderId = folder['id'].toString();
+    final options = _allFolders.where((item) {
+      final id = item['id']?.toString();
+      return id != folderId && !_isDescendantOf(id ?? '', folderId);
+    }).toList();
+    String? parentId = folder['parent_id']?.toString();
+    final result = await showDialog<(String, String?)?>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('เปลี่ยนชื่อหรือย้ายโฟลเดอร์'),
+          content: SizedBox(
+            width: 480,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(
+                controller: name,
+                autofocus: true,
+                maxLength: 128,
+                decoration: const InputDecoration(labelText: 'ชื่อโฟลเดอร์'),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String?>(
+                initialValue: parentId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'ตำแหน่งปลายทาง'),
+                items: [
+                  const DropdownMenuItem<String?>(value: null, child: Text('โฟลเดอร์หลัก')),
+                  for (final item in options)
+                    DropdownMenuItem<String?>(
+                      value: item['id']?.toString(),
+                      child: Text(item['path']?.toString() ?? item['name']?.toString() ?? ''),
+                    ),
+                ],
+                onChanged: (value) => setDialogState(() => parentId = value),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('ยกเลิก')),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, (name.text.trim(), parentId)),
+              child: const Text('บันทึก'),
+            ),
+          ],
+        ),
+      ),
+    );
+    name.dispose();
+    if (result == null || result.$1.isEmpty) return;
+    try {
+      await widget.apiClient.updateFolder(
+        id: folderId,
+        expectedVersion: (folder['version'] as num).toInt(),
+        name: result.$1,
+        parentId: result.$2,
+      );
+      setState(_folderStack.clear);
+      _message('บันทึกตำแหน่งโฟลเดอร์แล้ว');
+      await _load();
+    } on DocumentationApiException catch (e) {
+      _message(e.message);
+    } on Object catch (e) {
+      _message('แก้ไขโฟลเดอร์ไม่สำเร็จ: $e');
+    }
+  }
+
+  Future<void> _deleteFolder(Map<String, dynamic> folder) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('ลบโฟลเดอร์นี้หรือไม่'),
+        content: Text('ลบ ${folder['path']}? ต้องไม่มีเอกสารหรือโฟลเดอร์ย่อย'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ยกเลิก')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('ลบ')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await widget.apiClient.deleteFolder(
+        id: folder['id'].toString(),
+        expectedVersion: (folder['version'] as num).toInt(),
+      );
+      _message('ลบโฟลเดอร์แล้ว');
+      await _load();
+    } on DocumentationApiException catch (e) {
+      _message(e.message);
+    } on Object catch (e) {
+      _message('ลบโฟลเดอร์ไม่สำเร็จ: $e');
+    }
+  }
+
+  Future<void> _folderActivity(Map<String, dynamic> folder) async {
+    try {
+      final events = await widget.apiClient.folderActivity(folder['id'].toString());
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('กิจกรรม: ${folder['name']}'),
+          content: SizedBox(
+            width: 480,
+            child: events.isEmpty
+                ? const Text('ยังไม่มีประวัติกิจกรรม')
+                : ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final event in events)
+                        ListTile(
+                          title: Text(event['action']?.toString() ?? 'activity'),
+                          subtitle: Text(event['created_at']?.toString() ?? ''),
+                        ),
+                    ],
+                  ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('ปิด'))],
+        ),
+      );
+    } on DocumentationApiException catch (e) {
+      _message(e.message);
     }
   }
 
@@ -378,7 +594,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
                 ButtonSegment(value: 'organization', label: Text('หน่วยงาน'), icon: Icon(Icons.groups_outlined)),
               ],
               selected: {_scope},
-              onSelectionChanged: (values) { setState(() => _scope = values.first); _load(); },
+              onSelectionChanged: (values) { setState(() { _scope = values.first; _folderStack.clear(); }); _load(); },
             ),
           if (_scope == 'organization' && widget.organizationMode) ...[
             const SizedBox(height: 10),
@@ -390,7 +606,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
                 for (final org in _organizations)
                   DropdownMenuItem(value: org['id']?.toString(), child: Text(org['name']?.toString() ?? '')),
               ],
-              onChanged: (value) { setState(() => _organizationId = value); _load(); },
+              onChanged: (value) { setState(() { _organizationId = value; _folderStack.clear(); }); _load(); },
             ),
             if (role.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('สิทธิ์: $role')),
           ],
@@ -406,23 +622,52 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
               border: const OutlineInputBorder(),
             ),
           ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _folder,
-            onSubmitted: (_) => _load(),
-            decoration: InputDecoration(
-              labelText: 'โฟลเดอร์ (เช่น คู่มือ/เวร)',
-              prefixIcon: const Icon(Icons.folder_outlined),
-              suffixIcon: IconButton(onPressed: _load, icon: const Icon(Icons.arrow_forward)),
-              border: const OutlineInputBorder(),
-            ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              TextButton.icon(
+                onPressed: _folderStack.isEmpty ? null : _goToRoot,
+                icon: const Icon(Icons.home_outlined),
+                label: const Text('คลังเอกสาร'),
+              ),
+              for (var i = 0; i < _folderStack.length; i++)
+                TextButton(
+                  onPressed: () => _goToBreadcrumb(i),
+                  child: Text(_folderStack[i]['name']?.toString() ?? ''),
+                ),
+            ],
           ),
-          const SizedBox(height: 10),
+          if (_folderStack.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _busy ? null : () async {
+                  setState(() => _folderStack.removeLast());
+                  await _load();
+                },
+                icon: const Icon(Icons.arrow_upward),
+                label: const Text('ย้อนกลับหนึ่งระดับ'),
+              ),
+            ),
           if (_canWrite)
-            FilledButton.icon(
-              onPressed: _busy ? null : _import,
-              icon: const Icon(Icons.upload_file),
-              label: const Text('นำเข้าไฟล์ .md'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _createFolder,
+                  icon: const Icon(Icons.create_new_folder_outlined),
+                  label: const Text('สร้างโฟลเดอร์'),
+                ),
+                FilledButton.icon(
+                  onPressed: _busy ? null : _import,
+                  icon: const Icon(Icons.upload_file),
+                  label: const Text('นำเข้าไฟล์ .md'),
+                ),
+              ],
             ),
           if (!_canWrite && _scope == 'organization')
             const Text('สมาชิกอ่านได้ เจ้าของหรือผู้ดูแลจึงแก้ไขได้'),
@@ -431,8 +676,31 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
             padding: const EdgeInsets.all(12),
             child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ),
-          if (!_busy && _documents.isEmpty && _error == null)
-            const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('ยังไม่มีเอกสารในตำแหน่งนี้'))),
+          if (!_busy && _folders.isEmpty && _documents.isEmpty && _error == null)
+            const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('ยังไม่มีโฟลเดอร์หรือเอกสารในตำแหน่งนี้'))),
+          for (final folder in _folders)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.folder_outlined),
+                title: Text(folder['name']?.toString() ?? ''),
+                subtitle: Text(folder['path']?.toString() ?? ''),
+                trailing: _canWrite
+                    ? PopupMenuButton<String>(
+                        onSelected: (action) {
+                          if (action == 'edit') _editFolder(folder);
+                          if (action == 'activity') _folderActivity(folder);
+                          if (action == 'delete') _deleteFolder(folder);
+                        },
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(value: 'edit', child: Text('เปลี่ยนชื่อ / ย้าย')),
+                          PopupMenuItem(value: 'activity', child: Text('ประวัติกิจกรรม')),
+                          PopupMenuItem(value: 'delete', child: Text('ลบโฟลเดอร์')),
+                        ],
+                      )
+                    : const Icon(Icons.chevron_right),
+                onTap: _busy ? null : () => _enterFolder(folder),
+              ),
+            ),
           for (final document in _documents)
             Card(
               child: ListTile(

@@ -15,16 +15,23 @@ void main() {
         idTokenProvider: () async => 'google-token',
         httpClient: MockClient((request) async {
           expect(request.headers['authorization'], 'Bearer google-token');
+          if (request.url.path.endsWith('/documentation/folders')) {
+            return http.Response(jsonEncode({'data': [], 'meta': {'total': 0}}), 200);
+          }
           return http.Response(jsonEncode({
-            'data': [
-              {
-                'id': 'doc-1',
-                'title': 'Ward guide',
-                'filename': 'ward-guide.md',
-                'folder_path': 'policies',
-                'revision_number': 2,
-              },
-            ],
+            'data': {
+              'parent': null,
+              'folders': [],
+              'documents': [
+                {
+                  'id': 'doc-1',
+                  'title': 'Ward guide',
+                  'filename': 'ward-guide.md',
+                  'folder_path': 'policies',
+                  'revision_number': 2,
+                },
+              ],
+            },
             'meta': {'total': 1},
           }), 200);
         }),
@@ -79,18 +86,37 @@ void main() {
               },
             }), 200);
           }
-          return http.Response(jsonEncode({
-            'data': [
-              {
-                'id': 'doc-1',
-                'title': 'Ward guide',
-                'filename': 'ward-guide.md',
-                'folder_path': 'policies',
-                'revision_number': 2,
+          if (request.url.path.endsWith('/documentation/folders')) {
+            return http.Response(jsonEncode({'data': [], 'meta': {'total': 0}}), 200);
+          }
+          if (request.url.path.endsWith('/documentation/tree')) {
+            return http.Response(jsonEncode({
+              'data': {
+                'parent': null,
+                'folders': [],
+                'documents': [
+                  {
+                    'id': 'doc-1',
+                    'title': 'Ward guide',
+                    'filename': 'ward-guide.md',
+                    'folder_path': 'policies',
+                    'revision_number': 2,
+                  },
+                ],
               },
-            ],
-            'meta': {'total': 1},
-          }), 200);
+              'meta': {'total': 1},
+            }), 200);
+          }
+          if (request.url.path.endsWith('/documentation/folders')) {
+            return http.Response(jsonEncode({'data': [], 'meta': {'total': 0}}), 200);
+          }
+          if (request.url.path.endsWith('/documentation/tree')) {
+            return http.Response(jsonEncode({
+              'data': {'parent': null, 'folders': [], 'documents': []},
+              'meta': {'total': 0},
+            }), 200);
+          }
+          return http.Response(jsonEncode({'data': []}), 200);
         }),
       );
 
@@ -112,6 +138,72 @@ void main() {
       expect(find.text('ประวัติกิจกรรม'), findsOneWidget);
       expect(find.text('updated'), findsOneWidget);
       expect(find.textContaining('ผู้กระทำ: 7'), findsOneWidget);
+      client.close();
+    });
+
+    testWidgets('navigates into a folder and shows its documents', (tester) async {
+      final requestedPaths = <String>[];
+      final client = DocumentationApiClient(
+        baseUrl: 'https://calendar.example.test',
+        idTokenProvider: () async => 'google-token',
+        httpClient: MockClient((request) async {
+          requestedPaths.add(request.url.path);
+          if (request.url.path.endsWith('/documentation/folders')) {
+            return http.Response(jsonEncode({
+              'data': [
+                {'id': 'folder-1', 'name': 'policies', 'path': 'policies', 'version': 1},
+              ],
+              'meta': {'total': 1},
+            }), 200);
+          }
+          if (request.url.path.endsWith('/documentation/tree') &&
+              request.url.queryParameters['parent_id'] == 'folder-1') {
+            return http.Response(jsonEncode({
+              'data': {
+                'parent': {'id': 'folder-1', 'name': 'policies', 'path': 'policies'},
+                'folders': [],
+                'documents': [
+                  {
+                    'id': 'doc-1',
+                    'title': 'Ward guide',
+                    'filename': 'ward-guide.md',
+                    'folder_path': 'policies',
+                    'revision_number': 2,
+                  },
+                ],
+              },
+              'meta': {'total': 1},
+            }), 200);
+          }
+          return http.Response(jsonEncode({
+            'data': {
+              'parent': null,
+              'folders': [
+                {'id': 'folder-1', 'name': 'policies', 'path': 'policies', 'version': 1},
+              ],
+              'documents': [],
+            },
+            'meta': {'total': 0},
+          }), 200);
+        }),
+      );
+
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: DocumentationLibraryPage(
+            apiClient: client,
+            organizationMode: false,
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('policies'), findsWidgets);
+      await tester.tap(find.text('policies').first);
+      await tester.pumpAndSettle();
+
+      expect(requestedPaths, contains('/api/v1/documentation/tree'));
+      expect(find.text('Ward guide'), findsOneWidget);
+      expect(find.text('policies'), findsWidgets);
       client.close();
     });
 

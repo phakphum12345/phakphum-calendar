@@ -82,6 +82,7 @@ class DocumentationController extends Controller
                 $revisionId,
                 $content,
             ): ?object {
+                $this->lockScope($scope);
                 $this->scope(
                     $request,
                     true,
@@ -99,8 +100,11 @@ class DocumentationController extends Controller
                     return null;
                 }
 
+                $folderId = $this->resolveFolderPath($request, $scope, $folder, $documentId);
+
                 DB::table('documentation_documents')->insert([
                     'id' => $documentId,
+                    'folder_id' => $folderId,
                     'scope' => $scope['scope'],
                     'owner_user_id' => $scope['owner_user_id'],
                     'organization_id' => $scope['organization_id'],
@@ -169,15 +173,18 @@ class DocumentationController extends Controller
             'title' => ['sometimes', 'string', 'max:200'],
         ]);
         $content = $this->validateContent($validated['content']);
-        if ($this->findAuthorized($request, $documentId, true) === null) {
-
+        $authorized = $this->findAuthorized($request, $documentId, true);
+        if ($authorized === null) {
             return $this->notFound();
         }
+        $scope = $this->scope($request, true, $authorized->scope, $authorized->organization_id);
 
-        $result = DB::transaction(function () use ($request, $validated, $documentId, $content): array {
+        $result = DB::transaction(function () use ($request, $validated, $documentId, $content, $scope): array {
+            $this->lockScope($scope);
+            $scope = $this->scope($request, true, $scope['scope'], $scope['organization_id']);
             $current = DB::table('documentation_documents')->where('id', $documentId)->lockForUpdate()->first();
-            if ($current === null || $current->deleted_at !== null) {
-
+            if ($current === null || $current->deleted_at !== null
+                || hash_equals($current->scope_owner_key, $scope['key']) === false) {
                 return ['status' => 'missing'];
             }
             $existing = DB::table('documentation_revisions')->where('document_id', $documentId)
@@ -250,14 +257,17 @@ class DocumentationController extends Controller
             'idempotency_key' => ['required', 'string', 'max:128'],
             'change_note' => ['sometimes', 'nullable', 'string', 'max:500'],
         ]);
-        if ($this->findAuthorized($request, $documentId, true) === null) {
-
+        $authorized = $this->findAuthorized($request, $documentId, true);
+        if ($authorized === null) {
             return $this->notFound();
         }
-        $result = DB::transaction(function () use ($request, $validated, $documentId): array {
+        $scope = $this->scope($request, true, $authorized->scope, $authorized->organization_id);
+        $result = DB::transaction(function () use ($request, $validated, $documentId, $scope): array {
+            $this->lockScope($scope);
+            $scope = $this->scope($request, true, $scope['scope'], $scope['organization_id']);
             $current = DB::table('documentation_documents')->where('id', $documentId)->lockForUpdate()->first();
-            if ($current === null || $current->deleted_at !== null) {
-
+            if ($current === null || $current->deleted_at !== null
+                || hash_equals($current->scope_owner_key, $scope['key']) === false) {
                 return ['status' => 'missing'];
             }
             $target = DB::table('documentation_revisions')->where('document_id', $documentId)
@@ -315,25 +325,21 @@ class DocumentationController extends Controller
         $validated = $request->validate([
             'expected_revision' => ['required', 'string', 'max:160'],
         ]);
-        if ($this->findAuthorized($request, $documentId, true) === null) {
+        $authorized = $this->findAuthorized($request, $documentId, true);
+        if ($authorized === null) {
             return $this->notFound();
         }
+        $scope = $this->scope($request, true, $authorized->scope, $authorized->organization_id);
 
-        $result = DB::transaction(function () use ($request, $documentId, $validated): array {
+        $result = DB::transaction(function () use ($request, $documentId, $validated, $scope): array {
+            $this->lockScope($scope);
+            $scope = $this->scope($request, true, $scope['scope'], $scope['organization_id']);
             $document = DB::table('documentation_documents')
                 ->where('id', $documentId)
                 ->lockForUpdate()
                 ->first();
-            if ($document === null || $document->deleted_at !== null) {
-                return ['status' => 'missing'];
-            }
-            $scope = $this->scope(
-                $request,
-                true,
-                $document->scope,
-                $document->organization_id,
-            );
-            if (hash_equals($document->scope_owner_key, $scope['key']) === false) {
+            if ($document === null || $document->deleted_at !== null
+                || hash_equals($document->scope_owner_key, $scope['key']) === false) {
                 return ['status' => 'missing'];
             }
             if (hash_equals($this->revisionToken($document), $validated['expected_revision']) === false) {
@@ -371,7 +377,7 @@ class DocumentationController extends Controller
 
     public function activity(Request $request, string $documentId): JsonResponse
     {
-        $document = $this->findAuthorized($request, $documentId, false);
+        $document = $this->findAuthorized($request, $documentId, false, true);
         if ($document === null) {
             return $this->notFound();
         }
@@ -425,6 +431,93 @@ class DocumentationController extends Controller
         ]);
     }
 
+    private function resolveFolderPath(Request $request, array $scope, string $path, string $documentId): ?string
+    {
+        if ($path === '') {
+            return null;
+        }
+
+        $parentId = null;
+        $currentPath = '';
+        foreach (explode('/', $path) as $segment) {
+            $currentPath = $currentPath === '' ? $segment : $currentPath.'/'.$segment;
+            $parentKey = $parentId ?? 'root';
+            $folder = DB::table('documentation_folders')
+                ->where('scope_owner_key', $scope['key'])
+                ->where('path', $currentPath)
+                ->whereNull('deleted_at')
+                ->first();
+
+            if ($folder === null) {
+                $nameCollision = DB::table('documentation_folders')
+                    ->where('scope_owner_key', $scope['key'])
+                    ->where('parent_key', $parentKey)
+                    ->where('name_key', mb_strtolower($segment))
+                    ->whereNull('deleted_at')
+                    ->first();
+                if ($nameCollision !== null) {
+                    throw ValidationException::withMessages([
+                        'folder_path' => ['A folder with this name already exists with different capitalization.'],
+                    ]);
+                }
+                $folderId = (string) Str::uuid();
+                DB::table('documentation_folders')->insert([
+                    'id' => $folderId,
+                    'scope' => $scope['scope'],
+                    'owner_user_id' => $scope['owner_user_id'],
+                    'organization_id' => $scope['organization_id'],
+                    'scope_owner_key' => $scope['key'],
+                    'parent_id' => $parentId,
+                    'parent_key' => $parentKey,
+                    'name' => $segment,
+                    'name_key' => mb_strtolower($segment),
+                    'path' => $currentPath,
+                    'version' => 1,
+                    'created_by' => $request->user()->id,
+                    'updated_by' => $request->user()->id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                $requestHash = hash('sha256', json_encode([
+                    'folder_id' => $folderId,
+                    'path' => $currentPath,
+                    'source_document_id' => $documentId,
+                ], JSON_THROW_ON_ERROR));
+                DB::table('documentation_folder_audit_events')->insert([
+                    'scope' => $scope['scope'],
+                    'scope_owner_key' => $scope['key'],
+                    'actor_user_id' => $request->user()->id,
+                    'folder_id' => $folderId,
+                    'action' => 'created_from_import',
+                    'idempotency_key' => 'document-import:'.$documentId.':'.$folderId,
+                    'request_sha256' => $requestHash,
+                    'request_id' => $request->attributes->get('request_id'),
+                    'metadata' => json_encode([
+                        'path' => $currentPath,
+                        'source_document_id' => $documentId,
+                    ], JSON_THROW_ON_ERROR),
+                    'created_at' => now(),
+                ]);
+                $parentId = $folderId;
+            } else {
+                $parentId = $folder->id;
+            }
+        }
+
+        return $parentId;
+    }
+
+    private function lockScope(array $scope): void
+    {
+        if ($scope['scope'] === 'personal') {
+            DB::table('users')->where('id', $scope['owner_user_id'])->lockForUpdate()->first();
+
+            return;
+        }
+
+        DB::table('organizations')->where('id', $scope['organization_id'])->lockForUpdate()->first();
+    }
+
     private function scope(Request $request, bool $write, string $requested = 'personal', ?string $organizationId = null): array
     {
         if ($requested === 'personal') {
@@ -434,8 +527,12 @@ class DocumentationController extends Controller
                 'organization_id' => null, 'key' => 'user:'.$request->user()->id,
             ];
         }
-        $membership = DB::table('organization_memberships')->where('organization_id', $organizationId)
-            ->where('user_id', $request->user()->id)->where('status', 'active')->first();
+        $membershipQuery = DB::table('organization_memberships')->where('organization_id', $organizationId)
+            ->where('user_id', $request->user()->id)->where('status', 'active');
+        if ($write) {
+            $membershipQuery->lockForUpdate();
+        }
+        $membership = $membershipQuery->first();
         if ($membership === null) {
             abort(403);
         }
@@ -447,9 +544,11 @@ class DocumentationController extends Controller
             'organization_id' => $organizationId, 'key' => 'organization:'.$organizationId];
     }
 
-    private function findAuthorized(Request $request, string $id, bool $write): ?object
+    private function findAuthorized(Request $request, string $id, bool $write, bool $includeDeleted = false): ?object
     {
-        $document = DB::table('documentation_documents')->where('id', $id)->whereNull('deleted_at')->first();
+        $document = DB::table('documentation_documents')->where('id', $id)
+            ->when($includeDeleted === false, fn ($query) => $query->whereNull('deleted_at'))
+            ->first();
         if ($document === null) {
 
             return null;

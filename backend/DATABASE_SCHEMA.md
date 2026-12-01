@@ -159,3 +159,16 @@ Both tables are new and additive. Existing users, organizations, policies, shift
 - Has no update timestamp or update endpoint; application flow inserts snapshots and only reads them afterward.
 - User/calculation-time and organization/calculation-time indexes support scoped history retrieval.
 - Snapshots preserve historical inputs and selected rule data; changing a profile does not rewrite prior results.
+
+
+## Documentation Library
+
+The documentation-library migrations are the source of truth for the following tables:
+
+- `documentation_documents`: stable document UUID, personal/organization scope, owner/organization scope key, folder path compatibility projection, nullable `folder_id`, title, Markdown filename, current revision pointer/version, soft-delete timestamp and timestamps.
+- `documentation_revisions`: immutable encrypted Markdown revisions with SHA-256, author, revision number, change note and optional idempotency key.
+- `documentation_folders`: stable folder UUID, scope owner, nullable parent UUID, parent key, display name, normalized sibling key, persisted relative path, optimistic version, creator/updater and soft-delete timestamp. A unique scope/path index protects canonical folder paths; a sibling lookup index supports case-insensitive collision checks.
+- `documentation_audit_events`: document lifecycle events with actor, document/revision IDs, action, request correlation, safe metadata and creation timestamp.
+- `documentation_folder_audit_events`: folder lifecycle events with actor, folder ID, action, idempotency key/request hash, request correlation and safe metadata.
+
+The folder migration backfills existing non-empty `documentation_documents.folder_path` values into folder entities and sets `folder_id` without changing document IDs, revision IDs or Markdown payloads. Folder moves/renames update descendant paths and the associated document `folder_path` projection. Folder deletion is soft-delete; non-empty folders are rejected and deleted paths are tombstoned to permit safe recreation.

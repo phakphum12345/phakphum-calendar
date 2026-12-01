@@ -169,6 +169,92 @@ class DocumentationApiClient {
     ));
   }
 
+  Future<List<Map<String, dynamic>>> folders({
+    String scope = 'personal',
+    String? organizationId,
+  }) async {
+    final parameters = <String, String>{'scope': scope, 'per_page': '500'};
+    if (scope == 'organization' && organizationId != null) {
+      parameters['organization_id'] = organizationId;
+    }
+    final response = await _request('GET', 'documentation/folders', query: parameters);
+    final data = response['data'];
+    if (data is! List) throw const FormatException('Invalid documentation folder list.');
+    return List.unmodifiable(data.whereType<Map>().map(
+      (item) => Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      ),
+    ));
+  }
+
+  Future<Map<String, dynamic>> folderTree({
+    String scope = 'personal',
+    String? organizationId,
+    String? parentId,
+    String? query,
+  }) async {
+    final parameters = <String, String>{'scope': scope, 'per_page': '100'};
+    if (scope == 'organization' && organizationId != null) {
+      parameters['organization_id'] = organizationId;
+    }
+    if (parentId != null) parameters['parent_id'] = parentId;
+    if (query != null && query.trim().isNotEmpty) parameters['q'] = query.trim();
+    final response = await _request('GET', 'documentation/tree', query: parameters);
+    return _mapData(response);
+  }
+
+  Future<Map<String, dynamic>> createFolder({
+    required String name,
+    String? parentId,
+    String scope = 'personal',
+    String? organizationId,
+  }) async {
+    final response = await _request('POST', 'documentation/folders', body: {
+      'scope': scope,
+      'organization_id': ?organizationId,
+      'parent_id': ?parentId,
+      'name': name,
+      'idempotency_key': _newKey(),
+    });
+    return _mapData(response);
+  }
+
+  Future<Map<String, dynamic>> updateFolder({
+    required String id,
+    required int expectedVersion,
+    required String name,
+    required String? parentId,
+  }) async {
+    final response = await _request('PATCH', 'documentation/folders/$id', body: {
+      'expected_version': expectedVersion,
+      'name': name,
+      'parent_id': parentId,
+      'idempotency_key': _newKey(),
+    });
+    return _mapData(response);
+  }
+
+  Future<void> deleteFolder({
+    required String id,
+    required int expectedVersion,
+  }) async {
+    await _request('DELETE', 'documentation/folders/$id', body: {
+      'expected_version': expectedVersion,
+      'idempotency_key': _newKey(),
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> folderActivity(String id) async {
+    final response = await _request('GET', 'documentation/folders/$id/activity');
+    final data = response['data'];
+    if (data is! List) throw const FormatException('Invalid documentation folder activity list.');
+    return List.unmodifiable(data.whereType<Map>().map(
+      (item) => Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      ),
+    ));
+  }
+
   Future<Map<String, dynamic>> document(String id) async {
     final response = await _request('GET', 'documentation/$id');
     return _mapData(response);
