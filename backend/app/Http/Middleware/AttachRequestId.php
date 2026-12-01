@@ -12,7 +12,7 @@ class AttachRequestId
     public function handle(Request $request, Closure $next): Response
     {
         $requestId = $request->header('X-Request-ID');
-        if (! is_string($requestId) || ! preg_match('/^[A-Za-z0-9._-]{8,128}$/', $requestId)) {
+        if (is_string($requestId) === false || preg_match('/^[A-Za-z0-9._-]{8,128}$/', $requestId) !== 1) {
             $requestId = (string) Str::uuid();
         }
 
@@ -24,7 +24,7 @@ class AttachRequestId
 
     public static function normalizeApiError(Request $request, Response $response): Response
     {
-        if (! $request->is('api/*')) {
+        if ($request->is('api/*') === false) {
             return $response;
         }
 
@@ -38,23 +38,23 @@ class AttachRequestId
         }
         $response->headers->set('X-Request-ID', $requestId);
 
-        if ($response->getStatusCode() < 400 || ! is_string($requestId) || $requestId === '' ||
-            ! str_contains(
+        if ($response->getStatusCode() < 400 || is_string($requestId) === false || $requestId === '' ||
+            str_contains(
                 strtolower($response->headers->get('Content-Type', '')),
                 'application/json',
-            )) {
+            ) === false) {
             return $response;
         }
 
         $payload = json_decode((string) $response->getContent(), true);
-        if (! is_array($payload)) {
+        if (is_array($payload) === false) {
             return $response;
         }
 
         $status = $response->getStatusCode();
         $error = is_array($payload['error'] ?? null) ? $payload['error'] : [];
         $code = $error['code'] ?? null;
-        if (! is_string($code) || trim($code) === '') {
+        if (is_string($code) === false || trim($code) === '') {
             $code = match ($status) {
                 400 => 'invalid_request',
                 401 => 'unauthenticated',
@@ -69,7 +69,7 @@ class AttachRequestId
         }
 
         $message = $status >= 500 ? null : ($error['message'] ?? null);
-        if (! is_string($message) || trim($message) === '') {
+        if (is_string($message) === false || trim($message) === '') {
             $message = match ($status) {
                 400 => 'The request is invalid.',
                 401 => 'Authentication is required.',
@@ -90,7 +90,7 @@ class AttachRequestId
         }
 
         $details = $status >= 500 ? null : ($error['details'] ?? null);
-        if (! is_array($details) && is_array($payload['errors'] ?? null)) {
+        if (is_array($details) === false && is_array($payload['errors'] ?? null)) {
             $details = [
                 'fields' => array_slice(
                     array_map('strval', array_keys($payload['errors'])),
@@ -151,7 +151,7 @@ class AttachRequestId
         $safe = [];
 
         foreach (array_slice($details, 0, 50, true) as $key => $value) {
-            if (! is_string($key) || ! in_array($key, $allowedKeys, true)) {
+            if (is_string($key) === false || in_array($key, $allowedKeys, true) === false) {
                 continue;
             }
 
