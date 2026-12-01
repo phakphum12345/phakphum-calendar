@@ -26,6 +26,27 @@
 - iOS/macOS Xcode evidence is assessed independently: queued, skipped, cancelled, missing or unknown is not a pass. PRs #274/#277/#281 improve queue handling. PR #276's previous head built unsigned iOS successfully; its new exact head must pass again, and no current signed distribution or production readiness is established.
 - This PR reconciles duplicate ADR identifiers: canonical ADR-0015 and ADR-0016 are indexed in `docs/adr/README.md`; historical ADR-0012/0013 paths remain as compatibility notices.
 
+## Unlinked branch audit
+
+- The repository currently lists 299 branches across three GitHub branch pages.
+- More than 50 high-priority branches have been compared against current `main`
+  across roster parsing/import, Calendar sync and verification, shift
+  transactions, Shift Pay, Timeline, notifications, Google integration,
+  organization, AI, UI, security and CI.
+- In the reviewed set, branch-only changes were either already identical to
+  current `main`, had no commits ahead, or were older snapshots superseded by
+  newer mainline implementations. Examples include the X-OPD fidelity test
+  branch, roster display customization, universal roster axis parser,
+  transaction Calendar verification, notification outbox foundation, and
+  Timeline retry/recovery branches.
+- No reviewed orphan branch has been merged wholesale. Old branches often lack
+  later security, tenant, sync-identity or lifecycle changes; cherry-picking
+  them without a file-level audit would risk regression.
+- This is a high-priority branch audit, not yet an exhaustive review of all 299
+  branches. No branch has been deleted or force-updated as part of this audit.
+  Any remaining branch with genuinely unique tree changes must be reviewed
+  against current source and tests before it becomes a PR.
+
 ## Current workstream status
 
 | Workstream | Current evidence | Remaining work |
