@@ -14,6 +14,8 @@ class ScheduleCell extends StatelessWidget {
     this.isToday = false,
     this.dragEnabled = false,
     this.onAssignmentDrop,
+    this.compact = false,
+    this.maxAssignments = 3,
   });
 
   final ScheduleDay day;
@@ -23,6 +25,8 @@ class ScheduleCell extends StatelessWidget {
   final bool isToday;
   final bool dragEnabled;
   final ValueChanged<ScheduleDragPayload>? onAssignmentDrop;
+  final bool compact;
+  final int maxAssignments;
 
   @override
   Widget build(BuildContext context) {
@@ -47,13 +51,13 @@ class ScheduleCell extends StatelessWidget {
                 ? 2
                 : 1,
           ),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(compact ? 8 : 12),
         ),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.all(8),
+            padding: EdgeInsets.all(compact ? 4 : 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -103,17 +107,26 @@ class ScheduleCell extends StatelessWidget {
                       context,
                     ).textTheme.labelSmall?.copyWith(color: colorScheme.error),
                   ),
-                const SizedBox(height: 6),
-                for (final assignment in assignments.take(3))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: _buildAssignment(assignment),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(height: compact ? 2 : 6),
+                        for (final assignment in assignments.take(maxAssignments))
+                          Padding(
+                            padding: EdgeInsets.only(bottom: compact ? 2 : 4),
+                            child: _buildAssignment(assignment),
+                          ),
+                        if (assignments.length > maxAssignments)
+                          Text(
+                            '+${assignments.length - maxAssignments} more',
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                      ],
+                    ),
                   ),
-                if (assignments.length > 3)
-                  Text(
-                    '+${assignments.length - 3} more',
-                    style: Theme.of(context).textTheme.labelSmall,
-                  ),
+                ),
               ],
             ),
           ),
