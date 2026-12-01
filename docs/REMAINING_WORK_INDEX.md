@@ -7,7 +7,7 @@
 - PR #261 added scoped integrity-checked documentation backup/restore and merged at `ee43891b192575f6ed1dbbbc0fdb192190df7348`.
 - PR #263 reconciled this live index and merged at `3054b47d222e0292a11f0c1e96c71f5cc0ed9835`; the current baseline is therefore newer than the SHA recorded in the previous live section.
 - The current recursive Git tree contains **221 Markdown/MDX files**. The 2026-11-30 inventory's 207-file count is historical; the current-tree addendum is recorded in the authority map.
-- PR #264 (restore-conflict test hardening) merged at `a6accebc5af256e73cb653817569b1bd57e493ad`; exact-head Laravel Backend CI, Dependency Security, Auto Detect CI and Cross-platform Runtime passed on head `f3885899ea9e57c43bff5dc79734b4864c9d6e5e`. PR #265 (documentation reconciliation) and PR #266 (generated DISKPATH manifest refresh) are the current open PRs; consult live GitHub metadata for their latest heads and checks.
+- PR #264 (restore-conflict test hardening) merged at `a6accebc5af256e73cb653817569b1bd57e493ad`; exact-head Laravel Backend CI, Dependency Security, Auto Detect CI and Cross-platform Runtime passed on head `f3885899ea9e57c43bff5dc79734b4864c9d6e5e`. PR #265 was closed as superseded by PR #266; PR #266 is the only current open PR. Its combined documentation/manifest candidate is undergoing exact-head CI.
 - Main SHA `a6accebc...`: post-merge Laravel Backend CI, Dependency Security, Auto Detect CI and Cross-platform Runtime all completed successfully. No production deployment or deployed SHA is established.
 - GitHub branch API reports `main` as `protected: false` and protection disabled. Treat all merge gates as manually enforced; do not assume server-enforced required checks.
 - PR #255 (X-OPD source-column provenance), #256 (governance baseline), and #257–#261 (documentation library) are merged. The documentation library now has an authenticated Flutter UI and Laravel API for folder navigation, Markdown import/edit/preview, immutable revisions, activity/audit, and bounded scoped backup/restore. It is not a full application backup/disaster-recovery system.
@@ -30,9 +30,8 @@
 
 ## Immediate continuous execution queue
 
-1. Complete PR #265 exact-head CI and review; merge only after all applicable checks pass.
-2. Complete PR #266 exact-head platform builds, Cross-platform Runtime, Dependency Security and DISKPATH validation; merge only after every applicable check passes.
-3. Reconcile the full current Markdown/MDX tree (221 files) against the inventory/authority map; resolve stale implementation claims and overlapping requirements without deleting historical evidence.
+1. Complete PR #266 exact-head CI and review; merge only after all applicable checks pass.
+2. Reconcile the full current Markdown/MDX tree (221 files) against the inventory/authority map; resolve stale implementation claims and overlapping requirements without deleting historical evidence.
 4. Use the closed-but-unmerged PR disposition below to avoid reviving stale stacked branches; reopen or reimplement only if a concrete requirement or source/test gap is not represented on main.
 5. Continue product implementation from source/test gaps in the canonical requirements and protocol documents: roster/parser, transaction lifecycle, Shift Pay, OAuth, AI, notifications, backend contracts and user journeys.
 6. Keep external acceptance blockers explicit: original workbooks, employer compensation policy, OAuth/provider credentials, VAPID secrets, real device accounts, HTTPS production configuration and deployment/signing ownership.
@@ -41,10 +40,11 @@
 
 ## Closed-but-unmerged PR disposition — audited against main `a6accebc5af256e73cb653817569b1bd57e493ad`
 
-GitHub reports **34 closed PRs without a merge commit** at this checkpoint. The changed-file inventories were compared with current main source, tests and later merged PRs. These are not 34 pending merges; the entries below are superseded, integrated, or historical branches. Reuse current mainline code rather than merging stale stacked branches.
+GitHub reports **35 closed PRs without a merge commit** at this checkpoint. The 34 historical branches were compared with current main source, tests and later merged PRs; PR #265 was then closed as a duplicate whose full contents are included in PR #266. These are not pending merges; the entries below are superseded, integrated, or historical branches. Reuse current mainline code rather than merging stale stacked branches.
 
 | Closed PR | Disposition | Current main evidence / superseding work |
 |---:|---|---|
+| #265 | Superseded/duplicate | Complete documentation reconciliation is included in PR #266 together with regenerated DISKPATH manifests; no work was dropped. |
 | #241 | Superseded | Employment/compensation model and Shift Pay employment profile are present in main; later #242 integrated the workforce model and API. |
 | #218 | Superseded | Seven-package roadmap is present in main through #219; retain one canonical roadmap. |
 | #209 | Historical docs replaced | Old project completion package is not current; later #216, #253, #256 and #263 provide the current live status, E2E protocol, governance baseline and work index. No unique application source change in #209. |
