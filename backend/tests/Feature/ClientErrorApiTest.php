@@ -152,6 +152,38 @@ class ClientErrorApiTest extends TestCase
         $this->assertArrayNotHasKey('trace', $response->json());
     }
 
+    public function test_server_error_payload_is_reduced_to_the_safe_envelope(): void
+    {
+        Route::get('/api/v1/testing/server-error-payload', static function () {
+            return response()->json([
+                'message' => 'sensitive top-level message',
+                'debug_context' => ['access_token' => 'must-not-leak'],
+                'error' => [
+                    'code' => 'provider_internal_failure',
+                    'message' => 'sensitive nested message',
+                    'details' => ['access_token' => 'must-not-leak'],
+                    'trace' => 'sensitive stack trace',
+                ],
+            ], 500);
+        });
+
+        $response = $this->withHeader('X-Request-ID', 'server-payload-request-123')
+            ->getJson('/api/v1/testing/server-error-payload')
+            ->assertInternalServerError()
+            ->assertJsonPath('error.code', 'internal_error')
+            ->assertJsonPath('error.message', 'An unexpected server error occurred.')
+            ->assertJsonPath('request_id', 'server-payload-request-123');
+
+        $this->assertSame([
+            'request_id' => 'server-payload-request-123',
+            'message' => 'An unexpected server error occurred.',
+            'error' => [
+                'code' => 'internal_error',
+                'message' => 'An unexpected server error occurred.',
+            ],
+        ], $response->json());
+    }
+
     public function test_sensitive_or_unstructured_fields_are_rejected(): void
     {
         $this->postJson('/api/v1/diagnostics/client-errors', [
