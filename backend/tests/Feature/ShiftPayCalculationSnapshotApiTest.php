@@ -272,6 +272,33 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             ->assertJsonPath('data.result.currency_code', 'THB');
     }
 
+    public function test_decimal_half_up_rounding_matches_the_shared_currency_contract(): void
+    {
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'personal',
+            'expected_version' => 0,
+            'currency_code' => 'THB',
+            'decimal_places' => 2,
+            'personal_rules' => [$this->rule('half-up-tie', 1.005)],
+        ], $this->auth('owner-token'))->assertOk();
+
+        $this->postJson('/api/v1/shift-pay/calculations', $this->input(), $this->auth('owner-token') + [
+            'Idempotency-Key' => 'rounding-half-up-tie-001',
+        ])->assertCreated()->assertJsonPath('data.result.amount', 1.01);
+
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'personal',
+            'expected_version' => 1,
+            'currency_code' => 'THB',
+            'decimal_places' => 2,
+            'personal_rules' => [$this->rule('below-half', 1.0049)],
+        ], $this->auth('owner-token'))->assertOk();
+
+        $this->postJson('/api/v1/shift-pay/calculations', $this->input(), $this->auth('owner-token') + [
+            'Idempotency-Key' => 'rounding-below-half-001',
+        ])->assertCreated()->assertJsonPath('data.result.amount', 1.00);
+    }
+
     public function test_compensatory_time_records_zero_cash_and_compensated_shift_metadata(): void
     {
         $this->putJson('/api/v1/shift-pay/profile', [
