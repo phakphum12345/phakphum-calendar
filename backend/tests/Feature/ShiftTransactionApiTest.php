@@ -636,6 +636,8 @@ class ShiftTransactionApiTest extends TestCase
             $this->auth('bob-token'),
         )->assertOk()->assertJsonPath('data.status', 'approved')->json('data');
 
+        $this->assertSame('approved', $partial['status']);
+        $this->assertSame('synced', $partial['sync_status']);
         $this->assertNotNull(collect($partial['transfers'])->firstWhere('transfer_key', 'primary')['fulfilled_at']);
         $this->assertNull(collect($partial['transfers'])->firstWhere('transfer_key', 'return')['fulfilled_at']);
 
