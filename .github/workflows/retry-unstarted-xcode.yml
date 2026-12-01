@@ -1,0 +1,68 @@
+name: Retry unstarted Xcode jobs
+
+on:
+  workflow_run:
+    workflows:
+      - Build iOS
+      - Build macOS (Xcode)
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+jobs:
+  retry-unstarted:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Retry only Xcode jobs cancelled before their first step
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+
+          run_json="$(gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}")"
+          pr_number="$(jq -r '.pull_requests[0].number // empty' <<< "$run_json")"
+          if [[ -n "$pr_number" ]]; then
+            pr_state="$(gh api "repos/${GH_REPO}/pulls/${pr_number}" --jq .state)"
+            if [[ "$pr_state" != "open" ]]; then
+              echo "PR #${pr_number} is ${pr_state}; no retry."
+              exit 0
+            fi
+          fi
+
+          jobs_json="$(gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}/jobs?per_page=100")"
+          mapfile -t job_ids < <(
+            jq -r '.jobs[]
+              | select(.conclusion == "cancelled" and ((.steps // []) | length) == 0)
+              | .id' <<< "$jobs_json"
+          )
+
+          if [[ ${#job_ids[@]} -eq 0 ]]; then
+            echo "No cancelled Xcode jobs with zero executed steps; no retry."
+            exit 0
+          fi
+
+          for job_id in "${job_ids[@]}"; do
+            echo "Retrying unstarted Xcode job ${job_id}; workflow attempt ${RUN_ATTEMPT}/3"
+            gh api --method POST "repos/${GH_REPO}/actions/jobs/${job_id}/rerun"
+          done
+
+          {
+            echo "## Xcode runner acquisition retry"
+            echo ""
+            echo "- Workflow run: ${RUN_ID}"
+            echo "- Previous attempt: ${RUN_ATTEMPT}/3"
+            echo "- Jobs retried: ${job_ids[*]}"
+            echo "- Filter: cancelled jobs with zero executed steps only."
+            echo "- Build/test failures with executed steps are never retried."
+          } >> "$GITHUB_STEP_SUMMARY"
