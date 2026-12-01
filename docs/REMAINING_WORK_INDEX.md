@@ -8,7 +8,7 @@
 - PR #263 reconciled this live index and merged at `3054b47d222e0292a11f0c1e96c71f5cc0ed9835`; the current baseline is therefore newer than the SHA recorded in the previous live section.
 - The current recursive Git tree contains **221 Markdown/MDX files**. The 2026-11-30 inventory's 207-file count is historical; the current-tree addendum is recorded in the authority map.
 - PR #264 (restore-conflict test hardening) merged at `a6accebc5af256e73cb653817569b1bd57e493ad`; exact-head Laravel Backend CI, Dependency Security, Auto Detect CI and Cross-platform Runtime passed on head `f3885899ea9e57c43bff5dc79734b4864c9d6e5e`. PR #265 is the current open documentation reconciliation PR; consult live GitHub metadata for its latest head and checks.
-- Main SHA `a6accebc...`: post-merge Laravel Backend CI and Dependency Security passed; Auto Detect CI and Cross-platform Runtime were still in progress at the time of this update. No production deployment or deployed SHA is established.
+- Main SHA `a6accebc...`: post-merge Laravel Backend CI, Dependency Security, Auto Detect CI and Cross-platform Runtime all completed successfully. No production deployment or deployed SHA is established.
 - GitHub branch API reports `main` as `protected: false` and protection disabled. Treat all merge gates as manually enforced; do not assume server-enforced required checks.
 - PR #255 (X-OPD source-column provenance), #256 (governance baseline), and #257–#261 (documentation library) are merged. The documentation library now has an authenticated Flutter UI and Laravel API for folder navigation, Markdown import/edit/preview, immutable revisions, activity/audit, and bounded scoped backup/restore. It is not a full application backup/disaster-recovery system.
 - Exact-head PR checks are not post-merge checks. The absence of post-merge runs for a merge SHA must remain explicit; never infer production readiness from PR validation.
@@ -31,6 +31,7 @@
 ## Immediate continuous execution queue
 
 1. Complete PR #265 exact-head CI and review; merge only after all applicable checks pass.
+2. Complete PR #266 exact-head platform builds, Cross-platform Runtime, Dependency Security and DISKPATH validation; merge only after every applicable check passes.
 2. Reconcile the full current Markdown/MDX tree (221 files) against the inventory/authority map; resolve stale implementation claims and overlapping requirements without deleting historical evidence.
 3. Audit every closed-but-unmerged PR for unique work not represented on main; classify each as superseded, duplicate, abandoned or recoverable, and restore unique valid work through focused PRs.
 4. Continue product implementation from source/test gaps in the canonical requirements and protocol documents: roster/parser, transaction lifecycle, Shift Pay, OAuth, AI, notifications, backend contracts and user journeys.
