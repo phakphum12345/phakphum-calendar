@@ -29,9 +29,9 @@ class AttachRequestId
         }
 
         $requestId = $request->attributes->get('request_id');
-        if (! is_string($requestId) || ! preg_match('/^[A-Za-z0-9._-]{8,128}$/', $requestId)) {
+        if (is_string($requestId) === false || preg_match('/^[A-Za-z0-9._-]{8,128}$/', $requestId) !== 1) {
             $requestId = $request->header('X-Request-ID');
-            if (! is_string($requestId) || ! preg_match('/^[A-Za-z0-9._-]{8,128}$/', $requestId)) {
+            if (is_string($requestId) === false || preg_match('/^[A-Za-z0-9._-]{8,128}$/', $requestId) !== 1) {
                 $requestId = (string) Str::uuid();
             }
             $request->attributes->set('request_id', $requestId);
