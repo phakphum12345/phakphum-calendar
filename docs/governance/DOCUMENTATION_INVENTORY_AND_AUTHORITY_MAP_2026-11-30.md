@@ -381,6 +381,22 @@ The 207-file count above is the recursive Markdown/MDX inventory at the recorded
 | `docs/domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md` | Evidence boundaries for local Timeline, Grid import recovery, Drive revisions, canonical Schedule and full backup gaps |
 | `docs/protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md` | Actual request-ID transport, diagnostics redaction, current error differences and target normalized contract |
 | `docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md` | Product-critical requirement-to-source/test mapping and honest acceptance status |
-| `docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md` | Proposed secure in-app documentation tree and Markdown import contract; implementation remains missing |
+| `docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md` | Canonical contract for the initial documentation library; authenticated Flutter/Laravel implementation is present in merged PRs #257–#261 |
 
 After merge, the recursive inventory count should be refreshed from the merged tree rather than manually assuming a fixed count. The new documents do not replace the existing canonical product, domain, workforce or protocol specifications; they provide source-level matrices and acceptance boundaries.
+
+
+## Current main inventory addendum — 2026-12-01
+
+The original inventory above is a dated classification snapshot. A fresh recursive Git tree at main `3054b47d222e0292a11f0c1e96c71f5cc0ed9835` contains **221 tracked Markdown/MDX files**, not 207. The eight paths below were added after or omitted from the categorized path list above and must be included in the live authority map:
+
+- `docs/api/DOCUMENTATION_LIBRARY_API_V1.md` — canonical v1 documentation-library API behavior.
+- `docs/domain/DOMAIN_RULES_AND_LIFECYCLES.md` — canonical domain lifecycle rules.
+- `docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md` — end-to-end execution protocol; subordinate to approved product/domain requirements.
+- `docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md` — this inventory and authority map.
+- `docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md` — historical reconciliation baseline and acceptance definition.
+- `docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md` — source-reconciled domain conflict register.
+- `docs/protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md` — integration protocol and state-machine contracts.
+- `docs/security/SAFE_MARKDOWN_RENDERER.md` — safe Markdown rendering security contract.
+
+The original 207-file count remains valid only for its audited snapshot; it must not be repeated as the current count. The eight additions above bring the enumerated tree to 221 files. Re-run the recursive tree inventory after future documentation merges. A path inventory is not equivalent to a full content-to-source verification: DOC-03 through DOC-10 and the conflict register remain open until each document is reconciled with current code, tests, accepted ADRs and external acceptance evidence.
