@@ -86,4 +86,4 @@ Still not implemented or accepted: full CommonMark/GFM parity, tables/task lists
 
 ## Verification
 
-The backend feature suite covers folder scope isolation, nested tree navigation, legacy path-to-folder linkage, rename/move propagation, cycle prevention, collision/version conflicts, non-empty deletion, idempotency and folder audit history. Exact-head Laravel, Flutter, platform and security checks remain mandatory before merge.
+The backend feature suite covers folder scope isolation, nested tree navigation, legacy path-to-folder linkage, rename/move propagation, cycle prevention, collision/version conflicts, non-empty deletion, idempotency and folder audit history. The initial feature series #257–#261 is merged; future changes must pass exact-head Laravel, Flutter, platform and security checks. CI does not replace live owner/admin, browser/device, backup-key recovery or disaster-recovery acceptance.
