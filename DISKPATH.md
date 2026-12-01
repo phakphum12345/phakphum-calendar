@@ -933,3 +933,5 @@ This manifest is documentation/evidence only. It does not define runtime authori
 The canonical machine-readable manifest is `DISKPATH.json`.
 
 Run `python3 tools/diskpath/validate_diskpath.py` to validate the manifest against the repository.
+
+<!-- Regenerate canonical manifest after documentation reconciliation changes. -->
