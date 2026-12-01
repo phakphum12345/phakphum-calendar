@@ -840,6 +840,13 @@ class ShiftTransactionApiTest extends TestCase
             'X-Request-ID' => 'transaction-replay-456',
         ])->assertCreated();
         $this->assertSame(
+            'transaction-create-123',
+            DB::table('notification_outbox')
+                ->where('user_id', $bobId)
+                ->where('notification_type', 'shift_transaction.created')
+                ->value('request_id'),
+        );
+        $this->assertSame(
             1,
             DB::table('notification_outbox')
                 ->where('user_id', $bobId)
