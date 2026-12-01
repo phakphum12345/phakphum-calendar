@@ -484,7 +484,9 @@ void main() {
           'วันที่',
           ...List<int>.generate(16, (index) => index + 1),
           30,
-          ...List<int>.generate(13, (index) => index + 18),
+          ...List<int>.generate(8, (index) => index + 18),
+          null,
+          ...List<int>.generate(4, (index) => index + 27),
         ]),
         ..._row(6, ['X-OPD', ...List<String>.filled(30, 'นาย ข')]),
       ],
@@ -502,23 +504,28 @@ void main() {
     expect(portable.dateColumns, hasLength(30));
     expect(xopd.dateAnomalies.map((item) => item.code), contains('duplicate_day'));
     expect(xopd.dateAnomalies.map((item) => item.code), contains('missing_dates'));
-    expect(
-      xopd.dateAnomalies.singleWhere((item) => item.code == 'missing_dates').message,
-      contains('17/11/2026'),
-    );
+    final missingMessages = xopd.dateAnomalies
+        .where((item) => item.code == 'missing_dates')
+        .map((item) => item.message)
+        .join(' ');
+    expect(missingMessages, contains('17/11/2026'));
     expect(xopd.dateAnomalies, isNotEmpty);
-    expect(xopd.dateColumns, hasLength(30));
-    expect(xopd.assignments, hasLength(30));
-    expect(xopd.dateAnomalies.map((item) => item.code), contains('day_sequence_mismatch'));
-    expect(xopd.dateAnomalies.map((item) => item.code), contains('out_of_order'));
-    final missingMessage = xopd.dateAnomalies
-        .singleWhere((item) => item.code == 'missing_dates')
-        .message;
-    for (var day = 18; day <= 29; day++) {
-      final dateLabel = '${day.toString().padLeft(2, '0')}/11/2026';
-      expect(missingMessage, isNot(contains(dateLabel)));
-    }
-    expect(missingMessage, contains('17/11/2026'));
+    // Only the first 17 columns resolve within the declared November
+    // period. Once day 30 appears before days 18–25, the parser must not
+    // guess dates for the remaining out-of-order columns.
+    expect(xopd.dateColumns, hasLength(17));
+    expect(xopd.assignments, hasLength(17));
+    expect(xopd.dateColumns.last.columnIndex, 17);
+    expect(xopd.assignments.last.sourceCell, 'R7');
+    // The parser reports the malformed tail as unresolved dates rather than
+    // inventing a sequence-mismatch classification.
+    expect(xopd.dateAnomalies.map((item) => item.code), contains('unresolved_date'));
+    expect(missingMessages, contains('17/11/2026'));
+    expect(missingMessages, contains('18/11/2026'));
+    expect(missingMessages, contains('26/11/2026'));
+    expect(missingMessages, contains('29/11/2026'));
+    // The source grid is retained even when invalid later columns are blocked.
+    expect(xopd.sourceCells.any((cell) => cell.a1 == 'AE6' && cell.rawValue == 30), isTrue);
 
     final shifts = const MonthlyRosterShiftAdapter().parseForWorkers(
       report,
@@ -526,6 +533,80 @@ void main() {
     );
     expect(shifts, hasLength(30));
     expect(shifts.every((shift) => shift.assignedName == 'นาย ก'), isTrue);
+  });
+
+  test('preserves a blank weekday header column beside its numeric day cell', () {
+    final weekdayHeaders = <Object?>[
+      'วันที่',
+      'อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส',
+      'อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส',
+      'อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส',
+      'อา', 'จ', 'อ', 'พ', null, 'ศ', 'ส', 'อา', 'จ',
+    ];
+    final xopdDays = <Object?>[
+      'เวร',
+      ...List<int>.generate(16, (index) => index + 1),
+      30,
+      ...List<int>.generate(8, (index) => index + 18),
+      26,
+      27, 28, 29, 30,
+    ];
+    expect(weekdayHeaders, hasLength(31));
+    expect(xopdDays, hasLength(31));
+
+    final input = ShiftParserInput(
+      spreadsheetId: 'spreadsheet',
+      spreadsheetTitle: 'Roster',
+      sheetId: 1,
+      sheetTitle: 'พฤศจิกายน 2569',
+      timeZone: 'Asia/Bangkok',
+      cells: [
+        ..._row(0, [
+          'X-OPD ประจำเดือน พฤศจิกายน พ.ศ. 2569 '
+          '(1 พฤศจิกายน 2569 - 30 พฤศจิกายน 2569)',
+        ]),
+        ..._rowIncludingBlanks(1, weekdayHeaders),
+        ..._row(2, xopdDays),
+        ..._row(3, ['X-OPD', ...List<String>.filled(30, 'นาย ข')]),
+      ],
+    );
+
+    final report = const MonthlyRosterSectionParser().parse(input);
+    final xopd = report.sections.single;
+
+    expect(xopd.dateAnomalies.map((item) => item.code), contains('duplicate_day'));
+    expect(xopd.dateAnomalies.map((item) => item.code), contains('missing_dates'));
+    // Every numeric day remains independently mapped to its original column.
+    // The duplicate 30 and missing 17 are reported as anomalies; the blank
+    // weekday label does not erase numeric day 26 or shift later assignments.
+    expect(xopd.dateColumns, hasLength(30));
+    expect(xopd.assignments, hasLength(30));
+    expect(
+      xopd.dateColumns
+          .singleWhere((column) => column.columnIndex == 26)
+          .date,
+      DateTime(2026, 11, 26),
+    );
+    expect(
+      xopd.assignments
+          .singleWhere((assignment) => assignment.date == DateTime(2026, 11, 26))
+          .sourceCell,
+      'AA4',
+    );
+    // The weekday cell is blank at AA2, but numeric day 26 remains at AA3.
+    // Both coordinates and the final day 30 at AE3 survive unchanged.
+    expect(
+      xopd.sourceCells.any((cell) => cell.a1 == 'AA2' && cell.rawValue == null),
+      isTrue,
+    );
+    expect(
+      xopd.sourceCells.any((cell) => cell.a1 == 'AA3' && cell.rawValue == 26),
+      isTrue,
+    );
+    expect(
+      xopd.sourceCells.any((cell) => cell.a1 == 'AE3' && cell.rawValue == 30),
+      isTrue,
+    );
   });
 
   test('generates independent section dates before populating worker names', () {
@@ -1606,6 +1687,37 @@ void main() {
 
 }
 
+String _a1Cell(int rowIndex, int columnIndex) {
+  var columnNumber = columnIndex + 1;
+  var columnLabel = '';
+  while (columnNumber > 0) {
+    final remainder = (columnNumber - 1) % 26;
+    columnLabel = String.fromCharCode(65 + remainder) + columnLabel;
+    columnNumber = (columnNumber - 1) ~/ 26;
+  }
+  return '$columnLabel${rowIndex + 1}';
+}
+
+List<NormalizedCell> _rowIncludingBlanks(
+  int rowIndex,
+  List<Object?> values,
+) {
+  return [
+    for (var columnIndex = 0; columnIndex < values.length; columnIndex++)
+      NormalizedCell(
+        sheetId: 1,
+        sheetTitle: 'Sheet',
+        a1: _a1Cell(rowIndex, columnIndex),
+        rowIndex: rowIndex,
+        columnIndex: columnIndex,
+        text: values[columnIndex] is String
+            ? values[columnIndex] as String
+            : null,
+        rawValue: values[columnIndex],
+      ),
+  ];
+}
+
 List<NormalizedCell> _row(int rowIndex, List<Object?> values) {
   return [
     for (var columnIndex = 0; columnIndex < values.length; columnIndex++)
@@ -1613,7 +1725,7 @@ List<NormalizedCell> _row(int rowIndex, List<Object?> values) {
         NormalizedCell(
           sheetId: 1,
           sheetTitle: 'Sheet',
-          a1: '',
+          a1: _a1Cell(rowIndex, columnIndex),
           rowIndex: rowIndex,
           columnIndex: columnIndex,
           text: values[columnIndex] is String
