@@ -850,7 +850,7 @@ class ShiftTransactionApiTest extends TestCase
         $this->postJson(
             "/api/v1/shift-transactions/{$created['id']}/confirm",
             [],
-            $this->auth('bob-token'),
+            array_merge($this->auth('bob-token'), ['X-Request-ID' => 'transaction-confirm-456']),
         )->assertOk();
         $confirmKey = "shift-transaction:{$created['id']}:v2:confirm:{$aliceId}";
         $this->assertDatabaseHas('notification_outbox', [
