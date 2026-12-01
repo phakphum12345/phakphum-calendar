@@ -388,7 +388,7 @@ After merge, the recursive inventory count should be refreshed from the merged t
 
 ## Current main inventory addendum — 2026-12-01
 
-The original inventory above is a dated classification snapshot. A fresh recursive Git tree at main `3054b47d222e0292a11f0c1e96c71f5cc0ed9835` contains **221 tracked Markdown/MDX files**, not 207. The eight paths below were added after or omitted from the categorized path list above and must be included in the live authority map:
+The original inventory above is a dated classification snapshot. A fresh recursive Git tree at main `a6accebc5af256e73cb653817569b1bd57e493ad` contains **221 tracked Markdown/MDX files**, not 207. The eight paths below were added after or omitted from the categorized path list above and must be included in the live authority map:
 
 - `docs/api/DOCUMENTATION_LIBRARY_API_V1.md` — canonical v1 documentation-library API behavior.
 - `docs/domain/DOMAIN_RULES_AND_LIFECYCLES.md` — canonical domain lifecycle rules.
