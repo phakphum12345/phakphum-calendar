@@ -1,9 +1,9 @@
 # Requirement-to-source and test traceability matrix
 
 - Reviewed: 2026-12-01.
-- Source baseline: `main` `3054b47d222e0292a11f0c1e96c71f5cc0ed9835`.
+- Source baseline: `main` `a6accebc5af256e73cb653817569b1bd57e493ad`.
 - Merged evidence: PR #255 (X-OPD source-column provenance regression coverage), #256 (documentation reconciliation baseline), and #257–#261 (documentation library API, safe Markdown renderer, audit history, managed folder tree, and integrity-checked scoped backup/restore) are merged.
-- PR #263 refreshed the live work index; PR #264 is a test-only restore-conflict coverage change still under exact-head CI at the time of this review.
+- PR #263 refreshed the live work index; PR #264's restore-conflict coverage and deterministic P-256 Web Push test fixtures merged at `a6accebc5af256e73cb653817569b1bd57e493ad` after all four exact-head workflows passed. PR #265 is the current documentation reconciliation PR.
 - This is a traceability checkpoint, not a declaration that the entire product is complete.
 
 ## 1. Status definitions
