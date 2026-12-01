@@ -5,7 +5,7 @@ This file is the central map of project documentation. Prefer updating an existi
 ## Documentation governance and reconciliation
 
 - [Documentation reconciliation baseline audit (2026-11-30)](docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md) — repository inventory snapshot, stale/overlapping source findings, provisional authority hierarchy, work packages, and acceptance criteria. This is an audit checkpoint, not a completion claim.
-- [Complete Markdown/MDX inventory and authority map (2026-11-30)](docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md) — all 207 tracked documents classified provisionally, proposed canonical owners, and 10 conflict records. Content-to-code verification remains in progress.
+- [Markdown/MDX inventory and authority map](docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md) — 207-file historical baseline plus a 2026-12-01 addendum for the current 221-file tree; provisional canonical owners and conflict records. Full content-to-code verification remains in progress.
 - [Requirement-to-source and test traceability matrix (2026-11-30)](docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) — product-critical requirements linked to source, tests, status and remaining acceptance.
 - [Domain rules and data-model reconciliation (2026-11-30)](docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md) — compares legacy shift rules and data models against current roster, transaction and shift-pay implementation; records unresolved conflicts without guessing.
 
@@ -122,7 +122,7 @@ Do not infer that a feature works merely because it appears in a roadmap or desi
 ## Product contracts
 
 - [Product scope and operating modes](docs/product/PRODUCT_SCOPE_AND_USER_MODES.md) — product mission, Personal/Organization/Hybrid boundaries, and core invariants.
-- [Documentation library and Markdown import specification](docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md) — proposed secure folder tree, Markdown upload, revision, offline and tenant-access contract; implementation remains missing.
+- [Documentation library and Markdown import specification](docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md) — authenticated personal/organization Markdown library, managed folder tree, safe preview, revisions, audit and scoped backup/restore implemented in PRs #257–#261; offline conflict handling, staged restore preview, chunked backup and full disaster recovery remain open.
 - [User journeys and capability boundaries](docs/product/USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md) — end-to-end user journeys and permission/failure states.
 
 

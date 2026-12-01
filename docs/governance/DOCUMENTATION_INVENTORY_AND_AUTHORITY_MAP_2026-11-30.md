@@ -288,7 +288,7 @@
 | DOC-C03 | Product labels Shift Tools, SCE, Nightingale and Phakphum Calendar vary. | Product scope defines public name/acronym/codename and legacy names. Do not silently rename package IDs, OAuth IDs or API fields. | Check app metadata, OAuth branding, backend and UI. |
 | DOC-C04 | `BUSINESS_RULES` states mappings while `DATA_MODEL` calls fields proposed. | Domain docs own intended policy; source, serialization, migrations and tests prove implementation. Unverified shift mappings remain unconfirmed. | Verify every category/time/color/relationship rule. |
 | DOC-C05 | Implementation/traceability snapshots have different dates and SHAs. | Status is current only for exact audited main SHA; old copies are explicitly historical. | Refresh against source, tests and exact-head CI. |
-| DOC-C06 | ADR identifiers 0012 and 0013 are duplicated across subjects. | Keep history; add unique registry IDs and explicit status/supersession references. | Inspect ADR decisions and code references. |
+| DOC-C06 | ADR identifiers 0012 and 0013 are duplicated across subjects. | Unique stable keys ADR-0012A/B and ADR-0013A/B are assigned in the registry below; historical filenames remain unchanged. | Migrate ambiguous inbound references to unique keys and verify code references. |
 | DOC-C07 | Security/testing/contribution/API docs overlap at root and nested paths. | Nested domain docs own technical detail; root docs summarize/link. Disclosure policy stays distinct from security controls. | Compare unique requirements before consolidating. |
 | DOC-C08 | Historical audits and delivery trackers remain indexed beside live docs. | Label historical and link to canonical current status. | Review all index links and banners. |
 | DOC-C09 | AI/Codex memory and prompt instructions may conflict with governed requirements. | Agent notes are advisory and subordinate to requirements, source/tests, security and explicit user intent. | Add precedence statement and inspect prompts. |
@@ -338,25 +338,27 @@ Google Calendar incremental sync requires persisted sync tokens, pagination, del
 
 The following status labels were read from the ADR files on the audited `main` snapshot. These are document-declared statuses, not independent proof that the implementation conforms.
 
-| File | Declared status | Governance interpretation |
-|---|---|---|
-| `ADR-0001-project-structure.md` | Accepted | Accepted decision; verify dependency boundaries against current imports. |
-| `ADR-0002-state-management.md` | Proposed | Not binding; package/version decision remains unconfirmed. |
-| `ADR-0003-local-storage.md` | Proposed | Not binding; storage package/platform decision remains unconfirmed. |
-| `ADR-0004-calendar-sync.md` | Accepted | Accepted diff-based sync decision. |
-| `ADR-0005-google-authentication.md` | Accepted; cross-platform adapter migration in progress | Accepted target contract; migration completion must be evidenced per platform. |
-| `ADR-0006-drive-file-selection.md` | Proposed | Interim browser is described; official Picker follow-up is not an accepted completed requirement. |
-| `ADR-0007-sheet-normalization.md` | Accepted | Accepted provider-to-domain normalization boundary. |
-| `ADR-0008-comparison-before-sync.md` | Accepted | Accepted preview/confirmation pipeline. |
-| `ADR-0009-managed-calendar-events.md` | Accepted | Accepted managed-event identity contract. |
-| `ADR-0010-sync-reliability.md` | Accepted | Accepted per-operation retry/history model. |
-| `ADR-0011-durable-history-storage.md` | Accepted | Accepted bounded SharedPreferences sync-state decision; do not reinterpret as approval for all schedule persistence. |
-| `ADR-0012-text-first-roster-comparison.md` | Accepted | Accepted text-first comparison; preserve color as metadata, not relationship authority. |
-| `ADR-0012-timeline-persistence-and-drive-backup.md` | Proposed; implementation and migration gates required | Separate proposal; no production migration/storage change is authorized by this ADR. |
-| `ADR-0013-block-on-unknown-shift-time.md` | Accepted | Unknown time blocks unsafe Calendar candidate creation. |
-| `ADR-0013-shift-transactions.md` | Accepted for domain foundation; persistence and server integration pending | Domain lifecycle accepted; does not claim complete persistence/server integration. |
-| `ADR-0014-multi-source-multi-period-review.md` | Accepted | Accepted multi-source/multi-period review scope. |
-| `CONDITIONAL_SCHEDULE_PERSISTENCE_AND_JOURNAL_DISCOVERY.md` | Proposed; not accepted for production implementation | Capability/prototype work only; no database package or storage engine selected. |
+| Registry key | Historical file | Declared status | Governance interpretation |
+|---|---|---|---|
+| ADR-0001 | `ADR-0001-project-structure.md` | Accepted | Accepted decision; verify dependency boundaries against current imports. |
+| ADR-0002 | `ADR-0002-state-management.md` | Proposed | Not binding; package/version decision remains unconfirmed. |
+| ADR-0003 | `ADR-0003-local-storage.md` | Proposed | Not binding; storage package/platform decision remains unconfirmed. |
+| ADR-0004 | `ADR-0004-calendar-sync.md` | Accepted | Accepted diff-based sync decision. |
+| ADR-0005 | `ADR-0005-google-authentication.md` | Accepted; cross-platform adapter migration in progress | Accepted target contract; migration completion must be evidenced per platform. |
+| ADR-0006 | `ADR-0006-drive-file-selection.md` | Proposed | Interim browser is described; official Picker follow-up is not an accepted completed requirement. |
+| ADR-0007 | `ADR-0007-sheet-normalization.md` | Accepted | Accepted provider-to-domain normalization boundary. |
+| ADR-0008 | `ADR-0008-comparison-before-sync.md` | Accepted | Accepted preview/confirmation pipeline. |
+| ADR-0009 | `ADR-0009-managed-calendar-events.md` | Accepted | Accepted managed-event identity contract. |
+| ADR-0010 | `ADR-0010-sync-reliability.md` | Accepted | Accepted per-operation retry/history model. |
+| ADR-0011 | `ADR-0011-durable-history-storage.md` | Accepted | Accepted bounded SharedPreferences sync-state decision; do not reinterpret as approval for all schedule persistence. |
+| ADR-0012A | `ADR-0012-text-first-roster-comparison.md` | Accepted | Accepted text-first comparison; preserve color as metadata, not relationship authority. |
+| ADR-0012B | `ADR-0012-timeline-persistence-and-drive-backup.md` | Proposed; implementation and migration gates required | Separate proposal; no production migration/storage change is authorized by this ADR. |
+| ADR-0013A | `ADR-0013-block-on-unknown-shift-time.md` | Accepted | Unknown time blocks unsafe Calendar candidate creation. |
+| ADR-0013B | `ADR-0013-shift-transactions.md` | Accepted for domain foundation; persistence and server integration pending | Domain lifecycle accepted; does not claim complete persistence/server integration. |
+| ADR-0014 | `ADR-0014-multi-source-multi-period-review.md` | Accepted | Accepted multi-source/multi-period review scope. |
+| ADR-CSPJ-001 | `CONDITIONAL_SCHEDULE_PERSISTENCE_AND_JOURNAL_DISCOVERY.md` | Proposed; not accepted for production implementation | Capability/prototype work only; no database package or storage engine selected. |
+
+The registry keys above are unique stable references. Historical filenames and their original numeric labels remain unchanged; references to the duplicate numeric labels must use ADR-0012A/ADR-0012B or ADR-0013A/ADR-0013B.
 
 ### ADR governance defects to fix
 
@@ -367,7 +369,7 @@ The following status labels were read from the ADR files on the audited `main` s
 5. ADR-0013 shift transactions accepts the domain foundation while explicitly leaving persistence and server integration pending. Documentation must preserve this distinction.
 6. Keep existing filenames and references stable during remediation. Add a unique ADR registry key and explicit supersession/related-decision links before any renumbering.
 
-**Next action:** create a registry that assigns unique stable identifiers without rewriting the historical filenames, then update the root index and cross-references in a separate reviewed change.
+**Next action:** migrate inbound references to the unique registry keys, then verify code references and accepted decision implementation in a separate reviewed change.
 
 
 ## 8. New canonical documents added by this reconciliation branch
@@ -381,6 +383,22 @@ The 207-file count above is the recursive Markdown/MDX inventory at the recorded
 | `docs/domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md` | Evidence boundaries for local Timeline, Grid import recovery, Drive revisions, canonical Schedule and full backup gaps |
 | `docs/protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md` | Actual request-ID transport, diagnostics redaction, current error differences and target normalized contract |
 | `docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md` | Product-critical requirement-to-source/test mapping and honest acceptance status |
-| `docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md` | Proposed secure in-app documentation tree and Markdown import contract; implementation remains missing |
+| `docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md` | Canonical contract for the initial documentation library; authenticated Flutter/Laravel implementation is present in merged PRs #257–#261 |
 
 After merge, the recursive inventory count should be refreshed from the merged tree rather than manually assuming a fixed count. The new documents do not replace the existing canonical product, domain, workforce or protocol specifications; they provide source-level matrices and acceptance boundaries.
+
+
+## Current main inventory addendum — 2026-12-01
+
+The original inventory above is a dated classification snapshot. A fresh recursive Git tree at main `a6accebc5af256e73cb653817569b1bd57e493ad` contains **221 tracked Markdown/MDX files**, not 207. The eight paths below were added after or omitted from the categorized path list above and must be included in the live authority map:
+
+- `docs/api/DOCUMENTATION_LIBRARY_API_V1.md` — canonical v1 documentation-library API behavior.
+- `docs/domain/DOMAIN_RULES_AND_LIFECYCLES.md` — canonical domain lifecycle rules.
+- `docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md` — end-to-end execution protocol; subordinate to approved product/domain requirements.
+- `docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md` — this inventory and authority map.
+- `docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md` — historical reconciliation baseline and acceptance definition.
+- `docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md` — source-reconciled domain conflict register.
+- `docs/protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md` — integration protocol and state-machine contracts.
+- `docs/security/SAFE_MARKDOWN_RENDERER.md` — safe Markdown rendering security contract.
+
+The original 207-file count remains valid only for its audited snapshot; it must not be repeated as the current count. The eight additions above bring the enumerated tree to 221 files. Re-run the recursive tree inventory after future documentation merges. A path inventory is not equivalent to a full content-to-source verification: DOC-03 through DOC-10 and the conflict register remain open until each document is reconciled with current code, tests, accepted ADRs and external acceptance evidence.

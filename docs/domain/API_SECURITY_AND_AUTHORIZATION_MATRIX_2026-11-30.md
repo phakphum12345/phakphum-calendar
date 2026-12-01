@@ -1,9 +1,10 @@
 # API identity, authorization and tenant-isolation matrix
 
-- Status: source-reconciled security contract; production/security acceptance remains partial.
-- Reviewed: 2026-11-30.
+- Status: historical source-reconciled security contract snapshot; production/security acceptance remains partial.
+- Source snapshot reviewed: 2026-11-30.
 - Code baseline: `main` `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`.
 - Sources inspected: `backend/routes/api.php`, `AuthenticateGoogleAccount`, `GoogleCertificateIdentityTokenVerifier`, `OrganizationController`, `ScheduleController`, `ShiftTransactionService`, `ShiftTransactionCalendarEventVerifier`, `ShiftPayProfileController`, `ShiftPayCalculationController`, and related migrations.
+- Live status authority: [remaining work index](../REMAINING_WORK_INDEX.md) and [requirement traceability](../governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md). Re-audit current routes/middleware before treating source observations below as current.
 - Related: [integration protocol](../protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md), [product operating modes](../product/PRODUCT_SCOPE_AND_USER_MODES.md), [domain lifecycle contract](DOMAIN_RULES_AND_LIFECYCLES.md), [shift transaction lifecycle matrix](SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md).
 
 ## 1. Security boundary model

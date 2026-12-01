@@ -1,8 +1,8 @@
 # API error and request-correlation contract
 
 - Status: source-reconciled transport contract; cross-feature standardization remains incomplete.
-- Reviewed: 2026-11-30.
-- Code baseline: `main` `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`.
+- Reviewed: 2026-12-01.
+- Code baseline rechecked: `main` `a6accebc5af256e73cb653817569b1bd57e493ad`.
 - Sources inspected: `backend/app/Http/Middleware/AttachRequestId.php`, `backend/bootstrap/app.php`, `backend/app/Http/Middleware/AuthenticateGoogleAccount.php`, `backend/app/Http/Requests/StoreClientErrorRequest.php`, `backend/app/Http/Controllers/Api/V1/ClientErrorController.php`, `lib/features/shift_exchange/infrastructure/shift_transaction_api_client.dart`, `lib/features/api/domain/api_contract.dart`, and related tests.
 - Related: [integration protocol](INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md), [API security matrix](../domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md).
 

@@ -1,7 +1,7 @@
 # Shift transaction lifecycle and transition matrix
 
-- Status: source-reconciled implementation contract; not a claim of complete production acceptance.
-- Reviewed: 2026-11-30.
+- Status: historical source-reconciled implementation contract snapshot; not a claim of current-head or complete production acceptance.
+- Source snapshot reviewed: 2026-11-30.
 - Code baseline: `main` `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`.
 - Source inspected: `backend/app/Services/ShiftTransactions/ShiftTransactionService.php`, `backend/app/Http/Controllers/Api/V1/ShiftTransactionController.php`, `backend/app/Services/ShiftTransactions/ShiftTransactionCalendarEventVerifier.php`, `backend/database/migrations/2026_11_16_000001_create_shift_transactions.php`, later transaction/calendar/pay migrations, and `backend/tests/Feature/ShiftTransactionApiTest.php`.
 - Related: [integration protocols](../protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md), [domain lifecycle rules](DOMAIN_RULES_AND_LIFECYCLES.md), [Calendar sync E2E](../SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md).
@@ -19,7 +19,7 @@ The implementation has separate state dimensions. They must not be collapsed int
 
 A successful Calendar write does not mean an event was independently verified, and neither event write nor verification alone proves that the recipient completed the shift.
 
-This document describes observed Laravel behavior at the baseline above. It is not a replacement for route/controller validation, migrations, or tests. If code changes, update this matrix and its evidence together.
+This document describes observed Laravel behavior at the historical baseline above. It is not a replacement for route/controller validation, migrations, or tests. For live main/PR status, use `docs/REMAINING_WORK_INDEX.md` and `docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md`; re-audit source before changing a transition claim.
 
 ## 2. Creation invariants
 
