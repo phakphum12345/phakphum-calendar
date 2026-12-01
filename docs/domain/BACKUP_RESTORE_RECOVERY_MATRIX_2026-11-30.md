@@ -2,8 +2,8 @@
 
 - Status: source-reconciled recovery contract; the initial documentation-library backup/restore slice is implemented in PR #261, while complete application backup/restore remains unimplemented.
 - Reviewed: 2026-12-01.
-- Code baseline: `main` `13db433a735657702a8e709e8751653eff785de8`.
-- Sources inspected: `TimelineArchiveService`, `RosterRevisionService`, `RosterHistoryRestoreWorkflow`, `GridRosterImportWorkflow`, `GridRosterBundleJournal`, `DriveArchiveService`, Schedule repository/API, `DocumentationBackupController`, `DocumentationBackupApiTest` and [ADR-0012](../adr/ADR-0012-timeline-persistence-and-drive-backup.md).
+- Code baseline rechecked: `main` `a6accebc5af256e73cb653817569b1bd57e493ad`.
+- Sources inspected: `TimelineArchiveService`, `RosterRevisionService`, `RosterHistoryRestoreWorkflow`, `GridRosterImportWorkflow`, `GridRosterBundleJournal`, `DriveArchiveService`, Schedule repository/API, `DocumentationBackupController`, `DocumentationBackupService`, documentation migrations, `DocumentationBackupApiTest` and [ADR-0012](../adr/ADR-0012-timeline-persistence-and-drive-backup.md).
 - Related: [integration protocol](../protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md), [schedule/domain lifecycle](DOMAIN_RULES_AND_LIFECYCLES.md), [roster import reliability](../ROSTER_PARSER_RELIABILITY_SPEC.md).
 
 ## 1. Recovery assets are distinct
