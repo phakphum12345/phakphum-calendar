@@ -1,7 +1,8 @@
 # Domain rules and lifecycle contract
 
-- Status: canonical cross-domain contract; distinguishes implementation evidence from target behavior.
-- Reviewed against main snapshot `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`.
+- Status: canonical domain-rule contract with a historical source-evidence snapshot; distinguishes implementation evidence from target behavior.
+- Source snapshot reviewed against main `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`.
+- Live implementation status: see [remaining work index](../REMAINING_WORK_INDEX.md) and [requirement traceability](../governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md); this domain contract is not a live CI/deployment report.
 - Evidence sources: Laravel migrations/services/controllers, Dart domain models, route declarations and automated tests.
 - Related: [Product scope](../product/PRODUCT_SCOPE_AND_USER_MODES.md), [Parser reliability](../ROSTER_PARSER_RELIABILITY_SPEC.md), [Provenance](../ROSTER_PROVENANCE_AND_RECONCILIATION.md), [Shift pay](../SHIFT_PAY_RULES.md), [Transaction E2E](../SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md), [API contracts](../API_AND_INTEGRATION_CONTRACTS.md).
 
