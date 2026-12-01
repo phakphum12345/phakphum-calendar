@@ -3,26 +3,26 @@
 ## Latest verified repository baseline
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Current main SHA: `a3273d126ef172aaf17578194852f933728af87e` (PR #277 squash merge).
-- PR #271 (transaction fulfillment replay/idempotency regression coverage and fix) is included in main history.
-- PR #272 (retry transient Linux package mirror/dependency installation failures) is included in main history.
-- PR #274 (retry Xcode jobs cancelled before acquiring a runner; same-repository PR-origin verification; fail-closed handling for unknown/fork origins) merged at `46b0cf8036cbf983ac02e736d348c29d00901069`.
-- PR #277 (skip stale Xcode retries; fail closed for unknown origins) merged at `a3273d126ef172aaf17578194852f933728af87e` after 8/8 exact-head checks passed.
-- PR #273 was closed without merge; its macOS runner-label experiment is not part of main and did not establish Xcode availability.
-- PR #275 refreshes this live index; its exact-head Dependency Security passed while Auto Detect CI and Cross-platform Runtime were still running at the latest inspection.
-- PR #276 closes a Web Push client transport gap: remote API origins now require HTTPS, subscribe/unsubscribe attach request IDs, and structured errors are retained. Its exact-head Dart Format Baseline Audit, Dependency Security, Flutter Web and Linux passed; Windows, Android, Cross-platform Runtime, Auto Detect CI, iOS advisory and Pull Request Gate were still running; iOS/macOS were queued.
-- PR #277's stale-head/unknown-origin guard is now merged. The earlier stale retry was on an old PR #270 head; after merge, the retry workflow skipped the main success event as expected.
-- PR #280 implements the shared Laravel JSON API error envelope with bounded details and 5xx redaction; its first Laravel CI attempt found Pint style violations, corrected on the latest head, and fresh CI is queued.
-- PR #281 extends the Xcode retry guard to cancel stale queued/in-progress Xcode runs when a same-repository PR advances or closes. Its exact-head CI is still queued/in progress.
-- PR #278 extends `DocumentationApiException` to retain structured error details and correlates errors using the response header, response body, or local request ID. At its latest exact head, Dart Format, Web and Linux had passed; Windows, Android, Auto Detect, Cross-platform Runtime and Pull Request Gate were still running; Xcode jobs were pending.
-- PR #279 fixes a Dart/PHP currency rounding mismatch at binary decimal boundaries using decimal-string rounding, with matching Dart and Laravel regression tests. Its exact-head CI had just been queued; no check is yet a pass.
-- Current open PR count: **7** — PR #270 (structured transaction errors), PR #275 (this live-index refresh), PR #276 (Web Push HTTPS/request correlation), PR #278 (documentation API error details/correlation), PR #279 (Shift Pay rounding parity), PR #280 (shared API error envelope), and PR #281 (cancel obsolete Xcode runs). PR #270 exact head is `f1ead8e986b7ab9c00bb10833df4b18ea314da5a`, 5 commits ahead and 0 behind current main. PR #275 exact head is `538c83a09e22ff2ae3631df23435ecac4d5c6d95`; PR #276 exact head is `fe025c34921ad6e84537e16395ba6e4998af826c`; PR #278 exact head is `9c11de52d134bbd42197b3c6c5e0d3d3d96188d4`; PR #279 exact head is `27566a30b1a14dc86836c18d9cfbc4443ee8d6bb`; PR #280 exact head is `d94501446f04b5225e2a68f845c72420c6218fe3`; PR #281 exact head is `d7a5b968cf85c3fcd345e8f4b8488519118b0f4d`. No reviews or unresolved review threads were present for these PRs at the latest inspection.
-- PR #270 was updated to include the latest main commit; its new exact-head CI was just queued/pending at the latest inspection. The previous head had passed core checks, but those results do not transfer to the new SHA. Build iOS and Build macOS (Xcode) remain subject to actual runner acquisition and successful completion. Do not merge until every required exact-head check is successful.
-- Post-merge workflows for main `46b0cf8...` completed 8/8 successfully, including Final Gate, with deployment/artifact guards skipped as detailed below. After PR #277, workflows for new main `a3273d1...` were queued at the latest inspection and require fresh post-merge verification. The previous SHA's successful checks do not establish the new SHA's status. Production deployment and deployed SHA remain unverified.
-- The latest recursive tree contains 1,532 tracked entries, including **221 Markdown files**; the earlier 207-file count is historical.
+- Current main SHA: `7313034d8dfa8351c27e92e0345a1571c7e1d315` (PR #281 squash merge).
+- PR #271 (transaction fulfillment replay/idempotency fix) is included in main history.
+- PR #274 (bounded retry for Xcode jobs cancelled before acquiring a runner; same-repository origin verification; fail-closed handling for unknown/fork origins) is merged at `46b0cf8036cbf983ac02e736d348c29d00901069`.
+- PR #277 (skip stale Xcode retries and fail closed for unknown origins) is merged at `a3273d126ef172aaf17578194852f933728af87e`.
+- PR #281 (cancel obsolete queued/in-progress Xcode runs when a same-repository PR advances or closes) is merged at `7313034d8dfa8351c27e92e0345a1571c7e1d315`.
+- PR #273 was closed without merge; its macOS runner-label experiment did not establish Xcode availability.
+- Current open PR count: **6** — #270 structured transaction errors, #275 this live index, #276 Web Push HTTPS/request correlation, #278 Documentation API error details/correlation, #279 Shift Pay rounding parity, and #280 normalized JSON API error envelopes.
+- Current exact PR heads after branch reconciliation:
+  - #270: `bb78ab40b0eb88fb6bf1300b366fc6a398ca434e` — exact-head checks are queued/in progress; POST and PUT structured-error regression tests were added alongside GET coverage.
+  - #275: `06330432d278b343199791f1acab1535f15504bb` — live index reconciled to the latest main; exact-head checks must complete before merge.
+  - #276: `7ae07c2a4c5538d4bf696a990ac525155195dbf5` — Web Push remote origins require HTTPS; request IDs and structured response errors are retained; exact-head checks are queued/in progress.
+  - #278: `4581053a1ee462953a4452e5873dc8192c1b8e07` — Documentation API errors retain bounded structured details and response/local correlation IDs; exact-head checks are queued/in progress.
+  - #279: `9be861d1b2bb0e735e87d6bef59cac21a2d2e8bc` — Dart/PHP half-up rounding parity and regression coverage; exact-head checks are queued/in progress.
+  - #280: `983fd7bde50c09c022629164531c48f470523d45` — shared Laravel JSON error envelope, bounded details and 5xx redaction; latest change rebuilds a minimal 5xx envelope and tests nested secret removal; exact-head checks are queued.
+- All six open PRs had no submitted reviews or unresolved review threads at the latest review inspection. Recheck before merging.
+- Post-merge workflows for main `7313034d8dfa8351c27e92e0345a1571c7e1d315`: Dependency Security, Retry unstarted Xcode jobs, Auto Detect CI, Cross-platform Runtime, Build Linux and Build Android completed successfully; Build Windows and Final Gate were still running; Build and Deploy Web was queued. This is not a completed post-merge gate.
+- The latest recursive tree contains 1,532 tracked entries, including **221 Markdown files**; earlier counts are historical.
 - No open non-PR GitHub issues were returned at the latest inspection.
-- Production deployment and deployed SHA are **not verified**. A workflow named Build and Deploy Web is not proof of a successful Pages publication or deployed-SHA verification.
-- iOS/macOS Xcode evidence must be assessed independently: a queued, skipped, cancelled, missing, or unknown result is not a pass. PR #274 only adds safe retry handling for eligible jobs that never acquired a runner.
+- Production deployment and deployed SHA are **not verified**. A workflow named Build and Deploy Web is not proof of successful publication or deployed-SHA verification.
+- iOS/macOS Xcode evidence is assessed independently: queued, skipped, cancelled, missing or unknown is not a pass. PRs #274/#277/#281 improve queue handling only; they do not prove Xcode builds or signing succeeded.
 
 ## Current workstream status
 
