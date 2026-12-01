@@ -33,7 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           mapfile -t stale_run_ids < <(
-            gh api --paginate "repos/${GH_REPO}/actions/runs?per_page=100" --jq \
+            gh api "repos/${GH_REPO}/actions/runs?per_page=100" --jq \
               ".workflow_runs[]
               | select(.name == \"Build iOS\" or .name == \"Build macOS (Xcode)\")
               | select(.status == \"queued\" or .status == \"in_progress\" or .status == \"pending\" or .status == \"waiting\" or .status == \"requested\")
