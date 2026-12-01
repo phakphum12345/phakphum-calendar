@@ -24,6 +24,10 @@ class AttachRequestId
 
     public static function normalizeApiError(Request $request, Response $response): Response
     {
+        if (! $request->is('api/*')) {
+            return $response;
+        }
+
         $requestId = $request->attributes->get('request_id');
         if (! is_string($requestId) || ! preg_match('/^[A-Za-z0-9._-]{8,128}$/', $requestId)) {
             $requestId = $request->header('X-Request-ID');
@@ -34,8 +38,7 @@ class AttachRequestId
         }
         $response->headers->set('X-Request-ID', $requestId);
 
-        if (! $request->is('api/*') || $response->getStatusCode() < 400 ||
-            ! is_string($requestId) || $requestId === '' ||
+        if ($response->getStatusCode() < 400 || ! is_string($requestId) || $requestId === '' ||
             ! str_contains(
                 strtolower($response->headers->get('Content-Type', '')),
                 'application/json',
