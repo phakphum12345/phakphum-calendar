@@ -170,7 +170,7 @@ class ClientErrorApiTest extends TestCase
         $response = $this->withHeader('X-Request-ID', 'server-payload-request-123')
             ->getJson('/api/v1/testing/server-error-payload')
             ->assertInternalServerError()
-            ->assertJsonPath('error.code', 'internal_error')
+            ->assertJsonPath('error.code', 'provider_internal_failure')
             ->assertJsonPath('error.message', 'An unexpected server error occurred.')
             ->assertJsonPath('request_id', 'server-payload-request-123');
 
@@ -178,7 +178,7 @@ class ClientErrorApiTest extends TestCase
             'request_id' => 'server-payload-request-123',
             'message' => 'An unexpected server error occurred.',
             'error' => [
-                'code' => 'internal_error',
+                'code' => 'provider_internal_failure',
                 'message' => 'An unexpected server error occurred.',
             ],
         ], $response->json());
