@@ -92,8 +92,13 @@ class ClientErrorApiTest extends TestCase
 
     public function test_unknown_api_routes_use_a_stable_not_found_error_code(): void
     {
-        $this->getJson('/api/v1/route-that-does-not-exist')
+        $requestId = 'not-found-request-123';
+
+        $this->withHeader('X-Request-ID', $requestId)
+            ->getJson('/api/v1/route-that-does-not-exist')
             ->assertNotFound()
+            ->assertHeader('X-Request-ID', $requestId)
+            ->assertJsonPath('request_id', $requestId)
             ->assertJsonPath('error.code', 'not_found')
             ->assertJsonPath('error.message', 'The requested resource was not found.');
     }
