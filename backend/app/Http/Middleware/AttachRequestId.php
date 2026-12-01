@@ -125,6 +125,7 @@ class AttachRequestId
         }
 
         return $response;
+    }
 
     private static function safeDetails(array $details): array
     {
@@ -179,6 +180,5 @@ class AttachRequestId
         }
 
         return $safe;
-    }
     }
 }
