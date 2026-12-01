@@ -6,6 +6,8 @@ on:
       - Build iOS
       - Build macOS (Xcode)
     types: [completed]
+  pull_request:
+    types: [synchronize, closed]
 
 permissions:
   actions: write
@@ -13,6 +15,43 @@ permissions:
   pull-requests: read
 
 jobs:
+  cancel-obsolete-xcode:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Cancel queued Xcode runs from older PR revisions
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_STATE: ${{ github.event.pull_request.state }}
+        run: |
+          set -euo pipefail
+          mapfile -t stale_run_ids < <(
+            gh api --paginate "repos/${GH_REPO}/actions/runs?per_page=100" --jq \
+              ".workflow_runs[]
+              | select(.name == \"Build iOS\" or .name == \"Build macOS (Xcode)\")
+              | select(.status == \"queued\" or .status == \"in_progress\" or .status == \"pending\" or .status == \"waiting\" or .status == \"requested\")
+              | select(any(.pull_requests[]?; (.number | tostring) == \"${PR_NUMBER}\"))
+              | select(\"${PR_STATE}\" == \"closed\" or .head_sha != \"${PR_HEAD_SHA}\")
+              | .id"
+          )
+
+          if [[ ${#stale_run_ids[@]} -eq 0 ]]; then
+            echo "No obsolete queued Xcode runs for PR #${PR_NUMBER}."
+            exit 0
+          fi
+
+          for run_id in "${stale_run_ids[@]}"; do
+            echo "Canceling obsolete Xcode run ${run_id} for PR #${PR_NUMBER}."
+            gh api -X POST "repos/${GH_REPO}/actions/runs/${run_id}/cancel" >/dev/null
+          done
+
   retry-unstarted:
     if: >-
       github.event.workflow_run.conclusion == 'failure' &&
