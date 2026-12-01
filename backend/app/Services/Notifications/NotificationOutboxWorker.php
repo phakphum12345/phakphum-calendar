@@ -155,7 +155,7 @@ final class NotificationOutboxWorker
                     continue;
                 }
 
-                $result = $this->transport->send($subscription, $payload);
+                $result = $this->transport->send($subscription, $payload, is_string($outbox->request_id ?? null) ? $outbox->request_id : null);
                 $this->finishDelivery($delivery, $outbox, $result);
                 if ($result['status'] === 'permanent') {
                     $permanent = true;
