@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class ClientErrorApiTest extends TestCase
@@ -101,6 +102,23 @@ class ClientErrorApiTest extends TestCase
             ->assertJsonPath('request_id', $requestId)
             ->assertJsonPath('error.code', 'not_found')
             ->assertJsonPath('error.message', 'The requested resource was not found.');
+    }
+
+    public function test_server_errors_do_not_expose_exception_details(): void
+    {
+        Route::get('/api/v1/testing/server-error', static function () {
+            throw new \RuntimeException('sensitive internal detail');
+        });
+
+        $response = $this->withHeader('X-Request-ID', 'server-error-request-123')
+            ->getJson('/api/v1/testing/server-error')
+            ->assertInternalServerError()
+            ->assertJsonPath('error.code', 'internal_error')
+            ->assertJsonPath('error.message', 'An unexpected server error occurred.')
+            ->assertJsonPath('request_id', 'server-error-request-123');
+
+        $this->assertStringNotContainsString('sensitive internal detail', $response->getContent());
+        $this->assertArrayNotHasKey('trace', $response->json());
     }
 
     public function test_sensitive_or_unstructured_fields_are_rejected(): void
