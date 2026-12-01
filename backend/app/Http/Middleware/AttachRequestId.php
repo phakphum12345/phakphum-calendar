@@ -53,7 +53,7 @@ class AttachRequestId
 
         $status = $response->getStatusCode();
         $sourceError = is_array($payload['error'] ?? null) ? $payload['error'] : [];
-        $code = $status >= 500 ? 'internal_error' : ($sourceError['code'] ?? null);
+        $code = $sourceError['code'] ?? null;
         if (
             is_string($code) === false ||
             preg_match('/^[a-z0-9][a-z0-9_.-]{0,63}$/i', $code) !== 1
