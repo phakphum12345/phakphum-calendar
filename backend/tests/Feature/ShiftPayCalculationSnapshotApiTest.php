@@ -294,9 +294,10 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             'personal_rules' => [$this->rule('below-half', 1.0049)],
         ], $this->auth('owner-token'))->assertOk();
 
-        $this->postJson('/api/v1/shift-pay/calculations', $this->input(), $this->auth('owner-token') + [
+        $belowHalf = $this->postJson('/api/v1/shift-pay/calculations', $this->input(), $this->auth('owner-token') + [
             'Idempotency-Key' => 'rounding-below-half-001',
-        ])->assertCreated()->assertJsonPath('data.result.amount', 1.00);
+        ])->assertCreated();
+        $this->assertEquals(1.0, $belowHalf->json('data.result.amount'));
     }
 
     public function test_compensatory_time_records_zero_cash_and_compensated_shift_metadata(): void
