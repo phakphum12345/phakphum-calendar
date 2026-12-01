@@ -263,6 +263,44 @@ void main() {
       expect(result.amount, 123.46);
     });
 
+    test('matches backend half-up rounding at binary decimal boundaries', () {
+      final input = ShiftPayInput(
+        date: DateTime(2026, 10, 26),
+        employmentType: EmploymentType.dailyPaid,
+        shiftTypeId: 'night',
+        hours: 1,
+      );
+      final tie = calculator.calculate(
+        input: input,
+        rules: const [
+          ShiftPayRule(
+            id: 'half-up-tie',
+            employmentType: EmploymentType.dailyPaid,
+            dayCategory: WorkDayCategory.regularWeekday,
+            shiftTypeId: 'night',
+            fixedAmount: 1.005,
+          ),
+        ],
+        decimalPlaces: 2,
+      );
+      final belowTie = calculator.calculate(
+        input: input,
+        rules: const [
+          ShiftPayRule(
+            id: 'below-half',
+            employmentType: EmploymentType.dailyPaid,
+            dayCategory: WorkDayCategory.regularWeekday,
+            shiftTypeId: 'night',
+            fixedAmount: 1.0049,
+          ),
+        ],
+        decimalPlaces: 2,
+      );
+
+      expect(tie.amount, 1.01);
+      expect(belowTie.amount, 1.0);
+    });
+
     test('equal-specificity matches are rejected instead of selecting by order', () {
       final result = calculator.calculate(
         input: ShiftPayInput(
