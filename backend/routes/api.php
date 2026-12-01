@@ -36,6 +36,7 @@ Route::prefix('v1')->group(function (): void {
         Route::put('/documentation/{documentId}', [DocumentationController::class, 'update'])->whereUuid('documentId')->name('api.v1.documentation.update');
         Route::delete('/documentation/{documentId}', [DocumentationController::class, 'destroy'])->whereUuid('documentId')->name('api.v1.documentation.destroy');
         Route::get('/documentation/{documentId}/revisions', [DocumentationController::class, 'revisions'])->whereUuid('documentId')->name('api.v1.documentation.revisions');
+        Route::get('/documentation/{documentId}/activity', [DocumentationController::class, 'activity'])->whereUuid('documentId')->name('api.v1.documentation.activity');
         Route::post('/documentation/{documentId}/restore', [DocumentationController::class, 'restore'])->whereUuid('documentId')->name('api.v1.documentation.restore');
         Route::get('/calendar-sync/runs', [CalendarSyncCoordinationController::class, 'index'])
             ->name('api.v1.calendar-sync.runs.index');
