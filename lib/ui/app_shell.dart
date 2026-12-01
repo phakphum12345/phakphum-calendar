@@ -17,6 +17,8 @@ import '../features/reports/presentation/controllers/monthly_schedule_report_con
 import '../features/reports/presentation/pages/monthly_schedule_report_page.dart';
 import '../features/admin/presentation/admin_access_page.dart';
 import '../features/ai_support/presentation/ai_support_chat_page.dart';
+import '../features/documentation/infrastructure/documentation_api_client.dart';
+import '../features/documentation/presentation/documentation_library_page.dart';
 import '../features/edition/domain/app_edition.dart';
 import '../features/roster_names/presentation/roster_name_list_page.dart';
 import '../features/employees/presentation/pages/employee_directory_page.dart';
@@ -125,6 +127,12 @@ class _AppShellState extends State<AppShell> {
         idTokenProvider: () async =>
             widget.controller.auth.account?.authentication.idToken,
       );
+  late final DocumentationApiClient _documentationApiClient =
+      DocumentationApiClient(
+        baseUrl: const String.fromEnvironment('ORGANIZATION_API_BASE_URL'),
+        idTokenProvider: () async =>
+            widget.controller.auth.account?.authentication.idToken,
+      );
   late final WebPushSubscriptionClient _webPushSubscriptionClient =
       WebPushSubscriptionClient(
         baseUrl: const String.fromEnvironment('ORGANIZATION_API_BASE_URL'),
@@ -173,6 +181,10 @@ class _AppShellState extends State<AppShell> {
       icon: const Icon(Icons.print_outlined),
       label: context.l10n.reports,
     ),
+    AppShellDestination.documentation => const NavigationDestination(
+      icon: Icon(Icons.menu_book_outlined),
+      label: 'เอกสาร',
+    ),
     AppShellDestination.admin => const NavigationDestination(
       icon: Icon(Icons.admin_panel_settings_outlined),
       label: 'Admin',
@@ -199,6 +211,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     _shiftTransactionApiClient.close();
+    _documentationApiClient.close();
     _webPushSubscriptionClient.close();
     widget.controller.removeListener(_handleControllerChanged);
     super.dispose();
@@ -556,6 +569,11 @@ class _AppShellState extends State<AppShell> {
                 idToken: () async =>
                     controller.auth.account?.authentication.idToken,
               ),
+            DocumentationLibraryPage(
+              apiClient: _documentationApiClient,
+              organizationMode: currentEdition == AppEdition.organization,
+              active: selectedDestination == AppShellDestination.documentation,
+            ),
             _SettingsPage(
               controller: controller,
               createFutureSheet: _createFutureSheet,

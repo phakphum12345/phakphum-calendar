@@ -240,15 +240,16 @@ class ShiftTransactionApiTest extends TestCase
     {
         $this->signIn('alice-token');
         $this->signIn('bob-token');
-        $first = $this->postJson('/api/v1/shift-transactions', $this->giveUp(), [
+        $payload = $this->giveUp();
+        $first = $this->postJson('/api/v1/shift-transactions', $payload, [
             'Authorization' => 'Bearer alice-token', 'Idempotency-Key' => 'same-key',
         ])->assertCreated()->json('data');
-        $again = $this->postJson('/api/v1/shift-transactions', $this->giveUp(), [
+        $again = $this->postJson('/api/v1/shift-transactions', $payload, [
             'Authorization' => 'Bearer alice-token', 'Idempotency-Key' => 'same-key',
         ])->assertCreated()->json('data');
         $this->assertSame($first['id'], $again['id']);
 
-        $different = $this->giveUp();
+        $different = $payload;
         $different['metadata'] = ['note' => 'different'];
         $this->postJson('/api/v1/shift-transactions', $different, [
             'Authorization' => 'Bearer alice-token', 'Idempotency-Key' => 'same-key',

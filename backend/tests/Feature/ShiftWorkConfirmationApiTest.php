@@ -227,7 +227,8 @@ class ShiftWorkConfirmationApiTest extends TestCase
     public function test_confirmation_requires_configured_timezone_and_shift_end(): void
     {
         $organizationId = $this->createOrganizationWithMember();
-        $this->linkSchedule($organizationId);
+        $futureDate = $this->futureRosterDate();
+        $this->linkSchedule($organizationId, additionalDate: $futureDate);
 
         $this->postJson(
             "/api/v1/organizations/{$organizationId}/work-confirmations",
@@ -240,7 +241,7 @@ class ShiftWorkConfirmationApiTest extends TestCase
         ], $this->auth('owner-token'))->assertOk();
 
         $future = $this->confirmationPayload();
-        $future['date'] = '2026-11-30';
+        $future['date'] = $futureDate;
         $this->postJson(
             "/api/v1/organizations/{$organizationId}/work-confirmations",
             $future,
@@ -1294,13 +1295,13 @@ class ShiftWorkConfirmationApiTest extends TestCase
         ], $this->auth('owner-token'))->assertOk();
     }
 
-    private function linkSchedule(string $organizationId, string $employeeId = 'E001'): void
+    private function linkSchedule(string $organizationId, string $employeeId = 'E001', ?string $additionalDate = null): void
     {
         $absent = $this->getJson('/api/v1/schedules/ward-november', $this->auth('owner-token'))
             ->assertOk()->json('revision');
         $this->putJson('/api/v1/schedules/ward-november', [
             'expected_revision' => $absent,
-            'schedule' => $this->schedulePayload(),
+            'schedule' => $this->schedulePayload($employeeId, $additionalDate),
         ], $this->auth('owner-token'))->assertCreated();
 
         $this->putJson(
@@ -1310,8 +1311,33 @@ class ShiftWorkConfirmationApiTest extends TestCase
         )->assertCreated();
     }
 
-    private function schedulePayload(string $employeeId = 'E001'): array
+    private function schedulePayload(string $employeeId = 'E001', ?string $additionalDate = null): array
     {
+        $assignments = [
+            ['employeeId' => 'employee-1', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
+            ['employeeId' => 'employee-2', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
+            ['employeeId' => 'employee-1', 'shiftTypeId' => 'day', 'location' => 'Ward A'],
+            ['employeeId' => 'employee-2', 'shiftTypeId' => 'day', 'location' => 'Ward A'],
+        ];
+        $months = [[
+            'month' => '2026-11-01T00:00:00.000',
+            'days' => [
+                ['date' => '2026-11-28T00:00:00.000', 'assignments' => $assignments],
+                ['date' => '2026-11-30T00:00:00.000', 'assignments' => $assignments],
+            ],
+        ]];
+        if ($additionalDate !== null) {
+            $futureMonth = (new \DateTimeImmutable($additionalDate, new \DateTimeZone('Asia/Bangkok')))
+                ->modify('first day of this month')
+                ->format('Y-m-d\T00:00:00.000');
+            $futureDay = ['date' => $additionalDate.'T00:00:00.000', 'assignments' => $assignments];
+            if ($futureMonth === $months[0]['month']) {
+                $months[0]['days'][] = $futureDay;
+            } else {
+                $months[] = ['month' => $futureMonth, 'days' => [$futureDay]];
+            }
+        }
+
         return [
             'format' => 'shift-tools.canonical-schedule',
             'version' => 1,
@@ -1320,58 +1346,25 @@ class ShiftWorkConfirmationApiTest extends TestCase
                 'name' => 'November roster',
                 'departments' => [],
                 'employees' => [
-                    [
-                        'id' => 'employee-1',
-                        'employeeCode' => 'E001',
-                        'firstName' => 'Anan',
-                        'lastName' => 'Sukjai',
-                        'nickname' => '',
-                    ],
-                    [
-                        'id' => 'employee-2',
-                        'employeeCode' => 'EMP-OWNER',
-                        'firstName' => 'Owner',
-                        'lastName' => 'Person',
-                        'nickname' => '',
-                    ],
+                    ['id' => 'employee-1', 'employeeCode' => 'E001', 'firstName' => 'Anan', 'lastName' => 'Sukjai', 'nickname' => ''],
+                    ['id' => 'employee-2', 'employeeCode' => 'EMP-OWNER', 'firstName' => 'Owner', 'lastName' => 'Person', 'nickname' => ''],
                 ],
-                'shiftTypes' => [[
-                    'id' => 'night',
-                    'code' => 'N',
-                    'name' => 'Night',
-                    'startTimeMicroseconds' => 28_800_000_000,
-                    'endTimeMicroseconds' => 57_600_000_000,
-                    'workingHours' => 8,
-                ], [
-                    'id' => 'day',
-                    'code' => 'D',
-                    'name' => 'Day',
-                    'startTimeMicroseconds' => 28_800_000_000,
-                    'endTimeMicroseconds' => 57_600_000_000,
-                    'workingHours' => 8,
-                ]],
-                'months' => [[
-                    'month' => '2026-11-01T00:00:00.000',
-                    'days' => [[
-                        'date' => '2026-11-28T00:00:00.000',
-                        'assignments' => [
-                            ['employeeId' => 'employee-1', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
-                            ['employeeId' => 'employee-2', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
-                            ['employeeId' => 'employee-1', 'shiftTypeId' => 'day', 'location' => 'Ward A'],
-                            ['employeeId' => 'employee-2', 'shiftTypeId' => 'day', 'location' => 'Ward A'],
-                        ],
-                    ], [
-                        'date' => '2026-11-30T00:00:00.000',
-                        'assignments' => [
-                            ['employeeId' => 'employee-1', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
-                            ['employeeId' => 'employee-2', 'shiftTypeId' => 'night', 'location' => 'Ward A'],
-                            ['employeeId' => 'employee-1', 'shiftTypeId' => 'day', 'location' => 'Ward A'],
-                            ['employeeId' => 'employee-2', 'shiftTypeId' => 'day', 'location' => 'Ward A'],
-                        ],
-                    ]],
-                ]],
+                'shiftTypes' => [
+                    ['id' => 'night', 'code' => 'N', 'name' => 'Night', 'startTimeMicroseconds' => 28_800_000_000,
+                        'endTimeMicroseconds' => 57_600_000_000, 'workingHours' => 8],
+                    ['id' => 'day', 'code' => 'D', 'name' => 'Day', 'startTimeMicroseconds' => 28_800_000_000,
+                        'endTimeMicroseconds' => 57_600_000_000, 'workingHours' => 8],
+                ],
+                'months' => $months,
             ],
         ];
+    }
+
+    private function futureRosterDate(): string
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Bangkok')))
+            ->modify('+1 day')
+            ->format('Y-m-d');
     }
 
     private function confirmationPayload(string $employeeId = 'E001'): array

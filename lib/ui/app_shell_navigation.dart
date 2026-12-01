@@ -8,6 +8,7 @@ enum AppShellDestination {
   employees,
   shiftExchange,
   reports,
+  documentation,
   admin,
   settings,
 }
@@ -29,6 +30,7 @@ class AppShellNavigation {
       AppShellDestination.shiftExchange,
       AppShellDestination.reports,
       if (edition == AppEdition.organization) AppShellDestination.admin,
+      AppShellDestination.documentation,
       AppShellDestination.settings,
     ];
     return AppShellNavigation._(List.unmodifiable(destinations));
