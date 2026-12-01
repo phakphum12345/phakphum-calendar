@@ -103,7 +103,7 @@ class AttachRequestId
         $error['code'] = $code;
         $error['message'] = $message;
         if (is_array($details)) {
-            $error['details'] = $details;
+            $error['details'] = self::safeDetails($details);
         } else {
             unset($error['details']);
         }
@@ -125,5 +125,60 @@ class AttachRequestId
         }
 
         return $response;
+
+    private static function safeDetails(array $details): array
+    {
+        $allowedKeys = [
+            'fields',
+            'current_revision',
+            'expected_revision',
+            'actual_revision',
+            'current_version',
+            'expected_version',
+            'actual_version',
+            'resource_id',
+            'operation_id',
+            'conflict_type',
+            'state',
+            'status',
+            'retry_after',
+            'retry_after_seconds',
+            'limit',
+            'remaining',
+            'count',
+        ];
+        $safe = [];
+
+        foreach (array_slice($details, 0, 50, true) as $key => $value) {
+            if (! is_string($key) || ! in_array($key, $allowedKeys, true)) {
+                continue;
+            }
+
+            if ($key === 'fields' && is_array($value)) {
+                $safe['fields'] = array_slice(
+                    array_values(array_filter(
+                        array_map(
+                            static fn ($field): ?string => is_string($field)
+                                ? mb_substr($field, 0, 128)
+                                : null,
+                            $value,
+                        ),
+                        static fn (?string $field): bool => $field !== null,
+                    )),
+                    0,
+                    50,
+                );
+                continue;
+            }
+
+            if (is_string($value)) {
+                $safe[$key] = mb_substr($value, 0, 128);
+            } elseif (is_int($value) || is_float($value) || is_bool($value) || $value === null) {
+                $safe[$key] = $value;
+            }
+        }
+
+        return $safe;
+    }
     }
 }
