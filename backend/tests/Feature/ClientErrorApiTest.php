@@ -58,7 +58,7 @@ class ClientErrorApiTest extends TestCase
     {
         $requestId = 'validation-request-123';
 
-        $this->withHeader('X-Request-ID', $requestId)
+        $response = $this->withHeader('X-Request-ID', $requestId)
             ->postJson('/api/v1/diagnostics/client-errors', [
                 'error_code' => 'invalid code with spaces',
                 'category' => 'calendar',
@@ -69,7 +69,33 @@ class ClientErrorApiTest extends TestCase
             ])
             ->assertUnprocessable()
             ->assertHeader('X-Request-ID', $requestId)
+            ->assertJsonPath('request_id', $requestId)
+            ->assertJsonPath('error.code', 'validation_failed');
+
+        $this->assertEqualsCanonicalizing(
+            ['error_code', 'occurred_at'],
+            $response->json('error.details.fields'),
+        );
+    }
+
+    public function test_manual_authentication_errors_use_the_shared_error_envelope(): void
+    {
+        $requestId = 'unauthenticated-request-123';
+
+        $this->withHeader('X-Request-ID', $requestId)
+            ->getJson('/api/v1/me')
+            ->assertUnauthorized()
+            ->assertHeader('X-Request-ID', $requestId)
+            ->assertJsonPath('error.code', 'unauthenticated')
             ->assertJsonPath('request_id', $requestId);
+    }
+
+    public function test_unknown_api_routes_use_a_stable_not_found_error_code(): void
+    {
+        $this->getJson('/api/v1/route-that-does-not-exist')
+            ->assertNotFound()
+            ->assertJsonPath('error.code', 'not_found')
+            ->assertJsonPath('error.message', 'The requested resource was not found.');
     }
 
     public function test_sensitive_or_unstructured_fields_are_rejected(): void
