@@ -104,6 +104,37 @@ class ClientErrorApiTest extends TestCase
             ->assertJsonPath('error.message', 'The requested resource was not found.');
     }
 
+    public function test_error_details_are_allowlisted_and_bounded(): void
+    {
+        Route::get('/api/v1/testing/conflict', static function () {
+            return response()->json([
+                'error' => [
+                    'code' => 'revision_conflict',
+                    'message' => 'The document changed.',
+                    'details' => [
+                        'current_revision' => str_repeat('r', 200),
+                        'access_token' => 'must-not-leak',
+                        'fields' => array_fill(0, 60, 'field_name'),
+                    ],
+                ],
+            ], 409);
+        });
+
+        $response = $this->getJson('/api/v1/testing/conflict')
+            ->assertConflict()
+            ->assertJsonPath('error.code', 'revision_conflict');
+
+        $details = $response->json('error.details');
+        $this->assertSame(128, mb_strlen($details['current_revision']));
+        $this->assertArrayNotHasKey('access_token', $details);
+        $this->assertCount(50, $details['fields']);
+        $this->assertNotEmpty($response->json('request_id'));
+        $this->assertSame(
+            $response->json('request_id'),
+            $response->headers->get('X-Request-ID'),
+        );
+    }
+
     public function test_server_errors_do_not_expose_exception_details(): void
     {
         Route::get('/api/v1/testing/server-error', static function () {
