@@ -224,6 +224,58 @@ void main() {
       client.close();
     });
 
+    test('exports and restores a documentation backup envelope', () async {
+      final requests = <http.Request>[];
+      final backup = {
+        'manifest': {
+          'format': 'phakphum.documentation.backup',
+          'schema_version': 1,
+          'scope': 'personal',
+          'scope_owner_key': 'user:7',
+          'payload_sha256': List.filled(64, 'a').join(),
+        },
+        'payload': {
+          'folders': [],
+          'documents': [],
+          'revisions': [],
+          'document_audit_events': [],
+          'folder_audit_events': [],
+        },
+      };
+      final client = DocumentationApiClient(
+        baseUrl: 'https://calendar.example.test',
+        idTokenProvider: () async => 'google-token',
+        httpClient: MockClient((request) async {
+          requests.add(request);
+          if (request.method == 'GET') {
+            return http.Response(jsonEncode({'data': backup}), 200);
+          }
+          return http.Response(jsonEncode({
+            'data': {
+              'status': 'restored',
+              'payload_sha256': List.filled(64, 'a').join(),
+              'counts': {'inserted': {}, 'skipped': {}},
+            },
+          }), 200);
+        }),
+      );
+
+      final exported = await client.exportBackup(
+        scope: 'organization',
+        organizationId: 'org-1',
+      );
+      final restored = await client.restoreBackup(backup: exported);
+
+      expect(exported['manifest']['format'], 'phakphum.documentation.backup');
+      expect(restored['status'], 'restored');
+      expect(requests.first.url.path, '/api/v1/documentation/backup/export');
+      expect(requests.first.url.queryParameters['organization_id'], 'org-1');
+      expect(requests.last.url.path, '/api/v1/documentation/backup/restore');
+      expect(requests.last.method, 'POST');
+      expect((jsonDecode(requests.last.body) as Map)['idempotency_key'], isNotEmpty);
+      client.close();
+    });
+
     test('rejects non-HTTPS API URLs except loopback development', () {
       expect(
         () => DocumentationApiClient(

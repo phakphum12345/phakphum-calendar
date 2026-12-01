@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 
 import '../infrastructure/documentation_api_client.dart';
@@ -210,6 +212,93 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
   Future<void> _goToBreadcrumb(int index) async {
     setState(() => _folderStack.removeRange(index + 1, _folderStack.length));
     await _load();
+  }
+
+  Future<void> _exportBackup() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final backup = await widget.apiClient.exportBackup(
+        scope: _scope,
+        organizationId: _scope == 'organization' ? _organizationId : null,
+      );
+      final bytes = Uint8List.fromList(
+        utf8.encode(JsonEncoder.withIndent('  ').convert(backup)),
+      );
+      final timestamp = DateTime.now().toUtc().toIso8601String().replaceAll(':', '-');
+      await FileSaver.instance.saveFile(
+        name: 'phakphum-documentation-backup-$timestamp',
+        bytes: bytes,
+        fileExtension: 'json',
+        mimeType: MimeType.text,
+      );
+      _message('ส่งออกข้อมูลสำรองแล้ว');
+    } on DocumentationApiException catch (e) {
+      _message(e.message);
+    } on Object catch (e) {
+      _message('ส่งออกข้อมูลสำรองไม่สำเร็จ: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _restoreBackup() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+        withData: true,
+      );
+      if (picked == null || picked.files.isEmpty) return;
+      final bytes = picked.files.single.bytes;
+      if (bytes == null) {
+        _message('อ่านไฟล์ข้อมูลสำรองไม่ได้');
+        return;
+      }
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is! Map) {
+        _message('รูปแบบไฟล์ข้อมูลสำรองไม่ถูกต้อง');
+        return;
+      }
+      final backup = decoded.map((key, value) => MapEntry(key.toString(), value));
+      final manifest = backup['manifest'];
+      if (manifest is! Map || manifest['format'] != 'phakphum.documentation.backup') {
+        _message('ไฟล์นี้ไม่ใช่ข้อมูลสำรองเอกสารของ Phakphum Calendar');
+        return;
+      }
+      final counts = manifest['counts'] is Map
+          ? (manifest['counts'] as Map).entries.map((entry) => '${entry.key}: ${entry.value}').join('\n')
+          : 'ไม่พบจำนวนรายการ';
+      if (!mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('ยืนยันการกู้คืนข้อมูลเอกสาร'),
+          content: Text(
+            'ข้อมูลในไฟล์:\n$counts\n\nระบบจะเพิ่มเฉพาะรายการที่ยังไม่มี และจะไม่เขียนทับรายการที่แตกต่างกัน หากพบ Conflict จะยกเลิกทั้งชุด\n\nต้องใช้ Application Encryption Key เดิมเพื่อถอดรหัส Revision',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ยกเลิก')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('ตรวจสอบและกู้คืน')),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+      final result = await widget.apiClient.restoreBackup(backup: backup);
+      final resultCounts = result['counts'];
+      _message('กู้คืนข้อมูลสำรองแล้ว: $resultCounts');
+      await _load();
+    } on DocumentationApiException catch (e) {
+      _message(e.message);
+    } on FormatException catch (e) {
+      _message('ไฟล์ JSON ไม่ถูกต้อง: $e');
+    } on Object catch (e) {
+      _message('กู้คืนข้อมูลสำรองไม่สำเร็จ: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _createFolder() async {
@@ -652,23 +741,35 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
                 label: const Text('ย้อนกลับหนึ่งระดับ'),
               ),
             ),
-          if (_canWrite)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _exportBackup,
+                icon: const Icon(Icons.download_outlined),
+                label: const Text('ส่งออกข้อมูลสำรอง'),
+              ),
+              if (_canWrite)
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _restoreBackup,
+                  icon: const Icon(Icons.settings_backup_restore),
+                  label: const Text('กู้คืนข้อมูลสำรอง'),
+                ),
+              if (_canWrite)
                 OutlinedButton.icon(
                   onPressed: _busy ? null : _createFolder,
                   icon: const Icon(Icons.create_new_folder_outlined),
                   label: const Text('สร้างโฟลเดอร์'),
                 ),
+              if (_canWrite)
                 FilledButton.icon(
                   onPressed: _busy ? null : _import,
                   icon: const Icon(Icons.upload_file),
                   label: const Text('นำเข้าไฟล์ .md'),
                 ),
-              ],
-            ),
+            ],
+          ),
           if (!_canWrite && _scope == 'organization')
             const Text('สมาชิกอ่านได้ เจ้าของหรือผู้ดูแลจึงแก้ไขได้'),
           if (_busy) const LinearProgressIndicator(),

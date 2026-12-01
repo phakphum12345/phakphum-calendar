@@ -15,6 +15,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Backup payloads are integrity-protected canonical data; never normalize their contents.
+        $middleware->trimStrings(except: [
+            fn (Request $request): bool => $request->is('api/v1/documentation/backup/*'),
+        ]);
+        $middleware->convertEmptyStringsToNull(except: [
+            fn (Request $request): bool => $request->is('api/v1/documentation/backup/*'),
+        ]);
         $middleware->api(prepend: [
             AttachRequestId::class,
         ]);

@@ -1,8 +1,8 @@
 # Documentation Library API v1
 
-**Implementation sequence:** PR #257 (document API), PR #258 (safe Markdown preview), PR #259 (document activity/audit), PR #260 (managed folders; this branch).
+**Implementation sequence:** PR #257 (document API), #258 (safe Markdown preview), #259 (document activity/audit), #260 (managed folders), and #261 (integrity-checked backup/restore).
 
-This is an incremental implementation record. It does not claim that backup/restore or offline conflict resolution is complete.
+The initial v1 document, safe preview, audit, folder lifecycle and integrity-checked backup/restore flows are implemented in this PR series. Offline conflict resolution, staged restore preview and large-scope/chunked backup remain outside this initial acceptance.
 
 ## Authentication and scope
 
@@ -30,6 +30,8 @@ Document and folder lifecycle events are append-only application records. Events
 
 | Method | Path | Purpose |
 |---|---|---|
+| GET | `/api/v1/documentation/backup/export` | Export an integrity-checked scope backup |
+| POST | `/api/v1/documentation/backup/restore` | Validate and merge missing records from a backup |
 | GET | `/api/v1/documentation/folders` | List folders in the authorized scope |
 | GET | `/api/v1/documentation/tree` | List child folders and documents under a parent |
 | POST | `/api/v1/documentation/folders` | Create a folder |
@@ -66,13 +68,21 @@ Create requires title, filename and content; optional fields include scope, orga
 - Update/restore use compare-and-set revision tokens; stale writes return HTTP 409.
 - Missing or out-of-scope documents return HTTP 404; inactive/non-member organization access and unauthorized organization writes return HTTP 403.
 
+## Backup and restore contract
+
+Export includes folders, documents, encrypted immutable revisions, document audit events and folder audit events, including soft-deleted records. The manifest binds the scope, schema version, record counts, canonical payload SHA-256, application-key HMAC, byte count and an application-key fingerprint. The v1 payload is limited to 5 MiB and bounded record counts; the API returns HTTP 413 rather than silently truncating larger scopes.
+
+Restore requires an owner/admin for organization scope and the same scope owner key and application encryption key fingerprint. It verifies the manifest record counts against every payload collection, checksum and HMAC, validates folder/document/revision/audit references and decrypts each revision to verify its content checksum. Restore is merge-only: exact existing rows are skipped, missing rows are inserted, and any differing ID, path, filename, revision or audit identity conflict aborts the entire transaction. An idempotency ledger makes a repeated restore request replay-safe. It never overwrites or deletes existing data.
+
+The backup contains encrypted revision ciphertext, not plaintext Markdown. Restoring requires the original Laravel APP_KEY and compatible user/organization identities. Keep the APP_KEY and database identity records in a separate protected operational backup; this JSON export alone is not a complete disaster-recovery package.
+
 ## Flutter behavior
 
 The library supports personal/organization scopes, folder navigation and breadcrumbs, folder create/rename/move/delete, folder activity, Markdown import into the selected folder, document preview through the conservative Safe Markdown Renderer, document editing as a new revision, revision history/restore, and document activity.
 
 ## Remaining acceptance
 
-Still not implemented or accepted: full CommonMark/GFM parity, tables/task lists/syntax highlighting/clickable links, export and complete backup/restore, offline drafts, reconnect sync and three-way conflict UI, retention/deletion policy, collaborative editing, and large-file streaming. No claim of full disaster recovery is made.
+Still not implemented or accepted: full CommonMark/GFM parity, tables/task lists/syntax highlighting/clickable links, staged restore preview, large-scope/chunked backup streaming, external Drive backup scheduling, offline drafts, reconnect sync and three-way conflict UI, retention/deletion policy, collaborative editing, and full disaster-recovery acceptance. No claim of full disaster recovery is made.
 
 ## Verification
 

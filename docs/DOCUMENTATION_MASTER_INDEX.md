@@ -3,13 +3,8 @@
 This index defines the documentation architecture, not a fixed implementation sequence. Workstreams progress according to verified dependencies and readiness.
 
 - Repository: phakphum12345/phakphum-calendar
-- Historical delivery baseline: documentation tree introduced through PR #188. Current source reconciliation is tracked in PR #256; the root [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) is the canonical live navigation index.
-- Rule: document presence is not implementation evidence; every status needs source/runtime evidence and exact SHA. The recursive inventory and current source/test traceability are maintained in [DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md](governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md) and [REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md).
-
-## Engineering and project completion
-- [Change delivery protocol](engineering/CHANGE_DELIVERY_PROTOCOL.md)
-- [Project completion protocol — E2E-ONEPASS](engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md)
-- [CI and quality policy](engineering/CI_AND_QUALITY_POLICY.md)
+- Historical delivery baseline: documentation tree introduced through PR #188. PR #256's source-reconciliation baseline is merged, but its 2026-11-30 inventory and traceability snapshots are dated evidence, not live CI status. The root [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) is the canonical navigation index.
+- Rule: document presence is not implementation evidence; every status needs source/runtime evidence and exact SHA. Re-fetch the live repository state before making release claims. Historical inventory and traceability snapshots remain available in [DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md](governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md) and [REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md).
 
 ## 1. Documentation tree
 
@@ -24,7 +19,7 @@ docs/
 ├── identity/           # public authentication and account lifecycle
 ├── platform/           # platform support, install, signing, release
 ├── data/               # ownership, persistence and migrations
-├── engineering/        # CI policy, change delivery and E2E completion
+├── engineering/        # CI policy and change delivery
 ├── quality/            # test strategy and acceptance evidence
 ├── operations/         # zero-cost operations and observability
 ├── governance/         # document control and status policy
@@ -47,7 +42,8 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
 - [Product home](product/README.md)
   - [Product scope and Personal/Organization/Hybrid modes](product/PRODUCT_SCOPE_AND_USER_MODES.md)
   - [User journeys and capability boundaries](product/USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md)
-  - [Documentation library and Markdown import specification](product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md) — proposed safe in-app Markdown tree/upload contract; implementation remains missing.
+  - [Documentation library and Markdown import specification](product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md)
+  - [Documentation Library API v1](api/DOCUMENTATION_LIBRARY_API_V1.md) — implemented endpoints, authorization, revisions, managed folders and scoped backup/restore contract. — initial API, safe Markdown preview, audit, managed folder tree and scoped backup/restore are implemented in PRs #257–#261; full CommonMark/GFM parity, staged restore preview, offline conflict resolution, chunked backup and app-wide disaster recovery remain unaccepted.
 - Existing UX references: [APP_WIDE_UX_REDESIGN.md](APP_WIDE_UX_REDESIGN.md), [NEW_APP_STRUCTURE_TH.md](NEW_APP_STRUCTURE_TH.md).
 
 ## 4. Workforce, roster and shift pay
@@ -87,7 +83,6 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
 - [Engineering home](engineering/README.md)
   - [CI and quality policy](engineering/CI_AND_QUALITY_POLICY.md)
   - [Change delivery protocol](engineering/CHANGE_DELIVERY_PROTOCOL.md)
-  - [Project completion protocol — E2E-ONEPASS](engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md)
 - [Quality home](quality/README.md)
   - [End-to-end test strategy](quality/END_TO_END_TEST_STRATEGY.md)
 - Existing: [CI_AUTO_DETECTION.md](CI_AUTO_DETECTION.md), [ci/SELF_HOSTED_WINDOWS_RUNNER.md](ci/SELF_HOSTED_WINDOWS_RUNNER.md), [END_TO_END_WORKFLOW.md](END_TO_END_WORKFLOW.md), [COMPARISON_FOUNDATION.md](COMPARISON_FOUNDATION.md), [CALENDAR_PREVIEW_AND_SYNC.md](CALENDAR_PREVIEW_AND_SYNC.md), [SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md](SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md). Current contracts: [integration protocols](protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md), [Calendar preview/sync](CALENDAR_PREVIEW_AND_SYNC.md), and [transaction lifecycle matrix](domain/SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md).

@@ -1,9 +1,9 @@
 # Backup, restore and recovery evidence matrix
 
-- Status: source-reconciled recovery contract; complete backup/restore is not implemented.
-- Reviewed: 2026-11-30.
-- Code baseline: `main` `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`.
-- Sources inspected: `TimelineArchiveService`, `RosterRevisionService`, `RosterHistoryRestoreWorkflow`, `GridRosterImportWorkflow`, `GridRosterBundleJournal`, `DriveArchiveService`, Schedule repository/API and [ADR-0012](../adr/ADR-0012-timeline-persistence-and-drive-backup.md).
+- Status: source-reconciled recovery contract; the initial documentation-library backup/restore slice is implemented in PR #261, while complete application backup/restore remains unimplemented.
+- Reviewed: 2026-12-01.
+- Code baseline: `main` `13db433a735657702a8e709e8751653eff785de8`.
+- Sources inspected: `TimelineArchiveService`, `RosterRevisionService`, `RosterHistoryRestoreWorkflow`, `GridRosterImportWorkflow`, `GridRosterBundleJournal`, `DriveArchiveService`, Schedule repository/API, `DocumentationBackupController`, `DocumentationBackupApiTest` and [ADR-0012](../adr/ADR-0012-timeline-persistence-and-drive-backup.md).
 - Related: [integration protocol](../protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md), [schedule/domain lifecycle](DOMAIN_RULES_AND_LIFECYCLES.md), [roster import reliability](../ROSTER_PARSER_RELIABILITY_SPEC.md).
 
 ## 1. Recovery assets are distinct
@@ -18,6 +18,7 @@ The current project has several recovery-related stores and workflows. They must
 | Drive revision reader | `RosterRevisionService` reads Google Drive revision metadata and XLSX exports | Read-only source history when provider revisions/export links are available | Guaranteed indefinite history, full workbook metadata preservation or a backup writer |
 | History restore workflow | `RosterHistoryRestoreWorkflow` scans a Drive revision, asks for review/decisions, converts and commits via import workflow | A reviewed Drive revision can be restored into a canonical Schedule using conditional commit | Restoration of transactions, pay statements, settings, all local history or a lossless workbook round-trip |
 | Monthly Drive archive | `DriveArchiveService` makes idempotent monthly copies of the original file | Separate source-file copy in user-visible Drive | Timeline archive backup, canonical Schedule backup or verified restore |
+| Documentation library backup | PR #261 adds a scope-bound Laravel export/restore API for folders, documents, encrypted revisions and document/folder audit events, with SHA-256, APP_KEY HMAC, count validation and merge-only restore | Documentation-library data in the same compatible user/organization scope and APP_KEY | Schedules, transactions, Shift Pay, user settings, OAuth/session secrets, chunked large scopes or complete disaster recovery |
 | Cloud Timeline backup | No complete implementation found; ADR-0012 remains proposed | Not available | Cross-device recovery and disaster recovery must not be claimed |
 
 The Grid import journal is a separate recovery mechanism, not the Timeline archive. The local `GridRosterBundleJournal` keeps two alternating records and verifies PREPARED/COMMITTED writes by read-back. When the backend gateway is configured, `ScheduleImportJournalController` stores owner-scoped PREPARED/COMMITTED records, requires a matching PREPARED record before COMMITTED, validates the accepted Schedule fingerprint and encrypts Schedule/provenance payloads with Laravel Crypt. `GridRosterImportWorkflow` discovers local/remote records, shows a read-only recovery assessment and requires explicit user confirmation before replay. It refuses stale base revisions and recognizes an already-applied accepted fingerprint.
@@ -136,6 +137,7 @@ Target workflow:
 - Monthly original-file Drive copies: implemented as a separate feature.
 - Canonical Schedule remote persistence/CAS: implemented foundation.
 - Complete cross-device application backup: **not implemented**.
+- Documentation-library backup/restore: **initial scoped implementation in PR #261; not an application-wide backup**.
 - Complete restore of transactions, Shift Pay, organization state and all settings: **not implemented**.
 - Backup encryption/key recovery, retention, restore drills and disaster-recovery acceptance: **pending**.
 
