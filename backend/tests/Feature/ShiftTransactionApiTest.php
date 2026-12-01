@@ -662,11 +662,13 @@ class ShiftTransactionApiTest extends TestCase
 
         $this->assertNotNull(collect($complete['transfers'])->firstWhere('transfer_key', 'primary')['fulfilled_at']);
         $this->assertNotNull(collect($complete['transfers'])->firstWhere('transfer_key', 'return')['fulfilled_at']);
-        $this->postJson(
+        $returnFulfillment = $this->postJson(
             "/api/v1/shift-transactions/{$created['id']}/fulfill",
             ['transfer_id' => 'return'],
             $this->auth('alice-token'),
-        )->assertOk()->assertJsonPath('data.status', 'completed');
+        );
+        $this->assertSame(200, $returnFulfillment->status(), $returnFulfillment->getContent());
+        $returnFulfillment->assertJsonPath('data.status', 'completed');
         $this->assertSame(
             2,
             DB::table('shift_transaction_events')
