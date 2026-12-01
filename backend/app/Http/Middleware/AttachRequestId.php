@@ -109,6 +109,9 @@ class AttachRequestId
         }
         $payload['error'] = $error;
         $payload['request_id'] = $requestId;
+        if ($status >= 500) {
+            $payload['message'] = $message;
+        }
 
         unset($payload['exception'], $payload['file'], $payload['line'], $payload['trace']);
 
