@@ -6,6 +6,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -33,4 +34,36 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
+        $exceptions->respond(function (Response $response): Response {
+            $request = request();
+            if (! $request->is('api/*') || $response->getStatusCode() < 400) {
+                return $response;
+            }
+
+            $requestId = $request->attributes->get('request_id');
+            if (! is_string($requestId) || $requestId === '') {
+                return $response;
+            }
+
+            $response->headers->set('X-Request-ID', $requestId);
+            if (! str_contains(
+                strtolower($response->headers->get('Content-Type', '')),
+                'application/json',
+            )) {
+                return $response;
+            }
+
+            $payload = json_decode((string) $response->getContent(), true);
+            if (! is_array($payload)) {
+                return $response;
+            }
+
+            $payload['request_id'] = $requestId;
+            $response->setContent(json_encode(
+                $payload,
+                JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
+            ));
+
+            return $response;
+        });
     })->create();
