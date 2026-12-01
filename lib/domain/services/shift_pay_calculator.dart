@@ -320,7 +320,14 @@ class ShiftPayCalculator {
 
   double _roundAmount(double amount, int decimalPlaces) {
     final factor = math.pow(10, decimalPlaces).toDouble();
-    return (amount * factor).roundToDouble() / factor;
+    final scaled = amount * factor;
+    // Match PHP_ROUND_HALF_UP for non-negative currency amounts. A decimal
+    // half such as 1.005 can be represented just below the binary midpoint,
+    // so compensate by two ULPs at the scaled magnitude before rounding.
+    const machineEpsilon = 2.220446049250313e-16;
+    final epsilon = scaled.abs() * machineEpsilon * 2;
+    final adjusted = scaled + (scaled.isNegative ? -epsilon : epsilon);
+    return adjusted.roundToDouble() / factor;
   }
 
   int _specificity(ShiftPayRule rule) =>
