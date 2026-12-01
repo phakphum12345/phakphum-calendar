@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/roster_display_preferences.dart';
+import '../widgets/roster_display_settings_dialog.dart';
+
 import '../../../../domain/entities/schedule.dart';
 import '../../../../core/result/result.dart';
 import '../../../../l10n/l10n.dart';
@@ -16,6 +19,8 @@ import '../widgets/schedule_grid.dart';
 import '../widgets/schedule_view_scaffold.dart';
 import '../widgets/schedule_view_selector.dart';
 import '../widgets/schedule_year_overview.dart';
+import '../widgets/schedule_table_view.dart';
+import '../widgets/schedule_timeline_view.dart';
 
 class ScheduleWorkspacePage extends StatefulWidget {
   const ScheduleWorkspacePage({
@@ -35,6 +40,54 @@ class ScheduleWorkspacePage extends StatefulWidget {
 
 class _ScheduleWorkspacePageState extends State<ScheduleWorkspacePage> {
   ScheduleViewMode mode = ScheduleViewMode.month;
+  RosterDisplayPreferences displayPreferences = const RosterDisplayPreferences();
+  bool _displayPreferencesResolved = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreDisplayPreferences();
+  }
+
+  Future<void> _restoreDisplayPreferences() async {
+    RosterDisplayPreferences value;
+    try {
+      value = await RosterDisplayPreferencesStore().load();
+    } on Object {
+      value = const RosterDisplayPreferences();
+    }
+    if (!mounted || _displayPreferencesResolved) return;
+    _displayPreferencesResolved = true;
+    setState(() {
+      displayPreferences = value;
+      mode = ScheduleViewMode.values.firstWhere((item) => item.name == value.viewMode,
+        orElse: () => ScheduleViewMode.month);
+    });
+  }
+
+  Future<void> _saveDisplayPreferences(RosterDisplayPreferences value) async {
+    if (!mounted) return;
+    _displayPreferencesResolved = true;
+    setState(() {
+      displayPreferences = value;
+      mode = ScheduleViewMode.values.firstWhere((item) => item.name == value.viewMode,
+        orElse: () => ScheduleViewMode.month);
+    });
+    await RosterDisplayPreferencesStore().save(value);
+  }
+
+  Future<void> _openDisplaySettings() async {
+    // Derive the dialog's mode from the active view so display-only changes
+    // can never restore a stale mode after navigation.
+    final currentPreferences = displayPreferences.copyWith(viewMode: mode.name);
+    final value = await showDialog<RosterDisplayPreferences>(
+      context: context,
+      builder: (context) => RosterDisplaySettingsDialog(
+        initialPreferences: currentPreferences,
+      ),
+    );
+    if (value != null) await _saveDisplayPreferences(value);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,22 +96,36 @@ class _ScheduleWorkspacePageState extends State<ScheduleWorkspacePage> {
       builder: (context, controller) => ScheduleViewScaffold(
         title: 'Schedule',
         controller: controller,
+        appBarActions: [IconButton(tooltip: 'Roster display settings',
+          onPressed: _openDisplaySettings, icon: const Icon(Icons.tune_rounded))],
+        showFilters: displayPreferences.showFilters,
+        showStatistics: displayPreferences.showStatistics && mode != ScheduleViewMode.year,
+        showLegend: displayPreferences.showLegend,
         viewSelector: ScheduleViewSelector(
           value: mode,
-          onChanged: (value) => setState(() => mode = value),
+          onChanged: (value) => _saveDisplayPreferences(displayPreferences.copyWith(viewMode: value.name)),
         ),
         periodHeader: mode == ScheduleViewMode.year
             ? _YearHeader(controller: controller)
             : null,
-        showStatistics: mode != ScheduleViewMode.year,
         child: mode == ScheduleViewMode.year
             ? ScheduleYearOverview(
                 year: controller.currentMonth.year,
                 controller: controller,
                 onMonthSelected: (month) {
                   controller.loadMonth(month);
-                  setState(() => mode = ScheduleViewMode.month);
+                  _saveDisplayPreferences(displayPreferences.copyWith(viewMode: 'month'));
                 },
+              )
+            : mode == ScheduleViewMode.table
+            ? ScheduleTableView(
+                days: _days(controller),
+                assignmentsFor: controller.assignmentsFor,
+              )
+            : mode == ScheduleViewMode.timeline
+            ? ScheduleTimelineView(
+                days: _days(controller),
+                assignmentsFor: controller.assignmentsFor,
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -67,6 +134,12 @@ class _ScheduleWorkspacePageState extends State<ScheduleWorkspacePage> {
                     days: _days(controller),
                     assignmentsFor: controller.assignmentsFor,
                     showMonthPadding: mode == ScheduleViewMode.month,
+                    initialZoom: displayPreferences.zoom,
+                    compact: displayPreferences.compact,
+                    maxAssignments: displayPreferences.maxAssignmentsPerDay,
+                    onZoomChanged: (value) => _saveDisplayPreferences(
+                      displayPreferences.copyWith(zoom: value),
+                    ),
                     selectedDate: controller.selectedDay,
                     onDaySelected: (day) {
                       final date = day.date;
@@ -76,7 +149,9 @@ class _ScheduleWorkspacePageState extends State<ScheduleWorkspacePage> {
                       }
                       controller.selectDay(date);
                       if (mode != ScheduleViewMode.day) {
-                        setState(() => mode = ScheduleViewMode.day);
+                        _saveDisplayPreferences(
+                          displayPreferences.copyWith(viewMode: 'day'),
+                        );
                       }
                     },
                   ),
@@ -100,7 +175,9 @@ class _ScheduleWorkspacePageState extends State<ScheduleWorkspacePage> {
       ScheduleDay(date: date);
 
   List<ScheduleDay> _days(ScheduleController controller) {
-    if (mode == ScheduleViewMode.month) {
+    if (mode == ScheduleViewMode.month ||
+        mode == ScheduleViewMode.table ||
+        mode == ScheduleViewMode.timeline) {
       return controller.schedule.days;
     }
 

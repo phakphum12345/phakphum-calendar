@@ -17,6 +17,9 @@ class ScheduleGrid extends StatefulWidget {
     this.dragEnabled = false,
     this.onAssignmentDrop,
     this.initialZoom = 1,
+    this.compact = false,
+    this.maxAssignments = 3,
+    this.onZoomChanged,
   }) : assert(initialZoom >= 0.75 && initialZoom <= 1.75);
 
   final List<ScheduleDay> days;
@@ -31,6 +34,9 @@ class ScheduleGrid extends StatefulWidget {
   final void Function(ScheduleDragPayload payload, ScheduleDay targetDay)?
   onAssignmentDrop;
   final double initialZoom;
+  final bool compact;
+  final int maxAssignments;
+  final ValueChanged<double>? onZoomChanged;
 
   @override
   State<ScheduleGrid> createState() => _ScheduleGridState();
@@ -38,6 +44,12 @@ class ScheduleGrid extends StatefulWidget {
 
 class _ScheduleGridState extends State<ScheduleGrid> {
   late double zoom = widget.initialZoom;
+
+  @override
+  void didUpdateWidget(covariant ScheduleGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialZoom != widget.initialZoom) zoom = widget.initialZoom;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,9 +85,12 @@ class _ScheduleGridState extends State<ScheduleGrid> {
                   value: zoom,
                   min: 0.75,
                   max: 1.75,
-                  divisions: 4,
+                  divisions: 8,
                   label: '${(zoom * 100).round()}%',
-                  onChanged: (value) => setState(() => zoom = value),
+                  onChanged: (value) {
+                    setState(() => zoom = value);
+                    widget.onZoomChanged?.call(value);
+                  },
                 ),
               ),
               Icon(
@@ -114,10 +129,10 @@ class _ScheduleGridState extends State<ScheduleGrid> {
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: columns,
                           childAspectRatio: widget.showMonthPadding
-                              ? 0.9
-                              : 0.75,
-                          crossAxisSpacing: 8,
-                          mainAxisSpacing: 8,
+                              ? (widget.compact ? 1.05 : 0.9)
+                              : (widget.compact ? 0.9 : 0.75),
+                          crossAxisSpacing: widget.compact ? 4 : 8,
+                          mainAxisSpacing: widget.compact ? 4 : 8,
                         ),
                         itemCount: itemCount,
                         itemBuilder: (context, index) {
@@ -135,6 +150,8 @@ class _ScheduleGridState extends State<ScheduleGrid> {
                             ),
                             isSelected: _sameDay(day.date, widget.selectedDate),
                             dragEnabled: widget.dragEnabled,
+                            compact: widget.compact,
+                            maxAssignments: widget.maxAssignments,
                             onAssignmentDrop: widget.onAssignmentDrop == null
                                 ? null
                                 : (payload) =>

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum ScheduleViewMode { month, week, day, year }
+enum ScheduleViewMode { month, week, day, year, table, timeline }
 
 class ScheduleViewSelector extends StatelessWidget {
   const ScheduleViewSelector({
@@ -37,6 +37,16 @@ class ScheduleViewSelector extends StatelessWidget {
             value: ScheduleViewMode.year,
             icon: Icon(Icons.calendar_month_outlined),
             label: Text('Year'),
+          ),
+          ButtonSegment(
+            value: ScheduleViewMode.table,
+            icon: Icon(Icons.table_rows_outlined),
+            label: Text('Table'),
+          ),
+          ButtonSegment(
+            value: ScheduleViewMode.timeline,
+            icon: Icon(Icons.view_timeline_outlined),
+            label: Text('Timeline'),
           ),
         ],
         selected: {value},
