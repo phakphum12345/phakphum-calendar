@@ -69,7 +69,9 @@ class WebPushSenderTest extends TestCase
         ]);
         $client = openssl_pkey_get_details($clientPrivateKey);
         $ec = $client['ec'];
-        $publicKey = "\x04".$ec['x'].$ec['y'];
+        $publicKey = "\x04"
+            .str_pad($ec['x'], 32, "\x00", STR_PAD_LEFT)
+            .str_pad($ec['y'], 32, "\x00", STR_PAD_LEFT);
         $authSecret = random_bytes(16);
 
         $vapidPrivateKey = openssl_pkey_new([
@@ -83,7 +85,11 @@ class WebPushSenderTest extends TestCase
             '=',
         );
         config([
-            'services.web_push.vapid_public_key' => $encode("\x04".$vapidEc['x'].$vapidEc['y']),
+            'services.web_push.vapid_public_key' => $encode(
+                "\x04"
+                    .str_pad($vapidEc['x'], 32, "\x00", STR_PAD_LEFT)
+                    .str_pad($vapidEc['y'], 32, "\x00", STR_PAD_LEFT),
+            ),
             'services.web_push.vapid_private_key' => $encode(str_pad($vapidEc['d'], 32, "\x00", STR_PAD_LEFT)),
             'services.web_push.vapid_subject' => 'mailto:push@example.test',
         ]);
