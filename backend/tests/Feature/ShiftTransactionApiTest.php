@@ -647,7 +647,12 @@ class ShiftTransactionApiTest extends TestCase
             "/api/v1/shift-transactions/{$created['id']}/fulfill",
             ['transfer_id' => 'primary'],
             $this->auth('bob-token'),
-        )->assertOk()->assertJsonPath('data.status', 'approved');
+        )->assertOk()
+            ->assertJsonPath('data.status', 'approved')
+            ->assertJsonPath('data.sync_status', 'synced');
+        $storedBeforeReturn = DB::table('shift_transactions')->where('id', $created['id'])->first();
+        $this->assertSame('approved', $storedBeforeReturn->status);
+        $this->assertSame('synced', $storedBeforeReturn->sync_status);
         $this->assertSame(
             1,
             DB::table('shift_transaction_events')
