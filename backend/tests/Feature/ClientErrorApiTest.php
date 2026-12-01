@@ -54,6 +54,24 @@ class ClientErrorApiTest extends TestCase
         ])->assertAccepted();
     }
 
+    public function test_validation_error_body_includes_the_response_correlation_id(): void
+    {
+        $requestId = 'validation-request-123';
+
+        $this->withHeader('X-Request-ID', $requestId)
+            ->postJson('/api/v1/diagnostics/client-errors', [
+                'error_code' => 'invalid code with spaces',
+                'category' => 'calendar',
+                'message' => 'Failure',
+                'platform' => 'android',
+                'app_version' => '4.1.0',
+                'occurred_at' => 'not-a-date',
+            ])
+            ->assertUnprocessable()
+            ->assertHeader('X-Request-ID', $requestId)
+            ->assertJsonPath('request_id', $requestId);
+    }
+
     public function test_sensitive_or_unstructured_fields_are_rejected(): void
     {
         $this->postJson('/api/v1/diagnostics/client-errors', [
