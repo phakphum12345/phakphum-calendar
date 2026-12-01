@@ -297,8 +297,23 @@ void main() {
         decimalPlaces: 2,
       );
 
+      final largeValueBelowTie = calculator.calculate(
+        input: input,
+        rules: const [
+          ShiftPayRule(
+            id: 'large-below-half',
+            employmentType: EmploymentType.dailyPaid,
+            dayCategory: WorkDayCategory.regularWeekday,
+            shiftTypeId: 'night',
+            fixedAmount: 987.0249999999999,
+          ),
+        ],
+        decimalPlaces: 2,
+      );
+
       expect(tie.amount, 1.01);
       expect(belowTie.amount, 1.0);
+      expect(largeValueBelowTie.amount, 987.02);
     });
 
     test('equal-specificity matches are rejected instead of selecting by order', () {
