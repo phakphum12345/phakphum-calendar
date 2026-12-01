@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 /// Configurable work-day classification and additional shift-pay calculation.
 ///
