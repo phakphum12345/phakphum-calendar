@@ -6,6 +6,11 @@ This index defines the documentation architecture, not a fixed implementation se
 - Historical delivery baseline: documentation tree introduced through PR #188. Current source reconciliation is tracked in PR #256; the root [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) is the canonical live navigation index.
 - Rule: document presence is not implementation evidence; every status needs source/runtime evidence and exact SHA. The recursive inventory and current source/test traceability are maintained in [DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md](governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md) and [REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md).
 
+## Engineering and project completion
+- [Change delivery protocol](engineering/CHANGE_DELIVERY_PROTOCOL.md)
+- [Project completion protocol — E2E-ONEPASS](engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md)
+- [CI and quality policy](engineering/CI_AND_QUALITY_POLICY.md)
+
 ## 1. Documentation tree
 
 ```text
@@ -19,7 +24,7 @@ docs/
 ├── identity/           # public authentication and account lifecycle
 ├── platform/           # platform support, install, signing, release
 ├── data/               # ownership, persistence and migrations
-├── engineering/        # CI policy and change delivery
+├── engineering/        # CI policy, change delivery and E2E completion
 ├── quality/            # test strategy and acceptance evidence
 ├── operations/         # zero-cost operations and observability
 ├── governance/         # document control and status policy
@@ -82,6 +87,7 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
 - [Engineering home](engineering/README.md)
   - [CI and quality policy](engineering/CI_AND_QUALITY_POLICY.md)
   - [Change delivery protocol](engineering/CHANGE_DELIVERY_PROTOCOL.md)
+  - [Project completion protocol — E2E-ONEPASS](engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md)
 - [Quality home](quality/README.md)
   - [End-to-end test strategy](quality/END_TO_END_TEST_STRATEGY.md)
 - Existing: [CI_AUTO_DETECTION.md](CI_AUTO_DETECTION.md), [ci/SELF_HOSTED_WINDOWS_RUNNER.md](ci/SELF_HOSTED_WINDOWS_RUNNER.md), [END_TO_END_WORKFLOW.md](END_TO_END_WORKFLOW.md), [COMPARISON_FOUNDATION.md](COMPARISON_FOUNDATION.md), [CALENDAR_PREVIEW_AND_SYNC.md](CALENDAR_PREVIEW_AND_SYNC.md), [SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md](SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md). Current contracts: [integration protocols](protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md), [Calendar preview/sync](CALENDAR_PREVIEW_AND_SYNC.md), and [transaction lifecycle matrix](domain/SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md).
