@@ -3,11 +3,14 @@
 ## Latest verified repository baseline
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Current main SHA: `a6accebc5af256e73cb653817569b1bd57e493ad` (PR #264 squash merge; parent `3054b47d222e0292a11f0c1e96c71f5cc0ed9835`).
+- Current main SHA: `13a75b2d15bf7c886ef2034ef812af9ba133912b` (PR #266 squash merge; parent `a6accebc5af256e73cb653817569b1bd57e493ad`).
 - PR #261 added scoped integrity-checked documentation backup/restore and merged at `ee43891b192575f6ed1dbbbc0fdb192190df7348`.
 - PR #263 reconciled this live index and merged at `3054b47d222e0292a11f0c1e96c71f5cc0ed9835`; the current baseline is therefore newer than the SHA recorded in the previous live section.
 - The current recursive Git tree contains **221 Markdown/MDX files**. The 2026-11-30 inventory's 207-file count is historical; the current-tree addendum is recorded in the authority map.
-- PR #264 (restore-conflict test hardening) merged at `a6accebc5af256e73cb653817569b1bd57e493ad`; exact-head Laravel Backend CI, Dependency Security, Auto Detect CI and Cross-platform Runtime passed on head `f3885899ea9e57c43bff5dc79734b4864c9d6e5e`. PR #265 was closed as superseded by PR #266; PR #266 is the only current open PR. Its combined documentation/manifest candidate is undergoing exact-head CI.
+- PR #264 (restore-conflict atomicity test hardening and P-256 fixture correction) merged at `a6accebc5af256e73cb653817569b1bd57e493ad`; exact-head Laravel Backend CI, Dependency Security, Auto Detect CI and Cross-platform Runtime passed on head `f3885899ea9e57c43bff5dc79734b4864c9d6e5e`.
+- PR #266 (documentation evidence reconciliation and canonical DISKPATH manifest regeneration) merged at `13a75b2d15bf7c886ef2034ef812af9ba133912b`; its exact-head DISKPATH Manifest Validation, Dependency Security, Flutter Web, Linux, Android, Windows, Auto Detect CI and Cross-platform Runtime all completed successfully.
+- PR #260, #261, #252, #253 and #254 are merged. PR #261's backup/restore feature is scoped to the documentation library; it is not a full application backup/disaster-recovery system.
+- Current open PR count: **0** (checked after PR #266 merge). No post-merge workflow evidence has yet been established for `13a75b2d...`; do not infer it from exact-head PR checks. No production deployment or deployed SHA is established.
 - Main SHA `a6accebc...`: post-merge Laravel Backend CI, Dependency Security, Auto Detect CI and Cross-platform Runtime all completed successfully. No production deployment or deployed SHA is established.
 - GitHub branch API reports `main` as `protected: false` and protection disabled. Treat all merge gates as manually enforced; do not assume server-enforced required checks.
 - PR #255 (X-OPD source-column provenance), #256 (governance baseline), and #257–#261 (documentation library) are merged. The documentation library now has an authenticated Flutter UI and Laravel API for folder navigation, Markdown import/edit/preview, immutable revisions, activity/audit, and bounded scoped backup/restore. It is not a full application backup/disaster-recovery system.
@@ -30,15 +33,14 @@
 
 ## Immediate continuous execution queue
 
-1. Complete PR #266 exact-head CI and review; merge only after all applicable checks pass.
-2. Reconcile the full current Markdown/MDX tree (221 files) against the inventory/authority map; resolve stale implementation claims and overlapping requirements without deleting historical evidence.
-4. Use the closed-but-unmerged PR disposition below to avoid reviving stale stacked branches; reopen or reimplement only if a concrete requirement or source/test gap is not represented on main.
-5. Continue product implementation from source/test gaps in the canonical requirements and protocol documents: roster/parser, transaction lifecycle, Shift Pay, OAuth, AI, notifications, backend contracts and user journeys.
-6. Keep external acceptance blockers explicit: original workbooks, employer compensation policy, OAuth/provider credentials, VAPID secrets, real device accounts, HTTPS production configuration and deployment/signing ownership.
-7. Re-fetch exact-head CI after every commit and post-merge workflows for every merge SHA. Keep PASS, FAIL, PENDING, SKIPPED and UNKNOWN distinct.
-8. Update this live section after each merge; dated checkpoints below remain historical only.
+1. Reconcile the full current Markdown/MDX tree (221 files) against the inventory/authority map; resolve stale implementation claims and overlapping requirements without deleting historical evidence.
+2. Continue product implementation from verified source/test gaps in the canonical requirements and protocol documents, prioritizing roster/parser correctness, transaction lifecycle, Shift Pay parity and recipient evidence, public OAuth/account lifecycle, AI runtime/security, notifications and shared backend contracts.
+3. Verify original X-OPD/clinic workbook acceptance, multi-department six-month schedules, real Google Calendar override preservation and device journeys when source workbooks/accounts are available.
+4. Close operational gaps only with owner-controlled configuration: employer compensation policy, OAuth/provider credentials, VAPID secrets, HTTPS production endpoint, scheduler/worker, signing and deployment ownership.
+5. Re-fetch exact-head CI after every commit and post-merge workflows for every merge SHA. Keep PASS, FAIL, PENDING, SKIPPED and UNKNOWN distinct; never infer deployment from CI.
+6. Update this live section after each merge; dated checkpoints below remain historical only.
 
-## Closed-but-unmerged PR disposition — audited against main `a6accebc5af256e73cb653817569b1bd57e493ad`
+## Historical closed-but-unmerged PR disposition — audited at main `a6accebc5af256e73cb653817569b1bd57e493ad` (pre-PR #266)
 
 GitHub reports **35 closed PRs without a merge commit** at this checkpoint. The 34 historical branches were compared with current main source, tests and later merged PRs; PR #265 was then closed as a duplicate whose full contents are included in PR #266. These are not pending merges; the entries below are superseded, integrated, or historical branches. Reuse current mainline code rather than merging stale stacked branches.
 
