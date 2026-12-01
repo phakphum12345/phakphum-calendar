@@ -48,6 +48,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('คลังเอกสาร Markdown'), findsOneWidget);
+      expect(find.text('ส่งออกข้อมูลสำรอง'), findsOneWidget);
+      expect(find.text('กู้คืนข้อมูลสำรอง'), findsOneWidget);
       expect(find.text('Ward guide'), findsOneWidget);
       expect(find.textContaining('ward-guide.md'), findsOneWidget);
       expect(find.text('นำเข้าไฟล์ .md'), findsOneWidget);

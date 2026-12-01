@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\CalendarSyncCoordinationController;
 use App\Http\Controllers\Api\V1\ClientErrorController;
+use App\Http\Controllers\Api\V1\DocumentationBackupController;
 use App\Http\Controllers\Api\V1\DocumentationController;
 use App\Http\Controllers\Api\V1\DocumentationFolderController;
 use App\Http\Controllers\Api\V1\GoogleAccountController;
@@ -31,6 +32,8 @@ Route::prefix('v1')->group(function (): void {
         ->name('api.v1.diagnostics.client-errors');
 
     Route::middleware(['throttle:120,1', 'google.account'])->group(function (): void {
+        Route::get('/documentation/backup/export', [DocumentationBackupController::class, 'export'])->name('api.v1.documentation.backup.export');
+        Route::post('/documentation/backup/restore', [DocumentationBackupController::class, 'restore'])->name('api.v1.documentation.backup.restore');
         Route::get('/documentation/folders', [DocumentationFolderController::class, 'index'])->name('api.v1.documentation.folders.index');
         Route::get('/documentation/tree', [DocumentationFolderController::class, 'tree'])->name('api.v1.documentation.tree');
         Route::post('/documentation/folders', [DocumentationFolderController::class, 'store'])->name('api.v1.documentation.folders.store');

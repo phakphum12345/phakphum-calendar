@@ -255,6 +255,38 @@ class DocumentationApiClient {
     ));
   }
 
+  Future<Map<String, dynamic>> exportBackup({
+    String scope = 'personal',
+    String? organizationId,
+  }) async {
+    final parameters = <String, String>{'scope': scope};
+    if (scope == 'organization' && organizationId != null) {
+      parameters['organization_id'] = organizationId;
+    }
+    final response = await _request(
+      'GET',
+      'documentation/backup/export',
+      query: parameters,
+    );
+    return _mapData(response);
+  }
+
+  Future<Map<String, dynamic>> restoreBackup({
+    required Map<String, dynamic> backup,
+  }) async {
+    final manifest = backup['manifest'];
+    final payload = backup['payload'];
+    if (manifest is! Map || payload is! Map) {
+      throw const FormatException('Invalid documentation backup file.');
+    }
+    final response = await _request('POST', 'documentation/backup/restore', body: {
+      'manifest': manifest,
+      'payload': payload,
+      'idempotency_key': _newKey(),
+    });
+    return _mapData(response);
+  }
+
   Future<Map<String, dynamic>> document(String id) async {
     final response = await _request('GET', 'documentation/$id');
     return _mapData(response);

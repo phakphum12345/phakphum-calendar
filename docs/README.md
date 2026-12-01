@@ -1,6 +1,6 @@
-# Current documentation status — 2026-11-28
+# Documentation status and navigation
 
-See [Live Project Status](project/LIVE_PROJECT_STATUS_2026-11-28.md) and [Remaining Acceptance](project/REMAINING_ACCEPTANCE_2026-11-28.md) for the current main SHA and remaining work. Historical dated audits and trackers remain available below; verify their baseline before relying on them.
+The 2026-11-28 project-status documents linked below are historical snapshots, not current status. For a current release decision, re-fetch the live GitHub `main` SHA, open PRs, exact-head workflows and post-merge checks; dated audit documents must not be treated as live CI evidence.
 
 ---
 

@@ -1,7 +1,7 @@
 # Documentation library and Markdown import specification
 
-- Status: partially implemented in the documentation-library feature branches; folder/document APIs and initial Flutter tree/import/preview workflows exist, while export/backup/restore and offline conflict resolution remain unimplemented.
-- Reviewed: 2026-11-30.
+- Status: the initial document API, safe Markdown preview, audit history, managed folder tree and integrity-checked backup/restore flows are implemented in PRs #257–#261. Offline conflict resolution, staged restore preview, chunked large-scope backup, scheduled cloud backup and full disaster recovery remain unimplemented or unaccepted.
+- Reviewed: 2026-12-01.
 - Scope: browse a documentation tree, create/edit Markdown documents and import an existing `.md` file without silently overwriting another version.
 - Related: [product scope](PRODUCT_SCOPE_AND_USER_MODES.md), [user journeys](USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md), [API error/request correlation](../protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md), [security/tenant isolation](../domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md), [backup/restore](../domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md).
 
@@ -13,7 +13,7 @@ This is not a general-purpose file manager and is not an arbitrary code executio
 
 ## 2. Ownership and access model
 
-Two scopes are proposed:
+Two scopes are supported in the initial implementation:
 
 | Scope | Read | Create/update | Delete/restore |
 |---|---|---|---|
@@ -28,10 +28,10 @@ If the product later wants ordinary organization members to edit documents, that
 
 ## 3. Tree and document model
 
-Target entities (folder and document foundations now exist; full recovery and offline contracts remain target):
+Implemented entities (offline synchronization and full disaster-recovery behavior remain outside the initial scope):
 
-- `documentation_folders`: folder ID, scope, owner/organization ID, parent folder ID, display name, normalized slug, timestamps, deleted timestamp.
-- `documentation_documents`: document ID, scope, owner/organization ID, folder ID, title, normalized filename, MIME type fixed to Markdown, current revision ID, timestamps, deleted timestamp.
+- `documentation_folders`: folder ID, scope, owner/organization ID, parent folder ID, display name, normalized sibling-name key, relative path, optimistic version, timestamps and deleted timestamp.
+- `documentation_documents`: document ID, scope, owner/organization ID, folder ID, title, normalized filename, current revision ID and revision number, timestamps and deleted timestamp. The v1 upload/preview contract accepts Markdown only; no MIME-type column is required.
 - `documentation_revisions`: revision ID, document ID, monotonically increasing revision number, content checksum, encrypted Markdown content, author ID, created timestamp, optional change note.
 - `documentation_audit_events`: append-only create/move/rename/upload/update/delete/restore events with actor, request ID, target IDs and safe metadata.
 
@@ -91,7 +91,7 @@ All endpoints live under the authenticated API group and inherit request-ID midd
 | POST | `/api/v1/documentation/documents/{documentId}/restore` | Restore a prior revision by creating a new current revision |
 | DELETE | `/api/v1/documentation/documents/{documentId}` | Soft-delete with audit event |
 
-All writes require request correlation and an idempotency key scoped to actor/operation. Update/restore operations require expected revision. A stale revision returns conflict and must preserve the local draft.
+All writes require request correlation and an idempotency key scoped to the authorized owner/organization scope and operation. The server records the authenticated actor and request ID in append-only audit events. Update/restore operations require expected revision. A stale revision returns conflict and must preserve the local draft.
 
 ## 7. Offline and conflict behavior
 
