@@ -3,27 +3,28 @@
 ## Latest verified repository baseline
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Current main SHA: `7313034d8dfa8351c27e92e0345a1571c7e1d315` (PR #281 squash merge).
+- Current main SHA: `f2c99c206cce208080af332c9f0fc665e2d5c6ac` (PR #280 squash merge).
 - PR #271 (transaction fulfillment replay/idempotency fix) is included in main history.
 - PR #274 (bounded retry for Xcode jobs cancelled before acquiring a runner; same-repository origin verification; fail-closed handling for unknown/fork origins) is merged at `46b0cf8036cbf983ac02e736d348c29d00901069`.
 - PR #277 (skip stale Xcode retries and fail closed for unknown origins) is merged at `a3273d126ef172aaf17578194852f933728af87e`.
 - PR #281 (cancel obsolete queued/in-progress Xcode runs when a same-repository PR advances or closes) is merged at `7313034d8dfa8351c27e92e0345a1571c7e1d315`.
+- PR #280 (shared Laravel JSON error envelope, bounded details, safe 5xx redaction and Request ID middleware) is merged at `f2c99c206cce208080af332c9f0fc665e2d5c6ac`. Laravel Backend CI passed 221 tests / 2,069 assertions on the exact PR head before merge.
 - PR #273 was closed without merge; its macOS runner-label experiment did not establish Xcode availability.
-- Current open PR count: **6** — #270 structured transaction errors, #275 this live index, #276 Web Push HTTPS/request correlation, #278 Documentation API error details/correlation, #279 Shift Pay rounding parity, and #280 normalized JSON API error envelopes.
-- Current exact PR heads after branch reconciliation:
-  - #270: `bb78ab40b0eb88fb6bf1300b366fc6a398ca434e` — 7 exact-head checks have passed, 9 remain queued/in progress, and none has failed; POST and PUT structured-error regression tests were added alongside GET coverage.
-  - #275: branch reconciled to the latest main and this index refreshed; use the PR's current head SHA for exact-head check verification before merge.
-  - #276: `7ae07c2a4c5538d4bf696a990ac525155195dbf5` — 11 exact-head checks passed, 8 remain queued/in progress, none failed. Web Push remote origins require HTTPS; request IDs and structured response errors are retained. Its unsigned iOS Xcode build, bundle verification, packaging and artifact upload passed; macOS Xcode remains queued.
-  - #278: `4581053a1ee462953a4452e5873dc8192c1b8e07` — 13 exact-head checks passed, 5 remain queued/in progress, none failed; Documentation API errors retain bounded structured details and response/local correlation IDs.
-  - #279: `9be861d1b2bb0e735e87d6bef59cac21a2d2e8bc` — 13 exact-head checks passed, 7 remain queued/in progress, none failed; Dart/PHP half-up rounding parity and regression coverage are implemented.
-  - #280: `5f74c09c690ceb656fdfdbc839eba411ff45ef3a` — 3 exact-head checks passed and 4 remain queued/in progress, none failed. Laravel Backend CI passed 221 tests / 2,069 assertions after fixing the 5xx fallback and exercising redaction through API middleware.
-- All six open PRs had no submitted reviews or unresolved review threads at the latest review inspection. Recheck before merging.
-- Post-merge workflows for main `7313034d8dfa8351c27e92e0345a1571c7e1d315`: Dependency Security, Retry unstarted Xcode jobs, Auto Detect CI, Cross-platform Runtime, Build Linux, Build Android, Build Windows and Final Gate completed successfully. Build and Deploy Web also completed, but the backend guard skipped publication and deployed-SHA verification. Windows and Android quality/tests passed but production release artifacts were skipped by the same backend guard. iOS/macOS evidence was missing on this main push.
+- Current open PR count: **5** — #270 structured transaction errors, #275 this live index and ADR/release-doc reconciliation, #276 Web Push HTTPS/request correlation, #278 Documentation API error details/correlation, and #279 Shift Pay rounding parity.
+- Current exact PR heads after updating all branches to main `f2c99c206cce208080af332c9f0fc665e2d5c6ac`:
+  - #270: `b29658706500decc834a1a473a8ce2e3bd7d6960` — checks have restarted; Windows PowerShell is in progress and the remaining platform/security checks are queued; no failures observed yet.
+  - #275: branch updated to the latest main and this index refreshed; use the PR's current head SHA for exact-head verification before merge.
+  - #276: `a0a641f9578c9347305f1d2dbc54aa8c1e09659b` — checks restarted; Linux release build is in progress and the Xcode/iOS job is queued. The previous head `7ae07c2a4c5538d4bf696a990ac525155195dbf5` produced a successful unsigned iOS artifact, but that is not evidence for the new head.
+  - #278: `50858c59f5e0d71f562c0e67dbe0d285f80ef2af` — 3 exact-head checks passed, 12 remain queued/in progress, none failed; Documentation API errors retain bounded structured details and response/local correlation IDs.
+  - #279: `93c5f0040846a51e49d63bd09b8820149c865923` — 5 exact-head checks passed, 11 remain queued/in progress, none failed; Dart/PHP half-up rounding parity and regression coverage are implemented.
+- All five open PRs had no submitted reviews or unresolved review threads at the latest inspection before this rebase; recheck before merging.
+- Post-merge workflows for main `f2c99c206cce208080af332c9f0fc665e2d5c6ac`: Dependency Security and Laravel Backend CI completed successfully; Auto Detect CI and Cross-platform Runtime were still in progress. Do not infer full platform release readiness from this backend-focused merge.
+- The prior full-platform main gate on `7313034d8dfa8351c27e92e0345a1571c7e1d315` passed, but its backend guard skipped Windows/Android/Linux production release artifacts and skipped Pages publication/deployed-SHA verification. That evidence remains historical for that exact SHA only.
 - The latest recursive tree contains 1,532 tracked entries, including **221 Markdown files**; earlier counts are historical.
 - No open non-PR GitHub issues were returned at the latest inspection.
 - Production deployment and deployed SHA are **not verified**. A workflow named Build and Deploy Web is not proof of successful publication or deployed-SHA verification.
-- iOS/macOS Xcode evidence is assessed independently: queued, skipped, cancelled, missing or unknown is not a pass. PRs #274/#277/#281 improve queue handling. PR #276 now proves an unsigned iOS build and artifact upload on its exact PR head, but does not prove signed distribution or production readiness.
-- This PR also reconciles duplicate ADR identifiers: canonical ADR-0015 and ADR-0016 are indexed in `docs/adr/README.md`; historical ADR-0012/0013 paths remain as compatibility notices.
+- iOS/macOS Xcode evidence is assessed independently: queued, skipped, cancelled, missing or unknown is not a pass. PRs #274/#277/#281 improve queue handling. PR #276's previous head built unsigned iOS successfully; its new exact head must pass again, and no current signed distribution or production readiness is established.
+- This PR reconciles duplicate ADR identifiers: canonical ADR-0015 and ADR-0016 are indexed in `docs/adr/README.md`; historical ADR-0012/0013 paths remain as compatibility notices.
 
 ## Current workstream status
 
