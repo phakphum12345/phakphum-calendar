@@ -67,7 +67,7 @@ class AttachRequestId
                 412 => 'precondition_failed',
                 422 => 'validation_failed',
                 429 => 'rate_limited',
-                default => 'http_error',
+                default => $status >= 500 ? 'internal_error' : 'http_error',
             };
         }
 
