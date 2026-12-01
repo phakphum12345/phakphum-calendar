@@ -409,6 +409,42 @@ void main() {
     client.close();
   });
 
+  test('preserves structured server error code, details, and correlation ID', () async {
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async => http.Response(
+        jsonEncode({
+          'error': {
+            'code': 'revision_conflict',
+            'message': 'The schedule has changed.',
+            'details': {
+              'expected_revision': 4,
+              'actual_revision': 5,
+            },
+          },
+        }),
+        409,
+        headers: {'x-request-id': 'server-request-123'},
+      )),
+    );
+
+    await expectLater(
+      client.listTransactions(),
+      throwsA(isA<ShiftTransactionApiException>()
+          .having((error) => error.statusCode, 'statusCode', 409)
+          .having((error) => error.code, 'code', 'revision_conflict')
+          .having((error) => error.message, 'message', 'The schedule has changed.')
+          .having((error) => error.correlationId, 'correlationId', 'server-request-123')
+          .having(
+            (error) => error.details,
+            'details',
+            {'expected_revision': 4, 'actual_revision': 5},
+          )),
+    );
+    client.close();
+  });
+
   test('reports an unconfigured API URL without network access', () async {
     var requestCount = 0;
     final client = ShiftTransactionApiClient(
