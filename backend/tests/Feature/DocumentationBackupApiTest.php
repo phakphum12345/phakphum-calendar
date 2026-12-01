@@ -208,11 +208,11 @@ class DocumentationBackupApiTest extends TestCase
         $current = DB::table('documentation_documents')->first();
         $currentDetail = $this->getJson('/api/v1/documentation/'.$current->id, $this->auth('alice-token'))
             ->assertOk()->json('data');
-        $this->putJson('/api/v1/documentation/'.$current->id, [
+        $updated = $this->putJson('/api/v1/documentation/'.$current->id, [
             'expected_revision' => $currentDetail['revision'],
             'content' => '# Changed after backup',
             'idempotency_key' => 'change-after-backup',
-        ], $this->auth('alice-token'))->assertOk();
+        ], $this->auth('alice-token'))->assertOk()->json('data');
         $this->postJson('/api/v1/documentation/backup/restore', [
             'manifest' => $backup['manifest'],
             'payload' => $backup['payload'],
@@ -223,7 +223,7 @@ class DocumentationBackupApiTest extends TestCase
         $afterConflict = $this->getJson('/api/v1/documentation/'.$current->id, $this->auth('alice-token'))
             ->assertOk()->json('data');
         $this->assertSame('# Changed after backup', $afterConflict['content']);
-        $this->assertSame((int) $currentDetail['revision'] + 1, (int) $afterConflict['revision']);
+        $this->assertSame((int) $updated['revision'], (int) $afterConflict['revision']);
 
         $this->postJson('/api/v1/documentation/backup/restore', [
             'manifest' => $backup['manifest'],
