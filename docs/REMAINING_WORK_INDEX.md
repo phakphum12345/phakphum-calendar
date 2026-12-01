@@ -33,12 +33,56 @@
 1. Complete PR #265 exact-head CI and review; merge only after all applicable checks pass.
 2. Complete PR #266 exact-head platform builds, Cross-platform Runtime, Dependency Security and DISKPATH validation; merge only after every applicable check passes.
 3. Reconcile the full current Markdown/MDX tree (221 files) against the inventory/authority map; resolve stale implementation claims and overlapping requirements without deleting historical evidence.
-4. Audit every closed-but-unmerged PR for unique work not represented on main; classify each as superseded, duplicate, abandoned or recoverable, and restore unique valid work through focused PRs.
+4. Use the closed-but-unmerged PR disposition below to avoid reviving stale stacked branches; reopen or reimplement only if a concrete requirement or source/test gap is not represented on main.
 5. Continue product implementation from source/test gaps in the canonical requirements and protocol documents: roster/parser, transaction lifecycle, Shift Pay, OAuth, AI, notifications, backend contracts and user journeys.
 6. Keep external acceptance blockers explicit: original workbooks, employer compensation policy, OAuth/provider credentials, VAPID secrets, real device accounts, HTTPS production configuration and deployment/signing ownership.
 7. Re-fetch exact-head CI after every commit and post-merge workflows for every merge SHA. Keep PASS, FAIL, PENDING, SKIPPED and UNKNOWN distinct.
 8. Update this live section after each merge; dated checkpoints below remain historical only.
 
+## Closed-but-unmerged PR disposition — audited against main `a6accebc5af256e73cb653817569b1bd57e493ad`
+
+GitHub reports **34 closed PRs without a merge commit** at this checkpoint. The changed-file inventories were compared with current main source, tests and later merged PRs. These are not 34 pending merges; the entries below are superseded, integrated, or historical branches. Reuse current mainline code rather than merging stale stacked branches.
+
+| Closed PR | Disposition | Current main evidence / superseding work |
+|---:|---|---|
+| #241 | Superseded | Employment/compensation model and Shift Pay employment profile are present in main; later #242 integrated the workforce model and API. |
+| #218 | Superseded | Seven-package roadmap is present in main through #219; retain one canonical roadmap. |
+| #209 | Historical docs replaced | Old project completion package is not current; later #216, #253, #256 and #263 provide the current live status, E2E protocol, governance baseline and work index. No unique application source change in #209. |
+| #205 | Integrated | Reviewer-selected orientation and date correction are present in `monthly_roster_section_parser.dart`, `grid_roster_review_page.dart` and their tests; #210 is the current-main follow-up. |
+| #204 | Integrated | Reviewed Drive revision restore is present in `roster_history_restore_workflow.dart` and tests; #211 reconciled the implementation on main. |
+| #200 | Integrated | Vertical date-axis parser and tests are present through #192; current implementation is `vertical_monthly_roster_section_parser.dart`. |
+| #199 | Integrated | Explicit axis mapping is present in `roster_grid_axis_mapping.dart` and tests through #192. |
+| #198 | Integrated | Grid import, source provenance, Schedule CAS and backend journal foundations are on main through #192; restart-recovery coverage was extended in #252. |
+| #196 | Integrated | Conditional Google Calendar updates/deletes use ETags and `If-Match` in `google_calendar_sync_gateway.dart`; `google_calendar_sync_gateway_test.dart` covers stale ETags and conditional mutations. Later sync integration superseded the old branch. |
+| #191 | Integrated | Web Push subscription, VAPID sender, outbox, worker and tests are on main through #212 and subsequent notification integration. |
+| #185 | Integrated | Backend Calendar Sync reconciliation is represented in the current transaction/sync services and tests; later reconciliation work superseded the branch. |
+| #184 | Integrated | Immutable Shift Pay calculation snapshots and profile API are on main through #186; #242 extends employment, assignment and statement lifecycle. |
+| #180 | Superseded | Domain documentation tree and navigation are on main through #188 and later #256; do not restore the old bulk documentation branch. |
+| #178 | Historical docs replaced | Status and traceability edits were superseded by #188 and the newer #256 governance baseline. |
+| #175 | Superseded | Independent iOS Xcode workflow is on main through #179 and later workflow maintenance. |
+| #174 | Superseded | Independent macOS Xcode workflow is on main through #179 and later workflow maintenance. |
+| #172 | Historical docs replaced | Old implementation-status/traceability snapshot is superseded by #188, #216 and #256; historical SHA evidence remains historical. |
+| #170 | Integrated | Organization membership audit gateway, panel and tests are on main through #171. |
+| #163 | Integrated | Responsive yearly schedule overview and widget tests are on main through #165. |
+| #150 | Historical docs replaced | Repository inventory/status material was superseded by #166 and the current #256 governance inventory. |
+| #146 | Superseded | Current `.github/workflows/laravel.yml` configures the Laravel test environment and SQLite; verify current workflow, not the stale CI branch. |
+| #143 | Integrated | `.github/dependabot.yml` and `test/dependabot_config_test.dart` are present on main. |
+| #142 | Superseded | Current `.github/workflows/laravel.yml` and backend README contain the maintained Laravel CI setup. |
+| #141 | Integrated | November/December roster selection regression is present in `test/app_controller_november_december_roster_e2e_test.dart`. |
+| #140 | Integrated | Strict Google ID-token audience validation and unit tests are present in the current backend verifier. |
+| #36 | Superseded | GitHub Pages deployment is maintained by current `.github/workflows/web.yml`, including exact deployment metadata. |
+| #35 | Integrated/refactored | Owner-scoped saved-sheet identity and selection are present in `SavedSheet`, Google API client and current tests; the old picker branch is not needed. |
+| #33 | Superseded | GitHub Pages deployment is maintained by current `.github/workflows/web.yml`. |
+| #30 | Replaced by current repair | The old count-only manifest branch is superseded by PR #266, which regenerates both canonical manifests from the repository generator and validates every entry. |
+| #28 | Integrated/refactored | Selected-period filtering is implemented in current roster settings/controller logic and November/December E2E tests; the old standalone range model is no longer present. |
+| #24 | Integrated | Edition-aware first-run selection and setup are present in `app_shell.dart`, `AppEdition` and first-login setup UI. |
+| #23 | Duplicate/superseded | Duplicate first-run setup branch; current edition-aware flow is maintained on main. |
+| #19 | Empty historical PR | No changed files were returned for the closed PR; no implementation is available to recover. |
+| #2 | Integrated/refactored | Google API requests and response streams have bounded 30-second timeouts in `google_api_client.dart`, covered by timeout tests. |
+
+**Disposition rule:** do not merge any of these closed branches directly. If a current requirement is still unmet, create a focused PR from current main with a regression test and evidence; preserve the historical PR as audit context.
+
+---
 ## Release and governance gates
 
 - Do not merge when an applicable check is pending, failed, skipped, missing or unknown.
