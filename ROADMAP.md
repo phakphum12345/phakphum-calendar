@@ -1,6 +1,6 @@
 # Product and Engineering Roadmap
 
-This roadmap is evidence-driven. A phase is complete only when implementation, tests, security review, documentation and exact-head CI agree. Roadmap presence is not proof of implementation.
+This roadmap is evidence-driven. A phase is complete only when implementation, tests, security review, documentation and exact-head CI agree. Roadmap presence is not proof of implementation. For current repository SHA, PR, CI and package status, use the live [Master Work Index](docs/REMAINING_WORK_INDEX.md); this roadmap records package scope and acceptance, not a substitute status snapshot.
 
 ## Phase 1 — Core roster and calendar workflows
 
@@ -37,28 +37,31 @@ This roadmap is evidence-driven. A phase is complete only when implementation, t
 - PR #183: user Shift Pay profile persistence and organization-owned rules with authorization.
 - PR #186: backend calculation and immutable, idempotent historical snapshots.
 - PR #187: durable Calendar Sync attempt history and per-transfer event reconciliation, preserving the legacy completion payload.
+- Later merged work adds approved work confirmations, assignment-bound immutable calculation snapshots, correction history, organization statements, personal estimates, and Personal-only statement issue/history/correction APIs. See the live [Master Work Index](docs/REMAINING_WORK_INDEX.md) for the current evidence checkpoint.
 
 **Remaining acceptance work**
-- Connect calculations to confirmed roster assignments and monthly statements.
-- Verify Flutter/backend decimal precision behavior and rounding policy.
-- Implement actual Google Calendar provider calls, timeout handling and provider-side idempotency. PR #187 records sync outcomes; it does not create external events.
+- Verify complete Personal, Organization and Hybrid user journeys, including offline behavior and supported-platform statement export.
+- Complete recipient-linked per-task transfer evidence and statement reconciliation; sender-side quantities alone are not authoritative proof of receipt.
+- Define configurable break, overtime, holiday and partial-month salary policies. Do not hard-code statutory or organization-specific rules without an accepted policy.
+- Verify decimal precision/rounding parity, production-database concurrency and immutable historical statement reproduction.
+- Implement and accept actual Google Calendar provider calls, timeout handling and provider-side idempotency. PR #187 records sync outcomes; it does not itself prove live provider writes.
 
 ## Phase 4 — Notifications and reminders
 
-**Missing implementation**
-- `NotificationService` currently defines an interface but no concrete delivery implementation was found.
+**Implemented foundations — partial**
+- Backend Web Push subscription management, VAPID token generation, payload encryption, transactional outbox, worker delivery records, retries/dead-letter handling and expired-subscription cleanup exist in source and automated tests.
+- Flutter Web subscription client and service-worker integration exist in source and tests.
 
-**Decisions required before implementation**
-- Supported platforms and minimum OS versions.
-- Whether reminders must fire while the app is closed or device is offline.
-- Timezone and daylight-saving policy.
-- Permission denial, rescheduling, cancellation and duplicate-delivery behavior.
+**Remaining acceptance work**
+- Configure real VAPID secrets and operate the scheduler/worker in the intended self-hosted environment.
+- Verify delivery, renewal, unsubscribe, expiry and retry behavior on a registered supported browser/device.
+- Define and verify notification preferences, timezone/daylight-saving behavior, permission denial, rescheduling, cancellation and duplicate-delivery behavior.
+- Determine whether native local/background notifications are in scope for Android/iOS/desktop and implement/test only the accepted platform targets.
+- A fake transport or passing unit test is not proof of real device delivery.
 
-**Acceptance criteria**
-- Permission-aware local notification adapter and/or backend push delivery.
-- Stable notification IDs and idempotent schedule/cancel operations.
-- Tests for timezone boundaries, changed/cancelled shifts, denied permissions and app restart.
-- No secrets or roster data exposed in notification payloads or logs.
+**Safety**
+- No secrets or roster/patient data may be exposed in notification payloads or logs.
+- Browser Web Push must not be represented as native iOS/Android push acceptance.
 
 ## Phase 5 — Historical roster recovery
 

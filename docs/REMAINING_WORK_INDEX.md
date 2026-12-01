@@ -1,28 +1,33 @@
-# Master Work Index — live status 2026-11-30
+# Master Work Index — live status 2026-12-01
 
-## Latest verified checkpoint — PR #249 merged
+## Latest verified repository baseline
 
-- Latest verified main SHA before this Shift Pay delivery branch: a35b8c9558b30550a4a5ba7e2185f310163b41d7.
-- PR #249 Personal-only Shift Pay statements merged at this SHA. Exact-head CI passed 19/19; post-merge CI on this main SHA passed 18/18.
-- PR #248 Personal Shift Pay estimates merged at parent SHA 94723d538e84a2fef47c0a17f80dcce7de367bba. Exact-head CI passed 19/19; post-merge CI passed 18/18.
-- PR #251 is the current Shift Pay personal-statement delivery branch; no other open PRs were found before opening it.
-- Main CI is green, but production release is not established: GitHub Pages deployment and deployed-SHA verification were SKIPPED because ORGANIZATION_API_BASE_URL is not configured as HTTPS. The Windows production release artifact was also SKIPPED by the backend guard. Android, iOS, Linux, and macOS production artifacts were not accepted by the Final Gate. Do not report a production deployment or installable production release.
-- Main branch protection is disabled: GitHub reports protected=false and required_status_checks enforcement_level=off with no required contexts. This needs repository-owner/admin configuration; a green workflow does not protect main from unverified direct changes.
-- Repository tree inventory at this checkpoint: 1,152 files, 207 Markdown files, 34 database migrations, 237 test files, and 23 GitHub Actions workflow files. This is a structural inventory, not a claim that every Markdown file has been reconciled.
+- Repository: `phakphum12345/phakphum-calendar`; default branch: `main`.
+- Current main SHA verified from GitHub: `d515c166d6f024c16c0255821bb009dd3a6a3ab0`.
+- PR #255 (X-OPD source-column fidelity regression coverage) merged into main at `d515c166d6f024c16c0255821bb009dd3a6a3ab0`.
+- PR #259 (documentation activity history and audit events) merged into main at `13db433a735657702a8e709e8751653eff785de8`; it is an ancestor of current main.
+- PR #260 (managed documentation folder tree) remains OPEN, Draft, base `main`, head `8acbcdf9a5abfb6c1c40df7f13af6a8c1de944b4`. Its Laravel, Web, Android, Windows, Linux, macOS, security, format and PR-gate workflows passed on that exact head; the iOS Xcode job was cancelled and has been re-queued. It is not merge-ready until the iOS job completes successfully.
+- PR #261 (integrity-checked backup/restore) remains OPEN, Draft, stacked on #260, head `532a170599567d5d47ea5d26f343aefbc465bda6`. Laravel, Web, Android, Windows, Linux, security, format and PR-gate workflows passed on that exact head; iOS and macOS Xcode jobs were cancelled and have been re-queued. It must be rebased onto the post-#260 main SHA and retested after #260 merges.
+- PR #252 (Protocol v1 restart-recovery tests) remains OPEN, base `main`, refreshed head `39e6fe887256f69bb10215b29a874ba62f19ea84`; its diff remains exactly two test files (71 additions, no deletions). Linux failed in PDFium bootstrap; a retry is queued. Other checks are still running or queued. Do not merge until all exact-head checks and the PR gate pass.
+- PR #254 (persisted roster display customization) remains OPEN, base `main`, refreshed head `d10b35b91f6743e70e0bc5b2006c27d626f3e44c`; its diff remains focused on 11 schedule UI/preference/test files. Linux failed in the same PDFium bootstrap; a retry is queued. Other checks are still running or queued. Do not merge until all exact-head checks and the PR gate pass.
+- PR #253 (this documentation/protocol delivery) remains OPEN, base `main`, refreshed head `6d7e9c33871b640f51fd579b635ea5d486d1b4f5` before this checkpoint correction. Its baseline now records current main and merged PR SHAs; the review finding about the stale PR #251 merge SHA is resolved. Re-fetch exact-head CI after every documentation update.
+- A PDFium bootstrap failure is not a source-code test failure. PR #260 adds a bounded, failure-specific retry for the observed PDFium bootstrap path; this change must pass before it is relied on by later PRs.
+- Main branch-protection status remains UNKNOWN to this connector because the branch-protection endpoint returned HTTP 403. Do not repeat historical enabled/disabled claims without an authorized admin-level read.
+- PR workflow evidence is not production-release evidence. Do not claim a production deployment, signed artifact, installed app, or deployed SHA without independently verified artifact/deployment evidence.
 
 ## Workstream status
 
 | Workstream | Status | Verified implementation | Remaining acceptance or gaps |
 |---|---|---|---|
 | Calendar and Duty Roster | Partially complete | Monthly/weekly/yearly UI foundations, schedule persistence, import/review workflows, parser and sync/transaction foundations exist in source and tests. | Real user workbook acceptance, six-month multi-department schedules, all date/parser edge cases, cross-month weekly/yearly acceptance, and override preservation across real Google sync. |
-| Shift Pay and Workforce | Partially complete | Personal/Organization/Hybrid profiles and rules, approved work confirmations, assignment-bound immutable calculation snapshots, correction history, organization statements, personal estimates, and private Personal-only statement issue/history/correction API are implemented. | Personal statement CSV/PDF and correction UI, break/overtime/holiday policies, partial-month salary policy, recipient-linked per-task transfer evidence, production-database concurrency, and full offline/all-mode acceptance. |
+| Shift Pay and Workforce | Partially complete | Personal/Organization/Hybrid profiles and rules, approved work confirmations, assignment-bound immutable calculation snapshots, correction history, organization statements, personal estimates, and private Personal-only statement issue/history/correction API are implemented. | Offline PDF font availability and supported-platform export acceptance, break/overtime/holiday policies, partial-month salary policy, recipient-linked per-task transfer evidence, production-database concurrency, and full offline/all-mode acceptance. |
 | Authentication and Organization | Partially complete | Authenticated API, basic Google identity flow, organization membership/role authorization and tenant-scoped APIs exist. | Real public OAuth client IDs/origins/redirects/consent, ordinary non-owner account and device acceptance, and complete refresh/session/logout lifecycle acceptance. |
 | Google Calendar and Drive | Partially complete | OAuth scope routing, Calendar sync workflows, durable sync history/retry foundations, Drive integration and local schedule provenance exist. | Live provider acceptance, conflict/recovery/resume against real accounts, Drive revision restore, real OAuth setup, and proof overrides survive real resync. |
 | AI Assistant | Partially complete | Local deterministic/offline topic-answer foundation exists. | Authenticated server-side model/provider runtime, user-consented context, tenant authorization, prompt-injection controls, retention/privacy controls, and verifiable source citations. |
 | Notifications and Background Services | Partially complete | Web Push subscription, VAPID encryption, outbox/delivery records, retry and expired-subscription handling have code/tests. | Real VAPID secrets, scheduler/worker operations, browser/device delivery acceptance, notification preferences, and native local/background notification acceptance. |
 | UI and UX | Partially complete | Responsive application surfaces, roster/calendar views, settings workflows, and loading/error states exist. | Full mobile/tablet/desktop acceptance, accessibility, Thai/English completeness, and real-device performance/usability checks. |
 | Backend, Database and API | Partially complete | Laravel API, migrations, tenant authorization, validation, idempotency, immutable snapshots, correction history, and API regression tests exist. | Production database locking/concurrency acceptance, backup/restore drills, operational observability, shared-backend deployment, and end-to-end error/recovery acceptance. |
-| Documentation and Release | Partially complete | 205 Markdown files and platform/workflow documentation exist; recent Shift Pay contracts are documented. | Reconcile stale dated status documents, audit all Markdown for contradictions, complete admin/backup/restore guides, configure HTTPS backend, publish Pages, produce signed/verified production artifacts, and verify deployed SHA. |
+| Documentation and Release | Partially complete | 207 Markdown files and platform/workflow documentation exist; recent Shift Pay contracts are documented. | Reconcile stale dated status documents, audit all Markdown for contradictions, complete admin/backup/restore guides, configure HTTPS backend, publish Pages, produce signed/verified production artifacts, and verify deployed SHA. |
 
 Status definitions:
 - Complete: source implementation and required automated acceptance are verified for the stated scope.
@@ -33,22 +38,19 @@ Status definitions:
 
 ## Immediate execution queue
 
-1. Continue reconciling stale dated project/status documents; retain older checkpoints as history, never as current status.
-2. Complete offline PDF font availability for Personal-only statements and verify CSV/PDF/correction actions on supported platforms.
-3. Complete recipient-linked per-task transfer evidence and statement reconciliation without trusting sender-side task quantities.
-4. Design configurable break/overtime/holiday and partial-month salary policies. Do not hard-code statutory labor rules or infer policy without an explicit accepted rule.
-5. Implement the authenticated AI backend/provider contract with offline fallback, privacy/consent, prompt-injection defenses, and verifiable citations.
-6. Complete public Google OAuth configuration and ordinary-user acceptance on each supported platform.
-7. Complete real Web Push delivery, notification preferences, backup/restore, and Drive revision recovery.
-8. Configure a zero-cost HTTPS shared backend and production deployment, verify published SHA and artifacts, and enable main branch protection with exact required checks.
+1. Finish PR #260 exact-head iOS verification, inspect reviews/threads and all required jobs, then merge only if every applicable check is completed SUCCESS.
+2. After #260 merges, rebase PR #261 onto the new main SHA, retarget it to main, rerun exact-head checks and merge only after all applicable checks pass.
+3. Reconcile PRs #252 and #254 with the post-#260 main so they inherit the verified PDFium retry fix; rerun all exact-head checks and resolve any real code/test failures.
+4. Reconcile PR #253's protocol/index changes with the resulting main SHA, resolve its review thread, and refresh this live work index after each merge.
+5. Continue the remaining product workstreams below in dependency order; preserve explicit external acceptance blockers and do not equate automated CI with real-world acceptance.
 
 ## Release and governance gates
 
 - Exact-head CI must be re-fetched after every commit; historical green results never apply to a moved SHA.
 - A successful build or a successful workflow containing a skipped deployment/artifact step is not a production release.
-- Current main post-merge CI: 18/18 completed success on 38a81c7e64c22dcdb5bbe7af29021c11b33e8427. Final Gate explicitly reports Pages deployment and Windows production artifact as SKIPPED because no valid HTTPS shared-backend URL is configured.
+- Current main baseline for this live index: `d515c166d6f024c16c0255821bb009dd3a6a3ab0`. Post-merge workflow results for this SHA were not independently retrieved in this audit; do not infer post-merge PASS from PR workflow results.
 - Do not merge when a required check is pending, failed, skipped, missing, or unknown.
-- Branch protection is currently disabled. Repository owner/admin action is required to enable enforcement; do not represent this as completed.
+- Branch protection status is UNKNOWN to this connector because the branch-protection API returned HTTP 403; obtain an authorized admin-level read before making a current claim.
 - Keep this file as the live execution index. Dated checkpoints below are historical records only and must not override this live section.
 
 ---
