@@ -485,19 +485,21 @@ class ShiftTransactionService
                         $sync = 'failed';
                         $eventData = ['attempt_id' => $attempt->id, 'reason' => $reason];
                     } else {
-                        if ($status !== 'approved' || $sync !== 'synced') {
-                            throw new ConflictHttpException('Verified Calendar sync and approval are required before fulfillment.');
-                        }
                         $transfer = DB::table('shift_transaction_transfers')
                             ->where('transaction_id', $id)->where('transfer_key', $input['transfer_id'])->lockForUpdate()->first();
                         if ($transfer === null) {
                             throw new NotFoundHttpException('Shift transfer not found.');
                         }
+                        if ($transfer->to_employee_id !== $participant->employee_id) {
+                            throw new AccessDeniedHttpException('Only the employee receiving this shift may confirm its fulfillment.');
+                        }
+                        // A completed leg is an idempotent read for its recipient,
+                        // even after the parent transaction reaches completed.
                         if ($transfer->fulfilled_at !== null) {
                             return $this->read($id, $actor);
                         }
-                        if ($transfer->to_employee_id !== $participant->employee_id) {
-                            throw new AccessDeniedHttpException('Only the employee receiving this shift may confirm its fulfillment.');
+                        if ($status !== 'approved' || $sync !== 'synced') {
+                            throw new ConflictHttpException('Verified Calendar sync and approval are required before fulfillment.');
                         }
                         $verification = DB::table('shift_transaction_calendar_events')
                             ->where('transaction_id', $id)
