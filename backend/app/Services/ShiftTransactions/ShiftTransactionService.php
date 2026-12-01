@@ -771,6 +771,7 @@ class ShiftTransactionService
             'occurred_at' => $occurredAt,
         ]);
     }
+
     private function currentRequestId(): ?string
     {
         $requestId = request()->attributes->get('request_id');
@@ -780,5 +781,4 @@ class ShiftTransactionService
                 ? $requestId
                 : null;
     }
-
 }
