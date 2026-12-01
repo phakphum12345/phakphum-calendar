@@ -18,7 +18,88 @@ class AttachRequestId
 
         $request->attributes->set('request_id', $requestId);
         $response = $next($request);
-        $response->headers->set('X-Request-ID', $requestId);
+
+        return self::normalizeApiError($request, $response);
+    }
+
+    public static function normalizeApiError(Request $request, Response $response): Response
+    {
+        $requestId = $request->attributes->get('request_id');
+        if (is_string($requestId) && $requestId !== '') {
+            $response->headers->set('X-Request-ID', $requestId);
+        }
+
+        if (! $request->is('api/*') || $response->getStatusCode() < 400 ||
+            ! is_string($requestId) || $requestId === '' ||
+            ! str_contains(
+                strtolower($response->headers->get('Content-Type', '')),
+                'application/json',
+            )) {
+            return $response;
+        }
+
+        $payload = json_decode((string) $response->getContent(), true);
+        if (! is_array($payload)) {
+            return $response;
+        }
+
+        $status = $response->getStatusCode();
+        $error = is_array($payload['error'] ?? null) ? $payload['error'] : [];
+        $code = $error['code'] ?? null;
+        if (! is_string($code) || trim($code) === '') {
+            $code = match ($status) {
+                400 => 'invalid_request',
+                401 => 'unauthenticated',
+                403 => 'forbidden',
+                404 => 'not_found',
+                409 => 'conflict',
+                412 => 'precondition_failed',
+                422 => 'validation_failed',
+                429 => 'rate_limited',
+                default => $status >= 500 ? 'internal_error' : 'http_error',
+            };
+        }
+
+        $message = $error['message'] ?? null;
+        if (! is_string($message) || trim($message) === '') {
+            $message = $status >= 500
+                ? 'An unexpected server error occurred.'
+                : (is_string($payload['message'] ?? null)
+                    ? $payload['message']
+                    : 'The request could not be completed.');
+        }
+
+        $details = $error['details'] ?? null;
+        if (! is_array($details) && is_array($payload['errors'] ?? null)) {
+            $details = [
+                'fields' => array_slice(
+                    array_map('strval', array_keys($payload['errors'])),
+                    0,
+                    50,
+                ),
+            ];
+        }
+
+        $error['code'] = $code;
+        $error['message'] = $message;
+        if (is_array($details)) {
+            $error['details'] = $details;
+        } else {
+            unset($error['details']);
+        }
+        $payload['error'] = $error;
+        $payload['request_id'] = $requestId;
+
+        unset($payload['exception'], $payload['file'], $payload['line'], $payload['trace']);
+
+        try {
+            $response->setContent(json_encode(
+                $payload,
+                JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
+            ));
+        } catch (\JsonException) {
+            return $response;
+        }
 
         return $response;
     }
