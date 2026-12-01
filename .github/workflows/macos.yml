@@ -39,7 +39,9 @@ concurrency:
 jobs:
   build-macos:
     name: macOS / Xcode / Unsigned Release
-    runs-on: ${{ vars.MACOS_RUNNER_LABEL || 'macos-15' }}
+    # Xcode requires a macOS host; the repository's self-hosted runner is Windows-only.
+    # Use the supported GitHub-hosted macOS runner rather than an arbitrary label override.
+    runs-on: macos-15
     timeout-minutes: 60
 
     steps:
