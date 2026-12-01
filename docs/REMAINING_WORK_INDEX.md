@@ -12,7 +12,7 @@
 - Current open PR count: **6** — #270 structured transaction errors, #275 this live index, #276 Web Push HTTPS/request correlation, #278 Documentation API error details/correlation, #279 Shift Pay rounding parity, and #280 normalized JSON API error envelopes.
 - Current exact PR heads after branch reconciliation:
   - #270: `bb78ab40b0eb88fb6bf1300b366fc6a398ca434e` — exact-head checks are queued/in progress; POST and PUT structured-error regression tests were added alongside GET coverage.
-  - #275: `06330432d278b343199791f1acab1535f15504bb` — live index reconciled to the latest main; exact-head checks must complete before merge.
+  - #275: branch reconciled to the latest main and this index refreshed; use the PR's current head SHA for exact-head check verification before merge.
   - #276: `7ae07c2a4c5538d4bf696a990ac525155195dbf5` — Web Push remote origins require HTTPS; request IDs and structured response errors are retained; exact-head checks are queued/in progress.
   - #278: `4581053a1ee462953a4452e5873dc8192c1b8e07` — Documentation API errors retain bounded structured details and response/local correlation IDs; exact-head checks are queued/in progress.
   - #279: `9be861d1b2bb0e735e87d6bef59cac21a2d2e8bc` — Dart/PHP half-up rounding parity and regression coverage; exact-head checks are queued/in progress.
