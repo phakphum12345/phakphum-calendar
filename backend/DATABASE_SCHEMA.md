@@ -1,7 +1,7 @@
 # Backend Database Schema
 
 **Source of truth:** `backend/database/migrations/`  
-**Review date:** 2026-11-20
+**Review date:** 2026-12-02
 
 This document summarizes the current Laravel migrations. The migration files, not this document, define the actual schema.
 
