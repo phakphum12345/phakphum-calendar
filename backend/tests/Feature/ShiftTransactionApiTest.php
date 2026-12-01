@@ -573,7 +573,7 @@ class ShiftTransactionApiTest extends TestCase
         $this->postJson(
             "/api/v1/shift-transactions/{$created['id']}/confirm",
             [],
-            $this->auth('bob-token'),
+            array_merge($this->auth('bob-token'), ['X-Request-ID' => 'transaction-confirm-456']),
         )->assertOk();
         $this->postJson(
             "/api/v1/shift-transactions/{$created['id']}/calendar-sync/start",
@@ -805,6 +805,7 @@ class ShiftTransactionApiTest extends TestCase
         $created = $this->postJson('/api/v1/shift-transactions', $payload, [
             'Authorization' => 'Bearer alice-token',
             'Idempotency-Key' => 'notification-lifecycle',
+            'X-Request-ID' => 'transaction-create-123',
         ])->assertCreated()->json('data');
 
         $aliceId = (int) DB::table('users')->where('google_subject', 'google-alice')->value('id');
@@ -830,11 +831,13 @@ class ShiftTransactionApiTest extends TestCase
         $this->assertSame('New shift request', $createdPayload['title']);
         $this->assertSame("shift-transaction:{$created['id']}:v1", $createdPayload['tag']);
         $this->assertSame('../', $createdPayload['url']);
+        $this->assertSame('transaction-create-123', $createdNotification->request_id);
 
         // Replaying the idempotent create request must not enqueue again.
         $this->postJson('/api/v1/shift-transactions', $payload, [
             'Authorization' => 'Bearer alice-token',
             'Idempotency-Key' => 'notification-lifecycle',
+            'X-Request-ID' => 'transaction-replay-456',
         ])->assertCreated();
         $this->assertSame(
             1,
@@ -854,6 +857,7 @@ class ShiftTransactionApiTest extends TestCase
             'user_id' => $aliceId,
             'notification_type' => 'shift_transaction.confirm',
             'idempotency_key' => $confirmKey,
+            'request_id' => 'transaction-confirm-456',
             'status' => 'pending',
         ]);
 
