@@ -52,9 +52,12 @@ class AttachRequestId
         }
 
         $status = $response->getStatusCode();
-        $error = is_array($payload['error'] ?? null) ? $payload['error'] : [];
-        $code = $error['code'] ?? null;
-        if (is_string($code) === false || trim($code) === '') {
+        $sourceError = is_array($payload['error'] ?? null) ? $payload['error'] : [];
+        $code = $status >= 500 ? 'internal_error' : ($sourceError['code'] ?? null);
+        if (
+            is_string($code) === false ||
+            preg_match('/^[a-z0-9][a-z0-9_.-]{0,63}$/i', $code) !== 1
+        ) {
             $code = match ($status) {
                 400 => 'invalid_request',
                 401 => 'unauthenticated',
@@ -64,11 +67,11 @@ class AttachRequestId
                 412 => 'precondition_failed',
                 422 => 'validation_failed',
                 429 => 'rate_limited',
-                default => $status >= 500 ? 'internal_error' : 'http_error',
+                default => 'http_error',
             };
         }
 
-        $message = $status >= 500 ? null : ($error['message'] ?? null);
+        $message = $status >= 500 ? null : ($sourceError['message'] ?? null);
         if (is_string($message) === false || trim($message) === '') {
             $message = match ($status) {
                 400 => 'The request is invalid.',
@@ -89,7 +92,7 @@ class AttachRequestId
             };
         }
 
-        $details = $status >= 500 ? null : ($error['details'] ?? null);
+        $details = $status >= 500 ? null : ($sourceError['details'] ?? null);
         if (is_array($details) === false && is_array($payload['errors'] ?? null)) {
             $details = [
                 'fields' => array_slice(
@@ -100,20 +103,30 @@ class AttachRequestId
             ];
         }
 
-        $error['code'] = $code;
-        $error['message'] = $message;
+        // Rebuild the error object from the public contract; never forward
+        // arbitrary keys from an exception or provider response.
+        $normalizedError = [
+            'code' => $code,
+            'message' => $message,
+        ];
         if (is_array($details)) {
-            $error['details'] = self::safeDetails($details);
-        } else {
-            unset($error['details']);
-        }
-        $payload['error'] = $error;
-        $payload['request_id'] = $requestId;
-        if ($status >= 500) {
-            $payload['message'] = $message;
+            $safeDetails = self::safeDetails($details);
+            if ($safeDetails !== []) {
+                $normalizedError['details'] = $safeDetails;
+            }
         }
 
-        unset($payload['exception'], $payload['file'], $payload['line'], $payload['trace']);
+        if ($status >= 500) {
+            // 5xx responses are intentionally reduced to a minimal envelope.
+            $payload = [
+                'request_id' => $requestId,
+                'message' => $message,
+                'error' => $normalizedError,
+            ];
+        } else {
+            $payload['error'] = $normalizedError;
+            $payload['request_id'] = $requestId;
+        }
 
         try {
             $response->setContent(json_encode(
