@@ -10,15 +10,16 @@
 - PR #281 (cancel obsolete queued/in-progress Xcode runs when a same-repository PR advances or closes) is merged at `7313034d8dfa8351c27e92e0345a1571c7e1d315`.
 - PR #280 (shared Laravel JSON error envelope, bounded details, safe 5xx redaction and Request ID middleware) is merged at `f2c99c206cce208080af332c9f0fc665e2d5c6ac`. Laravel Backend CI passed 221 tests / 2,069 assertions on the exact PR head before merge.
 - PR #273 was closed without merge; its macOS runner-label experiment did not establish Xcode availability.
-- Current open PR count: **5** — #270 structured transaction errors, #275 this live index and ADR/release-doc reconciliation, #276 Web Push HTTPS/request correlation, #278 Documentation API error details/correlation, and #279 Shift Pay rounding parity.
+- Current open PR count: **6** — #270 structured transaction errors, #275 this live index and ADR/release-doc reconciliation, #276 Web Push HTTPS/request correlation, #278 Documentation API error details/correlation, #279 Shift Pay rounding parity, and #282 notification outbox/provider Request ID propagation.
 - Current exact PR heads after updating all branches to main `f2c99c206cce208080af332c9f0fc665e2d5c6ac`:
-  - #270: `b29658706500decc834a1a473a8ce2e3bd7d6960` — checks have restarted; Windows PowerShell is in progress and the remaining platform/security checks are queued; no failures observed yet.
-  - #275: branch updated to the latest main and this index refreshed; use the PR's current head SHA for exact-head verification before merge.
-  - #276: `a0a641f9578c9347305f1d2dbc54aa8c1e09659b` — checks restarted; Linux release build is in progress and the Xcode/iOS job is queued. The previous head `7ae07c2a4c5538d4bf696a990ac525155195dbf5` produced a successful unsigned iOS artifact, but that is not evidence for the new head.
-  - #278: `50858c59f5e0d71f562c0e67dbe0d285f80ef2af` — 3 exact-head checks passed, 12 remain queued/in progress, none failed; Documentation API errors retain bounded structured details and response/local correlation IDs.
-  - #279: `93c5f0040846a51e49d63bd09b8820149c865923` — 5 exact-head checks passed, 11 remain queued/in progress, none failed; Dart/PHP half-up rounding parity and regression coverage are implemented.
-- All five open PRs had no submitted reviews or unresolved review threads at the latest inspection before this rebase; recheck before merging.
-- Post-merge workflows for main `f2c99c206cce208080af332c9f0fc665e2d5c6ac`: Dependency Security and Laravel Backend CI completed successfully; Auto Detect CI and Cross-platform Runtime were still in progress. Do not infer full platform release readiness from this backend-focused merge.
+  - #270: `b29658706500decc834a1a473a8ce2e3bd7d6960` — 10 exact-head checks passed, 7 remain queued/in progress, none failed; the `retry-unstarted` helper was skipped because no Xcode retry was applicable.
+  - #275: `ac41982f166aa7d98a6cb7e39417f2bd38ed9463` — 7 exact-head checks are queued/in progress, none failed; the `retry-unstarted` helper was skipped because no Xcode retry was applicable.
+  - #276: `a0a641f9578c9347305f1d2dbc54aa8c1e09659b` — 11 exact-head checks passed, 8 remain queued/in progress, none failed. The previous head `7ae07c2a4c5538d4bf696a990ac525155195dbf5` produced a successful unsigned iOS artifact, but that is not evidence for the new head.
+  - #278: `50858c59f5e0d71f562c0e67dbe0d285f80ef2af` — 12 exact-head checks passed, 3 remain queued/in progress, none failed; Documentation API errors retain bounded structured details and response/local correlation IDs.
+  - #279: `93c5f0040846a51e49d63bd09b8820149c865923` — 14 exact-head checks passed, 4 remain queued/in progress, none failed; Dart/PHP half-up rounding parity and regression coverage are implemented.
+  - #282: `341bdee7cb1617037ec6702446601c608f36a8ed` — 8 exact-head checks are queued/in progress, none failed; the `retry-unstarted` helper was skipped because no Xcode retry was applicable. Laravel CI must verify the outbox migration, worker and provider-header tests.
+- All six open PRs had no submitted reviews or unresolved review threads at the latest inspection before the latest branch updates; recheck before merging.
+- Post-merge workflows for main `f2c99c206cce208080af332c9f0fc665e2d5c6ac` completed 4/4 successfully: Laravel Backend CI, Dependency Security, Auto Detect CI and Cross-platform Runtime. This backend-focused merge does not prove production deployment or platform release readiness.
 - The prior full-platform main gate on `7313034d8dfa8351c27e92e0345a1571c7e1d315` passed, but its backend guard skipped Windows/Android/Linux production release artifacts and skipped Pages publication/deployed-SHA verification. That evidence remains historical for that exact SHA only.
 - The latest recursive tree contains 1,532 tracked entries, including **221 Markdown files**; earlier counts are historical.
 - No open non-PR GitHub issues were returned at the latest inspection.
