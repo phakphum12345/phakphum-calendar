@@ -3,15 +3,14 @@
 ## Latest verified repository baseline
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Current main SHA: `d47c76a276af7c18d1e6dc8d5be717c4aa04f920` (PR #254 merged).
-- PR #253 (E2E completion protocol and docs reconciliation) is merged at `c22aa7b0b65fec87375bd5f6d99c7445aec2df85`.
-- PR #260 (managed documentation folder tree) is merged at `576f951fde6f63b870130c471cca7b017621519f`. Its Core Pull Request Gate and required cross-platform checks passed on the exact head. macOS Xcode also passed; iOS Xcode remained queued and is separate from the documented Core Gate.
-- PR #252 (Protocol v1 restart-recovery tests) is merged at `06718b0f603db0002342fb5f32f0a48a70c73995`. Its exact-head Core Gate, Windows, Web, Android, Linux, format, security and runtime checks passed. macOS Xcode failed and iOS Xcode remained queued; these platform jobs are separate from the documented Core Gate and must not be described as passed.
-- PR #254 (persisted roster display customization) is merged at `d47c76a276af7c18d1e6dc8d5be717c4aa04f920`. Its exact-head Core Gate and core platform checks passed; iOS Advisory completed successfully. macOS Xcode was still running and iOS Xcode was queued at merge time; neither is a completed platform build.
-- PR #261 (integrity-checked backup/restore) remains OPEN and Draft. Retargeting it to main exposed a dirty merge state because its branch was stacked on the old #260 head and does not include all post-branch main history. Its earlier green checks apply only to head `532a170599567d5d47ea5d26f343aefbc465bda6` and do not validate a reconciled branch. Reconcile its 16-file backup/restore change against current main without dropping PR #259 audit-history changes or PR #260 folder-tree changes, then rerun exact-head CI.
-- PR #262 (this live work-index update) is being reconciled to this main SHA. The previous branch snapshot is stale and must not be treated as current until this exact revision passes its docs-appropriate checks.
-- Main branch-protection status remains UNKNOWN to this connector because the branch-protection endpoint returned HTTP 403. The documented workflow policy identifies Pull Request Gate as the Core Gate; macOS/iOS Xcode workflows are separate platform evidence. Do not infer branch-protection settings from that workflow documentation.
-- PR workflow evidence is not production-release evidence. Do not claim production deployment, signed artifacts, installed apps, or deployed SHA without independently verified evidence.
+- Current main SHA: `ee43891b192575f6ed1dbbbc0fdb192190df7348` (PR #261 squash-merged).
+- PR #261 (integrity-checked documentation backup/restore) merged from exact head `d6f4d6cde74b58778a7e40d0a304c2d38cd283a7`. It was one commit ahead and zero behind main; the exact-head Pull Request Gate, Auto Detect CI, Laravel Backend CI, Dart Format Baseline Audit, Dependency Security, Web, Linux, Windows, Android, iOS unsigned build, iOS advisory and all Cross-platform Runtime jobs completed successfully.
+- Build macOS (Xcode) for PR #261 remained queued at merge time. It is separate from the documented Core Pull Request Gate; do not report it as passed. Recheck it independently if macOS build evidence is required.
+- PR #261 adds bounded integrity-checked export and merge-only restore for documentation folders, documents, encrypted revisions and audit history. It rejects tampering and incompatible keys, never overwrites conflicting records, and records idempotent restore runs. V1 payload/record caps apply; chunked large backups, staged preview and cloud scheduling are not included.
+- PR #262 (live work-index reconciliation) is merged at `a7dee30c9f9af259fcc6c4e13ea41876d7cb8fd0`; this index supersedes its stale pre-#261 baseline.
+- Branch-protection status remains UNKNOWN to this connector because the branch-protection endpoint returned HTTP 403. Do not infer required checks from documentation alone.
+- No pull-request workflow runs were returned for post-merge SHA `ee43891b192575f6ed1dbbbc0fdb192190df7348`; do not infer post-merge CI PASS from PR checks.
+- PR validation is not a production release. HTTPS Laravel endpoint, migrations on production, backup storage, restore drill, signing, deployment and deployed SHA require separate evidence.
 
 ## Workstream status
 
@@ -36,20 +35,20 @@ Status definitions:
 
 ## Immediate execution queue
 
-1. Finish PR #260 exact-head iOS verification, inspect reviews/threads and all required jobs, then merge only if every applicable check is completed SUCCESS.
-2. After #260 merges, rebase PR #261 onto the new main SHA, retarget it to main, rerun exact-head checks and merge only after all applicable checks pass.
-3. Reconcile PRs #252 and #254 with the post-#260 main so they inherit the verified PDFium retry fix; rerun all exact-head checks and resolve any real code/test failures.
-4. Reconcile PR #253's protocol/index changes with the resulting main SHA, resolve its review thread, and refresh this live work index after each merge.
-5. Continue the remaining product workstreams below in dependency order; preserve explicit external acceptance blockers and do not equate automated CI with real-world acceptance.
+1. Reconcile this live index and the documentation landing pages to the post-#261 main SHA; keep dated checkpoints below as historical records.
+2. Continue Shift Pay gaps that can be implemented without inventing compensation policy; isolate break/overtime and partial-month salary decisions where explicit employer policy is required.
+3. Continue roster/parser regression work using repository fixtures; retain actual-workbook acceptance as blocked until the original X-OPD and clinic workbooks are supplied.
+4. Continue public OAuth onboarding, AI Assistant server runtime/security, and notification delivery foundations; do not claim live provider acceptance without real OAuth/VAPID/provider configuration and normal-user/device tests.
+5. Complete production-readiness evidence: database concurrency/restore drill, HTTPS API configuration, scheduler/worker operation, platform signing and deployed-SHA verification.
 
 ## Release and governance gates
 
-- Exact-head CI must be re-fetched after every commit; historical green results never apply to a moved SHA.
-- A successful build or a successful workflow containing a skipped deployment/artifact step is not a production release.
-- Current main baseline for this live index: `c22aa7b0b65fec87375bd5f6d99c7445aec2df85`. No CI workflows were triggered for this docs-only merge under current path filters; do not infer post-merge PASS from PR workflow results.
-- Do not merge when a required check is pending, failed, skipped, missing, or unknown.
-- Branch protection status is UNKNOWN to this connector because the branch-protection API returned HTTP 403; obtain an authorized admin-level read before making a current claim.
-- Keep this file as the live execution index. Dated checkpoints below are historical records only and must not override this live section.
+- Re-fetch exact-head CI after every commit. Historical green results never apply to a moved SHA.
+- Do not merge when a required check is pending, failed, skipped, missing or unknown.
+- macOS/iOS Xcode workflows are separate platform evidence unless branch protection explicitly makes them required; queued is not PASS.
+- Branch protection/ruleset state is UNKNOWN until an authorized admin-level read is available.
+- Do not push directly to main; use focused PRs and preserve existing user data, APIs, schemas, business rules and tests.
+- Keep this file's live section current after each merge. All dated checkpoints below are historical and must not override the live baseline.
 
 ---
 
