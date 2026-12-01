@@ -24,6 +24,25 @@ class NotificationOutboxWorkerTest extends TestCase
 
     use RefreshDatabase;
 
+    public function test_request_id_is_persisted_and_propagated_to_provider_transport(): void
+    {
+        $userId = $this->createUser();
+        $this->createSubscription($userId, 'correlated-device');
+        $outbox = $this->enqueue($userId, 'notification-request-123');
+        $transport = new FakeWebPushTransport([
+            ['status' => 'sent', 'error_code' => null],
+        ]);
+
+        $stats = (new NotificationOutboxWorker($transport))->deliverBatch();
+
+        $this->assertSame(1, $stats['sent']);
+        $this->assertDatabaseHas('notification_outbox', [
+            'id' => $outbox['id'],
+            'request_id' => 'notification-request-123',
+        ]);
+        $this->assertSame(['notification-request-123'], $transport->requestIds);
+    }
+
     public function test_worker_delivers_pending_intent_and_records_per_device_success(): void
     {
         $userId = $this->createUser();
@@ -239,7 +258,7 @@ class NotificationOutboxWorkerTest extends TestCase
         ]);
     }
 
-    private function enqueue(int $userId): array
+    private function enqueue(int $userId, ?string $requestId = null): array
     {
         return app(NotificationOutboxService::class)->enqueue(
             $userId,
@@ -250,6 +269,7 @@ class NotificationOutboxWorkerTest extends TestCase
                 'body' => 'A participant approved the request.',
                 'url' => '../',
             ],
+            requestId: $requestId,
         );
     }
 }
@@ -262,14 +282,18 @@ final class FakeWebPushTransport implements WebPushTransport
     /** @var list<string> */
     public array $calls = [];
 
+    /** @var list<?string> */
+    public array $requestIds = [];
+
     public function __construct(array $results)
     {
         $this->results = $results;
     }
 
-    public function send(object $subscription, array $payload): array
+    public function send(object $subscription, array $payload, ?string $requestId = null): array
     {
         $this->calls[] = (string) $subscription->endpoint_hash;
+        $this->requestIds[] = $requestId;
 
         return array_shift($this->results) ?? [
             'status' => 'sent',
