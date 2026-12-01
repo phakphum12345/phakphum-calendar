@@ -62,11 +62,23 @@ class AttachRequestId
 
         $message = $error['message'] ?? null;
         if (! is_string($message) || trim($message) === '') {
-            $message = $status >= 500
-                ? 'An unexpected server error occurred.'
-                : (is_string($payload['message'] ?? null)
+            $message = match ($status) {
+                400 => 'The request is invalid.',
+                401 => 'Authentication is required.',
+                403 => 'You are not authorized to perform this action.',
+                404 => 'The requested resource was not found.',
+                409 => 'The request conflicts with current state.',
+                412 => 'The request precondition failed.',
+                422 => is_string($payload['message'] ?? null)
                     ? $payload['message']
-                    : 'The request could not be completed.');
+                    : 'The submitted data is invalid.',
+                429 => 'Too many requests. Please try again later.',
+                default => $status >= 500
+                    ? 'An unexpected server error occurred.'
+                    : (is_string($payload['message'] ?? null)
+                        ? $payload['message']
+                        : 'The request could not be completed.'),
+            };
         }
 
         $details = $error['details'] ?? null;
