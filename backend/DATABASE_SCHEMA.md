@@ -172,3 +172,22 @@ The documentation-library migrations are the source of truth for the following t
 - `documentation_folder_audit_events`: folder lifecycle events with actor, folder ID, action, idempotency key/request hash, request correlation and safe metadata.\n- `documentation_backup_restore_runs`: scope-bound restore idempotency ledger with actor, payload checksum, inserted/skipped counts and creation timestamp.
 
 The folder migration backfills existing non-empty `documentation_documents.folder_path` values into folder entities and sets `folder_id` without changing document IDs, revision IDs or Markdown payloads. Folder moves/renames update descendant paths and the associated document `folder_path` projection. Folder deletion is soft-delete; non-empty folders are rejected and deleted paths are tombstoned to permit safe recreation.
+
+## Notification outbox and provider correlation
+
+### `notification_outbox`
+
+- Stores one idempotent notification intent per user and idempotency key, including a canonical JSON payload, delivery status, attempts, availability time, claim lease, sent/dead-letter timestamps and a safe error code.
+- `request_id` is a nullable, indexed correlation identifier (8–128 safe ASCII characters). It is copied from the validated API request context and is not included in the user-visible push payload.
+- The worker carries this identifier to each Web Push transport call as the `X-Request-ID` provider request header. Older outbox rows without a request ID remain deliverable without the header.
+- Replays with the same idempotency key do not replace the original request ID or create another notification intent.
+
+### `notification_deliveries`
+
+- Records delivery state per outbox intent and Web Push subscription, with attempt count, claim lease, safe error code and sent/expired timestamps.
+- A successful device delivery is not repeated when another device requires a retry.
+
+### `web_push_subscriptions`
+
+- Stores encrypted provider endpoint and auth token, the public P-256 key, content encoding, user agent and expiration metadata.
+- Provider endpoints and credentials must never be written to logs or copied into notification payloads.
