@@ -154,7 +154,7 @@ class ClientErrorApiTest extends TestCase
 
     public function test_server_error_payload_is_reduced_to_the_safe_envelope(): void
     {
-        Route::get('/api/v1/testing/server-error-payload', static function () {
+        Route::middleware('api')->get('/api/v1/testing/server-error-payload', static function () {
             return response()->json([
                 'message' => 'sensitive top-level message',
                 'debug_context' => ['access_token' => 'must-not-leak'],
