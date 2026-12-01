@@ -186,6 +186,7 @@ class ShiftTransactionService
                         'url' => '../',
                     ],
                     $now,
+                    requestId: $this->currentRequestId(),
                 );
             });
         } catch (QueryException $exception) {
@@ -590,6 +591,7 @@ class ShiftTransactionService
                     'url' => '../',
                 ],
                 $availableAt,
+                requestId: $this->currentRequestId(),
             );
         }
     }
@@ -769,4 +771,14 @@ class ShiftTransactionService
             'occurred_at' => $occurredAt,
         ]);
     }
+    private function currentRequestId(): ?string
+    {
+        $requestId = request()->attributes->get('request_id');
+
+        return is_string($requestId)
+            && preg_match('/^[A-Za-z0-9._-]{8,128}$/', $requestId) === 1
+                ? $requestId
+                : null;
+    }
+
 }
