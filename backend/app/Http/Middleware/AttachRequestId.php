@@ -68,7 +68,7 @@ class AttachRequestId
             };
         }
 
-        $message = $error['message'] ?? null;
+        $message = $status >= 500 ? null : ($error['message'] ?? null);
         if (! is_string($message) || trim($message) === '') {
             $message = match ($status) {
                 400 => 'The request is invalid.',
@@ -89,7 +89,7 @@ class AttachRequestId
             };
         }
 
-        $details = $error['details'] ?? null;
+        $details = $status >= 500 ? null : ($error['details'] ?? null);
         if (! is_array($details) && is_array($payload['errors'] ?? null)) {
             $details = [
                 'fields' => array_slice(
