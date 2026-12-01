@@ -29,7 +29,7 @@ class WebPushSenderTest extends TestCase
             'title' => 'Shift request approved',
             'body' => 'A participant approved the request.',
             'url' => '../',
-        ]);
+        ], 'provider-request-123');
 
         $this->assertSame(['status' => 'sent', 'error_code' => null], $result);
         Http::assertSent(function ($request): bool {
@@ -37,6 +37,7 @@ class WebPushSenderTest extends TestCase
                 && str_starts_with((string) $request->header('Authorization')[0], 'vapid t=')
                 && $request->header('Content-Encoding') === ['aes128gcm']
                 && $request->header('Content-Type') === ['application/octet-stream']
+                && $request->header('X-Request-ID') === ['provider-request-123']
                 && $request->body() !== '';
         });
     }
