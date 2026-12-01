@@ -35,20 +35,8 @@ void main() {
       home: Scaffold(body: SafeMarkdownRenderer(markdown: payload)),
     ));
 
-    expect(
-      find.byWidgetPredicate(
-        (widget) => widget is SelectableText &&
-            widget.data == '[run](javascript:alert(1))',
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.byWidgetPredicate(
-        (widget) => widget is SelectableText &&
-            widget.data == '![tracking](https://example.invalid/pixel)',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('[run](javascript:alert(1))'), findsOneWidget);
+    expect(find.text('![tracking](https://example.invalid/pixel)'), findsOneWidget);
     expect(find.byType(Image), findsNothing);
     expect(find.byType(SelectableText), findsNWidgets(2));
   });

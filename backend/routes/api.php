@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\CalendarSyncCoordinationController;
 use App\Http\Controllers\Api\V1\ClientErrorController;
 use App\Http\Controllers\Api\V1\DocumentationController;
+use App\Http\Controllers\Api\V1\DocumentationFolderController;
 use App\Http\Controllers\Api\V1\GoogleAccountController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\OrganizationController;
@@ -30,6 +31,12 @@ Route::prefix('v1')->group(function (): void {
         ->name('api.v1.diagnostics.client-errors');
 
     Route::middleware(['throttle:120,1', 'google.account'])->group(function (): void {
+        Route::get('/documentation/folders', [DocumentationFolderController::class, 'index'])->name('api.v1.documentation.folders.index');
+        Route::get('/documentation/tree', [DocumentationFolderController::class, 'tree'])->name('api.v1.documentation.tree');
+        Route::post('/documentation/folders', [DocumentationFolderController::class, 'store'])->name('api.v1.documentation.folders.store');
+        Route::patch('/documentation/folders/{folderId}', [DocumentationFolderController::class, 'update'])->whereUuid('folderId')->name('api.v1.documentation.folders.update');
+        Route::delete('/documentation/folders/{folderId}', [DocumentationFolderController::class, 'destroy'])->whereUuid('folderId')->name('api.v1.documentation.folders.destroy');
+        Route::get('/documentation/folders/{folderId}/activity', [DocumentationFolderController::class, 'activity'])->whereUuid('folderId')->name('api.v1.documentation.folders.activity');
         Route::get('/documentation', [DocumentationController::class, 'index'])->name('api.v1.documentation.index');
         Route::post('/documentation', [DocumentationController::class, 'store'])->name('api.v1.documentation.store');
         Route::get('/documentation/{documentId}', [DocumentationController::class, 'show'])->whereUuid('documentId')->name('api.v1.documentation.show');

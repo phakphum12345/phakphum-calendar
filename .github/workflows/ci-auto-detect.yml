@@ -125,7 +125,9 @@ jobs:
       - name: Integration tests
         if: needs.detect.outputs.has_integration_tests == 'true' && needs.detect.outputs.is_flutter == 'true'
         shell: bash
-        run: xvfb-run -a flutter test -d linux integration_test
+        run: |
+          FLUTTER_PDFIUM_BUILD_DIR=build/linux bash scripts/ci/run-flutter-pdfium-retry.sh \
+            xvfb-run -a flutter test -d linux integration_test
 
   platform-summary:
     name: Platform activation summary

@@ -137,6 +137,93 @@ void main() {
       client.close();
     });
 
+    test('lists folders, reads a tree, and sends versioned folder mutations', () async {
+      final requests = <http.Request>[];
+      final client = DocumentationApiClient(
+        baseUrl: 'https://calendar.example.test',
+        idTokenProvider: () async => 'google-token',
+        httpClient: MockClient((request) async {
+          requests.add(request);
+          if (request.url.path.endsWith('/documentation/folders') && request.method == 'GET') {
+            return http.Response(jsonEncode({
+              'data': [
+                {'id': 'folder-1', 'name': 'policies', 'path': 'policies', 'version': 1},
+              ],
+              'meta': {'total': 1},
+            }), 200);
+          }
+          if (request.url.path.endsWith('/documentation/tree')) {
+            return http.Response(jsonEncode({
+              'data': {
+                'parent': {'id': 'folder-1', 'name': 'policies', 'path': 'policies'},
+                'folders': [],
+                'documents': [
+                  {'id': 'doc-1', 'filename': 'guide.md'},
+                ],
+              },
+              'meta': {'total': 1},
+            }), 200);
+          }
+          if (request.method == 'POST') {
+            return http.Response(jsonEncode({
+              'data': {'id': 'folder-2', 'name': 'archive', 'path': 'policies/archive', 'version': 1},
+            }), 201);
+          }
+          if (request.method == 'PATCH') {
+            return http.Response(jsonEncode({
+              'data': {'id': 'folder-2', 'name': 'archive-2026', 'path': 'policies/archive-2026', 'version': 2},
+            }), 200);
+          }
+          if (request.method == 'DELETE') {
+            return http.Response(jsonEncode({'data': {'id': 'folder-2', 'state': 'deleted'}}), 200);
+          }
+          return http.Response(jsonEncode({
+            'data': [
+              {'id': 1, 'action': 'created'},
+            ],
+          }), 200);
+        }),
+      );
+
+      final folders = await client.folders(scope: 'organization', organizationId: 'org-1');
+      final tree = await client.folderTree(
+        scope: 'organization',
+        organizationId: 'org-1',
+        parentId: 'folder-1',
+        query: 'guide',
+      );
+      final created = await client.createFolder(
+        name: 'archive',
+        parentId: 'folder-1',
+        scope: 'organization',
+        organizationId: 'org-1',
+      );
+      final updated = await client.updateFolder(
+        id: 'folder-2',
+        expectedVersion: 1,
+        name: 'archive-2026',
+        parentId: 'folder-1',
+      );
+      await client.deleteFolder(id: 'folder-2', expectedVersion: 2);
+      final events = await client.folderActivity('folder-2');
+
+      expect(folders.single['id'], 'folder-1');
+      expect(tree['documents'][0]['filename'], 'guide.md');
+      expect(created['id'], 'folder-2');
+      expect(updated['version'], 2);
+      expect(events.single['action'], 'created');
+      expect(requests[0].url.path, '/api/v1/documentation/folders');
+      expect(requests[0].url.queryParameters['organization_id'], 'org-1');
+      expect(requests[1].url.queryParameters['parent_id'], 'folder-1');
+      expect(requests[2].method, 'POST');
+      expect((jsonDecode(requests[2].body) as Map)['idempotency_key'], isNotEmpty);
+      expect(requests[3].method, 'PATCH');
+      expect((jsonDecode(requests[3].body) as Map)['expected_version'], 1);
+      expect(requests[4].method, 'DELETE');
+      expect((jsonDecode(requests[4].body) as Map)['expected_version'], 2);
+      client.close();
+    });
+
     test('rejects non-HTTPS API URLs except loopback development', () {
       expect(
         () => DocumentationApiClient(

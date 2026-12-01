@@ -102,10 +102,11 @@ jobs:
         env:
           GOOGLE_SERVER_CLIENT_ID: ${{ secrets.GOOGLE_SERVER_CLIENT_ID }}
           ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL }}
-        run: >-
-          flutter build linux --release
-          --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
-          --dart-define=ORGANIZATION_API_BASE_URL="$ORGANIZATION_API_BASE_URL"
+        run: |
+          FLUTTER_PDFIUM_BUILD_DIR=build/linux bash scripts/ci/run-flutter-pdfium-retry.sh \
+            flutter build linux --release \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" \
+            --dart-define=ORGANIZATION_API_BASE_URL="$ORGANIZATION_API_BASE_URL"
 
       - name: Package Linux application
         if: github.event_name == 'pull_request' || steps.backend_gate.outputs.available == 'true'
