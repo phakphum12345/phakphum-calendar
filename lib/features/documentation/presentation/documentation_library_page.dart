@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../infrastructure/documentation_api_client.dart';
+import 'safe_markdown_renderer.dart';
 
 class DocumentationLibraryPage extends StatefulWidget {
   const DocumentationLibraryPage({super.key, required this.apiClient, required this.organizationMode, this.active = true});
@@ -121,11 +122,11 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
             Text('ชื่อเอกสาร: $title'),
             Text('ขนาด: ${bytes.length} bytes'),
             const SizedBox(height: 8),
-            const Text('ตัวอย่าง Markdown (แสดงเป็นข้อความ ไม่ประมวลผล HTML)'),
+            const Text('ตัวอย่าง Markdown (แสดงผลแบบปลอดภัย ไม่ประมวลผล HTML)'),
             const SizedBox(height: 8),
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 260),
-              child: SingleChildScrollView(child: SelectableText(content, style: const TextStyle(fontFamily: 'monospace'))),
+              child: SingleChildScrollView(child: SafeMarkdownRenderer(markdown: content)),
             ),
           ]),
         ),
@@ -168,7 +169,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
           content: SizedBox(
             width: 680,
             child: SingleChildScrollView(
-              child: SelectableText(document['content']?.toString() ?? '', style: const TextStyle(fontFamily: 'monospace')),
+              child: SafeMarkdownRenderer(markdown: document['content']?.toString() ?? ''),
             ),
           ),
           actions: [
@@ -398,7 +399,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
               ),
             ),
           const SizedBox(height: 12),
-          const Text('รุ่นนี้แสดงเนื้อหา Markdown เป็นข้อความดิบ ไม่ประมวลผล HTML หรือรันเนื้อหาในไฟล์', style: TextStyle(fontSize: 12)),
+          const Text('ตัวอย่างเอกสารแสดงผ่าน Safe Markdown Renderer โดยไม่ประมวลผล HTML หรือโหลดเนื้อหาภายนอก', style: TextStyle(fontSize: 12)),
         ],
       ),
     );
