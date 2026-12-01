@@ -30,7 +30,12 @@ class ShiftTransactionApiTest extends TestCase
     {
         $this->signIn('alice-token');
         $this->signIn('bob-token');
-        $created = $this->postJson('/api/v1/shift-transactions', $this->giveUp(), [
+        $payload = $this->giveUp();
+        // Keep the effective shift date inside the month queried below, even when CI runs on day one.
+        $shiftStart = now()->startOfMonth()->addDay()->setTime(8, 0);
+        $payload['transfers'][0]['starts_at'] = $shiftStart->toIso8601String();
+        $payload['transfers'][0]['ends_at'] = $shiftStart->copy()->setTime(16, 0)->toIso8601String();
+        $created = $this->postJson('/api/v1/shift-transactions', $payload, [
             'Authorization' => 'Bearer alice-token', 'Idempotency-Key' => 'personal-001',
         ])->assertCreated()->json('data');
 

@@ -106,6 +106,37 @@ void main() {
       client.close();
     });
 
+    test('loads scoped document activity without requesting document content', () async {
+      late http.Request captured;
+      final client = DocumentationApiClient(
+        baseUrl: 'https://calendar.example.test',
+        idTokenProvider: () async => 'google-token',
+        httpClient: MockClient((request) async {
+          captured = request;
+          return http.Response(jsonEncode({
+            'data': [
+              {
+                'id': 'event-1',
+                'action': 'updated',
+                'actor_user_id': 7,
+                'metadata': {'revision_number': 2},
+              },
+            ],
+            'meta': {'total': 1},
+          }), 200);
+        }),
+      );
+
+      final events = await client.activity('doc-1');
+
+      expect(captured.method, 'GET');
+      expect(captured.url.path, '/api/v1/documentation/doc-1/activity');
+      expect(captured.url.queryParameters, isEmpty);
+      expect(events.single['action'], 'updated');
+      expect(events.single['metadata']['revision_number'], 2);
+      client.close();
+    });
+
     test('rejects non-HTTPS API URLs except loopback development', () {
       expect(
         () => DocumentationApiClient(

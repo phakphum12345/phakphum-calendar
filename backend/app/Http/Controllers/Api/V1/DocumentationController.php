@@ -127,7 +127,10 @@ class DocumentationController extends Controller
                     'updated_at' => now(),
                 ]);
 
-                return DB::table('documentation_documents')->where('id', $documentId)->first();
+                $created = DB::table('documentation_documents')->where('id', $documentId)->first();
+                $this->appendAuditEvent($request, $scope['scope'], $scope['key'], $documentId, 'created', $revisionId, ['revision_number' => 1, 'sha256' => hash('sha256', $content)]);
+
+                return $created;
             });
 
             if ($document === null) {
@@ -201,6 +204,7 @@ class DocumentationController extends Controller
                 'title' => $validated['title'] ?? $current->title,
                 'current_revision_id' => $revisionId, 'current_revision_number' => $number, 'updated_at' => now(),
             ]);
+            $this->appendAuditEvent($request, $current->scope, $current->scope_owner_key, $documentId, 'updated', $revisionId, ['revision_number' => $number, 'sha256' => hash('sha256', $content)]);
 
             return ['status' => 'saved', 'document' => DB::table('documentation_documents')->where('id', $documentId)->first()];
         });
@@ -286,6 +290,7 @@ class DocumentationController extends Controller
             DB::table('documentation_documents')->where('id', $documentId)->update([
                 'current_revision_id' => $id, 'current_revision_number' => $number, 'updated_at' => now(),
             ]);
+            $this->appendAuditEvent($request, $current->scope, $current->scope_owner_key, $documentId, 'restored', $id, ['revision_number' => $number, 'sha256' => hash('sha256', $content)]);
 
             return ['status' => 'saved', 'document' => DB::table('documentation_documents')->where('id', $documentId)->first()];
         });
@@ -343,6 +348,7 @@ class DocumentationController extends Controller
                     'filename_key' => null,
                     'updated_at' => now(),
                 ]);
+            $this->appendAuditEvent($request, $scope['scope'], $scope['key'], $documentId, 'deleted', $document->current_revision_id, ['revision_number' => (int) $document->current_revision_number]);
 
             return ['status' => 'deleted'];
         });
@@ -360,6 +366,62 @@ class DocumentationController extends Controller
 
         return response()->json([
             'data' => ['id' => $documentId, 'state' => 'deleted'],
+        ]);
+    }
+
+    public function activity(Request $request, string $documentId): JsonResponse
+    {
+        $document = $this->findAuthorized($request, $documentId, false);
+        if ($document === null) {
+            return $this->notFound();
+        }
+
+        $events = DB::table('documentation_audit_events')
+            ->where('document_id', $documentId)
+            ->where('scope_owner_key', $document->scope_owner_key)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(min(max((int) $request->query('per_page', 30), 1), 100));
+
+        return response()->json([
+            'data' => $events->getCollection()->map(fn (object $event): array => [
+                'id' => $event->id,
+                'action' => $event->action,
+                'actor_user_id' => (int) $event->actor_user_id,
+                'revision_id' => $event->revision_id,
+                'request_id' => $event->request_id,
+                'metadata' => json_decode($event->metadata ?? '{}', true) ?: [],
+                'created_at' => $event->created_at,
+            ])->values(),
+            'meta' => ['current_page' => $events->currentPage(), 'last_page' => $events->lastPage(),
+                'per_page' => $events->perPage(), 'total' => $events->total()],
+        ]);
+    }
+
+    private function appendAuditEvent(
+        Request $request,
+        string $scope,
+        string $scopeOwnerKey,
+        string $documentId,
+        string $action,
+        ?string $revisionId,
+        array $metadata = [],
+    ): void {
+        $requestId = $request->attributes->get('request_id');
+        if (! is_string($requestId) || strlen($requestId) > 128) {
+            $requestId = null;
+        }
+
+        DB::table('documentation_audit_events')->insert([
+            'scope' => $scope,
+            'scope_owner_key' => $scopeOwnerKey,
+            'actor_user_id' => $request->user()->id,
+            'document_id' => $documentId,
+            'revision_id' => $revisionId,
+            'action' => $action,
+            'request_id' => $requestId,
+            'metadata' => json_encode($metadata, JSON_THROW_ON_ERROR),
+            'created_at' => now(),
         ]);
     }
 

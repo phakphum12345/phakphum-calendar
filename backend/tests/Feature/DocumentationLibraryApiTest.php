@@ -134,6 +134,33 @@ class DocumentationLibraryApiTest extends TestCase
         $this->assertNotSame($document['id'], $replacement['id']);
     }
 
+    public function test_document_activity_is_scoped_and_records_mutations_without_markdown_bodies(): void
+    {
+        $this->signIn('alice-token');
+        $this->signIn('bob-token');
+        $created = $this->postJson('/api/v1/documentation', $this->payload(), $this->auth('alice-token'))
+            ->assertCreated()->json('data');
+
+        $updated = $this->putJson('/api/v1/documentation/'.$created['id'], [
+            'expected_revision' => $created['revision'],
+            'content' => "# Private\n\nChanged body must not enter audit metadata.",
+            'idempotency_key' => 'audit-update-1',
+        ], $this->auth('alice-token'))->assertOk()->json('data');
+
+        $activity = $this->getJson('/api/v1/documentation/'.$created['id'].'/activity', $this->auth('alice-token'))
+            ->assertOk()->assertJsonCount(2, 'data');
+        $this->assertSame(['updated', 'created'], array_column($activity->json('data'), 'action'));
+        $this->assertStringNotContainsString('Changed body must not enter audit metadata', $activity->getContent());
+        $this->getJson('/api/v1/documentation/'.$created['id'].'/activity', $this->auth('bob-token'))->assertNotFound();
+
+        $this->deleteJson('/api/v1/documentation/'.$created['id'], [
+            'expected_revision' => $updated['revision'],
+        ], $this->auth('alice-token'))->assertOk();
+        $this->assertSame(3, DB::table('documentation_audit_events')->where('document_id', $created['id'])->count());
+        $this->assertSame('deleted', DB::table('documentation_audit_events')
+            ->where('document_id', $created['id'])->where('action', 'deleted')->value('action'));
+    }
+
     private function payload(array $overrides = []): array
     {
         return array_replace([

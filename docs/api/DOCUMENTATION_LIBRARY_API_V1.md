@@ -85,7 +85,7 @@ Supply the current \`expected_revision\`, the historical \`target_revision_id\`,
 
 Implemented in this slice: authenticated personal/organization scope, membership-based access, owner/admin write checks, Markdown import/read/update, encrypted immutable revisions, revision restore, compare-and-set, idempotency, soft delete, app navigation, local \`.md\` file picking, and plain-source editor/history actions.
 
-Not yet implemented or accepted: managed folder entities and tree CRUD, folder move/rename/cycle validation, a rendered Markdown preview with a reviewed safe renderer, document audit-event timeline, export/backup/restore integration, offline drafts and conflict resolution, collaborative editing, retention policy, and large-file streaming. The current UI deliberately displays Markdown as selectable plain text; it does not interpret HTML or execute file content.
+Not yet implemented or accepted: managed folder entities and tree CRUD, folder move/rename/cycle validation, Flutter activity timeline UI, export/backup/restore integration, offline drafts and conflict resolution, collaborative editing, retention policy, and large-file streaming. The safe renderer supports a deliberately conservative Markdown subset; full CommonMark/GFM, tables, task lists, syntax highlighting and clickable links are not claimed. The current UI deliberately displays Markdown as selectable plain text; it does not interpret HTML or execute file content.
 
 ## Verification
 

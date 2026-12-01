@@ -175,6 +175,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(context), child: const Text('ปิด')),
             TextButton(onPressed: () { Navigator.pop(context); _history(document); }, child: const Text('ประวัติ')),
+            TextButton(onPressed: () { Navigator.pop(context); _activity(document); }, child: const Text('ประวัติกิจกรรม')),
             if (_canWrite) TextButton(onPressed: () { Navigator.pop(context); _edit(document); }, child: const Text('แก้ไข')),
             if (_canWrite) TextButton(onPressed: () { Navigator.pop(context); _delete(document); }, child: const Text('ลบ')),
           ],
@@ -235,6 +236,52 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
       _message(e.message);
     } on Object catch (e) {
       _message('บันทึกไม่สำเร็จ: $e');
+    }
+  }
+
+  Future<void> _activity(Map<String, dynamic> document) async {
+    try {
+      final events = await widget.apiClient.activity(document['id'].toString());
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('ประวัติกิจกรรม'),
+          content: SizedBox(
+            width: 520,
+            child: events.isEmpty
+                ? const Text('ยังไม่มีประวัติกิจกรรม')
+                : ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final event in events)
+                        ListTile(
+                          leading: const Icon(Icons.history),
+                          title: Text(event['action']?.toString() ?? 'activity'),
+                          subtitle: Text([
+                            if (event['actor_user_id'] != null)
+                              'ผู้กระทำ: ${event['actor_user_id']}',
+                            if (event['created_at'] != null)
+                              event['created_at'].toString(),
+                            if (event['request_id'] != null)
+                              'Request ID: ${event['request_id']}',
+                          ].join('\n')),
+                        ),
+                    ],
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('ปิด'),
+            ),
+          ],
+        ),
+      );
+    } on DocumentationApiException catch (e) {
+      _message(e.message);
+    } on Object catch (e) {
+      _message('โหลดประวัติกิจกรรมไม่สำเร็จ: $e');
     }
   }
 

@@ -221,6 +221,17 @@ class DocumentationApiClient {
     ));
   }
 
+  Future<List<Map<String, dynamic>>> activity(String id) async {
+    final response = await _request('GET', 'documentation/$id/activity');
+    final data = response['data'];
+    if (data is! List) throw const FormatException('Invalid documentation activity list.');
+    return List.unmodifiable(data.whereType<Map>().map(
+      (item) => Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key.toString(), value)),
+      ),
+    ));
+  }
+
   Future<Map<String, dynamic>> restore({
     required String id,
     required String expectedRevision,
