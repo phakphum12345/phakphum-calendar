@@ -106,7 +106,7 @@ class ClientErrorApiTest extends TestCase
 
     public function test_error_details_are_allowlisted_and_bounded(): void
     {
-        Route::get('/api/v1/testing/conflict', static function () {
+        Route::middleware('api')->get('/api/v1/testing/conflict', static function () {
             return response()->json([
                 'error' => [
                     'code' => 'revision_conflict',
