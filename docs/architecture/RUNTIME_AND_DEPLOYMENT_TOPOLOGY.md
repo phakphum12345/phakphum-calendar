@@ -22,9 +22,12 @@
   passing; the release build/package/upload steps were skipped by the backend
   guard. Android and Linux release artifacts were also recorded as skipped by
   the Final Gate.
-- PR #276 produced an unsigned iOS artifact on its exact PR head after Xcode
-  toolchain verification, app build, bundle verification and upload. This is
-  not a signed release or main-branch acceptance.
+- PR #276's previous head `7ae07c2a4c5538d4bf696a990ac525155195dbf5` produced
+  an unsigned iOS artifact after Xcode toolchain verification, app build,
+  bundle verification and upload. The branch was then updated to main SHA
+  `f2c99c206cce208080af332c9f0fc665e2d5c6ac`; the new head's Xcode run is
+  queued and must pass again. The prior artifact is not a signed release or
+  main-branch acceptance.
 - No current-main macOS Xcode build, signed platform release, production
   Laravel deployment or deployed SHA has been verified.
 
