@@ -1,20 +1,42 @@
 # Installation and Release Readiness
 
-- Audit date: 2026-11-24
+- Audit date: 2026-12-02
+- Latest inspected main SHA: `7313034d8dfa8351c27e92e0345a1571c7e1d315`.
 - This document distinguishes build artifacts from genuinely installable releases.
 
 ## 1. Current support evidence
 
 The repository has build workflows for Web, Windows, Android, iOS, Linux, and recently isolated macOS Xcode work. The existence of a workflow is not proof of a production-signed installer or complete user journey.
 
-| Platform | Build evidence / current documented state | Production installability | Remaining work |
+| Platform | Latest verified evidence | Production installability | Remaining work |
 |---|---|---|---|
-| Web / PWA | Flutter Web and GitHub Pages workflow exists | Conditional; published SHA and live smoke test must be verified | Verify Pages deployment on main, exact deployed SHA, OAuth origin/redirect, PWA install/update |
-| Windows x64 | Release ZIP workflow exists | Package may run; Google native sign-in is not established | Clean-machine install, dependencies, version/checksum, supported auth flow |
-| Android | APK workflow currently documented as debug-key signed | Not a production release | Secure release keystore, signing config, checksum, clean-device install, auth test |
-| iOS | Workflow produces unsigned IPA evidence | Not installable by ordinary users | Apple signing certificate, provisioning/distribution profile, bundle ID, real-device install |
-| Linux x64 | Release bundle archive workflow exists | Build artifact only until dependency/install test passes | Runtime dependencies, package/install/uninstall guide, OAuth flow, clean-machine test |
-| macOS | PR #179 merged independent Xcode workflow work | Do not infer broad installability from build/ad-hoc packaging | Verify exact current workflow output, signing identity, notarization/distribution decision, install test |
+| Web / PWA | Main SHA `7313034d8dfa8351c27e92e0345a1571c7e1d315`: Flutter Web build passed; Pages deployment and deployed-SHA verification were skipped by the backend guard | Not published/verified | Configure HTTPS API origin, enable deployment, verify deployed SHA, OAuth origin/redirect, PWA install/update |
+| Windows x64 | Main quality, analysis and tests passed; production release build/package/upload were skipped by the backend guard | No production artifact verified | Configure HTTPS API origin, produce artifact, clean-machine install, dependencies, version/checksum, supported auth flow |
+| Android | Main workflow passed; Final Gate recorded production artifact as skipped by the backend guard | No production artifact verified | Configure release signing, enable artifact gate, checksum, clean-device install, auth test |
+| iOS | PR #276 exact head `7ae07c2a4c5538d4bf696a990ac525155195dbf5`: Xcode toolchain, unsigned app build, bundle verification, packaging and artifact upload passed | Unsigned artifact only; not installable by ordinary users | Apple signing certificate, provisioning/distribution profile, bundle ID, real-device install |
+| Linux x64 | Main build workflow passed; production artifact was skipped by the backend guard | Build evidence only | Enable release artifact gate, runtime dependencies, package/install/uninstall guide, OAuth flow, clean-machine test |
+| macOS | Current exact-head Xcode job was queued at latest inspection; no current-main Xcode build evidence | Not established | Complete exact-head Xcode build, signing identity, notarization/distribution decision, install test |
+
+## CI gate findings and owner-controlled configuration (2026-12-02)
+
+- The Windows release workflow and Pages deployment workflow read the repository
+  variable `ORGANIZATION_API_BASE_URL` and require an HTTPS value. When it is
+  missing or not HTTPS, production release packaging and Pages publication are
+  deliberately skipped. A successful parent workflow is not deployment proof.
+- The variable must point to the real, owner-controlled Laravel API deployment.
+  Do not set a placeholder URL to make the guard pass.
+- The Web build also reads `WEB_PUSH_VAPID_PUBLIC_KEY`; Google server-side OAuth
+  uses the `GOOGLE_SERVER_CLIENT_ID` Actions secret. These values must match
+  the deployed backend and OAuth configuration.
+- The VAPID private key, database credentials, Laravel application key and
+  other backend secrets belong only in the backend's secret manager. Never put
+  them in Flutter build variables, source files, artifacts or this repository.
+- The repository currently has Laravel CI but no Laravel production deployment
+  workflow. Backend hosting, database provisioning/migrations, scheduler,
+  queue worker, health checks, backup/restore and rollback need a selected
+  deployment target and owner-controlled credentials.
+- PR #276 proves an unsigned iOS build on its PR head only. It does not prove
+  signed distribution, a real-device install, or an iOS release from main.
 
 ## 2. Android release requirements
 

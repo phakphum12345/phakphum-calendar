@@ -1,45 +1,78 @@
-# Master Work Index — live status 2026-12-01
+# Master Work Index — live status 2026-12-02
 
 ## Latest verified repository baseline
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Current main SHA: `13a75b2d15bf7c886ef2034ef812af9ba133912b` (PR #266 squash merge; parent `a6accebc5af256e73cb653817569b1bd57e493ad`).
-- PR #261 added scoped integrity-checked documentation backup/restore and merged at `ee43891b192575f6ed1dbbbc0fdb192190df7348`.
-- PR #263 reconciled this live index and merged at `3054b47d222e0292a11f0c1e96c71f5cc0ed9835`; the current baseline is therefore newer than the SHA recorded in the previous live section.
-- The current recursive Git tree contains **221 Markdown/MDX files**. The 2026-11-30 inventory's 207-file count is historical; the current-tree addendum is recorded in the authority map.
-- PR #264 (restore-conflict atomicity test hardening and P-256 fixture correction) merged at `a6accebc5af256e73cb653817569b1bd57e493ad`; exact-head Laravel Backend CI, Dependency Security, Auto Detect CI and Cross-platform Runtime passed on head `f3885899ea9e57c43bff5dc79734b4864c9d6e5e`.
-- PR #266 (documentation evidence reconciliation and canonical DISKPATH manifest regeneration) merged at `13a75b2d15bf7c886ef2034ef812af9ba133912b`; its exact-head DISKPATH Manifest Validation, Dependency Security, Flutter Web, Linux, Android, Windows, Auto Detect CI and Cross-platform Runtime all completed successfully.
-- PR #260, #261, #252, #253 and #254 are merged. PR #261's backup/restore feature is scoped to the documentation library; it is not a full application backup/disaster-recovery system.
-- Current open PR count: **0** (checked after PR #266 merge). No post-merge workflow evidence has yet been established for `13a75b2d...`; do not infer it from exact-head PR checks. No production deployment or deployed SHA is established.
-- Main SHA `a6accebc...`: post-merge Laravel Backend CI, Dependency Security, Auto Detect CI and Cross-platform Runtime all completed successfully. No production deployment or deployed SHA is established.
-- GitHub branch API reports `main` as `protected: false` and protection disabled. Treat all merge gates as manually enforced; do not assume server-enforced required checks.
-- PR #255 (X-OPD source-column provenance), #256 (governance baseline), and #257–#261 (documentation library) are merged. The documentation library now has an authenticated Flutter UI and Laravel API for folder navigation, Markdown import/edit/preview, immutable revisions, activity/audit, and bounded scoped backup/restore. It is not a full application backup/disaster-recovery system.
-- Exact-head PR checks are not post-merge checks. The absence of post-merge runs for a merge SHA must remain explicit; never infer production readiness from PR validation.
+- Current main SHA: `7313034d8dfa8351c27e92e0345a1571c7e1d315` (PR #281 squash merge).
+- PR #271 (transaction fulfillment replay/idempotency fix) is included in main history.
+- PR #274 (bounded retry for Xcode jobs cancelled before acquiring a runner; same-repository origin verification; fail-closed handling for unknown/fork origins) is merged at `46b0cf8036cbf983ac02e736d348c29d00901069`.
+- PR #277 (skip stale Xcode retries and fail closed for unknown origins) is merged at `a3273d126ef172aaf17578194852f933728af87e`.
+- PR #281 (cancel obsolete queued/in-progress Xcode runs when a same-repository PR advances or closes) is merged at `7313034d8dfa8351c27e92e0345a1571c7e1d315`.
+- PR #273 was closed without merge; its macOS runner-label experiment did not establish Xcode availability.
+- Current open PR count: **6** — #270 structured transaction errors, #275 this live index, #276 Web Push HTTPS/request correlation, #278 Documentation API error details/correlation, #279 Shift Pay rounding parity, and #280 normalized JSON API error envelopes.
+- Current exact PR heads after branch reconciliation:
+  - #270: `bb78ab40b0eb88fb6bf1300b366fc6a398ca434e` — 7 exact-head checks have passed, 9 remain queued/in progress, and none has failed; POST and PUT structured-error regression tests were added alongside GET coverage.
+  - #275: branch reconciled to the latest main and this index refreshed; use the PR's current head SHA for exact-head check verification before merge.
+  - #276: `7ae07c2a4c5538d4bf696a990ac525155195dbf5` — 11 exact-head checks passed, 8 remain queued/in progress, none failed. Web Push remote origins require HTTPS; request IDs and structured response errors are retained. Its unsigned iOS Xcode build, bundle verification, packaging and artifact upload passed; macOS Xcode remains queued.
+  - #278: `4581053a1ee462953a4452e5873dc8192c1b8e07` — 13 exact-head checks passed, 5 remain queued/in progress, none failed; Documentation API errors retain bounded structured details and response/local correlation IDs.
+  - #279: `9be861d1b2bb0e735e87d6bef59cac21a2d2e8bc` — 13 exact-head checks passed, 7 remain queued/in progress, none failed; Dart/PHP half-up rounding parity and regression coverage are implemented.
+  - #280: `5f74c09c690ceb656fdfdbc839eba411ff45ef3a` — 3 exact-head checks passed and 4 remain queued/in progress, none failed. Laravel Backend CI passed 221 tests / 2,069 assertions after fixing the 5xx fallback and exercising redaction through API middleware.
+- All six open PRs had no submitted reviews or unresolved review threads at the latest review inspection. Recheck before merging.
+- Post-merge workflows for main `7313034d8dfa8351c27e92e0345a1571c7e1d315`: Dependency Security, Retry unstarted Xcode jobs, Auto Detect CI, Cross-platform Runtime, Build Linux, Build Android, Build Windows and Final Gate completed successfully. Build and Deploy Web also completed, but the backend guard skipped publication and deployed-SHA verification. Windows and Android quality/tests passed but production release artifacts were skipped by the same backend guard. iOS/macOS evidence was missing on this main push.
+- The latest recursive tree contains 1,532 tracked entries, including **221 Markdown files**; earlier counts are historical.
+- No open non-PR GitHub issues were returned at the latest inspection.
+- Production deployment and deployed SHA are **not verified**. A workflow named Build and Deploy Web is not proof of successful publication or deployed-SHA verification.
+- iOS/macOS Xcode evidence is assessed independently: queued, skipped, cancelled, missing or unknown is not a pass. PRs #274/#277/#281 improve queue handling. PR #276 now proves an unsigned iOS build and artifact upload on its exact PR head, but does not prove signed distribution or production readiness.
+- This PR also reconciles duplicate ADR identifiers: canonical ADR-0015 and ADR-0016 are indexed in `docs/adr/README.md`; historical ADR-0012/0013 paths remain as compatibility notices.
 
 ## Current workstream status
 
 | Workstream | Current evidence | Remaining work |
 |---|---|---|
-| Calendar and Duty Roster | Parser, grid import/review, provenance and persistence foundations exist; PR #255 is merged. | Original X-OPD/PORTABLE and clinic workbook acceptance, multi-department six-month schedules, parser edge cases and real sync override preservation. |
-| Shift Pay and Workforce | Personal/Organization/Hybrid profiles, approved work confirmations, immutable calculation snapshots, correction history, personal and organization statements and exports exist. | PHP/Dart parity, recipient evidence breadth, offline/all-mode acceptance, production concurrency, employer policy for breaks/overtime/holiday and partial-month salary. |
-| Authentication and Organization | Laravel Google identity verification, tenant membership/role guards and organization APIs exist. | Public OAuth client/origin/redirect/consent configuration, non-owner account/device acceptance, account recovery/revocation/session lifecycle and exhaustive IDOR/race tests. |
-| Google Calendar and Drive | Scoped OAuth gateways, stable event identity, sync coordination/retry and Drive revision restore foundations exist. | Real provider acceptance, incremental sync token/410 recovery, conflict/recovery against live accounts and proof that overrides survive resync. |
-| AI Assistant | Local deterministic/offline help and analyzer foundations exist. | Authenticated server-side provider runtime, consent/context controls, tenant authorization, prompt-injection defenses, privacy/retention and source-grounded citations. |
-| Notifications | Web Push subscription, VAPID sender, outbox and worker foundations exist. | Production VAPID configuration, scheduler/worker operation, browser/device delivery, preferences/reminders and native notification acceptance. |
-| Documentation Library | PR #257–#261 provide API/UI, safe Markdown preview, audit, folder tree and bounded backup/restore. | Full CommonMark/GFM parity, offline drafts/conflicts, staged restore preview, chunked backup, retention policy and complete app-level disaster recovery. |
-| Backend/API | Laravel API, migrations, tenant authorization, CAS, idempotency, immutable snapshots and regression tests exist. | Shared normalized error contract, request-ID propagation across all clients/queues/providers, production DB concurrency and operations acceptance. |
-| UI/UX and Platforms | Responsive Flutter app and platform build workflows exist. | Full mobile/tablet/desktop accessibility and device journeys, Thai/English completeness, signing, install/launch and performance acceptance. |
-| Release/Operations | CI and self-hosted Windows runner foundations exist. | HTTPS production endpoint, migrations/backup/restore drill, scheduler/worker, monitoring, signed artifacts, Pages/backend deployment and deployed-SHA verification. |
+| Calendar and Duty Roster | Horizontal/vertical/grid parsing, review, provenance and persistence foundations exist; PR #255 is merged. Synthetic regressions cover row 33 `เวรเช้า14 ชั้น` (B33–AE33, U14) and X-OPD duplicate day 30/missing 17–29 with section isolation; a 181-day multi-department fixture exists. | Run the original X-OPD/PORTABLE/Clinic workbooks to verify real source coordinates and mappings; large-file performance; full import-review-save-restore E2E; override preservation on live Calendar resync. |
+| Shift Transactions | Laravel transaction service, approval/history, transfer legs, Calendar event verifier and fulfillment matcher exist; #271 replay/idempotency fix is merged. PR #270 carries structured Flutter API error preservation. | Complete lifecycle/concurrency matrix; exchange-back and multi-leg cases; real giver/receiver accounts; event deletion/ETag conflicts; recipient fulfillment; ensure Calendar sync is never mistaken for fulfillment; merge #270 after exact-head checks. |
+| Shift Pay and Workforce | Personal/Organization/Hybrid profiles, approved work confirmations, immutable snapshots, corrections, monthly statements and exports exist. PR #279 implements Dart/PHP half-up rounding parity with boundary regressions; exact-head CI is pending. | Recipient-side per-shift/hour/day/task evidence; offline/all-mode acceptance; production DB concurrency; employer policy for breaks/overtime/holidays and partial-month salary; tenant/role matrix. |
+| Authentication and Organization | Laravel Google identity verification, membership and role guards, organization APIs exist. | Public OAuth clients/origins/redirects/consent; ordinary non-owner account/device acceptance; linking/recovery/revocation/session lifecycle; nonce/replay; exhaustive IDOR and membership-revocation race tests. |
+| Google Calendar and Drive | Scoped OAuth gateways, stable event identity, sync coordination/retry and Drive revision restore foundations exist. | Controlled live provider acceptance; incremental sync token and 410 recovery; ambiguous timeout and ETag conflict recovery; timezone acceptance; prove given/received/canceled/user overrides survive resync. |
+| AI Assistant | Local deterministic/offline help and analyzer foundations exist. | Authenticated server-side provider runtime; roster endpoint; consent/context minimization; tenant authorization; prompt-injection defenses; privacy/retention; source-grounded citations and external retrieval; safe outage/quota handling. |
+| Notifications | Web Push subscription, VAPID sender, transactional outbox and worker foundations exist. | Owner-provisioned VAPID secrets; scheduler/worker operation; real browser/device delivery; preferences/reminders/history; expired endpoint cleanup; native push/local notification acceptance. |
+| Documentation Library | Authenticated API/UI, safe Markdown preview, immutable revisions, audit history, folder tree and scoped integrity-checked backup/restore exist (#257–#261). | Full CommonMark/GFM parity; offline drafts and three-way conflicts; staged restore preview; chunked large backups; scheduled external backup; retention/deletion policy; collaboration; full application disaster recovery. |
+| Backend/API/Security | Laravel API, migrations, tenant authorization, CAS, idempotency, immutable snapshots and Request ID middleware exist. | Shared normalized error envelope across all endpoints; Request ID propagation across every Flutter client, queue and provider call; safe redaction/diagnostics; production DB concurrency; migration/rollback/restore and per-domain security acceptance. |
+| UI/UX and Platforms | Flutter app and CI workflows exist; PR #274's retry policy is merged. | Full-width roster and semantic colors; responsive mobile/tablet/desktop; accessibility and Thai/English completeness; clean install/launch/auth/device journeys; signed release artifacts; genuine Xcode build and distribution acceptance. |
+| Release/Operations | CI, Linux/Windows runners and backend foundations exist. | Owner-controlled HTTPS backend origin; production DB/secrets; migrations; backup/restore drill; scheduler/worker; monitoring/alerts; signed artifacts; Pages/backend deployment; HTTP health and deployed-SHA verification. |
 
 ## Immediate continuous execution queue
 
-1. Reconcile the full current Markdown/MDX tree (221 files) against the inventory/authority map; resolve stale implementation claims and overlapping requirements without deleting historical evidence.
-2. Continue product implementation from verified source/test gaps in the canonical requirements and protocol documents, prioritizing roster/parser correctness, transaction lifecycle, Shift Pay parity and recipient evidence, public OAuth/account lifecycle, AI runtime/security, notifications and shared backend contracts.
-3. Verify original X-OPD/clinic workbook acceptance, multi-department six-month schedules, real Google Calendar override preservation and device journeys when source workbooks/accounts are available.
-4. Close operational gaps only with owner-controlled configuration: employer compensation policy, OAuth/provider credentials, VAPID secrets, HTTPS production endpoint, scheduler/worker, signing and deployment ownership.
-5. Re-fetch exact-head CI after every commit and post-merge workflows for every merge SHA. Keep PASS, FAIL, PENDING, SKIPPED and UNKNOWN distinct; never infer deployment from CI.
-6. Update this live section after each merge; dated checkpoints below remain historical only.
+1. Complete PR #270 on exact head `94275b122671706f647e6c7f5951db16e1b9407a`: inspect all jobs and steps, fix real failures without weakening tests, verify reviews/threads and merge only after required checks pass. Then verify post-merge workflows on its merge SHA.
+2. Implement the shared normalized API error contract and complete Request ID propagation across Flutter clients, Laravel endpoints, queued work and provider boundaries. Preserve backward compatibility and add cross-layer tests.
+3. Re-run the existing row-33, X-OPD duplicate/missing-date and 181-day multi-department regression coverage on the exact release head; run the original workbook acceptance when the actual source files are supplied. Do not invent missing dates or replace blank source columns.
+4. Close transaction lifecycle/concurrency and Shift Pay PHP/Dart parity/evidence gaps with deterministic tests; keep employer-specific policy blocked until authoritative policy is supplied.
+5. Complete Google provider recovery (syncToken/410, ETag, ambiguous outcomes, timezone and overrides) and real-account acceptance using controlled test accounts.
+6. Complete public-user OAuth/account lifecycle, tenant/IDOR/race security, AI server runtime/privacy, and Web Push scheduler/device delivery.
+7. Complete responsive/accessibility/localization and clean install/launch journeys for each claimed platform; separately verify iOS/macOS Xcode and signing.
+8. Reconcile the full Markdown tree against source, tests, migrations, API contracts and accepted ADRs. Preserve historical snapshots; update live baselines only after evidence is re-fetched.
+9. Complete operations only with owner-controlled configuration: HTTPS production endpoint, OAuth credentials, VAPID secrets, database, scheduler/worker, signing and deployment ownership.
+10. After every code change, fetch exact-head checks; after every merge, fetch all post-merge runs for that exact merge SHA. Keep PASS, FAIL, PENDING, SKIPPED and UNKNOWN distinct.
 
+## External acceptance dependencies
+
+These items cannot be truthfully completed by repository code or CI alone:
+
+- Original X-OPD, PORTABLE and Clinic source workbooks for parser acceptance.
+- Employer-approved compensation policy for breaks, overtime, holidays and partial-month salary.
+- OAuth client IDs, authorized origins/redirect URIs, consent publication and controlled Google test accounts.
+- Production VAPID key material and permission to configure it.
+- HTTPS backend origin, production database/secret custody, scheduler/worker and deployment ownership.
+- Platform signing/provisioning credentials and real-device acceptance where distribution is claimed.
+
+## Evidence and merge policy
+
+- Current `main`, PR base/head, changed files, review threads and exact-head checks must be re-fetched before each merge.
+- No direct push to `main`; use reviewed PRs.
+- Do not merge Draft PRs or any PR with failing, pending, skipped, cancelled, missing or unknown required checks.
+- A skipped production guard is a safe block, not a release pass.
+- Exact-head PR checks do not replace post-merge checks. CI does not prove live provider acceptance, production deployment, or deployed SHA.
+- Historical checkpoints below remain immutable records of what was known at their dates; they are not current status.
 ## Historical closed-but-unmerged PR disposition — audited at main `a6accebc5af256e73cb653817569b1bd57e493ad` (pre-PR #266)
 
 GitHub reports **35 closed PRs without a merge commit** at this checkpoint. The 34 historical branches were compared with current main source, tests and later merged PRs; PR #265 was then closed as a duplicate whose full contents are included in PR #266. These are not pending merges; the entries below are superseded, integrated, or historical branches. Reuse current mainline code rather than merging stale stacked branches.
