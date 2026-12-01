@@ -18,9 +18,10 @@
 - Main SHA `7313034d8dfa8351c27e92e0345a1571c7e1d315` passed its Final Gate.
 - The main Web build passed, but Pages publication was skipped because the
   HTTPS backend origin guard was not satisfied.
-- Main Windows analysis/tests/build workflow passed, but release packaging was
-  skipped by the same backend guard. Android and Linux release artifacts were
-  also recorded as skipped by the Final Gate.
+- Main Windows workflow completed with static analysis and Flutter tests
+  passing; the release build/package/upload steps were skipped by the backend
+  guard. Android and Linux release artifacts were also recorded as skipped by
+  the Final Gate.
 - PR #276 produced an unsigned iOS artifact on its exact PR head after Xcode
   toolchain verification, app build, bundle verification and upload. This is
   not a signed release or main-branch acceptance.
