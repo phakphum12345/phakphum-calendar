@@ -155,7 +155,7 @@ class AttachRequestId
                 continue;
             }
 
-            if ($key === 'fields' && is_array($value)) {
+            if ($key === 'fields' && is_array($value) && array_is_list($value)) {
                 $safe['fields'] = array_slice(
                     array_values(array_filter(
                         array_map(
