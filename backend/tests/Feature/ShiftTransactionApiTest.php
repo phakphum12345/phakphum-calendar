@@ -456,6 +456,16 @@ class ShiftTransactionApiTest extends TestCase
         $created = $this->postJson('/api/v1/shift-transactions', $payload, [
             'Authorization' => 'Bearer alice-token', 'Idempotency-Key' => 'verify-google-event-success',
         ])->assertCreated()->json('data');
+        $storedTransfer = (array) DB::table('shift_transaction_transfers')
+            ->where('transaction_id', $created['id'])->first();
+        $sourceResolution = app(\\App\\Services\\ShiftPay\\ShiftPayFulfillmentScheduleMatcher::class)
+            ->resolve($schedule, $scheduleId, $storedTransfer, 'Asia/Bangkok');
+        $this->assertSame('matched', $sourceResolution['status'], json_encode([
+            'resolution' => $sourceResolution,
+            'transfer' => array_intersect_key($storedTransfer, array_flip([
+                'shift_id', 'from_employee_id', 'shift_code', 'shift_type_id', 'location', 'starts_at', 'ends_at',
+            ])),
+        ], JSON_THROW_ON_ERROR));
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/confirm", [], $this->auth('alice-token'))->assertOk();
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/confirm", [], $this->auth('bob-token'))->assertOk();
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/start", ['preview_confirmed' => true], $this->auth('alice-token'))->assertOk();
