@@ -22,7 +22,7 @@ The repository already has two distinct concepts that must not be conflated:
    - `OrganizationController::requireManager` currently means role `owner` or `admin`; it does not grant this permission to the separately assignable `manager` or `incharge` role.
    - Flutter has an organization administration gateway, but the production Schedule repository does not accept an organization scope.
 
-There is currently no organization-owned Schedule table or organization Schedule API. Setting `ORGANIZATION_API_BASE_URL` configures the API origin; it does not turn personal Schedule rows into organization-owned rows and does not migrate SharedPreferences data. The current client composition root switches the repository implementation globally rather than providing simultaneous personal and organization scopes.
+There is currently no organization-owned Schedule table or organization Schedule API. Setting `ORGANIZATION_API_BASE_URL` configures the API origin; it does not turn personal Schedule rows into organization-owned rows and does not migrate SharedPreferences data. The current client composition root switches the repository implementation globally rather than providing simultaneous personal and organization scopes. The recovery features already in the repository are not a complete canonical Schedule backup: Timeline archive protects source-sheet revision snapshots, Drive archive copies monthly source files, Grid recovery restores reviewed imports, and documentation backup covers documentation data. None proves a versioned export/restore of all local canonical Schedule records.
 
 ## 2. Non-negotiable invariants
 
@@ -143,7 +143,7 @@ This is a **copy/share** workflow, not ownership reassignment.
 
 - It is explicit and user-initiated. Never run it automatically because an API origin was configured or because a user selected Organization edition.
 - Show the source account and Schedule identity, the destination organization, and the destination's current state before writing.
-- Create a verifiable local export/backup of the exact source snapshot before upload.
+- Create a versioned canonical Schedule export artifact for the exact source snapshot, including schema version, Schedule identity, source revision, SHA-256 fingerprint and export timestamp. Decode/read it back and verify the fingerprint before upload. Existing Timeline/Drive/Grid/documentation recovery features are not substitutes for this artifact.
 - Authenticate as the source account and require active destination organization membership plus the approved write role.
 - If the destination Schedule is absent, conditionally create it using the exact absent revision.
 - If the destination exists, do not overwrite, merge or rebase automatically. Show a conflict and require a separate reviewed resolution flow.
