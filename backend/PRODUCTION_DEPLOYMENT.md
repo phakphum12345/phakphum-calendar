@@ -56,6 +56,40 @@ public origin, not a secret. The Flutter build must reject non-HTTPS production
 origins. Leave it empty only for the explicitly labelled Personal/local-only
 web publication.
 
+## 2A. Existing local Schedule data — migration gate
+
+Setting the Flutter build-time variable `ORGANIZATION_API_BASE_URL` changes the
+production dependency graph: `AppDependencies` selects
+`BackendScheduleRepository` instead of
+`SharedPreferencesScheduleRepository`. The current startup path loads the
+configured repository; it does not enumerate and copy existing local
+SharedPreferences Schedule records to Laravel.
+
+- Existing local Schedule data is not deleted by this switch. It remains in
+  the device's SharedPreferences namespace, but it is no longer the selected
+  repository and may not appear while the app is using the backend.
+- The backend Schedule API is currently account-scoped by verified Google
+  identity (`owner_user_id`), not organization-scoped. Configuring the URL
+  does not create a shared organization roster.
+- Do not enable the backend origin for existing users until a separately
+  reviewed migration flow has been implemented and tested. It must enumerate
+  local Schedule IDs, export/backup each source payload, authenticate the
+  destination account, detect server-side conflicts without overwriting,
+  conditionally create each destination record, read it back and compare its
+  canonical fingerprint, and record per-Schedule success/failure for safe
+  retry. The source copy must remain untouched until explicit verification
+  and an approved cleanup decision.
+- Do not attempt to migrate by simply opening and saving the Schedule in the
+  new backend mode. The backend repository's conditional-write contract and
+  exact revision tokens must be used; an existing destination must require
+  explicit user conflict resolution.
+- Keep local-only publication as Personal mode until the migration gate,
+  organization Schedule ownership contract, and cross-device acceptance tests
+  are complete.
+
+This gate is separate from Laravel deployment readiness. A healthy backend
+and a valid HTTPS origin do not prove that user data has been migrated.
+
 ## 3. Pre-deployment validation
 
 Run from `backend/` in a clean checkout using the same PHP minor version and
