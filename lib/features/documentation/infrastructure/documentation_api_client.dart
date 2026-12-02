@@ -8,12 +8,14 @@ class DocumentationApiException implements Exception {
     this.statusCode,
     this.code,
     this.message, {
+    this.details = const <String, Object?>{},
     this.requestId,
   });
 
   final int statusCode;
   final String code;
   final String message;
+  final Map<String, Object?> details;
   final String? requestId;
 
   @override
@@ -90,11 +92,12 @@ class DocumentationApiClient {
       path: '${base.path}api/v1/$path',
       queryParameters: query,
     );
+    final requestId = _newKey();
     final request = http.Request(method, uri)
       ..headers.addAll({
         'Accept': 'application/json',
         'Authorization': 'Bearer $token',
-        'X-Request-ID': _newKey(),
+        'X-Request-ID': requestId,
       });
     if (body != null) {
       request.headers['Content-Type'] = 'application/json; charset=utf-8';
@@ -117,16 +120,35 @@ class DocumentationApiClient {
         response.statusCode,
         'invalid_server_response',
         'เซิร์ฟเวอร์ตอบกลับข้อมูลที่อ่านไม่ได้',
-        requestId: response.headers['x-request-id'],
+        requestId: response.headers['x-request-id'] ?? requestId,
       );
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final error = decoded['error'];
+      final rawError = decoded['error'];
+      final error = rawError is Map ? rawError : null;
+      final rawDetails = error?['details'];
+      final detailValues = <String, Object?>{};
+      if (rawDetails is Map) {
+        detailValues.addAll(
+          rawDetails.map(
+            (key, value) => MapEntry(key.toString(), value),
+          ),
+        );
+      }
+      if (decoded.containsKey('current_revision')) {
+        detailValues['current_revision'] = decoded['current_revision'];
+      }
+      final details = Map<String, Object?>.unmodifiable(detailValues);
       throw DocumentationApiException(
         response.statusCode,
-        error is Map ? error['code']?.toString() ?? 'request_failed' : 'request_failed',
-        error is Map ? error['message']?.toString() ?? 'ไม่สามารถดำเนินการได้' : 'ไม่สามารถดำเนินการได้',
-        requestId: response.headers['x-request-id'],
+        error?['code']?.toString() ?? 'request_failed',
+        error?['message']?.toString() ??
+            decoded['message']?.toString() ??
+            'ไม่สามารถดำเนินการได้',
+        details: details,
+        requestId: response.headers['x-request-id'] ??
+            decoded['request_id']?.toString() ??
+            requestId,
       );
     }
     return decoded;
