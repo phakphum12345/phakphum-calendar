@@ -458,7 +458,7 @@ class ShiftTransactionApiTest extends TestCase
         ])->assertCreated()->json('data');
         $storedTransfer = (array) DB::table('shift_transaction_transfers')
             ->where('transaction_id', $created['id'])->first();
-        $sourceResolution = app(\\App\\Services\\ShiftPay\\ShiftPayFulfillmentScheduleMatcher::class)
+        $sourceResolution = app(\App\Services\ShiftPay\ShiftPayFulfillmentScheduleMatcher::class)
             ->resolve($schedule, $scheduleId, $storedTransfer, 'Asia/Bangkok');
         $this->assertSame('matched', $sourceResolution['status'], json_encode([
             'resolution' => $sourceResolution,
