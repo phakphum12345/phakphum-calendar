@@ -90,8 +90,7 @@ class ScheduleApiTest extends TestCase
         $absent = $this->getJson('/api/v1/schedules/insert-failure', $this->auth('alice-token'))
             ->assertOk()->json('revision');
 
-        DB::unprepared("CREATE TRIGGER fail_schedule_record_insert BEFORE INSERT ON schedule_records
-            BEGIN SELECT RAISE(ABORT, 'forced schedule insert failure'); END;");
+        $this->installFailingInsertTrigger('fail_schedule_record_insert', 'schedule_records', 'forced schedule insert failure');
 
         try {
             $this->withoutExceptionHandling();
@@ -102,6 +101,8 @@ class ScheduleApiTest extends TestCase
             $this->fail('Expected the original database exception to be rethrown.');
         } catch (QueryException $exception) {
             $this->assertStringContainsString('forced schedule insert failure', $exception->getMessage());
+        } finally {
+            DB::unprepared('DROP TRIGGER IF EXISTS fail_schedule_record_insert');
         }
 
         $this->assertDatabaseMissing('schedule_records', [
@@ -113,8 +114,7 @@ class ScheduleApiTest extends TestCase
     {
         $this->signIn('alice-token');
 
-        DB::unprepared("CREATE TRIGGER fail_schedule_journal_insert BEFORE INSERT ON schedule_import_journals
-            BEGIN SELECT RAISE(ABORT, 'forced journal insert failure'); END;");
+        $this->installFailingInsertTrigger('fail_schedule_journal_insert', 'schedule_import_journals', 'forced journal insert failure');
 
         try {
             $this->withoutExceptionHandling();
@@ -128,6 +128,8 @@ class ScheduleApiTest extends TestCase
             $this->fail('Expected the original database exception to be rethrown.');
         } catch (QueryException $exception) {
             $this->assertStringContainsString('forced journal insert failure', $exception->getMessage());
+        } finally {
+            DB::unprepared('DROP TRIGGER IF EXISTS fail_schedule_journal_insert');
         }
 
         $this->assertDatabaseMissing('schedule_import_journals', [
@@ -302,6 +304,19 @@ class ScheduleApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.provenance.source', 'legacy.xlsx')
             ->assertJsonPath('data.0.schedule.schedule.name', 'Legacy journal');
+    }
+
+    private function installFailingInsertTrigger(string $trigger, string $table, string $message): void
+    {
+        $driver = DB::connection()->getDriverName();
+        if ($driver === 'mysql') {
+            DB::unprepared("CREATE TRIGGER {$trigger} BEFORE INSERT ON {$table} FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{$message}'");
+
+            return;
+        }
+
+        DB::unprepared("CREATE TRIGGER {$trigger} BEFORE INSERT ON {$table}
+            BEGIN SELECT RAISE(ABORT, '{$message}'); END;");
     }
 
     private function schedulePayload(string $id, string $name): array
