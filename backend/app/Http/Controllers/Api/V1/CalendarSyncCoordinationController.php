@@ -184,7 +184,7 @@ class CalendarSyncCoordinationController extends Controller
             'lease_token' => ['required', 'string', 'size:64'],
             'ttl_seconds' => ['sometimes', 'integer', 'min:15', 'max:300'],
         ]);
-        $now = now();
+        $now = now()->startOfSecond();
         $expiresAt = $now->copy()->addSeconds($data['ttl_seconds'] ?? 60);
         $updated = DB::table('calendar_sync_leases')
             ->where('owner_user_id', $request->user()->id)
@@ -211,7 +211,7 @@ class CalendarSyncCoordinationController extends Controller
             'lease_token' => ['required', 'string', 'size:64'],
             'status' => ['required', 'in:success,partial_success,failed,cancelled'],
         ]);
-        $now = now();
+        $now = now()->startOfSecond();
 
         $released = DB::transaction(function () use ($request, $runId, $data, $now): bool {
             $lease = DB::table('calendar_sync_leases')
@@ -284,7 +284,7 @@ class CalendarSyncCoordinationController extends Controller
                 ];
             }
 
-            $now = now();
+            $now = now()->startOfSecond();
             $inserted = DB::table('calendar_sync_operations')->insertOrIgnore([
                 'run_id' => $runId,
                 'owner_user_id' => $request->user()->id,
@@ -385,7 +385,7 @@ class CalendarSyncCoordinationController extends Controller
                 return ['status' => 409, 'error' => 'calendar_sync_operation_transition_invalid'];
             }
 
-            $now = now();
+            $now = now()->startOfSecond();
             DB::table('calendar_sync_operations')->where('id', $operation->id)->update([
                 'status' => $data['status'],
                 'attempt_count' => $data['attempt_count'],
