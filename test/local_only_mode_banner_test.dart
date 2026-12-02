@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/ui/local_only_mode_banner.dart';
 
@@ -7,7 +8,8 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         locale: Locale('th'),
-        supportedLocales: [Locale('th'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: GlobalMaterialLocalizations.supportedLocales,
         home: Scaffold(body: LocalOnlyModeBanner()),
       ),
     );
@@ -20,7 +22,8 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         locale: Locale('en'),
-        supportedLocales: [Locale('th'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: GlobalMaterialLocalizations.supportedLocales,
         home: Scaffold(body: LocalOnlyModeBanner()),
       ),
     );
