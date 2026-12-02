@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\GoogleIdentityTokenVerifier;
+use App\Services\ShiftPay\ShiftPayFulfillmentScheduleMatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
@@ -458,7 +459,7 @@ class ShiftTransactionApiTest extends TestCase
         ])->assertCreated()->json('data');
         $storedTransfer = (array) DB::table('shift_transaction_transfers')
             ->where('transaction_id', $created['id'])->first();
-        $sourceResolution = app(\App\Services\ShiftPay\ShiftPayFulfillmentScheduleMatcher::class)
+        $sourceResolution = app(ShiftPayFulfillmentScheduleMatcher::class)
             ->resolve($schedule, $scheduleId, $storedTransfer, 'Asia/Bangkok');
         $this->assertSame('matched', $sourceResolution['status'], json_encode([
             'resolution' => $sourceResolution,
