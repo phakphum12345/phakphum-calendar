@@ -23,7 +23,7 @@ void main() {
       const MaterialApp(
         locale: Locale('en'),
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        supportedLocales: GlobalMaterialLocalizations.supportedLocales,
+        supportedLocales: [Locale('th'), Locale('en')],
         home: Scaffold(body: LocalOnlyModeBanner()),
       ),
     );
