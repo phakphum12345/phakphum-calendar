@@ -5,6 +5,7 @@ namespace App\Services\ShiftTransactions;
 use App\Services\ShiftPay\ShiftPayFulfillmentScheduleMatcher;
 use DateTimeImmutable;
 use DateTimeZone;
+use Throwable;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -300,7 +301,7 @@ final class ShiftTransactionCalendarEventVerifier
 
         try {
             $timestamp = new DateTimeImmutable($value, new DateTimeZone('UTC'));
-        } catch (\\Throwable) {
+        } catch (Throwable) {
             throw new ConflictHttpException('A persisted transfer timestamp is invalid.');
         }
 
