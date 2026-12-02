@@ -63,6 +63,7 @@ import 'navigation_layout_preferences.dart';
 import 'empty_roster_sync_diagnostic.dart';
 import 'first_login_setup_dialog.dart';
 import 'google_sign_in_button.dart';
+import 'local_only_mode_banner.dart';
 
 enum _UtilityPage {
   notifications,
@@ -783,6 +784,8 @@ class _AppShellState extends State<AppShell> {
             ),
             body: Column(
               children: [
+                if (const String.fromEnvironment('ORGANIZATION_API_BASE_URL') == '')
+                  const LocalOnlyModeBanner(),
                 _PinnedToolsBar(
                   tools: controller.pinnedTools.toList(),
                   openTool: _openTool,
