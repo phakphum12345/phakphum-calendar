@@ -75,7 +75,7 @@ class CalendarSyncCoordinationController extends Controller
             'ttl_seconds' => ['sometimes', 'integer', 'min:15', 'max:300'],
         ]);
         $ownerId = $request->user()->id;
-        $now = now();
+        $now = now()->startOfSecond();
         $ttl = $data['ttl_seconds'] ?? 60;
 
         $result = DB::transaction(function () use ($data, $ownerId, $now, $ttl): array {
@@ -434,7 +434,7 @@ class CalendarSyncCoordinationController extends Controller
             ->where('owner_user_id', $request->user()->id)
             ->where('run_id', $runId)
             ->where('lease_token', $token)
-            ->where('expires_at', '>', now())
+            ->where('expires_at', '>', now()->startOfSecond())
             ->lockForUpdate()
             ->first() !== null;
     }
