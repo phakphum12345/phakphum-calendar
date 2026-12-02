@@ -27,7 +27,7 @@ final class WebPushSender implements WebPushTransport
         $this->vapid = $vapid;
     }
 
-    public function send(object $subscription, array $payload): array
+    public function send(object $subscription, array $payload, ?string $requestId = null): array
     {
         try {
             $endpoint = Crypt::decryptString((string) $subscription->endpoint_encrypted);
@@ -41,15 +41,23 @@ final class WebPushSender implements WebPushTransport
             $publicKey = trim((string) config('services.web_push.vapid_public_key'));
             $token = $this->vapid->generate($endpoint);
 
-            $response = Http::withOptions([
-                'allow_redirects' => false,
-            ])->withHeaders([
+            $headers = [
                 'Authorization' => 'vapid t='.$token.', k='.$publicKey,
                 'Content-Encoding' => 'aes128gcm',
                 'Content-Type' => 'application/octet-stream',
                 'TTL' => '86400',
                 'Urgency' => 'normal',
-            ])->timeout(15)->withBody(
+            ];
+            if (
+                is_string($requestId)
+                && preg_match('/^[A-Za-z0-9._-]{8,128}$/', $requestId) === 1
+            ) {
+                $headers['X-Request-ID'] = $requestId;
+            }
+
+            $response = Http::withOptions([
+                'allow_redirects' => false,
+            ])->withHeaders($headers)->timeout(15)->withBody(
                 $encrypted['body'],
                 'application/octet-stream',
             )->post($endpoint);

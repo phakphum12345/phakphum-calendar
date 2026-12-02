@@ -18,6 +18,7 @@ class NotificationOutboxService
         string $idempotencyKey,
         array $payload,
         ?\DateTimeInterface $availableAt = null,
+        ?string $requestId = null,
     ): array {
         if (
             $type === ''
@@ -30,6 +31,10 @@ class NotificationOutboxService
             );
         }
 
+        if ($requestId !== null && preg_match('/^[A-Za-z0-9._-]{8,128}$/', $requestId) !== 1) {
+            $requestId = null;
+        }
+
         $encodedPayload = json_encode($this->canonicalize($payload), JSON_THROW_ON_ERROR);
         $now = now();
 
@@ -39,6 +44,7 @@ class NotificationOutboxService
             $idempotencyKey,
             $encodedPayload,
             $availableAt,
+            $requestId,
             $now,
         ): array {
             $inserted = DB::table('notification_outbox')->insertOrIgnore([
@@ -46,6 +52,7 @@ class NotificationOutboxService
                 'notification_type' => $type,
                 'idempotency_key' => $idempotencyKey,
                 'payload' => $encodedPayload,
+                'request_id' => $requestId,
                 'status' => 'pending',
                 'attempts' => 0,
                 'available_at' => $availableAt ?? $now,
