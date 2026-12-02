@@ -72,9 +72,17 @@ class CalendarSyncCoordinationApiTest extends TestCase
             'lease_token' => $first['lease_token'],
         ], $this->auth('alice-token'))->assertConflict();
 
-        $this->putJson('/api/v1/calendar-sync/leases/00000000-0000-4000-8000-000000000007', [
+        $heartbeat = $this->putJson('/api/v1/calendar-sync/leases/00000000-0000-4000-8000-000000000007', [
             'lease_token' => $second['lease_token'],
-        ], $this->auth('alice-token'))->assertOk();
+        ], $this->auth('alice-token'));
+        $this->assertSame(200, $heartbeat->status(), json_encode([
+            'response' => $heartbeat->json(),
+            'lease' => DB::table('calendar_sync_leases')
+                ->where('owner_user_id', DB::table('users')->where('google_subject', 'google-alice')->value('id'))
+                ->where('calendar_id', 'primary')
+                ->first(['run_id', 'expires_at', 'heartbeat_at']),
+            'now' => now()->format('Y-m-d H:i:s'),
+        ], JSON_THROW_ON_ERROR));
     }
 
     public function test_sync_history_is_not_visible_to_another_authenticated_owner(): void
