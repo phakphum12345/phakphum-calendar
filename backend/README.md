@@ -92,10 +92,17 @@ All API responses include `X-Request-ID`. A valid caller-supplied request ID is
 preserved; otherwise the API creates a UUID. ID tokens and credentials are never
 written to application logs.
 
-This phase does not expose shift-transaction write endpoints and does not write
-to rosters or Google Calendar. The next implementation part will add shared
-transaction persistence, participant confirmations, organization approval
-enforcement, idempotency, and append-only transaction events.
+Shift transaction write endpoints, participant confirmations, organization
+approval enforcement, idempotency, and append-only transaction events are
+implemented in the API documented above. Calendar event writes remain on the
+Flutter Google Calendar provider; the Laravel API records coordination and
+client-reported outcomes rather than writing Google Calendar events itself.
+
+Schedule persistence is currently scoped to the authenticated Google account,
+not shared across all members of an organization. See
+[Production Readiness and Deployment Runbook](PRODUCTION_DEPLOYMENT.md) for
+the deployment gates, environment requirements, data boundaries, and known
+production blockers.
 
 ## Validation
 
