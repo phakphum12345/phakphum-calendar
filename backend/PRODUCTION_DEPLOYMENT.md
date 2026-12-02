@@ -14,10 +14,13 @@ below has evidence.
   repository root, `.env`, `vendor`, or `storage`.
 - Keep `APP_DEBUG=false` and `APP_ENV=production`.
 - Use a durable production database. SQLite is the documented local/test
-  default; the repository CI currently runs the Laravel suite against SQLite.
-  MySQL/PostgreSQL production compatibility is not considered verified until
-  migrations and the full feature suite have been exercised against the
-  selected production engine.
+  default. The repository CI verifies Laravel migrations and the full feature
+  suite against SQLite (in-memory) and MySQL 8.4. Both database jobs passed on
+  `main` commit `2d2926ee1d286e6d01be3fd01366c838694d6359` (2 December 2026).
+  PostgreSQL is not covered by the current backend CI. These tests establish
+  compatibility evidence for the tested engines; they do not identify or
+  validate the eventual production host, its exact database version, schema
+  state, TLS settings, backup process, or operational configuration.
 - Persist Laravel storage only where the application requires it. Keep
   database backups and any required storage backups outside the application
   container.
@@ -68,9 +71,13 @@ php artisan route:list --path=api/v1
 php artisan migrate:status
 ```
 
-Before approving a production database engine, run the migration and complete
-Feature/Unit suite against a disposable database of that same engine. The
-current CI SQLite pass alone is not evidence of MySQL or PostgreSQL compatibility.
+The current CI runs migrations and the complete Laravel feature/unit suite
+against SQLite and MySQL 8.4. Before production approval, verify the selected
+engine and exact major/minor version. If production uses MySQL 8.4, retain the
+matching CI evidence and rehearse migrations against a disposable staging
+instance with the same server configuration. If production uses PostgreSQL
+or another engine, add and pass a dedicated migration plus full-suite CI job
+for that engine first. In every case, separately rehearse backup and restore.
 
 Check that the selected frontend origin is present exactly in
 `FRONTEND_ALLOWED_ORIGINS`. Confirm that Google OAuth client IDs match the
@@ -88,9 +95,14 @@ closed when no accepted audience is configured.
    schema reset commands against production.
 5. Run `php artisan config:cache`, `php artisan route:cache`, and
    `php artisan view:cache` as appropriate for the hosting platform.
-6. Start/restart the PHP application and any required queue worker processes.
-   If notification outbox delivery is enabled, verify the configured worker
-   and delivery schedule rather than assuming queued notifications are sent.
+6. Start/restart the PHP application and any required Laravel queue workers.
+   The repository also schedules `notifications:deliver --limit=50` every
+   minute through Laravel's scheduler, with overlap protection. Configure the
+   host to invoke `php artisan schedule:run` every minute (or its platform
+   equivalent), then run `php artisan notifications:deliver --limit=50`
+   manually as a smoke test and verify sent, retried, dead-lettered, and
+   no-subscription counts. The outbox command is not a substitute for a
+   separately required Laravel queue worker.
 7. Verify `GET /api/v1/health` and `GET /api/v1/ready` over HTTPS. Liveness
    reports process status; readiness currently verifies database connectivity
    only. Neither endpoint proves Google OAuth or every feature is configured.
@@ -129,8 +141,10 @@ evidence:
 
 - No production backend origin or hosting target is currently recorded in this
   repository's deployment configuration.
-- Production database engine compatibility is not proven by the SQLite-only
-  Laravel CI job.
+- CI currently verifies SQLite and MySQL 8.4 migrations plus the complete
+  Laravel feature/unit suite; PostgreSQL is not covered. The actual production
+  engine/version and its schema, TLS, backup, and restore configuration remain
+  unconfirmed until a staging environment is selected and exercised.
 - Organization membership APIs exist, but Schedule storage is user-owned;
   organization-wide shared Schedule semantics and conflict rules still need
   an explicit implementation and acceptance tests.
@@ -147,6 +161,8 @@ evidence:
 - [ ] HTTPS certificate is valid; HTTP is redirected or rejected.
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, and `APP_KEY` is present.
 - [ ] Database connection and all migrations are healthy.
+- [ ] Production engine/version matches a tested CI target, and a staging
+      migration plus backup/restore rehearsal has succeeded.
 - [ ] Google sign-in succeeds with the intended OAuth client; invalid audience
       and missing bearer token are rejected.
 - [ ] User A cannot read or mutate User B's Schedule, documents, or sync runs.
