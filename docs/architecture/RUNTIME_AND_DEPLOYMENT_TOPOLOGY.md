@@ -24,6 +24,29 @@
 - PR #276's previous head `7ae07c2a4c5538d4bf696a990ac525155195dbf5` produced an unsigned iOS artifact after Xcode toolchain verification, app build, bundle verification and upload. That artifact is historical only. Its current exact head is `a527238afd25c1149d2c3289b81ac649a8f411ff`; its new Xcode run is queued/in progress and must pass again. PR #283's current exact head `a4001ed23b0483fcddcb46d9f4b4a91189f3f620` adds native macOS OAuth configuration and also requires a successful exact-head Xcode build.
 - No current-main macOS Xcode build, signed platform release, production Laravel deployment or deployed SHA has been verified.
 
+## Local-only Web publication mode
+
+PR #286 introduces an explicitly labelled GitHub Pages publication mode for
+repositories that do not yet have an HTTPS shared-backend origin:
+
+- When `ORGANIZATION_API_BASE_URL` is empty, the Web app may be published in
+  **local-only** mode. The app displays a Thai/English warning banner.
+- Users must choose Personal edition. Schedules and settings remain in that
+  browser's local SharedPreferences storage; they are not shared with another
+  device or user.
+- Organization membership, server-backed Schedule persistence, shift
+  transactions, Documentation API, and Web Push delivery are unavailable in
+  this mode. Google provider integrations still require their own valid OAuth
+  configuration and consent.
+- When `ORGANIZATION_API_BASE_URL` contains a valid HTTPS origin, the Pages
+  workflow publishes in **shared-backend** mode and verifies the deployed
+  commit through `deployment.json` and an HTTP smoke test.
+- Local-only publication is a usable personal Web app, not evidence of
+  production multi-user readiness or a deployed Laravel backend.
+
+This behavior is proposed in PR #286. It becomes verified only after the
+exact-head CI, merge, Pages deployment and post-deploy SHA check succeed.
+
 ## Environment and ownership matrix
 
 For development, CI, staging and production, record:
@@ -35,7 +58,7 @@ For development, CI, staging and production, record:
 | Web Push | Public VAPID key in Web build; private VAPID key only on backend | Client foundation exists; production key provisioning and real delivery remain unverified |
 | Laravel runtime | Hosting target, PHP/runtime version, database, `APP_KEY`, migrations, scheduler, queue worker, health checks | CI exists; no production deployment workflow/target verified |
 | Storage and recovery | Database backup, restore, retention and disaster-recovery evidence | Application backup foundations exist; whole-backend production drill remains pending |
-| Web publication | Pages environment, deploy permissions, public URL, deployed SHA and post-deploy smoke test | Deployment step was skipped by backend guard |
+| Web publication | Pages environment, deploy permissions, public URL, deployed SHA and post-deploy smoke test | PR #286 proposes verified local-only publication without backend; shared-backend publication still requires HTTPS origin; deployment not yet verified |
 | Desktop/mobile distribution | Signing credentials, package provenance, checksums and clean-device installation | Unsigned/internal artifacts only; distribution not established |
 | Operations | Secret ownership, monitoring, alerts, quotas, incident and rollback runbooks | Runbook foundations exist; production operations are not verified |
 

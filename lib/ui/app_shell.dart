@@ -63,6 +63,10 @@ import 'navigation_layout_preferences.dart';
 import 'empty_roster_sync_diagnostic.dart';
 import 'first_login_setup_dialog.dart';
 import 'google_sign_in_button.dart';
+import 'local_only_mode_banner.dart';
+
+const _organizationApiBaseUrl =
+    String.fromEnvironment('ORGANIZATION_API_BASE_URL');
 
 enum _UtilityPage {
   notifications,
@@ -783,6 +787,8 @@ class _AppShellState extends State<AppShell> {
             ),
             body: Column(
               children: [
+                if (_organizationApiBaseUrl.trim().isEmpty)
+                  const LocalOnlyModeBanner(),
                 _PinnedToolsBar(
                   tools: controller.pinnedTools.toList(),
                   openTool: _openTool,
@@ -5939,6 +5945,8 @@ class _EditionSelectionPage extends StatelessWidget {
           shrinkWrap: true,
           padding: const EdgeInsets.all(20),
           children: [
+            if (_organizationApiBaseUrl.trim().isEmpty)
+              const LocalOnlyModeBanner(),
             Text(
               'รูปแบบการใช้งาน',
               style: Theme.of(context).textTheme.headlineSmall,

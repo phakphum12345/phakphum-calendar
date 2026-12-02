@@ -108,22 +108,27 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - name: Require shared backend for production deployment
+      - name: Select shared-backend or local-only publication mode
         id: backend_gate
         env:
           ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${ORGANIZATION_API_BASE_URL//[[:space:]]/}" || "$ORGANIZATION_API_BASE_URL" != https://* ]]; then
-            echo "::notice::Skipping GitHub Pages deployment because ORGANIZATION_API_BASE_URL is not configured as HTTPS."
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            {
-              echo "## GitHub Pages deployment skipped"
-              echo "No valid HTTPS ORGANIZATION_API_BASE_URL is configured. The web build artifact is available, but the production site was not published."
-            } >> "$GITHUB_STEP_SUMMARY"
-          else
+          if [[ -z "${ORGANIZATION_API_BASE_URL//[[:space:]]/}" ]]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "mode=local-only" >> "$GITHUB_OUTPUT"
+            {
+              echo "## GitHub Pages publication: local-only mode"
+              echo "The site will be published for personal, device-local roster workflows. Schedules and settings stay in this browser; organization and shared-server features remain unavailable until an HTTPS ORGANIZATION_API_BASE_URL is configured."
+            } >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$ORGANIZATION_API_BASE_URL" == https://* ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "mode=shared-backend" >> "$GITHUB_OUTPUT"
+            echo "GitHub Pages will be published with the configured HTTPS shared backend." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::ORGANIZATION_API_BASE_URL must be empty for local-only mode or a valid HTTPS origin."
+            exit 1
           fi
 
       - name: Deploy to GitHub Pages
@@ -136,6 +141,7 @@ jobs:
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
           EXPECTED_SHA: ${{ github.sha }}
+          PUBLISH_MODE: ${{ steps.backend_gate.outputs.mode }}
         shell: bash
         run: |
           set -euo pipefail
@@ -151,3 +157,4 @@ jobs:
             /tmp/phakphum-calendar-deployment.json
           echo "PAGES HTTP SMOKE TEST: PASS"
           echo "DEPLOYED COMMIT SHA: $EXPECTED_SHA"
+          echo "PUBLISHED MODE: $PUBLISH_MODE"
