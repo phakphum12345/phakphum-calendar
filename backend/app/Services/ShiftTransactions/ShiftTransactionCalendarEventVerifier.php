@@ -278,6 +278,35 @@ final class ShiftTransactionCalendarEventVerifier
         });
     }
 
+    /**
+     * Convert the UTC value returned by a SQL TIMESTAMP column into the
+     * explicit-offset format required by canonical roster matching.
+     */
+    private function normalizeStoredTransferForSchedule(object $transfer): array
+    {
+        $normalized = (array) $transfer;
+        $normalized['starts_at'] = $this->storedUtcTimestampAsIso8601($transfer->starts_at ?? null);
+        $normalized['ends_at'] = $this->storedUtcTimestampAsIso8601($transfer->ends_at ?? null);
+
+        return $normalized;
+    }
+
+    private function storedUtcTimestampAsIso8601(mixed $value): string
+    {
+        if (! is_string($value) ||
+            preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?$/', $value) !== 1) {
+            throw new ConflictHttpException('A persisted transfer timestamp is not a valid UTC database value.');
+        }
+
+        try {
+            $timestamp = new DateTimeImmutable($value, new DateTimeZone('UTC'));
+        } catch (\\Throwable) {
+            throw new ConflictHttpException('A persisted transfer timestamp is invalid.');
+        }
+
+        return $timestamp->format('Y-m-d\\TH:i:s.u\\Z');
+    }
+
     private function assertAccessToken(string $accessToken, string $expectedSubject): void
     {
         try {
