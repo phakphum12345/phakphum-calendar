@@ -133,7 +133,7 @@ Phases may be split into smaller PRs. Do not mark a phase complete based only on
 - SQLite and MySQL 8.4 migration/full-suite CI evidence is present, but the actual production database engine/version, schema drift, row counts, and backup/restore evidence are not established.
 - Deployment host, scheduler invocation, queue-worker needs, provider configuration, monitoring, and secret-management configuration require verification. The repository defines an every-minute Laravel scheduler task for notification delivery, but the target host must actually invoke the Laravel scheduler.
 - Notification outbox, Web Push transport, delivery records, retries, and a scheduled command are implemented and tested; production provider setup, scheduler execution, alerting, and real-browser delivery acceptance are not established.
-- The current membership audit migration exists; end-user API/UI exposure requires separate verification.
+- Membership audit storage, owner/admin API access, pagination, and the Flutter Admin audit view are implemented and covered by Laravel and Flutter tests. Production retention, alerting, and operational review procedures remain environment-level acceptance work.
 - The current shift-transaction service and schema need a focused concurrency and authorization review before extending their lifecycle.
 - Existing documentation snapshots may lag the current `main` SHA; source and exact-SHA CI evidence take precedence.
 
