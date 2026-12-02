@@ -71,3 +71,55 @@ jobs:
       - name: Run Laravel tests
         run: php artisan test
 
+  mysql:
+    name: PHP 8.4 / MySQL 8.4 compatibility
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: laravel-test-password
+          MYSQL_DATABASE: laravel_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -plaravel-test-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: laravel_test
+      DB_USERNAME: root
+      DB_PASSWORD: laravel-test-password
+      CACHE_STORE: array
+      GOOGLE_ALLOWED_CLIENT_IDS: test-server-client-id
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: ctype, curl, dom, fileinfo, filter, hash, mbstring, openssl, pdo, pdo_mysql, session, tokenizer, xml
+          coverage: none
+
+      - name: Prepare empty Laravel test environment file
+        run: touch .env
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Validate MySQL schema migrations
+        run: php artisan migrate --force
+
+      - name: Run Laravel feature and unit tests on MySQL
+        run: php artisan test

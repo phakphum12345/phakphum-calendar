@@ -54,7 +54,7 @@ final class ShiftPayFulfillmentScheduleMatcher
 
         $startsAt = $transfer['starts_at'] ?? null;
         $endsAt = $transfer['ends_at'] ?? null;
-        $timestampPattern = '/^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/';
+        $timestampPattern = '/^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/';
         if (is_string($startsAt) === false || is_string($endsAt) === false ||
             preg_match($timestampPattern, $startsAt) !== 1 ||
             preg_match($timestampPattern, $endsAt) !== 1) {

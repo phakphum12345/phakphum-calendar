@@ -72,6 +72,13 @@ class CalendarSyncCoordinationApiTest extends TestCase
             'lease_token' => $first['lease_token'],
         ], $this->auth('alice-token'))->assertConflict();
 
+        $heartbeat = $this->putJson('/api/v1/calendar-sync/leases/00000000-0000-4000-8000-000000000007', [
+            'lease_token' => $second['lease_token'],
+        ], $this->auth('alice-token'));
+        $this->assertSame(200, $heartbeat->status(), $heartbeat->getContent());
+
+        // Repeated heartbeats in the same clock second may write identical
+        // values; a valid lease must not be misreported as lost.
         $this->putJson('/api/v1/calendar-sync/leases/00000000-0000-4000-8000-000000000007', [
             'lease_token' => $second['lease_token'],
         ], $this->auth('alice-token'))->assertOk();

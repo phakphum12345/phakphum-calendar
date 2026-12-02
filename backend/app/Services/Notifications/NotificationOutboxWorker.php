@@ -93,8 +93,12 @@ final class NotificationOutboxWorker
                 ->where('attempts', '<', $maxAttempts)
                 ->orderBy('id')
                 ->limit($limit);
-            if ($driver !== 'sqlite') {
-                $query->lockForUpdate()->skipLocked();
+            if ($driver === 'mysql' || $driver === 'pgsql') {
+                // Laravel's query builder exposes lock(), not skipLocked().
+                // Use the SQL lock clause supported by both production drivers.
+                $query->lock('for update skip locked');
+            } elseif ($driver !== 'sqlite') {
+                $query->lockForUpdate();
             }
 
             $claimed = [];

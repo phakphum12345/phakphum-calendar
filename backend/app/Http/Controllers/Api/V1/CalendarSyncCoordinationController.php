@@ -75,7 +75,7 @@ class CalendarSyncCoordinationController extends Controller
             'ttl_seconds' => ['sometimes', 'integer', 'min:15', 'max:300'],
         ]);
         $ownerId = $request->user()->id;
-        $now = now();
+        $now = now()->startOfSecond();
         $ttl = $data['ttl_seconds'] ?? 60;
 
         $result = DB::transaction(function () use ($data, $ownerId, $now, $ttl): array {
@@ -184,23 +184,42 @@ class CalendarSyncCoordinationController extends Controller
             'lease_token' => ['required', 'string', 'size:64'],
             'ttl_seconds' => ['sometimes', 'integer', 'min:15', 'max:300'],
         ]);
-        $now = now();
+        $now = now()->startOfSecond();
         $expiresAt = $now->copy()->addSeconds($data['ttl_seconds'] ?? 60);
-        $updated = DB::table('calendar_sync_leases')
-            ->where('owner_user_id', $request->user()->id)
-            ->where('run_id', $runId)
-            ->where('lease_token', $data['lease_token'])
-            ->where('expires_at', '>', $now)
-            ->update(['expires_at' => $expiresAt, 'heartbeat_at' => $now, 'updated_at' => $now]);
+        $renewed = DB::transaction(function () use ($request, $runId, $data, $now, $expiresAt): bool {
+            $lease = DB::table('calendar_sync_leases')
+                ->where('owner_user_id', $request->user()->id)
+                ->where('run_id', $runId)
+                ->where('lease_token', $data['lease_token'])
+                ->where('expires_at', '>', $now)
+                ->lockForUpdate()
+                ->first();
 
-        if ($updated !== 1) {
+            if ($lease === null) {
+                return false;
+            }
+
+            // Do not use the affected-row count as proof that the lease exists:
+            // a heartbeat in the same clock second can write identical values.
+            DB::table('calendar_sync_leases')->where('id', $lease->id)->update([
+                'expires_at' => $expiresAt,
+                'heartbeat_at' => $now,
+                'updated_at' => $now,
+            ]);
+            DB::table('calendar_sync_runs')
+                ->where('id', $runId)
+                ->where('owner_user_id', $request->user()->id)
+                ->update([
+                    'heartbeat_at' => $now,
+                    'updated_at' => $now,
+                ]);
+
+            return true;
+        });
+
+        if ($renewed === false) {
             return response()->json(['error' => ['code' => 'calendar_sync_lease_lost', 'message' => 'The synchronization lease is missing or expired.']], 409);
         }
-
-        DB::table('calendar_sync_runs')->where('id', $runId)->where('owner_user_id', $request->user()->id)->update([
-            'heartbeat_at' => $now,
-            'updated_at' => $now,
-        ]);
 
         return response()->json(['data' => ['run_id' => $runId, 'expires_at' => $expiresAt->toISOString()]]);
     }
@@ -211,7 +230,7 @@ class CalendarSyncCoordinationController extends Controller
             'lease_token' => ['required', 'string', 'size:64'],
             'status' => ['required', 'in:success,partial_success,failed,cancelled'],
         ]);
-        $now = now();
+        $now = now()->startOfSecond();
 
         $released = DB::transaction(function () use ($request, $runId, $data, $now): bool {
             $lease = DB::table('calendar_sync_leases')
@@ -284,7 +303,7 @@ class CalendarSyncCoordinationController extends Controller
                 ];
             }
 
-            $now = now();
+            $now = now()->startOfSecond();
             $inserted = DB::table('calendar_sync_operations')->insertOrIgnore([
                 'run_id' => $runId,
                 'owner_user_id' => $request->user()->id,
@@ -385,7 +404,7 @@ class CalendarSyncCoordinationController extends Controller
                 return ['status' => 409, 'error' => 'calendar_sync_operation_transition_invalid'];
             }
 
-            $now = now();
+            $now = now()->startOfSecond();
             DB::table('calendar_sync_operations')->where('id', $operation->id)->update([
                 'status' => $data['status'],
                 'attempt_count' => $data['attempt_count'],
@@ -434,7 +453,7 @@ class CalendarSyncCoordinationController extends Controller
             ->where('owner_user_id', $request->user()->id)
             ->where('run_id', $runId)
             ->where('lease_token', $token)
-            ->where('expires_at', '>', now())
+            ->where('expires_at', '>', now()->startOfSecond())
             ->lockForUpdate()
             ->first() !== null;
     }

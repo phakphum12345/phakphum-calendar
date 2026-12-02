@@ -444,7 +444,7 @@ class DocumentationController extends Controller
             $parentKey = $parentId ?? 'root';
             $folder = DB::table('documentation_folders')
                 ->where('scope_owner_key', $scope['key'])
-                ->where('path', $currentPath)
+                ->whereRaw(DB::connection()->getDriverName() === 'mysql' ? 'BINARY path = ?' : 'path = ?', [$currentPath])
                 ->whereNull('deleted_at')
                 ->first();
 

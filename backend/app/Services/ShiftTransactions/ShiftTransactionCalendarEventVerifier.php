@@ -106,6 +106,12 @@ final class ShiftTransactionCalendarEventVerifier
             throw new ConflictHttpException('Every transfer must have exactly one stored Calendar event mapping.');
         }
 
+        $transfersForResolution = [];
+        foreach ($transfers as $transfer) {
+            $transfersForResolution[$transfer->transfer_key] =
+                $this->normalizeStoredTransferForSchedule($transfer);
+        }
+
         $verified = [];
         foreach ($transfers as $transfer) {
             $mapping = $mappings->get($transfer->transfer_key);
@@ -117,10 +123,14 @@ final class ShiftTransactionCalendarEventVerifier
                 throw new ConflictHttpException('A transfer has an incomplete or legacy Google event mapping.');
             }
 
+            $transferForResolution = $transfersForResolution[$transfer->transfer_key] ?? null;
+            if (! is_array($transferForResolution)) {
+                throw new ConflictHttpException('The persisted transfer identity is incomplete.');
+            }
             $source = $this->scheduleMatcher->resolve(
                 $canonicalSchedule,
                 $scheduleId,
-                (array) $transfer,
+                $transferForResolution,
                 $timezone,
             );
             if (($source['status'] ?? null) !== 'matched') {
@@ -130,7 +140,7 @@ final class ShiftTransactionCalendarEventVerifier
             $effectiveIdentity = $this->effectiveScheduleSyncIdResolver->resolve(
                 $canonicalSchedule,
                 $scheduleId,
-                $transfers->map(fn ($item): array => (array) $item)->all(),
+                array_values($transfersForResolution),
                 $transfer->transfer_key,
                 $timezone,
             );
@@ -266,6 +276,35 @@ final class ShiftTransactionCalendarEventVerifier
                 'verified_at' => now()->toISOString(),
             ];
         });
+    }
+
+    /**
+     * Convert the UTC value returned by a SQL TIMESTAMP column into the
+     * explicit-offset format required by canonical roster matching.
+     */
+    private function normalizeStoredTransferForSchedule(object $transfer): array
+    {
+        $normalized = (array) $transfer;
+        $normalized['starts_at'] = $this->storedUtcTimestampAsIso8601($transfer->starts_at ?? null);
+        $normalized['ends_at'] = $this->storedUtcTimestampAsIso8601($transfer->ends_at ?? null);
+
+        return $normalized;
+    }
+
+    private function storedUtcTimestampAsIso8601(mixed $value): string
+    {
+        if (! is_string($value) ||
+            preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?$/', $value) !== 1) {
+            throw new ConflictHttpException('A persisted transfer timestamp is not a valid UTC database value.');
+        }
+
+        try {
+            $timestamp = new DateTimeImmutable($value, new DateTimeZone('UTC'));
+        } catch (\Throwable) {
+            throw new ConflictHttpException('A persisted transfer timestamp is invalid.');
+        }
+
+        return $timestamp->format('Y-m-d\\TH:i:s.u\\Z');
     }
 
     private function assertAccessToken(string $accessToken, string $expectedSubject): void
