@@ -86,7 +86,7 @@ jobs:
                       ($job.status // "missing"),
                       ($job.conclusion // ""),
                       ($job.html_url // ""),
-                      ([$job.steps[]? | select(.name == "Require shared backend for production deployment") | .conclusion] | last // "missing"),
+                      ([$job.steps[]? | select(.name == "Require shared backend for production deployment" or .name == "Select shared-backend or local-only publication mode") | .conclusion] | last // "missing"),
                       ([$job.steps[]? | select(.name == "Deploy to GitHub Pages") | .conclusion] | last // "missing"),
                       ([$job.steps[]? | select(.name == "Verify published site and deployed commit") | .conclusion] | last // "missing")
                     ]
