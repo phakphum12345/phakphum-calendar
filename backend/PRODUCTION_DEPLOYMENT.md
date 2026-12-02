@@ -79,6 +79,13 @@ SharedPreferences Schedule records to Laravel.
   canonical fingerprint, and record per-Schedule success/failure for safe
   retry. The source copy must remain untouched until explicit verification
   and an approved cleanup decision.
+- Current recovery features are not a full canonical Schedule backup:
+  Timeline archives store source-sheet revisions, monthly Drive archives copy
+  the original workbook, Grid recovery restores a reviewed import, and the
+  documentation backup covers the documentation library. None is a verified
+  backup/export of every local canonical Schedule record. The migration work
+  must add a versioned Schedule export artifact, checksum/read-back validation,
+  and a restore test before any source copy can be treated as backed up.
 - Do not attempt to migrate by simply opening and saving the Schedule in the
   new backend mode. The backend repository's conditional-write contract and
   exact revision tokens must be used; an existing destination must require
