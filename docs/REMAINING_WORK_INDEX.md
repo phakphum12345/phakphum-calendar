@@ -19,7 +19,7 @@
   - #278: `6c70a74a44a91306d5a405783b82d8f2084dc13e` — exact-head CI has started; Documentation API structured-error and correlation tests are awaiting completion.
   - #279: `13ca9cdbb1125970abd30979471ef7b963bfedcb` — exact-head CI has started; Dart/PHP half-up rounding tests and platform checks are awaiting completion.
   - #283: `a4001ed23b0483fcddcb46d9f4b4a91189f3f620` — exact-head CI has started; native macOS OAuth configuration must be verified by a successful Xcode build.
-- PR #282 exact-head Laravel, dependency-security, Dart/Flutter quality and cross-platform checks passed before merge. Post-merge main verification is not yet complete: Laravel Backend CI and Dependency Security passed; Auto Detect CI and Cross-platform Runtime were still running at the latest inspection.
+- PR #282 exact-head Laravel, dependency-security, Dart/Flutter quality and cross-platform checks passed before merge. Post-merge verification on main SHA `568dc004229257ca4e446881395b0b69fcf33f7e` completed: all 11 applicable check runs passed. Four retry/cancel helper check-runs were skipped because no retry/cancellation action was needed; they are not counted as passes.
 - Xcode jobs cancelled before acquiring a runner are not build passes. The retry/cancellation workflows address runner queue failures, but each current PR head still needs its own applicable Xcode evidence. A skipped retry helper is not a successful Xcode build.
 - The current main recursive tree contains 1,533 tracked entries, including **221 Markdown files**.
 - Production deployment and deployed SHA are **not verified**. A workflow named Build and Deploy Web is not proof of successful publication or deployed-SHA verification.
@@ -40,9 +40,8 @@
   branch, roster display customization, universal roster axis parser,
   transaction Calendar verification, notification outbox foundation, and
   Timeline retry/recovery branches.
-- No reviewed orphan branch has been merged wholesale. Old branches often lack
-  later security, tenant, sync-identity or lifecycle changes; cherry-picking
-  them without a file-level audit would risk regression.
+- File-level comparisons confirmed that multiple high-priority orphan branches are already integrated or superseded: the X-OPD row-33/blank-column test branch, roster display settings and year overview, multi-sheet scanner, Calendar sync coordination controller/migration and resume executor, transaction effective-Sync-ID resolver, personal Shift Pay statement/estimate/correction controllers and migrations, and Google scope-routing client/tests are identical to or older than main. Several old transaction, organization, notification and parser branches contain earlier implementations than the current mainline versions.
+- No reviewed orphan branch has been merged wholesale. Old branches often lack later security, tenant, sync-identity or lifecycle changes; cherry-picking them without a file-level audit would risk regression.
 - This is a high-priority branch audit, not yet an exhaustive review of all 299
   branches. No branch has been deleted or force-updated as part of this audit.
   Any remaining branch with genuinely unique tree changes must be reviewed
