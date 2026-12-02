@@ -21,7 +21,10 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['organization_id', 'user_id']);
-            $table->index(['organization_id', 'status', 'created_at']);
+            $table->index(
+                ['organization_id', 'status', 'created_at'],
+                'org_join_req_org_status_created_idx'
+            );
         });
     }
 
