@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('shift_pay_calculation_corrections', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
-            $table->foreignUuid('original_snapshot_id')->constrained('shift_pay_calculation_snapshots')->restrictOnDelete();
-            $table->foreignUuid('replacement_snapshot_id')->constrained('shift_pay_calculation_snapshots')->restrictOnDelete();
+            $table->foreignUuid('original_snapshot_id')->constrained('shift_pay_calculation_snapshots', 'id', 'shift_pay_corr_original_snapshot_fk')->restrictOnDelete();
+            $table->foreignUuid('replacement_snapshot_id')->constrained('shift_pay_calculation_snapshots', 'id', 'shift_pay_corr_replacement_snapshot_fk')->restrictOnDelete();
             $table->string('idempotency_key', 128);
             $table->char('request_hash', 64);
             $table->text('reason');
