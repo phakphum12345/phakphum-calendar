@@ -12,6 +12,8 @@
 	<string>Shift Tools</string>
 	<key>GIDClientID</key>
 	<string>REPLACE_WITH_MACOS_CLIENT_ID</string>
+	<key>GIDServerClientID</key>
+	<string>REPLACE_WITH_SERVER_CLIENT_ID</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
