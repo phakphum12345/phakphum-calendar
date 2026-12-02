@@ -106,6 +106,12 @@ final class ShiftTransactionCalendarEventVerifier
             throw new ConflictHttpException('Every transfer must have exactly one stored Calendar event mapping.');
         }
 
+        $transfersForResolution = [];
+        foreach ($transfers as $transfer) {
+            $transfersForResolution[$transfer->transfer_key] =
+                $this->normalizeStoredTransferForSchedule($transfer);
+        }
+
         $verified = [];
         foreach ($transfers as $transfer) {
             $mapping = $mappings->get($transfer->transfer_key);
@@ -117,10 +123,14 @@ final class ShiftTransactionCalendarEventVerifier
                 throw new ConflictHttpException('A transfer has an incomplete or legacy Google event mapping.');
             }
 
+            $transferForResolution = $transfersForResolution[$transfer->transfer_key] ?? null;
+            if (! is_array($transferForResolution)) {
+                throw new ConflictHttpException('The persisted transfer identity is incomplete.');
+            }
             $source = $this->scheduleMatcher->resolve(
                 $canonicalSchedule,
                 $scheduleId,
-                (array) $transfer,
+                $transferForResolution,
                 $timezone,
             );
             if (($source['status'] ?? null) !== 'matched') {
@@ -130,7 +140,7 @@ final class ShiftTransactionCalendarEventVerifier
             $effectiveIdentity = $this->effectiveScheduleSyncIdResolver->resolve(
                 $canonicalSchedule,
                 $scheduleId,
-                $transfers->map(fn ($item): array => (array) $item)->all(),
+                array_values($transfersForResolution),
                 $transfer->transfer_key,
                 $timezone,
             );
