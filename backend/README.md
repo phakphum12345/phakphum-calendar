@@ -102,7 +102,11 @@ Schedule persistence is currently scoped to the authenticated Google account,
 not shared across all members of an organization. Configuring the API origin also
 does not migrate pre-existing canonical Schedule records from local SharedPreferences;
 those records remain on the device and require a separate, verified, user-initiated
-copy workflow before backend mode is enabled for existing users. See
+copy workflow before backend mode is enabled for existing users. Current Timeline,
+Drive, Grid-recovery and documentation-library backup features do not constitute
+a full backup of local canonical Schedule records. See the
+[Backup, restore and recovery evidence matrix](../docs/domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md)
+and
 [Production Readiness and Deployment Runbook](PRODUCTION_DEPLOYMENT.md) for
 the deployment gates, environment requirements, data boundaries, and known
 production blockers.
