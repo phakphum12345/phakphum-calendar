@@ -509,10 +509,11 @@ class ShiftTransactionApiTest extends TestCase
             ->where('transfer_key', 'transfer-verify')
             ->update(['sync_id' => $syncId, 'event_id' => $eventId]);
 
-        $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/verify", [
+        $verification = $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/verify", [
             'google_access_token' => 'short-lived-google-access-token-value',
-        ], $this->auth('alice-token'))->assertOk()
-            ->assertJsonPath('data.verification_status', 'verified')
+        ], $this->auth('alice-token'));
+        $this->assertSame(200, $verification->status(), $verification->getContent());
+        $verification->assertJsonPath('data.verification_status', 'verified')
             ->assertJsonPath('data.verified_event_count', 1);
 
         $this->assertDatabaseHas('shift_transaction_calendar_events', [
