@@ -1,5 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 
 import '../widgets/roster_display_preferences.dart';
@@ -13,6 +17,7 @@ import '../../domain/schedule_day.dart';
 import '../../domain/employee.dart';
 import '../../domain/shift.dart';
 import '../../domain/shift_assignment.dart';
+import '../../data/canonical_schedule_backup_service.dart';
 import '../controllers/schedule_controller.dart';
 import '../widgets/schedule_controller_host.dart';
 import '../widgets/schedule_grid.dart';
@@ -42,6 +47,7 @@ class _ScheduleWorkspacePageState extends State<ScheduleWorkspacePage> {
   ScheduleViewMode mode = ScheduleViewMode.month;
   RosterDisplayPreferences displayPreferences = const RosterDisplayPreferences();
   bool _displayPreferencesResolved = false;
+  bool _scheduleBackupBusy = false;
 
   @override
   void initState() {
@@ -96,8 +102,35 @@ class _ScheduleWorkspacePageState extends State<ScheduleWorkspacePage> {
       builder: (context, controller) => ScheduleViewScaffold(
         title: 'Schedule',
         controller: controller,
-        appBarActions: [IconButton(tooltip: 'Roster display settings',
-          onPressed: _openDisplaySettings, icon: const Icon(Icons.tune_rounded))],
+        appBarActions: [
+          PopupMenuButton<String>(
+            enabled: !_scheduleBackupBusy,
+            tooltip: 'Schedule backup and restore',
+            icon: const Icon(Icons.backup_outlined),
+            onSelected: (action) {
+              if (action == 'export') {
+                unawaited(_exportCanonicalScheduleBackup(controller));
+              } else if (action == 'restore') {
+                unawaited(_restoreCanonicalScheduleBackup(controller));
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: 'export',
+                child: Text('ส่งออกข้อมูลสำรอง Schedule'),
+              ),
+              PopupMenuItem(
+                value: 'restore',
+                child: Text('นำเข้าข้อมูลสำรอง Schedule'),
+              ),
+            ],
+          ),
+          IconButton(
+            tooltip: 'Roster display settings',
+            onPressed: _openDisplaySettings,
+            icon: const Icon(Icons.tune_rounded),
+          ),
+        ],
         showFilters: displayPreferences.showFilters,
         showStatistics: displayPreferences.showStatistics && mode != ScheduleViewMode.year,
         showLegend: displayPreferences.showLegend,
@@ -168,6 +201,161 @@ class _ScheduleWorkspacePageState extends State<ScheduleWorkspacePage> {
               ),
       ),
     );
+  }
+
+  void _showScheduleBackupMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> _exportCanonicalScheduleBackup(
+    ScheduleController controller,
+  ) async {
+    final repository = controller.repository;
+    if (repository == null) {
+      _showScheduleBackupMessage('ยังไม่ได้ตั้งค่า Schedule Repository');
+      return;
+    }
+    if (_scheduleBackupBusy) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ส่งออกข้อมูลสำรอง Schedule'),
+        content: Text(
+          'ส่งออกตาราง "${controller.canonicalSchedule.name}" '
+          '(${controller.canonicalSchedule.id}) เป็นไฟล์ JSON หรือไม่?\n\n'
+          'ไฟล์นี้มีข้อมูลรายชื่อและเวร และยังไม่เข้ารหัส '
+          'ควรเก็บไว้ในตำแหน่งที่ปลอดภัย',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('ยกเลิก'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('ส่งออกไฟล์'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _scheduleBackupBusy = true);
+    try {
+      final result = await CanonicalScheduleBackupService(
+        repository: repository,
+      ).exportPersistedSchedule(controller.canonicalSchedule.id);
+      if (result case Failure<String>()) {
+        _showScheduleBackupMessage(result.message);
+        return;
+      }
+      final artifact = (result as Success<String>).value;
+      final safeId = controller.canonicalSchedule.id.replaceAll(
+        RegExp(r'[^A-Za-z0-9._-]'),
+        '_',
+      );
+      final timestamp = DateTime.now()
+          .toUtc()
+          .toIso8601String()
+          .replaceAll(':', '-');
+      await FileSaver.instance.saveFile(
+        name: 'phakphum-schedule-$safeId-$timestamp',
+        bytes: Uint8List.fromList(utf8.encode(artifact)),
+        fileExtension: 'json',
+        mimeType: MimeType.text,
+      );
+      _showScheduleBackupMessage('ส่งออกข้อมูลสำรอง Schedule แล้ว');
+    } on Object catch (error) {
+      _showScheduleBackupMessage('ส่งออกข้อมูลสำรองไม่สำเร็จ: $error');
+    } finally {
+      if (mounted) setState(() => _scheduleBackupBusy = false);
+    }
+  }
+
+  Future<void> _restoreCanonicalScheduleBackup(
+    ScheduleController controller,
+  ) async {
+    final repository = controller.repository;
+    if (repository == null) {
+      _showScheduleBackupMessage('ยังไม่ได้ตั้งค่า Schedule Repository');
+      return;
+    }
+    if (_scheduleBackupBusy) return;
+
+    setState(() => _scheduleBackupBusy = true);
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+        withData: true,
+      );
+      if (picked == null || picked.files.isEmpty || !mounted) return;
+      final bytes = picked.files.single.bytes;
+      if (bytes == null) {
+        _showScheduleBackupMessage('อ่านไฟล์ข้อมูลสำรองไม่สำเร็จ');
+        return;
+      }
+
+      final source = utf8.decode(bytes);
+      final artifact = const CanonicalScheduleBackupArtifactCodec().decode(
+        source,
+      );
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('ยืนยันการนำเข้าข้อมูลสำรอง'),
+          content: Text(
+            'Schedule: ${artifact.schedule.name}\n'
+            'ID: ${artifact.schedule.id}\n'
+            'จำนวนเดือน: ${artifact.schedule.months.length}\n'
+            'วันที่ส่งออก: ${artifact.exportedAtUtc.toLocal()}\n\n'
+            'ระบบจะนำเข้าได้เฉพาะเมื่อ Schedule ID นี้ยังไม่มีข้อมูล '
+            'และจะไม่เขียนทับหรือสร้าง Schedule ที่เคยถูกลบกลับมา\n\n'
+            'ไฟล์ JSON ไม่ได้เข้ารหัส โปรดตรวจสอบแหล่งที่มาของไฟล์ก่อนนำเข้า',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('ยกเลิก'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('ตรวจสอบและนำเข้า'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+
+      final result = await CanonicalScheduleBackupService(
+        repository: repository,
+      ).restoreOnlyIfAbsent(source);
+      if (result case Failure<Schedule>()) {
+        _showScheduleBackupMessage(result.message);
+        return;
+      }
+      final restored = (result as Success<Schedule>).value;
+      final reloaded = await controller.loadPersistedSchedule(
+        scheduleId: restored.id,
+      );
+      if (reloaded case Failure<Schedule?>()) {
+        _showScheduleBackupMessage(
+          'สร้าง Schedule แล้ว แต่โหลดกลับเข้า Workspace ไม่สำเร็จ: ${reloaded.message}',
+        );
+        return;
+      }
+      _showScheduleBackupMessage('นำเข้าข้อมูลสำรอง Schedule แล้ว');
+    } on FormatException catch (error) {
+      _showScheduleBackupMessage('ไฟล์ข้อมูลสำรองไม่ถูกต้อง: ${error.message}');
+    } on Object catch (error) {
+      _showScheduleBackupMessage('นำเข้าข้อมูลสำรองไม่สำเร็จ: $error');
+    } finally {
+      if (mounted) setState(() => _scheduleBackupBusy = false);
+    }
   }
 
   ScheduleDay _dayForDate(ScheduleController controller, DateTime date) =>
