@@ -159,7 +159,8 @@ class ShiftTransactionService
                         'to_employee_id' => $transfer['to_employee_id'], 'shift_code' => $transfer['shift_code'],
                         'shift_type_id' => $transfer['shift_type_id'] ?? null,
                         'location' => $transfer['location'] ?? null,
-                        'starts_at' => $transfer['starts_at'], 'ends_at' => $transfer['ends_at'],
+                        'starts_at' => Carbon::parse($transfer['starts_at'])->utc()->format('Y-m-d H:i:s'),
+                        'ends_at' => Carbon::parse($transfer['ends_at'])->utc()->format('Y-m-d H:i:s'),
                         'purpose' => $transfer['purpose'], 'created_at' => $now, 'updated_at' => $now,
                     ]);
                 }
