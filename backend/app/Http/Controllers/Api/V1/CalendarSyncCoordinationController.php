@@ -186,21 +186,40 @@ class CalendarSyncCoordinationController extends Controller
         ]);
         $now = now()->startOfSecond();
         $expiresAt = $now->copy()->addSeconds($data['ttl_seconds'] ?? 60);
-        $updated = DB::table('calendar_sync_leases')
-            ->where('owner_user_id', $request->user()->id)
-            ->where('run_id', $runId)
-            ->where('lease_token', $data['lease_token'])
-            ->where('expires_at', '>', $now)
-            ->update(['expires_at' => $expiresAt, 'heartbeat_at' => $now, 'updated_at' => $now]);
+        $renewed = DB::transaction(function () use ($request, $runId, $data, $now, $expiresAt): bool {
+            $lease = DB::table('calendar_sync_leases')
+                ->where('owner_user_id', $request->user()->id)
+                ->where('run_id', $runId)
+                ->where('lease_token', $data['lease_token'])
+                ->where('expires_at', '>', $now)
+                ->lockForUpdate()
+                ->first();
 
-        if ($updated !== 1) {
+            if ($lease === null) {
+                return false;
+            }
+
+            // Do not use the affected-row count as proof that the lease exists:
+            // a heartbeat in the same clock second can write identical values.
+            DB::table('calendar_sync_leases')->where('id', $lease->id)->update([
+                'expires_at' => $expiresAt,
+                'heartbeat_at' => $now,
+                'updated_at' => $now,
+            ]);
+            DB::table('calendar_sync_runs')
+                ->where('id', $runId)
+                ->where('owner_user_id', $request->user()->id)
+                ->update([
+                    'heartbeat_at' => $now,
+                    'updated_at' => $now,
+                ]);
+
+            return true;
+        });
+
+        if ($renewed === false) {
             return response()->json(['error' => ['code' => 'calendar_sync_lease_lost', 'message' => 'The synchronization lease is missing or expired.']], 409);
         }
-
-        DB::table('calendar_sync_runs')->where('id', $runId)->where('owner_user_id', $request->user()->id)->update([
-            'heartbeat_at' => $now,
-            'updated_at' => $now,
-        ]);
 
         return response()->json(['data' => ['run_id' => $runId, 'expires_at' => $expiresAt->toISOString()]]);
     }
