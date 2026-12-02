@@ -1397,13 +1397,38 @@ class ShiftPayMonthlyStatementController
 
     private function requestHash(array $validated, string|array $snapshot): string
     {
+        $decodedSnapshot = is_string($snapshot)
+            ? json_decode($snapshot, true, 512, JSON_THROW_ON_ERROR)
+            : $snapshot;
 
         return hash('sha256', json_encode([
-            'input' => $validated,
-            'snapshot' => is_string($snapshot)
-                ? json_decode($snapshot, true, 512, JSON_THROW_ON_ERROR)
-                : $snapshot,
+            'input' => $this->canonicalizeForHash($validated),
+            'snapshot' => $this->canonicalizeForHash($decodedSnapshot),
         ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * MySQL normalizes JSON object key order when persisting JSON columns.
+     * Sort object keys recursively so idempotency hashes remain stable across
+     * SQLite's text JSON and MySQL's native JSON representations.
+     */
+    private function canonicalizeForHash(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        if (array_is_list($value)) {
+            return array_map(fn (mixed $item): mixed => $this->canonicalizeForHash($item), $value);
+        }
+
+        ksort($value, SORT_STRING);
+
+        foreach ($value as $key => $item) {
+            $value[$key] = $this->canonicalizeForHash($item);
+        }
+
+        return $value;
     }
 
     private function decimalUnits(string $amount): int
