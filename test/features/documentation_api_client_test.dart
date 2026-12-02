@@ -100,9 +100,48 @@ void main() {
           isA<DocumentationApiException>()
               .having((error) => error.statusCode, 'statusCode', 409)
               .having((error) => error.code, 'code', 'documentation_revision_conflict')
-              .having((error) => error.requestId, 'requestId', 'req-1'),
+              .having((error) => error.requestId, 'requestId', 'req-1')
+              .having(
+                (error) => error.details,
+                'details',
+                {'current_revision': 'v2:abc'},
+              ),
         ),
       );
+      client.close();
+    });
+
+    test('falls back to the locally generated request ID when the server omits one', () async {
+      String? requestId;
+      final client = DocumentationApiClient(
+        baseUrl: 'https://calendar.example.test',
+        idTokenProvider: () async => 'google-token',
+        httpClient: MockClient((request) async {
+          requestId = request.headers['x-request-id'];
+          return http.Response(jsonEncode({
+            'error': {
+              'code': 'revision_conflict',
+              'message': 'The document changed.',
+            },
+          }), 409);
+        }),
+      );
+
+      await expectLater(
+        client.update(
+          id: 'doc-1',
+          expectedRevision: 'v1:old',
+          content: 'stale',
+        ),
+        throwsA(
+          predicate(
+            (error) =>
+                error is DocumentationApiException &&
+                error.requestId == requestId,
+          ),
+        ),
+      );
+      expect(requestId, isNotNull);
       client.close();
     });
 
