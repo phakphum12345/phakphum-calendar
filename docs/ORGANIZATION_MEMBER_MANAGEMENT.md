@@ -1,6 +1,6 @@
 # Organization Member Management
 
-This document describes the member-management API and UI introduced by PR #164. It must be treated as current only after that PR is merged and its exact-head checks pass.
+This document describes the current organization membership and administration API. The route implementation and authorization checks in `backend/routes/api.php` and `backend/app/Http/Controllers/Api/V1/OrganizationController.php` are authoritative.
 
 ## Authorization
 
@@ -87,10 +87,10 @@ If an older pending request is approved while an inactive membership row already
 
 ## Audit and ownership limitations
 
-- Membership rows are preserved, but a dedicated append-only membership event/audit log is not part of this change.
-- Ownership transfer is not implemented. The owner membership is protected from role changes and removal.
+- Membership lifecycle changes write append-only records to `organization_membership_audit_events`. The owner/admin-only endpoint `GET /organizations/{organizationId}/membership-audit` returns actor, subject, action, before/after state, and timestamp. Results are ordered by descending event ID and support `limit` (1–100) and `before_id` pagination.
+- The audit log does not implement ownership transfer. Ownership transfer is not implemented; the owner membership is protected from role changes and removal.
 - These endpoints do not modify production data by themselves; they act only when an authorized user invokes them.
 
 ## Verification
 
-The implementation is covered by Laravel feature tests for authorization, role changes, owner protection, soft removal, access revocation, reactivation, and preservation of approved join-request history, plus Flutter gateway and widget tests for the admin controls.
+The implementation is covered by Laravel feature tests for authorization, role changes, owner protection, soft removal, access revocation, reactivation, preservation of approved join-request history, and membership audit lifecycle events / role restrictions, plus Flutter gateway and widget tests for the admin controls.
