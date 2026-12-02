@@ -3,29 +3,29 @@
 ## Latest verified repository baseline
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Current main SHA: `f2c99c206cce208080af332c9f0fc665e2d5c6ac` (PR #280 squash merge).
-- PR #271 (transaction fulfillment replay/idempotency fix) is included in main history.
-- PR #274 (bounded retry for Xcode jobs cancelled before acquiring a runner; same-repository origin verification; fail-closed handling for unknown/fork origins) is merged at `46b0cf8036cbf983ac02e736d348c29d00901069`.
-- PR #277 (skip stale Xcode retries and fail closed for unknown origins) is merged at `a3273d126ef172aaf17578194852f933728af87e`.
-- PR #281 (cancel obsolete queued/in-progress Xcode runs when a same-repository PR advances or closes) is merged at `7313034d8dfa8351c27e92e0345a1571c7e1d315`.
-- PR #280 (shared Laravel JSON error envelope, bounded details, safe 5xx redaction and Request ID middleware) is merged at `f2c99c206cce208080af332c9f0fc665e2d5c6ac`. Laravel Backend CI passed 221 tests / 2,069 assertions on the exact PR head before merge.
+- Current main SHA: `568dc004229257ca4e446881395b0b69fcf33f7e` (PR #282 squash merge).
+- PR #271 transaction fulfillment replay/idempotency fix is included in main history.
+- PR #274 bounded retry for same-repository Xcode jobs cancelled before runner start is merged at `46b0cf8036cbf983ac02e736d348c29d00901069`.
+- PR #277 stale Xcode retry cancellation and fail-closed origin handling is merged at `a3273d126ef172aaf17578194852f933728af87e`.
+- PR #281 cancellation of obsolete queued Xcode runs is merged at `7313034d8dfa8351c27e92e0345a1571c7e1d315`.
+- PR #280 shared Laravel JSON error envelope, safe bounded details, 5xx redaction and Request ID middleware is merged at `f2c99c206cce208080af332c9f0fc665e2d5c6ac`.
+- PR #282 persists Request ID on notification outbox intents and propagates it to the Web Push provider as `X-Request-ID`; merged at `568dc004229257ca4e446881395b0b69fcf33f7e`.
 - PR #273 was closed without merge; its macOS runner-label experiment did not establish Xcode availability.
-- Current open PR count: **6** — #270 structured transaction errors, #275 this live index and ADR/release-doc reconciliation, #276 Web Push HTTPS/request correlation, #278 Documentation API error details/correlation, #279 Shift Pay rounding parity, and #282 notification outbox/provider Request ID propagation.
-- Current exact PR heads after updating all branches to main `f2c99c206cce208080af332c9f0fc665e2d5c6ac`:
-  - #270: `b29658706500decc834a1a473a8ce2e3bd7d6960` — 10 exact-head checks passed, 7 remain queued/in progress, none failed; the `retry-unstarted` helper was skipped because no Xcode retry was applicable.
-  - #275: `ac41982f166aa7d98a6cb7e39417f2bd38ed9463` — 7 exact-head checks are queued/in progress, none failed; the `retry-unstarted` helper was skipped because no Xcode retry was applicable.
-  - #276: `a0a641f9578c9347305f1d2dbc54aa8c1e09659b` — 11 exact-head checks passed, 8 remain queued/in progress, none failed. The previous head `7ae07c2a4c5538d4bf696a990ac525155195dbf5` produced a successful unsigned iOS artifact, but that is not evidence for the new head.
-  - #278: `50858c59f5e0d71f562c0e67dbe0d285f80ef2af` — 12 exact-head checks passed, 3 remain queued/in progress, none failed; Documentation API errors retain bounded structured details and response/local correlation IDs.
-  - #279: `93c5f0040846a51e49d63bd09b8820149c865923` — 14 exact-head checks passed, 4 remain queued/in progress, none failed; Dart/PHP half-up rounding parity and regression coverage are implemented.
-  - #282: `341bdee7cb1617037ec6702446601c608f36a8ed` — 8 exact-head checks are queued/in progress, none failed; the `retry-unstarted` helper was skipped because no Xcode retry was applicable. Laravel CI must verify the outbox migration, worker and provider-header tests.
-- All six open PRs had no submitted reviews or unresolved review threads at the latest inspection before the latest branch updates; recheck before merging.
-- Post-merge workflows for main `f2c99c206cce208080af332c9f0fc665e2d5c6ac` completed 4/4 successfully: Laravel Backend CI, Dependency Security, Auto Detect CI and Cross-platform Runtime. This backend-focused merge does not prove production deployment or platform release readiness.
-- The prior full-platform main gate on `7313034d8dfa8351c27e92e0345a1571c7e1d315` passed, but its backend guard skipped Windows/Android/Linux production release artifacts and skipped Pages publication/deployed-SHA verification. That evidence remains historical for that exact SHA only.
-- The latest recursive tree contains 1,532 tracked entries, including **221 Markdown files**; earlier counts are historical.
-- No open non-PR GitHub issues were returned at the latest inspection.
+- Current open PR count: **6** — #270 structured transaction errors, #275 live index/ADR reconciliation, #276 Web Push HTTPS and request correlation, #278 Documentation API error details/correlation, #279 Shift Pay rounding parity, and #283 native macOS Google OAuth wiring.
+- Current exact PR heads after synchronizing branches with main `568dc004229257ca4e446881395b0b69fcf33f7e`:
+  - #270: `044e9e22fd0802effbfc914378a24c06d8f6c3a7` — exact-head CI has started; Windows, Linux, Android, Web and core gate evidence is still running or queued.
+  - #275: `f99f22a87cef3e2738832e090cf7a2f38f045293` — documentation/ADR-only remaining diff; no exact-head workflow run was emitted after the branch update. Its status text and historical references still require reconciliation before merge.
+  - #276: `a527238afd25c1149d2c3289b81ac649a8f411ff` — exact-head CI has started; Web Push HTTPS validation and request-correlation tests are awaiting completion.
+  - #278: `6c70a74a44a91306d5a405783b82d8f2084dc13e` — exact-head CI has started; Documentation API structured-error and correlation tests are awaiting completion.
+  - #279: `13ca9cdbb1125970abd30979471ef7b963bfedcb` — exact-head CI has started; Dart/PHP half-up rounding tests and platform checks are awaiting completion.
+  - #283: `a4001ed23b0483fcddcb46d9f4b4a91189f3f620` — exact-head CI has started; native macOS OAuth configuration must be verified by a successful Xcode build.
+- PR #282 exact-head Laravel, dependency-security, Dart/Flutter quality and cross-platform checks passed before merge. Post-merge main verification is not yet complete: Laravel Backend CI and Dependency Security passed; Auto Detect CI and Cross-platform Runtime were still running at the latest inspection.
+- Xcode jobs cancelled before acquiring a runner are not build passes. The retry/cancellation workflows address runner queue failures, but each current PR head still needs its own applicable Xcode evidence. A skipped retry helper is not a successful Xcode build.
+- The current main recursive tree contains 1,533 tracked entries, including **221 Markdown files**.
 - Production deployment and deployed SHA are **not verified**. A workflow named Build and Deploy Web is not proof of successful publication or deployed-SHA verification.
-- iOS/macOS Xcode evidence is assessed independently: queued, skipped, cancelled, missing or unknown is not a pass. PRs #274/#277/#281 improve queue handling. PR #276's previous head built unsigned iOS successfully; its new exact head must pass again, and no current signed distribution or production readiness is established.
-- This PR reconciles duplicate ADR identifiers: canonical ADR-0015 and ADR-0016 are indexed in `docs/adr/README.md`; historical ADR-0012/0013 paths remain as compatibility notices.
+- The previous full-platform Final Gate on `7313034d8dfa8351c27e92e0345a1571c7e1d315` is historical evidence only; it skipped release artifacts and Pages publication behind the backend configuration guard.
+- ADR identifiers are being reconciled: ADR-0015 is the canonical Timeline persistence/Drive backup record, ADR-0016 is the canonical Shift Transaction lifecycle record, and historical ADR-0012/0013 paths remain compatibility notices.
+- Reviews and review threads must be rechecked on each exact head immediately before merge. No pending, failed, skipped, cancelled or unknown applicable check may be counted as PASS.
 
 ## Unlinked branch audit
 
