@@ -15,21 +15,14 @@
 
 ## Current verified delivery state
 
-- Main SHA `7313034d8dfa8351c27e92e0345a1571c7e1d315` passed its Final Gate.
-- The main Web build passed, but Pages publication was skipped because the
-  HTTPS backend origin guard was not satisfied.
+- Main SHA `568dc004229257ca4e446881395b0b69fcf33f7e` includes PR #282. On this exact merge SHA, Laravel Backend CI and Dependency Security passed; Auto Detect CI and Cross-platform Runtime were still running at the latest inspection.
+- The earlier full-platform Final Gate on `7313034d8dfa8351c27e92e0345a1571c7e1d315` passed its CI gate, but Pages publication was skipped because the HTTPS backend origin guard was not satisfied. That result is historical and is not evidence for the current main SHA.
 - Main Windows workflow completed with static analysis and Flutter tests
   passing; the release build/package/upload steps were skipped by the backend
   guard. Android and Linux release artifacts were also recorded as skipped by
   the Final Gate.
-- PR #276's previous head `7ae07c2a4c5538d4bf696a990ac525155195dbf5` produced
-  an unsigned iOS artifact after Xcode toolchain verification, app build,
-  bundle verification and upload. The branch was then updated to main SHA
-  `f2c99c206cce208080af332c9f0fc665e2d5c6ac`; the new head's Xcode run is
-  queued and must pass again. The prior artifact is not a signed release or
-  main-branch acceptance.
-- No current-main macOS Xcode build, signed platform release, production
-  Laravel deployment or deployed SHA has been verified.
+- PR #276's previous head `7ae07c2a4c5538d4bf696a990ac525155195dbf5` produced an unsigned iOS artifact after Xcode toolchain verification, app build, bundle verification and upload. That artifact is historical only. Its current exact head is `a527238afd25c1149d2c3289b81ac649a8f411ff`; its new Xcode run is queued/in progress and must pass again. PR #283's current exact head `a4001ed23b0483fcddcb46d9f4b4a91189f3f620` adds native macOS OAuth configuration and also requires a successful exact-head Xcode build.
+- No current-main macOS Xcode build, signed platform release, production Laravel deployment or deployed SHA has been verified.
 
 ## Environment and ownership matrix
 
