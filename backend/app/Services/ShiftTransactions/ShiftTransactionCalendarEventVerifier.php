@@ -5,13 +5,13 @@ namespace App\Services\ShiftTransactions;
 use App\Services\ShiftPay\ShiftPayFulfillmentScheduleMatcher;
 use DateTimeImmutable;
 use DateTimeZone;
-use Throwable;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
+use Throwable;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 final class ShiftTransactionCalendarEventVerifier
