@@ -1,7 +1,7 @@
 # Installation and Release Readiness
 
 - Audit date: 2026-12-02
-- Latest inspected main SHA: `7313034d8dfa8351c27e92e0345a1571c7e1d315`.
+- Latest inspected main SHA: `568dc004229257ca4e446881395b0b69fcf33f7e` (PR #282).
 - This document distinguishes build artifacts from genuinely installable releases.
 
 ## 1. Current support evidence
@@ -13,7 +13,7 @@ The repository has build workflows for Web, Windows, Android, iOS, Linux, and re
 | Web / PWA | Main SHA `7313034d8dfa8351c27e92e0345a1571c7e1d315`: Flutter Web build passed; Pages deployment and deployed-SHA verification were skipped by the backend guard | Not published/verified | Configure HTTPS API origin, enable deployment, verify deployed SHA, OAuth origin/redirect, PWA install/update |
 | Windows x64 | Main quality, analysis and tests passed; production release build/package/upload were skipped by the backend guard | No production artifact verified | Configure HTTPS API origin, produce artifact, clean-machine install, dependencies, version/checksum, supported auth flow |
 | Android | Main workflow passed; Final Gate recorded production artifact as skipped by the backend guard | No production artifact verified | Configure release signing, enable artifact gate, checksum, clean-device install, auth test |
-| iOS | PR #276 previous head `7ae07c2a4c5538d4bf696a990ac525155195dbf5`: Xcode toolchain, unsigned app build, bundle verification, packaging and artifact upload passed. After PR #280 merged, PR #276 was updated to new head `a0a641f9578c9347305f1d2dbc54aa8c1e09659b`; its new exact-head Xcode run is queued and must pass again | Unsigned artifact only; not installable by ordinary users | Apple signing certificate, provisioning/distribution profile, bundle ID, real-device install |
+| iOS | PR #276 previous head `7ae07c2a4c5538d4bf696a990ac525155195dbf5`: Xcode toolchain, unsigned app build, bundle verification, packaging and artifact upload passed. That is historical evidence only. After PR #282 merged, PR #276 was synchronized to exact head `a527238afd25c1149d2c3289b81ac649a8f411ff`; its new Xcode run and platform checks are queued/in progress and must pass again. PR #283 adds native macOS Google OAuth wiring at exact head `a4001ed23b0483fcddcb46d9f4b4a91189f3f620`; its macOS Xcode build is also pending. | Unsigned artifact only; not installable by ordinary users | Apple signing certificate, provisioning/distribution profile, bundle ID, real-device install |
 | Linux x64 | Main build workflow passed; production artifact was skipped by the backend guard | Build evidence only | Enable release artifact gate, runtime dependencies, package/install/uninstall guide, OAuth flow, clean-machine test |
 | macOS | Current exact-head Xcode job was queued at latest inspection; no current-main Xcode build evidence | Not established | Complete exact-head Xcode build, signing identity, notarization/distribution decision, install test |
 
@@ -35,7 +35,7 @@ The repository has build workflows for Web, Windows, Android, iOS, Linux, and re
   workflow. Backend hosting, database provisioning/migrations, scheduler,
   queue worker, health checks, backup/restore and rollback need a selected
   deployment target and owner-controlled credentials.
-- PR #276's previous head proves an unsigned iOS build only; the current PR head has not yet rerun Xcode after the main update. It does not prove
+- PR #276's previous head proves an unsigned iOS build only; the current PR head has not yet completed Xcode after the main update. It does not prove
   signed distribution, a real-device install, or an iOS release from main.
 
 ## 2. Android release requirements
