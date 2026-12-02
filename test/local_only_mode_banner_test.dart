@@ -9,7 +9,7 @@ void main() {
       const MaterialApp(
         locale: Locale('th'),
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        supportedLocales: GlobalMaterialLocalizations.supportedLocales,
+        supportedLocales: [Locale('th'), Locale('en')],
         home: Scaffold(body: LocalOnlyModeBanner()),
       ),
     );
