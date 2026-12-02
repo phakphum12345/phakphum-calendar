@@ -63,6 +63,12 @@ void main() {
             'https://api.example.test/api/v1/push-subscriptions',
           );
           expect(request.headers['authorization'], 'Bearer google-id-token');
+          expect(
+            RegExp(r'^[A-Za-z0-9_-]{22}$').hasMatch(
+              request.headers['x-request-id'] ?? '',
+            ),
+            isTrue,
+          );
           final body = jsonDecode(request.body) as Map<String, dynamic>;
           expect(body['endpoint'], contains('fcm.googleapis.com'));
           expect(body['keys']['p256dh'], 'public-key');
@@ -88,6 +94,12 @@ void main() {
           expect(request.method, 'DELETE');
           expect(request.headers['authorization'], 'Bearer google-id-token');
           expect(
+            RegExp(r'^[A-Za-z0-9_-]{22}$').hasMatch(
+              request.headers['x-request-id'] ?? '',
+            ),
+            isTrue,
+          );
+          expect(
             jsonDecode(request.body)['endpoint'],
             'https://fcm.googleapis.com/fcm/send/test-token',
           );
@@ -111,6 +123,66 @@ void main() {
 
       await expectLater(client.unsubscribe(), throwsA(isA<WebPushApiException>()));
       expect(bridge.unsubscribeCalls, 0);
+    });
+
+    test('rejects non-loopback HTTP API origins', () {
+      expect(
+        () => WebPushSubscriptionClient(
+          baseUrl: 'http://api.example.test',
+          idTokenProvider: () async => 'google-id-token',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('allows HTTP only for explicit loopback development origins', () {
+      for (final baseUrl in [
+        'http://localhost',
+        'http://127.0.0.1',
+        'http://[::1]',
+      ]) {
+        final client = WebPushSubscriptionClient(
+          baseUrl: baseUrl,
+          idTokenProvider: () async => 'google-id-token',
+        );
+        expect(client.isApiConfigured, isTrue);
+        client.close();
+      }
+    });
+
+    test('preserves structured API error and request correlation', () async {
+      final client = WebPushSubscriptionClient(
+        baseUrl: 'https://api.example.test',
+        idTokenProvider: () async => 'google-id-token',
+        vapidPublicKey: 'public-vapid-key',
+        browserBridge: FakeWebPushBrowserBridge(),
+        httpClient: MockClient((request) async => http.Response(
+          jsonEncode({
+            'error': {
+              'code': 'revision_conflict',
+              'message': 'The subscription has changed.',
+              'details': {'expected_revision': 3, 'actual_revision': 4},
+            },
+          }),
+          409,
+          headers: {'x-request-id': 'push-request-123'},
+        )),
+      );
+
+      await expectLater(
+        client.subscribe(),
+        throwsA(isA<WebPushApiException>()
+            .having((error) => error.statusCode, 'statusCode', 409)
+            .having((error) => error.code, 'code', 'revision_conflict')
+            .having((error) => error.message, 'message', 'The subscription has changed.')
+            .having((error) => error.requestId, 'requestId', 'push-request-123')
+            .having(
+              (error) => error.details,
+              'details',
+              {'expected_revision': 3, 'actual_revision': 4},
+            )),
+      );
+      client.close();
     });
 
     test('reports whether a browser subscription is already registered', () async {
