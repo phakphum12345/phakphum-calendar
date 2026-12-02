@@ -1,0 +1,373 @@
+# Documentation reconciliation register — 2026-12-02
+
+- Repository: `phakphum12345/phakphum-calendar`
+- Audited base: `main` at `b982f3adcefef814179c62cf2dfda574502b6431`
+- Inventory method: recursive Git tree; tracked Markdown and MDX blobs only.
+- Current inventory: **224 files**.
+- Purpose: provide a complete, revision-bound register for body-level reconciliation. A path appearing here means it is inventoried, **not** that its contents have been verified.
+- Register status at creation: **all 224 entries require content-level review unless a later evidence record explicitly marks them verified**. Do not infer PASS from existence, filename, age, or prior PR checks.
+
+## Rules for closing an entry
+
+A document may be marked VERIFIED only after recording:
+1. the exact document path and reviewed blob/commit SHA;
+2. the canonical topic owner and any superseded/historical relationship;
+3. source files, routes, migrations, workflows or configuration checked;
+4. tests and exact successful revision supporting behavioral claims;
+5. links checked against the same branch tree;
+6. unresolved discrepancies, external dependencies and next owner/action.
+
+Use PARTIAL when only some sections are reconciled; BLOCKED for owner-controlled inputs or live provider access; HISTORICAL for dated snapshots; SUPERSEDED for a document replaced by a canonical source. Never mark an entire document PASS because a PR containing it passed generic CI.
+
+## Inventory by directory
+
+### .ai/memory (4)
+
+- `.ai/memory/architecture.md` — UNRECONCILED
+- `.ai/memory/business_rules.md` — UNRECONCILED
+- `.ai/memory/decisions.md` — UNRECONCILED
+- `.ai/memory/hospital_profile.md` — UNRECONCILED
+
+### .ai/prompts (3)
+
+- `.ai/prompts/create_feature.md` — UNRECONCILED
+- `.ai/prompts/fix_bug.md` — UNRECONCILED
+- `.ai/prompts/review.md` — UNRECONCILED
+
+### .ai/templates (1)
+
+- `.ai/templates/adr_template.md` — UNRECONCILED
+
+### .codex (5)
+
+- `.codex/coding_rules.md` — UNRECONCILED
+- `.codex/domain.md` — UNRECONCILED
+- `.codex/project.md` — UNRECONCILED
+- `.codex/prompts.md` — UNRECONCILED
+- `.codex/roadmap.md` — UNRECONCILED
+
+### .github/workflows (1)
+
+- `.github/workflows/README.md` — UNRECONCILED
+
+### (repository root) (30)
+
+- `AI_GUIDE.md` — UNRECONCILED
+- `ARCHITECTURE.md` — UNRECONCILED
+- `BUSINESS_RULES.md` — UNRECONCILED
+- `CHANGELOG.md` — UNRECONCILED
+- `CODE_STYLE.md` — UNRECONCILED
+- `CONTRIBUTING.md` — UNRECONCILED
+- `DATA_MODEL.md` — UNRECONCILED
+- `DISKPATH.md` — UNRECONCILED
+- `DOCUMENTATION_INDEX.md` — UNRECONCILED
+- `IMPLEMENTATION_STATUS.md` — UNRECONCILED
+- `MASTER_PLAN.md` — UNRECONCILED
+- `PROJECT_CONSTITUTION.md` — UNRECONCILED
+- `PROJECT_RULES.md` — UNRECONCILED
+- `README.md` — UNRECONCILED
+- `REQUIREMENTS_TRACEABILITY.md` — UNRECONCILED
+- `ROADMAP.md` — UNRECONCILED
+- `SDD.md` — UNRECONCILED
+- `SECURITY.md` — UNRECONCILED
+- `SPRINT_1_STATUS.md` — UNRECONCILED
+- `SPRINT_2_1_STATUS.md` — UNRECONCILED
+- `SPRINT_2_STATUS.md` — UNRECONCILED
+- `SPRINT_3_1_STATUS.md` — UNRECONCILED
+- `SPRINT_3_STATUS.md` — UNRECONCILED
+- `SPRINT_4_STATUS.md` — UNRECONCILED
+- `SPRINT_5_STATUS.md` — UNRECONCILED
+- `SPRINT_6_STATUS.md` — UNRECONCILED
+- `TESTING.md` — UNRECONCILED
+- `VERSION_2_0_STATUS.md` — UNRECONCILED
+- `VERSION_3_0_STATUS.md` — UNRECONCILED
+- `VERSION_4_0_STATUS.md` — UNRECONCILED
+
+### backend (4)
+
+- `backend/API_DOCUMENTATION.md` — UNRECONCILED
+- `backend/BACKEND_EVOLUTION_BLUEPRINT.md` — UNRECONCILED
+- `backend/DATABASE_SCHEMA.md` — UNRECONCILED
+- `backend/README.md` — UNRECONCILED
+
+### docs (73)
+
+- `docs/AI_ASSISTANT_END_TO_END_COMPLETION.md` — UNRECONCILED
+- `docs/AI_PROVIDER_RESEARCH_FOUNDATION.md` — UNRECONCILED
+- `docs/AI_ROSTER_ANALYZER_LOGIC_TH.md` — UNRECONCILED
+- `docs/AI_SUPPORT_CHAT.md` — UNRECONCILED
+- `docs/API_AND_INTEGRATION_CONTRACTS.md` — UNRECONCILED
+- `docs/API_FOUNDATION.md` — UNRECONCILED
+- `docs/APP_WIDE_UX_REDESIGN.md` — UNRECONCILED
+- `docs/CALENDAR_PREVIEW_AND_SYNC.md` — UNRECONCILED
+- `docs/CI_AUTO_DETECTION.md` — UNRECONCILED
+- `docs/COMPARISON_FOUNDATION.md` — UNRECONCILED
+- `docs/COMPLETION_STATUS.md` — UNRECONCILED
+- `docs/DELIVERY_STATUS.md` — UNRECONCILED
+- `docs/DOCUMENTATION_MASTER_INDEX.md` — UNRECONCILED
+- `docs/DURABLE_HISTORY_AND_RESUME.md` — UNRECONCILED
+- `docs/END_TO_END_ACCEPTANCE_MATRIX.md` — UNRECONCILED
+- `docs/END_TO_END_COMPLETION_AUDIT_2026-11-23.md` — UNRECONCILED
+- `docs/END_TO_END_COMPLETION_PLAN_2026-11-24.md` — UNRECONCILED
+- `docs/END_TO_END_COMPLETION_PLAN_2026-11-25.md` — UNRECONCILED
+- `docs/END_TO_END_REPOSITORY_AUDIT.md` — UNRECONCILED
+- `docs/END_TO_END_SYNC_COMPLETION_PLAN_2026-11-26.md` — UNRECONCILED
+- `docs/END_TO_END_WORKFLOW.md` — UNRECONCILED
+- `docs/GOOGLE_SETUP.md` — UNRECONCILED
+- `docs/GRID_IMPORT_RECOVERY_AND_CONCURRENCY.md` — UNRECONCILED
+- `docs/GRID_IMPORT_REVIEW_WORKFLOW.md` — UNRECONCILED
+- `docs/HYBRID_ROSTER_AI.md` — UNRECONCILED
+- `docs/IMPLEMENTATION_BOUNDARY_AUDIT_2026-11-24.md` — UNRECONCILED
+- `docs/IMPLEMENTATION_EVIDENCE.md` — UNRECONCILED
+- `docs/INSTALLATION_AND_USER_GUIDE.md` — UNRECONCILED
+- `docs/INSTALLATION_RELEASE_READINESS.md` — UNRECONCILED
+- `docs/INTEGRATION_STATUS.md` — UNRECONCILED
+- `docs/MASTER_EXECUTION_ROADMAP_2026-11-28.md` — UNRECONCILED
+- `docs/MODULE_CATALOG.md` — UNRECONCILED
+- `docs/NEW_APP_STRUCTURE_TH.md` — UNRECONCILED
+- `docs/NOTIFICATION_OUTBOX.md` — UNRECONCILED
+- `docs/ORGANIZATION_MEMBER_MANAGEMENT.md` — UNRECONCILED
+- `docs/PARSER_FOUNDATION.md` — UNRECONCILED
+- `docs/PLATFORM_SUPPORT.md` — UNRECONCILED
+- `docs/PROJECT_AUDIT.md` — UNRECONCILED
+- `docs/PR_DELIVERY_TRACKER_2026-11-24.md` — UNRECONCILED
+- `docs/PR_DELIVERY_TRACKER_2026-11-25.md` — UNRECONCILED
+- `docs/PUBLIC_GOOGLE_AUTH_READINESS.md` — UNRECONCILED
+- `docs/README.md` — UNRECONCILED
+- `docs/REAL_ROSTER_PROFILE.md` — UNRECONCILED
+- `docs/REMAINING_WORK_INDEX.md` — UNRECONCILED
+- `docs/REPOSITORY_AUDIT.md` — UNRECONCILED
+- `docs/RESEARCH_OS_CALENDAR_BRIDGE.md` — UNRECONCILED
+- `docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md` — UNRECONCILED
+- `docs/ROSTER_DATE_FIRST_GENERATION.md` — UNRECONCILED
+- `docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md` — UNRECONCILED
+- `docs/ROSTER_KNOWLEDGE_BASE_ARCHITECTURE_TH.md` — UNRECONCILED
+- `docs/ROSTER_PARSER_RELIABILITY_SPEC.md` — UNRECONCILED
+- `docs/ROSTER_PHASE_0_SOURCE_AUDIT.md` — UNRECONCILED
+- `docs/ROSTER_PROVENANCE_AND_RECONCILIATION.md` — UNRECONCILED
+- `docs/ROSTER_SHIFT_TRANSACTIONS_AND_TIMELINE.md` — UNRECONCILED
+- `docs/ROSTER_VERTICAL_LAYOUT_IMPLEMENTATION.md` — UNRECONCILED
+- `docs/SCE_3_0_DELIVERY_ROADMAP.md` — UNRECONCILED
+- `docs/SCE_3_0_IMPLEMENTATION_MAP.md` — UNRECONCILED
+- `docs/SCE_3_0_SYSTEM_DESIGN.md` — UNRECONCILED
+- `docs/SCHEDULE_GENERATION_APPROVAL.md` — UNRECONCILED
+- `docs/SCHEDULE_GENERATION_REVIEW_AND_COMMIT.md` — UNRECONCILED
+- `docs/SCHEDULE_PERSISTENCE_WRITER_INVENTORY.md` — UNRECONCILED
+- `docs/SHIFT_PAY_RULES.md` — UNRECONCILED
+- `docs/SHIFT_PAY_THREE_MODES_AND_PUBLIC_AUTH.md` — UNRECONCILED
+- `docs/SHIFT_PAY_THREE_MODES_IMPLEMENTATION.md` — UNRECONCILED
+- `docs/SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md` — UNRECONCILED
+- `docs/SMART_ROSTER_ANALYZE_GENERATOR.md` — UNRECONCILED
+- `docs/SYNC_RELIABILITY.md` — UNRECONCILED
+- `docs/SYNTHETIC_ROSTER_TEST_CORPUS.md` — UNRECONCILED
+- `docs/TESTING_AND_RELEASE_ACCEPTANCE.md` — UNRECONCILED
+- `docs/UNIVERSAL_GENERATOR_SPEC.md` — UNRECONCILED
+- `docs/UNIVERSAL_ROSTER_INTELLIGENCE_MASTER_PLAN.md` — UNRECONCILED
+- `docs/WEB_PUSH_NOTIFICATIONS.md` — UNRECONCILED
+- `docs/universal-generator-calendar-adapter.md` — UNRECONCILED
+
+### docs/adr (20)
+
+- `docs/adr/ADR-0001-project-structure.md` — UNRECONCILED
+- `docs/adr/ADR-0002-state-management.md` — UNRECONCILED
+- `docs/adr/ADR-0003-local-storage.md` — UNRECONCILED
+- `docs/adr/ADR-0004-calendar-sync.md` — UNRECONCILED
+- `docs/adr/ADR-0005-google-authentication.md` — UNRECONCILED
+- `docs/adr/ADR-0006-drive-file-selection.md` — UNRECONCILED
+- `docs/adr/ADR-0007-sheet-normalization.md` — UNRECONCILED
+- `docs/adr/ADR-0008-comparison-before-sync.md` — UNRECONCILED
+- `docs/adr/ADR-0009-managed-calendar-events.md` — UNRECONCILED
+- `docs/adr/ADR-0010-sync-reliability.md` — UNRECONCILED
+- `docs/adr/ADR-0011-durable-history-storage.md` — UNRECONCILED
+- `docs/adr/ADR-0012-text-first-roster-comparison.md` — UNRECONCILED
+- `docs/adr/ADR-0012-timeline-persistence-and-drive-backup.md` — UNRECONCILED
+- `docs/adr/ADR-0013-block-on-unknown-shift-time.md` — UNRECONCILED
+- `docs/adr/ADR-0013-shift-transactions.md` — UNRECONCILED
+- `docs/adr/ADR-0014-multi-source-multi-period-review.md` — UNRECONCILED
+- `docs/adr/ADR-0015-timeline-persistence-and-drive-backup.md` — UNRECONCILED
+- `docs/adr/ADR-0016-shift-transactions.md` — UNRECONCILED
+- `docs/adr/CONDITIONAL_SCHEDULE_PERSISTENCE_AND_JOURNAL_DISCOVERY.md` — UNRECONCILED
+- `docs/adr/README.md` — UNRECONCILED
+
+### docs/ai-assistant (5)
+
+- `docs/ai-assistant/AI_ASSISTANT_CAPABILITY_MATRIX.md` — UNRECONCILED
+- `docs/ai-assistant/AI_PRIVACY_AND_TOOL_GOVERNANCE.md` — UNRECONCILED
+- `docs/ai-assistant/AI_PROVIDER_AND_BACKEND_CONTRACT.md` — UNRECONCILED
+- `docs/ai-assistant/AI_RESEARCH_AND_REPORTS.md` — UNRECONCILED
+- `docs/ai-assistant/README.md` — UNRECONCILED
+
+### docs/api (1)
+
+- `docs/api/DOCUMENTATION_LIBRARY_API_V1.md` — UNRECONCILED
+
+### docs/architecture (4)
+
+- `docs/architecture/MODULE_BOUNDARIES_AND_DEPENDENCY_RULES.md` — UNRECONCILED
+- `docs/architecture/README.md` — UNRECONCILED
+- `docs/architecture/RUNTIME_AND_DEPLOYMENT_TOPOLOGY.md` — UNRECONCILED
+- `docs/architecture/SYSTEM_CONTEXT_AND_BOUNDED_CONTEXTS.md` — UNRECONCILED
+
+### docs/ci (1)
+
+- `docs/ci/SELF_HOSTED_WINDOWS_RUNNER.md` — UNRECONCILED
+
+### docs/data (2)
+
+- `docs/data/DATA_MODEL_AND_MIGRATION_POLICY.md` — UNRECONCILED
+- `docs/data/README.md` — UNRECONCILED
+
+### docs/domain (4)
+
+- `docs/domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md` — UNRECONCILED
+- `docs/domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md` — UNRECONCILED
+- `docs/domain/DOMAIN_RULES_AND_LIFECYCLES.md` — UNRECONCILED
+- `docs/domain/SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md` — UNRECONCILED
+
+### docs/engineering (4)
+
+- `docs/engineering/CHANGE_DELIVERY_PROTOCOL.md` — UNRECONCILED
+- `docs/engineering/CI_AND_QUALITY_POLICY.md` — UNRECONCILED
+- `docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md` — UNRECONCILED
+- `docs/engineering/README.md` — UNRECONCILED
+
+### docs/flexible-workforce (7)
+
+- `docs/flexible-workforce/ACCEPTANCE_TESTS.md` — UNRECONCILED
+- `docs/flexible-workforce/ARCHITECTURE.md` — UNRECONCILED
+- `docs/flexible-workforce/DATA_MODEL.md` — UNRECONCILED
+- `docs/flexible-workforce/README.md` — UNRECONCILED
+- `docs/flexible-workforce/REQUIREMENTS.md` — UNRECONCILED
+- `docs/flexible-workforce/ROADMAP.md` — UNRECONCILED
+- `docs/flexible-workforce/TRACEABILITY_MATRIX.md` — UNRECONCILED
+
+### docs/google (1)
+
+- `docs/google/GOOGLE_FUNCTION_ACCEPTANCE_MATRIX.md` — UNRECONCILED
+
+### docs/governance (6)
+
+- `docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md` — UNRECONCILED
+- `docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md` — UNRECONCILED
+- `docs/governance/DOCUMENT_CONTROL_AND_STATUS_POLICY.md` — UNRECONCILED
+- `docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md` — UNRECONCILED
+- `docs/governance/README.md` — UNRECONCILED
+- `docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md` — UNRECONCILED
+
+### docs/identity (2)
+
+- `docs/identity/PUBLIC_AUTHENTICATION_AND_ACCOUNT_LIFECYCLE.md` — UNRECONCILED
+- `docs/identity/README.md` — UNRECONCILED
+
+### docs/operations (2)
+
+- `docs/operations/README.md` — UNRECONCILED
+- `docs/operations/ZERO_COST_OPERATIONS_AND_OBSERVABILITY.md` — UNRECONCILED
+
+### docs/platform (2)
+
+- `docs/platform/INSTALLATION_AND_RELEASE_MATRIX.md` — UNRECONCILED
+- `docs/platform/README.md` — UNRECONCILED
+
+### docs/product (4)
+
+- `docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md` — UNRECONCILED
+- `docs/product/PRODUCT_SCOPE_AND_USER_MODES.md` — UNRECONCILED
+- `docs/product/README.md` — UNRECONCILED
+- `docs/product/USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md` — UNRECONCILED
+
+### docs/project (2)
+
+- `docs/project/LIVE_PROJECT_STATUS_2026-11-28.md` — UNRECONCILED
+- `docs/project/REMAINING_ACCEPTANCE_2026-11-28.md` — UNRECONCILED
+
+### docs/protocols (2)
+
+- `docs/protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md` — UNRECONCILED
+- `docs/protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md` — UNRECONCILED
+
+### docs/quality (2)
+
+- `docs/quality/END_TO_END_TEST_STRATEGY.md` — UNRECONCILED
+- `docs/quality/README.md` — UNRECONCILED
+
+### docs/security (1)
+
+- `docs/security/SAFE_MARKDOWN_RENDERER.md` — UNRECONCILED
+
+### docs/wiki (11)
+
+- `docs/wiki/ARCHITECTURE.md` — UNRECONCILED
+- `docs/wiki/CODING_STANDARDS.md` — UNRECONCILED
+- `docs/wiki/CONTRIBUTING.md` — UNRECONCILED
+- `docs/wiki/PLUGIN_SDK_V3.md` — UNRECONCILED
+- `docs/wiki/PUBLIC_API_V3.md` — UNRECONCILED
+- `docs/wiki/README.md` — UNRECONCILED
+- `docs/wiki/RELEASE_PROCESS.md` — UNRECONCILED
+- `docs/wiki/RULE_ENGINE_SPEC.md` — UNRECONCILED
+- `docs/wiki/SECURITY_AND_PRIVACY.md` — UNRECONCILED
+- `docs/wiki/TESTING_GUIDE.md` — UNRECONCILED
+- `docs/wiki/VERSION_3_ARCHITECTURE.md` — UNRECONCILED
+
+### docs/wiki/v2 (1)
+
+- `docs/wiki/v2/README.md` — UNRECONCILED
+
+### docs/workforce (11)
+
+- `docs/workforce/ASSIGNMENT_CALCULATION_AND_MONTHLY_STATEMENT.md` — UNRECONCILED
+- `docs/workforce/AUTHORITATIVE_TIMEZONE_CONFIGURATION.md` — UNRECONCILED
+- `docs/workforce/CALENDAR_EVENT_IDENTITY_AND_VERIFICATION.md` — UNRECONCILED
+- `docs/workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md` — UNRECONCILED
+- `docs/workforce/MONTHLY_STATEMENT_API.md` — UNRECONCILED
+- `docs/workforce/PERSONAL_SHIFT_PAY_ESTIMATES.md` — UNRECONCILED
+- `docs/workforce/PERSONAL_SHIFT_PAY_STATEMENTS.md` — UNRECONCILED
+- `docs/workforce/README.md` — UNRECONCILED
+- `docs/workforce/RULE_CONFLICT_AND_PRECEDENCE_POLICY.md` — UNRECONCILED
+- `docs/workforce/SHIFT_PAY_CALCULATION_HISTORY.md` — UNRECONCILED
+- `docs/workforce/SHIFT_PAY_LIFECYCLE.md` — UNRECONCILED
+
+### ios/Runner/Assets.xcassets/LaunchImage.imageset (1)
+
+- `ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md` — UNRECONCILED
+
+### lib/features/dashboard (1)
+
+- `lib/features/dashboard/README.md` — UNRECONCILED
+
+### lib/features/employees (1)
+
+- `lib/features/employees/README.md` — UNRECONCILED
+
+### lib/features/google_drive (1)
+
+- `lib/features/google_drive/README.md` — UNRECONCILED
+
+### lib/features/shift_exchange (1)
+
+- `lib/features/shift_exchange/README.md` — UNRECONCILED
+
+### lib/features/shift_templates (1)
+
+- `lib/features/shift_templates/README.md` — UNRECONCILED
+
+### scripts/runtime (1)
+
+- `scripts/runtime/README.md` — UNRECONCILED
+
+### tool/schedule_cas_spike (1)
+
+- `tool/schedule_cas_spike/README.md` — UNRECONCILED
+
+## Reconciliation order
+
+1. Root product authority: business rules, project constitution/rules, requirements, data model, architecture, security, testing and contributing guidance.
+2. Governance and ADR: authority map, requirement traceability, accepted decisions, duplicate identifiers and historical links.
+3. Domain specifications: roster/calendar, transactions, shift pay, organization/auth, Google providers, AI, notifications and documentation library.
+4. Backend/API: route contracts, validation, errors, Request ID, migrations, tenant boundaries, idempotency, concurrency and rollback.
+5. Operations/platform: CI workflows, installation, release signing, deployment, secrets, backups, observability and incident response.
+6. Agent guidance and historical sprint/status files: align subordinate guidance with canonical sources; retain historical records but label them clearly.
+
+## Completion gate
+
+This register is complete only when every entry has a recorded terminal status and evidence, all canonical documents agree with current source/tests, and the live index is regenerated from the same main SHA. A remaining BLOCKED or UNKNOWN entry means the documentation programme is not complete.
