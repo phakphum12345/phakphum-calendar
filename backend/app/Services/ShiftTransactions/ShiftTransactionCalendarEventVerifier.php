@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
-use Throwable;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 final class ShiftTransactionCalendarEventVerifier
@@ -301,7 +300,7 @@ final class ShiftTransactionCalendarEventVerifier
 
         try {
             $timestamp = new DateTimeImmutable($value, new DateTimeZone('UTC'));
-        } catch (Throwable) {
+        } catch (\Throwable) {
             throw new ConflictHttpException('A persisted transfer timestamp is invalid.');
         }
 
