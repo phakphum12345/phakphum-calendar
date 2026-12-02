@@ -35,10 +35,14 @@ build reads `ORGANIZATION_API_BASE_URL` at build time; set it to the HTTPS
 origin of this API. In GitHub Actions, configure it as the repository variable
 of the same name. An empty value deliberately leaves organization membership
 controls unavailable in the web app and leaves Schedule persistence in local-only
-SharedPreferences mode. Local development may use that fallback, but production
-release artifacts are now blocked unless this variable contains an HTTPS backend
-origin. The Android, iOS, macOS, Windows, Linux and GitHub Pages release workflows
-all enforce this boundary.
+SharedPreferences mode. Local development and the GitHub Pages local-only
+publication may use that fallback; the Web app displays a warning and must be used
+in Personal edition only. Organization membership, shared Schedule persistence,
+and other server-backed features remain unavailable until an HTTPS backend origin
+is configured. GitHub Pages may publish the explicitly labelled local-only Web
+app without a backend; it uses shared-backend mode only when this variable contains
+a valid HTTPS origin. Android, iOS, macOS, Windows and Linux production release
+artifacts remain blocked unless this variable contains an HTTPS backend origin.
 
 Existing password-based user records are not silently linked to Google accounts
 by matching email. An account collision returns `409 account_link_required`
