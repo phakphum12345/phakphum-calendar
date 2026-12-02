@@ -54,7 +54,7 @@ final class ShiftPayFulfillmentScheduleMatcher
 
         $startsAt = $transfer['starts_at'] ?? null;
         $endsAt = $transfer['ends_at'] ?? null;
-        $offsetTimestampPattern = '/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/';
+        $offsetTimestampPattern = '/^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/';
         // Transfer TIMESTAMP columns are stored as timezone-naive UTC values.
         // Accept only that exact database representation besides RFC3339 values
         // that carry an explicit offset; do not infer a zone for other strings.
