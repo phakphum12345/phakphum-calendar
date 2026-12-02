@@ -37,9 +37,9 @@ of the same name. An empty value deliberately leaves organization membership
 controls unavailable in the web app and leaves Schedule persistence in local-only
 SharedPreferences mode. Local development and the GitHub Pages local-only
 publication may use that fallback; the Web app displays a warning and must be used
-in Personal edition only. Organization membership, shared Schedule persistence,
-and other server-backed features remain unavailable until an HTTPS backend origin
-is configured. GitHub Pages may publish the explicitly labelled local-only Web
+in Personal edition only. Organization membership, account-scoped server-side
+Schedule persistence, and other server-backed features remain unavailable until
+an HTTPS backend origin is configured. GitHub Pages may publish the explicitly labelled local-only Web
 app without a backend; it uses shared-backend mode only when this variable contains
 a valid HTTPS origin. Android, iOS, macOS, Windows and Linux production release
 artifacts remain blocked unless this variable contains an HTTPS backend origin.
@@ -99,7 +99,10 @@ Flutter Google Calendar provider; the Laravel API records coordination and
 client-reported outcomes rather than writing Google Calendar events itself.
 
 Schedule persistence is currently scoped to the authenticated Google account,
-not shared across all members of an organization. See
+not shared across all members of an organization. Configuring the API origin also
+does not migrate pre-existing canonical Schedule records from local SharedPreferences;
+those records remain on the device and require a separate, verified, user-initiated
+copy workflow before backend mode is enabled for existing users. See
 [Production Readiness and Deployment Runbook](PRODUCTION_DEPLOYMENT.md) for
 the deployment gates, environment requirements, data boundaries, and known
 production blockers.
