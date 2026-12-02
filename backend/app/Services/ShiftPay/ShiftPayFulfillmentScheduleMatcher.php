@@ -54,22 +54,15 @@ final class ShiftPayFulfillmentScheduleMatcher
 
         $startsAt = $transfer['starts_at'] ?? null;
         $endsAt = $transfer['ends_at'] ?? null;
-        $offsetTimestampPattern = '/^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/';
-        // Transfer TIMESTAMP columns are stored as timezone-naive UTC values.
-        // Accept only that exact database representation besides RFC3339 values
-        // that carry an explicit offset; do not infer a zone for other strings.
-        $storedUtcTimestampPattern = '/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?$/';
+        $timestampPattern = '/^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/';
         if (is_string($startsAt) === false || is_string($endsAt) === false ||
-            (preg_match($offsetTimestampPattern, $startsAt) !== 1 &&
-                preg_match($storedUtcTimestampPattern, $startsAt) !== 1) ||
-            (preg_match($offsetTimestampPattern, $endsAt) !== 1 &&
-                preg_match($storedUtcTimestampPattern, $endsAt) !== 1)) {
+            preg_match($timestampPattern, $startsAt) !== 1 ||
+            preg_match($timestampPattern, $endsAt) !== 1) {
             return $this->reject('transfer_time_invalid');
         }
         try {
-            $utc = new DateTimeZone('UTC');
-            $start = new DateTimeImmutable($startsAt, $utc);
-            $end = new DateTimeImmutable($endsAt, $utc);
+            $start = new DateTimeImmutable($startsAt);
+            $end = new DateTimeImmutable($endsAt);
         } catch (Throwable) {
             return $this->reject('transfer_time_invalid');
         }
