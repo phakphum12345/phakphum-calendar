@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
@@ -6,13 +7,22 @@ import 'web_push_browser_bridge.dart'
     if (dart.library.js_interop) 'web_push_browser_bridge_web.dart';
 
 class WebPushApiException implements Exception {
-  const WebPushApiException(this.statusCode, this.message);
+  const WebPushApiException(
+    this.statusCode,
+    this.message, {
+    this.code = 'request_failed',
+    this.details = const <String, Object?>{},
+    this.requestId,
+  });
 
   final int statusCode;
   final String message;
+  final String code;
+  final Map<String, Object?> details;
+  final String? requestId;
 
   @override
-  String toString() => 'WebPushApiException($statusCode): $message';
+  String toString() => 'WebPushApiException($statusCode, $code): $message';
 }
 
 /// Coordinates browser Push API subscriptions with the authenticated API.
@@ -45,19 +55,28 @@ class WebPushSubscriptionClient {
     final trimmed = value.trim();
     if (trimmed.isEmpty) return null;
     final parsed = Uri.tryParse(trimmed);
+    final localHttp = parsed != null &&
+        parsed.scheme == 'http' &&
+        {'localhost', '127.0.0.1', '::1'}.contains(parsed.host);
     if (parsed == null ||
         !parsed.hasScheme ||
         parsed.host.isEmpty ||
-        (parsed.scheme != 'https' && parsed.scheme != 'http')) {
+        (parsed.scheme != 'https' && !localHttp)) {
       throw ArgumentError.value(
         value,
         'baseUrl',
-        'Must be an absolute HTTP(S) URL.',
+        'Must use HTTPS except for loopback local development.',
       );
     }
     return parsed.replace(
       path: parsed.path.endsWith('/') ? parsed.path : '${parsed.path}/',
     );
+  }
+
+  String _newRequestId() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    return base64Url.encode(bytes).replaceAll('=', '');
   }
 
   bool get isApiConfigured => _baseUri != null;
@@ -98,14 +117,12 @@ class WebPushSubscriptionClient {
         'Authorization': 'Bearer ${token.trim()}',
         'Content-Type': 'application/json',
         'Accept': 'application/json',
+        'X-Request-ID': _newRequestId(),
       },
       body: jsonEncode(subscription),
     );
     if (response.statusCode != 201 && response.statusCode != 200) {
-      throw WebPushApiException(
-        response.statusCode,
-        _errorMessage(response.body),
-      );
+      throw _exceptionFromResponse(response);
     }
   }
 
@@ -132,14 +149,12 @@ class WebPushSubscriptionClient {
         'Authorization': 'Bearer ${token.trim()}',
         'Content-Type': 'application/json',
         'Accept': 'application/json',
+        'X-Request-ID': _newRequestId(),
       },
       body: jsonEncode({'endpoint': endpoint}),
     );
     if (response.statusCode != 200 && response.statusCode != 204) {
-      throw WebPushApiException(
-        response.statusCode,
-        _errorMessage(response.body),
-      );
+      throw _exceptionFromResponse(response);
     }
     await _browser.unsubscribe();
     return true;
@@ -147,21 +162,39 @@ class WebPushSubscriptionClient {
 
   Uri? get _subscriptionUri => _baseUri?.resolve('api/v1/push-subscriptions');
 
-  String _errorMessage(String body) {
+  WebPushApiException _exceptionFromResponse(http.Response response) {
+    Map<String, dynamic>? decoded;
     try {
-      final decoded = jsonDecode(body);
-      if (decoded is Map) {
-        final error = decoded['error'];
-        if (error is Map && error['message'] is String) {
-          return error['message'] as String;
-        }
-        final message = decoded['message'];
-        if (message is String) return message;
+      final value = jsonDecode(response.body);
+      if (value is Map) {
+        decoded = value.map((key, value) => MapEntry(key.toString(), value));
       }
-    } catch (_) {
-      // Use a stable fallback instead of surfacing arbitrary server content.
+    } on FormatException {
+      // Keep a stable fallback instead of surfacing arbitrary response content.
     }
-    return 'The notification subscription request failed.';
+
+    final rawError = decoded?['error'];
+    final error = rawError is Map ? rawError : null;
+    final rawDetails = error?['details'];
+    final details = rawDetails is Map
+        ? Map<String, Object?>.unmodifiable(
+            rawDetails.map(
+              (key, value) => MapEntry(key.toString(), value),
+            ),
+          )
+        : const <String, Object?>{};
+    final requestId = response.headers['x-request-id'] ??
+        decoded?['request_id']?.toString();
+
+    return WebPushApiException(
+      response.statusCode,
+      error?['message']?.toString() ??
+          decoded?['message']?.toString() ??
+          'The notification subscription request failed.',
+      code: error?['code']?.toString() ?? 'request_failed',
+      details: details,
+      requestId: requestId,
+    );
   }
 
   void close() {
