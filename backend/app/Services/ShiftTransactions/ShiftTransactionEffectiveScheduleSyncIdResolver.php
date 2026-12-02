@@ -110,8 +110,7 @@ final class ShiftTransactionEffectiveScheduleSyncIdResolver
         $targetEmployee = $target['recipient_id'];
         $targetShift = $target['source']['shift_type_id'];
         $targetTransfer = $target['transfer'];
-        // Transfer TIMESTAMP columns are stored as timezone-naive UTC values.
-        // Explicit offsets still take precedence when legacy values include them.
+        // The verifier normalizes persisted transfer timestamps to UTC ISO-8601.
         $utc = new DateTimeZone('UTC');
         $targetStart = (new DateTimeImmutable($targetTransfer['starts_at'], $utc))->setTimezone($zone);
         $targetEnd = (new DateTimeImmutable($targetTransfer['ends_at'], $utc))->setTimezone($zone);
