@@ -14,10 +14,13 @@ below has evidence.
   repository root, `.env`, `vendor`, or `storage`.
 - Keep `APP_DEBUG=false` and `APP_ENV=production`.
 - Use a durable production database. SQLite is the documented local/test
-  default; the repository CI currently runs the Laravel suite against SQLite.
-  MySQL/PostgreSQL production compatibility is not considered verified until
-  migrations and the full feature suite have been exercised against the
-  selected production engine.
+  default. The repository CI verifies Laravel migrations and the full feature
+  suite against SQLite (in-memory) and MySQL 8.4. Both database jobs passed on
+  `main` commit `2d2926ee1d286e6d01be3fd01366c838694d6359` (2 December 2026).
+  PostgreSQL is not covered by the current backend CI. These tests establish
+  compatibility evidence for the tested engines; they do not identify or
+  validate the eventual production host, its exact database version, schema
+  state, TLS settings, backup process, or operational configuration.
 - Persist Laravel storage only where the application requires it. Keep
   database backups and any required storage backups outside the application
   container.
@@ -53,6 +56,47 @@ public origin, not a secret. The Flutter build must reject non-HTTPS production
 origins. Leave it empty only for the explicitly labelled Personal/local-only
 web publication.
 
+## 2A. Existing local Schedule data — migration gate
+
+Setting the Flutter build-time variable `ORGANIZATION_API_BASE_URL` changes the
+production dependency graph: `AppDependencies` selects
+`BackendScheduleRepository` instead of
+`SharedPreferencesScheduleRepository`. The current startup path loads the
+configured repository; it does not enumerate and copy existing local
+SharedPreferences Schedule records to Laravel.
+
+- Existing local Schedule data is not deleted by this switch. It remains in
+  the device's SharedPreferences namespace, but it is no longer the selected
+  repository and may not appear while the app is using the backend.
+- The backend Schedule API is currently account-scoped by verified Google
+  identity (`owner_user_id`), not organization-scoped. Configuring the URL
+  does not create a shared organization roster.
+- Do not enable the backend origin for existing users until a separately
+  reviewed migration flow has been implemented and tested. It must enumerate
+  local Schedule IDs, export/backup each source payload, authenticate the
+  destination account, detect server-side conflicts without overwriting,
+  conditionally create each destination record, read it back and compare its
+  canonical fingerprint, and record per-Schedule success/failure for safe
+  retry. The source copy must remain untouched until explicit verification
+  and an approved cleanup decision.
+- Current recovery features are not a full canonical Schedule backup:
+  Timeline archives store source-sheet revisions, monthly Drive archives copy
+  the original workbook, Grid recovery restores a reviewed import, and the
+  documentation backup covers the documentation library. None is a verified
+  backup/export of every local canonical Schedule record. The migration work
+  must add a versioned Schedule export artifact, checksum/read-back validation,
+  and a restore test before any source copy can be treated as backed up.
+- Do not attempt to migrate by simply opening and saving the Schedule in the
+  new backend mode. The backend repository's conditional-write contract and
+  exact revision tokens must be used; an existing destination must require
+  explicit user conflict resolution.
+- Keep local-only publication as Personal mode until the migration gate,
+  organization Schedule ownership contract, and cross-device acceptance tests
+  are complete.
+
+This gate is separate from Laravel deployment readiness. A healthy backend
+and a valid HTTPS origin do not prove that user data has been migrated.
+
 ## 3. Pre-deployment validation
 
 Run from `backend/` in a clean checkout using the same PHP minor version and
@@ -68,9 +112,13 @@ php artisan route:list --path=api/v1
 php artisan migrate:status
 ```
 
-Before approving a production database engine, run the migration and complete
-Feature/Unit suite against a disposable database of that same engine. The
-current CI SQLite pass alone is not evidence of MySQL or PostgreSQL compatibility.
+The current CI runs migrations and the complete Laravel feature/unit suite
+against SQLite and MySQL 8.4. Before production approval, verify the selected
+engine and exact major/minor version. If production uses MySQL 8.4, retain the
+matching CI evidence and rehearse migrations against a disposable staging
+instance with the same server configuration. If production uses PostgreSQL
+or another engine, add and pass a dedicated migration plus full-suite CI job
+for that engine first. In every case, separately rehearse backup and restore.
 
 Check that the selected frontend origin is present exactly in
 `FRONTEND_ALLOWED_ORIGINS`. Confirm that Google OAuth client IDs match the
@@ -88,9 +136,14 @@ closed when no accepted audience is configured.
    schema reset commands against production.
 5. Run `php artisan config:cache`, `php artisan route:cache`, and
    `php artisan view:cache` as appropriate for the hosting platform.
-6. Start/restart the PHP application and any required queue worker processes.
-   If notification outbox delivery is enabled, verify the configured worker
-   and delivery schedule rather than assuming queued notifications are sent.
+6. Start/restart the PHP application and any required Laravel queue workers.
+   The repository also schedules `notifications:deliver --limit=50` every
+   minute through Laravel's scheduler, with overlap protection. Configure the
+   host to invoke `php artisan schedule:run` every minute (or its platform
+   equivalent), then run `php artisan notifications:deliver --limit=50`
+   manually as a smoke test and verify sent, retried, dead-lettered, and
+   no-subscription counts. The outbox command is not a substitute for a
+   separately required Laravel queue worker.
 7. Verify `GET /api/v1/health` and `GET /api/v1/ready` over HTTPS. Liveness
    reports process status; readiness currently verifies database connectivity
    only. Neither endpoint proves Google OAuth or every feature is configured.
@@ -129,8 +182,10 @@ evidence:
 
 - No production backend origin or hosting target is currently recorded in this
   repository's deployment configuration.
-- Production database engine compatibility is not proven by the SQLite-only
-  Laravel CI job.
+- CI currently verifies SQLite and MySQL 8.4 migrations plus the complete
+  Laravel feature/unit suite; PostgreSQL is not covered. The actual production
+  engine/version and its schema, TLS, backup, and restore configuration remain
+  unconfirmed until a staging environment is selected and exercised.
 - Organization membership APIs exist, but Schedule storage is user-owned;
   organization-wide shared Schedule semantics and conflict rules still need
   an explicit implementation and acceptance tests.
@@ -147,6 +202,8 @@ evidence:
 - [ ] HTTPS certificate is valid; HTTP is redirected or rejected.
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, and `APP_KEY` is present.
 - [ ] Database connection and all migrations are healthy.
+- [ ] Production engine/version matches a tested CI target, and a staging
+      migration plus backup/restore rehearsal has succeeded.
 - [ ] Google sign-in succeeds with the intended OAuth client; invalid audience
       and missing bearer token are rejected.
 - [ ] User A cannot read or mutate User B's Schedule, documents, or sync runs.

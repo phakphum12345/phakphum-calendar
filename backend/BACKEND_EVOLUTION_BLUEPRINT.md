@@ -2,7 +2,7 @@
 
 **Status:** Draft for review  
 **Baseline branch:** `main`  
-**Baseline commit:** `c847d70b98c2693a11c1063e989c55f2ab825d04`  
+**Baseline commit:** `2d2926ee1d286e6d01be3fd01366c838694d6359` (2 December 2026)  
 **Scope:** Evolve the existing Laravel backend without replacing or losing existing application data.
 
 ## 1. Executive decision
@@ -21,9 +21,11 @@ The inspected `main` tree contains:
 - Organization, membership, join-request, and shift-policy endpoints.
 - Shift transaction creation and lifecycle service with idempotency, request hashing, row locking, versioning, participants, transfers, and event history.
 - Organization membership audit-event migration.
-- Web Push subscription storage migration.
-- Laravel feature tests for health/readiness, CORS, Google authentication, organizations, join requests, shift transactions, and Web Push subscriptions.
-- A dedicated Laravel CI workflow using PHP 8.4, SQLite in-memory tests, Composer validation/audit, Pint, and Laravel tests.
+- Web Push subscription storage, notification outbox, delivery records, retry/dead-letter worker, and a scheduled `notifications:deliver` command.
+- Schedule persistence and import journals, durable Calendar Sync Coordination, Shift Pay profiles/employment profiles/calculations/statements/corrections, work confirmations, and the documentation library/backup APIs.
+- Request correlation middleware and bounded client diagnostics.
+- Laravel feature tests covering these API modules, including database-specific behavior.
+- A dedicated Laravel CI workflow using PHP 8.4, SQLite in-memory and MySQL 8.4 databases, Composer validation/audit, Pint, migration validation, and the full Laravel test suite. Both database jobs passed on this baseline commit.
 
 The repository also has a Flutter client with existing local repositories and Google integrations. The backend must not silently take ownership of local data or external Google writes.
 
@@ -69,7 +71,7 @@ Implementation should use Laravel controllers as thin HTTP adapters, request obj
 
 ### 6.1 Inventory before schema changes
 
-Record the actual deployed database engine/version, migration table state, table/column/index/foreign-key inventory, row counts, data volumes, backup/restore process, and retention obligations. Repository migrations and SQLite CI do not prove the production database engine or production schema state.
+Record the actual deployed database engine/version, migration table state, table/column/index/foreign-key inventory, row counts, data volumes, backup/restore process, and retention obligations. Repository migrations and SQLite/MySQL 8.4 CI do not identify the production database engine, prove PostgreSQL compatibility, or establish the schema state of a real production database.
 
 ### 6.2 Expand, migrate, contract
 
@@ -86,8 +88,8 @@ For event history, preserve existing rows and IDs. Any future stronger append-on
 
 - Keep idempotency scoped to the authenticated actor and operation. Reuse with a different canonical payload must conflict.
 - Keep state transitions atomic and concurrency-safe.
-- Use a transactional outbox for future asynchronous side effects so a committed domain transition cannot silently lose its notification/delivery intent.
-- Make workers idempotent; use bounded retries, exponential backoff, dead-letter visibility, and replay controls.
+- A transactional notification outbox, per-subscription delivery records, retry/dead-letter handling, and a scheduled delivery command are implemented. Production scheduler operation, provider credentials, delivery telemetry, and restore/replay procedures still require environment-level acceptance.
+- Keep workers idempotent; use bounded retries, exponential backoff, dead-letter visibility, and controlled replay.
 - Do not report a calendar operation as complete until the provider outcome is reconciled.
 - Treat external provider timeouts as ambiguous outcomes; reconcile before retrying writes.
 - Add pagination and stable ordering to growing history/audit endpoints.
@@ -115,7 +117,7 @@ For event history, preserve existing rows and IDs. Any future stronger append-on
 | 6. Notifications | Complete Web Push sender, encryption, queue, retry and opt-in lifecycle | Browser/provider integration tests and delivery telemetry |
 | 7. Controlled rollout | Staging migration rehearsal, backup restore drill, canary, monitoring, rollback rehearsal | Reconciled data and explicit production approval |
 
-Phases may be split into smaller PRs. Do not mark a phase complete based only on documentation or a successful SQLite test.
+Phases may be split into smaller PRs. Do not mark a phase complete based only on documentation or a successful test against one database engine; use the exact engine coverage and operational acceptance required by that phase.
 
 ## 10. Immediate implementation sequence
 
@@ -123,15 +125,15 @@ Phases may be split into smaller PRs. Do not mark a phase complete based only on
 2. Determine the real production database and deployment topology from verified deployment configuration; do not infer it from repository defaults.
 3. Publish a route-by-route v1 contract inventory and authorization matrix.
 4. Add missing characterization tests before changing existing behavior.
-5. Implement the first small, additive backend slice selected from confirmed product requirements. The current candidate is Shift Pay profile persistence and rule-source resolution, aligned with the open Shift Pay work, but its API and data contract must be reviewed first.
-6. Keep CI on hosted runners for backend validation; the Windows self-hosted runner initialization error is a separate runner concern and must not block or be “fixed” by rewriting application backend code.
+5. Reconcile the existing Shift Pay implementation before selecting any new slice: profile and employment-profile persistence, personal/organization rules, calculations, statements, corrections, and work confirmations are already present in the baseline tree. Trace each feature from Flutter client through API, authorization, persistence, and tests; implement only verified gaps.
+6. Keep backend validation on hosted CI runners. Do not couple PHP/database validation to a desktop self-hosted runner unless a specific hardware-dependent test requires it.
 
 ## 11. Risks and unresolved facts
 
-- Production database engine, version, schema drift, row counts, and backup restore evidence are not established by this source audit.
-- Deployment host, worker/scheduler topology, queue driver, and secret-management configuration require verification.
-- Existing Web Push subscription storage is present, but full delivery infrastructure is not established.
-- The current membership audit migration exists; end-user API/UI exposure requires separate verification.
+- SQLite and MySQL 8.4 migration/full-suite CI evidence is present, but the actual production database engine/version, schema drift, row counts, and backup/restore evidence are not established.
+- Deployment host, scheduler invocation, queue-worker needs, provider configuration, monitoring, and secret-management configuration require verification. The repository defines an every-minute Laravel scheduler task for notification delivery, but the target host must actually invoke the Laravel scheduler.
+- Notification outbox, Web Push transport, delivery records, retries, and a scheduled command are implemented and tested; production provider setup, scheduler execution, alerting, and real-browser delivery acceptance are not established.
+- Membership audit storage, owner/admin API access, pagination, and the Flutter Admin audit view are implemented and covered by Laravel and Flutter tests. Production retention, alerting, and operational review procedures remain environment-level acceptance work.
 - The current shift-transaction service and schema need a focused concurrency and authorization review before extending their lifecycle.
 - Existing documentation snapshots may lag the current `main` SHA; source and exact-SHA CI evidence take precedence.
 
