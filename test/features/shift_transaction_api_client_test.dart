@@ -409,6 +409,108 @@ void main() {
     client.close();
   });
 
+  test('preserves structured server error code, details, and correlation ID', () async {
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async => http.Response(
+        jsonEncode({
+          'error': {
+            'code': 'revision_conflict',
+            'message': 'The schedule has changed.',
+            'details': {
+              'expected_revision': 4,
+              'actual_revision': 5,
+            },
+          },
+        }),
+        409,
+        headers: {'x-request-id': 'server-request-123'},
+      )),
+    );
+
+    await expectLater(
+      client.listTransactions(),
+      throwsA(isA<ShiftTransactionApiException>()
+          .having((error) => error.statusCode, 'statusCode', 409)
+          .having((error) => error.code, 'code', 'revision_conflict')
+          .having((error) => error.message, 'message', 'The schedule has changed.')
+          .having((error) => error.correlationId, 'correlationId', 'server-request-123')
+          .having(
+            (error) => error.details,
+            'details',
+            {'expected_revision': 4, 'actual_revision': 5},
+          )),
+    );
+    client.close();
+  });
+
+  test('preserves structured errors for transaction POST and organization PUT', () async {
+    final requests = <http.Request>[];
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async {
+        requests.add(request);
+        return http.Response(
+          jsonEncode({
+            'error': {
+              'code': 'revision_conflict',
+              'message': 'The schedule has changed.',
+              'details': {'expected_revision': 4, 'actual_revision': 5},
+            },
+          }),
+          409,
+          headers: {
+            'x-request-id': request.method == 'POST'
+                ? 'post-request-123'
+                : 'put-request-123',
+          },
+        );
+      }),
+    );
+
+    final structuredError = isA<ShiftTransactionApiException>()
+        .having((error) => error.statusCode, 'statusCode', 409)
+        .having((error) => error.code, 'code', 'revision_conflict')
+        .having((error) => error.message, 'message', 'The schedule has changed.')
+        .having(
+          (error) => error.details,
+          'details',
+          {'expected_revision': 4, 'actual_revision': 5},
+        );
+
+    await expectLater(
+      client.createTransaction(
+        mode: 'personal',
+        type: 'give_up',
+        participants: const [],
+        transfers: const [],
+        idempotencyKey: 'structured-error-post-001',
+      ),
+      throwsA(structuredError.having(
+        (error) => error.correlationId,
+        'correlationId',
+        'post-request-123',
+      )),
+    );
+
+    await expectLater(
+      client.linkOrganizationSchedule(
+        organizationId: 'org-1',
+        scheduleId: 'schedule-1',
+      ),
+      throwsA(structuredError.having(
+        (error) => error.correlationId,
+        'correlationId',
+        'put-request-123',
+      )),
+    );
+
+    expect(requests.map((request) => request.method), ['POST', 'PUT']);
+    client.close();
+  });
+
   test('reports an unconfigured API URL without network access', () async {
     var requestCount = 0;
     final client = ShiftTransactionApiClient(
