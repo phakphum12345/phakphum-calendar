@@ -1,5 +1,11 @@
 name: Resolve Dart Lockfile
 on:
+  push:
+    branches:
+      - feat/cropped-image-roster-import
+    paths:
+      - pubspec.yaml
+      - .github/workflows/resolve-dart-lockfile.yml
   pull_request:
     paths:
       - pubspec.yaml
