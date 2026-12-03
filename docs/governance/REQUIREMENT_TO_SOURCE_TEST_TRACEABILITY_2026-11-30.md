@@ -2,7 +2,7 @@
 
 > ## Reconciliation addendum — 2026-12-04
 >
-> - Current source baseline: `main` `594d278fcaeb273b8d6cb668505bcfeb0b346783` (PR #300).
+> - Current source baseline: `main` `588a97e96ca8949963942f46106136b286f0e0ac` (PR #300).
 > - Repository inventory: 307 PRs (9 open; 298 closed, including 259 merged and 39 closed-unmerged); 325 branches.
 > - Complete branch ref inventory and selected orphan comparisons: [Branch Inventory and Reconciliation](BRANCH_INVENTORY_2026-12-04.md). 295 refs remain explicitly unreviewed at file level.
 > - Canonical task registry: [Project Work Breakdown and Dependency Map](../PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md).
