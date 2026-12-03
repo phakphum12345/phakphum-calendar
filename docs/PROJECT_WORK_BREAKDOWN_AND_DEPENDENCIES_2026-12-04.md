@@ -1,7 +1,7 @@
 # Project Work Breakdown and Dependency Map
 
 **Repository:** `phakphum12345/phakphum-calendar`  
-**Baseline:** `main` @ `594d278fcaeb273b8d6cb668505bcfeb0b346783` (2026-12-04)  
+**Baseline:** `main` @ `588a97e96ca8949963942f46106136b286f0e0ac` (2026-12-04)  
 **Status:** planned / evidence-gated. This plan does not claim implementation or production acceptance.
 
 ## 1. Operating rules and definition of done
