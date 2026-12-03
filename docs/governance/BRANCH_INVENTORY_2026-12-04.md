@@ -1,7 +1,7 @@
 # Branch Inventory and Reconciliation — 2026-12-04
 
 **Repository:** `phakphum12345/phakphum-calendar`  
-**Main baseline:** `594d278fcaeb273b8d6cb668505bcfeb0b346783`  
+**Main baseline:** `588a97e96ca8949963942f46106136b286f0e0ac`  
 **Inventory method:** GitHub branches API, pages 1–4, 100 entries per page. The next page was empty in the preceding audit.  
 **Total branch refs returned:** 325
 
