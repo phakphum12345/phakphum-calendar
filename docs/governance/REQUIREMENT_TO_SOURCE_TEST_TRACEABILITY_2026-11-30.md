@@ -1,5 +1,37 @@
 # Requirement-to-source and test traceability matrix
 
+> ## Reconciliation addendum — 2026-12-04
+>
+> - Current source baseline: `main` `80a151f110dc5fe5e0fbca8a39b07cce2d3d02c7` (PR #294).
+> - Repository inventory: 307 PRs (11 open; 296 closed, including 257 merged and 39 closed-unmerged); 325 branches.
+> - Complete branch ref inventory and selected orphan comparisons: [Branch Inventory and Reconciliation](BRANCH_INVENTORY_2026-12-04.md). 295 refs remain explicitly unreviewed at file level.
+> - Canonical task registry: [Project Work Breakdown and Dependency Map](../PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md).
+> - Current live summary: [Master Work Index](../REMAINING_WORK_INDEX.md).
+> - This addendum corrects the baseline and maps remaining acceptance to current task IDs. It does **not** claim that the older row-level source/test assertions below were re-run on the Dec 4 SHA. The detailed matrix below is retained as the prior evidence checkpoint and must be revalidated before any requirement is marked ACCEPTED.
+>
+> | Traceability domain | Current task ID | Mainline evidence already identified | Remaining acceptance / blocker |
+> |---|---|---|---|
+> | Repository governance and branch/PR reconciliation | GOV-01 | `docs/REMAINING_WORK_INDEX.md`, repository branch/PR inventory | Complete file-level classification of all non-open-PR branches; refresh all ADR/source/test links; branch rules are not enabled. |
+> | API error envelope and correlation | API-01 | Laravel Request ID middleware, shared error response, outbox correlation | Prove consistent envelope and correlation across every Flutter client, API, queue, scheduler, provider, and diagnostics surface. |
+> | Authentication and tenant authorization | SEC-01 | Google ID-token verifier, organization membership/role guards | Route-by-route IDOR, account recovery/linking, nonce/replay, revocation races, and real non-owner OAuth journeys. |
+> | Roster source fidelity and parser | IMP-01 | Monthly/grid/vertical parsers, provenance and synthetic X-OPD/long-range regressions | Real approved X-OPD/PORTABLE/Clinic workbooks, mixed/irregular layout corpus, cell-level provenance and full import-to-restore E2E. |
+> | Shift-code registry | IMP-02 | PR #295 registry branch (not yet mainline at this baseline) | Reconcile PR and integrate as a non-destructive parser hint with alias/collision tests. |
+> | Image/crop/URL import | IMP-03 | PR #296 crop-import branch (not yet mainline at this baseline) | Rebase, broaden layout/OCR support, crop provenance, privacy/licensing, SSRF-safe URL and Sheets access policy. |
+> | Schedule persistence/offline recovery | SCH-01 | Laravel owner-scoped Schedule API and revision CAS | Local-to-server migration, offline outbox, crash recovery, multi-device conflicts and override persistence. |
+> | Organization Schedule sharing | SCH-02 | Organization APIs; Schedule itself remains user-owned | Decide and implement organization ownership, roles, conflict rules, revocation and audit. |
+> | Google Calendar provider sync | CAL-01 | ETag/If-Match gateway, stable sync IDs, backend lease/ledger, retry/reconciliation | Live provider read-back, syncToken/410, 412 conflicts, timeout-after-success, cross-device recovery and timezone matrix. |
+> | Give/Receive/Exchange transactions | TXN-01 | Laravel transaction APIs, transfer legs, approvals/history, fulfillment matcher | Full lifecycle/concurrency matrix, two-account E2E, provider event deletion/ETag and independent fulfillment evidence. |
+> | Shift Pay | PAY-01 | Personal/Organization/Hybrid modes, immutable snapshots/statements, Dart/PHP parity foundations | Approved employer policy, rounding/timezone parity, recipient-side evidence, correction/retroactive policy tests. |
+> | Web Push operations | NOTIF-01 | Subscription API, VAPID/RFC 8291 sender, transactional outbox, retry/dead-letter worker | Production secrets/scheduler, real closed-tab device delivery, throttling, preferences/reminders/history and native notification scope. |
+> | Documentation Library | DOC-01 | Safe Markdown, revisions, audit, folders, scoped integrity-checked backup/restore (#257–#261) | GFM parity, offline three-way conflicts, staged restore, chunked/external backup, retention and full disaster-recovery drill. |
+> | AI assistant | AI-01 | Local deterministic assistant/analyzer | Server provider, privacy/consent, prompt-injection controls, tenant authorization and source-grounded citations. |
+> | Adaptive workspace/platforms | UX-01 | PRs #298–#304, workspace acceptance matrix | Exact-head CI/reviews, keyboard/screen-reader/accessibility, large-roster performance, responsive/device screenshots and Xcode evidence. |
+> | Production operations and release | OPS-01, REL-01 | Laravel deployment guide and CI workflows | Hosting/API origin, production DB/secrets/OAuth/VAPID, monitoring, backup/restore, rollback, signed artifacts and deployed-SHA proof. |
+>
+> **Evidence discipline:** PR #294 merged as read-only import contract at `80a151f`. PRs #295–#296 and #298–#306 remain open at this refresh; their branch code is not mainline evidence. PR #305 is the documentation-only reconciliation PR; PR #306 is the API-01 implementation slice. Duplicate PR #307 was closed without merge after its shared request-ID helper was ported into #306. None of the open-PR branch code is mainline evidence until merged and post-merge checks are verified. Do not upgrade any status below to IMPLEMENTED based solely on this addendum or on PR-branch CI.
+>
+> ---
+>
 - Reviewed: 2026-12-01.
 - Source baseline: `main` `a6accebc5af256e73cb653817569b1bd57e493ad`.
 - Merged evidence: PR #255 (X-OPD source-column provenance regression coverage), #256 (documentation reconciliation baseline), and #257–#261 (documentation library API, safe Markdown renderer, audit history, managed folder tree, and integrity-checked scoped backup/restore) are merged.

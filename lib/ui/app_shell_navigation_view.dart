@@ -47,44 +47,8 @@ class AppShellNavigationView extends StatelessWidget {
     return Material(
       color: Theme.of(context).colorScheme.surface,
       child: preferences.orientation == NavigationLayoutOrientation.horizontal
-          ? preferences.navigationCollapsed
-                ? _buildHorizontalCollapsed(context)
-                : _buildHorizontal(context)
+          ? _buildHorizontal(context)
           : _buildVertical(context),
-    );
-  }
-
-  Widget _buildHorizontalCollapsed(BuildContext context) {
-    if (items.isEmpty) return const SizedBox(height: 42);
-    final selected = items.firstWhere(
-      (item) => item.id == selectedId,
-      orElse: () => items.first,
-    );
-    return SizedBox(
-      height: 42,
-      child: Row(
-        children: [
-          const SizedBox(width: 12),
-          selected.icon,
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              selected.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-          IconButton(
-            key: const ValueKey('expand-workspace-tabs'),
-            tooltip: 'แสดงแท็บทั้งหมด',
-            onPressed: onToggleCollapsed,
-            icon: const Icon(Icons.unfold_more),
-            visualDensity: VisualDensity.compact,
-          ),
-          _layoutMenu(context),
-        ],
-      ),
     );
   }
 
@@ -300,30 +264,21 @@ class AppShellNavigationView extends StatelessWidget {
           title: Text('แถบเมนูแนวตั้ง'),
         ),
       ),
-      PopupMenuItem(
-        value: 'collapse',
-        child: ListTile(
-          dense: true,
-          leading: Icon(
-            preferences.orientation == NavigationLayoutOrientation.horizontal
-                ? preferences.navigationCollapsed
-                      ? Icons.unfold_more
-                      : Icons.unfold_less
-                : preferences.sidebarCollapsed
-                ? Icons.unfold_more
-                : Icons.unfold_less,
-          ),
-          title: Text(
-            preferences.orientation == NavigationLayoutOrientation.horizontal
-                ? preferences.navigationCollapsed
-                      ? 'แสดงแท็บทั้งหมด'
-                      : 'พับแถบแท็บ'
-                : preferences.sidebarCollapsed
-                ? 'ขยายแถบเมนู'
-                : 'พับแถบเมนู',
+      if (preferences.orientation == NavigationLayoutOrientation.vertical)
+        PopupMenuItem(
+          value: 'collapse',
+          child: ListTile(
+            dense: true,
+            leading: Icon(
+              preferences.sidebarCollapsed
+                  ? Icons.unfold_more
+                  : Icons.unfold_less,
+            ),
+            title: Text(
+              preferences.sidebarCollapsed ? 'ขยายแถบเมนู' : 'พับแถบเมนู',
+            ),
           ),
         ),
-      ),
       const PopupMenuDivider(),
       const PopupMenuItem(
         value: 'reset',
