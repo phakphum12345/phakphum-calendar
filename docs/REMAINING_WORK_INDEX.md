@@ -1,12 +1,12 @@
 # Master Work Index — reconciled baseline 2026-12-04
 
-> **Current verified snapshot** anchored to `main` SHA `d5725d0ca0e9e82c5a879c601d4545f6785ca45d` (PR #297). Historical material below is retained for audit only; old counts, SHAs, PR lists, and statuses are not current.
+> **Current verified snapshot** anchored to `main` SHA `80a151f110dc5fe5e0fbca8a39b07cce2d3d02c7` (PR #294). Historical material below is retained for audit only; old counts, SHAs, PR lists, and statuses are not current.
 
 ## Repository inventory (2026-12-04)
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- PR inventory: **306 total** — 12 open, 294 closed; 256 merged and 38 closed without merge.
-- Branch inventory: **324 branches**. All 38 closed-unmerged PR heads and selected high-impact orphan branches were compared; not every one of the 312 non-open-PR branches received a file-level review. No branch deletion is authorized by this inventory.
+- PR inventory: **307 total** — 11 open, 296 closed; 257 merged and 39 closed without merge.
+- Branch inventory: **325 branches**. All 39 closed-unmerged PR heads and selected high-impact orphan branches were compared; 296 non-open-PR refs remain without file-level review. See the branch inventory for the exact classification. No branch deletion is authorized by this inventory.
 - Main tree at the prior inventory: 1,206 files, 173 under `docs/`, 213 under `test/`, and 34 under `backend/tests/`.
 - Main branch protection was disabled and no repository rulesets were configured at the last check.
 - Main workflow evidence on this SHA: Auto Detect CI, Dependency Security, and Cross-platform Runtime succeeded. The raw check-run collection also contained queued/skipped/helper entries; this is not proof that every platform release gate passed.
@@ -17,7 +17,6 @@
 
 | PR | Scope | Required action |
 |---|---|---|
-| #294 | Read-only import contract | Reconcile base with current main; validate contract against actual import behavior. |
 | #295 | Central shift-code registry | Draft; reconcile base; integrate only with evidence-backed parser tests. |
 | #296 | Cropped-image roster import | Rebase onto latest #295 (previously 2 commits behind); this is not universal OCR. |
 | #298 | Adaptive workspace navigation | Reconcile base with main; root of workspace chain. |
@@ -27,16 +26,14 @@
 | #302 | Adaptive roster table resizing | Depends on #301 (previously 2 commits behind). |
 | #303 | Adaptive monthly roster toolbar | Depends on #299. |
 | #304 | Adaptive page-content spacing | Depends on #303. |
-| #305 | Project reconciliation and dependency registry | Documentation-only; branch inventory and task plan. |
-| #306 | Schedule and Calendar API request correlation | Adds shared request IDs and structured errors; exact-head CI pending. |
-| #305 | Project reconciliation and dependency registry | Documentation-only; branch inventory and task plan. |
-| #305 | Project-wide work index and dependency plan | Documentation-only reconciliation; exact-head CI/review gate applies. |
+| #305 | Project reconciliation and dependency registry | Documentation-only; exact-head CI pending. |
+| #306 | Schedule, Calendar, and Grid Import Journal API correlation | Shared request context and structured error envelope; exact-head CI pending. |
 
-All 12 open PRs had no submitted reviews or inline review comments at the last audit. Workspace CI snapshots had queued/in-progress jobs; #300 also had a cancelled macOS/Xcode job. Re-fetch exact base/head, changed files, reviews, and every applicable check before any merge. A mergeable flag is not a merge gate.
+All 11 open PRs had no submitted reviews or inline review comments at the last audit. Workspace CI snapshots had queued/in-progress jobs; #300 also had a cancelled macOS/Xcode job. Re-fetch exact base/head, changed files, reviews, and every applicable check before any merge. A mergeable flag is not a merge gate.
 
 ## Canonical current work plan
 
-See [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md) for all 324 refs and selected orphan comparisons. See [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) for the complete task registry, acceptance criteria, external blockers, and dependency graph. See the [Dec 4 traceability addendum](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) for the current domain-to-source/test mapping and explicit evidence limitations. It supersedes the old immediate execution queue and old open-PR snapshots below as the planning source. Historical sections remain as an audit trail.
+See [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md) for all 325 refs and selected orphan comparisons. See [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) for the complete task registry, acceptance criteria, external blockers, and dependency graph. See the [Dec 4 traceability addendum](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) for the current domain-to-source/test mapping and explicit evidence limitations. It supersedes the old immediate execution queue and old open-PR snapshots below as the planning source. Historical sections remain as an audit trail.
 
 ---
 
