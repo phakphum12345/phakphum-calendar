@@ -17,13 +17,13 @@
 
 | PR | Scope | Required action |
 |---|---|---|
-| #295 | Central shift-code registry | Draft; reconcile base; integrate only with evidence-backed parser tests. |
-| #296 | Cropped-image roster import | Rebase onto latest #295 (previously 2 commits behind); this is not universal OCR. |
+| #295 | Central shift-code registry | Retargeted to current main; exact-head CI pending. Registry is a curated seed, not parser integration. |
+| #296 | Cropped-image roster import | Base still needs to catch up to latest #295 head; exact-head CI pending. This is not universal OCR. |
 | #299 | Adaptive workspace app bar | Rebased onto current main; exact-head CI pending. |
 | #301 | Adaptive roster table workspace | Rebased onto current main after #300 merged; exact-head CI pending. |
-| #302 | Adaptive roster table resizing | Depends on #301 (previously 2 commits behind). |
-| #303 | Adaptive monthly roster toolbar | Depends on #299. |
-| #304 | Adaptive page-content spacing | Depends on #303. |
+| #302 | Adaptive roster table resizing | Rebased onto latest #301 head; exact-head CI pending. |
+| #303 | Adaptive monthly roster toolbar | Rebased onto latest #299 head; exact-head CI pending. |
+| #304 | Adaptive page-content spacing | Rebased onto latest #303 head; exact-head CI pending. |
 | #305 | Project reconciliation and dependency registry | Documentation-only; exact-head CI pending. |
 | #306 | Schedule, Calendar, and Grid Import Journal API correlation | Shared request context and structured error envelope; exact-head CI pending. |
 
