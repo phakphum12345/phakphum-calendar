@@ -53,15 +53,35 @@ public class IosVisionOcrPlugin: NSObject, FlutterPlugin {
       }
 
       let observations = (request.results as? [VNRecognizedTextObservation] ?? [])
-        .sorted {
-          if abs($0.boundingBox.midY - $1.boundingBox.midY) > 0.012 {
-            return $0.boundingBox.midY > $1.boundingBox.midY
+        .compactMap { observation -> (text: String, box: CGRect)? in
+          guard let candidate = observation.topCandidates(1).first else {
+            return nil
           }
-          return $0.boundingBox.minX < $1.boundingBox.minX
+          return (candidate.string, observation.boundingBox)
         }
-      let text = observations
-        .compactMap { $0.topCandidates(1).first?.string }
-        .joined(separator: "\n")
+        .sorted { $0.box.midY > $1.box.midY }
+
+      // Vision returns one observation per text line/cell. Group observations
+      // with aligned vertical centers and preserve their left-to-right order so
+      // the Dart grid adapter receives explicit column separators.
+      var rows: [[(text: String, box: CGRect)]] = []
+      for observation in observations {
+        if let lastIndex = rows.indices.last {
+          let rowCenter = rows[lastIndex].map { $0.box.midY }.reduce(0, +)
+            / CGFloat(rows[lastIndex].count)
+          let tolerance = max(0.012, observation.box.height * 0.6)
+          if abs(rowCenter - observation.box.midY) <= tolerance {
+            rows[lastIndex].append(observation)
+            continue
+          }
+        }
+        rows.append([observation])
+      }
+      let text = rows.map { row in
+        row.sorted { $0.box.minX < $1.box.minX }
+          .map { $0.text }
+          .joined(separator: " | ")
+      }.joined(separator: "\n")
       DispatchQueue.main.async {
         result(text)
       }
