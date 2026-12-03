@@ -109,7 +109,7 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `docs/post-merge-status-20261120` | `b82ec3ab0ae429699401da433d804a73eddd42dc` | NOT FILE-REVIEWED |
 | `docs/post-merge-status-20261122` | `e1c0056b7341539570724d5cb1a60182fdeee539` | NOT FILE-REVIEWED |
 | `docs/project-completion-audit-20261127` | `2eddbe0060aa42c8f39ff18506c904ed0b164964` | NOT FILE-REVIEWED |
-| `docs/project-reconciliation-work-breakdown-2026-12-04` | `9ff3646e6edc3552d9b7bffa1edb251159560a27` | OPEN PR HEAD |
+| `docs/project-reconciliation-work-breakdown-2026-12-04` | `6743ab1b9fb6105a8e18309e9169b1f835c5d6ae` | OPEN PR HEAD |
 | `docs/read-only-roster-import-scope` | `38dfe07da667ec6ee3f91cd1dcaa199eebce2434` | MERGED PR HEAD |
 | `docs/reconcile-after-membership-audit-20261124` | `0eb0ed1254554075f911d0bdd1d6d18ed3039704` | NOT FILE-REVIEWED |
 | `docs/reconcile-calendar-live-status-20261128` | `aa2ef9440b37b6575563e404f7e56ae776b6b738` | NOT FILE-REVIEWED |
@@ -130,11 +130,11 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `docs/universal-roster-ingestion-reconciliation-2026-11-26` | `d8713d1a11e474f091a7d714ba318f77a38f713e` | NOT FILE-REVIEWED |
 | `docs/universal-roster-intelligence-masterplan-2026-11-24` | `2234acde95dbe616225c051eafa2da15ff963547` | NOT FILE-REVIEWED |
 | `feat/adaptive-monthly-roster-reader` | `008cb7512b86ae9eb0358a57df422b2d3c107db8` | SELECTED ORPHAN REVIEW |
-| `feat/adaptive-monthly-roster-toolbar` | `99df213dd39de2aaba9a464d09a40bad6cc94378` | OPEN PR HEAD |
-| `feat/adaptive-page-content-spacing` | `b6db06df793d6a17e9f6ceb8b6348e403e9508a0` | OPEN PR HEAD |
+| `feat/adaptive-monthly-roster-toolbar` | `886bc466465a34f398f225b7a2db41887cb80757` | OPEN PR HEAD |
+| `feat/adaptive-page-content-spacing` | `520f6cea9548d1793ba652d81b2978067f8bcd1c` | OPEN PR HEAD |
 | `feat/adaptive-roster-table-resizing` | `f950b21cbd0adfa8c1b9bd14ca10db7697e1133e` | OPEN PR HEAD |
 | `feat/adaptive-roster-table-workspace` | `5c3b95c0ae61508d0a00227dbd6fecde17e428b6` | OPEN PR HEAD |
-| `feat/adaptive-workspace-appbar` | `36b47bd6cbd0ab925132f8c8bad7dd39c9710008` | OPEN PR HEAD |
+| `feat/adaptive-workspace-appbar` | `336855cc6a4bd8c622f018141c8e8cdf85c6f517` | OPEN PR HEAD |
 | `feat/adaptive-workspace-focus-mode` | `6cad8a1deca9debbd6a7bc0fcde299636ad780b7` | MERGED PR HEAD |
 | `feat/adaptive-workspace-navigation` | `7d4b6247313d604824f9e4de29e985121397f6e6` | MERGED PR HEAD |
 | `feat/ai-provider-research-foundation` | `49c4d0d5b4fa883193a04763acd2a4e3c7cc7bfb` | NOT FILE-REVIEWED |
