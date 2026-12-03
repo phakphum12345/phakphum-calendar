@@ -1,4 +1,41 @@
-# Master Work Index — live status 2026-12-02
+# Master Work Index — reconciled baseline 2026-12-04
+
+> **Current verified snapshot** anchored to `main` SHA `588a97e96ca8949963942f46106136b286f0e0ac` (PR #300). Historical material below is retained for audit only; old counts, SHAs, PR lists, and statuses are not current.
+
+## Repository inventory (2026-12-04)
+
+- Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
+- PR inventory: **307 total** — 9 open, 298 closed; 259 merged and 39 closed without merge.
+- Branch inventory: **325 branches**. 38 historical closed-unmerged PR heads and selected high-impact orphan branches were compared; duplicate PR #307 was separately reviewed against #306. 295 refs remain without file-level review. See the branch inventory for the exact classification. No branch deletion is authorized by this inventory.
+- Main tree at the prior inventory: 1,206 files, 173 under `docs/`, 213 under `test/`, and 34 under `backend/tests/`.
+- Main branch protection was disabled and no repository rulesets were configured at the last check.
+- Main workflow evidence on this SHA: Auto Detect CI, Dependency Security, and Cross-platform Runtime succeeded. The raw check-run collection also contained queued/skipped/helper entries; this is not proof that every platform release gate passed.
+- Production deployment and deployed SHA are **not verified**. `backend/PRODUCTION_DEPLOYMENT.md` records missing production host/origin, secrets, OAuth/VAPID configuration, restore drill, and deployment health evidence.
+- GitHub repository settings reported `has_issues=false`. The work packages in `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md` are therefore the canonical task registry; do not claim GitHub Issues were created.
+
+## Open PR inventory and dependency state
+
+| PR | Scope | Required action |
+|---|---|---|
+| #295 | Central shift-code registry | Retargeted to current main; exact-head CI pending. Registry is a curated seed, not parser integration. |
+| #296 | Cropped-image roster import | Base still needs to catch up to latest #295 head; exact-head CI pending. This is not universal OCR. |
+| #299 | Adaptive workspace app bar | Rebased onto current main; exact-head CI pending. |
+| #301 | Adaptive roster table workspace | Rebased onto current main after #300 merged; exact-head CI pending. |
+| #302 | Adaptive roster table resizing | Rebased onto latest #301 head; exact-head CI pending. |
+| #303 | Adaptive monthly roster toolbar | Rebased onto latest #299 head; exact-head CI pending. |
+| #304 | Adaptive page-content spacing | Rebased onto latest #303 head; exact-head CI pending. |
+| #305 | Project reconciliation and dependency registry | Documentation-only; exact-head CI pending. |
+| #306 | Schedule, Calendar, and Grid Import Journal API correlation | Shared request context and structured error envelope; exact-head CI pending. |
+
+All 9 open PRs had no submitted reviews or inline review comments at the last audit. Workspace PRs #299 and #301–#304 were rebased after the parent merges; their exact-head CI is pending. Optional Xcode evidence is distinct from the five required core workflows; the Pull Request Gate is authoritative for the core acceptance. Re-fetch exact base/head, changed files, reviews, and every applicable check before any merge. A mergeable flag is not a merge gate.
+
+## Canonical current work plan
+
+See [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md) for all 325 refs and selected orphan comparisons. See [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) for the complete task registry, acceptance criteria, external blockers, and dependency graph. See the [Dec 4 traceability addendum](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) for the current domain-to-source/test mapping and explicit evidence limitations. It supersedes the old immediate execution queue and old open-PR snapshots below as the planning source. Historical sections remain as an audit trail.
+
+---
+
+## Historical snapshots retained below
 
 ## Latest verified repository baseline
 
