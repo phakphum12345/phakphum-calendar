@@ -121,6 +121,15 @@
         "application shift-template defaults"
       ],
       "evidence": "Application documents Thai defaults ช, ก, บ, ด; these are local app defaults, not universal translations."
+    },
+    {
+      "id": "rotaleave-uk",
+      "name": "RotaLeave weekly rota template",
+      "url": "https://rotaleave.co.uk/templates/staff-rota-template-excel",
+      "formats": [
+        "weekly employee-by-day time table with non-working codes"
+      ],
+      "evidence": "Documents OFF, A/L, S and T for off, annual leave, sick and training."
     }
   ],
   "entries": [
@@ -498,7 +507,7 @@
       "meaning": "Sick absence in one rota template; elsewhere S may be a specialist duty code.",
       "time": null,
       "sourceIds": [
-        "rotaleave.co.uk"
+        "rotaleave-uk"
       ],
       "contextual": true,
       "requiresLocalConfirmation": true
@@ -569,7 +578,7 @@
       "meaning": "Training day marker in one weekly rota template; may conflict with other local meanings.",
       "time": null,
       "sourceIds": [
-        "rotaleave.co.uk"
+        "rotaleave-uk"
       ],
       "contextual": true,
       "requiresLocalConfirmation": true
