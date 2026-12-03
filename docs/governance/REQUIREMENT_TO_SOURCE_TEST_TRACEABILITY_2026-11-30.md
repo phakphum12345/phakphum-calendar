@@ -4,6 +4,7 @@
 >
 > - Current source baseline: `main` `d5725d0ca0e9e82c5a879c601d4545f6785ca45d` (PR #297).
 > - Repository inventory: 305 PRs (11 open; 294 closed, including 256 merged and 38 closed-unmerged); 323 branches.
+> - Complete branch ref inventory and selected orphan comparisons: [Branch Inventory and Reconciliation](BRANCH_INVENTORY_2026-12-04.md). 295 refs remain explicitly unreviewed at file level.
 > - Canonical task registry: [Project Work Breakdown and Dependency Map](../PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md).
 > - Current live summary: [Master Work Index](../REMAINING_WORK_INDEX.md).
 > - This addendum corrects the baseline and maps remaining acceptance to current task IDs. It does **not** claim that the older row-level source/test assertions below were re-run on the Dec 4 SHA. The detailed matrix below is retained as the prior evidence checkpoint and must be revalidated before any requirement is marked ACCEPTED.
