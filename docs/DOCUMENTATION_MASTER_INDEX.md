@@ -44,6 +44,8 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
   - [User journeys and capability boundaries](product/USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md)
   - [Documentation library and Markdown import specification](product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md)
   - [Documentation Library API v1](api/DOCUMENTATION_LIBRARY_API_V1.md) — implemented endpoints, authorization, revisions, managed folders and scoped backup/restore contract. — initial API, safe Markdown preview, audit, managed folder tree and scoped backup/restore are implemented in PRs #257–#261; full CommonMark/GFM parity, staged restore preview, offline conflict resolution, chunked backup and app-wide disaster recovery remain unaccepted.
+- [Adaptive Full-Screen Workspace specification](product/ADAPTIVE_FULL_SCREEN_WORKSPACE_SPEC.md) — app-wide responsive shell, collapsible navigation, full-screen layout, grid ergonomics, accessibility and presentation/business-state separation (target specification; no implementation claim).
+  - [Adaptive Full-Screen Workspace acceptance matrix](product/ADAPTIVE_FULL_SCREEN_WORKSPACE_ACCEPTANCE_MATRIX.md) — route coverage, viewport matrix, regression checks and evidence gates.
 - Existing UX references: [APP_WIDE_UX_REDESIGN.md](APP_WIDE_UX_REDESIGN.md), [NEW_APP_STRUCTURE_TH.md](NEW_APP_STRUCTURE_TH.md).
 
 ## 4. Workforce, roster and shift pay
