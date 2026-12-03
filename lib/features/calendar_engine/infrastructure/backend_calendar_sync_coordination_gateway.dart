@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../../api/domain/request_correlation.dart';
+
 import '../domain/calendar_sync_coordination_gateway.dart';
 
 class BackendCalendarSyncCoordinationGateway
@@ -298,8 +300,10 @@ class BackendCalendarSyncCoordinationGateway
       );
     }
     final uri = _baseUri.resolve(path);
+    final requestId = generateApiRequestId();
     final headers = <String, String>{
       'Accept': 'application/json',
+      'X-Request-ID': requestId,
       'Authorization': 'Bearer $token',
       if (body != null) 'Content-Type': 'application/json',
     };
@@ -313,6 +317,7 @@ class BackendCalendarSyncCoordinationGateway
       _ => throw ArgumentError.value(method, 'method'),
     };
     final response = await pending.timeout(const Duration(seconds: 15));
+    final correlationId = resolveApiCorrelationId(response.headers, requestId);
     final Object? decoded;
     try {
       decoded = jsonDecode(response.body);
@@ -320,6 +325,7 @@ class BackendCalendarSyncCoordinationGateway
       throw CalendarSyncCoordinationException(
         response.statusCode,
         'The synchronization backend returned an invalid response.',
+        correlationId: correlationId,
       );
     }
     if (decoded is! Map) {
@@ -335,6 +341,9 @@ class BackendCalendarSyncCoordinationGateway
       throw CalendarSyncCoordinationException(
         response.statusCode,
         message ?? 'The synchronization coordination request failed.',
+        correlationId: correlationId,
+        code: error is Map ? error['code']?.toString() : null,
+        details: parseApiErrorDetails(error is Map ? error['details'] : null),
       );
     }
     return result;
@@ -357,10 +366,19 @@ class BackendCalendarSyncCoordinationGateway
 }
 
 class CalendarSyncCoordinationException implements Exception {
-  const CalendarSyncCoordinationException(this.statusCode, this.message);
+  const CalendarSyncCoordinationException(
+    this.statusCode,
+    this.message, {
+    this.correlationId,
+    this.code,
+    this.details = const <String, Object?>{},
+  });
 
   final int statusCode;
   final String message;
+  final String? correlationId;
+  final String? code;
+  final Map<String, Object?> details;
 
   @override
   String toString() =>
