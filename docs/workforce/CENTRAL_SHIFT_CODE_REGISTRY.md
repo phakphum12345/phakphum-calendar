@@ -39,7 +39,7 @@ The initial catalogue contains sourced examples for:
 - Rest: OFF, O, X, WO, RDO.
 - Leave/absence: AL, VAC, H, L, SICK, S, BH, TOIL.
 - Other states: OT, on-call `%`, training T/e, availability `=`, site-specific `-`.
-- PHakphum Calendar Thai defaults: ช, ก, บ, ด.
+- Thai roster examples: ช, บ, ด, ห, ล; PHakphum Calendar defaults: ช, ก, บ, ด.
 
 The same literal code may intentionally appear in more than one entry when sources give it different meanings. Consumers must resolve by source profile and workbook legend rather than taking the first match.
 
@@ -57,6 +57,9 @@ The same literal code may intentionally appear in more than one entry when sourc
 | [Workbami shift schedule](https://workbami.com/templates/shift-schedule/) | Employee/date grid with a separate shift legend; D/E/N/OFF. |
 | [Interactive Code staff rota](https://interactivecode.co.uk/templates/staff-rota-template) | Weekly grid and absence/cover table; E/L/N/X/H. |
 | [Baptist Health nursing schedule legend](https://hhmagnet.baptisthealth.net/transformational_leadership/TL5/sup_attachments_and_reference_docs/TL5_05.PDF) | Specialized local nursing codes including shift times, requested off, sitter, PTO, callback, education, FMLA, sick PTO, leave, on-call and orientation. |
+| [TarangVane Thai shift schedule](https://tarangvane.com/guides/shift-schedule-excel-template/) | Thai monthly employee/date grid; ช/บ/ด/ห/ล examples. |
+| [ComSiam staff roster guide](https://comsiam.com/staff-roster-excel/) | Employee/date grid and Shift_Code master; D/E/N/O/L/R examples, including relief duty. |
+| [Nurse Flow manual](https://nurse-flow.com/public/manual.php) | Thai nursing calendar labels and special OT/on-call indicators; no universal literal symbols inferred. |
 | [PHakphum Calendar README](https://github.com/phakphum12345/phakphum-calendar/blob/main/README.md) | Existing app defaults ช/ก/บ/ด; local defaults, not universal translations. |
 
 ## Evidence limits
