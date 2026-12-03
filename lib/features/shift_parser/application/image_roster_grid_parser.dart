@@ -222,13 +222,5 @@ class ImageRosterGridParser {
   }
 
   String _cellAddress(int rowIndex, int columnIndex) {
-    var value = columnIndex + 1;
-    var column = '';
-    while (value > 0) {
-      final remainder = (value - 1) % 26;
-      column = String.fromCharCode(65 + remainder) + column;
-      value = (value - 1) ~/ 26;
-    }
-    return '$column${rowIndex + 1}';
-  }
-}
+    return 'OCR:R${rowIndex + 1}C${columnIndex + 1}';
+  }}
