@@ -3,7 +3,7 @@
 **Repository:** `phakphum12345/phakphum-calendar`  
 **Main baseline:** `d5725d0ca0e9e82c5a879c601d4545f6785ca45d`  
 **Inventory method:** GitHub branches API, pages 1–4, 100 entries per page. The next page was empty in the preceding audit.  
-**Total branch refs returned:** 323
+**Total branch refs returned:** 324
 
 ## Classification summary
 
@@ -14,7 +14,7 @@
 | Selected orphan review | 16 | Compared against main for a high-impact sample; detailed results below. |
 | Not file-reviewed | 295 | Inventory only; do not infer stale, safe to delete, merged, or complete. |
 
-The selected orphan sample is risk-based, not an exhaustive review of every non-PR branch. All 323 refs are listed below with exact observed SHA. No branch is deleted or rewritten by this inventory.
+The selected orphan sample is risk-based, not an exhaustive review of every non-PR branch. All 324 refs are listed below with exact observed SHA. No branch is deleted or rewritten by this inventory.
 
 ## Selected orphan comparison results
 
