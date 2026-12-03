@@ -88,7 +88,7 @@ class _CroppedImageRosterImportPageState
       }
       setState(() {
         _croppedBytes = bytes;
-        _sourceFingerprint = 'sha256:\${sha256.convert(bytes)}';
+        _sourceFingerprint = 'sha256:${sha256.convert(bytes)}';
         _sourceFileName = picked.name;
       });
 
