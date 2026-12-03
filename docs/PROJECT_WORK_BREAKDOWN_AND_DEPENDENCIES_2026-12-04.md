@@ -60,7 +60,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### GOV-01 — Repository reconciliation, governance, and source of truth
 **Priority:** P0 · **Depends on:** none  
-**Evidence/gap:** The live index and traceability are stale; 323 branches were inventoried, but not every non-open-PR branch was file-level reviewed; main protection was disabled.
+**Evidence/gap:** The live index and traceability were stale. The 323-branch inventory is recorded in [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md): 11 open-PR heads, main, 16 selected orphan comparisons, and 295 refs not file-reviewed. Main protection was disabled at the last settings audit.
 
 **Tasks**
 - [ ] Refresh canonical index, requirement-to-source-test traceability, ADR index, and workflow inventory to exact main SHA.
