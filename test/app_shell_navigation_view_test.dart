@@ -74,4 +74,37 @@ void main() {
     expect(find.text('Dashboard'), findsOneWidget);
     expect(find.text('Schedule'), findsOneWidget);
   });
+
+  testWidgets('collapsed horizontal tabs keep the active page visible', (
+    tester,
+  ) async {
+    var expanded = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AppShellNavigationView(
+            items: items,
+            selectedId: 'schedule',
+            preferences: const NavigationLayoutPreferences(
+              navigationCollapsed: true,
+            ),
+            onSelected: (_) {},
+            onReorder: (_, _) {},
+            onResizeTab: (_, _) {},
+            onResizeSidebar: (_) {},
+            onToggleCollapsed: () => expanded = true,
+            onOrientationChanged: (_) {},
+            onReset: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Schedule'), findsOneWidget);
+    expect(find.text('Dashboard'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('expand-workspace-tabs')));
+    expect(expanded, isTrue);
+  });
+
+
 }
