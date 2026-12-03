@@ -54,7 +54,7 @@ dependencies:
   printing: ^5.14.2
   url_launcher: 6.3.2
   image_picker: ^1.2.3
-  image_cropper: ^14.0.0
+  image_cropper: ^12.2.1
   ios_vision_ocr:
     path: packages/ios_vision_ocr
   file_saver: ^0.4.0
