@@ -9,7 +9,7 @@
 
 | Classification | Count | Meaning |
 |---|---:|---|
-| Open PR head | 11 | Current head branch of one open PR; inspect through that PR's dependency/check record. |
+| Open PR head | 12 | Current head branch of one open PR; inspect through that PR's dependency/check record. |
 | Main | 1 | Production branch baseline. |
 | Selected orphan review | 16 | Compared against main for a high-impact sample; detailed results below. |
 | Not file-reviewed | 295 | Inventory only; do not infer stale, safe to delete, merged, or complete. |
@@ -107,7 +107,7 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `docs/post-merge-status-20261120` | `b82ec3ab0ae429699401da433d804a73eddd42dc` | NOT FILE-REVIEWED |
 | `docs/post-merge-status-20261122` | `e1c0056b7341539570724d5cb1a60182fdeee539` | NOT FILE-REVIEWED |
 | `docs/project-completion-audit-20261127` | `2eddbe0060aa42c8f39ff18506c904ed0b164964` | NOT FILE-REVIEWED |
-| `docs/project-reconciliation-work-breakdown-2026-12-04` | `5f329151d1f660a721e174c265bcd3f2187957fc` | OPEN PR HEAD |
+| `docs/project-reconciliation-work-breakdown-2026-12-04` | `c40b5c34c2bce91e0ae19f0a5ac7bcc80b925ec3` | OPEN PR HEAD |
 | `docs/read-only-roster-import-scope` | `38dfe07da667ec6ee3f91cd1dcaa199eebce2434` | OPEN PR HEAD |
 | `docs/reconcile-after-membership-audit-20261124` | `0eb0ed1254554075f911d0bdd1d6d18ed3039704` | NOT FILE-REVIEWED |
 | `docs/reconcile-calendar-live-status-20261128` | `aa2ef9440b37b6575563e404f7e56ae776b6b738` | NOT FILE-REVIEWED |
@@ -138,6 +138,7 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `feat/ai-provider-research-foundation` | `49c4d0d5b4fa883193a04763acd2a4e3c7cc7bfb` | NOT FILE-REVIEWED |
 | `feat/ai-roster-import-support` | `486a4e7d7ff167ea1c00d8e1b7ed134f8cfb892b` | SELECTED ORPHAN REVIEW |
 | `feat/api-normalized-error-envelope` | `5f74c09c690ceb656fdfdbc839eba411ff45ef3a` | SELECTED ORPHAN REVIEW |
+| `feat/api-request-correlation-contract-20261204` | `cdf00d6803fb98ead1ae56d410c3ab2cba8a4468` | OPEN PR HEAD |
 | `feat/authoritative-roster-timezones-20261129` | `66fbe86829ca177351d74addeaae926843802fe3` | NOT FILE-REVIEWED |
 | `feat/auto-analyze-roster-import` | `bbadef46e4ff1b1e3fdadc8c94d54dbcdbcf5bb4` | NOT FILE-REVIEWED |
 | `feat/backend-shift-pay-calculation-snapshots-20261125` | `a322399dc6293aba5ea83bead9a4d977732005b6` | NOT FILE-REVIEWED |
@@ -370,7 +371,6 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `work/e2e-completion-2026-11-29` | `d64c0c09a3a988d81ffeeecc075b30f337d16e68` | NOT FILE-REVIEWED |
 | `work/e2e-followup-2026-11-29` | `4e395d23e3c4f1bc2fabe9782a96caf2a06c3fff` | NOT FILE-REVIEWED |
 | `work/security-tenant-acceptance-2026-11-29` | `25ae7ed73c0e30e60799120cd5eb6feadc8ffd69` | SELECTED ORPHAN REVIEW |
-
 ## Follow-up rules
 
 1. For every `NOT FILE-REVIEWED` branch, compare it with current main and inspect file-level changes before assigning a final disposition.
