@@ -49,6 +49,17 @@ void main() {
     expect(report.warnings.single, contains('วันที่อย่างน้อย 2 วัน'));
   });
 
+  test('blocks duplicate date columns instead of creating duplicate duties', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:duplicate-date',
+      sourceSheetTitle: 'Duplicate dates',
+      recognizedText: 'Employee | 01/12/2569 | 01/12/2569\nA Person | ช | บ',
+    );
+
+    expect(report.sections, isEmpty);
+    expect(report.warnings.single, contains('วันที่ซ้ำ'));
+  });
+
   test('rejects an empty source fingerprint', () {
     expect(
       () => parser.parse(
