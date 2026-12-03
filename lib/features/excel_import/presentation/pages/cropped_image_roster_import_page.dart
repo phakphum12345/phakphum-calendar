@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ios_vision_ocr/ios_vision_ocr.dart';
-import 'package:ocr_flutter_web/ocr_flutter_web.dart';
+import '../application/roster_ocr.dart';
 
 class CroppedImageRosterCapture {
   const CroppedImageRosterCapture({
@@ -94,11 +94,7 @@ class _CroppedImageRosterImportPageState
 
       final String recognized;
       if (kIsWeb) {
-        recognized = await OcrFlutterWeb().extractText(
-          bytes,
-          filename: 'cropped-roster.png',
-          language: 'tha+eng',
-        );
+        recognized = await recognizeRosterImage(bytes);
       } else if (defaultTargetPlatform == TargetPlatform.iOS) {
         recognized = await const IosVisionOcr().recognizeText(cropped.path);
       } else {
