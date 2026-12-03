@@ -67,7 +67,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 - [ ] Map requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history.
 - [x] Inventory all 324 branch refs and compare 16 selected high-impact orphan candidates; preserve all remaining 295 refs as UNKNOWN pending file-level comparison. See [branch inventory](governance/BRANCH_INVENTORY_2026-12-04.md).
 - [ ] Complete file-level classification of the remaining 295 refs; no branch deletion without explicit approval.
-- [ ] Reconcile all 11 open PRs and preserve dependency chains; update base/head and exact-head CI status.
+- [ ] Reconcile all 12 open PRs and preserve dependency chains; update base/head and exact-head CI status.
 - [ ] Propose branch protection/rulesets: PR required, required checks, stale approval dismissal, conversation resolution, no force push. Apply only after owner approval.
 - [ ] Maintain evidence ledger: baseline SHA, task ID, PR/head SHA, check IDs, reviews, merge SHA, post-merge checks.
 
