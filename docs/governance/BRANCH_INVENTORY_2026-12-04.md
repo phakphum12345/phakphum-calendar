@@ -12,8 +12,9 @@
 | Open PR head | 11 | Current head branch of one open PR; inspect through that PR's dependency/check record. |
 | Main | 1 | Production branch baseline. |
 | Selected orphan review | 16 | Compared against main for a high-impact sample; detailed results below. |
-| Closed PR head (duplicate, no merge) | 1 | Closed PR branch retained for audit; no code merged. |
-| Not file-reviewed | 296 | Inventory only; do not infer stale, safe to delete, merged, or complete. |
+| Merged PR head | 1 | PR #294 merged as `80a151f`; branch retained for audit. |
+| Closed PR head (duplicate, no merge) | 1 | PR #307 closed as duplicate; no code merged. |
+| Not file-reviewed | 295 | Inventory only; do not infer stale, safe to delete, merged, or complete. |
 
 The selected orphan sample is risk-based, not an exhaustive review of every non-PR branch. All 325 refs are listed below with exact observed SHA. No branch is deleted or rewritten by this inventory.
 
