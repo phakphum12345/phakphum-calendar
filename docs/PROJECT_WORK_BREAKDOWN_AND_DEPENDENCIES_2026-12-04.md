@@ -1,7 +1,7 @@
 # Project Work Breakdown and Dependency Map
 
 **Repository:** `phakphum12345/phakphum-calendar`  
-**Baseline:** `main` @ `80a151f110dc5fe5e0fbca8a39b07cce2d3d02c7` (2026-12-04)  
+**Baseline:** `main` @ `594d278fcaeb273b8d6cb668505bcfeb0b346783` (2026-12-04)  
 **Status:** planned / evidence-gated. This plan does not claim implementation or production acceptance.
 
 ## 1. Operating rules and definition of done
@@ -60,14 +60,14 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### GOV-01 — Repository reconciliation, governance, and source of truth
 **Priority:** P0 · **Depends on:** none  
-**Evidence/gap:** The live index and traceability were stale. The 325-branch inventory is recorded in [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md): 11 open-PR heads, main, 16 selected orphan comparisons, and 295 refs not file-reviewed. Main protection was disabled at the last settings audit.
+**Evidence/gap:** The live index and traceability were stale. The 325-branch inventory is recorded in [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md): 9 open-PR heads, main, 16 selected orphan comparisons, and 295 refs not file-reviewed. Main protection was disabled at the last settings audit.
 
 **Tasks**
 - [ ] Refresh canonical index, requirement-to-source-test traceability, ADR index, and workflow inventory to exact main SHA.
 - [ ] Map requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history.
 - [x] Inventory all 325 branch refs and compare 16 selected high-impact orphan candidates; preserve all remaining 295 refs as UNKNOWN pending file-level comparison. See [branch inventory](governance/BRANCH_INVENTORY_2026-12-04.md).
 - [ ] Complete file-level classification of the remaining 295 refs; no branch deletion without explicit approval.
-- [ ] Reconcile all 11 open PRs and preserve dependency chains; update base/head and exact-head CI status.
+- [ ] Reconcile all 9 open PRs and preserve dependency chains; update base/head and exact-head CI status.
 - [ ] Propose branch protection/rulesets: PR required, required checks, stale approval dismissal, conversation resolution, no force push. Apply only after owner approval.
 - [ ] Maintain evidence ledger: baseline SHA, task ID, PR/head SHA, check IDs, reviews, merge SHA, post-merge checks.
 
@@ -289,7 +289,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ## 4. Existing open PR dependency handling
 
-Re-fetch all metadata and exact-head checks before action. At the Dec 4 refresh, PR #294 (read-only import contract) merged as `80a151f`; PR #305 is the documentation-only GOV-01 reconciliation PR; PR #306 is the API-01 Schedule/Calendar/Grid Journal correlation slice; duplicate PR #307 was closed after porting its transaction-client request-ID helper into #306. The branch inventory now contains 325 refs. At the audit snapshot:
+Re-fetch all metadata and exact-head checks before action. At the Dec 4 refresh, PR #294 (read-only import contract) merged as `80a151f`; PR #298 (workspace navigation) merged as `594d278`; PR #300 (focus mode) merged as `588a97e`; PR #305 is the documentation-only GOV-01 reconciliation PR; PR #306 is the API-01 Schedule/Calendar/Grid Journal correlation slice; duplicate PR #307 was closed after porting its transaction-client request-ID helper into #306. The branch inventory now contains 325 refs. At the audit snapshot:
 
 - **Import:** #294 merged read-only import scope at `80a151f`; #295 has been retargeted to current main and its exact-head CI is running; #296 remains stacked on #295 and must catch up before main reconciliation. #295 is a registry resource, not parser integration; #296 is a crop-import slice, not universal OCR.
 - **Workspace:** #298 is root; #299 and #300 depend on #298; #301 depends on #300; #302 was two commits behind #301; #303 depends on #299; #304 depends on #303. Rebase in topological order and rerun all exact-head checks.
