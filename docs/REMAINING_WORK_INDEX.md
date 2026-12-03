@@ -1,11 +1,11 @@
 # Master Work Index — reconciled baseline 2026-12-04
 
-> **Current verified snapshot** anchored to `main` SHA `80a151f110dc5fe5e0fbca8a39b07cce2d3d02c7` (PR #294). Historical material below is retained for audit only; old counts, SHAs, PR lists, and statuses are not current.
+> **Current verified snapshot** anchored to `main` SHA `594d278fcaeb273b8d6cb668505bcfeb0b346783` (PR #300). Historical material below is retained for audit only; old counts, SHAs, PR lists, and statuses are not current.
 
 ## Repository inventory (2026-12-04)
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- PR inventory: **307 total** — 11 open, 296 closed; 257 merged and 39 closed without merge.
+- PR inventory: **307 total** — 9 open, 298 closed; 259 merged and 39 closed without merge.
 - Branch inventory: **325 branches**. 38 historical closed-unmerged PR heads and selected high-impact orphan branches were compared; duplicate PR #307 was separately reviewed against #306. 295 refs remain without file-level review. See the branch inventory for the exact classification. No branch deletion is authorized by this inventory.
 - Main tree at the prior inventory: 1,206 files, 173 under `docs/`, 213 under `test/`, and 34 under `backend/tests/`.
 - Main branch protection was disabled and no repository rulesets were configured at the last check.
@@ -19,17 +19,15 @@
 |---|---|---|
 | #295 | Central shift-code registry | Draft; reconcile base; integrate only with evidence-backed parser tests. |
 | #296 | Cropped-image roster import | Rebase onto latest #295 (previously 2 commits behind); this is not universal OCR. |
-| #298 | Adaptive workspace navigation | Reconcile base with main; root of workspace chain. |
-| #299 | Adaptive workspace app bar | Depends on #298. |
-| #300 | Adaptive workspace focus mode | Depends on #298. |
-| #301 | Adaptive roster table workspace | Depends on #300. |
+| #299 | Adaptive workspace app bar | Rebased onto current main; exact-head CI pending. |
+| #301 | Adaptive roster table workspace | Rebased onto current main after #300 merged; exact-head CI pending. |
 | #302 | Adaptive roster table resizing | Depends on #301 (previously 2 commits behind). |
 | #303 | Adaptive monthly roster toolbar | Depends on #299. |
 | #304 | Adaptive page-content spacing | Depends on #303. |
 | #305 | Project reconciliation and dependency registry | Documentation-only; exact-head CI pending. |
 | #306 | Schedule, Calendar, and Grid Import Journal API correlation | Shared request context and structured error envelope; exact-head CI pending. |
 
-All 11 open PRs had no submitted reviews or inline review comments at the last audit. Workspace CI snapshots had queued/in-progress jobs; #300 also had a cancelled macOS/Xcode job. Re-fetch exact base/head, changed files, reviews, and every applicable check before any merge. A mergeable flag is not a merge gate.
+All 9 open PRs had no submitted reviews or inline review comments at the last audit. Workspace CI snapshots had queued/in-progress jobs; #300 also had a cancelled macOS/Xcode job. Re-fetch exact base/head, changed files, reviews, and every applicable check before any merge. A mergeable flag is not a merge gate.
 
 ## Canonical current work plan
 
