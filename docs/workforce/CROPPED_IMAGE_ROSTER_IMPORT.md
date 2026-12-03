@@ -12,7 +12,7 @@
 
 ## Supported first-slice layout
 
-The first adapter accepts an employee-by-date grid:
+The first adapter is available on Web and iOS 17+ and accepts an employee-by-date grid:
 
 - first column: employee name;
 - header row: full dates;
@@ -20,7 +20,7 @@ The first adapter accepts an employee-by-date grid:
 
 Thai Buddhist years are normalized to Gregorian dates. The original OCR code is preserved exactly as the assignment row label. Unknown codes are not translated and no shift times are inferred.
 
-The image adapter does not yet support shift-row/date grids, multi-page screenshots, handwritten rosters, perspective correction, rotated multi-table pages, or dates expressed only as day numbers. Use the existing XLSX/CSV/TSV/TXT import for supported structured files.
+Android and desktop OCR are not enabled in this first slice. The image adapter does not yet support shift-row/date grids, multi-page screenshots, handwritten rosters, perspective correction, rotated multi-table pages, or dates expressed only as day numbers. Use the existing XLSX/CSV/TSV/TXT import for supported structured files.
 
 ## Privacy and evidence
 
@@ -38,4 +38,4 @@ Run the deterministic text-to-grid adapter tests:
 flutter test test/image_roster_grid_parser_test.dart
 ```
 
-These tests cover Thai Buddhist dates, ISO dates, tab/pipe-delimited text, unknown code preservation, and missing full-date headers. They do not prove OCR accuracy for arbitrary screenshots. Verify the actual crop/OCR engine on representative redacted screenshots in Web and iOS 17+ before enabling broader production claims.
+These tests cover Thai Buddhist dates, ISO dates, tab/pipe-delimited text, unknown code preservation, duplicate-date rejection, and missing full-date headers. They do not prove OCR accuracy for arbitrary screenshots. Verify the actual crop/OCR engine on representative redacted screenshots in Web and iOS 17+ before enabling broader production claims.
