@@ -60,13 +60,13 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### GOV-01 — Repository reconciliation, governance, and source of truth
 **Priority:** P0 · **Depends on:** none  
-**Evidence/gap:** The live index and traceability are stale; 322 branches were inventoried, but not every non-open-PR branch was file-level reviewed; main protection was disabled.
+**Evidence/gap:** The live index and traceability are stale; 323 branches were inventoried, but not every non-open-PR branch was file-level reviewed; main protection was disabled.
 
 **Tasks**
 - [ ] Refresh canonical index, requirement-to-source-test traceability, ADR index, and workflow inventory to exact main SHA.
 - [ ] Map requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history.
-- [ ] Classify all 322 branches as open-PR head, merged/superseded, unique unmerged work, or unknown; compare remaining branches before claiming exhaustive audit.
-- [ ] Reconcile all 10 open PRs and preserve dependency chains; update base/head and exact-head CI status.
+- [ ] Classify all 323 branches as open-PR head, merged/superseded, unique unmerged work, or unknown; compare remaining branches before claiming exhaustive audit.
+- [ ] Reconcile all 11 open PRs and preserve dependency chains; update base/head and exact-head CI status.
 - [ ] Propose branch protection/rulesets: PR required, required checks, stale approval dismissal, conversation resolution, no force push. Apply only after owner approval.
 - [ ] Maintain evidence ledger: baseline SHA, task ID, PR/head SHA, check IDs, reviews, merge SHA, post-merge checks.
 
