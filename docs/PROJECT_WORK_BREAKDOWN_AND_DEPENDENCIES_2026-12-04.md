@@ -60,12 +60,12 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### GOV-01 — Repository reconciliation, governance, and source of truth
 **Priority:** P0 · **Depends on:** none  
-**Evidence/gap:** The live index and traceability were stale. The 323-branch inventory is recorded in [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md): 11 open-PR heads, main, 16 selected orphan comparisons, and 295 refs not file-reviewed. Main protection was disabled at the last settings audit.
+**Evidence/gap:** The live index and traceability were stale. The 324-branch inventory is recorded in [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md): 12 open-PR heads, main, 16 selected orphan comparisons, and 295 refs not file-reviewed. Main protection was disabled at the last settings audit.
 
 **Tasks**
 - [ ] Refresh canonical index, requirement-to-source-test traceability, ADR index, and workflow inventory to exact main SHA.
 - [ ] Map requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history.
-- [x] Inventory all 323 branch refs and compare 16 selected high-impact orphan candidates; preserve all remaining 295 refs as UNKNOWN pending file-level comparison. See [branch inventory](governance/BRANCH_INVENTORY_2026-12-04.md).
+- [x] Inventory all 324 branch refs and compare 16 selected high-impact orphan candidates; preserve all remaining 295 refs as UNKNOWN pending file-level comparison. See [branch inventory](governance/BRANCH_INVENTORY_2026-12-04.md).
 - [ ] Complete file-level classification of the remaining 295 refs; no branch deletion without explicit approval.
 - [ ] Reconcile all 11 open PRs and preserve dependency chains; update base/head and exact-head CI status.
 - [ ] Propose branch protection/rulesets: PR required, required checks, stale approval dismissal, conversation resolution, no force push. Apply only after owner approval.
@@ -75,10 +75,11 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### API-01 — Shared API error contract and Request ID propagation
 **Priority:** P0 · **Depends on:** GOV-01  
-**Evidence/gap:** Laravel shared JSON envelope, redaction, Request ID middleware, and notification outbox correlation exist on main; cross-endpoint/client/queue/provider parity still needs audit.
+**Evidence/gap:** Laravel shared JSON envelope, redaction, Request ID middleware, and notification outbox correlation exist on main; Schedule and Calendar client request correlation/structured error parity is being implemented in PR #306; queue/provider parity still needs audit.
 
 **Tasks**
 - [ ] Inventory every API route/controller and Flutter API client for envelope and Request ID consistency.
+- [x] Add shared request context and structured error parsing to Schedule and Calendar Coordination clients (PR #306; not yet accepted on main).
 - [ ] Complete structured error preservation for transaction and Documentation APIs without feature-specific parsing drift.
 - [ ] Propagate Request ID through jobs, scheduler, provider adapters, retry/dead-letter records, and safe user diagnostics.
 - [ ] Specify stable error codes, retryability, validation shape, and backward compatibility.
@@ -288,7 +289,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ## 4. Existing open PR dependency handling
 
-Re-fetch all metadata and exact-head checks before action. At the Dec 4 refresh, PR #305 is the documentation-only GOV-01 reconciliation PR; it adds the task registry, traceability addendum, and 323-branch inventory. At the audit snapshot:
+Re-fetch all metadata and exact-head checks before action. At the Dec 4 refresh, PR #305 is the documentation-only GOV-01 reconciliation PR; PR #306 is the API-01 Schedule/Calendar correlation slice. The branch inventory now contains 324 refs. At the audit snapshot:
 
 - **Import:** #294 and #295 require base reconciliation with current main. #296 was two commits behind #295 and must catch up before main reconciliation. #295 is a registry resource, not parser integration; #296 is a crop-import slice, not universal OCR.
 - **Workspace:** #298 is root; #299 and #300 depend on #298; #301 depends on #300; #302 was two commits behind #301; #303 depends on #299; #304 depends on #303. Rebase in topological order and rerun all exact-head checks.
