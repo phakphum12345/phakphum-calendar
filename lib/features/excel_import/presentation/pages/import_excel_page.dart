@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../shift_parser/application/image_roster_grid_parser.dart';
@@ -490,7 +491,9 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
                                   ? null
                                   : _openDelimitedGridRosterReview,
                             ),
-                          if (widget.gridRosterWorkflow != null &&
+                          if ((kIsWeb ||
+                                  defaultTargetPlatform == TargetPlatform.iOS) &&
+                              widget.gridRosterWorkflow != null &&
                               widget.employeeRepository != null &&
                               widget.shiftTemplateControllerFactory != null)
                             ExcelImportButton(
