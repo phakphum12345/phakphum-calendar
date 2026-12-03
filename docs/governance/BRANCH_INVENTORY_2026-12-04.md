@@ -22,22 +22,22 @@ All ahead/behind figures compare the listed branch against `main` at the baselin
 
 | Branch | Comparison / observed diff | Disposition |
 |---|---|---|
-| `feat/adaptive-monthly-roster-reader` | 34 ahead / 1,082 behind; 34 commits; parser/controller/sheets/timeline tests; heavily stale | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `feat/ai-roster-import-support` | 13 ahead / 1,249 behind; app controller and app shell; heavily stale | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `feat/universal-roster-axis-parser-2026-11-27` | 41 ahead / 701 behind; adds 629-line vertical parser and axis mapping; heavily stale; inspect behavior/tests before selective port | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `feat/api-normalized-error-envelope` | 25 ahead / 18 behind; middleware/bootstrap/client-error tests; diverged | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `fix/api-error-request-id-body` | 2 ahead / 24 behind; bootstrap and API tests; diverged | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `fix/transaction-api-structured-errors-rebased` | 9 ahead / 16 behind; Flutter transaction API client and tests; diverged | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `feat/notification-outbox-request-correlation-2026-12-02` | 15 ahead / 17 behind; outbox request ID migration/service/worker/web-push/transaction tests; diverged | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `fix/shift-pay-half-up-rounding-parity` | 13 ahead / 15 behind; Dart calculator and PHP feature tests; diverged | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `feat/shift-pay-fulfillment-evidence-20261129` | 6 ahead / 60 behind; fulfillment evidence and statement builder/tests; diverged | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `test/schedule-protocol-v1-restart-recovery-20261130` | 1 ahead / 34 behind; journal and repository restart recovery tests | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `work/security-tenant-acceptance-2026-11-29` | 4 ahead / 48 behind; security-related PHP tests and WebPush encryptor; diverged | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `repair/roster-xopd-fidelity-clean-20261201` | 1 ahead / 35 behind; parser regression test candidate; branch test file blob SHA equals main file, so no unique file content identified in that test file | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `feat/google-oauth-app-managed-setup-20261128` | 7 ahead / 71 behind; OAuth UX/docs/tests; diverged | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `docs/backend-production-readiness-reconcile` | 8 ahead / 4 behind; production deployment docs; diverged | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `feat/organization-schedule-sharing-contract` | 3 ahead / 4 behind; adds organization Schedule ADR only | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
-| `feat/canonical-schedule-backup-artifacts` | 4 ahead / 3 behind; backup service and workspace/test changes; diverged | Inspect/port selectively after rebase analysis; do not merge branch wholesale. |
+| `feat/adaptive-monthly-roster-reader` | 34 ahead / 1,082 behind; parser/controller/sheets/timeline tests | Sampled parser file is much older/smaller than main (13 KB vs 56 KB); no port. Branch is heavily stale. |
+| `feat/ai-roster-import-support` | 13 ahead / 1,249 behind; app controller and app shell | Sampled app-shell file is older/smaller than main; no port. Branch is heavily stale. |
+| `feat/universal-roster-axis-parser-2026-11-27` | 41 ahead / 701 behind; adds vertical parser and axis mapping | Axis mapping file matches main; sampled vertical parser is older/smaller than main. Do not port wholesale; verify remaining tests only if gap found. |
+| `feat/api-normalized-error-envelope` | 25 ahead / 18 behind; middleware/bootstrap/client-error tests | Sampled Request ID middleware matches main exactly; likely superseded. Bootstrap integration is centralized in main. |
+| `fix/api-error-request-id-body` | 2 ahead / 24 behind; bootstrap and API tests | Branch has inline response normalization; main has centralized, more complete AttachRequestId::normalizeApiError. Superseded in sampled path. |
+| `fix/transaction-api-structured-errors-rebased` | 9 ahead / 16 behind; transaction API client/tests | Sampled client file matches main exactly; no port from this path. |
+| `feat/notification-outbox-request-correlation-2026-12-02` | 15 ahead / 17 behind; outbox migration/service/worker/web-push tests | Sampled migration and service files match main exactly; no port from these paths. |
+| `fix/shift-pay-half-up-rounding-parity` | 13 ahead / 15 behind; calculator and tests | Sampled Dart calculator and test files match main exactly; no port from these paths. |
+| `feat/shift-pay-fulfillment-evidence-20261129` | 6 ahead / 60 behind; evidence service/statement builder/tests | Sampled fulfillment evidence service matches main exactly; no port from this path. |
+| `test/schedule-protocol-v1-restart-recovery-20261130` | 1 ahead / 34 behind; journal/repository restart tests | Sampled journal test matches main exactly; no port from this path. |
+| `work/security-tenant-acceptance-2026-11-29` | 4 ahead / 48 behind; security-related PHP tests and encryptor | Sampled employment-profile test matches main; another test differs but branch is stale. Inspect any remaining test delta before declaring complete. |
+| `repair/roster-xopd-fidelity-clean-20261201` | 1 ahead / 35 behind; parser regression test candidate | Monthly parser test blob matches main exactly; duplicate test branch points to same commit. No cherry-pick warranted. |
+| `feat/google-oauth-app-managed-setup-20261128` | 7 ahead / 71 behind; OAuth UX/docs/tests | Sampled auth service and app-shell files are older than main; no port from sampled paths. |
+| `docs/backend-production-readiness-reconcile` | 8 ahead / 4 behind; production deployment docs | Sampled production deployment guide matches main exactly; no port from this path. |
+| `feat/organization-schedule-sharing-contract` | 3 ahead / 4 behind; adds ADR only | ADR is actually a read-only roster-import scope clarification and explicitly disallows organization Schedule write/store; not a sharing contract. PR #294 already addresses read-only import scope. Do not port as SCH-02 design. |
+| `feat/canonical-schedule-backup-artifacts` | 4 ahead / 3 behind; backup service and workspace/test changes | Sampled canonical backup service matches main exactly; no port from this path. |
 
 ### Specific duplicate-content check
 
