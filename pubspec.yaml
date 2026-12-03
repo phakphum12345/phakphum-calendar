@@ -54,6 +54,8 @@ dependencies:
   printing: ^5.14.2
   url_launcher: 6.3.2
   image_picker: ^1.2.3
+  image_cropper: ^14.0.0
+  tesseract_ocr: ^0.6.0
   file_saver: ^0.4.0
 
 dev_dependencies:
