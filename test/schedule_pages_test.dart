@@ -178,6 +178,40 @@ void main() {
     expect(find.text('Filters'), findsOneWidget);
   });
 
+
+  testWidgets('table view keeps its header and employee column visible while scrolling', (
+    tester,
+  ) async {
+    final controller = _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: ScheduleWorkspacePage(controller: controller)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Table'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Table'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('schedule-table-frozen-employee-header')), findsOneWidget);
+    expect(find.text('Employee'), findsOneWidget);
+    expect(find.text('Date'), findsOneWidget);
+    expect(find.byKey(const ValueKey('schedule-table-body')), findsOneWidget);
+
+    await tester.drag(
+      find.byKey(const ValueKey('schedule-table-body')),
+      const Offset(0, -420),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Employee'), findsOneWidget);
+    expect(find.text('Date'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+
 }
 
 ScheduleController _controller() {
