@@ -17,6 +17,7 @@ class ScheduleViewScaffold extends StatelessWidget {
     this.showStatistics = true,
     this.showFilters = true,
     this.showLegend = true,
+    this.focusMode = false,
     this.appBarActions = const [],
   });
 
@@ -28,6 +29,7 @@ class ScheduleViewScaffold extends StatelessWidget {
   final bool showStatistics;
   final bool showFilters;
   final bool showLegend;
+  final bool focusMode;
   final List<Widget> appBarActions;
 
   @override
@@ -81,13 +83,13 @@ class ScheduleViewScaffold extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              if (showFilters)
+              if (showFilters && !focusMode)
                 _CollapsibleSection(
                   title: 'Filters',
                   icon: Icons.filter_list_rounded,
                   child: ScheduleFilters(controller: controller),
                 ),
-              if (showStatistics)
+              if (showStatistics && !focusMode)
                 _CollapsibleSection(
                   title: 'Statistics',
                   icon: Icons.analytics_outlined,
@@ -106,7 +108,7 @@ class ScheduleViewScaffold extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              if (showLegend)
+              if (showLegend && !focusMode)
                 _CollapsibleSection(
                   title: 'Shift legend',
                   icon: Icons.palette_outlined,

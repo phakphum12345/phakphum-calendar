@@ -102,7 +102,26 @@ class _ScheduleWorkspacePageState extends State<ScheduleWorkspacePage> {
       builder: (context, controller) => ScheduleViewScaffold(
         title: 'Schedule',
         controller: controller,
+        focusMode: displayPreferences.focusMode,
         appBarActions: [
+          IconButton(
+            key: const ValueKey('schedule-focus-mode-toggle'),
+            tooltip: displayPreferences.focusMode
+                ? 'ออกจากโหมดโฟกัส'
+                : 'โหมดโฟกัส',
+            onPressed: () => unawaited(
+              _saveDisplayPreferences(
+                displayPreferences.copyWith(
+                  focusMode: !displayPreferences.focusMode,
+                ),
+              ),
+            ),
+            icon: Icon(
+              displayPreferences.focusMode
+                  ? Icons.fullscreen_exit_rounded
+                  : Icons.fullscreen_rounded,
+            ),
+          ),
           PopupMenuButton<String>(
             enabled: !_scheduleBackupBusy,
             tooltip: 'Schedule backup and restore',

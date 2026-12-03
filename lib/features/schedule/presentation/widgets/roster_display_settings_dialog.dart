@@ -23,6 +23,8 @@ class _RosterDisplaySettingsDialogState extends State<RosterDisplaySettingsDialo
           onChanged: (v) => setState(() => value = value.copyWith(showStatistics: v))),
         SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Show shift legend'), value: value.showLegend,
           onChanged: (v) => setState(() => value = value.copyWith(showLegend: v))),
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Focus mode (hide secondary panels)'), value: value.focusMode,
+          onChanged: (v) => setState(() => value = value.copyWith(focusMode: v))),
         Text('Grid scale: ${(value.zoom * 100).round()}%'),
         Slider(value: value.zoom, min: 0.75, max: 1.75, divisions: 8,
           onChanged: (v) => setState(() => value = value.copyWith(zoom: v))),
