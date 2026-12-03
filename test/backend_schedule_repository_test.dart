@@ -299,4 +299,38 @@ void main() {
     expect(requests.map((request) => request.method), ['GET', 'PUT']);
   });
 
+  test('sends a request ID and preserves the server error envelope correlation', () async {
+    String? sentRequestId;
+    final repository = BackendScheduleRepository(
+      baseUrl: 'https://roster.example.test',
+      idTokenProvider: () async => 'test-id-token',
+      httpClient: MockClient((request) async {
+        sentRequestId = request.headers['x-request-id'];
+        expect(sentRequestId, isNotNull);
+        expect(sentRequestId, isNotEmpty);
+        return http.Response(
+          jsonEncode({
+            'error': {
+              'code': 'schedule_revision_conflict',
+              'message': 'The Schedule changed.',
+              'details': {'current_revision': 'v8'},
+            },
+          }),
+          409,
+          headers: {'x-request-id': 'server-request-456'},
+        );
+      }),
+    );
+
+    final result = await repository.findById('roster-correlation');
+
+    expect(result, isA<NetworkFailure<Schedule?>>());
+    final failure = result as NetworkFailure<Schedule?>;
+    final error = failure.cause as BackendScheduleApiException;
+    expect(error.correlationId, 'server-request-456');
+    expect(error.code, 'schedule_revision_conflict');
+    expect(error.details, {'current_revision': 'v8'});
+    expect(sentRequestId, isNot('server-request-456'));
+  });
+
 }
