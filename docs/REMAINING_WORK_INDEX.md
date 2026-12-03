@@ -1,4 +1,42 @@
-# Master Work Index — live status 2026-12-02
+# Master Work Index — reconciled baseline 2026-12-04
+
+> **Current verified snapshot** anchored to `main` SHA `d5725d0ca0e9e82c5a879c601d4545f6785ca45d` (PR #297). Historical material below is retained for audit only; old counts, SHAs, PR lists, and statuses are not current.
+
+## Repository inventory (2026-12-04)
+
+- Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
+- PR inventory: **304 total** — 10 open, 294 closed; 256 merged and 38 closed without merge.
+- Branch inventory: **322 branches**. All 38 closed-unmerged PR heads and selected high-impact orphan branches were compared; not every one of the 312 non-open-PR branches received a file-level review. No branch deletion is authorized by this inventory.
+- Main tree at the prior inventory: 1,206 files, 173 under `docs/`, 213 under `test/`, and 34 under `backend/tests/`.
+- Main branch protection was disabled and no repository rulesets were configured at the last check.
+- Main workflow evidence on this SHA: Auto Detect CI, Dependency Security, and Cross-platform Runtime succeeded. The raw check-run collection also contained queued/skipped/helper entries; this is not proof that every platform release gate passed.
+- Production deployment and deployed SHA are **not verified**. `backend/PRODUCTION_DEPLOYMENT.md` records missing production host/origin, secrets, OAuth/VAPID configuration, restore drill, and deployment health evidence.
+- GitHub repository settings reported `has_issues=false`. The work packages in `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md` are therefore the canonical task registry; do not claim GitHub Issues were created.
+
+## Open PR inventory and dependency state
+
+| PR | Scope | Required action |
+|---|---|---|
+| #294 | Read-only import contract | Reconcile base with current main; validate contract against actual import behavior. |
+| #295 | Central shift-code registry | Draft; reconcile base; integrate only with evidence-backed parser tests. |
+| #296 | Cropped-image roster import | Rebase onto latest #295 (previously 2 commits behind); this is not universal OCR. |
+| #298 | Adaptive workspace navigation | Reconcile base with main; root of workspace chain. |
+| #299 | Adaptive workspace app bar | Depends on #298. |
+| #300 | Adaptive workspace focus mode | Depends on #298. |
+| #301 | Adaptive roster table workspace | Depends on #300. |
+| #302 | Adaptive roster table resizing | Depends on #301 (previously 2 commits behind). |
+| #303 | Adaptive monthly roster toolbar | Depends on #299. |
+| #304 | Adaptive page-content spacing | Depends on #303. |
+
+All 10 open PRs had no submitted reviews or inline review comments at the last audit. Workspace CI snapshots had queued/in-progress jobs; #300 also had a cancelled macOS/Xcode job. Re-fetch exact base/head, changed files, reviews, and every applicable check before any merge. A mergeable flag is not a merge gate.
+
+## Canonical current work plan
+
+See [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) for the complete task registry, acceptance criteria, external blockers, and dependency graph. It supersedes the old immediate execution queue and old open-PR snapshots below as the planning source. Historical sections remain as an audit trail.
+
+---
+
+## Historical snapshots retained below
 
 ## Latest verified repository baseline
 
