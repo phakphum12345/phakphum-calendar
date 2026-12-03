@@ -1,4 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../../../shift_parser/application/image_roster_grid_parser.dart';
+import 'cropped_image_roster_import_page.dart';
 
 import '../../../../core/google/google_scopes.dart';
 import '../../../../core/result/result.dart';
@@ -487,6 +491,19 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
                                   ? null
                                   : _openDelimitedGridRosterReview,
                             ),
+                          if ((kIsWeb ||
+                                  defaultTargetPlatform == TargetPlatform.iOS) &&
+                              widget.gridRosterWorkflow != null &&
+                              widget.employeeRepository != null &&
+                              widget.shiftTemplateControllerFactory != null)
+                            ExcelImportButton(
+                              label: 'Import ภาพ (คร็อป + OCR)',
+                              icon: Icons.document_scanner_outlined,
+                              loading: loadingGridRoster,
+                              onPressed: loadingGridRoster
+                                  ? null
+                                  : _openCroppedImageRosterReview,
+                            ),
                           ExcelImportButton(
                             label: context.l10n.cancel,
                             icon: Icons.close,
@@ -674,6 +691,116 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('ไม่สามารถวิเคราะห์ Grid ได้: $error')),
+        );
+      }
+    } finally {
+      templateController?.dispose();
+      if (mounted) setState(() => loadingGridRoster = false);
+    }
+  }
+
+  Future<void> _openCroppedImageRosterReview() async {
+    final workflow = widget.gridRosterWorkflow;
+    final employeeRepository = widget.employeeRepository;
+    final templateFactory = widget.shiftTemplateControllerFactory;
+    if (workflow == null ||
+        employeeRepository == null ||
+        templateFactory == null ||
+        loadingGridRoster) {
+      return;
+    }
+
+    final capture = await Navigator.of(context).push<CroppedImageRosterCapture>(
+      MaterialPageRoute(
+        builder: (context) => const CroppedImageRosterImportPage(),
+      ),
+    );
+    if (!mounted || capture == null) return;
+
+    setState(() => loadingGridRoster = true);
+    ShiftTemplateController? templateController;
+    try {
+      if (!await _ensureNoPendingRecovery(workflow) || !mounted) return;
+      final report = const ImageRosterGridParser().parse(
+        recognizedText: capture.text,
+        sourceFingerprint: capture.sourceFingerprint,
+        sourceSheetTitle: 'ภาพ ${capture.sourceFileName}',
+      );
+      if (report.assignments.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              report.warnings.join(' • ').isEmpty
+                  ? 'ไม่พบรายการเวรจากภาพ กรุณาตรวจข้อความ OCR'
+                  : report.warnings.join(' • '),
+            ),
+          ),
+        );
+        return;
+      }
+
+      final employeeResult = await employeeRepository.findAll(
+        activeOnly: true,
+      );
+      if (!mounted) return;
+      if (employeeResult case Failure<List<Employee>>()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(employeeResult.message)),
+        );
+        return;
+      }
+      final employees = (employeeResult as Success<List<Employee>>).value;
+
+      templateController = templateFactory();
+      await templateController.load();
+      if (!mounted) return;
+      if (templateController.error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(templateController.error!)),
+        );
+        return;
+      }
+      final templates = templateController.templates
+          .where((template) => template.active)
+          .toList(growable: false);
+
+      final contextResult = await workflow.prepareReview(
+        report: report,
+        targetScheduleId: 'imported',
+        targetScheduleName: 'Imported Roster',
+        employees: employees,
+        shiftTemplates: templates,
+      );
+      if (!mounted) return;
+      if (contextResult case Failure<GridRosterImportReviewContext>()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(contextResult.message)),
+        );
+        return;
+      }
+      final reviewContext =
+          (contextResult as Success<GridRosterImportReviewContext>).value;
+      final saved = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (context) => GridRosterReviewPage(
+            workflow: workflow,
+            contextSnapshot: reviewContext,
+            employees: employees,
+            shiftTemplates: templates,
+            sourceLabel: 'OCR: ${capture.sourceFileName}',
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (saved == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('บันทึกตารางเวรจากภาพแล้ว')),
+        );
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('ไม่สามารถนำเข้าภาพตารางเวรได้: $error')),
         );
       }
     } finally {
