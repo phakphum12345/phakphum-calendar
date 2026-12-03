@@ -20,9 +20,9 @@ void main() {
     expect(report.assignments[0].workerName, 'สมชาย');
     expect(report.assignments[0].rowLabel, 'ช');
     expect(report.assignments[0].date, DateTime(2026, 12, 1));
-    expect(report.assignments[0].sourceCell, 'B2');
+    expect(report.assignments[0].sourceCell, 'OCR:R2C2');
     expect(report.assignments[1].rowLabel, 'RD?');
-    expect(report.assignments[1].sourceCell, 'C2');
+    expect(report.assignments[1].sourceCell, 'OCR:R2C3');
     expect(report.warnings, isNotEmpty);
   });
 
