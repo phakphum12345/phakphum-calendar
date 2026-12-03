@@ -1,0 +1,24 @@
+name: Resolve PR Dart Lockfile
+on:
+  pull_request:
+    branches:
+      - feat/central-shift-code-registry
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+      - name: Resolve exact Dart dependencies
+        run: flutter pub get
+      - name: Upload resolved lockfile for the dependent PR
+        uses: actions/upload-artifact@v7
+        with:
+          name: resolved-pubspec-lock
+          path: pubspec.lock
+          if-no-files-found: error
