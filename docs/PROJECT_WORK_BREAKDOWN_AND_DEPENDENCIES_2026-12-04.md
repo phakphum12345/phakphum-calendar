@@ -288,7 +288,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ## 4. Existing open PR dependency handling
 
-Re-fetch all metadata and exact-head checks before action. At the audit snapshot:
+Re-fetch all metadata and exact-head checks before action. At the Dec 4 refresh, PR #305 is the documentation-only GOV-01 reconciliation PR; it adds the task registry, traceability addendum, and 323-branch inventory. At the audit snapshot:
 
 - **Import:** #294 and #295 require base reconciliation with current main. #296 was two commits behind #295 and must catch up before main reconciliation. #295 is a registry resource, not parser integration; #296 is a crop-import slice, not universal OCR.
 - **Workspace:** #298 is root; #299 and #300 depend on #298; #301 depends on #300; #302 was two commits behind #301; #303 depends on #299; #304 depends on #303. Rebase in topological order and rerun all exact-head checks.
