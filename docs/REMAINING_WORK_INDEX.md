@@ -6,7 +6,7 @@
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
 - PR inventory: **307 total** — 11 open, 296 closed; 257 merged and 39 closed without merge.
-- Branch inventory: **325 branches**. All 39 closed-unmerged PR heads and selected high-impact orphan branches were compared; 296 non-open-PR refs remain without file-level review. See the branch inventory for the exact classification. No branch deletion is authorized by this inventory.
+- Branch inventory: **325 branches**. 38 historical closed-unmerged PR heads and selected high-impact orphan branches were compared; duplicate PR #307 was separately reviewed against #306. 295 refs remain without file-level review. See the branch inventory for the exact classification. No branch deletion is authorized by this inventory.
 - Main tree at the prior inventory: 1,206 files, 173 under `docs/`, 213 under `test/`, and 34 under `backend/tests/`.
 - Main branch protection was disabled and no repository rulesets were configured at the last check.
 - Main workflow evidence on this SHA: Auto Detect CI, Dependency Security, and Cross-platform Runtime succeeded. The raw check-run collection also contained queued/skipped/helper entries; this is not proof that every platform release gate passed.
