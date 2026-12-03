@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../api/domain/request_correlation.dart';
+
 import '../../../core/result/result.dart';
 import '../../../domain/entities/schedule.dart';
 import '../../../domain/entities/schedule_month.dart';
@@ -268,8 +270,10 @@ class BackendScheduleRepository implements ScheduleRepository, ScheduleRevisionS
       throw const BackendScheduleApiException(401, 'Please sign in with Google again.');
     }
     final uri = _baseUri.resolve(path);
+    final requestId = generateApiRequestId();
     final headers = <String, String>{
       'Accept': 'application/json',
+      'X-Request-ID': requestId,
       'Authorization': 'Bearer $token',
       if (body != null) 'Content-Type': 'application/json',
     };
@@ -281,6 +285,7 @@ class BackendScheduleRepository implements ScheduleRepository, ScheduleRevisionS
       _ => throw ArgumentError.value(method, 'method', 'Unsupported HTTP method.'),
     };
 
+    final correlationId = resolveApiCorrelationId(response.headers, requestId);
     final Object? decoded;
     try {
       decoded = jsonDecode(response.body);
@@ -288,12 +293,14 @@ class BackendScheduleRepository implements ScheduleRepository, ScheduleRevisionS
       throw BackendScheduleApiException(
         response.statusCode,
         'The backend returned an invalid response.',
+        correlationId: correlationId,
       );
     }
     if (decoded is! Map) {
       throw BackendScheduleApiException(
         response.statusCode,
         'The backend returned an invalid response.',
+        correlationId: correlationId,
       );
     }
     final result = decoded.map((key, value) => MapEntry(key.toString(), value));
@@ -303,6 +310,9 @@ class BackendScheduleRepository implements ScheduleRepository, ScheduleRevisionS
       throw BackendScheduleApiException(
         response.statusCode,
         message ?? 'The Schedule request failed.',
+        correlationId: correlationId,
+        code: error is Map ? error['code']?.toString() : null,
+        details: parseApiErrorDetails(error is Map ? error['details'] : null),
       );
     }
     return result;
@@ -314,10 +324,19 @@ class BackendScheduleRepository implements ScheduleRepository, ScheduleRevisionS
 }
 
 class BackendScheduleApiException implements Exception {
-  const BackendScheduleApiException(this.statusCode, this.message);
+  const BackendScheduleApiException(
+    this.statusCode,
+    this.message, {
+    this.correlationId,
+    this.code,
+    this.details = const <String, Object?>{},
+  });
 
   final int statusCode;
   final String message;
+  final String? correlationId;
+  final String? code;
+  final Map<String, Object?> details;
 
   @override
   String toString() => 'BackendScheduleApiException($statusCode): $message';
