@@ -1,9 +1,9 @@
 # Backup, restore and recovery evidence matrix
 
-- Status: source-reconciled recovery contract; the initial documentation-library backup/restore slice is implemented in PR #261, while complete application backup/restore remains unimplemented.
-- Reviewed: 2026-12-01.
-- Code baseline rechecked: `main` `a6accebc5af256e73cb653817569b1bd57e493ad`.
-- Sources inspected: `TimelineArchiveService`, `RosterRevisionService`, `RosterHistoryRestoreWorkflow`, `GridRosterImportWorkflow`, `GridRosterBundleJournal`, `DriveArchiveService`, Schedule repository/API, `DocumentationBackupController`, `DocumentationBackupService`, documentation migrations, `DocumentationBackupApiTest` and [ADR-0012](../adr/ADR-0012-timeline-persistence-and-drive-backup.md).
+- Status: source-reconciled recovery contract; the documentation-library backup/restore slice is implemented in PR #261 and a verified single-Schedule backup/restore slice is implemented in PR #292. Complete application backup/restore remains unimplemented.
+- Reviewed: 2026-12-03.
+- Code baseline rechecked: `main` `d0a64c021cc7eed71c2149dafaae4da6b92d7dd3`.
+- Sources inspected: `TimelineArchiveService`, `RosterRevisionService`, `RosterHistoryRestoreWorkflow`, `GridRosterImportWorkflow`, `GridRosterBundleJournal`, `DriveArchiveService`, `CanonicalScheduleBackupArtifactCodec`, `CanonicalScheduleBackupService`, Schedule Workspace backup/restore actions and tests, Schedule repository/API, `DocumentationBackupController`, `DocumentationBackupService`, documentation migrations, `DocumentationBackupApiTest` and [ADR-0012](../adr/ADR-0012-timeline-persistence-and-drive-backup.md).
 - Related: [integration protocol](../protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md), [schedule/domain lifecycle](DOMAIN_RULES_AND_LIFECYCLES.md), [roster import reliability](../ROSTER_PARSER_RELIABILITY_SPEC.md).
 
 ## 1. Recovery assets are distinct
@@ -12,7 +12,8 @@ The current project has several recovery-related stores and workflows. They must
 
 | Asset | Observed implementation | What it protects | What it does not prove |
 |---|---|---|---|
-| Canonical Schedule | Local Schedule repository plus owner-scoped Laravel Schedule API with revision/CAS and encrypted payload | Current canonical schedule state and conditional remote persistence | Complete source workbook fidelity, all app settings, cross-tenant ownership transfer or full application backup |
+| Canonical Schedule persistence | Local Schedule repository plus owner-scoped Laravel Schedule API with revision/CAS and encrypted payload | Current canonical schedule state and conditional remote persistence | Complete source workbook fidelity, all app settings, cross-tenant ownership transfer or full application backup |
+| Canonical Schedule backup artifact (PR #292) | Versioned `shift-tools.schedule-backup` JSON artifact; exports one persisted Schedule with source revision, UTC timestamp and SHA-256 payload fingerprint; restore validates schema/identity/fingerprint and uses absent-revision conditional create with read-back verification | Portable export and non-destructive restore of one canonical Schedule identity; refuses overwrite and tombstoned identity recreation | Not an account-wide backup; plaintext and unencrypted; SHA-256 is not authentication/encryption; excludes settings, workbooks, transactions/Shift Pay, notifications, organization membership, Google Calendar events and tombstones |
 | Grid import journal | Local two-slot PREPARED/COMMITTED bundle journal plus optional authenticated, owner-scoped backend journal; canonical Schedule payload and provenance are encrypted in the backend | Cross-device recovery of an accepted Grid Schedule + privacy-minimized import provenance, with explicit conflict assessment | Full workbook/source snapshot, all app data, transactions/pay/organization backup, or a distributed atomic transaction |
 | Local Timeline archive | `TimelineArchiveService` in SharedPreferences | Google Drive revision snapshots and resumable per-file checkpoints | Cloud backup, device-loss recovery, full account export or atomic multi-entity backup |
 | Drive revision reader | `RosterRevisionService` reads Google Drive revision metadata and XLSX exports | Read-only source history when provider revisions/export links are available | Guaranteed indefinite history, full workbook metadata preservation or a backup writer |
@@ -91,6 +92,14 @@ The Laravel Schedule API:
 
 This is remote canonical persistence with concurrency control. It is not a full export of all application data, a cross-device conflict-free merge engine or a complete backup/restore service.
 
+### 6.1 Per-Schedule portable backup and safe restore (PR #292)
+
+The Schedule Workspace now exposes JSON export/import for one canonical Schedule. `CanonicalScheduleBackupArtifactCodec` writes format `shift-tools.schedule-backup`, version 1, the persisted Schedule payload, source Schedule ID/revision, UTC export timestamp and SHA-256 fingerprint of the canonical payload. Decode rejects unsupported format/version, malformed schema, invalid UTC metadata, Schedule identity mismatch and fingerprint mismatch.
+
+`CanonicalScheduleBackupService.exportPersistedSchedule` reads the persisted repository snapshot and its exact revision; it does not export unsaved editor changes. `restoreOnlyIfAbsent` requires revision-aware repository capabilities and an explicit absent revision, writes through conditional `saveIfRevision`, refuses an existing Schedule and a tombstoned identity, then reads the Schedule back and compares canonical payload values. The Workspace reloads after successful verification.
+
+The UI warns that the JSON contains roster/employee information and is not encrypted. The fingerprint detects payload changes relative to the artifact's embedded digest; it is not a signature, authentication mechanism or confidentiality control. This is a single-Schedule recovery artifact, not a complete application backup or an automatic local-to-backend migration. The feature has codec/service unit coverage in `test/canonical_schedule_backup_service_test.dart`.
+
 ## 7. Target complete backup/restore protocol
 
 Before implementation, define the backup boundary explicitly. At minimum, distinguish:
@@ -136,6 +145,7 @@ Target workflow:
 - Reviewed Drive revision → canonical Schedule restore: implemented foundation with tests.
 - Monthly original-file Drive copies: implemented as a separate feature.
 - Canonical Schedule remote persistence/CAS: implemented foundation.
+- One persisted canonical Schedule JSON export and create-only, verified restore: **implemented in PR #292**; plaintext and single-Schedule scope only.
 - Complete cross-device application backup: **not implemented**.
 - Documentation-library backup/restore: **initial scoped implementation in PR #261; not an application-wide backup**.
 - Complete restore of transactions, Shift Pay, organization state and all settings: **not implemented**.
