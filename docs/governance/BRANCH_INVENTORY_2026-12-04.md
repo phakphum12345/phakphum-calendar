@@ -1,7 +1,7 @@
 # Branch Inventory and Reconciliation — 2026-12-04
 
 **Repository:** `phakphum12345/phakphum-calendar`  
-**Main baseline:** `80a151f110dc5fe5e0fbca8a39b07cce2d3d02c7`  
+**Main baseline:** `594d278fcaeb273b8d6cb668505bcfeb0b346783`  
 **Inventory method:** GitHub branches API, pages 1–4, 100 entries per page. The next page was empty in the preceding audit.  
 **Total branch refs returned:** 325
 
@@ -12,7 +12,7 @@
 | Open PR head | 9 | Current head branch of one open PR; inspect through that PR's dependency/check record. |
 | Main | 1 | Production branch baseline. |
 | Selected orphan review | 16 | Compared against main for a high-impact sample; detailed results below. |
-| Merged PR head | 3 | PR #294 merged as `80a151f`; branch retained for audit. |
+| Merged PR head | 3 | PR #294 (`80a151f`), #298 (`594d278`), and #300 (`588a97e`) merged; source refs retained for audit. |
 | Closed PR head (duplicate, no merge) | 1 | PR #307 closed as duplicate; no code merged. |
 | Not file-reviewed | 295 | Inventory only; do not infer stale, safe to delete, merged, or complete. |
 
