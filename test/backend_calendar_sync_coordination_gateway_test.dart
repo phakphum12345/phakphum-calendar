@@ -68,4 +68,39 @@ void main() {
 
     expect(() => gateway.listRuns(limit: 0), throwsArgumentError);
   });
+  test('sends a request ID and preserves structured error correlation', () async {
+    String? sentRequestId;
+    final gateway = BackendCalendarSyncCoordinationGateway(
+      baseUrl: 'https://api.example.test/',
+      idTokenProvider: () async => 'test-id-token',
+      httpClient: MockClient((request) async {
+        sentRequestId = request.headers['x-request-id'];
+        expect(sentRequestId, isNotNull);
+        expect(sentRequestId, isNotEmpty);
+        return http.Response(
+          jsonEncode({
+            'error': {
+              'code': 'sync_lease_conflict',
+              'message': 'Another client owns the lease.',
+              'details': {'retry_after': 30},
+            },
+          }),
+          409,
+          headers: {'x-request-id': 'server-sync-request-789'},
+        );
+      }),
+    );
+
+    await expectLater(
+      gateway.acquire(calendarId: 'primary', scheduleId: 'schedule-1'),
+      throwsA(
+        isA<CalendarSyncCoordinationException>()
+            .having((error) => error.correlationId, 'correlationId',
+                'server-sync-request-789')
+            .having((error) => error.code, 'code', 'sync_lease_conflict')
+            .having((error) => error.details, 'details', {'retry_after': 30}),
+      ),
+    );
+    expect(sentRequestId, isNot('server-sync-request-789'));
+  });
 }
