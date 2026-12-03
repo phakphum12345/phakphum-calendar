@@ -28,7 +28,7 @@
 > | Adaptive workspace/platforms | UX-01 | PRs #298–#304, workspace acceptance matrix | Exact-head CI/reviews, keyboard/screen-reader/accessibility, large-roster performance, responsive/device screenshots and Xcode evidence. |
 > | Production operations and release | OPS-01, REL-01 | Laravel deployment guide and CI workflows | Hosting/API origin, production DB/secrets/OAuth/VAPID, monitoring, backup/restore, rollback, signed artifacts and deployed-SHA proof. |
 >
-> **Evidence discipline:** PR #294–#305 were open at the audit snapshot; their branch code is not mainline evidence. PR #305 is a new documentation-only reconciliation PR and is also not mainline evidence until merged and post-merge checks are verified. Do not upgrade any status below to IMPLEMENTED based solely on this addendum or on PR-branch CI.
+> **Evidence discipline:** PRs #294–#296 and #298–#306 were open at the audit snapshot; their branch code is not mainline evidence. PR #305 is the documentation-only reconciliation PR and PR #306 is the API-01 implementation slice and is also not mainline evidence until merged and post-merge checks are verified. Do not upgrade any status below to IMPLEMENTED based solely on this addendum or on PR-branch CI.
 >
 > ---
 >
