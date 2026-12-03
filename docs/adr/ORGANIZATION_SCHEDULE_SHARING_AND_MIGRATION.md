@@ -31,6 +31,10 @@ The access decision is source-table read access only. It is not an approval for 
 
 Existing organization membership roles must not be expanded or reinterpreted as Schedule write permissions by this decision. Source access remains governed by the existing provider/source permissions. Where a source cannot be read under current permissions, report that access failure; do not bypass it or fall back to another user's data.
 
+**Verified Google Sheets limitation:** `GoogleSheetsImportDataSource.readMetadata` calls `SpreadsheetOwnershipVerifier.requireCurrentAccountOwnership` before invoking the read-only `SheetsGateway.readSpreadsheet`. The production verifier delegates to `DriveOwnershipGateway.requireOwnedSpreadsheet`, and `google_sheets_import_data_source_test.dart` explicitly rejects a spreadsheet owned by another account before reading it. Therefore a Google Sheet merely shared with the signed-in account is not currently accepted by this Google Sheets import path, even if the provider grants viewer access. This decision does not authorize changing that ownership check or adding shared-sheet support.
+
+**No-code alternative already present:** the local roster file picker accepts `.xlsx`, `.csv`, `.tsv`, and `.txt`. A roster owner can provide an exported/downloaded file through the existing file-import path, subject to the existing file-size/cell limits and import review. This reads a copy; it does not write back to the source Google Sheet.
+
 ## 3. Import invariants
 
 - Keep the source roster table read-only.
@@ -46,6 +50,12 @@ Existing organization membership roles must not be expanded or reinterpreted as 
 This ADR is a scope decision, not a request for a new feature implementation. Reuse and verify existing roster-source readers and import workflow. Any future request to write to a source table or persist organization-owned canonical Schedules requires a separate product decision and reviewed design; it is not implied here.
 
 ## 5. Verification evidence required
+
+Verified implementation evidence on the reviewed main baseline:
+- `GoogleSheetsImportDataSource` reads spreadsheet metadata and worksheet grid data through `SheetsGateway`; its source adapter exposes no write method.
+- `SpreadsheetOwnershipVerifier` currently requires ownership by the signed-in account; the test rejects another account's sheet before data read.
+- `LocalRosterFileService` already accepts XLSX/CSV/TSV/TXT files for the existing local import workflow.
+- `GridRosterImportWorkflow` already has scan → review → conversion → journal → canonical Schedule save stages, including conditional revision checks and read-back verification; source-table write-back is not part of this workflow.
 
 Before describing the existing flow as sufficient, verify the current implementation and tests for:
 - authorized source-table read access;
