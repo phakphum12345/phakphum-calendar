@@ -9,10 +9,10 @@
 
 | Classification | Count | Meaning |
 |---|---:|---|
-| Open PR head | 11 | Current head branch of one open PR; inspect through that PR's dependency/check record. |
+| Open PR head | 9 | Current head branch of one open PR; inspect through that PR's dependency/check record. |
 | Main | 1 | Production branch baseline. |
 | Selected orphan review | 16 | Compared against main for a high-impact sample; detailed results below. |
-| Merged PR head | 1 | PR #294 merged as `80a151f`; branch retained for audit. |
+| Merged PR head | 3 | PR #294 merged as `80a151f`; branch retained for audit. |
 | Closed PR head (duplicate, no merge) | 1 | PR #307 closed as duplicate; no code merged. |
 | Not file-reviewed | 295 | Inventory only; do not infer stale, safe to delete, merged, or complete. |
 
@@ -20,7 +20,7 @@ The selected orphan sample is risk-based, not an exhaustive review of every non-
 
 ## Selected orphan comparison results
 
-All ahead/behind figures compare the listed branch against `main` at the baseline above.
+The branch SHA column is refreshed to the current branch refs. Ahead/behind figures in the selected sample below were measured against the prior main baseline `80a151f110dc5fe5e0fbca8a39b07cce2d3d02c7`; refresh those comparisons before using them for merge or deletion decisions.
 
 | Branch | Comparison / observed diff | Disposition |
 |---|---|---|
@@ -109,8 +109,8 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `docs/post-merge-status-20261120` | `b82ec3ab0ae429699401da433d804a73eddd42dc` | NOT FILE-REVIEWED |
 | `docs/post-merge-status-20261122` | `e1c0056b7341539570724d5cb1a60182fdeee539` | NOT FILE-REVIEWED |
 | `docs/project-completion-audit-20261127` | `2eddbe0060aa42c8f39ff18506c904ed0b164964` | NOT FILE-REVIEWED |
-| `docs/project-reconciliation-work-breakdown-2026-12-04` | `c40b5c34c2bce91e0ae19f0a5ac7bcc80b925ec3` | OPEN PR HEAD |
-| `docs/read-only-roster-import-scope` | `38dfe07da667ec6ee3f91cd1dcaa199eebce2434` | MERGED PR HEAD (#294 → `80a151f`) |
+| `docs/project-reconciliation-work-breakdown-2026-12-04` | `2896c4b27499cbaeec87a7056dd7cbb3a5b88f50` | OPEN PR HEAD (#305) |
+| `docs/read-only-roster-import-scope` | `38dfe07da667ec6ee3f91cd1dcaa199eebce2434` | MERGED PR HEAD (#294) |
 | `docs/reconcile-after-membership-audit-20261124` | `0eb0ed1254554075f911d0bdd1d6d18ed3039704` | NOT FILE-REVIEWED |
 | `docs/reconcile-calendar-live-status-20261128` | `aa2ef9440b37b6575563e404f7e56ae776b6b738` | NOT FILE-REVIEWED |
 | `docs/reconcile-current-status-2026-11-27` | `ea8a95be5444d7347a22c80cd1da349114b4bde1` | NOT FILE-REVIEWED |
@@ -130,17 +130,18 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `docs/universal-roster-ingestion-reconciliation-2026-11-26` | `d8713d1a11e474f091a7d714ba318f77a38f713e` | NOT FILE-REVIEWED |
 | `docs/universal-roster-intelligence-masterplan-2026-11-24` | `2234acde95dbe616225c051eafa2da15ff963547` | NOT FILE-REVIEWED |
 | `feat/adaptive-monthly-roster-reader` | `008cb7512b86ae9eb0358a57df422b2d3c107db8` | SELECTED ORPHAN REVIEW |
-| `feat/adaptive-monthly-roster-toolbar` | `e2bee57f4cba5899bbc9bf5de4e19ea4ce38fc57` | OPEN PR HEAD |
-| `feat/adaptive-page-content-spacing` | `976fbcea24264b668cc995f6f5d1b65590d45d2a` | OPEN PR HEAD |
-| `feat/adaptive-roster-table-resizing` | `b8a0ba7184d16c5b145037f2a0f0ead57662c67d` | OPEN PR HEAD |
-| `feat/adaptive-roster-table-workspace` | `555e0ec4ceccbb088514dadfacb40c8af8513078` | OPEN PR HEAD |
-| `feat/adaptive-workspace-appbar` | `a7452d8ce9ecc45fc8a5850809eb962e02be5d86` | OPEN PR HEAD |
-| `feat/adaptive-workspace-focus-mode` | `6cad8a1deca9debbd6a7bc0fcde299636ad780b7` | OPEN PR HEAD |
-| `feat/adaptive-workspace-navigation` | `7d4b6247313d604824f9e4de29e985121397f6e6` | OPEN PR HEAD |
+| `feat/adaptive-monthly-roster-toolbar` | `99df213dd39de2aaba9a464d09a40bad6cc94378` | OPEN PR HEAD (#303) |
+| `feat/adaptive-page-content-spacing` | `b6db06df793d6a17e9f6ceb8b6348e403e9508a0` | OPEN PR HEAD (#304) |
+| `feat/adaptive-roster-table-resizing` | `f950b21cbd0adfa8c1b9bd14ca10db7697e1133e` | OPEN PR HEAD (#302) |
+| `feat/adaptive-roster-table-workspace` | `5c3b95c0ae61508d0a00227dbd6fecde17e428b6` | OPEN PR HEAD (#301) |
+| `feat/adaptive-workspace-appbar` | `36b47bd6cbd0ab925132f8c8bad7dd39c9710008` | OPEN PR HEAD (#299) |
+| `feat/adaptive-workspace-focus-mode` | `6cad8a1deca9debbd6a7bc0fcde299636ad780b7` | MERGED PR HEAD (#300) |
+| `feat/adaptive-workspace-navigation` | `7d4b6247313d604824f9e4de29e985121397f6e6` | MERGED PR HEAD (#298) |
 | `feat/ai-provider-research-foundation` | `49c4d0d5b4fa883193a04763acd2a4e3c7cc7bfb` | NOT FILE-REVIEWED |
 | `feat/ai-roster-import-support` | `486a4e7d7ff167ea1c00d8e1b7ed134f8cfb892b` | SELECTED ORPHAN REVIEW |
 | `feat/api-normalized-error-envelope` | `5f74c09c690ceb656fdfdbc839eba411ff45ef3a` | SELECTED ORPHAN REVIEW |
-| `feat/api-request-correlation-contract-20261204` | `b1f7b25787028cd6e9dc7645500fd17232811cf8` | OPEN PR HEAD (#306) |
+| `feat/api-request-correlation-contract-2026-12-04` | `6ba8c2c13f67de386e24a54aa7b1c8ad71afcab7` | CLOSED DUPLICATE (#307; superseded by #306) |
+| `feat/api-request-correlation-contract-20261204` | `16b57b4663d07d5642d58641502c926ca513995a` | OPEN PR HEAD (#306) |
 | `feat/authoritative-roster-timezones-20261129` | `66fbe86829ca177351d74addeaae926843802fe3` | NOT FILE-REVIEWED |
 | `feat/auto-analyze-roster-import` | `bbadef46e4ff1b1e3fdadc8c94d54dbcdbcf5bb4` | NOT FILE-REVIEWED |
 | `feat/backend-shift-pay-calculation-snapshots-20261125` | `a322399dc6293aba5ea83bead9a4d977732005b6` | NOT FILE-REVIEWED |
@@ -149,9 +150,8 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `feat/calendar-sync-reconciliation-mainline-20261125` | `5145f79fc309d3f34b70273addaeb16f5d1574b4` | NOT FILE-REVIEWED |
 | `feat/calendar-sync-workflow-entry-20261118` | `aa513a0a3fa44f1a14215ba0bdf222a3913a3105` | NOT FILE-REVIEWED |
 | `feat/canonical-schedule-backup-artifacts` | `6230488e96fc886798c200a6461cd53abe78a4a8` | SELECTED ORPHAN REVIEW |
-| `feat/api-request-correlation-contract-2026-12-04` | `6ba8c2c13f67de386e24a54aa7b1c8ad71afcab7` | CLOSED DUPLICATE (#307; superseded by #306) | 
-| `feat/central-shift-code-registry` | `86b95dc74a984ea2c22a066896b20084c11b2177` | OPEN PR HEAD |
-| `feat/cropped-image-roster-import` | `f59d85bc88f15e12b11e8ce08a46f7e47db129c2` | OPEN PR HEAD |
+| `feat/central-shift-code-registry` | `d98923b16549b225f2bdcb5996589c6b7dec46e4` | OPEN PR HEAD (#295) |
+| `feat/cropped-image-roster-import` | `339468f7031fe19fa528670e443acb2bff5789a7` | OPEN PR HEAD (#296) |
 | `feat/cross-platform-runtime-automation` | `d6933fb9bcc94e9882af0f8eb80ed5ce75d9d5b8` | NOT FILE-REVIEWED |
 | `feat/customizable-navigation-layout-20261128` | `c13e811ae16d05a91f1ae5443623e246e1246713` | NOT FILE-REVIEWED |
 | `feat/devcontainer-quickstart` | `7c95f4c06f27397209bef870766a20b1f625f308` | NOT FILE-REVIEWED |
@@ -340,7 +340,7 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `integration/calendar-sync-notifications-on-main-20261128` | `2f4aaab0bf4593fbf5fe4613d45b1373dc193f16` | NOT FILE-REVIEWED |
 | `integration/history-restore-on-current-main-20261128` | `de7f252ef059dfe5a7d31dc59a82b2256e58c065` | NOT FILE-REVIEWED |
 | `integration/roster-orientation-on-main-20261128` | `f39d27e97c142bc1560aed4d3978d1d9cd0614a8` | NOT FILE-REVIEWED |
-| `main` | `d5725d0ca0e9e82c5a879c601d4545f6785ca45d` | MAIN |
+| `main` | `588a97e96ca8949963942f46106136b286f0e0ac` | MAIN |
 | `patch-1` | `2264e59db8f5776176d71dd2abb705f37973317d` | NOT FILE-REVIEWED |
 | `perf/timeline-background-after-roster` | `67264d0e7da05b2017087c09a36edf0beffd8fde` | NOT FILE-REVIEWED |
 | `perf/timeline-lazy-refresh-runtime-guard` | `fafdf88ae6b104156f933e7c2e95757070dbd286` | NOT FILE-REVIEWED |
@@ -374,6 +374,7 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `work/e2e-completion-2026-11-29` | `d64c0c09a3a988d81ffeeecc075b30f337d16e68` | NOT FILE-REVIEWED |
 | `work/e2e-followup-2026-11-29` | `4e395d23e3c4f1bc2fabe9782a96caf2a06c3fff` | NOT FILE-REVIEWED |
 | `work/security-tenant-acceptance-2026-11-29` | `25ae7ed73c0e30e60799120cd5eb6feadc8ffd69` | SELECTED ORPHAN REVIEW |
+
 ## Follow-up rules
 
 1. For every `NOT FILE-REVIEWED` branch, compare it with current main and inspect file-level changes before assigning a final disposition.
