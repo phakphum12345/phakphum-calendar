@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:math';
-
 import 'package:http/http.dart' as http;
+
+import '../../api/domain/request_correlation.dart';
 
 /// A provider event reference tied to one transaction transfer leg.
 class ShiftTransactionCalendarEventMapping {
@@ -246,19 +246,13 @@ class ShiftTransactionApiClient {
   }) : _baseUri = _normalizeBaseUri(baseUrl),
        _http = httpClient ?? http.Client(),
        _ownsHttpClient = httpClient == null,
-       _requestIdProvider = _generateRequestId;
+       _requestIdProvider = generateApiRequestId;
 
   final Uri? _baseUri;
   final Future<String?> Function() idTokenProvider;
   final http.Client _http;
   final bool _ownsHttpClient;
   final String Function() _requestIdProvider;
-
-  static String _generateRequestId() {
-    final random = Random.secure();
-    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-    return base64Url.encode(bytes).replaceAll('=', '');
-  }
 
   static Uri? _normalizeBaseUri(String value) {
     final trimmed = value.trim();
@@ -553,7 +547,7 @@ class ShiftTransactionApiClient {
       'Authorization': 'Bearer $token',
       'X-Request-ID': requestId,
     });
-    final correlationId = response.headers['x-request-id'] ?? requestId;
+    final correlationId = resolveApiCorrelationId(response.headers, requestId);
     final Object? decoded;
     try {
       decoded = jsonDecode(response.body);
