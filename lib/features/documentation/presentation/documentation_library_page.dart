@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../infrastructure/documentation_api_client.dart';
 import 'safe_markdown_renderer.dart';
+import '../../../ui/workspace_layout_breakpoints.dart';
 
 class DocumentationLibraryPage extends StatefulWidget {
   const DocumentationLibraryPage({super.key, required this.apiClient, required this.organizationMode, this.active = true});
@@ -670,7 +671,11 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(
+          WorkspaceLayoutBreakpoints.contentPadding(
+            MediaQuery.sizeOf(context).width,
+          ),
+        ),
         children: [
           Row(children: [
             const Expanded(child: Text('คลังเอกสาร Markdown', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
