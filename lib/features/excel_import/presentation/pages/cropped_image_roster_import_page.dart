@@ -5,8 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:tesseract_ocr/ocr_engine_config.dart';
-import 'package:tesseract_ocr/tesseract_ocr.dart';
+import 'package:ios_vision_ocr/ios_vision_ocr.dart';
+import 'package:ocr_flutter_web/ocr_flutter_web.dart';
 
 class CroppedImageRosterCapture {
   const CroppedImageRosterCapture({
@@ -92,21 +92,20 @@ class _CroppedImageRosterImportPageState
         _sourceFileName = picked.name;
       });
 
-      final config = OCRConfig(
-        language: kIsWeb ? 'tha+eng' : 'th-TH',
-        engine: kIsWeb ? OCREngine.tesseract : OCREngine.vision,
-        tessDataPath: kIsWeb
-            ? 'https://tessdata.projectnaptha.com/4.0.0'
-            : null,
-        options: const {
-          'preserve_interword_spaces': '1',
-          'tessedit_pageseg_mode': '6',
-        },
-      );
-      final recognized = await TesseractOcr.extractText(
-        cropped.path,
-        config: config,
-      );
+      final String recognized;
+      if (kIsWeb) {
+        recognized = await OcrFlutterWeb().extractText(
+          bytes,
+          filename: 'cropped-roster.png',
+          language: 'tha+eng',
+        );
+      } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+        recognized = await const IosVisionOcr().recognizeText(cropped.path);
+      } else {
+        throw UnsupportedError(
+          'OCR รุ่นทดลองรองรับ Web และ iOS 17 ขึ้นไปเท่านั้น',
+        );
+      }
       if (!mounted) return;
       _textController.text = recognized.trim();
       if (recognized.trim().isEmpty) {
