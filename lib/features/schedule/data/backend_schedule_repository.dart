@@ -2,9 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../../api/domain/request_correlation.dart';
-
 import '../../../core/result/result.dart';
+import '../../api/domain/request_correlation.dart';
 import '../../../domain/entities/schedule.dart';
 import '../../../domain/entities/schedule_month.dart';
 import '../../../domain/repositories/schedule_repository.dart';
