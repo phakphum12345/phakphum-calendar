@@ -18,7 +18,7 @@
 | PR | Scope | Required action |
 |---|---|---|
 | #295 | Central shift-code registry | Retargeted to current main; exact-head CI pending. Registry is a curated seed, not parser integration. |
-| #296 | Cropped-image roster import | Base still needs to catch up to latest #295 head; exact-head CI pending. This is not universal OCR. |
+| #296 | Cropped-image roster import | Rebased onto latest #295 head; exact-head CI pending. This is not universal OCR. |
 | #299 | Adaptive workspace app bar | Rebased onto current main; exact-head CI pending. |
 | #301 | Adaptive roster table workspace | Rebased onto current main after #300 merged; exact-head CI pending. |
 | #302 | Adaptive roster table resizing | Rebased onto latest #301 head; exact-head CI pending. |
