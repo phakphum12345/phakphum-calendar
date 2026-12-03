@@ -1,0 +1,756 @@
+{
+  "schemaVersion": 1,
+  "registryVersion": "0.1.0",
+  "status": "curated-seed-not-universal",
+  "normalizationPolicy": "Codes are case-sensitive source labels. Never infer a canonical meaning from a code alone; resolve by workbook legend, source profile, user mapping, and local organization rules. Thai source examples such as ช/บ/ด/ห/ล are retained as Thai literals and are not transliterated into Latin aliases.",
+  "categories": [
+    "work_shift",
+    "rest_day",
+    "leave",
+    "absence",
+    "overtime",
+    "on_call",
+    "training",
+    "availability",
+    "administrative"
+  ],
+  "sources": [
+    {
+      "id": "squadra-monthly",
+      "name": "Squadra monthly rota template",
+      "url": "https://www.squadraplanning.com/en/rota-template",
+      "formats": [
+        "person-by-date code grid",
+        "weekly time-row rota",
+        "four-team rotating cycle"
+      ],
+      "evidence": "Describes one-letter early/late/night codes, days off, annual leave and sickness."
+    },
+    {
+      "id": "cohesyve-weekly",
+      "name": "Cohesyve work schedule template",
+      "url": "https://www.cohesyve.com/templates/work-schedule-template",
+      "formats": [
+        "person-by-weekday code grid"
+      ],
+      "evidence": "Example legend E early, L late, N night, OFF, AL annual leave."
+    },
+    {
+      "id": "emplotec-duty",
+      "name": "Emplotec duty roster format",
+      "url": "https://www.emplotec.com/templates/duty-roster-format",
+      "formats": [
+        "shift coverage table",
+        "person duty table"
+      ],
+      "evidence": "Example G/A/B/C/N, WO, OFF, L, H with site-specific timing."
+    },
+    {
+      "id": "clockestra-healthcare",
+      "name": "Clockestra healthcare schedule",
+      "url": "https://www.clockestra.com/tools/healthcare-schedule-template",
+      "formats": [
+        "healthcare person-by-date code grid"
+      ],
+      "evidence": "Example D7, E15, N23, 12D, 12N, OFF, VAC, OT."
+    },
+    {
+      "id": "rosterelf-uk",
+      "name": "RosterElf UK rota templates",
+      "url": "https://www.rosterelf.com/uk/free-rota-templates",
+      "formats": [
+        "weekly and monthly person-by-date grids"
+      ],
+      "evidence": "Mentions AL, BH, SICK, TOIL and day/evening/night codes."
+    },
+    {
+      "id": "inshift-rota",
+      "name": "InShift rota templates",
+      "url": "https://inshift.app/en/rota-template/",
+      "formats": [
+        "monthly code grid",
+        "rolling cycle",
+        "night shift rota",
+        "care home rota"
+      ],
+      "evidence": "Examples E/L/O/AL/RDO, M mid, and E/L/N with stated times for care settings."
+    },
+    {
+      "id": "orgflow-shifts",
+      "name": "OrgFlow shift schedule template",
+      "url": "https://orgflow.tech/en/tools/shift-template/",
+      "formats": [
+        "monthly person-by-date code grid"
+      ],
+      "evidence": "Examples D/N/OFF/Leave and M/A/N/OFF/Leave."
+    },
+    {
+      "id": "workbami-shift",
+      "name": "Workbami shift schedule template",
+      "url": "https://workbami.com/templates/shift-schedule/",
+      "formats": [
+        "employee-by-date grid",
+        "shift legend"
+      ],
+      "evidence": "Example D/E/N/OFF and a separate shift definition table."
+    },
+    {
+      "id": "interactivecode-rota",
+      "name": "Interactive Code staff rota template",
+      "url": "https://interactivecode.co.uk/templates/staff-rota-template",
+      "formats": [
+        "weekly person-by-weekday grid",
+        "absence and cover table"
+      ],
+      "evidence": "Example E/L/N/X/H."
+    },
+    {
+      "id": "healthcare-nurse-legend",
+      "name": "Baptist Health nursing schedule legend",
+      "url": "https://hhmagnet.baptisthealth.net/transformational_leadership/TL5/sup_attachments_and_reference_docs/TL5_05.PDF",
+      "formats": [
+        "healthcare schedule with local legend"
+      ],
+      "evidence": "Specialized local codes include work periods, requested off, sitter, PTO, callback, education, FMLA, sick PTO, leave, on-call and orientation."
+    },
+    {
+      "id": "phakphum-calendar-defaults",
+      "name": "PHakphum Calendar README defaults",
+      "url": "https://github.com/phakphum12345/phakphum-calendar/blob/main/README.md",
+      "formats": [
+        "application shift-template defaults"
+      ],
+      "evidence": "Application documents Thai defaults ช, ก, บ, ด; these are local app defaults, not universal translations."
+    },
+    {
+      "id": "rotaleave-uk",
+      "name": "RotaLeave weekly rota template",
+      "url": "https://rotaleave.co.uk/templates/staff-rota-template-excel",
+      "formats": [
+        "weekly employee-by-day time table with non-working codes"
+      ],
+      "evidence": "Documents OFF, A/L, S and T for off, annual leave, sick and training."
+    },
+    {
+      "id": "tarangvane-thai",
+      "name": "TarangVane Thai Excel shift schedule template",
+      "url": "https://tarangvane.com/guides/shift-schedule-excel-template/",
+      "formats": [
+        "Thai monthly employee-by-date grid"
+      ],
+      "evidence": "Describes Thai codes ช/บ/ด/ห/ล for morning/afternoon/night/off/leave."
+    },
+    {
+      "id": "comsiam-thai",
+      "name": "ComSiam staff roster Excel guide",
+      "url": "https://comsiam.com/staff-roster-excel/",
+      "formats": [
+        "Thai/English employee-by-weekday grid",
+        "shift code master sheet"
+      ],
+      "evidence": "Example D/E/N/O/L/R with R as relief/cover duty."
+    },
+    {
+      "id": "nurse-flow-thai",
+      "name": "Nurse Flow user manual",
+      "url": "https://nurse-flow.com/public/manual.php",
+      "formats": [
+        "nursing personal calendar",
+        "shift summary"
+      ],
+      "evidence": "Documents Thai morning/afternoon/night labels and special OT/on-call indicators, but does not specify literal universal symbols for the special indicators."
+    }
+  ],
+  "entries": [
+    {
+      "id": "shift-early-e",
+      "code": "E",
+      "category": "work_shift",
+      "displayName": "Early shift",
+      "locale": "en",
+      "meaning": "Early-start work shift; exact hours are defined by the source workbook.",
+      "time": null,
+      "sourceIds": [
+        "squadra-monthly",
+        "cohesyve-weekly",
+        "inshift-rota",
+        "interactivecode-rota"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "shift-late-l",
+      "code": "L",
+      "category": "work_shift",
+      "displayName": "Late shift",
+      "locale": "en",
+      "meaning": "Late/evening work shift; exact hours are defined by the source workbook.",
+      "time": null,
+      "sourceIds": [
+        "squadra-monthly",
+        "cohesyve-weekly",
+        "inshift-rota",
+        "interactivecode-rota"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "shift-night-n",
+      "code": "N",
+      "category": "work_shift",
+      "displayName": "Night shift",
+      "locale": "en",
+      "meaning": "Night work shift; exact hours and overnight accounting are defined locally.",
+      "time": null,
+      "sourceIds": [
+        "squadra-monthly",
+        "cohesyve-weekly",
+        "emplotec-duty",
+        "clockestra-healthcare",
+        "inshift-rota",
+        "interactivecode-rota",
+        "workbami-shift"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "shift-day-d",
+      "code": "D",
+      "category": "work_shift",
+      "displayName": "Day shift",
+      "locale": "en",
+      "meaning": "Day shift in some templates; other sources use D for a specific 12-hour day pattern.",
+      "time": null,
+      "sourceIds": [
+        "clockestra-healthcare",
+        "orgflow-shifts",
+        "workbami-shift"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "shift-mid-m",
+      "code": "M",
+      "category": "work_shift",
+      "displayName": "Mid shift",
+      "locale": "en",
+      "meaning": "Midday/middle shift in some templates; not globally standardized.",
+      "time": null,
+      "sourceIds": [
+        "inshift-rota",
+        "orgflow-shifts"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "shift-afternoon-a",
+      "code": "A",
+      "category": "work_shift",
+      "displayName": "Morning or afternoon shift (source-defined)",
+      "locale": "en",
+      "meaning": "A is used for morning in one duty-roster example and afternoon in another template; always resolve from the workbook legend.",
+      "time": null,
+      "sourceIds": [
+        "emplotec-duty",
+        "orgflow-shifts"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "shift-evening-b",
+      "code": "B",
+      "category": "work_shift",
+      "displayName": "Evening shift (source-defined)",
+      "locale": "en",
+      "meaning": "Second/evening shift in the cited duty-roster example.",
+      "time": "14:00-22:00 (example only)",
+      "sourceIds": [
+        "emplotec-duty"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "shift-night-c",
+      "code": "C",
+      "category": "work_shift",
+      "displayName": "Third/night shift (source-defined)",
+      "locale": "en",
+      "meaning": "Third/night shift in the cited duty-roster example.",
+      "time": "22:00-06:00 (example only)",
+      "sourceIds": [
+        "emplotec-duty"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "shift-general-g",
+      "code": "G",
+      "category": "work_shift",
+      "displayName": "General shift",
+      "locale": "en",
+      "meaning": "General/daytime shift in the cited duty-roster example.",
+      "time": "09:00-18:00 (example only)",
+      "sourceIds": [
+        "emplotec-duty"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "shift-d7",
+      "code": "D7",
+      "category": "work_shift",
+      "displayName": "Day shift",
+      "locale": "en",
+      "meaning": "Healthcare day shift.",
+      "time": "07:00-15:00 (template example)",
+      "sourceIds": [
+        "clockestra-healthcare"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "shift-e15",
+      "code": "E15",
+      "category": "work_shift",
+      "displayName": "Evening shift",
+      "locale": "en",
+      "meaning": "Healthcare evening shift.",
+      "time": "15:00-23:00 (template example)",
+      "sourceIds": [
+        "clockestra-healthcare"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "shift-n23",
+      "code": "N23",
+      "category": "work_shift",
+      "displayName": "Night shift",
+      "locale": "en",
+      "meaning": "Healthcare night shift.",
+      "time": "23:00-07:00 (template example)",
+      "sourceIds": [
+        "clockestra-healthcare"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "shift-12d",
+      "code": "12D",
+      "category": "work_shift",
+      "displayName": "12-hour day shift",
+      "locale": "en",
+      "meaning": "Twelve-hour day pattern.",
+      "time": "07:00-19:30 (template example)",
+      "sourceIds": [
+        "clockestra-healthcare"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "shift-12n",
+      "code": "12N",
+      "category": "work_shift",
+      "displayName": "12-hour night shift",
+      "locale": "en",
+      "meaning": "Twelve-hour night pattern.",
+      "time": "19:00-07:30 (template example)",
+      "sourceIds": [
+        "clockestra-healthcare"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "rest-off",
+      "code": "OFF",
+      "category": "rest_day",
+      "displayName": "Scheduled day off",
+      "locale": "en",
+      "meaning": "Not rostered to work; may differ from weekly off or compensatory off.",
+      "time": null,
+      "sourceIds": [
+        "squadra-monthly",
+        "cohesyve-weekly",
+        "emplotec-duty",
+        "clockestra-healthcare",
+        "orgflow-shifts",
+        "workbami-shift"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "rest-o",
+      "code": "O",
+      "category": "rest_day",
+      "displayName": "Day off",
+      "locale": "en",
+      "meaning": "Day off in some rota templates; do not confuse with numeric zero or a letter O in other fields.",
+      "time": null,
+      "sourceIds": [
+        "inshift-rota"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "rest-x",
+      "code": "X",
+      "category": "rest_day",
+      "displayName": "Day off",
+      "locale": "en",
+      "meaning": "Day off in one staff rota example; other systems may use X differently.",
+      "time": null,
+      "sourceIds": [
+        "interactivecode-rota",
+        "healthcare-nurse-legend"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "rest-wo",
+      "code": "WO",
+      "category": "rest_day",
+      "displayName": "Weekly off",
+      "locale": "en",
+      "meaning": "Fixed weekly rest day in the cited duty-roster example.",
+      "time": null,
+      "sourceIds": [
+        "emplotec-duty"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "rest-rdo",
+      "code": "RDO",
+      "category": "rest_day",
+      "displayName": "Rostered day off",
+      "locale": "en",
+      "meaning": "Rostered day off in the cited monthly rota example.",
+      "time": null,
+      "sourceIds": [
+        "inshift-rota"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "leave-al",
+      "code": "AL",
+      "category": "leave",
+      "displayName": "Annual leave",
+      "locale": "en",
+      "meaning": "Annual/vacation leave.",
+      "time": null,
+      "sourceIds": [
+        "squadra-monthly",
+        "cohesyve-weekly",
+        "rosterelf-uk",
+        "inshift-rota"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "leave-vac",
+      "code": "VAC",
+      "category": "leave",
+      "displayName": "Vacation",
+      "locale": "en",
+      "meaning": "Approved vacation in the cited healthcare template.",
+      "time": null,
+      "sourceIds": [
+        "clockestra-healthcare"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "leave-h",
+      "code": "H",
+      "category": "leave",
+      "displayName": "Holiday or leave (source-defined)",
+      "locale": "en",
+      "meaning": "Holiday/leave in one rota example; H can mean other things elsewhere.",
+      "time": null,
+      "sourceIds": [
+        "interactivecode-rota",
+        "emplotec-duty"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "leave-l",
+      "code": "L",
+      "category": "leave",
+      "displayName": "Leave (source-defined)",
+      "locale": "en",
+      "meaning": "Leave in the cited duty-roster example, while L means Late in several other sources. Requires legend-based resolution.",
+      "time": null,
+      "sourceIds": [
+        "emplotec-duty",
+        "cohesyve-weekly",
+        "inshift-rota"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "leave-sick",
+      "code": "SICK",
+      "category": "absence",
+      "displayName": "Sick leave",
+      "locale": "en",
+      "meaning": "Sick leave/absence.",
+      "time": null,
+      "sourceIds": [
+        "rosterelf-uk",
+        "workbami-shift"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "leave-s",
+      "code": "S",
+      "category": "absence",
+      "displayName": "Sick (source-defined)",
+      "locale": "en",
+      "meaning": "Sick absence in one rota template; elsewhere S may be a specialist duty code.",
+      "time": null,
+      "sourceIds": [
+        "rotaleave-uk"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "leave-bh",
+      "code": "BH",
+      "category": "leave",
+      "displayName": "Bank holiday",
+      "locale": "en",
+      "meaning": "Bank holiday in the cited UK rota template.",
+      "time": null,
+      "sourceIds": [
+        "rosterelf-uk"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "leave-toil",
+      "code": "TOIL",
+      "category": "leave",
+      "displayName": "Time off in lieu",
+      "locale": "en",
+      "meaning": "Compensatory time off in lieu in the cited UK rota template.",
+      "time": null,
+      "sourceIds": [
+        "rosterelf-uk"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "overtime-ot",
+      "code": "OT",
+      "category": "overtime",
+      "displayName": "Overtime",
+      "locale": "en",
+      "meaning": "Overtime marker/shift; whether it adds hours depends on the source definition.",
+      "time": null,
+      "sourceIds": [
+        "clockestra-healthcare",
+        "emplotec-duty"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "oncall-percent",
+      "code": "%",
+      "category": "on_call",
+      "displayName": "On call",
+      "locale": "en",
+      "meaning": "On-call status in a local nursing schedule legend.",
+      "time": null,
+      "sourceIds": [
+        "healthcare-nurse-legend"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "training-t",
+      "code": "T",
+      "category": "training",
+      "displayName": "Training",
+      "locale": "en",
+      "meaning": "Training day marker in one weekly rota template; may conflict with other local meanings.",
+      "time": null,
+      "sourceIds": [
+        "rotaleave-uk"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "training-edu",
+      "code": "e",
+      "category": "training",
+      "displayName": "Education",
+      "locale": "en",
+      "meaning": "Education assignment marker in a local nursing legend; lowercase is significant.",
+      "time": null,
+      "sourceIds": [
+        "healthcare-nurse-legend"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "availability-equals",
+      "code": "=",
+      "category": "availability",
+      "displayName": "Available",
+      "locale": "en",
+      "meaning": "Availability marker in a local nursing schedule legend.",
+      "time": null,
+      "sourceIds": [
+        "healthcare-nurse-legend"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "admin-hyphen",
+      "code": "-",
+      "category": "administrative",
+      "displayName": "Not rostered at this site",
+      "locale": "en",
+      "meaning": "Site-specific not-rostered marker in one duty roster; do not assume it means blank or off globally.",
+      "time": null,
+      "sourceIds": [
+        "emplotec-duty"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "th-shift-morning",
+      "code": "ช",
+      "category": "work_shift",
+      "displayName": "เวรเช้า",
+      "locale": "th",
+      "meaning": "PHakphum Calendar documented default code for morning shift; exact hours come from the user's shift template.",
+      "time": null,
+      "sourceIds": [
+        "phakphum-calendar-defaults"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "th-shift-day",
+      "code": "ก",
+      "category": "work_shift",
+      "displayName": "เวรกลางวัน",
+      "locale": "th",
+      "meaning": "PHakphum Calendar documented default code for daytime shift; exact hours come from the user's shift template.",
+      "time": null,
+      "sourceIds": [
+        "phakphum-calendar-defaults"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "th-shift-afternoon",
+      "code": "บ",
+      "category": "work_shift",
+      "displayName": "เวรบ่าย",
+      "locale": "th",
+      "meaning": "PHakphum Calendar documented default code for afternoon shift; exact hours come from the user's shift template.",
+      "time": null,
+      "sourceIds": [
+        "phakphum-calendar-defaults"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "th-shift-night",
+      "code": "ด",
+      "category": "work_shift",
+      "displayName": "เวรดึก",
+      "locale": "th",
+      "meaning": "PHakphum Calendar documented default code for night shift; exact hours come from the user's shift template.",
+      "time": null,
+      "sourceIds": [
+        "phakphum-calendar-defaults"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "th-rest-h",
+      "code": "ห",
+      "category": "rest_day",
+      "displayName": "วันหยุด",
+      "locale": "th",
+      "meaning": "Thai off/rest-day code in the cited monthly template; confirm whether it means weekly off or another local rest category.",
+      "time": null,
+      "sourceIds": [
+        "tarangvane-thai"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "th-leave-l",
+      "code": "ล",
+      "category": "leave",
+      "displayName": "ลา",
+      "locale": "th",
+      "meaning": "Thai leave code in the cited monthly template; leave subtype is not specified by the code alone.",
+      "time": null,
+      "sourceIds": [
+        "tarangvane-thai"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "th-relief-r",
+      "code": "R",
+      "category": "administrative",
+      "displayName": "Reliever / relief duty",
+      "locale": "en",
+      "meaning": "Relief/cover assignment in one roster guide; do not treat as a shift time without a local definition.",
+      "time": null,
+      "sourceIds": [
+        "comsiam-thai"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    }
+  ]
+}
