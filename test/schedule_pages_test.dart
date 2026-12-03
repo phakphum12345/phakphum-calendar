@@ -149,6 +149,35 @@ void main() {
       findsNothing,
     );
   });
+  testWidgets('focus mode hides secondary panels and can be exited', (
+    tester,
+  ) async {
+    final controller = _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: ScheduleWorkspacePage(controller: controller)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filters'), findsOneWidget);
+    final focusToggle = find.byKey(
+      const ValueKey('schedule-focus-mode-toggle'),
+    );
+    expect(focusToggle, findsOneWidget);
+    await tester.tap(focusToggle);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filters'), findsNothing);
+    expect(find.text('Statistics'), findsNothing);
+    expect(find.text('Shift legend'), findsNothing);
+    expect(find.byType(ScheduleGrid), findsOneWidget);
+
+    await tester.tap(focusToggle);
+    await tester.pumpAndSettle();
+    expect(find.text('Filters'), findsOneWidget);
+  });
+
 }
 
 ScheduleController _controller() {
@@ -184,35 +213,6 @@ ScheduleController _controller() {
     const ShiftAssignment(employee: employee, shift: shift),
   );
   return controller;
-
-  testWidgets('focus mode hides secondary panels and can be exited', (
-    tester,
-  ) async {
-    final controller = _controller();
-    addTearDown(controller.dispose);
-
-    await tester.pumpWidget(
-      MaterialApp(home: ScheduleWorkspacePage(controller: controller)),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Filters'), findsOneWidget);
-    final focusToggle = find.byKey(
-      const ValueKey('schedule-focus-mode-toggle'),
-    );
-    expect(focusToggle, findsOneWidget);
-    await tester.tap(focusToggle);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Filters'), findsNothing);
-    expect(find.text('Statistics'), findsNothing);
-    expect(find.text('Shift legend'), findsNothing);
-    expect(find.byType(ScheduleGrid), findsOneWidget);
-
-    await tester.tap(focusToggle);
-    await tester.pumpAndSettle();
-    expect(find.text('Filters'), findsOneWidget);
-  });
 
 
 }
