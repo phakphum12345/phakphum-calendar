@@ -13,6 +13,8 @@ class NavigationLayoutPreferences {
     this.tabWidths = const <String, double>{},
     this.sidebarWidth = 248,
     this.sidebarCollapsed = false,
+    this.navigationCollapsed = false,
+    this.pinnedToolsCollapsed = false,
   });
 
   static const storageKey = 'app.navigation_layout.v1';
@@ -26,6 +28,8 @@ class NavigationLayoutPreferences {
   final Map<String, double> tabWidths;
   final double sidebarWidth;
   final bool sidebarCollapsed;
+  final bool navigationCollapsed;
+  final bool pinnedToolsCollapsed;
 
   List<String> orderedIds(Iterable<String> availableIds) {
     final available = availableIds.toSet();
@@ -71,12 +75,16 @@ class NavigationLayoutPreferences {
     Map<String, double>? tabWidths,
     double? sidebarWidth,
     bool? sidebarCollapsed,
+    bool? navigationCollapsed,
+    bool? pinnedToolsCollapsed,
   }) => NavigationLayoutPreferences(
     orientation: orientation ?? this.orientation,
     order: order ?? this.order,
     tabWidths: tabWidths ?? this.tabWidths,
     sidebarWidth: sidebarWidth ?? this.sidebarWidth,
     sidebarCollapsed: sidebarCollapsed ?? this.sidebarCollapsed,
+    navigationCollapsed: navigationCollapsed ?? this.navigationCollapsed,
+    pinnedToolsCollapsed: pinnedToolsCollapsed ?? this.pinnedToolsCollapsed,
   );
 
   Map<String, Object?> toJson() => {
@@ -86,6 +94,8 @@ class NavigationLayoutPreferences {
     'tabWidths': tabWidths,
     'sidebarWidth': sidebarWidth,
     'sidebarCollapsed': sidebarCollapsed,
+    'navigationCollapsed': navigationCollapsed,
+    'pinnedToolsCollapsed': pinnedToolsCollapsed,
   };
 
   String encode() => jsonEncode(toJson());
@@ -128,6 +138,8 @@ class NavigationLayoutPreferences {
                 .toDouble()
             : 248,
         sidebarCollapsed: value['sidebarCollapsed'] == true,
+        navigationCollapsed: value['navigationCollapsed'] == true,
+        pinnedToolsCollapsed: value['pinnedToolsCollapsed'] == true,
       );
     } on Object {
       return const NavigationLayoutPreferences();
