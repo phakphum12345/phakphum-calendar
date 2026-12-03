@@ -60,6 +60,30 @@ class ImageRosterGridParser {
         ),
       );
     }
+    final uniqueDates = <String>{};
+    final hasDuplicateDates = dateColumns.any(
+      (column) => !uniqueDates.add(column.date.toIso8601String().substring(0, 10)),
+    );
+    if (hasDuplicateDates) {
+      return MonthlyRosterParseReport(
+        sections: const [],
+        warnings: const [
+          'พบวันที่ซ้ำในหัวตาราง OCR กรุณาแก้วันที่ให้ไม่ซ้ำก่อนนำเข้า',
+        ],
+        sourceSheetCount: 1,
+        sheetSummaries: [
+          MonthlyRosterSheetScanSummary(
+            sheetId: 0,
+            title: sourceSheetTitle,
+            hidden: false,
+            blockCount: 0,
+            assignmentCount: 0,
+            warningCount: 1,
+          ),
+        ],
+        sourceFingerprint: sourceFingerprint,
+      );
+    }
     final assignments = <MonthlyRosterAssignment>[];
     final codes = <String>{};
     for (var rowIndex = headerIndex + 1; rowIndex < rows.length; rowIndex++) {
