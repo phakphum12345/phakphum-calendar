@@ -24,22 +24,22 @@ The branch SHA column is refreshed to the current branch refs. Ahead/behind figu
 
 | Branch | Comparison / observed diff | Disposition |
 |---|---|---|
-| `feat/adaptive-monthly-roster-reader` | 34 ahead / 1,082 behind; parser/controller/sheets/timeline tests | Sampled parser file is much older/smaller than main (13 KB vs 56 KB); no port. Branch is heavily stale. |
-| `feat/ai-roster-import-support` | 13 ahead / 1,249 behind; app controller and app shell | Sampled app-shell file is older/smaller than main; no port. Branch is heavily stale. |
-| `feat/universal-roster-axis-parser-2026-11-27` | 41 ahead / 701 behind; adds vertical parser and axis mapping | Axis mapping file matches main; sampled vertical parser is older/smaller than main. Do not port wholesale; verify remaining tests only if gap found. |
-| `feat/api-normalized-error-envelope` | 25 ahead / 18 behind; middleware/bootstrap/client-error tests | Sampled Request ID middleware matches main exactly; likely superseded. Bootstrap integration is centralized in main. |
-| `fix/api-error-request-id-body` | 2 ahead / 24 behind; bootstrap and API tests | Branch has inline response normalization; main has centralized, more complete AttachRequestId::normalizeApiError. Superseded in sampled path. |
-| `fix/transaction-api-structured-errors-rebased` | 9 ahead / 16 behind; transaction API client/tests | Sampled client file matches main exactly; no port from this path. |
-| `feat/notification-outbox-request-correlation-2026-12-02` | 15 ahead / 17 behind; outbox migration/service/worker/web-push tests | Sampled migration and service files match main exactly; no port from these paths. |
-| `fix/shift-pay-half-up-rounding-parity` | 13 ahead / 15 behind; calculator and tests | Sampled Dart calculator and test files match main exactly; no port from these paths. |
-| `feat/shift-pay-fulfillment-evidence-20261129` | 6 ahead / 60 behind; evidence service/statement builder/tests | Sampled fulfillment evidence service matches main exactly; no port from this path. |
-| `test/schedule-protocol-v1-restart-recovery-20261130` | 1 ahead / 34 behind; journal/repository restart tests | Sampled journal test matches main exactly; no port from this path. |
-| `work/security-tenant-acceptance-2026-11-29` | 4 ahead / 48 behind; security-related PHP tests and encryptor | Sampled employment-profile test matches main. The differing ShiftWorkConfirmation test on this branch is an older fixture/helper variant; main has a newer future-date helper and an additional self-service statement scope/IDOR test. No branch-only security test should be ported from this stale branch. |
-| `repair/roster-xopd-fidelity-clean-20261201` | 1 ahead / 35 behind; parser regression test candidate | Monthly parser test blob matches main exactly; duplicate test branch points to same commit. No cherry-pick warranted. |
-| `feat/google-oauth-app-managed-setup-20261128` | 7 ahead / 71 behind; OAuth UX/docs/tests | Sampled auth service and app-shell files are older than main; no port from sampled paths. |
-| `docs/backend-production-readiness-reconcile` | 8 ahead / 4 behind; production deployment docs | Sampled production deployment guide matches main exactly; no port from this path. |
-| `feat/organization-schedule-sharing-contract` | 3 ahead / 4 behind; adds ADR only | ADR is actually a read-only roster-import scope clarification and explicitly disallows organization Schedule write/store; not a sharing contract. PR #294 already addresses read-only import scope. Do not port as SCH-02 design. |
-| `feat/canonical-schedule-backup-artifacts` | 4 ahead / 3 behind; backup service and workspace/test changes | Sampled canonical backup service matches main exactly; no port from this path. |
+| `feat/adaptive-monthly-roster-reader` | 34 ahead / 1085 behind; 13 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `feat/ai-roster-import-support` | 13 ahead / 1252 behind; 4 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `feat/universal-roster-axis-parser-2026-11-27` | 41 ahead / 704 behind; 14 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `feat/api-normalized-error-envelope` | 25 ahead / 21 behind; 3 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `fix/api-error-request-id-body` | 2 ahead / 27 behind; 2 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `fix/transaction-api-structured-errors-rebased` | 9 ahead / 19 behind; 2 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `feat/notification-outbox-request-correlation-2026-12-02` | 15 ahead / 20 behind; 10 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `fix/shift-pay-half-up-rounding-parity` | 13 ahead / 18 behind; 3 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `feat/shift-pay-fulfillment-evidence-20261129` | 6 ahead / 63 behind; 4 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `test/schedule-protocol-v1-restart-recovery-20261130` | 1 ahead / 37 behind; 2 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `work/security-tenant-acceptance-2026-11-29` | 4 ahead / 51 behind; 5 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `repair/roster-xopd-fidelity-clean-20261201` | 1 ahead / 38 behind; 1 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `feat/google-oauth-app-managed-setup-20261128` | 7 ahead / 74 behind; 6 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `docs/backend-production-readiness-reconcile` | 8 ahead / 7 behind; 4 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `feat/organization-schedule-sharing-contract` | 3 ahead / 7 behind; 1 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `feat/canonical-schedule-backup-artifacts` | 4 ahead / 6 behind; 3 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
 
 ### Specific duplicate-content check
 
@@ -109,8 +109,8 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `docs/post-merge-status-20261120` | `b82ec3ab0ae429699401da433d804a73eddd42dc` | NOT FILE-REVIEWED |
 | `docs/post-merge-status-20261122` | `e1c0056b7341539570724d5cb1a60182fdeee539` | NOT FILE-REVIEWED |
 | `docs/project-completion-audit-20261127` | `2eddbe0060aa42c8f39ff18506c904ed0b164964` | NOT FILE-REVIEWED |
-| `docs/project-reconciliation-work-breakdown-2026-12-04` | `9b2d5b249c1516f54cea50227cf15dafa582576f` | OPEN PR HEAD (#305) |
-| `docs/read-only-roster-import-scope` | `38dfe07da667ec6ee3f91cd1dcaa199eebce2434` | MERGED PR HEAD (#294) |
+| `docs/project-reconciliation-work-breakdown-2026-12-04` | `9ff3646e6edc3552d9b7bffa1edb251159560a27` | OPEN PR HEAD |
+| `docs/read-only-roster-import-scope` | `38dfe07da667ec6ee3f91cd1dcaa199eebce2434` | MERGED PR HEAD |
 | `docs/reconcile-after-membership-audit-20261124` | `0eb0ed1254554075f911d0bdd1d6d18ed3039704` | NOT FILE-REVIEWED |
 | `docs/reconcile-calendar-live-status-20261128` | `aa2ef9440b37b6575563e404f7e56ae776b6b738` | NOT FILE-REVIEWED |
 | `docs/reconcile-current-status-2026-11-27` | `ea8a95be5444d7347a22c80cd1da349114b4bde1` | NOT FILE-REVIEWED |
@@ -130,18 +130,18 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `docs/universal-roster-ingestion-reconciliation-2026-11-26` | `d8713d1a11e474f091a7d714ba318f77a38f713e` | NOT FILE-REVIEWED |
 | `docs/universal-roster-intelligence-masterplan-2026-11-24` | `2234acde95dbe616225c051eafa2da15ff963547` | NOT FILE-REVIEWED |
 | `feat/adaptive-monthly-roster-reader` | `008cb7512b86ae9eb0358a57df422b2d3c107db8` | SELECTED ORPHAN REVIEW |
-| `feat/adaptive-monthly-roster-toolbar` | `99df213dd39de2aaba9a464d09a40bad6cc94378` | OPEN PR HEAD (#303) |
-| `feat/adaptive-page-content-spacing` | `b6db06df793d6a17e9f6ceb8b6348e403e9508a0` | OPEN PR HEAD (#304) |
-| `feat/adaptive-roster-table-resizing` | `f950b21cbd0adfa8c1b9bd14ca10db7697e1133e` | OPEN PR HEAD (#302) |
-| `feat/adaptive-roster-table-workspace` | `5c3b95c0ae61508d0a00227dbd6fecde17e428b6` | OPEN PR HEAD (#301) |
-| `feat/adaptive-workspace-appbar` | `36b47bd6cbd0ab925132f8c8bad7dd39c9710008` | OPEN PR HEAD (#299) |
-| `feat/adaptive-workspace-focus-mode` | `6cad8a1deca9debbd6a7bc0fcde299636ad780b7` | MERGED PR HEAD (#300) |
-| `feat/adaptive-workspace-navigation` | `7d4b6247313d604824f9e4de29e985121397f6e6` | MERGED PR HEAD (#298) |
+| `feat/adaptive-monthly-roster-toolbar` | `99df213dd39de2aaba9a464d09a40bad6cc94378` | OPEN PR HEAD |
+| `feat/adaptive-page-content-spacing` | `b6db06df793d6a17e9f6ceb8b6348e403e9508a0` | OPEN PR HEAD |
+| `feat/adaptive-roster-table-resizing` | `f950b21cbd0adfa8c1b9bd14ca10db7697e1133e` | OPEN PR HEAD |
+| `feat/adaptive-roster-table-workspace` | `5c3b95c0ae61508d0a00227dbd6fecde17e428b6` | OPEN PR HEAD |
+| `feat/adaptive-workspace-appbar` | `36b47bd6cbd0ab925132f8c8bad7dd39c9710008` | OPEN PR HEAD |
+| `feat/adaptive-workspace-focus-mode` | `6cad8a1deca9debbd6a7bc0fcde299636ad780b7` | MERGED PR HEAD |
+| `feat/adaptive-workspace-navigation` | `7d4b6247313d604824f9e4de29e985121397f6e6` | MERGED PR HEAD |
 | `feat/ai-provider-research-foundation` | `49c4d0d5b4fa883193a04763acd2a4e3c7cc7bfb` | NOT FILE-REVIEWED |
 | `feat/ai-roster-import-support` | `486a4e7d7ff167ea1c00d8e1b7ed134f8cfb892b` | SELECTED ORPHAN REVIEW |
 | `feat/api-normalized-error-envelope` | `5f74c09c690ceb656fdfdbc839eba411ff45ef3a` | SELECTED ORPHAN REVIEW |
-| `feat/api-request-correlation-contract-2026-12-04` | `6ba8c2c13f67de386e24a54aa7b1c8ad71afcab7` | CLOSED DUPLICATE (#307; superseded by #306) |
-| `feat/api-request-correlation-contract-20261204` | `16b57b4663d07d5642d58641502c926ca513995a` | OPEN PR HEAD (#306) |
+| `feat/api-request-correlation-contract-2026-12-04` | `6ba8c2c13f67de386e24a54aa7b1c8ad71afcab7` | CLOSED PR HEAD (DUPLICATE) |
+| `feat/api-request-correlation-contract-20261204` | `1cfe036621f679e6061e37d20c026aae9079b389` | OPEN PR HEAD |
 | `feat/authoritative-roster-timezones-20261129` | `66fbe86829ca177351d74addeaae926843802fe3` | NOT FILE-REVIEWED |
 | `feat/auto-analyze-roster-import` | `bbadef46e4ff1b1e3fdadc8c94d54dbcdbcf5bb4` | NOT FILE-REVIEWED |
 | `feat/backend-shift-pay-calculation-snapshots-20261125` | `a322399dc6293aba5ea83bead9a4d977732005b6` | NOT FILE-REVIEWED |
@@ -150,8 +150,8 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `feat/calendar-sync-reconciliation-mainline-20261125` | `5145f79fc309d3f34b70273addaeb16f5d1574b4` | NOT FILE-REVIEWED |
 | `feat/calendar-sync-workflow-entry-20261118` | `aa513a0a3fa44f1a14215ba0bdf222a3913a3105` | NOT FILE-REVIEWED |
 | `feat/canonical-schedule-backup-artifacts` | `6230488e96fc886798c200a6461cd53abe78a4a8` | SELECTED ORPHAN REVIEW |
-| `feat/central-shift-code-registry` | `d44b619e66a97e5a357b31b540334a2fe8578ab5` | OPEN PR HEAD (#295) |
-| `feat/cropped-image-roster-import` | `339468f7031fe19fa528670e443acb2bff5789a7` | OPEN PR HEAD (#296) |
+| `feat/central-shift-code-registry` | `d44b619e66a97e5a357b31b540334a2fe8578ab5` | OPEN PR HEAD |
+| `feat/cropped-image-roster-import` | `fc8f13c274b501c20203fe39ac8bba41b82a0650` | OPEN PR HEAD |
 | `feat/cross-platform-runtime-automation` | `d6933fb9bcc94e9882af0f8eb80ed5ce75d9d5b8` | NOT FILE-REVIEWED |
 | `feat/customizable-navigation-layout-20261128` | `c13e811ae16d05a91f1ae5443623e246e1246713` | NOT FILE-REVIEWED |
 | `feat/devcontainer-quickstart` | `7c95f4c06f27397209bef870766a20b1f625f308` | NOT FILE-REVIEWED |
@@ -374,7 +374,6 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `work/e2e-completion-2026-11-29` | `d64c0c09a3a988d81ffeeecc075b30f337d16e68` | NOT FILE-REVIEWED |
 | `work/e2e-followup-2026-11-29` | `4e395d23e3c4f1bc2fabe9782a96caf2a06c3fff` | NOT FILE-REVIEWED |
 | `work/security-tenant-acceptance-2026-11-29` | `25ae7ed73c0e30e60799120cd5eb6feadc8ffd69` | SELECTED ORPHAN REVIEW |
-
 ## Follow-up rules
 
 1. For every `NOT FILE-REVIEWED` branch, compare it with current main and inspect file-level changes before assigning a final disposition.
