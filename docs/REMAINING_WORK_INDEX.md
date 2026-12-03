@@ -28,6 +28,7 @@
 | #303 | Adaptive monthly roster toolbar | Depends on #299. |
 | #304 | Adaptive page-content spacing | Depends on #303. |
 | #305 | Project reconciliation and dependency registry | Documentation-only; branch inventory and task plan. |
+| #305 | Project reconciliation and dependency registry | Documentation-only; branch inventory and task plan. |
 | #305 | Project-wide work index and dependency plan | Documentation-only reconciliation; exact-head CI/review gate applies. |
 
 All 11 open PRs had no submitted reviews or inline review comments at the last audit. Workspace CI snapshots had queued/in-progress jobs; #300 also had a cancelled macOS/Xcode job. Re-fetch exact base/head, changed files, reviews, and every applicable check before any merge. A mergeable flag is not a merge gate.
