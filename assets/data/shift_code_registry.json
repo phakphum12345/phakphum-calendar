@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "registryVersion": "0.1.0",
   "status": "curated-seed-not-universal",
-  "normalizationPolicy": "Codes are case-sensitive source labels. Never infer a canonical meaning from a code alone; resolve by workbook legend, source profile, user mapping, and local organization rules.",
+  "normalizationPolicy": "Codes are case-sensitive source labels. Never infer a canonical meaning from a code alone; resolve by workbook legend, source profile, user mapping, and local organization rules. Thai source examples such as ช/บ/ด/ห/ล are retained as Thai literals and are not transliterated into Latin aliases.",
   "categories": [
     "work_shift",
     "rest_day",
@@ -130,6 +130,35 @@
         "weekly employee-by-day time table with non-working codes"
       ],
       "evidence": "Documents OFF, A/L, S and T for off, annual leave, sick and training."
+    },
+    {
+      "id": "tarangvane-thai",
+      "name": "TarangVane Thai Excel shift schedule template",
+      "url": "https://tarangvane.com/guides/shift-schedule-excel-template/",
+      "formats": [
+        "Thai monthly employee-by-date grid"
+      ],
+      "evidence": "Describes Thai codes ช/บ/ด/ห/ล for morning/afternoon/night/off/leave."
+    },
+    {
+      "id": "comsiam-thai",
+      "name": "ComSiam staff roster Excel guide",
+      "url": "https://comsiam.com/staff-roster-excel/",
+      "formats": [
+        "Thai/English employee-by-weekday grid",
+        "shift code master sheet"
+      ],
+      "evidence": "Example D/E/N/O/L/R with R as relief/cover duty."
+    },
+    {
+      "id": "nurse-flow-thai",
+      "name": "Nurse Flow user manual",
+      "url": "https://nurse-flow.com/public/manual.php",
+      "formats": [
+        "nursing personal calendar",
+        "shift summary"
+      ],
+      "evidence": "Documents Thai morning/afternoon/night labels and special OT/on-call indicators, but does not specify literal universal symbols for the special indicators."
     }
   ],
   "entries": [
@@ -677,6 +706,48 @@
       "time": null,
       "sourceIds": [
         "phakphum-calendar-defaults"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "th-rest-h",
+      "code": "ห",
+      "category": "rest_day",
+      "displayName": "วันหยุด",
+      "locale": "th",
+      "meaning": "Thai off/rest-day code in the cited monthly template; confirm whether it means weekly off or another local rest category.",
+      "time": null,
+      "sourceIds": [
+        "tarangvane-thai"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "th-leave-l",
+      "code": "ล",
+      "category": "leave",
+      "displayName": "ลา",
+      "locale": "th",
+      "meaning": "Thai leave code in the cited monthly template; leave subtype is not specified by the code alone.",
+      "time": null,
+      "sourceIds": [
+        "tarangvane-thai"
+      ],
+      "contextual": true,
+      "requiresLocalConfirmation": true
+    },
+    {
+      "id": "th-relief-r",
+      "code": "R",
+      "category": "administrative",
+      "displayName": "Reliever / relief duty",
+      "locale": "en",
+      "meaning": "Relief/cover assignment in one roster guide; do not treat as a shift time without a local definition.",
+      "time": null,
+      "sourceIds": [
+        "comsiam-thai"
       ],
       "contextual": true,
       "requiresLocalConfirmation": true
