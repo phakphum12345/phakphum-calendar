@@ -6,7 +6,7 @@ class RosterDisplayPreferences {
   const RosterDisplayPreferences({
     this.viewMode = 'month', this.zoom = 1, this.compact = false,
     this.maxAssignmentsPerDay = 3, this.showFilters = true,
-    this.showStatistics = true, this.showLegend = true,
+    this.showStatistics = true, this.showLegend = true, this.focusMode = false,
   });
   static const storageKey = 'schedule.roster_display.v1';
   final String viewMode;
@@ -16,10 +16,12 @@ class RosterDisplayPreferences {
   final bool showFilters;
   final bool showStatistics;
   final bool showLegend;
+  final bool focusMode;
 
   RosterDisplayPreferences copyWith({
     String? viewMode, double? zoom, bool? compact, int? maxAssignmentsPerDay,
     bool? showFilters, bool? showStatistics, bool? showLegend,
+    bool? focusMode,
   }) => RosterDisplayPreferences(
     viewMode: viewMode ?? this.viewMode,
     zoom: (zoom ?? this.zoom).clamp(0.75, 1.75).toDouble(),
@@ -28,12 +30,14 @@ class RosterDisplayPreferences {
     showFilters: showFilters ?? this.showFilters,
     showStatistics: showStatistics ?? this.showStatistics,
     showLegend: showLegend ?? this.showLegend,
+    focusMode: focusMode ?? this.focusMode,
   );
 
   String encode() => jsonEncode({
     'version': 1, 'viewMode': viewMode, 'zoom': zoom, 'compact': compact,
     'maxAssignmentsPerDay': maxAssignmentsPerDay, 'showFilters': showFilters,
     'showStatistics': showStatistics, 'showLegend': showLegend,
+    'focusMode': focusMode,
   });
 
   factory RosterDisplayPreferences.decode(String source) {
@@ -51,6 +55,7 @@ class RosterDisplayPreferences {
         showFilters: v['showFilters'] is bool ? v['showFilters'] as bool : true,
         showStatistics: v['showStatistics'] is bool ? v['showStatistics'] as bool : true,
         showLegend: v['showLegend'] is bool ? v['showLegend'] as bool : true,
+        focusMode: v['focusMode'] == true,
       );
     } on Object {
       return const RosterDisplayPreferences();

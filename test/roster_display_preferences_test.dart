@@ -8,11 +8,12 @@ void main() {
   group('RosterDisplayPreferences', () {
     test('round trips user display settings', () {
       const v = RosterDisplayPreferences(viewMode: 'week', zoom: 1.25, compact: true,
-        maxAssignmentsPerDay: 8, showFilters: false, showStatistics: true, showLegend: false);
+        maxAssignmentsPerDay: 8, showFilters: false, showStatistics: true, showLegend: false, focusMode: true);
       final r = RosterDisplayPreferences.decode(v.encode());
       expect(r.viewMode, 'week'); expect(r.zoom, 1.25); expect(r.compact, isTrue);
       expect(r.maxAssignmentsPerDay, 8); expect(r.showFilters, isFalse);
       expect(r.showStatistics, isTrue); expect(r.showLegend, isFalse);
+      expect(r.focusMode, isTrue);
     });
     test('clamps invalid values and falls back for unknown versions', () {
       final r = RosterDisplayPreferences.decode('{"version":1,"viewMode":"bad","zoom":9,"maxAssignmentsPerDay":99}');
@@ -28,6 +29,7 @@ void main() {
         showFilters: false,
         showStatistics: false,
         showLegend: true,
+        focusMode: true,
       );
       final store = RosterDisplayPreferencesStore();
 
@@ -41,6 +43,7 @@ void main() {
       expect(restored.showFilters, isFalse);
       expect(restored.showStatistics, isFalse);
       expect(restored.showLegend, isTrue);
+      expect(restored.focusMode, isTrue);
     });
   });
 }

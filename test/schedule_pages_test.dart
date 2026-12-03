@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:phakphum_calendar/features/schedule/data/schedule_service.dart';
 import 'package:phakphum_calendar/features/schedule/domain/department.dart';
 import 'package:phakphum_calendar/features/schedule/domain/employee.dart';
@@ -15,6 +16,9 @@ import 'package:phakphum_calendar/features/schedule/presentation/widgets/schedul
 import 'package:phakphum_calendar/features/schedule/presentation/widgets/schedule_view_selector.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('renders reusable monthly, weekly, and daily schedule views', (
     tester,
   ) async {
@@ -180,4 +184,35 @@ ScheduleController _controller() {
     const ShiftAssignment(employee: employee, shift: shift),
   );
   return controller;
+
+  testWidgets('focus mode hides secondary panels and can be exited', (
+    tester,
+  ) async {
+    final controller = _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: ScheduleWorkspacePage(controller: controller)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filters'), findsOneWidget);
+    final focusToggle = find.byKey(
+      const ValueKey('schedule-focus-mode-toggle'),
+    );
+    expect(focusToggle, findsOneWidget);
+    await tester.tap(focusToggle);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Filters'), findsNothing);
+    expect(find.text('Statistics'), findsNothing);
+    expect(find.text('Shift legend'), findsNothing);
+    expect(find.byType(ScheduleGrid), findsOneWidget);
+
+    await tester.tap(focusToggle);
+    await tester.pumpAndSettle();
+    expect(find.text('Filters'), findsOneWidget);
+  });
+
+
 }
