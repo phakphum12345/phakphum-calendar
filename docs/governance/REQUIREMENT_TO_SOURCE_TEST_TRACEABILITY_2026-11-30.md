@@ -2,8 +2,8 @@
 
 > ## Reconciliation addendum — 2026-12-04
 >
-> - Current source baseline: `main` `80a151f110dc5fe5e0fbca8a39b07cce2d3d02c7` (PR #294).
-> - Repository inventory: 307 PRs (11 open; 296 closed, including 257 merged and 39 closed-unmerged); 325 branches.
+> - Current source baseline: `main` `594d278fcaeb273b8d6cb668505bcfeb0b346783` (PR #300).
+> - Repository inventory: 307 PRs (9 open; 298 closed, including 259 merged and 39 closed-unmerged); 325 branches.
 > - Complete branch ref inventory and selected orphan comparisons: [Branch Inventory and Reconciliation](BRANCH_INVENTORY_2026-12-04.md). 295 refs remain explicitly unreviewed at file level.
 > - Canonical task registry: [Project Work Breakdown and Dependency Map](../PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md).
 > - Current live summary: [Master Work Index](../REMAINING_WORK_INDEX.md).
@@ -28,7 +28,7 @@
 > | Adaptive workspace/platforms | UX-01 | PRs #298–#304, workspace acceptance matrix | Exact-head CI/reviews, keyboard/screen-reader/accessibility, large-roster performance, responsive/device screenshots and Xcode evidence. |
 > | Production operations and release | OPS-01, REL-01 | Laravel deployment guide and CI workflows | Hosting/API origin, production DB/secrets/OAuth/VAPID, monitoring, backup/restore, rollback, signed artifacts and deployed-SHA proof. |
 >
-> **Evidence discipline:** PR #294 merged as read-only import contract at `80a151f`. PRs #295–#296 and #298–#306 remain open at this refresh; their branch code is not mainline evidence. PR #305 is the documentation-only reconciliation PR; PR #306 is the API-01 implementation slice. Duplicate PR #307 was closed without merge after its shared request-ID helper was ported into #306. None of the open-PR branch code is mainline evidence until merged and post-merge checks are verified. Do not upgrade any status below to IMPLEMENTED based solely on this addendum or on PR-branch CI.
+> **Evidence discipline:** PR #294 merged as read-only import contract at `80a151f`; PR #298 merged as workspace navigation at `594d278`; PR #300 merged as Focus Mode at `588a97e`. PRs #295–#296, #299, and #301–#306 remain open at this refresh; their branch code is not mainline evidence. PR #305 is the documentation-only reconciliation PR; PR #306 is the API-01 implementation slice. Duplicate PR #307 was closed without merge after its shared request-ID helper was ported into #306. None of the open-PR branch code is mainline evidence until merged and post-merge checks are verified. Do not upgrade any status below to IMPLEMENTED based solely on this addendum or on PR-branch CI.
 >
 > ---
 >
