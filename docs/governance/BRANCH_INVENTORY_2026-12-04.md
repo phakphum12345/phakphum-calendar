@@ -109,7 +109,7 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `docs/post-merge-status-20261120` | `b82ec3ab0ae429699401da433d804a73eddd42dc` | NOT FILE-REVIEWED |
 | `docs/post-merge-status-20261122` | `e1c0056b7341539570724d5cb1a60182fdeee539` | NOT FILE-REVIEWED |
 | `docs/project-completion-audit-20261127` | `2eddbe0060aa42c8f39ff18506c904ed0b164964` | NOT FILE-REVIEWED |
-| `docs/project-reconciliation-work-breakdown-2026-12-04` | `2896c4b27499cbaeec87a7056dd7cbb3a5b88f50` | OPEN PR HEAD (#305) |
+| `docs/project-reconciliation-work-breakdown-2026-12-04` | `9b2d5b249c1516f54cea50227cf15dafa582576f` | OPEN PR HEAD (#305) |
 | `docs/read-only-roster-import-scope` | `38dfe07da667ec6ee3f91cd1dcaa199eebce2434` | MERGED PR HEAD (#294) |
 | `docs/reconcile-after-membership-audit-20261124` | `0eb0ed1254554075f911d0bdd1d6d18ed3039704` | NOT FILE-REVIEWED |
 | `docs/reconcile-calendar-live-status-20261128` | `aa2ef9440b37b6575563e404f7e56ae776b6b738` | NOT FILE-REVIEWED |
@@ -150,7 +150,7 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `feat/calendar-sync-reconciliation-mainline-20261125` | `5145f79fc309d3f34b70273addaeb16f5d1574b4` | NOT FILE-REVIEWED |
 | `feat/calendar-sync-workflow-entry-20261118` | `aa513a0a3fa44f1a14215ba0bdf222a3913a3105` | NOT FILE-REVIEWED |
 | `feat/canonical-schedule-backup-artifacts` | `6230488e96fc886798c200a6461cd53abe78a4a8` | SELECTED ORPHAN REVIEW |
-| `feat/central-shift-code-registry` | `d98923b16549b225f2bdcb5996589c6b7dec46e4` | OPEN PR HEAD (#295) |
+| `feat/central-shift-code-registry` | `d44b619e66a97e5a357b31b540334a2fe8578ab5` | OPEN PR HEAD (#295) |
 | `feat/cropped-image-roster-import` | `339468f7031fe19fa528670e443acb2bff5789a7` | OPEN PR HEAD (#296) |
 | `feat/cross-platform-runtime-automation` | `d6933fb9bcc94e9882af0f8eb80ed5ce75d9d5b8` | NOT FILE-REVIEWED |
 | `feat/customizable-navigation-layout-20261128` | `c13e811ae16d05a91f1ae5443623e246e1246713` | NOT FILE-REVIEWED |
