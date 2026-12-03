@@ -35,7 +35,7 @@ All 11 open PRs had no submitted reviews or inline review comments at the last a
 
 ## Canonical current work plan
 
-See [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md) for all 323 refs and selected orphan comparisons. See [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) for the complete task registry, acceptance criteria, external blockers, and dependency graph. See the [Dec 4 traceability addendum](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) for the current domain-to-source/test mapping and explicit evidence limitations. It supersedes the old immediate execution queue and old open-PR snapshots below as the planning source. Historical sections remain as an audit trail.
+See [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md) for all 323 refs and selected orphan comparisons. See [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md) for all 323 refs and selected orphan comparisons. See [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) for the complete task registry, acceptance criteria, external blockers, and dependency graph. See the [Dec 4 traceability addendum](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) for the current domain-to-source/test mapping and explicit evidence limitations. It supersedes the old immediate execution queue and old open-PR snapshots below as the planning source. Historical sections remain as an audit trail.
 
 ---
 
