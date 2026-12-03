@@ -33,6 +33,19 @@
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script>
+    window.rosterOcr = async function (imageBytes, language) {
+      const worker = await Tesseract.createWorker(language);
+      try {
+        const image = new Blob([imageBytes], { type: "image/png" });
+        const result = await worker.recognize(image);
+        return result.data.text;
+      } finally {
+        await worker.terminate();
+      }
+    };
+  </script>
 </head>
 <body>
   <!--
