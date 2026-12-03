@@ -67,7 +67,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 - [ ] Map requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history.
 - [x] Inventory all 325 branch refs and compare 16 selected high-impact orphan candidates; preserve all remaining 295 refs as UNKNOWN pending file-level comparison. See [branch inventory](governance/BRANCH_INVENTORY_2026-12-04.md).
 - [ ] Complete file-level classification of the remaining 295 refs; no branch deletion without explicit approval.
-- [ ] Reconcile all 9 open PRs and preserve dependency chains; update base/head and exact-head CI status.
+- [x] Reconcile all 9 open PRs and preserve dependency chains; all 9 now compare ahead/behind 0 against their intended base at main `588a97e` or their parent PR. Exact-head CI/reviews remain pending.
 - [ ] Propose branch protection/rulesets: PR required, required checks, stale approval dismissal, conversation resolution, no force push. Apply only after owner approval.
 - [ ] Maintain evidence ledger: baseline SHA, task ID, PR/head SHA, check IDs, reviews, merge SHA, post-merge checks.
 
@@ -253,7 +253,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 **Tasks**
 - [x] Merge #298 navigation and #300 focus mode after the core platform gate passed.
-- [ ] Complete exact-head CI for rebased #299 and #301; then rebase/merge #302 after #301, and #303 → #304 after #299.
+- [ ] Complete exact-head CI for rebased #299, #301–#304; do not merge until checks and reviews are complete.
 - [ ] Re-run exact-head CI and reviews after each rebase; no pending/cancelled Xcode result counts as pass.
 - [ ] Test keyboard-only, focus order, screen readers, contrast, text scaling, touch targets, Thai localization, reduced motion.
 - [ ] Test large rosters, frozen columns, resize/zoom persistence, orientation, browser zoom, phones/tablets/desktop/window resize.
@@ -292,8 +292,8 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 Re-fetch all metadata and exact-head checks before action. At the Dec 4 refresh, PR #294 (read-only import contract) merged as `80a151f`; PR #298 (workspace navigation) merged as `594d278`; PR #300 (focus mode) merged as `588a97e`; PR #305 is the documentation-only GOV-01 reconciliation PR; PR #306 is the API-01 Schedule/Calendar/Grid Journal correlation slice; duplicate PR #307 was closed after porting its transaction-client request-ID helper into #306. The branch inventory now contains 325 refs. At the audit snapshot:
 
-- **Import:** #294 merged read-only import scope at `80a151f`; #295 has been retargeted to current main and its exact-head CI is running; #296 remains stacked on #295 and must catch up before main reconciliation. #295 is a registry resource, not parser integration; #296 is a crop-import slice, not universal OCR.
-- **Workspace:** #298 and #300 are merged. #299 and #301 are rebased onto current main; #302 is rebased onto #301; #303 is rebased onto #299; #304 is rebased onto #303. All these rewritten heads require fresh exact-head CI before merge.
+- **Import:** #294 merged read-only import scope at `80a151f`; #295 has been retargeted to current main and its exact-head CI is running; #296 has been rebased onto the latest #295 head; both import PRs now compare ahead/behind 0 against their intended bases. Exact-head CI is pending. #295 is a registry resource, not parser integration; #296 is a crop-import slice, not universal OCR.
+- **Workspace:** #298 and #300 are merged. #299 and #301 are rebased onto current main; #302 is rebased onto #301; #303 is rebased onto #299; #304 is rebased onto #303. All workspace branches now compare ahead/behind 0 against their intended bases; fresh exact-head CI and review are still required.
 - **Merge gate:** no Draft merge; no merge with pending/queued/in-progress/failed/cancelled/skipped/missing/unknown applicable checks; reviews and conversations must be resolved; post-merge checks must be fetched for exact merge SHA.
 
 ## 5. External inputs and owner decisions
