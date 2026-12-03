@@ -24,22 +24,22 @@ The branch SHA column is refreshed to the current branch refs. Ahead/behind figu
 
 | Branch | Comparison / observed diff | Disposition |
 |---|---|---|
-| `feat/adaptive-monthly-roster-reader` | 34 ahead / 1085 behind; 13 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `feat/ai-roster-import-support` | 13 ahead / 1252 behind; 4 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `feat/universal-roster-axis-parser-2026-11-27` | 41 ahead / 704 behind; 14 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `feat/api-normalized-error-envelope` | 25 ahead / 21 behind; 3 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `fix/api-error-request-id-body` | 2 ahead / 27 behind; 2 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `fix/transaction-api-structured-errors-rebased` | 9 ahead / 19 behind; 2 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `feat/notification-outbox-request-correlation-2026-12-02` | 15 ahead / 20 behind; 10 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `fix/shift-pay-half-up-rounding-parity` | 13 ahead / 18 behind; 3 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `feat/shift-pay-fulfillment-evidence-20261129` | 6 ahead / 63 behind; 4 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `test/schedule-protocol-v1-restart-recovery-20261130` | 1 ahead / 37 behind; 2 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `work/security-tenant-acceptance-2026-11-29` | 4 ahead / 51 behind; 5 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `repair/roster-xopd-fidelity-clean-20261201` | 1 ahead / 38 behind; 1 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `feat/google-oauth-app-managed-setup-20261128` | 7 ahead / 74 behind; 6 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `docs/backend-production-readiness-reconcile` | 8 ahead / 7 behind; 4 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `feat/organization-schedule-sharing-contract` | 3 ahead / 7 behind; 1 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
-| `feat/canonical-schedule-backup-artifacts` | 4 ahead / 6 behind; 3 changed files | Retain for selective inspection; do not merge stale branch wholesale. |
+| `feat/adaptive-monthly-roster-reader` | 34 ahead / 1,085 behind; 13 changed files | Sampled parser file is much older/smaller than main (13 KB vs 56 KB); no port. Branch is heavily stale. |
+| `feat/ai-roster-import-support` | 13 ahead / 1,252 behind; 4 changed files | Sampled app-shell file is older/smaller than main; no port. Branch is heavily stale. |
+| `feat/universal-roster-axis-parser-2026-11-27` | 41 ahead / 704 behind; 14 changed files | Axis mapping file matches main; sampled vertical parser is older/smaller than main. Do not port wholesale; verify remaining tests only if a concrete gap is found. |
+| `feat/api-normalized-error-envelope` | 25 ahead / 21 behind; 3 changed files | Sampled Request ID middleware matches main exactly; bootstrap integration is centralized in main. Likely superseded in sampled paths. |
+| `fix/api-error-request-id-body` | 2 ahead / 27 behind; 2 changed files | Branch has inline response normalization; main has centralized, more complete AttachRequestId::normalizeApiError. Superseded in sampled path. |
+| `fix/transaction-api-structured-errors-rebased` | 9 ahead / 19 behind; 2 changed files | Sampled transaction API client file matches main exactly; no port from this path. |
+| `feat/notification-outbox-request-correlation-2026-12-02` | 15 ahead / 20 behind; 10 changed files | Sampled migration and service files match main exactly; no port from these paths. |
+| `fix/shift-pay-half-up-rounding-parity` | 13 ahead / 18 behind; 3 changed files | Sampled Dart calculator and test files match main exactly; no port from these paths. |
+| `feat/shift-pay-fulfillment-evidence-20261129` | 6 ahead / 63 behind; 4 changed files | Sampled fulfillment evidence service matches main exactly; no port from this path. |
+| `test/schedule-protocol-v1-restart-recovery-20261130` | 1 ahead / 37 behind; 2 changed files | Sampled journal restart test matches main exactly; no port from this path. |
+| `work/security-tenant-acceptance-2026-11-29` | 4 ahead / 51 behind; 5 changed files | Sampled employment-profile test matches main. Differing ShiftWorkConfirmation test is an older fixture/helper variant; main has newer self-service statement scope/IDOR coverage. No branch-only test should be ported from this stale branch. |
+| `repair/roster-xopd-fidelity-clean-20261201` | 1 ahead / 38 behind; 1 changed file | Monthly parser test blob matches main exactly; duplicate test branch points to same commit. No cherry-pick warranted. |
+| `feat/google-oauth-app-managed-setup-20261128` | 7 ahead / 74 behind; 6 changed files | Sampled auth service and app-shell files are older than main; no port from sampled paths. |
+| `docs/backend-production-readiness-reconcile` | 8 ahead / 7 behind; 4 changed files | Sampled production deployment guide matches main exactly; no port from this path. |
+| `feat/organization-schedule-sharing-contract` | 3 ahead / 7 behind; 1 changed file | ADR is actually a read-only roster-import scope clarification and explicitly disallows organization Schedule write/store; not a sharing contract. PR #294 already addresses read-only import scope. Do not port as SCH-02 design. |
+| `feat/canonical-schedule-backup-artifacts` | 4 ahead / 6 behind; 3 changed files | Sampled canonical backup service matches main exactly; no port from this path. |
 
 ### Specific duplicate-content check
 
