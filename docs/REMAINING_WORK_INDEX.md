@@ -27,7 +27,7 @@
 | #305 | Project reconciliation and dependency registry | Documentation-only; exact-head CI pending. |
 | #306 | Schedule, Calendar, and Grid Import Journal API correlation | Shared request context and structured error envelope; exact-head CI pending. |
 
-All 9 open PRs had no submitted reviews or inline review comments at the last audit. Workspace CI snapshots had queued/in-progress jobs; #300 also had a cancelled macOS/Xcode job. Re-fetch exact base/head, changed files, reviews, and every applicable check before any merge. A mergeable flag is not a merge gate.
+All 9 open PRs had no submitted reviews or inline review comments at the last audit. Workspace PRs #299 and #301–#304 were rebased after the parent merges; their exact-head CI is pending. Optional Xcode evidence is distinct from the five required core workflows; the Pull Request Gate is authoritative for the core acceptance. Re-fetch exact base/head, changed files, reviews, and every applicable check before any merge. A mergeable flag is not a merge gate.
 
 ## Canonical current work plan
 
