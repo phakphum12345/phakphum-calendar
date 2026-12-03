@@ -88,6 +88,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/shift_code_registry.json
+    - pubspec.lock # temporary: export resolved lockfile from web CI
 
 flutter_launcher_icons:
   android: true
