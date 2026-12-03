@@ -6,7 +6,7 @@
 2. Select a roster screenshot from the device.
 3. Crop the image to the table area; do not include unrelated page content.
 4. OCR runs locally in the browser on Web (Tesseract.js) or with Apple Vision on iOS.
-5. Review and correct the recognized text. Use one line per employee and `| or Tab between columns.
+5. Review and correct the recognized text. Use one line per employee and `|` or Tab between columns.
 6. Include at least two full date headers, for example `01/12/2569` and `02/12/2569`.
 7. Continue to the existing Grid review. Employee identity and shift-template matches still require review and explicit selection before the existing conditional Schedule save.
 
