@@ -724,7 +724,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
       final report = const ImageRosterGridParser().parse(
         recognizedText: capture.text,
         sourceFingerprint: capture.sourceFingerprint,
-        sourceSheetTitle: 'ภาพ ' + capture.sourceFileName,
+        sourceSheetTitle: 'ภาพ ${capture.sourceFileName}',
       );
       if (report.assignments.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -787,7 +787,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
-            sourceLabel: 'OCR: ' + capture.sourceFileName,
+            sourceLabel: 'OCR: ${capture.sourceFileName}',
           ),
         ),
       );
