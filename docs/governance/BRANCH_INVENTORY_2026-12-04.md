@@ -1,20 +1,21 @@
 # Branch Inventory and Reconciliation — 2026-12-04
 
 **Repository:** `phakphum12345/phakphum-calendar`  
-**Main baseline:** `d5725d0ca0e9e82c5a879c601d4545f6785ca45d`  
+**Main baseline:** `80a151f110dc5fe5e0fbca8a39b07cce2d3d02c7`  
 **Inventory method:** GitHub branches API, pages 1–4, 100 entries per page. The next page was empty in the preceding audit.  
-**Total branch refs returned:** 324
+**Total branch refs returned:** 325
 
 ## Classification summary
 
 | Classification | Count | Meaning |
 |---|---:|---|
-| Open PR head | 12 | Current head branch of one open PR; inspect through that PR's dependency/check record. |
+| Open PR head | 11 | Current head branch of one open PR; inspect through that PR's dependency/check record. |
 | Main | 1 | Production branch baseline. |
 | Selected orphan review | 16 | Compared against main for a high-impact sample; detailed results below. |
-| Not file-reviewed | 295 | Inventory only; do not infer stale, safe to delete, merged, or complete. |
+| Closed PR head (duplicate, no merge) | 1 | Closed PR branch retained for audit; no code merged. |
+| Not file-reviewed | 296 | Inventory only; do not infer stale, safe to delete, merged, or complete. |
 
-The selected orphan sample is risk-based, not an exhaustive review of every non-PR branch. All 324 refs are listed below with exact observed SHA. No branch is deleted or rewritten by this inventory.
+The selected orphan sample is risk-based, not an exhaustive review of every non-PR branch. All 325 refs are listed below with exact observed SHA. No branch is deleted or rewritten by this inventory.
 
 ## Selected orphan comparison results
 
@@ -108,7 +109,7 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `docs/post-merge-status-20261122` | `e1c0056b7341539570724d5cb1a60182fdeee539` | NOT FILE-REVIEWED |
 | `docs/project-completion-audit-20261127` | `2eddbe0060aa42c8f39ff18506c904ed0b164964` | NOT FILE-REVIEWED |
 | `docs/project-reconciliation-work-breakdown-2026-12-04` | `c40b5c34c2bce91e0ae19f0a5ac7bcc80b925ec3` | OPEN PR HEAD |
-| `docs/read-only-roster-import-scope` | `38dfe07da667ec6ee3f91cd1dcaa199eebce2434` | OPEN PR HEAD |
+| `docs/read-only-roster-import-scope` | `38dfe07da667ec6ee3f91cd1dcaa199eebce2434` | MERGED PR HEAD (#294 → `80a151f`) |
 | `docs/reconcile-after-membership-audit-20261124` | `0eb0ed1254554075f911d0bdd1d6d18ed3039704` | NOT FILE-REVIEWED |
 | `docs/reconcile-calendar-live-status-20261128` | `aa2ef9440b37b6575563e404f7e56ae776b6b738` | NOT FILE-REVIEWED |
 | `docs/reconcile-current-status-2026-11-27` | `ea8a95be5444d7347a22c80cd1da349114b4bde1` | NOT FILE-REVIEWED |
@@ -138,7 +139,7 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `feat/ai-provider-research-foundation` | `49c4d0d5b4fa883193a04763acd2a4e3c7cc7bfb` | NOT FILE-REVIEWED |
 | `feat/ai-roster-import-support` | `486a4e7d7ff167ea1c00d8e1b7ed134f8cfb892b` | SELECTED ORPHAN REVIEW |
 | `feat/api-normalized-error-envelope` | `5f74c09c690ceb656fdfdbc839eba411ff45ef3a` | SELECTED ORPHAN REVIEW |
-| `feat/api-request-correlation-contract-20261204` | `cdf00d6803fb98ead1ae56d410c3ab2cba8a4468` | OPEN PR HEAD |
+| `feat/api-request-correlation-contract-20261204` | `b1f7b25787028cd6e9dc7645500fd17232811cf8` | OPEN PR HEAD (#306) |
 | `feat/authoritative-roster-timezones-20261129` | `66fbe86829ca177351d74addeaae926843802fe3` | NOT FILE-REVIEWED |
 | `feat/auto-analyze-roster-import` | `bbadef46e4ff1b1e3fdadc8c94d54dbcdbcf5bb4` | NOT FILE-REVIEWED |
 | `feat/backend-shift-pay-calculation-snapshots-20261125` | `a322399dc6293aba5ea83bead9a4d977732005b6` | NOT FILE-REVIEWED |
@@ -147,6 +148,7 @@ The `test/monthly_roster_section_parser_test.dart` blob SHA on `repair/roster-xo
 | `feat/calendar-sync-reconciliation-mainline-20261125` | `5145f79fc309d3f34b70273addaeb16f5d1574b4` | NOT FILE-REVIEWED |
 | `feat/calendar-sync-workflow-entry-20261118` | `aa513a0a3fa44f1a14215ba0bdf222a3913a3105` | NOT FILE-REVIEWED |
 | `feat/canonical-schedule-backup-artifacts` | `6230488e96fc886798c200a6461cd53abe78a4a8` | SELECTED ORPHAN REVIEW |
+| `feat/api-request-correlation-contract-2026-12-04` | `6ba8c2c13f67de386e24a54aa7b1c8ad71afcab7` | CLOSED DUPLICATE (#307; superseded by #306) | 
 | `feat/central-shift-code-registry` | `86b95dc74a984ea2c22a066896b20084c11b2177` | OPEN PR HEAD |
 | `feat/cropped-image-roster-import` | `f59d85bc88f15e12b11e8ce08a46f7e47db129c2` | OPEN PR HEAD |
 | `feat/cross-platform-runtime-automation` | `d6933fb9bcc94e9882af0f8eb80ed5ce75d9d5b8` | NOT FILE-REVIEWED |
