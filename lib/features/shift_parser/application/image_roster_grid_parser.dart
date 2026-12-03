@@ -223,4 +223,5 @@ class ImageRosterGridParser {
 
   String _cellAddress(int rowIndex, int columnIndex) {
     return 'OCR:R${rowIndex + 1}C${columnIndex + 1}';
-  }}
+  }
+}
