@@ -205,6 +205,6 @@ class ImageRosterGridParser {
       column = String.fromCharCode(65 + remainder) + column;
       value = (value - 1) ~/ 26;
     }
-    return '$column\${rowIndex + 1}';
+    return '$column${rowIndex + 1}';
   }
 }
