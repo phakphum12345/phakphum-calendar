@@ -55,7 +55,6 @@ dependencies:
   url_launcher: 6.3.2
   image_picker: ^1.2.3
   image_cropper: ^14.0.0
-  ocr_flutter_web: ^1.0.2
   ios_vision_ocr:
     path: packages/ios_vision_ocr
   file_saver: ^0.4.0
