@@ -1,6 +1,6 @@
 # Master Work Index — reconciled baseline 2026-12-04
 
-> **Current verified snapshot** anchored to `main` SHA `594d278fcaeb273b8d6cb668505bcfeb0b346783` (PR #300). Historical material below is retained for audit only; old counts, SHAs, PR lists, and statuses are not current.
+> **Current verified snapshot** anchored to `main` SHA `588a97e96ca8949963942f46106136b286f0e0ac` (PR #300). Historical material below is retained for audit only; old counts, SHAs, PR lists, and statuses are not current.
 
 ## Repository inventory (2026-12-04)
 
