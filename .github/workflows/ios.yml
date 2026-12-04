@@ -28,8 +28,9 @@ on:
 permissions:
   contents: read
 
-# Use the macOS 15 Intel pool by default to avoid depending exclusively on the
-# macOS 15 arm64 queue. Repositories can override this with IOS_RUNNER_LABEL.
+# Prefer the macOS 15 Intel pool to avoid depending exclusively on the macOS
+# 15 arm64 queue. An existing macos-15 override is redirected to Intel; other
+# explicit IOS_RUNNER_LABEL values remain supported.
 # iOS device builds cross-compile to arm64 regardless of the host runner CPU.
 # Keep one current Xcode run per PR/ref so obsolete commits do not accumulate.
 concurrency:
@@ -40,7 +41,7 @@ concurrency:
 jobs:
   build-ios:
     name: iOS / Xcode / Unsigned Release
-    runs-on: ${{ vars.IOS_RUNNER_LABEL || 'macos-15-intel' }}
+    runs-on: ${{ vars.IOS_RUNNER_LABEL == 'macos-15' && 'macos-15-intel' || vars.IOS_RUNNER_LABEL || 'macos-15-intel' }}
     timeout-minutes: 60
 
     steps:
