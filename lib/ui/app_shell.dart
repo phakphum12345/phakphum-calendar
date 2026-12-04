@@ -61,6 +61,7 @@ import 'app_shell_navigation.dart';
 import 'app_shell_navigation_view.dart';
 import 'navigation_layout_preferences.dart';
 import 'workspace_layout_breakpoints.dart';
+import 'monthly_roster_toolbar_preferences.dart';
 import 'empty_roster_sync_diagnostic.dart';
 import 'first_login_setup_dialog.dart';
 import 'google_sign_in_button.dart';
@@ -3892,11 +3893,44 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
   String? selectedSection;
   DateTime? filterStart;
   DateTime? filterEnd;
+  final MonthlyRosterToolbarPreferencesStore toolbarPreferencesStore =
+      MonthlyRosterToolbarPreferencesStore();
+  bool _toolbarExpanded = false;
+  bool _toolbarPreferenceLoaded = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(_loadTemplates());
+    unawaited(_loadToolbarPreference());
+  }
+
+  Future<void> _loadToolbarPreference() async {
+    try {
+      final saved = await toolbarPreferencesStore.load();
+      if (!mounted) return;
+      setState(() {
+        _toolbarExpanded =
+            saved ?? MediaQuery.sizeOf(context).width >= 760;
+        _toolbarPreferenceLoaded = true;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _toolbarExpanded = MediaQuery.sizeOf(context).width >= 760;
+        _toolbarPreferenceLoaded = true;
+      });
+    }
+  }
+
+  Future<void> _saveToolbarExpanded(bool expanded) async {
+    if (!mounted) return;
+    setState(() => _toolbarExpanded = expanded);
+    try {
+      await toolbarPreferencesStore.save(expanded);
+    } on Object {
+      // Keep the in-memory toolbar state even if local preferences are unavailable.
+    }
   }
 
   @override
@@ -4075,6 +4109,7 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
 
   @override
   Widget build(BuildContext context) {
+    final compactToolbar = MediaQuery.sizeOf(context).width < 760;
     final report = widget.controller.monthlyRoster;
     final filteredReport = report.filtered(
       query: search.text,
@@ -4111,7 +4146,12 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          padding: EdgeInsets.fromLTRB(
+            compactToolbar ? 8 : 20,
+            compactToolbar ? 8 : 20,
+            compactToolbar ? 8 : 20,
+            12,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -4123,7 +4163,9 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
                       children: [
                         Text(
                           'ตารางเวรรายเดือน',
-                          style: Theme.of(context).textTheme.headlineSmall,
+                          style: compactToolbar
+                              ? Theme.of(context).textTheme.titleMedium
+                              : Theme.of(context).textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -4144,6 +4186,19 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
                   ),
                 ],
               ),
+              ExpansionTile(
+                key: ValueKey<bool>(_toolbarPreferenceLoaded),
+                initiallyExpanded: _toolbarExpanded,
+                onExpansionChanged: (expanded) =>
+                    unawaited(_saveToolbarExpanded(expanded)),
+                leading: const Icon(Icons.tune_rounded),
+                title: const Text('นำเข้า ค้นหา และตัวกรอง'),
+                tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+                childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
@@ -4270,6 +4325,10 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
                   ),
                 ),
               ],
+                    ],
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -4284,9 +4343,9 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
                   message: 'ลองเปลี่ยนคำค้นหาหรือตัวกรองบล็อก',
                 )
               : ListView.separated(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.all(compactToolbar ? 8 : 20),
                   itemCount: sections.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 16),
+                  separatorBuilder: (_, _) => SizedBox(height: compactToolbar ? 8 : 16),
                   itemBuilder: (context, index) {
                     final section = sections[index];
                     final template = index < visibleTemplates.length
