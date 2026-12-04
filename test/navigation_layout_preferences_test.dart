@@ -59,6 +59,8 @@ void main() {
         tabWidths: {'schedule': 190},
         sidebarWidth: 280,
         sidebarCollapsed: true,
+        navigationCollapsed: true,
+        pinnedToolsCollapsed: true,
       );
 
       final restored = NavigationLayoutPreferences.decode(
@@ -70,6 +72,18 @@ void main() {
       expect(restored.tabWidths, preferences.tabWidths);
       expect(restored.sidebarWidth, 280);
       expect(restored.sidebarCollapsed, isTrue);
+      expect(restored.navigationCollapsed, isTrue);
+      expect(restored.pinnedToolsCollapsed, isTrue);
+    });
+
+    test('older v1 preferences default new collapse flags to false', () {
+      final restored = NavigationLayoutPreferences.decode(
+        '{"version":1,"sidebarCollapsed":true}',
+      );
+
+      expect(restored.sidebarCollapsed, isTrue);
+      expect(restored.navigationCollapsed, isFalse);
+      expect(restored.pinnedToolsCollapsed, isFalse);
     });
 
     test('invalid or future versions fall back to defaults', () {
