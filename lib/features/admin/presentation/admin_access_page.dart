@@ -7,6 +7,7 @@ import '../domain/admin_access_config.dart';
 import '../domain/organization_admin_gateway.dart';
 import '../infrastructure/http_organization_admin_gateway.dart';
 import 'organization_membership_panel.dart';
+import '../../../ui/workspace_layout_breakpoints.dart';
 
 class AdminAccessPage extends StatefulWidget {
   const AdminAccessPage({
@@ -51,7 +52,8 @@ class _AdminAccessPageState extends State<AdminAccessPage> {
     length: 2,
     child: Column(
       children: [
-        const TabBar(
+        TabBar(
+          isScrollable: MediaQuery.sizeOf(context).width < 520,
           tabs: [
             Tab(icon: Icon(Icons.groups_outlined), text: 'องค์กรและผู้ใช้'),
             Tab(icon: Icon(Icons.devices_outlined), text: 'สิทธิ์ในเครื่อง'),
@@ -162,7 +164,11 @@ class _LocalAdminAccessPageState extends State<_LocalAdminAccessPage> {
       return const _AdminDenied();
     }
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(
+        WorkspaceLayoutBreakpoints.contentPadding(
+          MediaQuery.sizeOf(context).width,
+        ),
+      ),
       children: [
         Row(
           children: [
