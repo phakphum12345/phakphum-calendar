@@ -10,12 +10,24 @@ class ScheduleTableView extends StatefulWidget {
     super.key,
     this.initialZoom = 1,
     this.onZoomChanged,
+    this.initialEmployeeColumnWidth = 168,
+    this.initialDateColumnWidth = 136,
+    this.initialShiftColumnWidth = 220,
+    this.initialLocationColumnWidth = 180,
+    this.initialRowHeight = 56,
+    this.onLayoutChanged,
   }) : assert(initialZoom >= 0.75 && initialZoom <= 1.75);
 
   final List<ScheduleDay> days;
   final List<ShiftAssignment> Function(ScheduleDay day) assignmentsFor;
   final double initialZoom;
   final ValueChanged<double>? onZoomChanged;
+  final double initialEmployeeColumnWidth;
+  final double initialDateColumnWidth;
+  final double initialShiftColumnWidth;
+  final double initialLocationColumnWidth;
+  final double initialRowHeight;
+  final ValueChanged<ScheduleTableLayout>? onLayoutChanged;
 
   @override
   State<ScheduleTableView> createState() => _ScheduleTableViewState();
@@ -26,6 +38,11 @@ class _ScheduleTableViewState extends State<ScheduleTableView> {
   final Map<int, ScrollController> _rowScrollControllers = {};
   bool _synchronizingHorizontalScroll = false;
   late double _zoom = widget.initialZoom;
+  late double _employeeColumnWidth = widget.initialEmployeeColumnWidth;
+  late double _dateColumnWidth = widget.initialDateColumnWidth;
+  late double _shiftColumnWidth = widget.initialShiftColumnWidth;
+  late double _locationColumnWidth = widget.initialLocationColumnWidth;
+  late double _rowHeight = widget.initialRowHeight;
 
   @override
   void initState() {
@@ -38,6 +55,21 @@ class _ScheduleTableViewState extends State<ScheduleTableView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.initialZoom != widget.initialZoom) {
       _zoom = widget.initialZoom;
+    }
+    if (oldWidget.initialEmployeeColumnWidth != widget.initialEmployeeColumnWidth) {
+      _employeeColumnWidth = widget.initialEmployeeColumnWidth;
+    }
+    if (oldWidget.initialDateColumnWidth != widget.initialDateColumnWidth) {
+      _dateColumnWidth = widget.initialDateColumnWidth;
+    }
+    if (oldWidget.initialShiftColumnWidth != widget.initialShiftColumnWidth) {
+      _shiftColumnWidth = widget.initialShiftColumnWidth;
+    }
+    if (oldWidget.initialLocationColumnWidth != widget.initialLocationColumnWidth) {
+      _locationColumnWidth = widget.initialLocationColumnWidth;
+    }
+    if (oldWidget.initialRowHeight != widget.initialRowHeight) {
+      _rowHeight = widget.initialRowHeight;
     }
   }
 
@@ -93,6 +125,42 @@ class _ScheduleTableViewState extends State<ScheduleTableView> {
     }
   }
 
+  void _saveLayout() {
+    widget.onLayoutChanged?.call(
+      ScheduleTableLayout(
+        employeeColumnWidth: _employeeColumnWidth,
+        dateColumnWidth: _dateColumnWidth,
+        shiftColumnWidth: _shiftColumnWidth,
+        locationColumnWidth: _locationColumnWidth,
+        rowHeight: _rowHeight,
+      ),
+    );
+  }
+
+  void _resizeEmployee(double delta) => setState(() {
+    _employeeColumnWidth = (_employeeColumnWidth + delta / _zoom)
+        .clamp(112, 320).toDouble();
+  });
+
+  void _resizeDate(double delta) => setState(() {
+    _dateColumnWidth = (_dateColumnWidth + delta / _zoom)
+        .clamp(96, 240).toDouble();
+  });
+
+  void _resizeShift(double delta) => setState(() {
+    _shiftColumnWidth = (_shiftColumnWidth + delta / _zoom)
+        .clamp(140, 360).toDouble();
+  });
+
+  void _resizeLocation(double delta) => setState(() {
+    _locationColumnWidth = (_locationColumnWidth + delta / _zoom)
+        .clamp(120, 320).toDouble();
+  });
+
+  void _resizeRowHeight(double delta) => setState(() {
+    _rowHeight = (_rowHeight + delta / _zoom).clamp(40, 100).toDouble();
+  });
+
   @override
   Widget build(BuildContext context) {
     if (widget.days.isEmpty) {
@@ -130,12 +198,12 @@ class _ScheduleTableViewState extends State<ScheduleTableView> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final employeeWidth = 168.0 * _zoom;
-        final dateWidth = 136.0 * _zoom;
-        final shiftWidth = 220.0 * _zoom;
-        final locationWidth = 180.0 * _zoom;
+        final employeeWidth = _employeeColumnWidth * _zoom;
+        final dateWidth = _dateColumnWidth * _zoom;
+        final shiftWidth = _shiftColumnWidth * _zoom;
+        final locationWidth = _locationColumnWidth * _zoom;
         final scrollableWidth = dateWidth + shiftWidth + locationWidth;
-        final rowHeight = 56.0 * _zoom;
+        final rowHeight = _rowHeight * _zoom;
         final headerColor = Theme.of(context).colorScheme.surfaceContainerHighest;
         final borderColor = Theme.of(context).dividerColor;
 
@@ -149,6 +217,19 @@ class _ScheduleTableViewState extends State<ScheduleTableView> {
                 spacing: 6,
                 children: [
                   const Icon(Icons.zoom_out_rounded, size: 18),
+                  Tooltip(
+                    message: 'ปรับความสูงแถว',
+                    child: GestureDetector(
+                      key: const ValueKey('schedule-table-resize-row-height'),
+                      onVerticalDragUpdate: (details) =>
+                          _resizeRowHeight(details.delta.dy),
+                      onVerticalDragEnd: (_) => _saveLayout(),
+                      child: const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: Icon(Icons.height, size: 18),
+                      ),
+                    ),
+                  ),
                   SizedBox(
                     width: constraints.maxWidth < 480 ? 112 : 148,
                     child: Slider(
@@ -180,6 +261,11 @@ class _ScheduleTableViewState extends State<ScheduleTableView> {
                     label: 'Employee',
                     color: headerColor,
                     borderColor: borderColor,
+                    trailing: _ColumnResizeHandle(
+                      key: const ValueKey('schedule-table-resize-employee'),
+                      onResize: _resizeEmployee,
+                      onResizeEnd: _saveLayout,
+                    ),
                   ),
                 ),
                 Expanded(
@@ -197,18 +283,33 @@ class _ScheduleTableViewState extends State<ScheduleTableView> {
                             width: dateWidth,
                             color: headerColor,
                             borderColor: borderColor,
+                            trailing: _ColumnResizeHandle(
+                              key: const ValueKey('schedule-table-resize-date'),
+                              onResize: _resizeDate,
+                              onResizeEnd: _saveLayout,
+                            ),
                           ),
                           _TableHeaderCell(
                             label: 'Shift',
                             width: shiftWidth,
                             color: headerColor,
                             borderColor: borderColor,
+                            trailing: _ColumnResizeHandle(
+                              key: const ValueKey('schedule-table-resize-shift'),
+                              onResize: _resizeShift,
+                              onResizeEnd: _saveLayout,
+                            ),
                           ),
                           _TableHeaderCell(
                             label: 'Location',
                             width: locationWidth,
                             color: headerColor,
                             borderColor: borderColor,
+                            trailing: _ColumnResizeHandle(
+                              key: const ValueKey('schedule-table-resize-location'),
+                              onResize: _resizeLocation,
+                              onResizeEnd: _saveLayout,
+                            ),
                           ),
                         ],
                       ),
@@ -284,6 +385,45 @@ class _ScheduleTableViewState extends State<ScheduleTableView> {
   }
 }
 
+class ScheduleTableLayout {
+  const ScheduleTableLayout({
+    required this.employeeColumnWidth,
+    required this.dateColumnWidth,
+    required this.shiftColumnWidth,
+    required this.locationColumnWidth,
+    required this.rowHeight,
+  });
+
+  final double employeeColumnWidth;
+  final double dateColumnWidth;
+  final double shiftColumnWidth;
+  final double locationColumnWidth;
+  final double rowHeight;
+}
+
+class _ColumnResizeHandle extends StatelessWidget {
+  const _ColumnResizeHandle({
+    required this.onResize,
+    required this.onResizeEnd,
+    super.key,
+  });
+
+  final ValueChanged<double> onResize;
+  final VoidCallback onResizeEnd;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onHorizontalDragUpdate: (details) => onResize(details.delta.dx),
+    onHorizontalDragEnd: (_) => onResizeEnd(),
+    child: const SizedBox(
+      width: 20,
+      height: 48,
+      child: Icon(Icons.drag_indicator_rounded, size: 16),
+    ),
+  );
+}
+
 class _ScheduleTableRow {
   const _ScheduleTableRow({
     required this.date,
@@ -304,12 +444,14 @@ class _TableHeaderCell extends StatelessWidget {
     required this.color,
     required this.borderColor,
     this.width,
+    this.trailing,
   });
 
   final String label;
   final Color color;
   final Color borderColor;
   final double? width;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -325,13 +467,20 @@ class _TableHeaderCell extends StatelessWidget {
           bottom: BorderSide(color: borderColor),
         ),
       ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          ?trailing,
+        ],
       ),
     );
   }
