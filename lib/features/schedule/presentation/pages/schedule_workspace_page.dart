@@ -103,6 +103,7 @@ class _ScheduleWorkspacePageState extends State<ScheduleWorkspacePage> {
         title: 'Schedule',
         controller: controller,
         focusMode: displayPreferences.focusMode,
+        expandChild: mode == ScheduleViewMode.table,
         appBarActions: [
           IconButton(
             key: const ValueKey('schedule-focus-mode-toggle'),
@@ -173,6 +174,10 @@ class _ScheduleWorkspacePageState extends State<ScheduleWorkspacePage> {
             ? ScheduleTableView(
                 days: _days(controller),
                 assignmentsFor: controller.assignmentsFor,
+                initialZoom: displayPreferences.zoom,
+                onZoomChanged: (value) => _saveDisplayPreferences(
+                  displayPreferences.copyWith(zoom: value),
+                ),
               )
             : mode == ScheduleViewMode.timeline
             ? ScheduleTimelineView(
