@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../l10n/l10n.dart';
 import '../../domain/dashboard_summary.dart';
+import '../../../../ui/workspace_layout_breakpoints.dart';
 
 /// Responsive summary-card grid for the SCE dashboard.
 class DashboardSummaryGrid extends StatelessWidget {
@@ -122,7 +123,13 @@ class _SummaryCard extends StatelessWidget {
     return Card(
       color: item.warning ? scheme.errorContainer : null,
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(
+          WorkspaceLayoutBreakpoints.useCompactContent(
+            MediaQuery.sizeOf(context).width,
+          )
+              ? 12
+              : 18,
+        ),
         child: Row(
           children: [
             CircleAvatar(child: Icon(item.icon)),
