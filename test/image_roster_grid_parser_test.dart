@@ -73,13 +73,13 @@ void main() {
       sourceFingerprint: 'sha256:spacer',
       sourceSheetTitle: 'Spaced crop',
       recognizedText: '''
-Employee | 01/12/2569 | 02/12/2569
-A Person | N | OFF
+Employee | 01/12/2569 |  | 02/12/2569
+A Person | N |  | OFF
 ''',
     );
 
     expect(report.assignments, hasLength(2));
-    expect(report.assignments.last.sourceCell, 'OCR:R2C3');
+    expect(report.assignments.last.sourceCell, 'OCR:R2C4');
   });
 
   test('does not guess dates when a crop only contains day numbers', () {
