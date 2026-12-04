@@ -1179,9 +1179,9 @@
                 "spatie/once": "*"
             },
             "require-dev": {
-                "ext-gmp": "*",
                 "ably/pubsub-server": "^1.0|^2.0",
                 "aws/aws-sdk-php": "^3.322.9",
+                "ext-gmp": "*",
                 "fakerphp/faker": "^1.24",
                 "intervention/image": "^4.2",
                 "jasonmccreary/double": "^1.2.1",
