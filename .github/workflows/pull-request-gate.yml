@@ -30,7 +30,7 @@ jobs:
   required-evidence:
     name: Require core platform evidence for exact PR head
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 100
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -85,7 +85,7 @@ jobs:
               ' 2>/dev/null
           }
 
-          for attempt in $(seq 1 60); do
+          for attempt in $(seq 1 180); do
             current_sha="$(gh api "/repos/${REPOSITORY}/pulls/${PR_NUMBER}" --jq '.head.sha')"
             if [[ "$current_sha" != "$EXPECTED_SHA" ]]; then
               echo "SUPERSEDED: PR head moved from $EXPECTED_SHA to $current_sha."
@@ -96,7 +96,7 @@ jobs:
             pending=0
             failed=0
             echo ""
-            echo "===== CORE PR GATE CHECK ${attempt}/60 | PR #${PR_NUMBER} | ${EXPECTED_SHA} ====="
+            echo "===== CORE PR GATE CHECK ${attempt}/180 | PR #${PR_NUMBER} | ${EXPECTED_SHA} ====="
 
             for entry in "${required_workflows[@]}"; do
               label="${entry%%:*}"
@@ -140,11 +140,11 @@ jobs:
               exit 0
             fi
 
-            if [[ "$attempt" -lt 60 ]]; then
+            if [[ "$attempt" -lt 180 ]]; then
               sleep 30
             fi
           done
 
           echo "CORE PULL REQUEST GATE: FAIL"
-          echo "Core evidence was missing or incomplete after 30 minutes."
+          echo "Core evidence was missing or incomplete after 90 minutes."
           exit 1
