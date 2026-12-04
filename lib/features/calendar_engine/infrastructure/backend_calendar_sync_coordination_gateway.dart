@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../../api/application/api_request_context.dart';
+import '../../api/domain/api_contract.dart';
 import '../domain/calendar_sync_coordination_gateway.dart';
 
 class BackendCalendarSyncCoordinationGateway
@@ -12,10 +14,12 @@ class BackendCalendarSyncCoordinationGateway
     required this.idTokenProvider,
     http.Client? httpClient,
     String? clientInstanceId,
+    String Function()? requestIdProvider,
     this.leaseTtlSeconds = 60,
   }) : _baseUri = _normalizeBaseUri(baseUrl),
        _http = httpClient ?? http.Client(),
        _ownsHttpClient = httpClient == null,
+       requestIdProvider = requestIdProvider ?? ApiRequestContext.newRequestId,
        clientInstanceId = clientInstanceId ?? _newUuid() {
     if (leaseTtlSeconds < 15 || leaseTtlSeconds > 300) {
       throw ArgumentError.value(leaseTtlSeconds, 'leaseTtlSeconds');
@@ -26,6 +30,7 @@ class BackendCalendarSyncCoordinationGateway
   final http.Client _http;
   final bool _ownsHttpClient;
   final Future<String?> Function() idTokenProvider;
+  final String Function() requestIdProvider;
   final String clientInstanceId;
   final int leaseTtlSeconds;
 
@@ -295,12 +300,15 @@ class BackendCalendarSyncCoordinationGateway
       throw const CalendarSyncCoordinationException(
         401,
         'Sign in again before using server-coordinated Calendar sync.',
+        code: 'unauthenticated',
       );
     }
     final uri = _baseUri.resolve(path);
+    final requestId = requestIdProvider();
     final headers = <String, String>{
       'Accept': 'application/json',
       'Authorization': 'Bearer $token',
+      'X-Request-ID': requestId,
       if (body != null) 'Content-Type': 'application/json',
     };
     final encodedBody = body == null ? null : jsonEncode(body);
@@ -320,21 +328,42 @@ class BackendCalendarSyncCoordinationGateway
       throw CalendarSyncCoordinationException(
         response.statusCode,
         'The synchronization backend returned an invalid response.',
+        code: 'invalid_response',
+        correlationId: ApiRequestContext.correlationId(
+          responseHeaders: response.headers,
+          responseBody: const <String, dynamic>{},
+          fallback: requestId,
+        ),
       );
     }
     if (decoded is! Map) {
       throw CalendarSyncCoordinationException(
         response.statusCode,
         'The synchronization backend returned an invalid response.',
+        code: 'invalid_response',
+        correlationId: ApiRequestContext.correlationId(
+          responseHeaders: response.headers,
+          responseBody: const <String, dynamic>{},
+          fallback: requestId,
+        ),
       );
     }
     final result = decoded.map((key, value) => MapEntry(key.toString(), value));
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final error = result['error'];
-      final message = error is Map ? error['message']?.toString() : null;
+      final error = ApiError.fromJson(
+        result['error'],
+        fallbackMessage: 'The synchronization coordination request failed.',
+      );
       throw CalendarSyncCoordinationException(
         response.statusCode,
-        message ?? 'The synchronization coordination request failed.',
+        error.message,
+        code: error.code,
+        details: error.details,
+        correlationId: ApiRequestContext.correlationId(
+          responseHeaders: response.headers,
+          responseBody: result,
+          fallback: requestId,
+        ),
       );
     }
     return result;
@@ -357,10 +386,19 @@ class BackendCalendarSyncCoordinationGateway
 }
 
 class CalendarSyncCoordinationException implements Exception {
-  const CalendarSyncCoordinationException(this.statusCode, this.message);
+  const CalendarSyncCoordinationException(
+    this.statusCode,
+    this.message, {
+    this.code = 'request_failed',
+    this.details = const <String, Object?>{},
+    this.correlationId,
+  });
 
   final int statusCode;
   final String message;
+  final String code;
+  final Map<String, Object?> details;
+  final String? correlationId;
 
   @override
   String toString() =>
