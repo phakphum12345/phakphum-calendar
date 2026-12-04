@@ -60,6 +60,7 @@ import '../services/web_push_subscription_client.dart';
 import 'app_shell_navigation.dart';
 import 'app_shell_navigation_view.dart';
 import 'navigation_layout_preferences.dart';
+import 'workspace_layout_breakpoints.dart';
 import 'empty_roster_sync_diagnostic.dart';
 import 'first_login_setup_dialog.dart';
 import 'google_sign_in_button.dart';
@@ -506,6 +507,16 @@ class _AppShellState extends State<AppShell> {
       }
       return LayoutBuilder(
         builder: (context, constraints) {
+          final compactAppBar =
+              WorkspaceLayoutBreakpoints.useCompactAppBar(constraints.maxWidth);
+          final effectiveNavigationLayout =
+              WorkspaceLayoutBreakpoints.useHorizontalNavigation(
+                constraints.maxWidth,
+              )
+              ? _navigationLayout.copyWith(
+                  orientation: NavigationLayoutOrientation.horizontal,
+                )
+              : _navigationLayout;
           final currentEdition = edition!;
           final navigation = AppShellNavigation.forEdition(currentEdition);
           final availableIds = navigation.destinations
@@ -624,7 +635,7 @@ class _AppShellState extends State<AppShell> {
           final navigationView = AppShellNavigationView(
             items: navigationItems,
             selectedId: selectedDestination.name,
-            preferences: _navigationLayout,
+            preferences: effectiveNavigationLayout,
             onSelected: (id) {
               final destination = AppShellDestination.values.firstWhere(
                 (item) => item.name == id,
@@ -653,7 +664,16 @@ class _AppShellState extends State<AppShell> {
               unawaited(
                 _saveNavigationLayout(
                   _navigationLayout.copyWith(
-                    sidebarCollapsed: !_navigationLayout.sidebarCollapsed,
+                    sidebarCollapsed:
+                        effectiveNavigationLayout.orientation ==
+                                NavigationLayoutOrientation.vertical
+                            ? !_navigationLayout.sidebarCollapsed
+                            : _navigationLayout.sidebarCollapsed,
+                    navigationCollapsed:
+                        effectiveNavigationLayout.orientation ==
+                                NavigationLayoutOrientation.horizontal
+                            ? !_navigationLayout.navigationCollapsed
+                            : _navigationLayout.navigationCollapsed,
                   ),
                 ),
               );
@@ -672,7 +692,7 @@ class _AppShellState extends State<AppShell> {
             },
           );
           final mainContent =
-              _navigationLayout.orientation == NavigationLayoutOrientation.horizontal
+              effectiveNavigationLayout.orientation == NavigationLayoutOrientation.horizontal
               ? Column(
                   children: [
                     navigationView,
@@ -688,14 +708,15 @@ class _AppShellState extends State<AppShell> {
                 );
           return Scaffold(
             appBar: AppBar(
-              titleSpacing: 16,
+              toolbarHeight: compactAppBar ? 48 : kToolbarHeight,
+              titleSpacing: compactAppBar ? 8 : 16,
               title: Row(
                 children: [
-                  const CircleAvatar(
-                    radius: 20,
-                    child: Icon(Icons.calendar_month_rounded),
+                  CircleAvatar(
+                    radius: compactAppBar ? 16 : 20,
+                    child: const Icon(Icons.calendar_month_rounded),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: compactAppBar ? 8 : 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -705,15 +726,16 @@ class _AppShellState extends State<AppShell> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        Text(
-                          context.l10n.appSubtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
+                        if (!compactAppBar)
+                          Text(
+                            context.l10n.appSubtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -727,22 +749,123 @@ class _AppShellState extends State<AppShell> {
                     _openMobileWorkspaceMenu(context, orderedDestinations),
                   ),
                 ),
-                IconButton(tooltip: 'AI Support', icon: const Icon(Icons.support_agent_outlined), onPressed: _openAiSupport),
-                IconButton(tooltip: 'Timeline ย้อนหลัง', icon: const Icon(Icons.history_toggle_off_outlined), onPressed: () => unawaited(_openUtilityPage(_UtilityPage.history))),
-                IconButton(
-                  key: const Key('locale-switch'),
-                  tooltip: context.l10n.switchLanguage,
-                  onPressed: () => widget.onLocaleChanged(
-                    widget.locale.languageCode == 'th'
-                        ? const Locale('en')
-                        : const Locale('th'),
+                if (compactAppBar)
+                  PopupMenuButton<String>(
+                    key: const ValueKey('compact-app-bar-overflow'),
+                    tooltip: context.l10n.more,
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'ai':
+                          _openAiSupport();
+                          break;
+                        case 'timeline':
+                          unawaited(_openUtilityPage(_UtilityPage.history));
+                          break;
+                        case 'language':
+                          widget.onLocaleChanged(
+                            widget.locale.languageCode == 'th'
+                                ? const Locale('en')
+                                : const Locale('th'),
+                          );
+                          break;
+                        case 'notifications':
+                          unawaited(
+                            _openUtilityPage(_UtilityPage.notifications),
+                          );
+                          break;
+                        case 'history':
+                          unawaited(_openUtilityPage(_UtilityPage.history));
+                          break;
+                        case 'tools':
+                          unawaited(_openUtilityPage(_UtilityPage.tools));
+                          break;
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'ai',
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.support_agent_outlined),
+                          title: Text('AI Support'),
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'timeline',
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.history_toggle_off_outlined),
+                          title: Text('Timeline ย้อนหลัง'),
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'language',
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.language),
+                          title: Text(context.l10n.switchLanguage),
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'notifications',
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Badge(
+                            isLabelVisible: controller.pendingAlertCount > 0,
+                            label: Text('${controller.pendingAlertCount}'),
+                            child: const Icon(Icons.notifications_outlined),
+                          ),
+                          title: Text(context.l10n.notifications),
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'history',
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.history_outlined),
+                          title: Text(context.l10n.history),
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'tools',
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.apps_outlined),
+                          title: Text(context.l10n.tools),
+                        ),
+                      ),
+                      if (controller.auth.account != null)
+                        PopupMenuItem<String>(
+                          enabled: false,
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.account_circle_outlined),
+                            title: Text(
+                              controller.auth.account!.email,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                    ],
+                  )
+                else ...[
+                  IconButton(tooltip: 'AI Support', icon: const Icon(Icons.support_agent_outlined), onPressed: _openAiSupport),
+                  IconButton(tooltip: 'Timeline ย้อนหลัง', icon: const Icon(Icons.history_toggle_off_outlined), onPressed: () => unawaited(_openUtilityPage(_UtilityPage.history))),
+                  IconButton(
+                    key: const Key('locale-switch'),
+                    tooltip: context.l10n.switchLanguage,
+                    onPressed: () => widget.onLocaleChanged(
+                      widget.locale.languageCode == 'th'
+                          ? const Locale('en')
+                          : const Locale('th'),
+                    ),
+                    icon: const Icon(Icons.language),
                   ),
-                  icon: const Icon(Icons.language),
-                ),
-                PopupMenuButton<_UtilityPage>(
-                  tooltip: context.l10n.more,
-                  onSelected: (page) => unawaited(_openUtilityPage(page)),
-                  itemBuilder: (context) => [
+                  PopupMenuButton<_UtilityPage>(
+                    tooltip: context.l10n.more,
+                    onSelected: (page) => unawaited(_openUtilityPage(page)),
+                    itemBuilder: (context) => [
                     PopupMenuItem(
                       value: _UtilityPage.notifications,
                       child: ListTile(
@@ -772,17 +895,18 @@ class _AppShellState extends State<AppShell> {
                       ),
                     ),
                   ],
-                ),
-                if (controller.auth.account != null)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 16),
-                    child: Center(
-                      child: Text(
-                        controller.auth.account!.email,
-                        overflow: TextOverflow.ellipsis,
+                  ),
+                  if (controller.auth.account != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: Center(
+                        child: Text(
+                          controller.auth.account!.email,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
-                  ),
+                ],
               ],
             ),
             body: Column(
@@ -791,6 +915,15 @@ class _AppShellState extends State<AppShell> {
                   const LocalOnlyModeBanner(),
                 _PinnedToolsBar(
                   tools: controller.pinnedTools.toList(),
+                  collapsed: _navigationLayout.pinnedToolsCollapsed,
+                  onToggleCollapsed: () => unawaited(
+                    _saveNavigationLayout(
+                      _navigationLayout.copyWith(
+                        pinnedToolsCollapsed:
+                            !_navigationLayout.pinnedToolsCollapsed,
+                      ),
+                    ),
+                  ),
                   openTool: _openTool,
                   manageTools: () =>
                       unawaited(_openUtilityPage(_UtilityPage.tools)),
@@ -1535,11 +1668,15 @@ class _AppShellState extends State<AppShell> {
 class _PinnedToolsBar extends StatelessWidget {
   const _PinnedToolsBar({
     required this.tools,
+    required this.collapsed,
+    required this.onToggleCollapsed,
     required this.openTool,
     required this.manageTools,
   });
 
   final List<ToolDefinition> tools;
+  final bool collapsed;
+  final VoidCallback onToggleCollapsed;
   final Future<void> Function(ToolDefinition tool) openTool;
   final VoidCallback manageTools;
 
@@ -1547,41 +1684,61 @@ class _PinnedToolsBar extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: Theme.of(context).colorScheme.surface,
     child: SizedBox(
-      height: 66,
+      height: collapsed ? 42 : 66,
       child: Row(
         children: [
           const Padding(
             padding: EdgeInsets.only(left: 16, right: 8),
             child: Icon(Icons.apps_outlined),
           ),
-          Expanded(
-            child: tools.isEmpty
-                ? Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: manageTools,
-                      icon: const Icon(Icons.add),
-                      label: const Text('ติดตั้งเครื่องมือในแถบ'),
+          if (collapsed)
+            const Expanded(
+              child: Text(
+                'เครื่องมือที่ปักหมุด',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            )
+          else
+            Expanded(
+              child: tools.isEmpty
+                  ? Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: manageTools,
+                        icon: const Icon(Icons.add),
+                        label: const Text('ติดตั้งเครื่องมือในแถบ'),
+                      ),
+                    )
+                  : ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      itemCount: tools.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) {
+                        final tool = tools[index];
+                        return ActionChip(
+                          tooltip: 'เปิด ${tool.name}',
+                          avatar: CircleAvatar(
+                            backgroundColor: tool.color.withValues(alpha: 0.14),
+                            child: Icon(
+                              tool.icon,
+                              size: 18,
+                              color: tool.color,
+                            ),
+                          ),
+                          label: Text(tool.name),
+                          onPressed: () => unawaited(openTool(tool)),
+                        );
+                      },
                     ),
-                  )
-                : ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    itemCount: tools.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final tool = tools[index];
-                      return ActionChip(
-                        tooltip: 'เปิด ${tool.name}',
-                        avatar: CircleAvatar(
-                          backgroundColor: tool.color.withValues(alpha: 0.14),
-                          child: Icon(tool.icon, size: 18, color: tool.color),
-                        ),
-                        label: Text(tool.name),
-                        onPressed: () => unawaited(openTool(tool)),
-                      );
-                    },
-                  ),
+            ),
+          IconButton(
+            tooltip: collapsed ? 'ขยายแถบเครื่องมือ' : 'พับแถบเครื่องมือ',
+            onPressed: onToggleCollapsed,
+            icon: Icon(
+              collapsed ? Icons.unfold_more : Icons.unfold_less,
+            ),
           ),
           IconButton(
             onPressed: manageTools,
@@ -1594,7 +1751,6 @@ class _PinnedToolsBar extends StatelessWidget {
     ),
   );
 }
-
 class _ToolsPage extends StatefulWidget {
   const _ToolsPage({
     required this.controller,
