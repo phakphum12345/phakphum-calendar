@@ -1,11 +1,11 @@
 import '../domain/monthly_roster_section.dart';
 import '../domain/roster_grid_axis_mapping.dart';
 
-/// Converts reviewed OCR text into employee-by-date assignments for the
-/// existing Grid review and conditional Schedule writer.
+/// Converts reviewed OCR text into source-bound assignments.
 ///
-/// Columns must be separated by a pipe, tab, or at least two spaces. Date
-/// headers must include a full date; the parser never guesses a month or year.
+/// The parser supports both employees-as-rows / dates-as-columns and
+/// dates-as-rows / employees-as-columns. It requires at least two complete
+/// dates on one axis and refuses to guess when both axes look like dates.
 class ImageRosterGridParser {
   const ImageRosterGridParser();
 
@@ -22,68 +22,109 @@ class ImageRosterGridParser {
         .map(_splitColumns)
         .where((row) => row.any((cell) => cell.trim().isNotEmpty))
         .toList(growable: false);
-    final headerIndex = rows.indexWhere(
-      (row) => row.where((cell) => _parseDate(cell) != null).length >= 2,
+
+    final horizontal = <({int rowIndex, List<(int, DateTime)> dates})>[];
+    for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+      final dates = <(int, DateTime)>[];
+      for (var columnIndex = 0;
+          columnIndex < rows[rowIndex].length;
+          columnIndex++) {
+        final date = _parseDate(rows[rowIndex][columnIndex]);
+        if (date != null) dates.add((columnIndex, date));
+      }
+      if (dates.length >= 2) horizontal.add((rowIndex: rowIndex, dates: dates));
+    }
+
+    final vertical = <({int columnIndex, List<(int, DateTime)> dates})>[];
+    final maxColumns = rows.fold<int>(
+      0,
+      (maximum, row) => row.length > maximum ? row.length : maximum,
     );
-    if (headerIndex < 0) {
-      return MonthlyRosterParseReport(
-        sections: const [],
-        warnings: const [
-          'ไม่พบหัวคอลัมน์วันที่อย่างน้อย 2 วัน กรุณาแก้ข้อความ OCR ให้มีวันที่เต็ม เช่น 01/12/2569',
-        ],
-        sourceSheetCount: 1,
-        sheetSummaries: [
-          MonthlyRosterSheetScanSummary(
-            sheetId: 0,
-            title: sourceSheetTitle,
-            hidden: false,
-            blockCount: 0,
-            assignmentCount: 0,
-            warningCount: 1,
-          ),
-        ],
+    for (var columnIndex = 0; columnIndex < maxColumns; columnIndex++) {
+      final dates = <(int, DateTime)>[];
+      for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+        if (columnIndex >= rows[rowIndex].length) continue;
+        final date = _parseDate(rows[rowIndex][columnIndex]);
+        if (date != null) dates.add((rowIndex, date));
+      }
+      if (dates.length >= 2) {
+        vertical.add((columnIndex: columnIndex, dates: dates));
+      }
+    }
+
+    if (horizontal.isNotEmpty && vertical.isNotEmpty) {
+      return _emptyReport(
         sourceFingerprint: sourceFingerprint,
+        sourceSheetTitle: sourceSheetTitle,
+        warning:
+            'พบวันที่เต็มทั้งแนวนอนและแนวตั้ง จึงระบุแกนตารางไม่ได้อย่างปลอดภัย กรุณาคร็อปเฉพาะตารางหรือแก้ข้อความ OCR',
+      );
+    }
+    if (horizontal.isEmpty && vertical.isEmpty) {
+      return _emptyReport(
+        sourceFingerprint: sourceFingerprint,
+        sourceSheetTitle: sourceSheetTitle,
+        warning:
+            'ไม่พบแกนวันที่ที่มีวันที่เต็มอย่างน้อย 2 วัน กรุณาแก้ข้อความ OCR ให้มีวันที่เต็ม เช่น 01/12/2569',
       );
     }
 
-    final header = rows[headerIndex];
-    final dateColumns = <MonthlyRosterDateColumn>[];
-    for (var columnIndex = 0; columnIndex < header.length; columnIndex++) {
-      final date = _parseDate(header[columnIndex]);
-      if (date == null) continue;
-      dateColumns.add(
+    if (horizontal.isNotEmpty) {
+      horizontal.sort((left, right) {
+        final count = right.dates.length.compareTo(left.dates.length);
+        return count != 0 ? count : left.rowIndex.compareTo(right.rowIndex);
+      });
+      final candidate = horizontal.first;
+      return _parseHorizontal(
+        rows: rows,
+        headerIndex: candidate.rowIndex,
+        dateValues: candidate.dates,
+        sourceFingerprint: sourceFingerprint,
+        sourceSheetTitle: sourceSheetTitle,
+      );
+    }
+
+    vertical.sort((left, right) {
+      final count = right.dates.length.compareTo(left.dates.length);
+      return count != 0
+          ? count
+          : left.columnIndex.compareTo(right.columnIndex);
+    });
+    final candidate = vertical.first;
+    return _parseVertical(
+      rows: rows,
+      dateColumnIndex: candidate.columnIndex,
+      dateValues: candidate.dates,
+      sourceFingerprint: sourceFingerprint,
+      sourceSheetTitle: sourceSheetTitle,
+    );
+  }
+
+  MonthlyRosterParseReport _parseHorizontal({
+    required List<List<String>> rows,
+    required int headerIndex,
+    required List<(int, DateTime)> dateValues,
+    required String sourceFingerprint,
+    required String sourceSheetTitle,
+  }) {
+    final dateColumns = [
+      for (final item in dateValues)
         MonthlyRosterDateColumn(
-          columnIndex: columnIndex,
-          displayedDay: date.day,
-          date: date,
+          columnIndex: item.$1,
+          displayedDay: item.$2.day,
+          date: item.$2,
           rowIndex: headerIndex,
         ),
-      );
-    }
-    final uniqueDates = <String>{};
-    final hasDuplicateDates = dateColumns.any(
-      (column) => !uniqueDates.add(column.date.toIso8601String().substring(0, 10)),
-    );
-    if (hasDuplicateDates) {
-      return MonthlyRosterParseReport(
-        sections: const [],
-        warnings: const [
-          'พบวันที่ซ้ำในหัวตาราง OCR กรุณาแก้วันที่ให้ไม่ซ้ำก่อนนำเข้า',
-        ],
-        sourceSheetCount: 1,
-        sheetSummaries: [
-          MonthlyRosterSheetScanSummary(
-            sheetId: 0,
-            title: sourceSheetTitle,
-            hidden: false,
-            blockCount: 0,
-            assignmentCount: 0,
-            warningCount: 1,
-          ),
-        ],
+    ];
+    final duplicateWarning = _duplicateDateWarning(dateValues);
+    if (duplicateWarning != null) {
+      return _emptyReport(
         sourceFingerprint: sourceFingerprint,
+        sourceSheetTitle: sourceSheetTitle,
+        warning: duplicateWarning,
       );
     }
+
     final assignments = <MonthlyRosterAssignment>[];
     final codes = <String>{};
     for (var rowIndex = headerIndex + 1; rowIndex < rows.length; rowIndex++) {
@@ -112,40 +153,176 @@ class ImageRosterGridParser {
       }
     }
 
+    final rosterRows = [
+      for (var rowIndex = headerIndex + 1;
+          rowIndex < rows.length;
+          rowIndex++)
+        if (rows[rowIndex].isNotEmpty &&
+            rows[rowIndex].first.trim().isNotEmpty)
+          MonthlyRosterRow(
+            rowIndex: rowIndex,
+            label: rows[rowIndex].first.trim(),
+          ),
+    ];
+    return _buildReport(
+      assignments: assignments,
+      codes: codes,
+      dateColumns: dateColumns,
+      rosterRows: rosterRows,
+      headerIndex: headerIndex,
+      sourceFingerprint: sourceFingerprint,
+      sourceSheetTitle: sourceSheetTitle,
+      orientation: RosterGridOrientation.datesAcrossColumns,
+    );
+  }
+
+  MonthlyRosterParseReport _parseVertical({
+    required List<List<String>> rows,
+    required int dateColumnIndex,
+    required List<(int, DateTime)> dateValues,
+    required String sourceFingerprint,
+    required String sourceSheetTitle,
+  }) {
+    final duplicateWarning = _duplicateDateWarning(dateValues);
+    if (duplicateWarning != null) {
+      return _emptyReport(
+        sourceFingerprint: sourceFingerprint,
+        sourceSheetTitle: sourceSheetTitle,
+        warning: duplicateWarning,
+      );
+    }
+
+    final firstDateRow = dateValues
+        .map((item) => item.$1)
+        .reduce((left, right) => left < right ? left : right);
+    var headerIndex = -1;
+    for (var rowIndex = firstDateRow - 1; rowIndex >= 0; rowIndex--) {
+      final row = rows[rowIndex];
+      final hasEmployeeHeader = row.asMap().entries.any(
+        (entry) =>
+            entry.key != dateColumnIndex && entry.value.trim().isNotEmpty,
+      );
+      if (hasEmployeeHeader) {
+        headerIndex = rowIndex;
+        break;
+      }
+    }
+    if (headerIndex < 0) {
+      return _emptyReport(
+        sourceFingerprint: sourceFingerprint,
+        sourceSheetTitle: sourceSheetTitle,
+        warning:
+            '找到แนววันที่ แต่ไม่พบแถวหัวชื่อบุคลากรเหนือวันที่ กรุณาคร็อปให้ติดหัวตาราง',
+      );
+    }
+
+    final employeeColumns = <int, String>{};
+    for (var columnIndex = 0;
+        columnIndex < rows[headerIndex].length;
+        columnIndex++) {
+      if (columnIndex == dateColumnIndex) continue;
+      final name = rows[headerIndex][columnIndex].trim();
+      if (name.isNotEmpty) employeeColumns[columnIndex] = name;
+    }
+    if (employeeColumns.isEmpty) {
+      return _emptyReport(
+        sourceFingerprint: sourceFingerprint,
+        sourceSheetTitle: sourceSheetTitle,
+        warning: 'ไม่พบชื่อบุคลากรในหัวคอลัมน์ OCR กรุณาตรวจภาพคร็อป',
+      );
+    }
+
+    final dateColumns = <MonthlyRosterDateColumn>[];
+    final assignments = <MonthlyRosterAssignment>[];
+    final codes = <String>{};
+    for (final item in dateValues) {
+      final dateRow = item.$1;
+      final date = item.$2;
+      dateColumns.add(
+        MonthlyRosterDateColumn(
+          columnIndex: dateColumnIndex,
+          displayedDay: date.day,
+          date: date,
+          rowIndex: dateRow,
+        ),
+      );
+      final row = rows[dateRow];
+      for (final employee in employeeColumns.entries) {
+        if (employee.key >= row.length) continue;
+        final code = row[employee.key].trim();
+        if (code.isEmpty) continue;
+        codes.add(code);
+        assignments.add(
+          MonthlyRosterAssignment(
+            sectionTitle: sourceSheetTitle,
+            rowLabel: code,
+            rowIndex: dateRow,
+            workerName: employee.value,
+            date: date,
+            sourceCell: _cellAddress(dateRow, employee.key),
+            sheetId: 0,
+            sheetTitle: sourceSheetTitle,
+            columnIndex: employee.key,
+          ),
+        );
+      }
+    }
+
+    return _buildReport(
+      assignments: assignments,
+      codes: codes,
+      dateColumns: dateColumns,
+      rosterRows: [
+        for (final employee in employeeColumns.entries)
+          MonthlyRosterRow(
+            rowIndex: headerIndex,
+            columnIndex: employee.key,
+            label: employee.value,
+          ),
+      ],
+      headerIndex: headerIndex,
+      sourceFingerprint: sourceFingerprint,
+      sourceSheetTitle: sourceSheetTitle,
+      orientation: RosterGridOrientation.datesDownRows,
+    );
+  }
+
+  MonthlyRosterParseReport _buildReport({
+    required List<MonthlyRosterAssignment> assignments,
+    required Set<String> codes,
+    required List<MonthlyRosterDateColumn> dateColumns,
+    required List<MonthlyRosterRow> rosterRows,
+    required int headerIndex,
+    required String sourceFingerprint,
+    required String sourceSheetTitle,
+    required RosterGridOrientation orientation,
+  }) {
     final warnings = <String>[
       'ข้อมูลมาจาก OCR: กรุณาตรวจชื่อ วันที่ และรหัสเวรทุกช่องก่อนยืนยัน',
       'รหัสเวรถูกเก็บตามต้นฉบับ ไม่ได้เดาความหมายหรือเวลาแทนผู้ใช้',
     ];
     if (assignments.isEmpty) {
-      warnings.add('ไม่พบรายการเวรหลังหัววันที่ กรุณาตรวจรูปแบบตารางและตัวคั่นคอลัมน์');
+      warnings.add('ไม่พบรายการเวร กรุณาตรวจรูปแบบตารางและตัวคั่นคอลัมน์');
     }
+    final dates = dateColumns.map((item) => item.date).toList();
+    final startDate = dates.reduce(
+      (left, right) => left.isBefore(right) ? left : right,
+    );
+    final endDate = dates.reduce(
+      (left, right) => left.isAfter(right) ? left : right,
+    );
     final section = MonthlyRosterSection(
       title: sourceSheetTitle,
       headerRowIndex: headerIndex,
       assignments: List.unmodifiable(assignments),
       rowLabels: List.unmodifiable(codes),
       dateColumns: List.unmodifiable(dateColumns),
-      rosterRows: [
-        for (var rowIndex = headerIndex + 1; rowIndex < rows.length; rowIndex++)
-          if (rows[rowIndex].isNotEmpty && rows[rowIndex].first.trim().isNotEmpty)
-            MonthlyRosterRow(
-              rowIndex: rowIndex,
-              label: rows[rowIndex].first.trim(),
-            ),
-      ],
-      startDate: dateColumns.isEmpty
-          ? null
-          : dateColumns.map((item) => item.date).reduce(
-              (left, right) => left.isBefore(right) ? left : right,
-            ),
-      endDate: dateColumns.isEmpty
-          ? null
-          : dateColumns.map((item) => item.date).reduce(
-              (left, right) => left.isAfter(right) ? left : right,
-            ),
+      rosterRows: List.unmodifiable(rosterRows),
+      startDate: startDate,
+      endDate: endDate,
       sourceSheetId: 0,
       sourceSheetTitle: sourceSheetTitle,
-      orientation: RosterGridOrientation.datesAcrossColumns,
+      orientation: orientation,
     );
     return MonthlyRosterParseReport(
       sections: [section],
@@ -163,6 +340,41 @@ class ImageRosterGridParser {
       ],
       sourceFingerprint: sourceFingerprint,
     );
+  }
+
+  MonthlyRosterParseReport _emptyReport({
+    required String sourceFingerprint,
+    required String sourceSheetTitle,
+    required String warning,
+  }) {
+    return MonthlyRosterParseReport(
+      sections: const [],
+      warnings: [warning],
+      sourceSheetCount: 1,
+      sheetSummaries: [
+        MonthlyRosterSheetScanSummary(
+          sheetId: 0,
+          title: sourceSheetTitle,
+          hidden: false,
+          blockCount: 0,
+          assignmentCount: 0,
+          warningCount: 1,
+        ),
+      ],
+      sourceFingerprint: sourceFingerprint,
+    );
+  }
+
+  String? _duplicateDateWarning(List<(int, DateTime)> dates) {
+    final unique = <String>{};
+    final duplicate = dates.any(
+      (item) => !unique.add(
+        item.$2.toIso8601String().substring(0, 10),
+      ),
+    );
+    return duplicate
+        ? 'พบวันที่ซ้ำในตาราง OCR กรุณาแก้วันที่ให้ไม่ซ้ำก่อนนำเข้า'
+        : null;
   }
 
   List<String> _splitColumns(String line) {
@@ -209,7 +421,9 @@ class ImageRosterGridParser {
       return null;
     }
     final date = DateTime(year, month, day);
-    if (date.year != year || date.month != month || date.day != day) return null;
+    if (date.year != year || date.month != month || date.day != day) {
+      return null;
+    }
     return date;
   }
 
