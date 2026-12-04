@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/image_roster_grid_parser.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
 
 void main() {
   const parser = ImageRosterGridParser();
@@ -24,6 +25,10 @@ void main() {
     expect(report.assignments[1].rowLabel, 'RD?');
     expect(report.assignments[1].sourceCell, 'OCR:R2C3');
     expect(report.warnings, isNotEmpty);
+    expect(
+      report.sections.single.orientation,
+      RosterGridOrientation.datesAcrossColumns,
+    );
   });
 
   test('supports ISO date headers and tab-separated OCR text', () {
@@ -38,6 +43,45 @@ void main() {
     expect(report.assignments.last.rowLabel, 'OFF');
   });
 
+  test('parses dates down rows and employees across columns', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:vertical',
+      sourceSheetTitle: 'Vertical crop',
+      recognizedText: '''
+วันที่ | สมชาย | ภาคภูมิ
+01/12/2569 | ช | บ
+02/12/2569 | RD | OFF
+03/12/2569 | ด | ช
+''',
+    );
+
+    expect(report.sections, hasLength(1));
+    expect(
+      report.sections.single.orientation,
+      RosterGridOrientation.datesDownRows,
+    );
+    expect(report.assignments, hasLength(6));
+    expect(report.assignments.first.workerName, 'สมชาย');
+    expect(report.assignments.first.date, DateTime(2026, 12, 1));
+    expect(report.assignments.first.sourceCell, 'OCR:R2C2');
+    expect(report.assignments[1].workerName, 'ภาคภูมิ');
+    expect(report.assignments.last.date, DateTime(2026, 12, 3));
+  });
+
+  test('preserves blank spacer columns in horizontal crops', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:spacer',
+      sourceSheetTitle: 'Spaced crop',
+      recognizedText: '''
+Employee | 01/12/2569 |  | 02/12/2569
+A Person | N |  | OFF
+''',
+    );
+
+    expect(report.assignments, hasLength(2));
+    expect(report.assignments.last.sourceCell, 'OCR:R2C4');
+  });
+
   test('does not guess dates when a crop only contains day numbers', () {
     final report = parser.parse(
       sourceFingerprint: 'sha256:fixture-3',
@@ -46,10 +90,10 @@ void main() {
     );
 
     expect(report.sections, isEmpty);
-    expect(report.warnings.single, contains('วันที่อย่างน้อย 2 วัน'));
+    expect(report.warnings.single, contains('วันที่เต็มอย่างน้อย 2 วัน'));
   });
 
-  test('blocks duplicate date columns instead of creating duplicate duties', () {
+  test('blocks duplicate horizontal date columns', () {
     final report = parser.parse(
       sourceFingerprint: 'sha256:duplicate-date',
       sourceSheetTitle: 'Duplicate dates',
@@ -58,6 +102,35 @@ void main() {
 
     expect(report.sections, isEmpty);
     expect(report.warnings.single, contains('วันที่ซ้ำ'));
+  });
+
+  test('blocks duplicate vertical date rows', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:duplicate-vertical',
+      sourceSheetTitle: 'Duplicate vertical dates',
+      recognizedText: '''
+Date | A Person | B Person
+01/12/2569 | N | D
+01/12/2569 | OFF | E
+''',
+    );
+
+    expect(report.sections, isEmpty);
+    expect(report.warnings.single, contains('วันที่ซ้ำ'));
+  });
+
+  test('refuses to guess when both axes contain full dates', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:ambiguous-axes',
+      sourceSheetTitle: 'Ambiguous crop',
+      recognizedText: '''
+01/12/2569 | 02/12/2569
+03/12/2569 | 04/12/2569
+''',
+    );
+
+    expect(report.sections, isEmpty);
+    expect(report.warnings.single, contains('ทั้งแนวนอนและแนวตั้ง'));
   });
 
   test('rejects an empty source fingerprint', () {
