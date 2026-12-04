@@ -1,9 +1,13 @@
 name: Regenerate Laravel security lockfile
 
 on:
-  push:
+  pull_request:
     branches:
-      - security/laravel-framework-13-44-1
+      - main
+    paths:
+      - 'backend/composer.json'
+      - 'backend/composer.lock'
+      - '.github/workflows/regenerate-laravel-security-lock.yml'
 
 permissions:
   contents: read
