@@ -467,7 +467,11 @@ class MonthlyRosterSectionParser {
           continue;
         }
         rosterRows.add(
-          MonthlyRosterRow(rowIndex: rowIndex, label: effectiveRowLabel),
+          MonthlyRosterRow(
+            rowIndex: rowIndex,
+            label: effectiveRowLabel,
+            codeLookup: shiftCodeRegistry?.lookup(effectiveRowLabel),
+          ),
         );
       }
 
