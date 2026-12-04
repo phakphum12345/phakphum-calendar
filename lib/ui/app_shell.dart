@@ -653,16 +653,7 @@ class _AppShellState extends State<AppShell> {
               unawaited(
                 _saveNavigationLayout(
                   _navigationLayout.copyWith(
-                    sidebarCollapsed:
-                        _navigationLayout.orientation ==
-                                NavigationLayoutOrientation.vertical
-                            ? !_navigationLayout.sidebarCollapsed
-                            : _navigationLayout.sidebarCollapsed,
-                    navigationCollapsed:
-                        _navigationLayout.orientation ==
-                                NavigationLayoutOrientation.horizontal
-                            ? !_navigationLayout.navigationCollapsed
-                            : _navigationLayout.navigationCollapsed,
+                    sidebarCollapsed: !_navigationLayout.sidebarCollapsed,
                   ),
                 ),
               );
@@ -800,15 +791,6 @@ class _AppShellState extends State<AppShell> {
                   const LocalOnlyModeBanner(),
                 _PinnedToolsBar(
                   tools: controller.pinnedTools.toList(),
-                  collapsed: _navigationLayout.pinnedToolsCollapsed,
-                  onToggleCollapsed: () => unawaited(
-                    _saveNavigationLayout(
-                      _navigationLayout.copyWith(
-                        pinnedToolsCollapsed:
-                            !_navigationLayout.pinnedToolsCollapsed,
-                      ),
-                    ),
-                  ),
                   openTool: _openTool,
                   manageTools: () =>
                       unawaited(_openUtilityPage(_UtilityPage.tools)),
@@ -1553,15 +1535,11 @@ class _AppShellState extends State<AppShell> {
 class _PinnedToolsBar extends StatelessWidget {
   const _PinnedToolsBar({
     required this.tools,
-    required this.collapsed,
-    required this.onToggleCollapsed,
     required this.openTool,
     required this.manageTools,
   });
 
   final List<ToolDefinition> tools;
-  final bool collapsed;
-  final VoidCallback onToggleCollapsed;
   final Future<void> Function(ToolDefinition tool) openTool;
   final VoidCallback manageTools;
 
@@ -1569,61 +1547,41 @@ class _PinnedToolsBar extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: Theme.of(context).colorScheme.surface,
     child: SizedBox(
-      height: collapsed ? 42 : 66,
+      height: 66,
       child: Row(
         children: [
           const Padding(
             padding: EdgeInsets.only(left: 16, right: 8),
             child: Icon(Icons.apps_outlined),
           ),
-          if (collapsed)
-            const Expanded(
-              child: Text(
-                'เครื่องมือที่ปักหมุด',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            )
-          else
-            Expanded(
-              child: tools.isEmpty
-                  ? Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: manageTools,
-                        icon: const Icon(Icons.add),
-                        label: const Text('ติดตั้งเครื่องมือในแถบ'),
-                      ),
-                    )
-                  : ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      itemCount: tools.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (context, index) {
-                        final tool = tools[index];
-                        return ActionChip(
-                          tooltip: 'เปิด ${tool.name}',
-                          avatar: CircleAvatar(
-                            backgroundColor: tool.color.withValues(alpha: 0.14),
-                            child: Icon(
-                              tool.icon,
-                              size: 18,
-                              color: tool.color,
-                            ),
-                          ),
-                          label: Text(tool.name),
-                          onPressed: () => unawaited(openTool(tool)),
-                        );
-                      },
+          Expanded(
+            child: tools.isEmpty
+                ? Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: manageTools,
+                      icon: const Icon(Icons.add),
+                      label: const Text('ติดตั้งเครื่องมือในแถบ'),
                     ),
-            ),
-          IconButton(
-            tooltip: collapsed ? 'ขยายแถบเครื่องมือ' : 'พับแถบเครื่องมือ',
-            onPressed: onToggleCollapsed,
-            icon: Icon(
-              collapsed ? Icons.unfold_more : Icons.unfold_less,
-            ),
+                  )
+                : ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    itemCount: tools.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final tool = tools[index];
+                      return ActionChip(
+                        tooltip: 'เปิด ${tool.name}',
+                        avatar: CircleAvatar(
+                          backgroundColor: tool.color.withValues(alpha: 0.14),
+                          child: Icon(tool.icon, size: 18, color: tool.color),
+                        ),
+                        label: Text(tool.name),
+                        onPressed: () => unawaited(openTool(tool)),
+                      );
+                    },
+                  ),
           ),
           IconButton(
             onPressed: manageTools,
@@ -1636,6 +1594,7 @@ class _PinnedToolsBar extends StatelessWidget {
     ),
   );
 }
+
 class _ToolsPage extends StatefulWidget {
   const _ToolsPage({
     required this.controller,
