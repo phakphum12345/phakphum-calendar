@@ -8,6 +8,7 @@ import '../domain/normalized_cell.dart';
 import '../domain/roster_layout_profile.dart';
 import '../domain/roster_grid_axis_mapping.dart';
 import '../domain/thai_roster_period_parser.dart';
+import '../domain/shift_code_registry.dart';
 import 'vertical_monthly_roster_section_parser.dart';
 
 /// Parses repeated monthly roster blocks without requiring known section or
@@ -16,10 +17,12 @@ class MonthlyRosterSectionParser {
   const MonthlyRosterSectionParser({
     this.periodParser = const ThaiRosterPeriodParser(),
     this.layoutProfile,
+    this.shiftCodeRegistry,
   });
 
   final ThaiRosterPeriodParser periodParser;
   final RosterLayoutProfile? layoutProfile;
+  final ShiftCodeRegistry? shiftCodeRegistry;
   static const _thaiMonths = <String, int>{
     'มกราคม': 1,
     'กุมภาพันธ์': 2,
@@ -54,6 +57,7 @@ class MonthlyRosterSectionParser {
       RosterGridOrientation.datesDownRows =>
         VerticalMonthlyRosterSectionParser(
           periodParser: periodParser,
+          shiftCodeRegistry: shiftCodeRegistry,
         ).parse(input, populateAssignments: false),
     };
     return populateAssignments(input, structure);

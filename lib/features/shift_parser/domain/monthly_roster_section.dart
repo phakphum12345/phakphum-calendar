@@ -1,6 +1,7 @@
 import '../../../models/shift.dart';
 import 'normalized_cell.dart';
 import 'roster_grid_axis_mapping.dart';
+import 'shift_code_registry.dart';
 
 /// A resolved calendar date attached to its original spreadsheet column.
 class MonthlyRosterDateColumn {
@@ -40,11 +41,13 @@ class MonthlyRosterRow {
     required this.rowIndex,
     required this.label,
     this.columnIndex,
+    this.codeLookup,
   });
 
   final int rowIndex;
   final int? columnIndex;
   final String label;
+  final ShiftCodeLookup? codeLookup;
 }
 
 class MonthlyRosterSection {
