@@ -9,7 +9,7 @@
 - Open pull requests: **1** at the time of this audit — PR #316 (API-01 client correlation/error parity). PR #315 is merged.
 - Branch refs: **333** across four GitHub API pages. This is an inventory count only; branch tips have not all been file-level compared with main. Do not delete or force-update branches from this count.
 - Main branch protection: **disabled** (`protected=false`; required status checks enforcement off). No claim of enforced PR gates is made.
-- Main push workflows for this exact SHA: Dependency Security completed successfully; Auto Detect CI and Cross-platform Runtime were still running at the latest retrieval. Refresh exact-SHA results before claiming post-merge CI complete.
+- Main push workflows for this exact SHA: **3/3 workflows completed successfully; 8/8 check runs succeeded** (Dependency Security, Auto Detect CI and Cross-platform Runtime). This is repository CI evidence, not live production deployment or deployed-SHA proof.
 - The successful Web workflow is CI/deployment-workflow evidence only; it does not independently prove the public site is serving this exact SHA. Deployed-SHA/runtime verification remains open.
 - GitHub repository settings report `has_issues=false`; the work packages in [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) remain the canonical task registry. Do not claim GitHub Issues were created.
 - PR #315 refreshed the live work index and dependency plan. Historical snapshots below are retained for audit only; the old nine-open-PR table and all earlier SHA/count claims are superseded.
