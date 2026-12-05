@@ -296,7 +296,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 - PR #306 is merged and supplies shared Schedule/Calendar/Grid Import Journal request correlation.
 - PR #307 was closed without merge as a duplicate after its distinct helper was ported into the API-01 implementation; do not reopen it without identifying unique missing code.
 - PR #317 is the sole open PR for the documentation reconciliation.
-- PRs #299–#304 are merged; PR #314 is also merged. The corresponding UX implementation slices are mainline, but accessibility, device, performance and release acceptance remain open.
+- PRs #299–#303 are merged to main; PR #304's compact-spacing implementation was carried into #314, which is also merged. The corresponding UX implementation slices are mainline, but accessibility, device, performance and release acceptance remain open.
 - The latest branch inventory count is 336 refs. It is a count only; do not delete or force-update unclassified branch tips.
 - Merge gate: no Draft merge; no merge with pending/queued/in-progress/failed/cancelled/skipped/missing/unknown applicable checks; reviews and conversations must be resolved; post-merge checks must be fetched for exact merge SHA.
 
