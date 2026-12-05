@@ -1,23 +1,21 @@
 # Requirement-to-source and test traceability matrix
 
-# Requirement-to-source and test traceability matrix
-
-> ## Current reconciliation addendum — 2026-12-05 (PR #315 baseline)
+> ## Current reconciliation addendum — 2026-12-05 (PR #316 baseline)
 >
-> - Exact source baseline: `main` `955939a242289cdc99c1a7eeb47afa0e58d65e09` (PR #315 merged).
-> - Live repository snapshot: two open PRs (#316 API-01 and #317 GOV-01 documentation reconciliation); 336 branch refs were counted, but branch-tip classification remains incomplete. Main branch protection is disabled.
-> - Main post-merge workflows for this SHA: **3/3 workflows and 8/8 check runs succeeded** (Dependency Security, Auto Detect CI and Cross-platform Runtime). This does not prove live production deployment or deployed-SHA verification.
+> - Exact source baseline: `main` `5070763299338e268a5a27807f0e506654788564` (PR #316 merged).
+> - Live repository snapshot: one open PR (#317 GOV-01/API-01 documentation reconciliation); 336 branch refs were counted, but branch-tip classification remains incomplete. Main branch protection is disabled.
+> - Main post-merge workflows for this SHA: 11 workflows were triggered and 14 check runs remained pending at the latest retrieval. Refresh exact-SHA results; this does not prove live production deployment or deployed-SHA verification.
 > - Canonical task registry: [Project Work Breakdown and Dependency Map](../PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md).
 > - Live execution summary: [Master Work Index](../REMAINING_WORK_INDEX.md).
 > - ADR index: [Architecture Decision Records](../adr/README.md), reviewed against this baseline.
-> - PR #306 is merged and contains shared Schedule/Calendar/Grid Import Journal correlation. PR #316 is open (head `a8e3d0676d19e31f117cf1990674a914ee199315`) and implements client parity for Organization Admin, Documentation, Shift Transaction and Web Push; its CI must pass on its latest head before its code can be treated as mainline.
+> - PR #306 is merged and contains shared Schedule/Calendar/Grid Import Journal correlation. PR #316 merged at `5070763299338e268a5a27807f0e506654788564` after 29/29 exact-head check runs succeeded (one retry helper skipped). It implements client parity for Organization Admin, Documentation, Shift Transaction and Web Push. Post-merge workflows are tracked separately.
 > - PR #299–#304 and #314 are merged. Their UI implementation is mainline, but accessibility/device/performance acceptance remains open.
 > - The detailed requirement rows below are inherited from earlier reviews. This addendum updates the baseline and current PR evidence; it does not falsely claim that every legacy row was re-run at this SHA. Each row remains PARTIAL/NOT VERIFIED until its listed assertions and external acceptance are evidenced on the target revision.
 >
 > | Domain | Current task | Mainline evidence at this baseline | Remaining acceptance |
 > |---|---|---|---|
-> | Governance | GOV-01 | PR #315 refreshed live work index and dependency plan; 336 branch refs counted | File-level classification of current branch tips; complete row-by-row traceability; branch rules proposal/owner approval; exact post-merge workflow evidence |
-> | API contract/correlation | API-01 | Laravel envelope, bounded details, 5xx redaction, Request ID middleware and notification outbox/provider correlation; PR #306 shared client slice | PR #316 client parity; route-wide error-envelope matrix; queue/scheduler/provider end-to-end propagation; cross-layer redaction and retryability tests |
+> | Governance | GOV-01 | PR #315 refreshed the live work index and dependency plan; PR #316 merged the API client parity slice; 336 branch refs counted | File-level classification of current branch tips; complete row-by-row traceability; branch rules proposal/owner approval; exact post-merge workflow evidence |
+> | API contract/correlation | API-01 | Laravel envelope, bounded details, 5xx redaction, Request ID middleware and notification outbox/provider correlation; PR #306 shared client slice | route-wide error-envelope matrix; queue/scheduler/provider end-to-end propagation; cross-layer redaction and retryability tests |
 > | Tenant security | SEC-01 | Google identity verification and organization role guards | Route-by-route IDOR, cross-tenant access, revocation races, account recovery and non-owner OAuth journeys |
 > | Roster import | IMP-01 | Monthly/grid/vertical parsers, provenance and synthetic X-OPD/long-range regressions | Real approved X-OPD/PORTABLE/Clinic workbooks, mixed/irregular layouts and source-coordinate E2E |
 > | Shift-code registry | IMP-02 | PR #309 merged source-backed registry integration | Full real-workbook alias/collision/department acceptance and no-silent-normalization proof |
