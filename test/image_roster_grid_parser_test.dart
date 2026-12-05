@@ -143,4 +143,38 @@ Date | A Person | B Person
       throwsArgumentError,
     );
   });
+  test('preserves source row coordinates across blank horizontal rows', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:blank-horizontal-row',
+      sourceSheetTitle: 'Horizontal crop',
+      recognizedText: '''
+Employee | 01/12/2569 | 02/12/2569
+
+A Person | N | OFF
+''',
+    );
+
+    expect(report.assignments, hasLength(2));
+    expect(report.assignments.first.sourceCell, 'OCR:R3C2');
+    expect(report.assignments.last.sourceCell, 'OCR:R3C3');
+  });
+
+  test('preserves source row coordinates across blank vertical rows', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:blank-vertical-row',
+      sourceSheetTitle: 'Vertical crop',
+      recognizedText: '''
+Date | A Person | B Person
+01/12/2569 | N | D
+
+02/12/2569 | OFF | E
+''',
+    );
+
+    expect(report.assignments, hasLength(4));
+    expect(report.assignments[0].sourceCell, 'OCR:R2C2');
+    expect(report.assignments[2].sourceCell, 'OCR:R4C2');
+    expect(report.assignments[3].sourceCell, 'OCR:R4C3');
+  });
+
 }
