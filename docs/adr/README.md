@@ -1,5 +1,7 @@
 # Architecture Decision Records
 
+> Index review baseline: `main` `955939a242289cdc99c1a7eeb47afa0e58d65e09` (2026-12-05; PR #315 merged). This index was checked against the current ADR paths and canonical-ID compatibility notices. ADR status is not equivalent to implementation or production acceptance.
+
 Canonical ADR identifiers are unique and stable. Historical duplicate paths are
 kept as short compatibility notices that link to their canonical records.
 
