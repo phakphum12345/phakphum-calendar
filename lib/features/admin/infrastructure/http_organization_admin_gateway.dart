@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../api/application/api_request_context.dart';
+import '../../api/domain/api_contract.dart';
 import '../domain/organization_admin_gateway.dart';
 
 class HttpOrganizationAdminGateway implements OrganizationAdminGateway {
@@ -181,12 +183,14 @@ class HttpOrganizationAdminGateway implements OrganizationAdminGateway {
       throw StateError('กรุณาเข้าสู่ระบบ Google เพื่อจัดการสมาชิกองค์กร');
     }
 
+    final requestId = ApiRequestContext.newRequestId();
     final request = http.Request(
       method,
       _endpoint(pathSegments, queryParameters: queryParameters),
     )
       ..headers['Accept'] = 'application/json'
-      ..headers['Authorization'] = 'Bearer $token';
+      ..headers['Authorization'] = 'Bearer $token'
+      ..headers['X-Request-ID'] = requestId;
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);
@@ -199,20 +203,26 @@ class HttpOrganizationAdminGateway implements OrganizationAdminGateway {
       streamedResponse,
     ).timeout(_requestTimeout);
     final decoded = _decodeResponse(response.body);
+    final responseBody = decoded is Map<String, dynamic>
+        ? decoded
+        : const <String, dynamic>{};
+    final correlationId = ApiRequestContext.correlationId(
+      responseHeaders: response.headers,
+      responseBody: responseBody,
+      fallback: requestId,
+    );
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final error = decoded is Map<String, dynamic>
-          ? decoded['error']
-          : null;
-      final details = error is Map<String, dynamic> ? error : null;
-      final code = details?['code'];
-      final message = details?['message'];
+      final error = ApiError.fromJson(
+        responseBody['error'],
+        fallbackMessage: 'Organization API request failed (${response.statusCode}).',
+      );
       throw OrganizationAdminApiException(
         statusCode: response.statusCode,
-        code: code is String ? code : 'request_failed',
-        message: message is String
-            ? message
-            : 'Organization API request failed (${response.statusCode}).',
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        correlationId: correlationId,
       );
     }
 
