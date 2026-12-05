@@ -9,7 +9,7 @@
 > - Live execution summary: [Master Work Index](../REMAINING_WORK_INDEX.md).
 > - ADR index: [Architecture Decision Records](../adr/README.md), reviewed against this baseline.
 > - PR #306 is merged and contains shared Schedule/Calendar/Grid Import Journal correlation. PR #316 merged at `5070763299338e268a5a27807f0e506654788564` after 29/29 exact-head check runs succeeded (one retry helper skipped). It implements client parity for Organization Admin, Documentation, Shift Transaction and Web Push. Post-merge workflows are tracked separately.
-> - PR #299–#304 and #314 are merged. Their UI implementation is mainline, but accessibility/device/performance acceptance remains open.
+> - PR #299–#303 and #314 are merged to main; PR #304 was stacked into #314 and its UI implementation is mainline through #314, but accessibility/device/performance acceptance remains open.
 > - The detailed requirement rows below are inherited from earlier reviews. This addendum updates the baseline and current PR evidence; it does not falsely claim that every legacy row was re-run at this SHA. Each row remains PARTIAL/NOT VERIFIED until its listed assertions and external acceptance are evidenced on the target revision.
 >
 > | Domain | Current task | Mainline evidence at this baseline | Remaining acceptance |
