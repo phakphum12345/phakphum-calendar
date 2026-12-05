@@ -548,7 +548,11 @@ class ShiftTransactionApiClient {
       'Authorization': 'Bearer $token',
       'X-Request-ID': requestId,
     });
-    final correlationId = response.headers['x-request-id'] ?? requestId;
+    final correlationId = ApiRequestContext.correlationId(
+      responseHeaders: response.headers,
+      responseBody: const <String, dynamic>{},
+      fallback: requestId,
+    );
     final Object? decoded;
     try {
       decoded = jsonDecode(response.body);
@@ -567,12 +571,17 @@ class ShiftTransactionApiClient {
       );
     }
     final body = decoded.map((key, value) => MapEntry(key.toString(), value));
+    final responseCorrelationId = ApiRequestContext.correlationId(
+      responseHeaders: response.headers,
+      responseBody: body,
+      fallback: requestId,
+    );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ShiftTransactionApiException.fromResponse(
         statusCode: response.statusCode,
         body: body,
         fallbackMessage: 'Unable to load transaction history.',
-        correlationId: correlationId,
+        correlationId: responseCorrelationId,
       );
     }
     return body;
@@ -603,7 +612,11 @@ class ShiftTransactionApiClient {
       },
       body: jsonEncode(body),
     );
-    final correlationId = response.headers['x-request-id'] ?? requestId;
+    final correlationId = ApiRequestContext.correlationId(
+      responseHeaders: response.headers,
+      responseBody: const <String, dynamic>{},
+      fallback: requestId,
+    );
     final Object? decoded;
     try {
       decoded = jsonDecode(response.body);
@@ -622,12 +635,17 @@ class ShiftTransactionApiClient {
       );
     }
     final result = decoded.map((key, value) => MapEntry(key.toString(), value));
+    final responseCorrelationId = ApiRequestContext.correlationId(
+      responseHeaders: response.headers,
+      responseBody: result,
+      fallback: requestId,
+    );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ShiftTransactionApiException.fromResponse(
         statusCode: response.statusCode,
         body: result,
         fallbackMessage: 'Unable to update shift transaction.',
-        correlationId: correlationId,
+        correlationId: responseCorrelationId,
       );
     }
     return result;
@@ -1241,7 +1259,11 @@ class ShiftTransactionApiClient {
       },
       body: jsonEncode(body),
     );
-    final correlationId = response.headers['x-request-id'] ?? requestId;
+    final correlationId = ApiRequestContext.correlationId(
+      responseHeaders: response.headers,
+      responseBody: const <String, dynamic>{},
+      fallback: requestId,
+    );
     final Object? decoded;
     try {
       decoded = jsonDecode(response.body);
@@ -1260,12 +1282,17 @@ class ShiftTransactionApiClient {
       );
     }
     final result = decoded.map((key, value) => MapEntry(key.toString(), value));
+    final responseCorrelationId = ApiRequestContext.correlationId(
+      responseHeaders: response.headers,
+      responseBody: result,
+      fallback: requestId,
+    );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ShiftTransactionApiException.fromResponse(
         statusCode: response.statusCode,
         body: result,
         fallbackMessage: 'Unable to link the Schedule to the organization.',
-        correlationId: correlationId,
+        correlationId: responseCorrelationId,
       );
     }
     return result;
