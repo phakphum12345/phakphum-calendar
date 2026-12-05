@@ -47,7 +47,7 @@ class _CroppedImageRosterImportPageState
     super.dispose();
   }
 
-  Future<void> _pickCropAndRecognize() async {
+  Future<void> _pickCropAndRecognize(ImageSource source) async {
     if (_working) return;
     setState(() {
       _working = true;
@@ -64,7 +64,7 @@ class _CroppedImageRosterImportPageState
         );
       }
       final picked = await _picker.pickImage(
-        source: ImageSource.gallery,
+        source: source,
         imageQuality: 100,
       );
       if (picked == null || !mounted) return;
@@ -145,15 +145,32 @@ class _CroppedImageRosterImportPageState
               'ระบบจะอ่านข้อความในเครื่องและให้แก้ไขก่อนส่งเข้าหน้าตรวจสอบ',
             ),
             const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: _working ? null : _pickCropAndRecognize,
-              icon: _working
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.crop),
-              label: Text(_working ? 'กำลังคร็อป/อ่านภาพ…' : 'เลือกรูปและคร็อปตาราง'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: _working
+                      ? null
+                      : () => _pickCropAndRecognize(ImageSource.gallery),
+                  icon: _working
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.photo_library_outlined),
+                  label: Text(
+                    _working ? 'กำลังคร็อป/อ่านภาพ…' : 'เลือกจากคลังรูป',
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _working
+                      ? null
+                      : () => _pickCropAndRecognize(ImageSource.camera),
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: const Text('ถ่ายภาพ'),
+                ),
+              ],
             ),
             if (_croppedBytes != null) ...[
               const SizedBox(height: 16),
