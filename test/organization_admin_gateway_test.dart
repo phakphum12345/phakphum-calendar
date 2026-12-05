@@ -262,7 +262,6 @@ void main() {
     );
     gateway.close();
   });
-
   test('organization roles cannot be assigned outside the supported set', () async {
     final gateway = HttpOrganizationAdminGateway(
       baseUrl: 'https://api.example.com',
