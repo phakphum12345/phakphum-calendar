@@ -299,4 +299,38 @@ void main() {
     expect(requests.map((request) => request.method), ['GET', 'PUT']);
   });
 
+  test('sends a request ID and preserves structured Schedule API errors', () async {
+    final repository = BackendScheduleRepository(
+      baseUrl: 'https://roster.example.test',
+      idTokenProvider: () async => 'test-id-token',
+      requestIdProvider: () => 'schedule-request-123',
+      httpClient: MockClient((request) async {
+        expect(request.headers['x-request-id'], 'schedule-request-123');
+        return http.Response(
+          jsonEncode({
+            'request_id': 'server-schedule-request-123',
+            'error': {
+              'code': 'schedule_revision_conflict',
+              'message': 'The Schedule revision is stale.',
+              'details': {'current_revision': 'v8:current'},
+            },
+          }),
+          409,
+          headers: {'x-request-id': 'server-schedule-request-123'},
+        );
+      }),
+    );
+
+    final result = await repository.findById('roster-error');
+
+    expect(result, isA<NetworkFailure<Schedule?>>());
+    final failure = result as NetworkFailure<Schedule?>;
+    final error = failure.cause as BackendScheduleApiException;
+    expect(error.statusCode, 409);
+    expect(error.code, 'schedule_revision_conflict');
+    expect(error.message, 'The Schedule revision is stale.');
+    expect(error.details, {'current_revision': 'v8:current'});
+    expect(error.correlationId, 'server-schedule-request-123');
+  });
+
 }

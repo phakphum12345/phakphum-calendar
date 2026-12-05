@@ -4,6 +4,8 @@ import 'package:crypto/crypto.dart';
 
 import 'package:http/http.dart' as http;
 
+import '../../api/application/api_request_context.dart';
+import '../../api/domain/api_contract.dart';
 import '../../../domain/entities/schedule.dart';
 import '../../schedule/data/schedule_json_codec.dart';
 import '../domain/grid_roster_import_provenance.dart';
@@ -36,16 +38,19 @@ class BackendGridRosterImportJournalGateway
     required String baseUrl,
     required this.idTokenProvider,
     http.Client? httpClient,
+    String Function()? requestIdProvider,
     this.scheduleCodec = const ScheduleJsonCodec(),
     this.provenanceCodec = const GridRosterImportProvenanceJsonCodec(),
   }) : _baseUri = _normalizeBaseUri(baseUrl),
        _http = httpClient ?? http.Client(),
-       _ownsHttpClient = httpClient == null;
+       _ownsHttpClient = httpClient == null,
+       requestIdProvider = requestIdProvider ?? ApiRequestContext.newRequestId;
 
   final Uri _baseUri;
   final Future<String?> Function() idTokenProvider;
   final http.Client _http;
   final bool _ownsHttpClient;
+  final String Function() requestIdProvider;
   final ScheduleJsonCodec scheduleCodec;
   final GridRosterImportProvenanceJsonCodec provenanceCodec;
 
@@ -231,12 +236,15 @@ class BackendGridRosterImportJournalGateway
       throw const BackendGridRosterJournalException(
         401,
         'Please sign in with Google again.',
+        code: 'unauthenticated',
       );
     }
     final uri = _baseUri.resolve(path);
+    final requestId = requestIdProvider();
     final headers = <String, String>{
       'Accept': 'application/json',
       'Authorization': 'Bearer $token',
+      'X-Request-ID': requestId,
       if (body != null) 'Content-Type': 'application/json',
     };
     final encodedBody = body == null ? null : jsonEncode(body);
@@ -253,21 +261,42 @@ class BackendGridRosterImportJournalGateway
       throw BackendGridRosterJournalException(
         response.statusCode,
         'The backend returned an invalid journal response.',
+        code: 'invalid_response',
+        correlationId: ApiRequestContext.correlationId(
+          responseHeaders: response.headers,
+          responseBody: const <String, dynamic>{},
+          fallback: requestId,
+        ),
       );
     }
     if (decoded is! Map) {
       throw BackendGridRosterJournalException(
         response.statusCode,
         'The backend returned an invalid journal response.',
+        code: 'invalid_response',
+        correlationId: ApiRequestContext.correlationId(
+          responseHeaders: response.headers,
+          responseBody: const <String, dynamic>{},
+          fallback: requestId,
+        ),
       );
     }
     final result = decoded.map((key, value) => MapEntry(key.toString(), value));
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final error = result['error'];
-      final message = error is Map ? error['message']?.toString() : null;
+      final error = ApiError.fromJson(
+        result['error'],
+        fallbackMessage: 'The Grid import journal request failed.',
+      );
       throw BackendGridRosterJournalException(
         response.statusCode,
-        message ?? 'The Grid import journal request failed.',
+        error.message,
+        code: error.code,
+        details: error.details,
+        correlationId: ApiRequestContext.correlationId(
+          responseHeaders: response.headers,
+          responseBody: result,
+          fallback: requestId,
+        ),
       );
     }
     return result;
@@ -279,10 +308,19 @@ class BackendGridRosterImportJournalGateway
 }
 
 class BackendGridRosterJournalException implements Exception {
-  const BackendGridRosterJournalException(this.statusCode, this.message);
+  const BackendGridRosterJournalException(
+    this.statusCode,
+    this.message, {
+    this.code = 'request_failed',
+    this.details = const <String, Object?>{},
+    this.correlationId,
+  });
 
   final int statusCode;
   final String message;
+  final String code;
+  final Map<String, Object?> details;
+  final String? correlationId;
 
   @override
   String toString() => 'BackendGridRosterJournalException($statusCode): $message';

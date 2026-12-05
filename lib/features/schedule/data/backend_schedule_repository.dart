@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import '../../api/application/api_request_context.dart';
+import '../../api/domain/api_contract.dart';
+
 import 'package:http/http.dart' as http;
 
 import '../../../core/result/result.dart';
@@ -22,15 +25,18 @@ class BackendScheduleRepository implements ScheduleRepository, ScheduleRevisionS
     required String baseUrl,
     required this.idTokenProvider,
     http.Client? httpClient,
+    String Function()? requestIdProvider,
     this.codec = const ScheduleJsonCodec(),
   }) : _baseUri = _normalizeBaseUri(baseUrl),
        _http = httpClient ?? http.Client(),
-       _ownsHttpClient = httpClient == null;
+       _ownsHttpClient = httpClient == null,
+       requestIdProvider = requestIdProvider ?? ApiRequestContext.newRequestId;
 
   final Uri _baseUri;
   final Future<String?> Function() idTokenProvider;
   final http.Client _http;
   final bool _ownsHttpClient;
+  final String Function() requestIdProvider;
   final ScheduleJsonCodec codec;
   final Map<String, String> _revisions = {};
   final Map<Schedule, String> _snapshotRevisions = Map<Schedule, String>.identity();
@@ -265,12 +271,18 @@ class BackendScheduleRepository implements ScheduleRepository, ScheduleRevisionS
   }) async {
     final token = await idTokenProvider();
     if (token == null || token.trim().isEmpty) {
-      throw const BackendScheduleApiException(401, 'Please sign in with Google again.');
+      throw const BackendScheduleApiException(
+        401,
+        'Please sign in with Google again.',
+        code: 'unauthenticated',
+      );
     }
     final uri = _baseUri.resolve(path);
+    final requestId = requestIdProvider();
     final headers = <String, String>{
       'Accept': 'application/json',
       'Authorization': 'Bearer $token',
+      'X-Request-ID': requestId,
       if (body != null) 'Content-Type': 'application/json',
     };
     final encodedBody = body == null ? null : jsonEncode(body);
@@ -288,21 +300,42 @@ class BackendScheduleRepository implements ScheduleRepository, ScheduleRevisionS
       throw BackendScheduleApiException(
         response.statusCode,
         'The backend returned an invalid response.',
+        code: 'invalid_response',
+        correlationId: ApiRequestContext.correlationId(
+          responseHeaders: response.headers,
+          responseBody: const <String, dynamic>{},
+          fallback: requestId,
+        ),
       );
     }
     if (decoded is! Map) {
       throw BackendScheduleApiException(
         response.statusCode,
         'The backend returned an invalid response.',
+        code: 'invalid_response',
+        correlationId: ApiRequestContext.correlationId(
+          responseHeaders: response.headers,
+          responseBody: const <String, dynamic>{},
+          fallback: requestId,
+        ),
       );
     }
     final result = decoded.map((key, value) => MapEntry(key.toString(), value));
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final error = result['error'];
-      final message = error is Map ? error['message']?.toString() : null;
+      final error = ApiError.fromJson(
+        result['error'],
+        fallbackMessage: 'The Schedule request failed.',
+      );
       throw BackendScheduleApiException(
         response.statusCode,
-        message ?? 'The Schedule request failed.',
+        error.message,
+        code: error.code,
+        details: error.details,
+        correlationId: ApiRequestContext.correlationId(
+          responseHeaders: response.headers,
+          responseBody: result,
+          fallback: requestId,
+        ),
       );
     }
     return result;
@@ -314,10 +347,19 @@ class BackendScheduleRepository implements ScheduleRepository, ScheduleRevisionS
 }
 
 class BackendScheduleApiException implements Exception {
-  const BackendScheduleApiException(this.statusCode, this.message);
+  const BackendScheduleApiException(
+    this.statusCode,
+    this.message, {
+    this.code = 'request_failed',
+    this.details = const <String, Object?>{},
+    this.correlationId,
+  });
 
   final int statusCode;
   final String message;
+  final String code;
+  final Map<String, Object?> details;
+  final String? correlationId;
 
   @override
   String toString() => 'BackendScheduleApiException($statusCode): $message';

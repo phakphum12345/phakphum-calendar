@@ -4,15 +4,18 @@ import '../domain/normalized_cell.dart';
 import '../domain/roster_grid_axis_mapping.dart';
 import '../domain/shift_parser_input.dart';
 import '../domain/thai_roster_period_parser.dart';
+import '../domain/shift_code_registry.dart';
 
 /// Discovers date-down / assignment-across tables without transposing the
 /// worksheet. Detection is performed independently for each date-axis column.
 class VerticalMonthlyRosterSectionParser {
   const VerticalMonthlyRosterSectionParser({
     this.periodParser = const ThaiRosterPeriodParser(),
+    this.shiftCodeRegistry,
   });
 
   final ThaiRosterPeriodParser periodParser;
+  final ShiftCodeRegistry? shiftCodeRegistry;
 
   MonthlyRosterParseReport parse(
     ShiftParserInput input, {
@@ -383,6 +386,7 @@ class VerticalMonthlyRosterSectionParser {
               rowIndex: firstRow,
               columnIndex: entry.key,
               label: entry.value,
+              codeLookup: shiftCodeRegistry?.lookup(entry.value),
             ),
         ];
         final assignments = <MonthlyRosterAssignment>[];

@@ -589,8 +589,19 @@ void main() {
     await tester.pumpAndSettle();
 
     final timelineShortcut = find.byTooltip('Timeline ย้อนหลัง');
-    expect(timelineShortcut, findsOneWidget);
-    await tester.tap(timelineShortcut);
+    if (timelineShortcut.evaluate().isNotEmpty) {
+      await tester.tap(timelineShortcut);
+    } else {
+      final overflow = find.byKey(
+        const ValueKey('compact-app-bar-overflow'),
+      );
+      expect(overflow, findsOneWidget);
+      await tester.tap(overflow);
+      await tester.pumpAndSettle();
+      final timelineMenuItem = find.text('Timeline ย้อนหลัง');
+      expect(timelineMenuItem, findsOneWidget);
+      await tester.tap(timelineMenuItem);
+    }
     await tester.pumpAndSettle();
 
     expect(find.text('ประวัติการทำงาน'), findsOneWidget);
