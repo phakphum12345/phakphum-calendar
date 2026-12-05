@@ -9,7 +9,7 @@
 - Open pull requests: **1** at the time of this audit — PR #317 (GOV-01/API-01 documentation reconciliation). PR #315, #316 and #318 are merged.
 - Branch refs: **337** across four GitHub API pages. This is an inventory count only; branch tips have not all been file-level compared with main. Do not delete or force-update branches from this count.
 - Main branch protection: **disabled** (`protected=false`; required status checks enforcement off). No claim of enforced PR gates is made.
-- Main push workflows for this exact SHA: **4 workflows triggered; 7/10 check runs succeeded and 3 remained pending** (Dart/Flutter quality, Linux POSIX full suite, Windows PowerShell full suite) at the latest retrieval. No failures were reported. This is separate from live production deployment or deployed-SHA proof.
+- Main push workflows for this exact SHA: **4/4 workflows completed successfully and 10/10 check runs succeeded**. No pending, failed or skipped checks remain. This is separate from live production deployment or deployed-SHA proof.
 - The successful Web workflow is CI/deployment-workflow evidence only; it does not independently prove the public site is serving this exact SHA. Deployed-SHA/runtime verification remains open.
 - GitHub repository settings report `has_issues=false`; the work packages in [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) remain the canonical task registry. Do not claim GitHub Issues were created.
 - PR #315 refreshed the live work index and dependency plan. Historical snapshots below are retained for audit only; the old nine-open-PR table and all earlier SHA/count claims are superseded.
