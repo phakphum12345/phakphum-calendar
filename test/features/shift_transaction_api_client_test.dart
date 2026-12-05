@@ -445,6 +445,34 @@ void main() {
     client.close();
   });
 
+  test('uses a valid response-body request ID when the header is invalid', () async {
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient((request) async => http.Response(
+        jsonEncode({
+          'request_id': 'body-request-123',
+          'error': {
+            'code': 'revision_conflict',
+            'message': 'The schedule has changed.',
+          },
+        }),
+        409,
+        headers: {'x-request-id': 'invalid request id'},
+      )),
+    );
+
+    await expectLater(
+      client.listTransactions(),
+      throwsA(isA<ShiftTransactionApiException>().having(
+        (error) => error.correlationId,
+        'correlationId',
+        'body-request-123',
+      )),
+    );
+    client.close();
+  });
+
   test('preserves structured errors for transaction POST and organization PUT', () async {
     final requests = <http.Request>[];
     final client = ShiftTransactionApiClient(
