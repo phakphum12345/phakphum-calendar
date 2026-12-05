@@ -138,6 +138,51 @@ void main() {
     expect(recovered.provenance.acceptedScheduleFingerprint,
         acceptedFingerprint);
   });
+  test('sends a request ID and preserves structured journal API errors', () async {
+    final gateway = BackendGridRosterImportJournalGateway(
+      baseUrl: 'https://api.example.test/',
+      idTokenProvider: () async => 'google-id-token',
+      requestIdProvider: () => 'journal-request-123',
+      httpClient: MockClient((request) async {
+        expect(request.headers['x-request-id'], 'journal-request-123');
+        return http.Response(
+          jsonEncode({
+            'request_id': 'server-journal-request-123',
+            'error': {
+              'code': 'schedule_import_journal_forbidden',
+              'message': 'The journal is not available to this account.',
+              'details': {'resource': 'schedule-1'},
+            },
+          }),
+          403,
+        );
+      }),
+    );
+
+    await expectLater(
+      gateway.discoverScheduleIds(),
+      throwsA(
+        isA<BackendGridRosterJournalException>()
+            .having((error) => error.statusCode, 'statusCode', 403)
+            .having(
+              (error) => error.code,
+              'code',
+              'schedule_import_journal_forbidden',
+            )
+            .having(
+              (error) => error.details,
+              'details',
+              {'resource': 'schedule-1'},
+            )
+            .having(
+              (error) => error.correlationId,
+              'correlationId',
+              'server-journal-request-123',
+            ),
+      ),
+    );
+  });
+
 }
 
 GridRosterImportProvenance _provenance({

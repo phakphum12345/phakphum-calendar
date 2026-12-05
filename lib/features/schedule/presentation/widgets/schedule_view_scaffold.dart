@@ -18,6 +18,7 @@ class ScheduleViewScaffold extends StatelessWidget {
     this.showFilters = true,
     this.showLegend = true,
     this.focusMode = false,
+    this.expandChild = false,
     this.appBarActions = const [],
   });
 
@@ -30,6 +31,7 @@ class ScheduleViewScaffold extends StatelessWidget {
   final bool showFilters;
   final bool showLegend;
   final bool focusMode;
+  final bool expandChild;
   final List<Widget> appBarActions;
 
   @override
@@ -48,6 +50,92 @@ class ScheduleViewScaffold extends StatelessWidget {
           // primary workspace, so it must not be constrained to a desktop
           // content width.
           final horizontalPadding = constraints.maxWidth < 600 ? 4.0 : 12.0;
+          if (expandChild) {
+            final headerHeight = focusMode
+                ? 112.0
+                : (constraints.maxHeight * 0.38)
+                    .clamp(112.0, 300.0)
+                    .toDouble();
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                horizontalPadding,
+                4,
+                horizontalPadding,
+                8,
+              ),
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: headerHeight,
+                    child: ListView(
+                      padding: EdgeInsets.zero,
+                      children: [
+                        Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: constraints.maxWidth < 600 ? 8 : 16,
+                              vertical: 8,
+                            ),
+                            child: Column(
+                              children: [
+                                periodHeader ??
+                                    MonthHeader(
+                                      month: controller.currentMonth,
+                                      onPrevious: controller.previousMonth,
+                                      onNext: controller.nextMonth,
+                                    ),
+                                if (viewSelector != null) ...[
+                                  const SizedBox(height: 6),
+                                  Align(
+                                    alignment: Alignment.center,
+                                    child: viewSelector!,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        if (showFilters && !focusMode)
+                          _CollapsibleSection(
+                            title: 'Filters',
+                            icon: Icons.filter_list_rounded,
+                            child: ScheduleFilters(controller: controller),
+                          ),
+                        if (showStatistics && !focusMode)
+                          _CollapsibleSection(
+                            title: 'Statistics',
+                            icon: Icons.analytics_outlined,
+                            child: ScheduleStatisticsPanel(
+                              statistics: controller.statistics,
+                            ),
+                          ),
+                        if (showLegend && !focusMode)
+                          _CollapsibleSection(
+                            title: 'Shift legend',
+                            icon: Icons.palette_outlined,
+                            child: Legend(shifts: controller.shifts),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Expanded(
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: Padding(
+                        padding: EdgeInsets.all(
+                          constraints.maxWidth < 600 ? 4 : 10,
+                        ),
+                        child: child,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
           return ListView(
             padding: EdgeInsets.fromLTRB(
               horizontalPadding,

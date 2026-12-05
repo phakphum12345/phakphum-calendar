@@ -8,6 +8,31 @@ class ApiError {
     this.details = const <String, Object?>{},
   });
 
+  factory ApiError.fromJson(
+    Object? value, {
+    required String fallbackMessage,
+  }) {
+    final source = value is Map ? value : const <Object?, Object?>{};
+    final rawDetails = source['details'];
+    final details = rawDetails is Map
+        ? <String, Object?>{
+            for (final entry in rawDetails.entries)
+              if (entry.key != null) entry.key.toString(): entry.value,
+          }
+        : const <String, Object?>{};
+    final rawCode = source['code'];
+    final rawMessage = source['message'];
+    return ApiError(
+      code: rawCode is String && rawCode.trim().isNotEmpty
+          ? rawCode.trim()
+          : 'request_failed',
+      message: rawMessage is String && rawMessage.trim().isNotEmpty
+          ? rawMessage.trim()
+          : fallbackMessage,
+      details: details,
+    );
+  }
+
   final String code;
   final String message;
   final Map<String, Object?> details;
