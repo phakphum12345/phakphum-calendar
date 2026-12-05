@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:phakphum_calendar/features/api/application/api_request_context.dart';
 import 'package:phakphum_calendar/services/web_push_browser_bridge.dart';
 import 'package:phakphum_calendar/services/web_push_subscription_client.dart';
 
@@ -64,9 +65,7 @@ void main() {
           );
           expect(request.headers['authorization'], 'Bearer google-id-token');
           expect(
-            RegExp(r'^[A-Za-z0-9_-]{22}$').hasMatch(
-              request.headers['x-request-id'] ?? '',
-            ),
+            ApiRequestContext.isValid(request.headers['x-request-id']),
             isTrue,
           );
           final body = jsonDecode(request.body) as Map<String, dynamic>;
@@ -94,9 +93,7 @@ void main() {
           expect(request.method, 'DELETE');
           expect(request.headers['authorization'], 'Bearer google-id-token');
           expect(
-            RegExp(r'^[A-Za-z0-9_-]{22}$').hasMatch(
-              request.headers['x-request-id'] ?? '',
-            ),
+            ApiRequestContext.isValid(request.headers['x-request-id']),
             isTrue,
           );
           expect(
