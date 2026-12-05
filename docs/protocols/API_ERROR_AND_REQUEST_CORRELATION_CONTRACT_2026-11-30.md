@@ -1,5 +1,21 @@
 # API error and request-correlation contract
 
+# API error and request-correlation contract
+
+> ## Current source reconciliation — 2026-12-05
+>
+> - Reviewed against main baseline `955939a242289cdc99c1a7eeb47afa0e58d65e09` (PR #315 merge).
+> - Laravel API middleware validates `X-Request-ID` against `^[A-Za-z0-9._-]{8,128}, creates a UUID when absent/invalid, stores it on the request, and returns it in the response header.
+> - PR #282 is merged and persists the request ID on notification outbox intents and forwards it to the Web Push provider as `X-Request-ID`. This is a proven notification path, not proof that every queue, scheduler and provider adapter propagates it.
+> - PR #306 is merged: Schedule, Calendar Coordination and Grid Import Journal clients use shared correlation/error-contract foundations. The merge alone does not establish complete route-wide acceptance.
+> - PR #316 is open and implements shared UUID Request ID generation/validation and `ApiError` parsing for Organization Admin, Documentation, Shift Transaction and Web Push Flutter clients. Its reviewed head is `a8e3d0676d19e31f117cf1990674a914ee199315`; focused Dart/Flutter quality and cross-platform runtime pass, while Windows/iOS/macOS and the core evidence gate remain pending. Treat these changes as PR-branch evidence only until merged.
+> - Shared client resolution order in PR #316: valid response `X-Request-ID` header, then valid response-body `request_id`, then the locally generated valid request ID. Syntax: `^[A-Za-z0-9._-]{8,128}; UUID v4 is the default generator.
+> - Shared `ApiError` parsing preserves stable code, safe message and map-shaped details. Documentation additionally preserves top-level `current_revision`; feature exceptions retain existing HTTP status and typed fields.
+> - Remaining: inventory all Laravel routes and Flutter clients; verify normalized envelopes for framework validation/auth/authz/rate-limit/5xx; prove IDs through all jobs/scheduler/retry/dead-letter/provider paths; test redaction and same-ID header/body behavior; preserve `Retry-After`; run live provider/queue acceptance.
+> - The sections below are the original protocol specification and historical source audit. Where observations conflict with this dated addendum, this addendum describes the newer reviewed state. No end-to-end acceptance is claimed by documentation or PR-branch tests alone.
+
+---
+
 - Status: source-reconciled transport contract; cross-feature standardization remains incomplete.
 - Reviewed: 2026-12-01.
 - Code baseline rechecked: `main` `a6accebc5af256e73cb653817569b1bd57e493ad`.
