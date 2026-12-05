@@ -117,7 +117,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### IMP-02 — Central shift-code registry integration
 **Priority:** P1 · **Depends on:** IMP-01  
-**Evidence/gap:** PR #295 introduces a registry resource, not parser integration.
+**Evidence/gap (rechecked 2026-12-05):** PR #295 added the source-backed registry and PR #309 connected it to roster parsing. Parser integration is mainline; full real-source alias/collision/department acceptance remains open.
 
 **Tasks**
 - [ ] Reconcile #295 with current main and inspect every registry entry/source.
@@ -129,7 +129,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### IMP-03 — Image/crop/camera/URL import coverage
 **Priority:** P1 · **Depends on:** IMP-01; IMP-02 recommended  
-**Evidence/gap:** PR #296 is a limited employee-row/date-column crop path; OCR differs by platform and is not universal.
+**Evidence/gap (rechecked 2026-12-05):** PR #296 cropped screenshot import and PR #310 vertical cropped-layout support are merged. This is not universal OCR; rotated/skewed, multi-page, handwritten/printed, camera and arbitrary URL/Sheets acceptance remain separate.
 
 **Tasks**
 - [ ] Rebase #296 on latest #295, then reconcile with current main; review OCR dependencies/licensing/privacy.
