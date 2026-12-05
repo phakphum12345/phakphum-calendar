@@ -74,7 +74,6 @@ class WebPushSubscriptionClient {
     );
   }
 
-
   bool get isApiConfigured => _baseUri != null;
 
   bool get isConfigured =>
