@@ -1,15 +1,15 @@
 # Master Work Index — live baseline 2026-12-05
 
-> **Current verified snapshot** anchored to production `main` SHA `5070763299338e268a5a27807f0e506654788564` (PR #316 merge). This live section is refreshed from GitHub on 2026-12-05. Historical snapshots below are retained for audit only and must not be read as current state.
+> **Current verified snapshot** anchored to production `main` SHA `fcc8c390235420b73cf0e7b732be9adfbc7ff25c` (PR #318 merge). This live section is refreshed from GitHub on 2026-12-05. Historical snapshots below are retained for audit only and must not be read as current state.
 
 ## Repository inventory (2026-12-05)
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Main SHA: `5070763299338e268a5a27807f0e506654788564`; merge commit for PR #316.
-- Open pull requests: **1** at the time of this audit — PR #317 (GOV-01/API-01 documentation reconciliation). PR #315 and #316 are merged.
-- Branch refs: **336** across four GitHub API pages. This is an inventory count only; branch tips have not all been file-level compared with main. Do not delete or force-update branches from this count.
+- Main SHA: `fcc8c390235420b73cf0e7b732be9adfbc7ff25c`; merge commit for PR #318.
+- Open pull requests: **1** at the time of this audit — PR #317 (GOV-01/API-01 documentation reconciliation). PR #315, #316 and #318 are merged.
+- Branch refs: **337** across four GitHub API pages. This is an inventory count only; branch tips have not all been file-level compared with main. Do not delete or force-update branches from this count.
 - Main branch protection: **disabled** (`protected=false`; required status checks enforcement off). No claim of enforced PR gates is made.
-- Main push workflows for this exact SHA: **All 11/11 post-merge workflows completed successfully on this exact SHA; 17/21 check runs succeeded and 4 retry/cancel helper checks were skipped (not counted as passes). No checks remain pending or failed.**. Refresh exact-SHA results before claiming post-merge CI complete. This is separate from live production deployment or deployed-SHA proof.
+- Main push workflows for this exact SHA: **4 workflows triggered; 7/10 check runs succeeded and 3 remained pending** (Dart/Flutter quality, Linux POSIX full suite, Windows PowerShell full suite) at the latest retrieval. No failures were reported. This is separate from live production deployment or deployed-SHA proof.
 - The successful Web workflow is CI/deployment-workflow evidence only; it does not independently prove the public site is serving this exact SHA. Deployed-SHA/runtime verification remains open.
 - GitHub repository settings report `has_issues=false`; the work packages in [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) remain the canonical task registry. Do not claim GitHub Issues were created.
 - PR #315 refreshed the live work index and dependency plan. Historical snapshots below are retained for audit only; the old nine-open-PR table and all earlier SHA/count claims are superseded.
@@ -21,7 +21,7 @@ One open PR was returned: #317, the documentation reconciliation PR. This does n
 ## Current execution focus
 
 1. **GOV-01 — repository reconciliation:** live index and dependency plan are refreshed to this SHA; requirement-to-source/test matrix, ADR index and API protocol are being reconciled in PR #317; preserve unclassified branch tips as UNKNOWN; no branch deletion; propose governance settings separately for owner approval.
-2. **API-01 — shared API error and correlation contract:** PR #306 and PR #316 are merged; shared correlation/error parsing now covers Schedule/Calendar/Grid Journal, Organization Admin, Documentation, Shift Transaction and Web Push clients. Laravel envelope, Request ID middleware and notification outbox/provider correlation exist; queue/provider and route-wide acceptance remains open.
+2. **API-01 — shared API error and correlation contract:** PR #306 and #316 are merged for shared Flutter client correlation/error parsing. PR #318 added Laravel error-status and Request ID regression coverage; queue/provider propagation and route-specific acceptance remain open. Laravel envelope, Request ID middleware and notification outbox/provider correlation exist; queue/provider and route-wide acceptance remains open.
 3. **SEC-01 — identity and tenant isolation:** route-level authorization, IDOR, membership revocation races, and OAuth lifecycle acceptance.
 4. **IMP-01 — evidence-backed roster fixtures:** real permissioned workbooks are external blockers; synthetic fixtures do not substitute for the original X-OPD/PORTABLE/Clinic sources.
 5. **SCH/CAL/TXN/PAY/NOTIF/DOC/OPS/REL:** continue in dependency order with provider/runtime evidence, not documentation-only completion claims.
@@ -36,7 +36,7 @@ One open PR was returned: #317, the documentation reconciliation PR. This does n
 
 ## Recent delivery snapshot (2026-12-05)
 
-- PR #315 refreshed the work index; PR #316 merged client-side Request ID and typed-error parity at `5070763299338e268a5a27807f0e506654788564`.
+- PR #315 refreshed the work index; PR #316 merged client-side Request ID and typed-error parity; PR #318 merged Laravel error-envelope status/Request ID regression tests at `fcc8c390235420b73cf0e7b732be9adfbc7ff25c`.
 - PR #295/#309 delivered the source-backed shift-code registry and parser integration; #296/#310 delivered cropped screenshot and vertical crop import foundations. PR #299–#303 are merged to main; PR #304's compact-spacing implementation was carried into #314, which merged to main.
 - PR #306 merged the shared Schedule/Calendar/Grid Import Journal correlation slice. PR #317 is the only open PR and updates governance, traceability, ADR and API protocol documentation.
 - PR #307 was closed without merge as a duplicate; do not reopen it without a distinct missing change.
