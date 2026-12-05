@@ -63,7 +63,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 **Evidence/gap (rechecked 2026-12-05):** Main is `5070763299338e268a5a27807f0e506654788564`; PR #315 and #316 are merged; PR #317 is the sole open PR in the current queue; the latest branch inventory count is 336 refs (count only). The Dec 4 branch inventory is historical and cannot classify all current refs. Main branch protection remains disabled. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
 
 **Tasks**
-- [x] Refresh the live canonical work index and dependency plan to `5070763299338e268a5a27807f0e506654788564`; the current documentation follow-up refreshes the requirement-to-source/test matrix, ADR index and API protocol. Post-merge workflows for this exact SHA were still running (14 check runs pending) at the latest retrieval.
+- [x] Refresh the live canonical work index and dependency plan to `5070763299338e268a5a27807f0e506654788564`; the current documentation follow-up refreshes the requirement-to-source/test matrix, ADR index and API protocol. Post-merge evidence at the latest retrieval: 15/21 check runs succeeded, Windows build and Final Gate remained pending, and 4 retry/cancel helper checks were skipped.
 - [ ] Complete row-by-row mapping of requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history. The Dec 5 addendum refreshes baseline and top-level evidence, not every legacy row.
 - [ ] Inventory current 336 branch refs; only count is verified. All branch tips remain UNKNOWN until compared file-by-file with current main; preserve refs and do not delete branches.
 - [ ] Complete file-level classification of all 336 current refs; no branch deletion without explicit approval.
@@ -132,7 +132,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 **Evidence/gap (rechecked 2026-12-05):** PR #296 cropped screenshot import and PR #310 vertical cropped-layout support are merged. This is not universal OCR; rotated/skewed, multi-page, handwritten/printed, camera and arbitrary URL/Sheets acceptance remain separate.
 
 **Tasks**
-- [x] Merge cropped screenshot import (#296) and vertical cropped-layout support (#310); review remaining OCR dependencies/licensing/privacy.
+- [x] Merge cropped screenshot import (#296) and vertical cropped-layout support (#310).\n- [ ] Review remaining OCR dependencies/licensing/privacy and publish the supported matrix.
 - [ ] Define rotated/skewed, multi-page, low-resolution, multi-crop, horizontal/vertical/mixed and printed/handwritten support.
 - [ ] Map crop coordinates back to original image provenance.
 - [ ] Provide camera/gallery/file parity and user-controlled crop/rotate/deskew.
