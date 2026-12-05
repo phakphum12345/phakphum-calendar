@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../../api/application/api_request_context.dart';
+
 class DocumentationApiException implements Exception {
   const DocumentationApiException(
     this.statusCode,
@@ -92,7 +94,7 @@ class DocumentationApiClient {
       path: '${base.path}api/v1/$path',
       queryParameters: query,
     );
-    final requestId = _newKey();
+    final requestId = ApiRequestContext.newRequestId();
     final request = http.Request(method, uri)
       ..headers.addAll({
         'Accept': 'application/json',
@@ -120,9 +122,18 @@ class DocumentationApiClient {
         response.statusCode,
         'invalid_server_response',
         'เซิร์ฟเวอร์ตอบกลับข้อมูลที่อ่านไม่ได้',
-        requestId: response.headers['x-request-id'] ?? requestId,
+        requestId: ApiRequestContext.correlationId(
+          responseHeaders: response.headers,
+          responseBody: const <String, dynamic>{},
+          fallback: requestId,
+        ),
       );
     }
+    final correlationId = ApiRequestContext.correlationId(
+      responseHeaders: response.headers,
+      responseBody: decoded,
+      fallback: requestId,
+    );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final rawError = decoded['error'];
       final error = rawError is Map ? rawError : null;
@@ -146,9 +157,7 @@ class DocumentationApiClient {
             decoded['message']?.toString() ??
             'ไม่สามารถดำเนินการได้',
         details: details,
-        requestId: response.headers['x-request-id'] ??
-            decoded['request_id']?.toString() ??
-            requestId,
+        requestId: correlationId,
       );
     }
     return decoded;
