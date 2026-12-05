@@ -68,4 +68,55 @@ void main() {
 
     expect(() => gateway.listRuns(limit: 0), throwsArgumentError);
   });
+  test('sends a request ID and preserves structured Calendar API errors', () async {
+    final gateway = BackendCalendarSyncCoordinationGateway(
+      baseUrl: 'https://api.example.test/',
+      idTokenProvider: () async => 'test-id-token',
+      clientInstanceId: 'calendar-client-123',
+      requestIdProvider: () => 'calendar-request-123',
+      httpClient: MockClient((request) async {
+        expect(request.headers['x-request-id'], 'calendar-request-123');
+        return http.Response(
+          jsonEncode({
+            'request_id': 'server-calendar-request-123',
+            'error': {
+              'code': 'calendar_sync_lease_conflict',
+              'message': 'Another client owns the active lease.',
+              'details': {'retry_after_seconds': 15},
+            },
+          }),
+          409,
+        );
+      }),
+    );
+
+    await expectLater(
+      gateway.listRuns(calendarId: 'primary'),
+      throwsA(
+        isA<CalendarSyncCoordinationException>()
+            .having((error) => error.statusCode, 'statusCode', 409)
+            .having(
+              (error) => error.code,
+              'code',
+              'calendar_sync_lease_conflict',
+            )
+            .having(
+              (error) => error.message,
+              'message',
+              'Another client owns the active lease.',
+            )
+            .having(
+              (error) => error.details,
+              'details',
+              {'retry_after_seconds': 15},
+            )
+            .having(
+              (error) => error.correlationId,
+              'correlationId',
+              'server-calendar-request-123',
+            ),
+      ),
+    );
+  });
+
 }

@@ -1,3 +1,4 @@
+# Synced with main to use the macOS 15 Intel fallback for native CI.
 name: Build iOS
 
 on:
@@ -28,8 +29,11 @@ on:
 permissions:
   contents: read
 
-# iOS owns its own runner lifecycle. Keep one current Xcode run per PR/ref so
-# obsolete commits do not accumulate in the macOS runner queue.
+# Prefer the macOS 15 Intel pool to avoid depending exclusively on the macOS
+# 15 arm64 queue. An existing macos-15 override is redirected to Intel; other
+# explicit IOS_RUNNER_LABEL values remain supported.
+# iOS device builds cross-compile to arm64 regardless of the host runner CPU.
+# Keep one current Xcode run per PR/ref so obsolete commits do not accumulate.
 concurrency:
   group: ios-xcode-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   # Let a running Xcode build finish; GitHub replaces only the older pending run.
@@ -38,7 +42,7 @@ concurrency:
 jobs:
   build-ios:
     name: iOS / Xcode / Unsigned Release
-    runs-on: ${{ vars.IOS_RUNNER_LABEL || 'macos-15' }}
+    runs-on: ${{ vars.IOS_RUNNER_LABEL == 'macos-15' && 'macos-15-intel' || vars.IOS_RUNNER_LABEL || 'macos-15-intel' }}
     timeout-minutes: 60
 
     steps:
