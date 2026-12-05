@@ -6,7 +6,7 @@
 >
 > - Exact source baseline: `main` `955939a242289cdc99c1a7eeb47afa0e58d65e09` (PR #315 merged).
 > - Live repository snapshot: two open PRs (#316 API-01 and #317 GOV-01 documentation reconciliation); 336 branch refs were counted, but branch-tip classification remains incomplete. Main branch protection is disabled.
-> - Main post-merge workflows for this SHA: Dependency Security passed; Auto Detect CI and Cross-platform Runtime were still running at the latest retrieval. This is not a complete post-merge CI pass.
+> - Main post-merge workflows for this SHA: **3/3 workflows and 8/8 check runs succeeded** (Dependency Security, Auto Detect CI and Cross-platform Runtime). This does not prove live production deployment or deployed-SHA verification.
 > - Canonical task registry: [Project Work Breakdown and Dependency Map](../PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md).
 > - Live execution summary: [Master Work Index](../REMAINING_WORK_INDEX.md).
 > - ADR index: [Architecture Decision Records](../adr/README.md), reviewed against this baseline.
