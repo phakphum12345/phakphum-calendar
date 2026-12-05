@@ -39,7 +39,9 @@ concurrency:
 jobs:
   build-macos:
     name: macOS / Xcode / Unsigned Release
-    runs-on: ${{ vars.MACOS_RUNNER_LABEL || 'macos-15' }}
+    # Prefer the macOS 15 Intel pool when the Apple Silicon pool is saturated.
+    # Redirect the legacy default override too; preserve explicit custom labels.
+    runs-on: ${{ vars.MACOS_RUNNER_LABEL == 'macos-15' && 'macos-15-intel' || vars.MACOS_RUNNER_LABEL || 'macos-15-intel' }}
     timeout-minutes: 60
 
     steps:
