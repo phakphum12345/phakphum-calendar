@@ -210,7 +210,7 @@ class ClientErrorApiTest extends TestCase
             static function (string $status) {
                 return response()->json([
                     'message' => 'A request-specific diagnostic message.',
-                ], (int) $status)->header('Retry-After', '17');
+                ], intval($status))->header('Retry-After', '17');
             },
         );
 
