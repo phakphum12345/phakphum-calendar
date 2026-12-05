@@ -75,14 +75,14 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### API-01 — Shared API error contract and Request ID propagation
 **Priority:** P0 · **Depends on:** GOV-01  
-**Evidence/gap (rechecked on `main` `5070763`):** Laravel shared JSON envelope, bounded details, 5xx redaction, Request ID middleware, and notification outbox correlation are present. PR #306 and #316 are merged for shared Flutter client correlation/error parsing. PR #318 added Laravel error-status and Request ID regression tests for 400/401/403/404/409/412/422/429/500/503, invalid/missing/oversized IDs and Retry-After preservation. Queue/scheduler/provider propagation and route-specific acceptance still need separate proof.
+**Evidence/gap (rechecked on `main` `fcc8c39`):** Laravel shared JSON envelope, bounded details, 5xx redaction, Request ID middleware, and notification outbox correlation are present. PR #306 and #316 are merged for shared Flutter client correlation/error parsing. PR #318 added Laravel error-status and Request ID regression tests for 400/401/403/404/409/412/422/429/500/503, invalid/missing/oversized IDs and Retry-After preservation. Queue/scheduler/provider propagation and route-specific acceptance still need separate proof.
 
 **Tasks**
 - [ ] Complete the remaining route-by-route inventory for every Laravel API endpoint and Flutter API client; verify envelope and Request ID consistency.
 - [x] Merge shared request context/correlation for Schedule, Calendar Coordination and Grid Import Journal (PR #306).
 - [x] Merge structured error preservation and Request ID parity for Organization Admin, Documentation, Shift Transaction and Web Push clients (PR #316; exact-head CI passed 29/29, retry helper skipped).
 - [ ] Prove Request ID propagation through all jobs, scheduler, provider adapters, retry/dead-letter records, and safe user diagnostics; existing notification outbox/provider path is only partial proof.
-- [ ] Specify stable error codes, retryability, validation shape, and backward compatibility.
+- [x] Specify stable error codes, retryability, validation shape, bounded details and backward compatibility in the API error/correlation contract.
 - [x] Cover global status normalization for 400/401/403/404/409/412/422/429/500/503, malformed/missing/oversized Request IDs, Retry-After preservation and 5xx redaction (PR #318).
 - [ ] Add route-specific acceptance for controller error variants and complete queue/provider correlation.
 
