@@ -1,21 +1,21 @@
 # Requirement-to-source and test traceability matrix
 
-> ## Current reconciliation addendum — 2026-12-05 (PR #316 baseline)
+> ## Current reconciliation addendum — 2026-12-05 (PR #318 baseline)
 >
-> - Exact source baseline: `main` `5070763299338e268a5a27807f0e506654788564` (PR #316 merged).
-> - Live repository snapshot: one open PR (#317 GOV-01/API-01 documentation reconciliation); 336 branch refs were counted, but branch-tip classification remains incomplete. Main branch protection is disabled.
-> - Main post-merge workflows for this SHA: 11/11 workflows completed successfully; 17/21 check runs succeeded and 4 retry/cancel helper checks were skipped (not counted as passes). No checks remain pending or failed. This does not prove live production deployment or deployed-SHA verification.
+> - Exact source baseline: `main` `fcc8c390235420b73cf0e7b732be9adfbc7ff25c` (PR #318 merged).
+> - Live repository snapshot: one open PR (#317 GOV-01/API-01 documentation reconciliation); 337 branch refs were counted, but branch-tip classification remains incomplete. Main branch protection is disabled.
+> - Main post-merge workflows for this SHA: 4 workflows were triggered; 6/10 check runs succeeded and 4 remained pending at the latest retrieval. No failures were reported. This does not prove live production deployment or deployed-SHA verification.
 > - Canonical task registry: [Project Work Breakdown and Dependency Map](../PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md).
 > - Live execution summary: [Master Work Index](../REMAINING_WORK_INDEX.md).
 > - ADR index: [Architecture Decision Records](../adr/README.md), reviewed against this baseline.
-> - PR #306 is merged and contains shared Schedule/Calendar/Grid Import Journal correlation. PR #316 merged at `5070763299338e268a5a27807f0e506654788564` after 29/29 exact-head check runs succeeded (one retry helper skipped). It implements client parity for Organization Admin, Documentation, Shift Transaction and Web Push. Post-merge workflows are tracked separately.
+> - PR #306 is merged and contains shared Schedule/Calendar/Grid Import Journal correlation. PR #316 merged at `5070763299338e268a5a27807f0e506654788564` after 29/29 exact-head checks succeeded. PR #318 merged at `fcc8c390235420b73cf0e7b732be9adfbc7ff25c` after 12/13 exact-head checks succeeded (one retry helper skipped); it adds status-matrix, malformed/missing/oversized Request ID and Retry-After tests. Post-merge workflows are tracked separately.
 > - PR #299–#303 and #314 are merged to main; PR #304 was stacked into #314 and its UI implementation is mainline through #314, but accessibility/device/performance acceptance remains open.
 > - The detailed requirement rows below are inherited from earlier reviews. This addendum updates the baseline and current PR evidence; it does not falsely claim that every legacy row was re-run at this SHA. Each row remains PARTIAL/NOT VERIFIED until its listed assertions and external acceptance are evidenced on the target revision.
 >
 > | Domain | Current task | Mainline evidence at this baseline | Remaining acceptance |
 > |---|---|---|---|
-> | Governance | GOV-01 | PR #315 refreshed the live work index and dependency plan; PR #316 merged the API client parity slice; 336 branch refs counted | File-level classification of current branch tips; complete row-by-row traceability; branch rules proposal/owner approval; exact post-merge workflow evidence |
-> | API contract/correlation | API-01 | Laravel envelope, bounded details, 5xx redaction, Request ID middleware and notification outbox/provider correlation; PR #306 and #316 merged shared Flutter client slices | route-wide error-envelope matrix; queue/scheduler/provider end-to-end propagation; cross-layer redaction and retryability tests |
+> | Governance | GOV-01 | PR #315 refreshed the live work index and dependency plan; PR #316 merged the API client parity slice; PR #318 merged Laravel error-envelope regression coverage; 337 branch refs counted | File-level classification of current branch tips; complete row-by-row traceability; branch rules proposal/owner approval; exact post-merge workflow evidence |
+> | API contract/correlation | API-01 | Laravel envelope, bounded details, 5xx redaction, Request ID middleware and notification outbox/provider correlation; PR #306 and #316 merged shared Flutter client slices | controller-specific error variants; queue/scheduler/provider end-to-end propagation; live provider and retry/dead-letter correlation tests |
 > | Tenant security | SEC-01 | Google identity verification and organization role guards | Route-by-route IDOR, cross-tenant access, revocation races, account recovery and non-owner OAuth journeys |
 > | Roster import | IMP-01 | Monthly/grid/vertical parsers, provenance and synthetic X-OPD/long-range regressions | Real approved X-OPD/PORTABLE/Clinic workbooks, mixed/irregular layouts and source-coordinate E2E |
 > | Shift-code registry | IMP-02 | PR #309 merged source-backed registry integration | Full real-workbook alias/collision/department acceptance and no-silent-normalization proof |
