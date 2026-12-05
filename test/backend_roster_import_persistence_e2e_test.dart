@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:phakphum_calendar/domain/entities/department.dart';
@@ -255,15 +256,15 @@ void main() {
         conversion:
             (conversion as Success<GridRosterCanonicalConversionResult>).value,
       );
-      expect(commit, isA<Success>());
+      expect(commit, isA<Success<Schedule>>());
       expect(journalRecords.map((record) => record['lifecycle']), [
         'prepared',
         'committed',
       ]);
 
       final reloaded = await scheduleRepository.findById(scheduleId);
-      expect(reloaded, isA<Success>());
-      final persisted = (reloaded as Success<dynamic>).value;
+      expect(reloaded, isA<Success<Schedule?>>());
+      final persisted = (reloaded as Success<Schedule?>).value!;
       expect(persisted, isNotNull);
       final assignments = persisted.months
           .expand((month) => month.days)
