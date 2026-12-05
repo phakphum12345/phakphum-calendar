@@ -37,7 +37,7 @@ One open PR was returned: #317, the documentation reconciliation PR. This does n
 ## Recent delivery snapshot (2026-12-05)
 
 - PR #315 refreshed the work index; PR #316 merged client-side Request ID and typed-error parity at `5070763299338e268a5a27807f0e506654788564`.
-- PR #295/#309 delivered the source-backed shift-code registry and parser integration; #296/#310 delivered cropped screenshot and vertical crop import foundations. PR #299–#304 and #314 are merged.
+- PR #295/#309 delivered the source-backed shift-code registry and parser integration; #296/#310 delivered cropped screenshot and vertical crop import foundations. PR #299–#303 are merged to main; PR #304's compact-spacing implementation was carried into #314, which merged to main.
 - PR #306 merged the shared Schedule/Calendar/Grid Import Journal correlation slice. PR #317 is the only open PR and updates governance, traceability, ADR and API protocol documentation.
 - PR #307 was closed without merge as a duplicate; do not reopen it without a distinct missing change.
 
