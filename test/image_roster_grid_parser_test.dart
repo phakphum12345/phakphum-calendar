@@ -143,6 +143,7 @@ Date | A Person | B Person
       throwsArgumentError,
     );
   });
+
   test('preserves source row coordinates across blank horizontal rows', () {
     final report = parser.parse(
       sourceFingerprint: 'sha256:blank-horizontal-row',
@@ -176,5 +177,4 @@ Date | A Person | B Person
     expect(report.assignments[2].sourceCell, 'OCR:R4C2');
     expect(report.assignments[3].sourceCell, 'OCR:R4C3');
   });
-
 }
