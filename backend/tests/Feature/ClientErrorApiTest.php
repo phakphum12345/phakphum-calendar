@@ -208,7 +208,7 @@ class ClientErrorApiTest extends TestCase
         Route::middleware('api')->get(
             '/api/v1/testing/error-status/{status}',
             static function (string $status) {
-            return response()->json([
+                return response()->json([
                 'message' => 'A request-specific diagnostic message.',
             ], (int) $status)->header('Retry-After', '17');
             },
