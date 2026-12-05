@@ -7,6 +7,11 @@ class RosterDisplayPreferences {
     this.viewMode = 'month', this.zoom = 1, this.compact = false,
     this.maxAssignmentsPerDay = 3, this.showFilters = true,
     this.showStatistics = true, this.showLegend = true, this.focusMode = false,
+    this.employeeColumnWidth = 168,
+    this.dateColumnWidth = 136,
+    this.shiftColumnWidth = 220,
+    this.locationColumnWidth = 180,
+    this.tableRowHeight = 56,
   });
   static const storageKey = 'schedule.roster_display.v1';
   final String viewMode;
@@ -17,11 +22,21 @@ class RosterDisplayPreferences {
   final bool showStatistics;
   final bool showLegend;
   final bool focusMode;
+  final double employeeColumnWidth;
+  final double dateColumnWidth;
+  final double shiftColumnWidth;
+  final double locationColumnWidth;
+  final double tableRowHeight;
 
   RosterDisplayPreferences copyWith({
     String? viewMode, double? zoom, bool? compact, int? maxAssignmentsPerDay,
     bool? showFilters, bool? showStatistics, bool? showLegend,
     bool? focusMode,
+    double? employeeColumnWidth,
+    double? dateColumnWidth,
+    double? shiftColumnWidth,
+    double? locationColumnWidth,
+    double? tableRowHeight,
   }) => RosterDisplayPreferences(
     viewMode: viewMode ?? this.viewMode,
     zoom: (zoom ?? this.zoom).clamp(0.75, 1.75).toDouble(),
@@ -31,6 +46,16 @@ class RosterDisplayPreferences {
     showStatistics: showStatistics ?? this.showStatistics,
     showLegend: showLegend ?? this.showLegend,
     focusMode: focusMode ?? this.focusMode,
+    employeeColumnWidth: (employeeColumnWidth ?? this.employeeColumnWidth)
+        .clamp(112, 320).toDouble(),
+    dateColumnWidth: (dateColumnWidth ?? this.dateColumnWidth)
+        .clamp(96, 240).toDouble(),
+    shiftColumnWidth: (shiftColumnWidth ?? this.shiftColumnWidth)
+        .clamp(140, 360).toDouble(),
+    locationColumnWidth: (locationColumnWidth ?? this.locationColumnWidth)
+        .clamp(120, 320).toDouble(),
+    tableRowHeight: (tableRowHeight ?? this.tableRowHeight)
+        .clamp(40, 100).toDouble(),
   );
 
   String encode() => jsonEncode({
@@ -38,6 +63,11 @@ class RosterDisplayPreferences {
     'maxAssignmentsPerDay': maxAssignmentsPerDay, 'showFilters': showFilters,
     'showStatistics': showStatistics, 'showLegend': showLegend,
     'focusMode': focusMode,
+    'employeeColumnWidth': employeeColumnWidth,
+    'dateColumnWidth': dateColumnWidth,
+    'shiftColumnWidth': shiftColumnWidth,
+    'locationColumnWidth': locationColumnWidth,
+    'tableRowHeight': tableRowHeight,
   });
 
   factory RosterDisplayPreferences.decode(String source) {
@@ -56,6 +86,21 @@ class RosterDisplayPreferences {
         showStatistics: v['showStatistics'] is bool ? v['showStatistics'] as bool : true,
         showLegend: v['showLegend'] is bool ? v['showLegend'] as bool : true,
         focusMode: v['focusMode'] == true,
+        employeeColumnWidth: v['employeeColumnWidth'] is num
+            ? (v['employeeColumnWidth'] as num).toDouble().clamp(112, 320).toDouble()
+            : 168,
+        dateColumnWidth: v['dateColumnWidth'] is num
+            ? (v['dateColumnWidth'] as num).toDouble().clamp(96, 240).toDouble()
+            : 136,
+        shiftColumnWidth: v['shiftColumnWidth'] is num
+            ? (v['shiftColumnWidth'] as num).toDouble().clamp(140, 360).toDouble()
+            : 220,
+        locationColumnWidth: v['locationColumnWidth'] is num
+            ? (v['locationColumnWidth'] as num).toDouble().clamp(120, 320).toDouble()
+            : 180,
+        tableRowHeight: v['tableRowHeight'] is num
+            ? (v['tableRowHeight'] as num).toDouble().clamp(40, 100).toDouble()
+            : 56,
       );
     } on Object {
       return const RosterDisplayPreferences();
