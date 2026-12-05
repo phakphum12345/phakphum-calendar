@@ -205,11 +205,14 @@ class ClientErrorApiTest extends TestCase
 
     public function test_error_status_matrix_preserves_safe_codes_messages_and_retry_after(): void
     {
-        Route::middleware('api')->get('/api/v1/testing/error-status/{status}', static function (string $status) {
+        Route::middleware('api')->get(
+            '/api/v1/testing/error-status/{status}',
+            static function (string $status) {
             return response()->json([
                 'message' => 'A request-specific diagnostic message.',
             ], (int) $status)->header('Retry-After', '17');
-        });
+            },
+        );
 
         $cases = [
             400 => ['invalid_request', 'The request is invalid.'],
@@ -232,6 +235,7 @@ class ClientErrorApiTest extends TestCase
                 ->assertJsonPath('error.message', $message);
         }
     }
+
     public function test_sensitive_or_unstructured_fields_are_rejected(): void
     {
         $this->postJson('/api/v1/diagnostics/client-errors', [
