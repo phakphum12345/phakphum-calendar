@@ -28,7 +28,7 @@
 > | Notifications | NOTIF-01 | VAPID sender, transactional outbox, worker and Request ID persistence/provider propagation | Production secrets/scheduler, real device delivery, throttling, preferences and native notification scope |
 > | Documentation Library | DOC-01 | Safe Markdown, revisions, audit, folders and scoped integrity-checked backup/restore (#257–#261) | GFM parity, offline conflicts, staged restore, chunked/external backup, retention and disaster-recovery drill |
 > | AI assistant | AI-01 | Local deterministic assistant/analyzer | Server provider, privacy/consent, prompt-injection controls, tenant authorization and grounded citations |
-> | Workspace/platforms | UX-01 | #299–#304 and #314 merged; responsive app bar, roster table/resizing, monthly toolbar and compact spacing | Accessibility, Thai localization, large-roster performance, device screenshots and platform release acceptance |
+> | Workspace/platforms | UX-01 | #299–#303 merged to main; #304 was stacked into #314, which merged the compact-spacing implementation to main; responsive app bar, roster table/resizing, monthly toolbar and compact spacing | Accessibility, Thai localization, large-roster performance, device screenshots and platform release acceptance |
 > | Operations/release | OPS-01 / REL-01 | Laravel deployment guide and CI workflows | Owner-controlled host/DB/secrets, monitoring, restore/rollback, signed artifacts and deployed-SHA proof |
 >
 > **Evidence discipline:** do not upgrade a status because a PR was opened or documentation was added. PR-branch code becomes mainline evidence only after merge and exact-SHA post-merge checks. External workbook, employer policy, OAuth, production secret and signing dependencies remain explicit blockers.
