@@ -19,8 +19,8 @@ class ImageRosterGridParser {
     }
     final rows = recognizedText
         .split(RegExp(r'\r\n|\n|\r'))
+        // Keep empty OCR lines so source row coordinates remain stable.
         .map(_splitColumns)
-        .where((row) => row.any((cell) => cell.trim().isNotEmpty))
         .toList(growable: false);
 
     final horizontal = <({int rowIndex, List<(int, DateTime)> dates})>[];
