@@ -1,7 +1,7 @@
 # Project Work Breakdown and Dependency Map
 
 **Repository:** `phakphum12345/phakphum-calendar`  
-**Baseline:** `main` @ `f1051d40b8114fbab48c00da9c0958de6fc17691` (2026-12-05; PR #314 merge)  
+**Baseline:** `main` @ `955939a242289cdc99c1a7eeb47afa0e58d65e09` (2026-12-05; PR #315 merge)  
 **Status:** planned / evidence-gated. This plan does not claim implementation or production acceptance.
 
 ## 1. Operating rules and definition of done
@@ -60,11 +60,11 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### GOV-01 — Repository reconciliation, governance, and source of truth
 **Priority:** P0 · **Depends on:** none  
-**Evidence/gap (rechecked 2026-12-05):** Main is `f1051d40b8114fbab48c00da9c0958de6fc17691`; PR #314 is merged; GitHub returned 0 open PRs and 333 branch refs. The Dec 4 branch inventory is historical and cannot classify the 333 current refs. Main branch protection remains disabled. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
+**Evidence/gap (rechecked 2026-12-05):** Main is `955939a242289cdc99c1a7eeb47afa0e58d65e09`; PR #315 is merged; PR #316 is the sole open PR in the current queue; the latest branch inventory count is 333 refs (count only). The Dec 4 branch inventory is historical and cannot classify the 333 current refs. Main branch protection remains disabled. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
 
 **Tasks**
-- [x] Refresh the live canonical work index and exact-main workflow snapshot to `f1051d40b8114fbab48c00da9c0958de6fc17691`; requirement-to-source-test traceability and ADR index still need exact-SHA reconciliation.
-- [ ] Map requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history.
+- [x] Refresh the live canonical work index and dependency plan to `955939a242289cdc99c1a7eeb47afa0e58d65e09`; this governance follow-up refreshes the requirement-to-source/test matrix and ADR index to the same baseline. Main post-merge Auto Detect CI and Cross-platform Runtime were still running at the latest retrieval.
+- [ ] Complete row-by-row mapping of requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history. The Dec 5 addendum refreshes baseline and top-level evidence, not every legacy row.
 - [ ] Inventory current 333 branch refs; only count is verified. All branch tips remain UNKNOWN until compared file-by-file with current main; preserve refs and do not delete branches.
 - [ ] Complete file-level classification of the 333 current refs; no branch deletion without explicit approval.
 - [x] Reconcile the live open-PR queue: GitHub returned 0 open PRs on 2026-12-05 after PR #314 merged. This does not close project work packages.
@@ -75,7 +75,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### API-01 — Shared API error contract and Request ID propagation
 **Priority:** P0 · **Depends on:** GOV-01  
-**Evidence/gap (rechecked on current main):** Laravel shared JSON envelope, bounded details, 5xx redaction, Request ID middleware, and notification outbox correlation are present. Schedule, Calendar Coordination, and Grid Import Journal gateways now contain shared request-context/error-contract imports and need focused tests. Transaction and Documentation clients still require complete structured error preservation; end-to-end queue/provider propagation needs separate proof. Historical PR #306 status is superseded by current source.
+**Evidence/gap (rechecked on `main` `955939a`):** Laravel shared JSON envelope, bounded details, 5xx redaction, Request ID middleware, and notification outbox correlation are present. PR #306 is merged and provides the shared Schedule/Calendar/Grid Journal client slice. PR #316 is open for Organization Admin, Documentation, Shift Transaction, and Web Push correlation/typed-error parity; it is not mainline evidence until merged. Queue/provider propagation and route-wide envelope acceptance still need separate proof.
 
 **Tasks**
 - [ ] Inventory every API route/controller and Flutter API client for envelope and Request ID consistency.
@@ -249,7 +249,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### UX-01 — Adaptive workspace, accessibility, and platform acceptance
 **Priority:** P1 · **Depends on:** GOV-01  
-**Evidence/gap:** #298 navigation and #300 focus mode are merged. #299 app bar, #301 table workspace, #302 resizing, #303 toolbar, and #304 compact spacing remain open; exact-head CI must pass after their branch reconciliation.
+**Evidence/gap (rechecked 2026-12-05):** #299 app bar, #300 focus mode, #301 roster table workspace, #302 persisted resizing, #303 adaptive monthly toolbar, and #314 compact spacing are merged. This completes those implementation slices, not the broader accessibility, performance, localization, device and production acceptance.
 
 **Tasks**
 - [x] Merge #298 navigation and #300 focus mode after the core platform gate passed.
@@ -288,13 +288,15 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 **Acceptance:** deployed backend/frontend SHAs match approved candidate; post-deploy smoke and restore/rollback evidence recorded; no production-ready claim without live proof.
 
-## 4. Existing open PR dependency handling
+## 4. Current PR dependency handling (rechecked 2026-12-05)
 
-Re-fetch all metadata and exact-head checks before action. At the Dec 4 refresh, PR #294 (read-only import contract) merged as `80a151f`; PR #298 (workspace navigation) merged as `594d278`; PR #300 (focus mode) merged as `588a97e`; PR #305 is the documentation-only GOV-01 reconciliation PR; PR #306 is the API-01 Schedule/Calendar/Grid Journal correlation slice; duplicate PR #307 was closed after porting its transaction-client request-ID helper into #306. The branch inventory now contains 325 refs. At the audit snapshot:
-
-- **Import:** #294 merged read-only import scope at `80a151f`; #295 has been retargeted to current main and its exact-head CI is running; #296 has been rebased onto the latest #295 head; both import PRs now compare ahead/behind 0 against their intended bases. Exact-head CI is pending. #295 is a registry resource, not parser integration; #296 is a crop-import slice, not universal OCR.
-- **Workspace:** #298 and #300 are merged. #299 and #301 are rebased onto current main; #302 is rebased onto #301; #303 is rebased onto #299; #304 is rebased onto #303. All workspace branches now compare ahead/behind 0 against their intended bases; fresh exact-head CI and review are still required.
-- **Merge gate:** no Draft merge; no merge with pending/queued/in-progress/failed/cancelled/skipped/missing/unknown applicable checks; reviews and conversations must be resolved; post-merge checks must be fetched for exact merge SHA.
+- PR #315 (GOV-01 live work-index refresh) merged at `955939a242289cdc99c1a7eeb47afa0e58d65e09`.
+- PR #316 is the sole open PR in the current queue: API-01 Flutter client correlation and structured-error parity. Its current head must be re-fetched after every push; its prior failing CI exposed a Documentation API test fixture using an invalid short Request ID, which was corrected to a valid value. The new head's CI must complete before merge.
+- PR #306 is merged and supplies shared Schedule/Calendar/Grid Import Journal request correlation.
+- PR #307 was closed without merge as a duplicate after its distinct helper was ported into the API-01 implementation; do not reopen it without identifying unique missing code.
+- PRs #299–#304 are merged; PR #314 is also merged. The corresponding UX implementation slices are mainline, but accessibility, device, performance and release acceptance remain open.
+- The latest branch inventory count is 333 refs. It is a count only; do not delete or force-update unclassified branch tips.
+- Merge gate: no Draft merge; no merge with pending/queued/in-progress/failed/cancelled/skipped/missing/unknown applicable checks; reviews and conversations must be resolved; post-merge checks must be fetched for exact merge SHA.
 
 ## 5. External inputs and owner decisions
 
