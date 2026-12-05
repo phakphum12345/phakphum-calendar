@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 
 import '../../api/application/api_request_context.dart';
+import '../../api/domain/api_contract.dart';
 
 class DocumentationApiException implements Exception {
   const DocumentationApiException(
@@ -135,28 +136,20 @@ class DocumentationApiClient {
       fallback: requestId,
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final rawError = decoded['error'];
-      final error = rawError is Map ? rawError : null;
-      final rawDetails = error?['details'];
-      final detailValues = <String, Object?>{};
-      if (rawDetails is Map) {
-        detailValues.addAll(
-          rawDetails.map(
-            (key, value) => MapEntry(key.toString(), value),
-          ),
-        );
-      }
+      final error = ApiError.fromJson(
+        decoded['error'],
+        fallbackMessage: decoded['message']?.toString() ??
+            'ไม่สามารถดำเนินการได้',
+      );
+      final detailValues = <String, Object?>{...error.details};
       if (decoded.containsKey('current_revision')) {
         detailValues['current_revision'] = decoded['current_revision'];
       }
-      final details = Map<String, Object?>.unmodifiable(detailValues);
       throw DocumentationApiException(
         response.statusCode,
-        error?['code']?.toString() ?? 'request_failed',
-        error?['message']?.toString() ??
-            decoded['message']?.toString() ??
-            'ไม่สามารถดำเนินการได้',
-        details: details,
+        error.code,
+        error.message,
+        details: Map<String, Object?>.unmodifiable(detailValues),
         requestId: correlationId,
       );
     }
