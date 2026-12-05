@@ -87,7 +87,7 @@ void main() {
             'message': 'The document changed.',
           },
           'current_revision': 'v2:abc',
-        }), 409, headers: {'x-request-id': 'req-1'})),
+        }), 409, headers: {'x-request-id': 'request-1234'})),
       );
 
       await expectLater(
@@ -100,7 +100,7 @@ void main() {
           isA<DocumentationApiException>()
               .having((error) => error.statusCode, 'statusCode', 409)
               .having((error) => error.code, 'code', 'documentation_revision_conflict')
-              .having((error) => error.requestId, 'requestId', 'req-1')
+              .having((error) => error.requestId, 'requestId', 'request-1234')
               .having(
                 (error) => error.details,
                 'details',
