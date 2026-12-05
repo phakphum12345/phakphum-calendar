@@ -145,6 +145,38 @@ void main() {
       client.close();
     });
 
+    test('uses a valid response-body request ID when the header is invalid', () async {
+      final client = DocumentationApiClient(
+        baseUrl: 'https://calendar.example.test',
+        idTokenProvider: () async => 'google-token',
+        httpClient: MockClient((_) async => http.Response(
+          jsonEncode({
+            'request_id': 'body-document-request-123',
+            'error': {
+              'code': 'documentation_revision_conflict',
+              'message': 'The document changed.',
+            },
+          }),
+          409,
+          headers: {'x-request-id': 'invalid request id'},
+        )),
+      );
+
+      await expectLater(
+        client.update(
+          id: 'doc-1',
+          expectedRevision: 'v1:old',
+          content: 'stale',
+        ),
+        throwsA(
+          isA<DocumentationApiException>()
+              .having((error) => error.requestId, 'requestId', 'body-document-request-123')
+              .having((error) => error.code, 'code', 'documentation_revision_conflict'),
+        ),
+      );
+      client.close();
+    });
+
     test('loads scoped document activity without requesting document content', () async {
       late http.Request captured;
       final client = DocumentationApiClient(
