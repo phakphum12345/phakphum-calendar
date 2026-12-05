@@ -43,6 +43,24 @@ void main() {
     expect(report.assignments.last.rowLabel, 'OFF');
   });
 
+  test('warns when horizontal OCR date columns are out of chronological order', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:horizontal-out-of-order',
+      sourceSheetTitle: 'Horizontal crop',
+      recognizedText: '''
+Employee | 02/12/2569 | 01/12/2569
+A Person | N | OFF
+''',
+    );
+
+    expect(report.assignments, hasLength(2));
+    expect(report.assignments.map((item) => item.date), [
+      DateTime(2026, 12, 2),
+      DateTime(2026, 12, 1),
+    ]);
+    expect(report.warnings.join(' '), contains('ไม่เรียงตามลำดับ'));
+  });
+
   test('parses dates down rows and employees across columns', () {
     final report = parser.parse(
       sourceFingerprint: 'sha256:vertical',
@@ -66,6 +84,25 @@ void main() {
     expect(report.assignments.first.sourceCell, 'OCR:R2C2');
     expect(report.assignments[1].workerName, 'ภาคภูมิ');
     expect(report.assignments.last.date, DateTime(2026, 12, 3));
+  });
+
+  test('warns when vertical OCR date rows are out of chronological order', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:vertical-out-of-order',
+      sourceSheetTitle: 'Vertical crop',
+      recognizedText: '''
+Date | A Person | B Person
+02/12/2569 | N | D
+01/12/2569 | OFF | E
+''',
+    );
+
+    expect(report.assignments, hasLength(4));
+    expect(report.assignments.map((item) => item.date).toSet(), {
+      DateTime(2026, 12, 2),
+      DateTime(2026, 12, 1),
+    });
+    expect(report.warnings.join(' '), contains('ไม่เรียงตามลำดับ'));
   });
 
   test('preserves blank spacer columns in horizontal crops', () {
