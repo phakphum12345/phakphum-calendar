@@ -14,6 +14,7 @@ import 'package:phakphum_calendar/features/schedule/presentation/pages/schedule_
 import 'package:phakphum_calendar/features/schedule/presentation/pages/weekly_schedule_page.dart';
 import 'package:phakphum_calendar/features/schedule/presentation/widgets/schedule_grid.dart';
 import 'package:phakphum_calendar/features/schedule/presentation/widgets/schedule_view_selector.dart';
+import 'package:phakphum_calendar/features/schedule/presentation/widgets/roster_display_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -208,6 +209,46 @@ void main() {
 
     expect(find.text('Employee'), findsOneWidget);
     expect(find.text('Date'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+
+
+  testWidgets('table column and row resize controls persist per-device layout', (
+    tester,
+  ) async {
+    final controller = _controller();
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: ScheduleWorkspacePage(controller: controller)),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Table'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Table'));
+    await tester.pumpAndSettle();
+
+    final employeeHandle = find.byKey(
+      const ValueKey('schedule-table-resize-employee'),
+    );
+    final rowHandle = find.byKey(
+      const ValueKey('schedule-table-resize-row-height'),
+    );
+    expect(employeeHandle, findsOneWidget);
+    expect(find.byKey(const ValueKey('schedule-table-resize-date')), findsOneWidget);
+    expect(find.byKey(const ValueKey('schedule-table-resize-shift')), findsOneWidget);
+    expect(find.byKey(const ValueKey('schedule-table-resize-location')), findsOneWidget);
+    expect(rowHandle, findsOneWidget);
+
+    await tester.drag(employeeHandle, const Offset(24, 0));
+    await tester.pumpAndSettle();
+    await tester.drag(rowHandle, const Offset(0, 36));
+    await tester.pumpAndSettle();
+
+    final saved = await RosterDisplayPreferencesStore().load();
+    expect(saved.employeeColumnWidth, greaterThan(168));
+    expect(saved.tableRowHeight, greaterThan(56));
     expect(tester.takeException(), isNull);
   });
 
