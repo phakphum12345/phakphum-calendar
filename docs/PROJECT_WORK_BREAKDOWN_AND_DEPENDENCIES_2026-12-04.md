@@ -63,7 +63,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 **Evidence/gap (rechecked 2026-12-05):** Main is `955939a242289cdc99c1a7eeb47afa0e58d65e09`; PR #315 is merged; PR #316 is the sole open PR in the current queue; the latest branch inventory count is 336 refs (count only). The Dec 4 branch inventory is historical and cannot classify the 333 current refs. Main branch protection remains disabled. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
 
 **Tasks**
-- [x] Refresh the live canonical work index and dependency plan to `955939a242289cdc99c1a7eeb47afa0e58d65e09`; this governance follow-up refreshes the requirement-to-source/test matrix and ADR index to the same baseline. Main post-merge Auto Detect CI and Cross-platform Runtime were still running at the latest retrieval.
+- [x] Refresh the live canonical work index and dependency plan to `955939a242289cdc99c1a7eeb47afa0e58d65e09`; this governance follow-up refreshes the requirement-to-source/test matrix and ADR index to the same baseline. Main post-merge workflows are now verified: 3/3 workflows and 8/8 check runs succeeded for this exact SHA.
 - [ ] Complete row-by-row mapping of requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history. The Dec 5 addendum refreshes baseline and top-level evidence, not every legacy row.
 - [ ] Inventory current 336 branch refs; only count is verified. All branch tips remain UNKNOWN until compared file-by-file with current main; preserve refs and do not delete branches.
 - [ ] Complete file-level classification of the 333 current refs; no branch deletion without explicit approval.
