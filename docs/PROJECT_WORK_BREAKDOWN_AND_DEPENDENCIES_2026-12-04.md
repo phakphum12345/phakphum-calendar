@@ -132,7 +132,8 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 **Evidence/gap (rechecked 2026-12-05):** PR #296 cropped screenshot import and PR #310 vertical cropped-layout support are merged. This is not universal OCR; rotated/skewed, multi-page, handwritten/printed, camera and arbitrary URL/Sheets acceptance remain separate.
 
 **Tasks**
-- [x] Merge cropped screenshot import (#296) and vertical cropped-layout support (#310).\n- [ ] Review remaining OCR dependencies/licensing/privacy and publish the supported matrix.
+- [x] Merge cropped screenshot import (#296) and vertical cropped-layout support (#310).
+- [ ] Review remaining OCR dependencies/licensing/privacy and publish the supported matrix.
 - [ ] Define rotated/skewed, multi-page, low-resolution, multi-crop, horizontal/vertical/mixed and printed/handwritten support.
 - [ ] Map crop coordinates back to original image provenance.
 - [ ] Provide camera/gallery/file parity and user-controlled crop/rotate/deskew.
