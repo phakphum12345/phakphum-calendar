@@ -1,7 +1,7 @@
 # Project Work Breakdown and Dependency Map
 
 **Repository:** `phakphum12345/phakphum-calendar`  
-**Baseline:** `main` @ `588a97e96ca8949963942f46106136b286f0e0ac` (2026-12-04)  
+**Baseline:** `main` @ `f1051d40b8114fbab48c00da9c0958de6fc17691` (2026-12-05; PR #314 merge)  
 **Status:** planned / evidence-gated. This plan does not claim implementation or production acceptance.
 
 ## 1. Operating rules and definition of done
@@ -60,14 +60,14 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### GOV-01 — Repository reconciliation, governance, and source of truth
 **Priority:** P0 · **Depends on:** none  
-**Evidence/gap:** The live index and traceability were stale. The 325-branch inventory is recorded in [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md): 9 open-PR heads, main, 16 selected orphan comparisons, and 295 refs not file-reviewed. Main protection was disabled at the last settings audit.
+**Evidence/gap (rechecked 2026-12-05):** Main is `f1051d40b8114fbab48c00da9c0958de6fc17691`; PR #314 is merged; GitHub returned 0 open PRs and 333 branch refs. The Dec 4 branch inventory is historical and cannot classify the 333 current refs. Main branch protection remains disabled. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
 
 **Tasks**
-- [ ] Refresh canonical index, requirement-to-source-test traceability, ADR index, and workflow inventory to exact main SHA.
+- [x] Refresh the live canonical work index and exact-main workflow snapshot to `f1051d40b8114fbab48c00da9c0958de6fc17691`; requirement-to-source-test traceability and ADR index still need exact-SHA reconciliation.
 - [ ] Map requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history.
-- [x] Inventory all 325 branch refs and compare 16 selected high-impact orphan candidates; preserve all remaining 295 refs as UNKNOWN pending file-level comparison. See [branch inventory](governance/BRANCH_INVENTORY_2026-12-04.md).
+- [ ] Inventory current 333 branch refs; only count is verified. All branch tips remain UNKNOWN until compared file-by-file with current main; preserve refs and do not delete branches.
 - [ ] Complete file-level classification of the remaining 295 refs; no branch deletion without explicit approval.
-- [x] Reconcile all 9 open PRs and preserve dependency chains; all 9 now compare ahead/behind 0 against their intended base at main `588a97e` or their parent PR. Exact-head CI/reviews remain pending.
+- [x] Reconcile the live open-PR queue: GitHub returned 0 open PRs on 2026-12-05 after PR #314 merged. This does not close project work packages.
 - [ ] Propose branch protection/rulesets: PR required, required checks, stale approval dismissal, conversation resolution, no force push. Apply only after owner approval.
 - [ ] Maintain evidence ledger: baseline SHA, task ID, PR/head SHA, check IDs, reviews, merge SHA, post-merge checks.
 
@@ -75,7 +75,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### API-01 — Shared API error contract and Request ID propagation
 **Priority:** P0 · **Depends on:** GOV-01  
-**Evidence/gap:** Laravel shared JSON envelope, redaction, Request ID middleware, and notification outbox correlation exist on main; Schedule, Calendar Coordination, and Grid Import Journal client request correlation/structured error parity is being implemented in PR #306; queue/provider parity still needs audit.
+**Evidence/gap (rechecked on current main):** Laravel shared JSON envelope, bounded details, 5xx redaction, Request ID middleware, and notification outbox correlation are present. Schedule, Calendar Coordination, and Grid Import Journal gateways now contain shared request-context/error-contract imports and need focused tests. Transaction and Documentation clients still require complete structured error preservation; end-to-end queue/provider propagation needs separate proof. Historical PR #306 status is superseded by current source.
 
 **Tasks**
 - [ ] Inventory every API route/controller and Flutter API client for envelope and Request ID consistency.
