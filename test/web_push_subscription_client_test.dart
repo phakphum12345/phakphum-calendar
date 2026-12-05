@@ -182,6 +182,35 @@ void main() {
       client.close();
     });
 
+    test('uses a valid response-body request ID when the response header is invalid', () async {
+      final client = WebPushSubscriptionClient(
+        baseUrl: 'https://api.example.test',
+        idTokenProvider: () async => 'google-id-token',
+        vapidPublicKey: 'public-vapid-key',
+        browserBridge: FakeWebPushBrowserBridge(),
+        httpClient: MockClient((request) async => http.Response(
+          jsonEncode({
+            'request_id': 'web-push-body-request-123',
+            'error': {
+              'code': 'push_subscription_conflict',
+              'message': 'The subscription changed.',
+            },
+          }),
+          409,
+          headers: {'x-request-id': 'invalid request id'},
+        )),
+      );
+
+      await expectLater(
+        client.subscribe(),
+        throwsA(isA<WebPushApiException>().having(
+          (error) => error.requestId,
+          'requestId',
+          'web-push-body-request-123',
+        )),
+      );
+      client.close();
+    });
     test('reports whether a browser subscription is already registered', () async {
       final active = WebPushSubscriptionClient(
         baseUrl: 'https://api.example.test',
