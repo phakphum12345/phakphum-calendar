@@ -63,7 +63,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 **Evidence/gap (rechecked 2026-12-05):** Main is `5070763299338e268a5a27807f0e506654788564`; PR #315 and #316 are merged; PR #317 is the sole open PR in the current queue; the latest branch inventory count is 336 refs (count only). The Dec 4 branch inventory is historical and cannot classify all current refs. Main branch protection remains disabled. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
 
 **Tasks**
-- [x] Refresh the live canonical work index and dependency plan to `5070763299338e268a5a27807f0e506654788564`; the current documentation follow-up refreshes the requirement-to-source/test matrix, ADR index and API protocol. Post-merge workflows for this exact SHA were still running at the latest retrieval.
+- [x] Refresh the live canonical work index and dependency plan to `5070763299338e268a5a27807f0e506654788564`; the current documentation follow-up refreshes the requirement-to-source/test matrix, ADR index and API protocol. Post-merge workflows for this exact SHA were still running (14 check runs pending) at the latest retrieval.
 - [ ] Complete row-by-row mapping of requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history. The Dec 5 addendum refreshes baseline and top-level evidence, not every legacy row.
 - [ ] Inventory current 336 branch refs; only count is verified. All branch tips remain UNKNOWN until compared file-by-file with current main; preserve refs and do not delete branches.
 - [ ] Complete file-level classification of all 336 current refs; no branch deletion without explicit approval.
@@ -78,10 +78,10 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 **Evidence/gap (rechecked on `main` `5070763`):** Laravel shared JSON envelope, bounded details, 5xx redaction, Request ID middleware, and notification outbox correlation are present. PR #306 and PR #316 are merged; shared correlation and typed-error parsing now cover Schedule, Calendar Coordination, Grid Import Journal, Organization Admin, Documentation, Shift Transaction and Web Push Flutter clients. Queue/scheduler/provider propagation and route-wide envelope acceptance still need separate proof.
 
 **Tasks**
-- [ ] Inventory every API route/controller and Flutter API client for envelope and Request ID consistency.
-- [ ] Add shared request context and structured error parsing to Schedule, Calendar Coordination, Grid Import Journal, and transaction clients (PR #306; exact-head CI pending).
-- [ ] Complete structured error preservation for transaction and Documentation APIs without feature-specific parsing drift.
-- [ ] Propagate Request ID through jobs, scheduler, provider adapters, retry/dead-letter records, and safe user diagnostics.
+- [ ] Complete the remaining route-by-route inventory for every Laravel API endpoint and Flutter API client; verify envelope and Request ID consistency.
+- [x] Merge shared request context/correlation for Schedule, Calendar Coordination and Grid Import Journal (PR #306).
+- [x] Merge structured error preservation and Request ID parity for Organization Admin, Documentation, Shift Transaction and Web Push clients (PR #316; exact-head CI passed 29/29, retry helper skipped).
+- [ ] Prove Request ID propagation through all jobs, scheduler, provider adapters, retry/dead-letter records, and safe user diagnostics; existing notification outbox/provider path is only partial proof.
 - [ ] Specify stable error codes, retryability, validation shape, and backward compatibility.
 - [ ] Test success, validation, 401/403/404/409/422/429/5xx and secret redaction.
 
@@ -120,7 +120,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 **Evidence/gap (rechecked 2026-12-05):** PR #295 added the source-backed registry and PR #309 connected it to roster parsing. Parser integration is mainline; full real-source alias/collision/department acceptance remains open.
 
 **Tasks**
-- [ ] [x] Merge source-backed registry (#295) and parser integration (#309).
+- [x] Merge source-backed registry (#295) and parser integration (#309).
 - [ ] Define schema, locale aliases, department overrides, precedence, provenance, and versioning.
 - [ ] Integrate as a hint/normalization layer; unknown codes remain visible and are never silently rejected or rewritten.
 - [ ] Test collisions, aliases, unknown codes, localization, stale registry, and backward compatibility.
@@ -132,7 +132,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 **Evidence/gap (rechecked 2026-12-05):** PR #296 cropped screenshot import and PR #310 vertical cropped-layout support are merged. This is not universal OCR; rotated/skewed, multi-page, handwritten/printed, camera and arbitrary URL/Sheets acceptance remain separate.
 
 **Tasks**
-- [ ] [x] Merge cropped screenshot import (#296) and vertical cropped-layout support (#310); review remaining OCR dependencies/licensing/privacy.
+- [x] Merge cropped screenshot import (#296) and vertical cropped-layout support (#310); review remaining OCR dependencies/licensing/privacy.
 - [ ] Define rotated/skewed, multi-page, low-resolution, multi-crop, horizontal/vertical/mixed and printed/handwritten support.
 - [ ] Map crop coordinates back to original image provenance.
 - [ ] Provide camera/gallery/file parity and user-controlled crop/rotate/deskew.
@@ -291,9 +291,10 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 ## 4. Current PR dependency handling (rechecked 2026-12-05)
 
 - PR #315 (GOV-01 live work-index refresh) merged at `955939a242289cdc99c1a7eeb47afa0e58d65e09`.
-- PR #316 (API-01 Flutter client correlation and structured-error parity) is merged. Its current head must be re-fetched after every push; its prior failing CI exposed a Documentation API test fixture using an invalid short Request ID, which was corrected to a valid value. The new head's CI must complete before merge.
+- PR #316 (API-01 Flutter client correlation and structured-error parity) merged at `5070763299338e268a5a27807f0e506654788564` after 29/29 exact-head check runs succeeded; one retry helper check was skipped because no retry was needed. Its post-merge workflows are being checked separately.
 - PR #306 is merged and supplies shared Schedule/Calendar/Grid Import Journal request correlation.
 - PR #307 was closed without merge as a duplicate after its distinct helper was ported into the API-01 implementation; do not reopen it without identifying unique missing code.
+- PR #317 is the sole open PR for the documentation reconciliation.
 - PRs #299–#304 are merged; PR #314 is also merged. The corresponding UX implementation slices are mainline, but accessibility, device, performance and release acceptance remain open.
 - The latest branch inventory count is 336 refs. It is a count only; do not delete or force-update unclassified branch tips.
 - Merge gate: no Draft merge; no merge with pending/queued/in-progress/failed/cancelled/skipped/missing/unknown applicable checks; reviews and conversations must be resolved; post-merge checks must be fetched for exact merge SHA.
