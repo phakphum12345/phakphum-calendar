@@ -66,7 +66,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 - [x] Refresh the live canonical work index and exact-main workflow snapshot to `f1051d40b8114fbab48c00da9c0958de6fc17691`; requirement-to-source-test traceability and ADR index still need exact-SHA reconciliation.
 - [ ] Map requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history.
 - [ ] Inventory current 333 branch refs; only count is verified. All branch tips remain UNKNOWN until compared file-by-file with current main; preserve refs and do not delete branches.
-- [ ] Complete file-level classification of the remaining 295 refs; no branch deletion without explicit approval.
+- [ ] Complete file-level classification of the 333 current refs; no branch deletion without explicit approval.
 - [x] Reconcile the live open-PR queue: GitHub returned 0 open PRs on 2026-12-05 after PR #314 merged. This does not close project work packages.
 - [ ] Propose branch protection/rulesets: PR required, required checks, stale approval dismissal, conversation resolution, no force push. Apply only after owner approval.
 - [ ] Maintain evidence ledger: baseline SHA, task ID, PR/head SHA, check IDs, reviews, merge SHA, post-merge checks.
