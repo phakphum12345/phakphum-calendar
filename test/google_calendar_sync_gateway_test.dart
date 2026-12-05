@@ -85,6 +85,63 @@ void main() {
     },
   );
 
+  test('loads every Calendar events page before building the managed snapshot', () async {
+    final requests = <http.Request>[];
+    final client = MockClient((request) async {
+      requests.add(request);
+      final pageToken = request.url.queryParameters['pageToken'];
+      final event = (String id, String syncId) => {
+        'id': id,
+        'summary': 'GEN เช้า',
+        'start': {'dateTime': '2026-12-01T01:00:00Z'},
+        'end': {'dateTime': '2026-12-01T09:00:00Z'},
+        'extendedProperties': {
+          'private': {'sceSyncId': syncId},
+        },
+      };
+      if (pageToken == null) {
+        return http.Response(
+          jsonEncode({
+            'items': [event('page-one-event', 'page-one-sync')],
+            'nextPageToken': 'calendar-page-two',
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      expect(pageToken, 'calendar-page-two');
+      return http.Response(
+        jsonEncode({
+          'items': [event('page-two-event', 'page-two-sync')],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final gateway = GoogleCalendarSyncGateway(client);
+
+    final events = await gateway.listManagedEvents(
+      timeMin: DateTime.utc(2026, 12, 1),
+      timeMax: DateTime.utc(2026, 12, 3),
+      calendarId: 'team-calendar@example.com',
+    );
+
+    expect(requests, hasLength(2));
+    expect(requests.first.url.queryParameters, isNot(contains('pageToken')));
+    expect(
+      requests.last.url.queryParameters['pageToken'],
+      'calendar-page-two',
+    );
+    expect(events.map((event) => event.eventId), [
+      'page-one-event',
+      'page-two-event',
+    ]);
+    expect(events.map((event) => event.syncId), [
+      'page-one-sync',
+      'page-two-sync',
+    ]);
+  });
+
   test(
     'uses a deterministic event ID and adopts the existing event after conflict',
     () async {
