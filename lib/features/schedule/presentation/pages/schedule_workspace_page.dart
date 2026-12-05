@@ -178,6 +178,20 @@ class _ScheduleWorkspacePageState extends State<ScheduleWorkspacePage> {
                 onZoomChanged: (value) => _saveDisplayPreferences(
                   displayPreferences.copyWith(zoom: value),
                 ),
+                initialEmployeeColumnWidth: displayPreferences.employeeColumnWidth,
+                initialDateColumnWidth: displayPreferences.dateColumnWidth,
+                initialShiftColumnWidth: displayPreferences.shiftColumnWidth,
+                initialLocationColumnWidth: displayPreferences.locationColumnWidth,
+                initialRowHeight: displayPreferences.tableRowHeight,
+                onLayoutChanged: (layout) => _saveDisplayPreferences(
+                  displayPreferences.copyWith(
+                    employeeColumnWidth: layout.employeeColumnWidth,
+                    dateColumnWidth: layout.dateColumnWidth,
+                    shiftColumnWidth: layout.shiftColumnWidth,
+                    locationColumnWidth: layout.locationColumnWidth,
+                    tableRowHeight: layout.rowHeight,
+                  ),
+                ),
               )
             : mode == ScheduleViewMode.timeline
             ? ScheduleTimelineView(

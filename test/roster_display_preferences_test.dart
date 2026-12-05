@@ -8,12 +8,17 @@ void main() {
   group('RosterDisplayPreferences', () {
     test('round trips user display settings', () {
       const v = RosterDisplayPreferences(viewMode: 'week', zoom: 1.25, compact: true,
-        maxAssignmentsPerDay: 8, showFilters: false, showStatistics: true, showLegend: false, focusMode: true);
+        maxAssignmentsPerDay: 8, showFilters: false, showStatistics: true, showLegend: false, focusMode: true, employeeColumnWidth: 188, dateColumnWidth: 148, shiftColumnWidth: 236, locationColumnWidth: 196, tableRowHeight: 64);
       final r = RosterDisplayPreferences.decode(v.encode());
       expect(r.viewMode, 'week'); expect(r.zoom, 1.25); expect(r.compact, isTrue);
       expect(r.maxAssignmentsPerDay, 8); expect(r.showFilters, isFalse);
       expect(r.showStatistics, isTrue); expect(r.showLegend, isFalse);
       expect(r.focusMode, isTrue);
+      expect(r.employeeColumnWidth, 188);
+      expect(r.dateColumnWidth, 148);
+      expect(r.shiftColumnWidth, 236);
+      expect(r.locationColumnWidth, 196);
+      expect(r.tableRowHeight, 64);
     });
     test('clamps invalid values and falls back for unknown versions', () {
       final r = RosterDisplayPreferences.decode('{"version":1,"viewMode":"bad","zoom":9,"maxAssignmentsPerDay":99}');
@@ -30,6 +35,11 @@ void main() {
         showStatistics: false,
         showLegend: true,
         focusMode: true,
+        employeeColumnWidth: 188,
+        dateColumnWidth: 148,
+        shiftColumnWidth: 236,
+        locationColumnWidth: 196,
+        tableRowHeight: 64,
       );
       final store = RosterDisplayPreferencesStore();
 
@@ -44,6 +54,11 @@ void main() {
       expect(restored.showStatistics, isFalse);
       expect(restored.showLegend, isTrue);
       expect(restored.focusMode, isTrue);
+      expect(restored.employeeColumnWidth, 188);
+      expect(restored.dateColumnWidth, 148);
+      expect(restored.shiftColumnWidth, 236);
+      expect(restored.locationColumnWidth, 196);
+      expect(restored.tableRowHeight, 64);
     });
   });
 }
