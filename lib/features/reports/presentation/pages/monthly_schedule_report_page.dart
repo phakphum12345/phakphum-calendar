@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../l10n/app_localizations_th.dart';
 import '../../domain/monthly_report_options.dart';
 import '../controllers/monthly_schedule_report_controller.dart';
+import '../../../../ui/workspace_layout_breakpoints.dart';
 
 /// Production preview and output page for the monthly A4 schedule report.
 class MonthlyScheduleReportPage extends StatefulWidget {
@@ -65,7 +66,11 @@ class _MonthlyScheduleReportPageState extends State<MonthlyScheduleReportPage> {
       animation: controller,
       builder: (context, _) {
         return Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(
+            WorkspaceLayoutBreakpoints.contentPadding(
+              MediaQuery.sizeOf(context).width,
+            ),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -136,19 +141,22 @@ class _ReportControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = WorkspaceLayoutBreakpoints.useCompactContent(
+      MediaQuery.sizeOf(context).width,
+    );
     final months = controller.availableMonths.isEmpty
         ? [controller.options.month]
         : controller.availableMonths;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(compact ? 8 : 16),
         child: Wrap(
           spacing: 12,
           runSpacing: 12,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             SizedBox(
-              width: 180,
+              width: compact ? 150 : 180,
               child: DropdownButtonFormField<DateTime>(
                 key: const Key('report-month'),
                 isExpanded: true,
@@ -171,7 +179,7 @@ class _ReportControls extends StatelessWidget {
               ),
             ),
             SizedBox(
-              width: 220,
+              width: compact ? 190 : 220,
               child: DropdownButtonFormField<String?>(
                 key: const Key('report-department'),
                 isExpanded: true,

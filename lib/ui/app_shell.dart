@@ -2423,10 +2423,14 @@ class _DashboardPageState extends State<_DashboardPage> {
   Widget build(BuildContext context) {
     final controller = widget.controller;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(
+        WorkspaceLayoutBreakpoints.contentPadding(
+          MediaQuery.sizeOf(context).width,
+        ),
+      ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
+          constraints: const BoxConstraints(maxWidth: 1800),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -6228,7 +6232,11 @@ class _SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(20),
+    padding: EdgeInsets.all(
+      WorkspaceLayoutBreakpoints.contentPadding(
+        MediaQuery.sizeOf(context).width,
+      ),
+    ),
     children: [
       Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.tune_outlined)), title: const Text('ตั้งค่าหน่วยงานและเวร'), subtitle: Text('${controller.settings.organizationName.isEmpty ? 'ยังไม่ได้ตั้งค่า' : controller.settings.organizationName} • ${controller.settings.officerName}'), trailing: const Icon(Icons.edit_outlined), onTap: openSetup)),
       const SizedBox(height: 12),
@@ -6367,7 +6375,11 @@ class _SettingsPage extends StatelessWidget {
       const SizedBox(height: 16),
       Card(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(
+            WorkspaceLayoutBreakpoints.contentPadding(
+              MediaQuery.sizeOf(context).width,
+            ),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -6399,7 +6411,11 @@ class _SettingsPage extends StatelessWidget {
       const SizedBox(height: 16),
       Card(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(
+            WorkspaceLayoutBreakpoints.contentPadding(
+              MediaQuery.sizeOf(context).width,
+            ),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -6493,7 +6509,11 @@ class _FutureSheetCardState extends State<_FutureSheetCard> {
   @override
   Widget build(BuildContext context) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(
+        WorkspaceLayoutBreakpoints.contentPadding(
+          MediaQuery.sizeOf(context).width,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
