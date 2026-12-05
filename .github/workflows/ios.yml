@@ -1,3 +1,4 @@
+# Synced with main to use the macOS 15 Intel fallback for native CI.
 name: Build iOS
 
 on:
