@@ -19,11 +19,10 @@ import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_import_workflow.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/backend_grid_roster_import_journal_gateway.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
-import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/workflow/application/canonical_schedule_event_mapper.dart';
 import 'package:phakphum_calendar/features/workflow/application/workflow_preview_builder.dart';
 
-import 'support/in_memory_schedule_store.dart';
+import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart' show ScheduleKeyEnumerator, ScheduleKeyValueStore;
 
 void main() {
   test(
@@ -159,7 +158,7 @@ void main() {
       final workflow = GridRosterImportWorkflow(
         scheduleRepository: scheduleRepository,
         journal: GridRosterBundleJournal(
-          store: InMemoryScheduleKeyValueStore(),
+          store: _MemoryJournalStore(),
         ),
         remoteJournalGateway: remoteJournal,
       );
@@ -335,4 +334,24 @@ http.Response _jsonResponse(
         'x-request-id': requestId,
     },
   );
+}
+
+class _MemoryJournalStore implements ScheduleKeyValueStore, ScheduleKeyEnumerator {
+  final Map<String, String> values = {};
+
+  @override
+  Future<Set<String>> getKeys() async => values.keys.toSet();
+
+  @override
+  Future<String?> getString(String key) async => values[key];
+
+  @override
+  Future<void> remove(String key) async {
+    values.remove(key);
+  }
+
+  @override
+  Future<void> setString(String key, String value) async {
+    values[key] = value;
+  }
 }
