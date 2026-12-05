@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:phakphum_calendar/features/admin/domain/organization_admin_gateway.dart';
 import 'package:phakphum_calendar/features/admin/infrastructure/http_organization_admin_gateway.dart';
 
 void main() {
@@ -48,6 +49,42 @@ void main() {
     expect(request.status, 'pending');
   });
 
+  test('sends Request ID and preserves normalized organization API errors', () async {
+    final gateway = HttpOrganizationAdminGateway(
+      baseUrl: 'https://api.example.com',
+      idToken: () async => 'test-id-token',
+      client: MockClient((request) async {
+        final requestId = request.headers['x-request-id'];
+        expect(requestId, isNotNull);
+        expect(requestId!.length, greaterThan(8));
+        return http.Response(
+          jsonEncode({
+            'request_id': 'organization-admin-body-123',
+            'error': {
+              'code': 'organization_member_forbidden',
+              'message': 'This member cannot be changed.',
+              'details': {'organization_id': 'org-1'},
+            },
+          }),
+          403,
+          headers: {'x-request-id': 'invalid request id'},
+        );
+      }),
+    );
+
+    await expectLater(
+      gateway.members('org-1'),
+      throwsA(
+        isA<OrganizationAdminApiException>()
+            .having((error) => error.statusCode, 'statusCode', 403)
+            .having((error) => error.code, 'code', 'organization_member_forbidden')
+            .having((error) => error.message, 'message', 'This member cannot be changed.')
+            .having((error) => error.details, 'details', {'organization_id': 'org-1'})
+            .having((error) => error.correlationId, 'correlationId', 'organization-admin-body-123'),
+      ),
+    );
+    gateway.close();
+  });
   test('organization roles cannot be assigned outside the supported set', () async {
     final gateway = HttpOrganizationAdminGateway(
       baseUrl: 'https://api.example.com',

@@ -3,6 +3,9 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../../api/application/api_request_context.dart';
+import '../../api/domain/api_contract.dart';
+
 class DocumentationApiException implements Exception {
   const DocumentationApiException(
     this.statusCode,
@@ -92,7 +95,7 @@ class DocumentationApiClient {
       path: '${base.path}api/v1/$path',
       queryParameters: query,
     );
-    final requestId = _newKey();
+    final requestId = ApiRequestContext.newRequestId();
     final request = http.Request(method, uri)
       ..headers.addAll({
         'Accept': 'application/json',
@@ -120,35 +123,34 @@ class DocumentationApiClient {
         response.statusCode,
         'invalid_server_response',
         'เซิร์ฟเวอร์ตอบกลับข้อมูลที่อ่านไม่ได้',
-        requestId: response.headers['x-request-id'] ?? requestId,
+        requestId: ApiRequestContext.correlationId(
+          responseHeaders: response.headers,
+          responseBody: const <String, dynamic>{},
+          fallback: requestId,
+        ),
       );
     }
+    final correlationId = ApiRequestContext.correlationId(
+      responseHeaders: response.headers,
+      responseBody: decoded,
+      fallback: requestId,
+    );
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      final rawError = decoded['error'];
-      final error = rawError is Map ? rawError : null;
-      final rawDetails = error?['details'];
-      final detailValues = <String, Object?>{};
-      if (rawDetails is Map) {
-        detailValues.addAll(
-          rawDetails.map(
-            (key, value) => MapEntry(key.toString(), value),
-          ),
-        );
-      }
+      final error = ApiError.fromJson(
+        decoded['error'],
+        fallbackMessage: decoded['message']?.toString() ??
+            'ไม่สามารถดำเนินการได้',
+      );
+      final detailValues = <String, Object?>{...error.details};
       if (decoded.containsKey('current_revision')) {
         detailValues['current_revision'] = decoded['current_revision'];
       }
-      final details = Map<String, Object?>.unmodifiable(detailValues);
       throw DocumentationApiException(
         response.statusCode,
-        error?['code']?.toString() ?? 'request_failed',
-        error?['message']?.toString() ??
-            decoded['message']?.toString() ??
-            'ไม่สามารถดำเนินการได้',
-        details: details,
-        requestId: response.headers['x-request-id'] ??
-            decoded['request_id']?.toString() ??
-            requestId,
+        error.code,
+        error.message,
+        details: Map<String, Object?>.unmodifiable(detailValues),
+        requestId: correlationId,
       );
     }
     return decoded;

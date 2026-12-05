@@ -1,7 +1,8 @@
 import 'dart:convert';
-import 'dart:math';
-
 import 'package:http/http.dart' as http;
+
+import '../features/api/application/api_request_context.dart';
+import '../features/api/domain/api_contract.dart';
 
 import 'web_push_browser_bridge.dart'
     if (dart.library.js_interop) 'web_push_browser_bridge_web.dart';
@@ -73,12 +74,6 @@ class WebPushSubscriptionClient {
     );
   }
 
-  String _newRequestId() {
-    final random = Random.secure();
-    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-    return base64Url.encode(bytes).replaceAll('=', '');
-  }
-
   bool get isApiConfigured => _baseUri != null;
 
   bool get isConfigured =>
@@ -111,18 +106,19 @@ class WebPushSubscriptionClient {
       throw StateError('The browser did not return a push subscription.');
     }
 
+    final requestId = ApiRequestContext.newRequestId();
     final response = await _http.post(
       uri,
       headers: {
         'Authorization': 'Bearer ${token.trim()}',
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'X-Request-ID': _newRequestId(),
+        'X-Request-ID': requestId,
       },
       body: jsonEncode(subscription),
     );
     if (response.statusCode != 201 && response.statusCode != 200) {
-      throw _exceptionFromResponse(response);
+      throw _exceptionFromResponse(response, fallbackRequestId: requestId);
     }
   }
 
@@ -143,18 +139,19 @@ class WebPushSubscriptionClient {
       throw const FormatException('The browser subscription has no endpoint.');
     }
 
+    final requestId = ApiRequestContext.newRequestId();
     final response = await _http.delete(
       uri,
       headers: {
         'Authorization': 'Bearer ${token.trim()}',
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'X-Request-ID': _newRequestId(),
+        'X-Request-ID': requestId,
       },
       body: jsonEncode({'endpoint': endpoint}),
     );
     if (response.statusCode != 200 && response.statusCode != 204) {
-      throw _exceptionFromResponse(response);
+      throw _exceptionFromResponse(response, fallbackRequestId: requestId);
     }
     await _browser.unsubscribe();
     return true;
@@ -162,8 +159,11 @@ class WebPushSubscriptionClient {
 
   Uri? get _subscriptionUri => _baseUri?.resolve('api/v1/push-subscriptions');
 
-  WebPushApiException _exceptionFromResponse(http.Response response) {
-    Map<String, dynamic>? decoded;
+  WebPushApiException _exceptionFromResponse(
+    http.Response response, {
+    required String fallbackRequestId,
+  }) {
+    Map<String, dynamic> decoded = const <String, dynamic>{};
     try {
       final value = jsonDecode(response.body);
       if (value is Map) {
@@ -172,28 +172,22 @@ class WebPushSubscriptionClient {
     } on FormatException {
       // Keep a stable fallback instead of surfacing arbitrary response content.
     }
-
-    final rawError = decoded?['error'];
-    final error = rawError is Map ? rawError : null;
-    final rawDetails = error?['details'];
-    final details = rawDetails is Map
-        ? Map<String, Object?>.unmodifiable(
-            rawDetails.map(
-              (key, value) => MapEntry(key.toString(), value),
-            ),
-          )
-        : const <String, Object?>{};
-    final requestId = response.headers['x-request-id'] ??
-        decoded?['request_id']?.toString();
+    final error = ApiError.fromJson(
+      decoded['error'],
+      fallbackMessage: decoded['message']?.toString() ??
+          'The notification subscription request failed.',
+    );
 
     return WebPushApiException(
       response.statusCode,
-      error?['message']?.toString() ??
-          decoded?['message']?.toString() ??
-          'The notification subscription request failed.',
-      code: error?['code']?.toString() ?? 'request_failed',
-      details: details,
-      requestId: requestId,
+      error.message,
+      code: error.code,
+      details: error.details,
+      requestId: ApiRequestContext.correlationId(
+        responseHeaders: response.headers,
+        responseBody: decoded,
+        fallback: fallbackRequestId,
+      ),
     );
   }
 
