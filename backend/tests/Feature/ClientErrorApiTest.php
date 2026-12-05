@@ -184,6 +184,54 @@ class ClientErrorApiTest extends TestCase
         ], $response->json());
     }
 
+    public function test_missing_and_invalid_request_ids_are_generated_and_echoed_in_error_bodies(): void
+    {
+        $responses = [
+            $this->getJson('/api/v1/route-that-does-not-exist'),
+            $this->withHeader('X-Request-ID', 'invalid request id')
+                ->getJson('/api/v1/route-that-does-not-exist'),
+            $this->withHeader('X-Request-ID', str_repeat('x', 129))
+                ->getJson('/api/v1/route-that-does-not-exist'),
+        ];
+
+        foreach ($responses as $response) {
+            $response->assertNotFound();
+            $requestId = $response->headers->get('X-Request-ID');
+            $this->assertIsString($requestId);
+            $this->assertMatchesRegularExpression('/^[A-Za-z0-9._-]{8,128}$/', $requestId);
+            $this->assertSame($requestId, $response->json('request_id'));
+        }
+    }
+
+    public function test_error_status_matrix_preserves_safe_codes_messages_and_retry_after(): void
+    {
+        Route::middleware('api')->get('/api/v1/testing/error-status/{status}', static function (string $status) {
+            return response()->json([
+                'message' => 'A request-specific diagnostic message.',
+            ], (int) $status)->header('Retry-After', '17');
+        });
+
+        $cases = [
+            400 => ['invalid_request', 'The request is invalid.'],
+            403 => ['forbidden', 'You are not authorized to perform this action.'],
+            412 => ['precondition_failed', 'The request precondition failed.'],
+            429 => ['rate_limited', 'Too many requests. Please try again later.'],
+            503 => ['internal_error', 'An unexpected server error occurred.'],
+        ];
+
+        foreach ($cases as $status => [$code, $message]) {
+            $requestId = 'error-status-'.$status.'-request';
+            $response = $this->withHeader('X-Request-ID', $requestId)
+                ->getJson('/api/v1/testing/error-status/'.$status);
+
+            $response->assertStatus($status)
+                ->assertHeader('X-Request-ID', $requestId)
+                ->assertHeader('Retry-After', '17')
+                ->assertJsonPath('request_id', $requestId)
+                ->assertJsonPath('error.code', $code)
+                ->assertJsonPath('error.message', $message);
+        }
+    }
     public function test_sensitive_or_unstructured_fields_are_rejected(): void
     {
         $this->postJson('/api/v1/diagnostics/client-errors', [
