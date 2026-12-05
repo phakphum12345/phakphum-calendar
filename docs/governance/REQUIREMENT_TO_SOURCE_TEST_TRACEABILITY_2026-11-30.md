@@ -15,7 +15,7 @@
 > | Domain | Current task | Mainline evidence at this baseline | Remaining acceptance |
 > |---|---|---|---|
 > | Governance | GOV-01 | PR #315 refreshed the live work index and dependency plan; PR #316 merged the API client parity slice; 336 branch refs counted | File-level classification of current branch tips; complete row-by-row traceability; branch rules proposal/owner approval; exact post-merge workflow evidence |
-> | API contract/correlation | API-01 | Laravel envelope, bounded details, 5xx redaction, Request ID middleware and notification outbox/provider correlation; PR #306 shared client slice | route-wide error-envelope matrix; queue/scheduler/provider end-to-end propagation; cross-layer redaction and retryability tests |
+> | API contract/correlation | API-01 | Laravel envelope, bounded details, 5xx redaction, Request ID middleware and notification outbox/provider correlation; PR #306 and #316 merged shared Flutter client slices | route-wide error-envelope matrix; queue/scheduler/provider end-to-end propagation; cross-layer redaction and retryability tests |
 > | Tenant security | SEC-01 | Google identity verification and organization role guards | Route-by-route IDOR, cross-tenant access, revocation races, account recovery and non-owner OAuth journeys |
 > | Roster import | IMP-01 | Monthly/grid/vertical parsers, provenance and synthetic X-OPD/long-range regressions | Real approved X-OPD/PORTABLE/Clinic workbooks, mixed/irregular layouts and source-coordinate E2E |
 > | Shift-code registry | IMP-02 | PR #309 merged source-backed registry integration | Full real-workbook alias/collision/department acceptance and no-silent-normalization proof |
