@@ -1,7 +1,7 @@
 # Project Work Breakdown and Dependency Map
 
 **Repository:** `phakphum12345/phakphum-calendar`  
-**Baseline:** `main` @ `5070763299338e268a5a27807f0e506654788564` (2026-12-05; PR #316 merge)  
+**Baseline:** `main` @ `fcc8c390235420b73cf0e7b732be9adfbc7ff25c` (2026-12-05; PR #318 merge)  
 **Status:** planned / evidence-gated. This plan does not claim implementation or production acceptance.
 
 ## 1. Operating rules and definition of done
@@ -60,13 +60,13 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### GOV-01 — Repository reconciliation, governance, and source of truth
 **Priority:** P0 · **Depends on:** none  
-**Evidence/gap (rechecked 2026-12-05):** Main is `5070763299338e268a5a27807f0e506654788564`; PR #315 and #316 are merged; PR #317 is the sole open PR in the current queue; the latest branch inventory count is 336 refs (count only). The Dec 4 branch inventory is historical and cannot classify all current refs. Main branch protection remains disabled. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
+**Evidence/gap (rechecked 2026-12-05):** Main is `fcc8c390235420b73cf0e7b732be9adfbc7ff25c`; PR #315, #316 and #318 are merged; PR #317 is the sole open PR in the current queue; the latest branch inventory count is 337 refs (count only). The Dec 4 branch inventory is historical and cannot classify all current refs. Main branch protection remains disabled. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
 
 **Tasks**
-- [x] Refresh the live canonical work index and dependency plan to `5070763299338e268a5a27807f0e506654788564`; the current documentation follow-up refreshes the requirement-to-source/test matrix, ADR index and API protocol. Post-merge evidence: 11/11 workflows completed successfully; 17/21 check runs succeeded and 4 retry/cancel helper checks were skipped (not counted as passes). No checks remain pending or failed.
+- [x] Refresh the live canonical work index and dependency plan to `fcc8c390235420b73cf0e7b732be9adfbc7ff25c`; the current documentation follow-up refreshes the requirement-to-source/test matrix, ADR index and API protocol. Post-merge evidence at latest retrieval: 4 workflows triggered, 6/10 check runs succeeded and 4 remained pending; no failures were reported.
 - [ ] Complete row-by-row mapping of requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history. The Dec 5 addendum refreshes baseline and top-level evidence, not every legacy row.
 - [ ] Inventory current 336 branch refs; only count is verified. All branch tips remain UNKNOWN until compared file-by-file with current main; preserve refs and do not delete branches.
-- [ ] Complete file-level classification of all 336 current refs; no branch deletion without explicit approval.
+- [ ] Complete file-level classification of all 337 current refs; no branch deletion without explicit approval.
 - [x] Reconcile the live open-PR queue: PR #317 is the sole open PR after PR #316 merged. This does not close project work packages.
 - [ ] Propose branch protection/rulesets: PR required, required checks, stale approval dismissal, conversation resolution, no force push. Apply only after owner approval.
 - [ ] Maintain evidence ledger: baseline SHA, task ID, PR/head SHA, check IDs, reviews, merge SHA, post-merge checks.
@@ -75,7 +75,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### API-01 — Shared API error contract and Request ID propagation
 **Priority:** P0 · **Depends on:** GOV-01  
-**Evidence/gap (rechecked on `main` `5070763`):** Laravel shared JSON envelope, bounded details, 5xx redaction, Request ID middleware, and notification outbox correlation are present. PR #306 and PR #316 are merged; shared correlation and typed-error parsing now cover Schedule, Calendar Coordination, Grid Import Journal, Organization Admin, Documentation, Shift Transaction and Web Push Flutter clients. Queue/scheduler/provider propagation and route-wide envelope acceptance still need separate proof.
+**Evidence/gap (rechecked on `main` `5070763`):** Laravel shared JSON envelope, bounded details, 5xx redaction, Request ID middleware, and notification outbox correlation are present. PR #306 and #316 are merged for shared Flutter client correlation/error parsing. PR #318 added Laravel error-status and Request ID regression tests for 400/401/403/404/409/412/422/429/500/503, invalid/missing/oversized IDs and Retry-After preservation. Queue/scheduler/provider propagation and route-specific acceptance still need separate proof.
 
 **Tasks**
 - [ ] Complete the remaining route-by-route inventory for every Laravel API endpoint and Flutter API client; verify envelope and Request ID consistency.
@@ -83,7 +83,8 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 - [x] Merge structured error preservation and Request ID parity for Organization Admin, Documentation, Shift Transaction and Web Push clients (PR #316; exact-head CI passed 29/29, retry helper skipped).
 - [ ] Prove Request ID propagation through all jobs, scheduler, provider adapters, retry/dead-letter records, and safe user diagnostics; existing notification outbox/provider path is only partial proof.
 - [ ] Specify stable error codes, retryability, validation shape, and backward compatibility.
-- [ ] Test success, validation, 401/403/404/409/422/429/5xx and secret redaction.
+- [x] Cover global status normalization for 400/401/403/404/409/412/422/429/500/503, malformed/missing/oversized Request IDs, Retry-After preservation and 5xx redaction (PR #318).
+- [ ] Add route-specific acceptance for controller error variants and complete queue/provider correlation.
 
 **Acceptance:** one documented envelope for all APIs; no sensitive 5xx leakage; traceable Flutter → Laravel → queue/outbox → provider flow; exact-head and post-merge tests.
 
@@ -292,12 +293,13 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 ## 4. Current PR dependency handling (rechecked 2026-12-05)
 
 - PR #315 (GOV-01 live work-index refresh) merged at `955939a242289cdc99c1a7eeb47afa0e58d65e09`.
-- PR #316 (API-01 Flutter client correlation and structured-error parity) merged at `5070763299338e268a5a27807f0e506654788564` after 29/29 exact-head check runs succeeded; one retry helper check was skipped because no retry was needed. Its post-merge workflows are being checked separately.
+- PR #316 (API-01 Flutter client correlation and structured-error parity) merged at `5070763299338e268a5a27807f0e506654788564` after 29/29 exact-head check runs succeeded; one retry helper check was skipped because no retry was needed.
+- PR #318 (Laravel API error-envelope status/Request ID tests) merged at `fcc8c390235420b73cf0e7b732be9adfbc7ff25c` after 12/13 exact-head check runs succeeded; one retry helper was skipped. Post-merge workflows are being checked separately.
 - PR #306 is merged and supplies shared Schedule/Calendar/Grid Import Journal request correlation.
 - PR #307 was closed without merge as a duplicate after its distinct helper was ported into the API-01 implementation; do not reopen it without identifying unique missing code.
 - PR #317 is the sole open PR for the documentation reconciliation.
 - PRs #299–#303 are merged to main; PR #304's compact-spacing implementation was carried into #314, which is also merged. The corresponding UX implementation slices are mainline, but accessibility, device, performance and release acceptance remain open.
-- The latest branch inventory count is 336 refs. It is a count only; do not delete or force-update unclassified branch tips.
+- The latest branch inventory count is 337 refs. It is a count only; do not delete or force-update unclassified branch tips.
 - Merge gate: no Draft merge; no merge with pending/queued/in-progress/failed/cancelled/skipped/missing/unknown applicable checks; reviews and conversations must be resolved; post-merge checks must be fetched for exact merge SHA.
 
 ## 5. External inputs and owner decisions
