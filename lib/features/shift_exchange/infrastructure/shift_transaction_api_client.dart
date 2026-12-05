@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../api/application/api_request_context.dart';
+import '../../api/domain/api_contract.dart';
 
 /// A provider event reference tied to one transaction transfer leg.
 class ShiftTransactionCalendarEventMapping {
@@ -207,22 +208,17 @@ class ShiftTransactionApiException implements Exception {
     required String fallbackMessage,
     String? correlationId,
   }) {
-    final error = body['error'];
-    final message = error is Map ? error['message']?.toString() : null;
-    final code = error is Map ? error['code']?.toString() : null;
-    final rawDetails = error is Map ? error['details'] : null;
-    final details = rawDetails is Map
-        ? Map<String, Object?>.unmodifiable(
-            rawDetails.map((key, value) => MapEntry(key.toString(), value)),
-          )
-        : const <String, Object?>{};
+    final error = ApiError.fromJson(
+      body['error'],
+      fallbackMessage: fallbackMessage,
+    );
 
     return ShiftTransactionApiException(
       statusCode,
-      message ?? fallbackMessage,
+      error.message,
       correlationId: correlationId,
-      code: code,
-      details: details,
+      code: error.code,
+      details: error.details,
     );
   }
 
