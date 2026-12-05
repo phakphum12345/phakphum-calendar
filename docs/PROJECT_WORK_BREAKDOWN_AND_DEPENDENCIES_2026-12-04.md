@@ -60,12 +60,12 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### GOV-01 — Repository reconciliation, governance, and source of truth
 **Priority:** P0 · **Depends on:** none  
-**Evidence/gap (rechecked 2026-12-05):** Main is `955939a242289cdc99c1a7eeb47afa0e58d65e09`; PR #315 is merged; PR #316 is the sole open PR in the current queue; the latest branch inventory count is 333 refs (count only). The Dec 4 branch inventory is historical and cannot classify the 333 current refs. Main branch protection remains disabled. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
+**Evidence/gap (rechecked 2026-12-05):** Main is `955939a242289cdc99c1a7eeb47afa0e58d65e09`; PR #315 is merged; PR #316 is the sole open PR in the current queue; the latest branch inventory count is 336 refs (count only). The Dec 4 branch inventory is historical and cannot classify the 333 current refs. Main branch protection remains disabled. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
 
 **Tasks**
 - [x] Refresh the live canonical work index and dependency plan to `955939a242289cdc99c1a7eeb47afa0e58d65e09`; this governance follow-up refreshes the requirement-to-source/test matrix and ADR index to the same baseline. Main post-merge Auto Detect CI and Cross-platform Runtime were still running at the latest retrieval.
 - [ ] Complete row-by-row mapping of requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history. The Dec 5 addendum refreshes baseline and top-level evidence, not every legacy row.
-- [ ] Inventory current 333 branch refs; only count is verified. All branch tips remain UNKNOWN until compared file-by-file with current main; preserve refs and do not delete branches.
+- [ ] Inventory current 336 branch refs; only count is verified. All branch tips remain UNKNOWN until compared file-by-file with current main; preserve refs and do not delete branches.
 - [ ] Complete file-level classification of the 333 current refs; no branch deletion without explicit approval.
 - [x] Reconcile the live open-PR queue: GitHub returned 0 open PRs on 2026-12-05 after PR #314 merged. This does not close project work packages.
 - [ ] Propose branch protection/rulesets: PR required, required checks, stale approval dismissal, conversation resolution, no force push. Apply only after owner approval.
@@ -295,7 +295,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 - PR #306 is merged and supplies shared Schedule/Calendar/Grid Import Journal request correlation.
 - PR #307 was closed without merge as a duplicate after its distinct helper was ported into the API-01 implementation; do not reopen it without identifying unique missing code.
 - PRs #299–#304 are merged; PR #314 is also merged. The corresponding UX implementation slices are mainline, but accessibility, device, performance and release acceptance remain open.
-- The latest branch inventory count is 333 refs. It is a count only; do not delete or force-update unclassified branch tips.
+- The latest branch inventory count is 336 refs. It is a count only; do not delete or force-update unclassified branch tips.
 - Merge gate: no Draft merge; no merge with pending/queued/in-progress/failed/cancelled/skipped/missing/unknown applicable checks; reviews and conversations must be resolved; post-merge checks must be fetched for exact merge SHA.
 
 ## 5. External inputs and owner decisions
