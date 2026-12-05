@@ -329,8 +329,7 @@ http.Response _jsonResponse(
     statusCode,
     headers: {
       'content-type': 'application/json',
-      if (request.headers['x-request-id'] case final requestId?)
-        'x-request-id': requestId,
+      'x-request-id': request.headers['x-request-id']!,
     },
   );
 }
