@@ -1,37 +1,44 @@
-# Master Work Index — reconciled baseline 2026-12-04
+# Master Work Index — live baseline 2026-12-05
 
-> **Current verified snapshot** anchored to `main` SHA `588a97e96ca8949963942f46106136b286f0e0ac` (PR #300). Historical material below is retained for audit only; old counts, SHAs, PR lists, and statuses are not current.
+> **Current verified snapshot** anchored to production `main` SHA `f1051d40b8114fbab48c00da9c0958de6fc17691` (PR #314 merge). This live section is refreshed from GitHub on 2026-12-05. Historical snapshots below are retained for audit only and must not be read as current state.
 
-## Repository inventory (2026-12-04)
+## Repository inventory (2026-12-05)
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- PR inventory: **307 total** — 9 open, 298 closed; 259 merged and 39 closed without merge.
-- Branch inventory: **325 branches**. 38 historical closed-unmerged PR heads and selected high-impact orphan branches were compared; duplicate PR #307 was separately reviewed against #306. 295 refs remain without file-level review. See the branch inventory for the exact classification. No branch deletion is authorized by this inventory.
-- Main tree at the prior inventory: 1,206 files, 173 under `docs/`, 213 under `test/`, and 34 under `backend/tests/`.
-- Main branch protection was disabled and no repository rulesets were configured at the last check.
-- Main workflow evidence on this SHA: Auto Detect CI, Dependency Security, and Cross-platform Runtime succeeded. The raw check-run collection also contained queued/skipped/helper entries; this is not proof that every platform release gate passed.
-- Production deployment and deployed SHA are **not verified**. `backend/PRODUCTION_DEPLOYMENT.md` records missing production host/origin, secrets, OAuth/VAPID configuration, restore drill, and deployment health evidence.
-- GitHub repository settings reported `has_issues=false`. The work packages in `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md` are therefore the canonical task registry; do not claim GitHub Issues were created.
+- Main SHA: `f1051d40b8114fbab48c00da9c0958de6fc17691`; signed merge commit for PR #314.
+- Open pull requests: **0** at the time of this audit. PR #314 is merged.
+- Branch refs: **333** across four GitHub API pages. This is an inventory count only; branch tips have not all been file-level compared with main. Do not delete or force-update branches from this count.
+- Main branch protection: **disabled** (`protected=false`; required status checks enforcement off). No claim of enforced PR gates is made.
+- Main push workflows for this exact SHA: **11/11 completed successfully**, including Auto Detect CI, Dependency Security, Cross-platform Runtime, Android, iOS, macOS, Windows, Linux, Final Gate, Dart Format Baseline Audit, and Build and Deploy Web.
+- The successful Web workflow is CI/deployment-workflow evidence only; it does not independently prove the public site is serving this exact SHA. Deployed-SHA/runtime verification remains open.
+- GitHub repository settings report `has_issues=false`; the work packages in [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) remain the canonical task registry. Do not claim GitHub Issues were created.
+- The prior Dec 4 inventory and older PR/branch counts below are historical. In particular, the old nine-open-PR table is superseded by this live snapshot.
 
 ## Open PR inventory and dependency state
 
-| PR | Scope | Required action |
-|---|---|---|
-| #295 | Central shift-code registry | Retargeted to current main; exact-head CI pending. Registry is a curated seed, not parser integration. |
-| #296 | Cropped-image roster import | Rebased onto latest #295 head; exact-head CI pending. This is not universal OCR. |
-| #299 | Adaptive workspace app bar | Rebased onto current main; exact-head CI pending. |
-| #301 | Adaptive roster table workspace | Rebased onto current main after #300 merged; exact-head CI pending. |
-| #302 | Adaptive roster table resizing | Rebased onto latest #301 head; exact-head CI pending. |
-| #303 | Adaptive monthly roster toolbar | Rebased onto latest #299 head; exact-head CI pending. |
-| #304 | Adaptive page-content spacing | Rebased onto latest #303 head; exact-head CI pending. |
-| #305 | Project reconciliation and dependency registry | Documentation-only; exact-head CI pending. |
-| #306 | Schedule, Calendar, and Grid Import Journal API correlation | Shared request context and structured error envelope; exact-head CI pending. |
+No open PRs were returned by the repository's GitHub open-PR query at this audit. This does not imply project completion: the dependency registry still contains unaccepted work packages and external acceptance blockers.
 
-All 9 open PRs had no submitted reviews or inline review comments at the last audit. Workspace PRs #299 and #301–#304 were rebased after the parent merges; their exact-head CI is pending. Optional Xcode evidence is distinct from the five required core workflows; the Pull Request Gate is authoritative for the core acceptance. Re-fetch exact base/head, changed files, reviews, and every applicable check before any merge. A mergeable flag is not a merge gate.
+## Current execution focus
 
-## Canonical current work plan
+1. **GOV-01 — repository reconciliation:** refresh the source-of-truth inventory to this SHA; preserve the unclassified branch set as UNKNOWN; no branch deletion; propose governance settings separately for owner approval.
+2. **API-01 — shared API error and correlation contract:** audit each Flutter API client and Laravel boundary. Shared Laravel envelope and Request ID middleware exist, and selected Flutter gateways already send/parse correlation IDs; complete cross-feature typed error preservation and propagation evidence is still required.
+3. **SEC-01 — identity and tenant isolation:** route-level authorization, IDOR, membership revocation races, and OAuth lifecycle acceptance.
+4. **IMP-01 — evidence-backed roster fixtures:** real permissioned workbooks are external blockers; synthetic fixtures do not substitute for the original X-OPD/PORTABLE/Clinic sources.
+5. **SCH/CAL/TXN/PAY/NOTIF/DOC/OPS/REL:** continue in dependency order with provider/runtime evidence, not documentation-only completion claims.
 
-See [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md) for all 325 refs and selected orphan comparisons. See [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) for the complete task registry, acceptance criteria, external blockers, and dependency graph. See the [Dec 4 traceability addendum](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) for the current domain-to-source/test mapping and explicit evidence limitations. It supersedes the old immediate execution queue and old open-PR snapshots below as the planning source. Historical sections remain as an audit trail.
+## Evidence rules
+
+- Every task must cite exact source paths, tests, migrations/API routes, and acceptance evidence.
+- CI on a different SHA, skipped/queued/cancelled checks, or a successful workflow name without deployed-SHA verification is not acceptance.
+- A sync ledger does not prove Google Calendar provider writes; read-back and provider event IDs remain required.
+- Roster parsing must preserve blank source columns, source coordinates, ambiguous dates, and anomaly diagnostics; never infer missing shifts.
+- Secrets and production credentials must never be committed. Production setup and destructive repository settings require owner approval.
+
+## Canonical references
+
+- [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) — task registry and dependency graph.
+- [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md) — historical Dec 4 branch audit; not a complete Dec 5 branch classification.
+- [API error and request-correlation contract](protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md) — detailed protocol baseline; update after cross-feature implementation and tests.
 
 ---
 
