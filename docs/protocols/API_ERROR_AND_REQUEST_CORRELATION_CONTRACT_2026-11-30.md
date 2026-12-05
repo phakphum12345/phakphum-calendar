@@ -3,12 +3,12 @@
 > ## Current source reconciliation — 2026-12-05
 >
 > - Reviewed against main baseline `5070763299338e268a5a27807f0e506654788564` (PR #316 merge).
-> - Laravel API middleware validates `X-Request-ID` against `^[A-Za-z0-9._-]{8,128}, creates a UUID when absent/invalid, stores it on the request, and returns it in the response header.
+> - Laravel API middleware accepts Request IDs 8–128 characters long, limited to ASCII letters, digits, period, underscore and hyphen. It creates a UUID when the incoming value is missing or invalid, stores it on the request, and returns it in the response header.
 > - PR #282 is merged and persists the request ID on notification outbox intents and forwards it to the Web Push provider as `X-Request-ID`. This is a proven notification path, not proof that every queue, scheduler and provider adapter propagates it.
 > - PR #306 is merged: Schedule, Calendar Coordination and Grid Import Journal clients use shared correlation/error-contract foundations. The merge alone does not establish complete route-wide acceptance.
 > - PR #316 merged at `5070763299338e268a5a27807f0e506654788564` and implements shared UUID Request ID generation/validation and `ApiError` parsing for Organization Admin, Documentation, Shift Transaction and Web Push Flutter clients.
 > - PR #316 exact head `a8e3d0676d19e31f117cf1990674a914ee199315` passed 29/29 applicable check runs; one retry helper was skipped because no retry was needed. Post-merge workflows were still running at the latest retrieval. This is client-level CI evidence, not route-wide or provider acceptance.
-> - Shared client resolution order: valid response `X-Request-ID` header, then valid response-body `request_id`, then the locally generated valid request ID. Syntax: `^[A-Za-z0-9._-]{8,128}; UUID v4 is the default generator.
+> - Shared client resolution order: valid response `X-Request-ID` header, then valid response-body `request_id`, then the locally generated valid request ID. UUID v4 is the default generator.
 > - Shared `ApiError` parsing preserves stable code, safe message and map-shaped details. Documentation additionally preserves top-level `current_revision`; feature exceptions retain existing HTTP status and typed fields.
 > - Remaining: inventory all Laravel routes and Flutter clients; verify normalized envelopes for framework validation/auth/authz/rate-limit/5xx; prove IDs through all jobs/scheduler/retry/dead-letter/provider paths; test redaction and same-ID header/body behavior; preserve `Retry-After`; run live provider/queue acceptance.
 > - The sections below are the original protocol specification and historical source audit. Where observations conflict with this dated addendum, this addendum describes the newer reviewed state. No end-to-end acceptance is claimed by documentation or PR-branch tests alone.
