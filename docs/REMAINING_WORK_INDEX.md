@@ -1,22 +1,22 @@
 # Master Work Index — live baseline 2026-12-06
 
-> **Current verified snapshot** anchored to production `main` SHA `0116d323887812f684a2a52b9d7dfd02d6810f4f` (PR #340 merge). PR #340 is the latest application-code baseline. This live section was re-fetched from GitHub on 2026-12-06. Historical snapshots below are retained for audit only and must not be read as current state.
+> **Current verified snapshot** anchored to production `main` SHA `919a370c6242eeda6ac71bb83a610709a459b3c4` (PR #342 merge). PR #342 is the latest application-code baseline. This live section was re-fetched from GitHub on 2026-12-06. Historical snapshots below are retained for audit only and must not be read as current state.
 
 ## Repository inventory (2026-12-06)
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Main SHA: `0116d323887812f684a2a52b9d7dfd02d6810f4f`; merge commit and latest application-code baseline for PR #340.
-- PR inventory at the pre-audit main baseline: 340 records, 336 targeting `main` (294 merged; 42 closed without merge), 4 merged into other base branches, and zero open. During this audit, PR #341 (this documentation reconciliation) and PR #342 (general unlabeled-roster-row safety fix) were opened against that same main SHA; both were open at the latest refresh.
+- Main SHA: `919a370c6242eeda6ac71bb83a610709a459b3c4`; merge commit and latest application-code baseline for PR #342.
+- Current PR inventory: 342 records, 338 targeting `main` (295 merged; 42 closed without merge; 1 open), and 4 merged into other base branches. PR #342 merged the general unlabeled-roster-row safety fix at `919a370c6242eeda6ac71bb83a610709a459b3c4`; PR #341 is the sole open documentation reconciliation PR.
 - Branch refs: **362** retrieved on 2026-12-06 after opening PRs #341 and #342. This is a fresh count only; branch-to-PR association and ancestry/file-level classification have not yet been refreshed for all 362 tips. The earlier 353-ref inventory remains a historical snapshot. Preserve refs; do not delete or force-update any branch.
 - Main branch protection: **disabled** (`protected=false`; required status checks enforcement off). No claim of enforced PR gates is made.
-- Main push workflows for this exact SHA: **4/4 observed workflows completed successfully** (Dependency Security, Laravel Backend CI, Auto Detect CI, Cross-platform Runtime). This is complete for the four push-event workflows returned for this SHA, but it is not proof that a production URL is serving the deployed SHA.
+- Post-merge push workflows for PR #342's merge SHA: **3/11 completed successfully** (Build Linux, Dependency Security, Dart Format Baseline Audit); 8 were still in progress at the latest refresh, with no failures observed. Do not claim post-merge completion or deployment until all 11 finish and the deployed SHA is verified.
 - The successful Web workflow is CI/deployment-workflow evidence only; it does not independently prove the public site is serving this exact SHA. Deployed-SHA/runtime verification remains open.
 - GitHub repository settings report `has_issues=false`; the work packages in [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) remain the canonical task registry. Do not claim GitHub Issues were created.
-- PR #331 merged GOV-01 documentation reconciliation; PR #335 refreshed the live work index through PR #333. PR #336 then merged Request ID preservation across backend gateway transport failures at `416a34e04a231aba5789f529f6e1931edecc6bbc`. PR #339 merged Shift Pay calculation serialization at `f198ec44299f222cc3eb7659458106726320cc41`; PR #340 merged Shift Pay read/idempotency serialization at `0116d323887812f684a2a52b9d7dfd02d6810f4f`. PRs #334, #332 and #317 were closed without merge as superseded. Historical snapshots below are retained for audit only.
+- PR #331 merged GOV-01 documentation reconciliation; PR #335 refreshed the live work index through PR #333. PR #336 then merged Request ID preservation across backend gateway transport failures at `416a34e04a231aba5789f529f6e1931edecc6bbc`. PR #339 merged Shift Pay calculation serialization at `f198ec44299f222cc3eb7659458106726320cc41`; PR #340 merged Shift Pay read/idempotency serialization at `0116d323887812f684a2a52b9d7dfd02d6810f4f`; PR #342 merged the no-inference roster parser fix at `919a370c6242eeda6ac71bb83a610709a459b3c4` with 13/13 exact-head workflows passing. PRs #334, #332 and #317 were closed without merge as superseded. Historical snapshots below are retained for audit only.
 
 ## Open PR inventory and dependency state
 
-At the pre-audit main baseline no PRs were open. During this audit, two PRs are open: **#341** (documentation reconciliation) and **#342** (remove inference of `GEN บ่าย` from a populated unlabeled row). PR #342 is not accepted yet: at head `a3acf4db80692f51c697801ee091e6b04e399b6c`, 6/13 exact-head workflows had completed successfully (Dart Format Baseline Audit, Dependency Security, Retry unstarted Xcode jobs, Build Flutter web, Build Linux, Auto Detect CI) and 7 remained pending/in progress; no failures were observed. The Codex review bot could not run because of usage limits; no human review threads were returned. Re-fetch exact-head checks before any merge. The dependency registry still contains unaccepted work packages and external acceptance blockers.
+At the pre-audit main baseline no PRs were open. At the latest refresh, **#341 is the sole open PR** (documentation reconciliation). PR #342 is merged; its exact-head Pull Request Gate and all 13/13 PR workflows passed. The 11 post-merge push workflows are still being tracked separately. The dependency registry still contains unaccepted work packages and external acceptance blockers.
 
 ## Current execution focus
 
@@ -116,7 +116,7 @@ At the pre-audit main baseline no PRs were open. During this audit, two PRs are 
 
 ## Immediate continuous execution queue
 
-1. PR #342 is the active roster safety change for the reported phantom `GEN บ่าย`: it removes the unlabeled-row inference and adds a source-row warning. It must pass all exact-head checks before merge; then verify the merged main and post-merge workflows. PR #341 is the documentation reconciliation and must be rebased/rechecked after the parser merge.
+1. PR #342 is merged at `919a370c6242eeda6ac71bb83a610709a459b3c4`; all 13 exact-head checks passed. Finish verifying its 11 post-merge workflows, then update PR #341's documentation baseline from PR #340 to PR #342 and rerun its checks before merge.
 2. Implement the shared normalized API error contract and complete Request ID propagation across Flutter clients, Laravel endpoints, queued work and provider boundaries. Preserve backward compatibility and add cross-layer tests.
 3. Re-run the existing row-33, X-OPD duplicate/missing-date and 181-day multi-department regression coverage on the exact release head; run the original workbook acceptance when the actual source files are supplied. Do not invent missing dates or replace blank source columns.
 4. Close transaction lifecycle/concurrency and Shift Pay PHP/Dart parity/evidence gaps with deterministic tests; keep employer-specific policy blocked until authoritative policy is supplied.
