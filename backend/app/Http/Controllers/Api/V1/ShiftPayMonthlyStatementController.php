@@ -29,10 +29,13 @@ class ShiftPayMonthlyStatementController
      */
     public function mine(Request $request, string $organizationId): JsonResponse
     {
+        return DB::transaction(function () use ($request, $organizationId): JsonResponse {
+            DB::table('organizations')->where('id', $organizationId)->sharedLock()->first();
         $membership = DB::table('organization_memberships')
             ->where('organization_id', $organizationId)
             ->where('user_id', $request->user()->id)
             ->where('status', 'active')
+            ->sharedLock()
             ->first();
         abort_unless(
             $membership !== null && is_string($membership->employee_id) && trim($membership->employee_id) !== '',
@@ -66,10 +69,13 @@ class ShiftPayMonthlyStatementController
         return response()->json([
             'data' => $rows->map(fn (object $row): array => $this->statementResponse($row))->all(),
         ]);
+    
+        });
     }
 
     public function index(Request $request, string $organizationId): JsonResponse
     {
+        return DB::transaction(function () use ($request, $organizationId): JsonResponse {
         $this->requireManager($request, $organizationId);
         $validated = $request->validate([
             'employee_id' => ['sometimes', 'string', 'max:128'],
@@ -101,6 +107,8 @@ class ShiftPayMonthlyStatementController
         return response()->json([
             'data' => $rows->map(fn (object $row): array => $this->statementResponse($row))->all(),
         ]);
+    
+        });
     }
 
     public function store(Request $request, string $organizationId): JsonResponse
@@ -369,6 +377,7 @@ class ShiftPayMonthlyStatementController
 
     public function show(Request $request, string $organizationId, string $statementId): JsonResponse
     {
+        return DB::transaction(function () use ($request, $organizationId): JsonResponse {
         $this->requireManager($request, $organizationId);
         $row = DB::table('shift_pay_monthly_statements')
             ->where('organization_id', $organizationId)
@@ -377,6 +386,8 @@ class ShiftPayMonthlyStatementController
         abort_unless($row !== null, 404, 'Monthly statement not found.');
 
         return response()->json(['data' => $this->statementResponse($row)]);
+    
+        });
     }
 
     private function buildSnapshot(
@@ -1448,10 +1459,12 @@ class ShiftPayMonthlyStatementController
 
     private function requireManager(Request $request, string $organizationId): object
     {
+        DB::table('organizations')->where('id', $organizationId)->sharedLock()->first();
         $membership = DB::table('organization_memberships')
             ->where('organization_id', $organizationId)
             ->where('user_id', $request->user()->id)
             ->where('status', 'active')
+            ->sharedLock()
             ->first();
         abort_unless(
             $membership !== null && in_array($membership->role, ['owner', 'admin'], true),
