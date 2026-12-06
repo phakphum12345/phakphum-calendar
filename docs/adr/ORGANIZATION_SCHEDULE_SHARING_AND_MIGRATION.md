@@ -1,5 +1,8 @@
 # ADR: Read-Only Roster Table Import Scope
 
+> **Legacy filename clarification:** This file's path was inherited from an earlier branch/PR label. The decision recorded here is **read-only roster-table import scope**, not an organization-owned Schedule sharing or migration contract. The accepted decision explicitly excludes organization Schedule storage/write-back. Use the title and body below as the decision; do not infer scope from the filename.
+
+
 **Status:** Accepted scope clarification — reuse the existing roster import flow; no new organization Schedule code is authorized.
 **Baseline reviewed:** `main` `d16319bd0df1fbc6a24ba1e1e2fefa3a06219fb2`
 **Scope:** Read roster tables as import sources. Do not create an organization-owned Schedule persistence or write-back feature.
