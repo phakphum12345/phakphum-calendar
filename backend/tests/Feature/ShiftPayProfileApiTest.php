@@ -192,6 +192,72 @@ class ShiftPayProfileApiTest extends TestCase
         ], $this->auth('outsider-token'))->assertForbidden();
     }
 
+    public function test_revoked_member_cannot_read_or_reselect_organization_shift_pay_profile(): void
+    {
+        $organization = $this->organization();
+        $memberId = DB::table('users')
+            ->where('email', 'member@example.com')
+            ->value('id');
+
+        DB::table('organization_memberships')->insert([
+            'organization_id' => $organization['id'],
+            'user_id' => $memberId,
+            'employee_id' => 'EMP-MEMBER',
+            'role' => 'staff',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $organizationRulesPath = "/api/v1/organizations/{$organization['id']}/shift-pay-rules";
+        $this->putJson($organizationRulesPath, [
+            'expected_version' => 0,
+            'rules' => [$this->rule('confidential-organization-rule', 950)],
+        ], $this->auth('owner-token'))->assertOk();
+
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'organization',
+            'expected_version' => 0,
+            'organization_id' => $organization['id'],
+        ], $this->auth('member-token'))->assertOk()
+            ->assertJsonPath('data.organization_rules.0.id', 'confidential-organization-rule');
+
+        $this->getJson('/api/v1/shift-pay/profile', $this->auth('member-token'))
+            ->assertOk()
+            ->assertJsonPath('data.organization_id', $organization['id'])
+            ->assertJsonPath('data.organization_rules.0.id', 'confidential-organization-rule');
+
+        $this->deleteJson(
+            "/api/v1/organizations/{$organization['id']}/members/{$memberId}",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk()->assertJsonPath('data.status', 'inactive');
+
+        $this->getJson('/api/v1/shift-pay/profile', $this->auth('member-token'))
+            ->assertForbidden();
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'organization',
+            'expected_version' => 1,
+            'organization_id' => $organization['id'],
+        ], $this->auth('member-token'))->assertForbidden();
+
+        $this->assertDatabaseHas('organization_memberships', [
+            'organization_id' => $organization['id'],
+            'user_id' => $memberId,
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('user_shift_pay_profiles', [
+            'user_id' => $memberId,
+            'mode' => 'organization',
+            'organization_id' => $organization['id'],
+            'version' => 1,
+        ]);
+        $this->assertDatabaseHas('organization_shift_pay_profiles', [
+            'organization_id' => $organization['id'],
+            'rules' => json_encode([$this->rule('confidential-organization-rule', 950)]),
+        ]);
+    }
+
     private function organization(): array
     {
         return $this->postJson('/api/v1/organizations', [
