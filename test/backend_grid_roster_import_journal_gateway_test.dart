@@ -57,7 +57,10 @@ void main() {
       httpClient: client,
     );
 
-    await expectLater(gateway.discoverScheduleIds(), throwsFormatException);
+    await expectLater(gateway.appendPrepared(
+        scheduleId: 'schedule-1',
+        provenance: _provenance(lifecycle: GridRosterImportLifecycle.prepared),
+      ), throwsFormatException);
   });
 
   test('posts PREPARED and COMMITTED stages using backend fingerprint format', () async {
