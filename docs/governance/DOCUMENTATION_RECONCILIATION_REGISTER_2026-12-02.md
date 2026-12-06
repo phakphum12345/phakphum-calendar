@@ -377,7 +377,7 @@ This register is complete only when every entry has a recorded terminal status a
 
 The register above remains the historical 2026-12-02 inventory of 224 Markdown/MDX paths at `main@b982f3adcefef814179c62cf2dfda574502b6431`. A fresh recursive tree read at current production main `919a370c6242eeda6ac71bb83a610709a459b3c4` finds **236 Markdown/MDX documentation files**, one standalone HTML guide (`docs/google-workspace-setup.html`), and one Flutter web app shell (`web/index.html`) — 237 documentation files plus the app shell.
 
-The following 12 Markdown/MDX paths are present in the current tree but were not listed in the 224-path baseline register. Their initial status was **UNRECONCILED**; the selected-review table below now marks six of them PARTIAL. The remaining new paths stay UNRECONCILED until reviewed:
+The following 12 Markdown/MDX paths are present in the current tree but were not listed in the 224-path baseline register. Their initial status was **UNRECONCILED**; the selected-review table below now marks eight of them PARTIAL. The remaining new paths stay UNRECONCILED until reviewed:
 
 - `backend/PRODUCTION_DEPLOYMENT.md`
 - `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md`
@@ -424,6 +424,8 @@ These statuses apply only to the bounded review performed for PR #341. **PARTIAL
 | `docs/adr/ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md` | PARTIAL | Clarified misleading legacy filename and current read-only import scope; organization Schedule sharing remains explicitly out of scope. |
 | `backend/PRODUCTION_DEPLOYMENT.md` | PARTIAL | Records GitHub Pages frontend publication at SHA `919a370c6242eeda6ac71bb83a610709a459b3c4` in local-only mode; Laravel backend host, database and production secrets remain unconfigured. |
 | `docs/operations/PRODUCTION_ACCEPTANCE_RUNBOOK.md` | PARTIAL | Records the successful local-only Pages HTTP/SHA smoke test; shared-backend, integration and signed-release acceptance remain blocked. |
+| `docs/workforce/CENTRAL_SHIFT_CODE_REGISTRY.md` | PARTIAL | Compared the registry contract with the JSON seed and `ShiftCodeRegistry`; it is explicitly a source-scoped seed, not a universal parser or time-inference dictionary. External workbook fixtures and all source profiles remain unvalidated. |
+| `docs/workforce/CROPPED_IMAGE_ROSTER_IMPORT.md` | PARTIAL | Compared Web/iOS OCR, crop UI and grid parser source with the documented platform/layout boundaries; representative screenshot OCR accuracy and broader device acceptance remain unverified. |
 | `docs/google-workspace-setup.html` | PARTIAL | Source spot-check confirms owner-configured platform Client IDs and per-user Google account sign-in; no evidence that production OAuth credentials, consent verification or live accounts are configured. |
 | `web/index.html` | APP SHELL | Flutter web bootstrap/metadata, not documentation; frontend build/deployment validation is tracked separately. |
 
