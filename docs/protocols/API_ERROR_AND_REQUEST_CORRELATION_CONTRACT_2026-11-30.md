@@ -1,5 +1,13 @@
 # API error and request-correlation contract
 
+> ## Current baseline note — 2026-12-06
+>
+> - Repository main is now `a5f0f647d3eef42c0385ad035393eb84895728cd` (PR #330). PR #330 is a Calendar verification test change and does not add new API error-envelope or Request ID propagation evidence.
+> - The detailed source reconciliation below is dated 2026-12-05 at PR #318 baseline; it remains a historical audit until route, queue, scheduler and provider paths are rechecked against the current source.
+> - Remaining API-01 acceptance is unchanged: route-by-route controller error coverage and end-to-end Request ID propagation beyond the notification outbox/provider path remain unverified.
+>
+> ---
+
 > ## Current source reconciliation — 2026-12-05
 >
 > - Reviewed against main baseline `fcc8c390235420b73cf0e7b732be9adfbc7ff25c` (PR #318 merge).
