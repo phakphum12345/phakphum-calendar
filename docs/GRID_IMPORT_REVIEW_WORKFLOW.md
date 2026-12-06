@@ -358,7 +358,7 @@ Review UI behavior:
 
 ## 19. Current mainline reconciliation — 2026-12-06
 
-**Audited production baseline:** `main@0116d323887812f684a2a52b9d7dfd02d6810f4f` (PR #340 merge). This section supersedes earlier checkpoint statements where they conflict; historical implementation notes remain for audit.
+**Audited production baseline:** `main@919a370c6242eeda6ac71bb83a610709a459b3c4` (PR #342 merge). This section supersedes earlier checkpoint statements where they conflict; historical implementation notes remain for audit.
 
 ### Implemented source path
 
@@ -367,7 +367,7 @@ Review UI behavior:
 - `GridRosterReviewPage`, `GridRosterReviewSessionBuilder`, `GridRosterCanonicalConverter` and `GridRosterImportWorkflow` provide explicit per-assignment decisions, identity/template selection, conversion, journal commit, conditional Schedule save and read-back/recovery boundaries.
 - `GridRosterImportProvenance`, `GridRosterBundleJournal` and `BackendGridRosterImportJournalGateway` provide versioned provenance and local/backend journal foundations. The backend journal remains personal-account scoped; it is not organization-shared Schedule storage.
 - PR #320 added a synthetic-XLSX client-flow test through the repository/workflow with mocked backend HTTP responses, journal read-back and Calendar preview. Its exact-head workflows completed 14/14 successfully. This does not prove a real Laravel database write, validate the user's original workbook, or perform a live Google Calendar write.
-- The main Google Sheets roster load is a separate route: `AppController.loadRoster()` reads `SheetSnapshot`s, runs the legacy `ShiftParser.parseAllPeriods()` through `_parseRosterSnapshots()`, runs the monthly Grid scanner, then combines both with `SmartRosterAnalyzeGenerator`. That generator retains legacy shifts before adding monthly candidates, so fixing only the monthly parser would still allow a fabricated legacy `AG` shift to survive. PR #342 therefore covers both the monthly parser and legacy `ShiftParser`; until it merges, the legacy heuristic remains on main.
+- The main Google Sheets roster load is a separate route: `AppController.loadRoster()` reads `SheetSnapshot`s, runs the legacy `ShiftParser.parseAllPeriods()` through `_parseRosterSnapshots()`, runs the monthly Grid scanner, then combines both with `SmartRosterAnalyzeGenerator`. That generator retains legacy shifts before adding monthly candidates, so fixing only the monthly parser would still allow a fabricated legacy `AG` shift to survive. PR #342 therefore covers both the monthly parser and legacy `ShiftParser`; PR #342 has now removed the legacy heuristic from main.
 
 ### Merged regression evidence
 
@@ -384,5 +384,5 @@ Review UI behavior:
 - The current XLSX reader does not expose all Excel semantics: hidden-sheet metadata and cell-color/style evidence remain unavailable; formula-empty/merged-header fidelity must be reported according to reader capability, not inferred.
 - Cropped-image OCR is a separate path: Web and iOS 17+ only, editable recognized text, and a deterministic single-grid parser. It is not universal OCR; Android/desktop OCR, arbitrary multi-page or rotated/multi-table images, handwriting and arbitrary merged/multi-level image headers remain unsupported.
 - Reviewer label is self-reported rather than authenticated identity. The source image is not written back to the workbook or Sheet. No Calendar synchronization is invoked by Grid Schedule save.
-- PR #342 is currently open against the audited main SHA to remove the unsafe inference of `GEN บ่าย` from a populated row with no shift label. Its latest observed head is `a3acf4db80692f51c697801ee091e6b04e399b6c`; 6/13 exact-head workflows had completed successfully (Dart Format Baseline Audit, Dependency Security, Retry unstarted Xcode jobs, Build Flutter web, Build Linux, Auto Detect CI) and 7 remained pending/in progress, with no failures observed. This is proposed behavior until merge and post-merge verification.
+- PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4`; all 13/13 exact-head PR workflows passed. The change removes unlabeled-row inference from both the monthly Grid parser and the legacy `ShiftParser` used by `AppController.loadRoster()`. It preserves explicit `GEN บ่าย` handling in the legacy parser, surfaces a warning for populated unlabeled monthly rows, and retains their source cells. Post-merge push workflows were 3/11 success and 8 in progress at the latest refresh; recheck before claiming post-merge completion.
 - Original X-OPD/PORTABLE/Clinic workbook acceptance, large-file performance, cross-device crash/recovery drills, and full import-to-live-Calendar acceptance remain partial or externally blocked.
