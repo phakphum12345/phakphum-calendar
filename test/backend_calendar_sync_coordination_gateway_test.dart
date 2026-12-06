@@ -91,7 +91,7 @@ void main() {
     );
 
     await expectLater(
-      gateway.listRuns(calendarId: 'primary'),
+      gateway.acquire(calendarId: 'primary', scheduleId: 'schedule-1'),
       throwsA(
         isA<CalendarSyncCoordinationException>()
             .having((error) => error.statusCode, 'statusCode', 409)
@@ -117,6 +117,32 @@ void main() {
             ),
       ),
     );
+  });
+
+  test('preserves request ID on coordination transport failure without retry', () async {
+    var requestCount = 0;
+    final gateway = BackendCalendarSyncCoordinationGateway(
+      baseUrl: 'https://api.example.test/',
+      idTokenProvider: () async => 'test-id-token',
+      requestIdProvider: () => 'calendar-transport-123',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        expect(request.headers['x-request-id'], 'calendar-transport-123');
+        throw http.ClientException('connection closed');
+      }),
+    );
+
+    await expectLater(
+      gateway.acquire(calendarId: 'primary', scheduleId: 'schedule-1'),
+      throwsA(
+        isA<CalendarSyncCoordinationException>()
+            .having((error) => error.statusCode, 'statusCode', 0)
+            .having((error) => error.code, 'code', 'network_error')
+            .having((error) => error.correlationId, 'correlationId', 'calendar-transport-123'),
+      ),
+    );
+    expect(requestCount, 1);
+    gateway.close();
   });
 
 }
