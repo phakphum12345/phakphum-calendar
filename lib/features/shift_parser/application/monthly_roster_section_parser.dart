@@ -447,7 +447,6 @@ class MonthlyRosterSectionParser {
           (profileEndRow != null && !hasValidConfiguredEnd)) {
         warnings.add('Layout Profile ไม่ตรงกับขอบเขตส่วน "$title"; ใช้ขอบเขตที่ค้นพบจากแหล่งข้อมูลแทน');
       }
-      var previousWasGen = false;
       for (var rowIndex = firstDataRow; rowIndex < sectionEnd; rowIndex++) {
         final rowCells = cellsByRow[rowIndex] ?? const [];
         final rowLabel = _rowLabelFor(rowCells, daysByColumn.keys);
@@ -456,21 +455,21 @@ class MonthlyRosterSectionParser {
               daysByColumn.containsKey(cell.columnIndex) &&
               (cell.text?.toString().trim().isNotEmpty ?? false),
         );
-        final isGenAfternoon =
-            rowLabel.isEmpty && previousWasGen && hasAssignedWorker;
-        final effectiveRowLabel = isGenAfternoon ? 'GEN บ่าย' : rowLabel;
-        previousWasGen = rowLabel
-                .toUpperCase()
-                .replaceAll(RegExp(r'[\s.\-_]+'), '') ==
-            'GEN';
-        if (effectiveRowLabel.isEmpty || _looksLikeHeading(effectiveRowLabel)) {
+        if (rowLabel.isEmpty) {
+          if (hasAssignedWorker) {
+            warnings.add(
+              'พบข้อมูลบุคลากรในแถว ${rowIndex + 1} ของส่วน "$title" '
+              'แต่ไม่มีป้ายชื่อเวร; ไม่สร้างรายการเวรจากแถวนี้',
+            );
+          }
           continue;
         }
+        if (_looksLikeHeading(rowLabel)) continue;
         rosterRows.add(
           MonthlyRosterRow(
             rowIndex: rowIndex,
-            label: effectiveRowLabel,
-            codeLookup: shiftCodeRegistry?.lookup(effectiveRowLabel),
+            label: rowLabel,
+            codeLookup: shiftCodeRegistry?.lookup(rowLabel),
           ),
         );
       }
