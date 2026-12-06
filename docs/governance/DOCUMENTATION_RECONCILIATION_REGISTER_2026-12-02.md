@@ -399,7 +399,7 @@ The original register scope excludes HTML. Add `docs/google-workspace-setup.html
 - Current production baseline: `main@919a370c6242eeda6ac71bb83a610709a459b3c4` (PR #342 merge). PR #340's four push-event workflows completed successfully; PR #342's 13/13 exact-head workflows passed.
 - Current repository snapshot during this audit: 362 branch refs; 342 PR records, 338 targeting main (295 merged, 42 closed-unmerged, 1 open: #341 docs reconciliation). PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4`. Main branch protection remains disabled.
 - PR #341 reconciles selected high-impact live documents; it does **not** mark the full register complete.
-- PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4` after 13/13 exact-head workflows passed. It removes blank-label `GEN บ่าย` inference in both monthly and legacy parsers and retains the ambiguous source cell with a warning. Its post-merge push workflows were 8/11 success and 3 in progress at the latest refresh; recheck before claiming post-merge completion.
+- PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4` after 13/13 exact-head workflows passed. It removes blank-label `GEN บ่าย` inference in both monthly and legacy parsers and retains the ambiguous source cell with a warning. All 11 post-merge push workflows completed successfully. The Pages deployment separately verified the exact frontend SHA in local-only mode; shared-backend acceptance remains blocked.
 - The original 224 entries remain subject to their recorded status and later evidence. All 12 new Markdown/MDX entries and both HTML files remain UNRECONCILED. Do not infer content-level PASS from file enumeration, links, PR existence or generic CI.
 
 
