@@ -936,4 +936,25 @@ class OrganizationController
 
         return $membership;
     }
+
+    private function requireMembership(Request $request, string $organizationId): object
+    {
+        $membership = DB::table('organization_memberships')
+            ->where('organization_id', $organizationId)
+            ->where('user_id', $request->user()->id)
+            ->where('status', 'active')
+            ->first();
+
+        abort_unless($membership !== null, 403, 'Active organization membership is required.');
+
+        return $membership;
+    }
+
+    private function requireManager(Request $request, string $organizationId): object
+    {
+        $membership = $this->requireMembership($request, $organizationId);
+        abort_unless(in_array($membership->role, ['owner', 'admin'], true), 403, 'Organization owner or admin role is required.');
+
+        return $membership;
+    }
 }
