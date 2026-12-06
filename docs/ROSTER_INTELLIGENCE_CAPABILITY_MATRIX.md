@@ -103,7 +103,7 @@ These are PR-head CI results on the respective merged PR heads. They are not evi
 
 ### Remaining acceptance boundaries
 
-- PR #342 is open against the audited main SHA to remove inference of `GEN บ่าย` from populated unlabeled rows and surface a warning. It is not accepted until all exact-head checks pass and the change is merged/read-back verified.
+- PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4` after 13/13 exact-head workflows passed. It removes unlabeled-row `GEN บ่าย` inference from both monthly and legacy parser paths; explicit `GEN บ่าย` remains supported in the legacy parser. Post-merge push workflows remain under verification.
 - Original X-OPD/PORTABLE/Clinic workbook fixtures and real source-coordinate acceptance remain blocked until those original files are available; transcription-based tests are synthetic evidence only.
 - Google Sheets still uses a separate importer and is not routed through the local-XLSX Grid scanner/review path.
 - Hidden-sheet, style/color, formula-cache and full merged/multi-level-header semantics are limited by the current reader and require explicit capability reporting.
