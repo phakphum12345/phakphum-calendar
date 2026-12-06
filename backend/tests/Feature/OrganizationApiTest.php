@@ -37,6 +37,12 @@ class OrganizationApiTest extends TestCase
                     'email_verified' => true,
                     'name' => 'Outsider',
                 ],
+                'admin-token' => [
+                    'sub' => 'google-admin',
+                    'email' => 'admin@example.com',
+                    'email_verified' => true,
+                    'name' => 'Admin',
+                ],
             ]),
         );
     }
@@ -431,6 +437,112 @@ class OrganizationApiTest extends TestCase
         ]);
         $this->assertDatabaseMissing('organization_shift_pay_profiles', [
             'organization_id' => $organizationId,
+        ]);
+    }
+
+    public function test_revoked_admin_cannot_continue_organization_mutations(): void
+    {
+        $this->getJson('/api/v1/me', $this->auth('owner-token'))->assertOk();
+        $this->getJson('/api/v1/me', $this->auth('member-token'))->assertOk();
+        $this->getJson('/api/v1/me', $this->auth('outsider-token'))->assertOk();
+        $this->getJson('/api/v1/me', $this->auth('admin-token'))->assertOk();
+
+        $organization = $this->postJson('/api/v1/organizations', [
+            'name' => 'Authorization Serialization',
+            'employee_id' => 'EMP-OWNER',
+        ], $this->auth('owner-token'))->assertCreated()->json('data');
+        $organizationId = $organization['id'];
+
+        $this->postJson("/api/v1/organizations/{$organizationId}/members", [
+            'email' => 'member@example.com',
+            'employee_id' => 'EMP-MEMBER',
+            'role' => 'staff',
+        ], $this->auth('owner-token'))->assertCreated();
+        $this->postJson("/api/v1/organizations/{$organizationId}/members", [
+            'email' => 'admin@example.com',
+            'employee_id' => 'EMP-ADMIN',
+            'role' => 'admin',
+        ], $this->auth('owner-token'))->assertCreated();
+
+        $memberId = (string) DB::table('users')
+            ->where('email', 'member@example.com')
+            ->value('id');
+        $adminId = (string) DB::table('users')
+            ->where('email', 'admin@example.com')
+            ->value('id');
+
+        $this->postJson('/api/v1/organization-join-requests', [
+            'organization_slug' => 'authorization-serialization',
+            'employee_id' => 'EMP-OUTSIDER',
+        ], $this->auth('outsider-token'))->assertCreated();
+
+        $joinRequestId = (int) DB::table('organization_join_requests')
+            ->where('organization_id', $organizationId)
+            ->where('user_id', DB::table('users')->where('email', 'outsider@example.com')->value('id'))
+            ->value('id');
+
+        $this->deleteJson(
+            "/api/v1/organizations/{$organizationId}/members/{$adminId}",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk()->assertJsonPath('data.status', 'inactive');
+
+        $this->postJson("/api/v1/organizations/{$organizationId}/members", [
+            'email' => 'owner@example.com',
+            'employee_id' => 'EMP-OWNER-REASSIGN',
+            'role' => 'staff',
+        ], $this->auth('admin-token'))->assertForbidden();
+
+        $this->patchJson(
+            "/api/v1/organizations/{$organizationId}/members/{$memberId}",
+            ['role' => 'manager'],
+            $this->auth('admin-token'),
+        )->assertForbidden();
+
+        $this->deleteJson(
+            "/api/v1/organizations/{$organizationId}/members/{$memberId}",
+            [],
+            $this->auth('admin-token'),
+        )->assertForbidden();
+
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/join-requests/{$joinRequestId}/approve",
+            ['role' => 'staff'],
+            $this->auth('admin-token'),
+        )->assertForbidden();
+
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/join-requests/{$joinRequestId}/reject",
+            [],
+            $this->auth('admin-token'),
+        )->assertForbidden();
+
+        $this->putJson(
+            "/api/v1/organizations/{$organizationId}/shift-policies/give_up",
+            ['requires_approval' => false],
+            $this->auth('admin-token'),
+        )->assertForbidden();
+
+        $this->assertDatabaseHas('organization_memberships', [
+            'organization_id' => $organizationId,
+            'user_id' => $memberId,
+            'role' => 'staff',
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('organization_memberships', [
+            'organization_id' => $organizationId,
+            'user_id' => $adminId,
+            'role' => 'admin',
+            'status' => 'inactive',
+        ]);
+        $this->assertDatabaseHas('organization_join_requests', [
+            'id' => $joinRequestId,
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('organization_shift_policies', [
+            'organization_id' => $organizationId,
+            'workflow_type' => 'give_up',
+            'requires_approval' => true,
         ]);
     }
 
