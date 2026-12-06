@@ -226,6 +226,39 @@ class ShiftPayMonthlyStatementApiTest extends TestCase
         )->assertForbidden();
     }
 
+    public function test_revoked_organization_admin_cannot_list_or_read_monthly_statements(): void
+    {
+        $organization = $this->organization();
+        $adminId = DB::table('users')->where('email', 'member@example.com')->value('id');
+        DB::table('organization_memberships')->insert([
+            'organization_id' => $organization['id'],
+            'user_id' => $adminId,
+            'employee_id' => 'EMP-MEMBER',
+            'role' => 'admin',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->createPerShiftProfile($organization['id'], 'EMP-OWNER');
+        $basePath = "/api/v1/organizations/{$organization['id']}/shift-pay/statements";
+        $issued = $this->postJson(
+            $basePath,
+            ['employee_id' => 'EMP-OWNER', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'owner-statement-for-admin-read'],
+        )->assertCreated();
+        $statementId = $issued->json('data.id');
+
+        $this->deleteJson(
+            "/api/v1/organizations/{$organization['id']}/members/{$adminId}",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk();
+
+        $this->getJson($basePath, $this->auth('member-token'))->assertForbidden();
+        $this->getJson("{$basePath}/{$statementId}", $this->auth('member-token'))->assertForbidden();
+    }
+
     private function organization(): array
     {
         $organization = $this->postJson('/api/v1/organizations', [
