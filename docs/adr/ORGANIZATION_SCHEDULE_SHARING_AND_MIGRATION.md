@@ -5,7 +5,7 @@
 
 **Status:** Accepted scope clarification — reuse the existing roster import flow; no new organization Schedule code is authorized.
 **Historical baseline:** `main` `d16319bd0df1fbc6a24ba1e1e2fefa3a06219fb2`  
-**Current source spot-check:** `main` `0116d323887812f684a2a52b9d7dfd02d6810f4f` (2026-12-06)
+**Current source spot-check:** `main` `919a370c6242eeda6ac71bb83a610709a459b3c4` (2026-12-06)
 **Scope:** Read roster tables as import sources. Do not create an organization-owned Schedule persistence or write-back feature.
 
 ## 1. Decision
