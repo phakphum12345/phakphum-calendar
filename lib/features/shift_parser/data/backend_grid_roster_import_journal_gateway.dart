@@ -253,7 +253,7 @@ class BackendGridRosterImportJournalGateway
       response = switch (method) {
         'GET' => await _http.get(uri, headers: headers),
         'POST' => await _http.post(uri, headers: headers, body: encodedBody),
-        _ => throw ArgumentError.value(method, 'method', 'Unsupported HTTP method.'),
+        _ => throw StateError('Unsupported HTTP method.'),
       };
     } on Exception {
       // The backend may have accepted an append before the connection failed.
