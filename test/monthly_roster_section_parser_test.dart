@@ -1685,6 +1685,44 @@ void main() {
     expect(report.assignments.last.date, DateTime(2026, 11, 7));
   });
 
+
+  test('does not infer GEN afternoon from an unlabeled row with worker data', () {
+    final input = ShiftParserInput(
+      spreadsheetId: 'spreadsheet',
+      spreadsheetTitle: 'Roster',
+      sheetId: 91,
+      sheetTitle: 'December 2569',
+      timeZone: 'Asia/Bangkok',
+      cells: [
+        ..._row(0, ['GEN ประจำเดือน ธันวาคม พ.ศ. 2569']),
+        ..._row(1, ['วันที่', ...List<int>.generate(31, (index) => index + 1)]),
+        ..._row(2, ['GEN', 'ผู้ปฏิบัติงาน A']),
+        ..._row(3, [
+          null,
+          ...List<Object?>.filled(8, null),
+          'ผู้ปฏิบัติงาน B',
+        ]),
+      ],
+    );
+
+    final report = const MonthlyRosterSectionParser().parse(input);
+
+    expect(report.sections, hasLength(1));
+    expect(report.assignments, hasLength(1));
+    expect(report.assignments.single.rowLabel, 'GEN');
+    expect(report.assignments.single.workerName, 'ผู้ปฏิบัติงาน A');
+    expect(report.assignments.single.date, DateTime(2026, 12, 1));
+    expect(report.assignments.single.sourceCell, 'B3');
+    expect(
+      report.warnings.any(
+        (warning) =>
+            warning.contains('แถว 4') &&
+            warning.contains('ไม่มีป้ายชื่อเวร'),
+      ),
+      isTrue,
+    );
+  });
+
 }
 
 String _a1Cell(int rowIndex, int columnIndex) {
