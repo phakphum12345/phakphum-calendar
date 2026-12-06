@@ -196,12 +196,24 @@ class HttpOrganizationAdminGateway implements OrganizationAdminGateway {
       request.body = jsonEncode(body);
     }
 
-    final streamedResponse = await _client
-        .send(request)
-        .timeout(_requestTimeout);
-    final response = await http.Response.fromStream(
-      streamedResponse,
-    ).timeout(_requestTimeout);
+    final http.Response response;
+    try {
+      final streamedResponse = await _client
+          .send(request)
+          .timeout(_requestTimeout);
+      response = await http.Response.fromStream(
+        streamedResponse,
+      ).timeout(_requestTimeout);
+    } on Exception {
+      // A transport failure may follow an accepted write. Preserve correlation
+      // for diagnostics and leave any retry/reconciliation to the caller.
+      throw OrganizationAdminApiException(
+        statusCode: 0,
+        code: 'network_error',
+        message: 'Unable to connect to the server.',
+        correlationId: requestId,
+      );
+    }
     final decoded = _decodeResponse(response.body);
     final responseBody = decoded is Map<String, dynamic>
         ? decoded
