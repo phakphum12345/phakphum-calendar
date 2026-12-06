@@ -16,7 +16,7 @@
 
 ## Open PR inventory and dependency state
 
-At the pre-audit main baseline no PRs were open. During this audit, two PRs are open: **#341** (documentation reconciliation) and **#342** (remove inference of `GEN บ่าย` from a populated unlabeled row). PR #342 is not accepted yet: at head `c487782b7bf1eacd2a2798a1e3ff5de63eaa1abb`, all 13 exact-head workflows were pending/in progress at the latest refresh; none had failed and none had completed successfully yet. The Codex review bot could not run because of usage limits; no human review threads were returned. Re-fetch exact-head checks before any merge. The dependency registry still contains unaccepted work packages and external acceptance blockers.
+At the pre-audit main baseline no PRs were open. During this audit, two PRs are open: **#341** (documentation reconciliation) and **#342** (remove inference of `GEN บ่าย` from a populated unlabeled row). PR #342 is not accepted yet: at head `1470b5edebbbee9d0345a0aba9e658fc05474d9c`, 1/13 exact-head workflows had completed successfully (retry-unstarted-Xcode job) and 12 remained pending/in progress; no failures were observed. The Codex review bot could not run because of usage limits; no human review threads were returned. Re-fetch exact-head checks before any merge. The dependency registry still contains unaccepted work packages and external acceptance blockers.
 
 ## Current execution focus
 
