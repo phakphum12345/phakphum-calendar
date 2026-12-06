@@ -64,7 +64,7 @@ class ShiftPayEmploymentProfileController
             return response()->json([
                 'data' => $profiles->map(fn (object $profile): array => $this->profileResponse($profile))->all(),
             ]);
-        
+
         });
     }
 
@@ -106,7 +106,7 @@ class ShiftPayEmploymentProfileController
             return response()->json([
                 'data' => $profile === null ? null : $this->profileResponse($profile),
             ]);
-        
+
         });
     }
 
@@ -304,7 +304,7 @@ class ShiftPayEmploymentProfileController
             }
 
             return response()->json(['data' => $this->profileResponse($profile)]);
-        
+
         });
     }
 
