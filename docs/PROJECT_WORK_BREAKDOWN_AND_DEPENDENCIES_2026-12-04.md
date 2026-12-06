@@ -60,7 +60,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### GOV-01 — Repository reconciliation, governance, and source of truth
 **Priority:** P0 · **Depends on:** none  
-**Historical evidence (2026-12-05):** Main was `a5f0f647d3eef42c0385ad035393eb84895728cd`; PR #315, #316, #318 and #330 were merged; PR #317 was then open. The 337-ref branch count is historical only. The Dec 4 branch inventory cannot classify current refs. Main branch protection remains disabled.
+**Historical evidence (2026-12-05):** Main was `a5f0f647d3eef42c0385ad035393eb84895728cd`; PR #315, #316, #318 and #330 were merged; PR #317 was then open. The 337-ref count was historical on 2026-12-05. A 2026-12-06 inventory retrieved 353 refs and mapped PR-head associations; ancestry/file-level classification remains pending. See [complete branch reference inventory](governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md). Main branch protection remains disabled.
 
 **Current reconciliation (2026-12-06):** PR #331 merged the five-file GOV-01 documentation port at `91c47b36462c05338cb71a8b2492813e9da76b80`; PR #317 is closed as superseded. PR #333 is the active API-01 implementation and PR #334 refreshes this work index. Branch-tip inventory remains unclassified; no branch deletion is authorized. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
 
