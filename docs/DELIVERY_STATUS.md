@@ -17,13 +17,24 @@ main
 Use the Actions run for the exact commit SHA to determine its current result.
 This document describes workflow policy, not a permanent PASS snapshot.
 
+
+
+## Current delivery snapshot — 2026-12-06
+
+- Main application-code baseline: `919a370c6242eeda6ac71bb83a610709a459b3c4` (PR #342 merge).
+- GitHub Pages frontend: [https://phakphum12345.github.io/phakphum-calendar/](https://phakphum12345.github.io/phakphum-calendar/).
+- Publication mode: `local-only`, because `ORGANIZATION_API_BASE_URL` was empty. The deploy job fetched the site root and `deployment.json` and verified the deployed SHA exactly.
+- All 13 PR-head workflows and all 11 post-merge push workflows for PR #342 passed.
+- This is frontend publication evidence only. It does not establish a deployed Laravel backend, organization/shared-server mode, or production multi-user persistence.
+
 ## Platform policy
 
 | Target | Status | Workflow and role |
 | --- | --- | --- |
 | Auto Detect CI | Required | `.github/workflows/ci-auto-detect.yml` |
 | Windows x64 | Required | `.github/workflows/windows.yml` |
-| Web PR build | Pull-request validation | `.github/workflows/web.yml` |\n| Web / GitHub Pages on main | Required evidence source for Final Gate | `.github/workflows/deploy-pages.yml` |
+| Web PR build | Pull-request validation | `.github/workflows/web.yml` |
+| Web / GitHub Pages on main | Required evidence source for Final Gate | `.github/workflows/deploy-pages.yml` |
 | Final Gate | Required on `main` | `.github/workflows/final-gate.yml` |
 | Android | Optional APK artifact | `.github/workflows/android.yml` |
 | iOS | Optional unsigned IPA artifact | `.github/workflows/ios.yml` |
