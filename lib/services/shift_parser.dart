@@ -357,6 +357,16 @@ class ShiftParser
         category: ShiftCategory.clinic,
       );
     }
+    if (value == 'GENบ่าย') {
+      return const _ShiftRule(
+        code: 'AG',
+        startHour: 16,
+        startMinute: 30,
+        endHour: 20,
+        endMinute: 0,
+        category: ShiftCategory.clinic,
+      );
+    }
     if (value.contains('14ชั้น')) {
       return const _ShiftRule(
         code: 'U14',
