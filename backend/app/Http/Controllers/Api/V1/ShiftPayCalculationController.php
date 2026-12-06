@@ -48,7 +48,7 @@ class ShiftPayCalculationController
 
         $userId = $request->user()->id;
 
-        return DB::transaction(function () use ($request, $validated, $idempotencyKey, $userId): JsonResponse {
+        return DB::transaction(function () use ($validated, $idempotencyKey, $userId): JsonResponse {
             // Match profile updates and membership revocation lock order, then keep
             // authorization and the immutable calculation snapshot in one transaction.
             DB::table('users')->where('id', $userId)->sharedLock()->first();
