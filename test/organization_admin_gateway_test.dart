@@ -73,7 +73,7 @@ void main() {
     );
 
     await expectLater(
-      gateway.members('org-1'),
+      gateway.requestMembership(organizationSlug: 'radiology', employeeId: 'EMP-001'),
       throwsA(
         isA<OrganizationAdminApiException>()
             .having((error) => error.statusCode, 'statusCode', 403)
@@ -263,4 +263,31 @@ void main() {
     );
     gateway.close();
   });
+  test('preserves request ID on organization transport failure without retry', () async {
+    var requestCount = 0;
+    String? sentRequestId;
+    final gateway = HttpOrganizationAdminGateway(
+      baseUrl: 'https://api.example.com',
+      idToken: () async => 'test-id-token',
+      client: MockClient((request) async {
+        requestCount++;
+        sentRequestId = request.headers['x-request-id'];
+        throw http.ClientException('connection closed');
+      }),
+    );
+
+    await expectLater(
+      gateway.requestMembership(organizationSlug: 'radiology', employeeId: 'EMP-001'),
+      throwsA(
+        isA<OrganizationAdminApiException>()
+            .having((error) => error.statusCode, 'statusCode', 0)
+            .having((error) => error.code, 'code', 'network_error')
+            .having((error) => error.correlationId, 'correlationId', sentRequestId),
+      ),
+    );
+    expect(sentRequestId, isNotEmpty);
+    expect(requestCount, 1);
+    gateway.close();
+  });
+
 }
