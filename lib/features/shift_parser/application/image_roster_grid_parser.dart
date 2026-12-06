@@ -305,6 +305,14 @@ class ImageRosterGridParser {
       warnings.add('ไม่พบรายการเวร กรุณาตรวจรูปแบบตารางและตัวคั่นคอลัมน์');
     }
     final dates = dateColumns.map((item) => item.date).toList();
+    final hasOutOfOrderDates = dates.asMap().entries.skip(1).any(
+      (entry) => entry.value.isBefore(dates[entry.key - 1]),
+    );
+    if (hasOutOfOrderDates) {
+      warnings.add(
+        'วันที่ในตาราง OCR ไม่เรียงตามลำดับ กรุณาตรวจสอบตำแหน่งแถว/คอลัมน์ต้นฉบับก่อนยืนยัน',
+      );
+    }
     final startDate = dates.reduce(
       (left, right) => left.isBefore(right) ? left : right,
     );
