@@ -95,7 +95,7 @@ Update this matrix when source or test evidence changes. Keep detailed behavior 
 | #255 | X-OPD blank-column provenance regression tests | 12/12 success |
 | #309 | Source-backed shift-code registry integration | 14/14 success |
 | #310 | Vertical cropped-image roster layout | 14/14 success |
-| #320 | Synthetic XLSX → backend persistence → journal read-back → Calendar preview E2E | 14/14 success |
+| #320 | Synthetic XLSX client-flow test with mocked backend HTTP responses, journal read-back and Calendar preview | 14/14 success |
 | #322 | Cropped OCR out-of-order date diagnostics | 13/13 success |
 | #324 | Camera/gallery capture path | 13/13 success |
 
@@ -103,6 +103,7 @@ These are PR-head CI results on the respective merged PR heads. They are not evi
 
 ### Remaining acceptance boundaries
 
+- PR #342 is open against the audited main SHA to remove inference of `GEN บ่าย` from populated unlabeled rows and surface a warning. It is not accepted until all exact-head checks pass and the change is merged/read-back verified.
 - Original X-OPD/PORTABLE/Clinic workbook fixtures and real source-coordinate acceptance remain blocked until those original files are available; transcription-based tests are synthetic evidence only.
 - Google Sheets still uses a separate importer and is not routed through the local-XLSX Grid scanner/review path.
 - Hidden-sheet, style/color, formula-cache and full merged/multi-level-header semantics are limited by the current reader and require explicit capability reporting.
