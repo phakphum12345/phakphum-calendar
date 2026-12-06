@@ -13,7 +13,7 @@ This file is the central map of project documentation. Prefer updating an existi
 ## Live repository audit entry points — 2026-12-06
 
 - Current production baseline: `main@0116d323887812f684a2a52b9d7dfd02d6810f4f` (PR #340 merge).
-- Current repository tree contains **238 Markdown/MDX/RST/AsciiDoc/HTML documentation files**. The 207/221 counts referenced in the historical reconciliation records are dated snapshots, not current totals.
+- Current repository tree contains **236 Markdown/MDX documentation files, one standalone HTML guide, and one Flutter web app shell** — 237 documentation files plus the app shell. The 207/221 counts referenced in historical reconciliation records are dated snapshots, not current totals.
 - [Master Work Index](docs/REMAINING_WORK_INDEX.md) is the live status and external-blocker register.
 - [Project Work Breakdown and Dependency Map](docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) is the canonical task/dependency registry.
 - [Branch Reference Inventory](docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md) records the historical 353-ref snapshot and the latest 362-ref delta; branch-tip ancestry classification remains incomplete.
