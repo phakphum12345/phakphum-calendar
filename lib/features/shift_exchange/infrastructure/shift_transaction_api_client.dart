@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:http/http.dart' as http;
 
@@ -539,11 +540,22 @@ class ShiftTransactionApiClient {
     }
     final uri = base.resolve(path).replace(queryParameters: query);
     final requestId = _requestIdProvider();
-    final response = await _http.get(uri, headers: {
-      'Accept': 'application/json',
-      'Authorization': 'Bearer $token',
-      'X-Request-ID': requestId,
-    });
+    final http.Response response;
+    try {
+      response = await _http.get(uri, headers: {
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+        'X-Request-ID': requestId,
+      });
+    } on Exception {
+      // A failed read has no response ID; retain the outbound ID for support.
+      throw ShiftTransactionApiException(
+        0,
+        'Unable to connect to the server.',
+        correlationId: requestId,
+        code: 'network_error',
+      );
+    }
     final correlationId = ApiRequestContext.correlationId(
       responseHeaders: response.headers,
       responseBody: const <String, dynamic>{},
@@ -597,17 +609,29 @@ class ShiftTransactionApiClient {
       throw const ShiftTransactionApiException(401, 'Please sign in with Google again.');
     }
     final requestId = _requestIdProvider();
-    final response = await _http.post(
-      base.resolve(path),
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-        ...?headers,
-        'X-Request-ID': requestId,
-      },
-      body: jsonEncode(body),
-    );
+    final http.Response response;
+    try {
+      response = await _http.post(
+        base.resolve(path),
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+          ...?headers,
+          'X-Request-ID': requestId,
+        },
+        body: jsonEncode(body),
+      );
+    } on Exception {
+      // The provider/server may have accepted the write before the connection
+      // failed. Surface correlation but leave reconciliation/retry to the caller.
+      throw ShiftTransactionApiException(
+        0,
+        'Unable to connect to the server.',
+        correlationId: requestId,
+        code: 'network_error',
+      );
+    }
     final correlationId = ApiRequestContext.correlationId(
       responseHeaders: response.headers,
       responseBody: const <String, dynamic>{},
