@@ -200,7 +200,6 @@ class OrganizationController
 
     public function addMember(Request $request, string $organizationId): JsonResponse
     {
-        $this->requireManager($request, $organizationId);
         $validated = $request->validate([
             'email' => ['required', 'bail', 'max:254', 'email'],
             'employee_id' => ['required', 'string', 'max:128'],
@@ -230,6 +229,8 @@ class OrganizationController
                 $validated,
                 $actorUserId,
             ): array {
+                $this->lockManager($actorUserId, $organizationId);
+
                 $existing = DB::table('organization_memberships')
                     ->where('organization_id', $organizationId)
                     ->where('user_id', $user->id)
@@ -331,7 +332,6 @@ class OrganizationController
         string $organizationId,
         string $userId,
     ): JsonResponse {
-        $this->requireManager($request, $organizationId);
         $validated = $request->validate([
             'role' => ['required', 'in:staff,incharge,manager,admin'],
         ]);
@@ -343,6 +343,8 @@ class OrganizationController
             $validated,
             $actorUserId,
         ): array {
+            $this->lockManager($actorUserId, $organizationId);
+
             $member = DB::table('organization_memberships')
                 ->where('organization_id', $organizationId)
                 ->where('user_id', $userId)
@@ -415,7 +417,6 @@ class OrganizationController
         string $organizationId,
         string $userId,
     ): JsonResponse {
-        $this->requireManager($request, $organizationId);
         $actorUserId = $request->user()->id;
 
         $result = DB::transaction(function () use (
@@ -423,6 +424,8 @@ class OrganizationController
             $userId,
             $actorUserId,
         ): array {
+            $this->lockManager($actorUserId, $organizationId);
+
             $member = DB::table('organization_memberships')
                 ->where('organization_id', $organizationId)
                 ->where('user_id', $userId)
@@ -652,18 +655,19 @@ class OrganizationController
         string $organizationId,
         int $requestId,
     ): JsonResponse {
-        $reviewer = $this->requireManager($request, $organizationId);
         $validated = $request->validate([
             'role' => ['required', 'in:staff,incharge,manager,admin'],
         ]);
+        $actorUserId = $request->user()->id;
 
         try {
             $member = DB::transaction(function () use (
                 $organizationId,
                 $requestId,
-                $reviewer,
+                $actorUserId,
                 $validated,
             ): array {
+                $reviewer = $this->lockManager($actorUserId, $organizationId);
                 $application = DB::table('organization_join_requests')
                     ->where('id', $requestId)
                     ->where('organization_id', $organizationId)
@@ -767,12 +771,13 @@ class OrganizationController
         string $organizationId,
         int $requestId,
     ): JsonResponse {
-        $reviewer = $this->requireManager($request, $organizationId);
+        $actorUserId = $request->user()->id;
         $rejectedAt = DB::transaction(function () use (
             $organizationId,
             $requestId,
-            $reviewer,
+            $actorUserId,
         ): ?\Illuminate\Support\Carbon {
+            $reviewer = $this->lockManager($actorUserId, $organizationId);
             $application = DB::table('organization_join_requests')
                 ->where('id', $requestId)
                 ->where('organization_id', $organizationId)
@@ -838,39 +843,42 @@ class OrganizationController
         string $organizationId,
         string $workflowType,
     ): JsonResponse {
-        $this->requireManager($request, $organizationId);
         abort_unless(in_array($workflowType, self::WORKFLOW_TYPES, true), 404);
 
         $validated = $request->validate([
             'requires_approval' => ['required', 'boolean'],
         ]);
 
-        $policyQuery = DB::table('organization_shift_policies')
-            ->where('organization_id', $organizationId)
-            ->where('workflow_type', $workflowType);
-        $timestamp = now();
+        return DB::transaction(function () use ($request, $organizationId, $workflowType, $validated): JsonResponse {
+            $this->lockManager($request->user()->id, $organizationId);
 
-        if ($policyQuery->exists()) {
-            $policyQuery->update([
-                'requires_approval' => $validated['requires_approval'],
-                'updated_at' => $timestamp,
-            ]);
-        } else {
-            DB::table('organization_shift_policies')->insert([
-                'organization_id' => $organizationId,
-                'workflow_type' => $workflowType,
-                'requires_approval' => $validated['requires_approval'],
-                'created_at' => $timestamp,
-                'updated_at' => $timestamp,
-            ]);
-        }
+            $policyQuery = DB::table('organization_shift_policies')
+                ->where('organization_id', $organizationId)
+                ->where('workflow_type', $workflowType);
+            $timestamp = now();
 
-        return response()->json([
-            'data' => [
-                'workflow_type' => $workflowType,
-                'requires_approval' => (bool) $validated['requires_approval'],
-            ],
-        ]);
+            if ($policyQuery->exists()) {
+                $policyQuery->update([
+                    'requires_approval' => $validated['requires_approval'],
+                    'updated_at' => $timestamp,
+                ]);
+            } else {
+                DB::table('organization_shift_policies')->insert([
+                    'organization_id' => $organizationId,
+                    'workflow_type' => $workflowType,
+                    'requires_approval' => $validated['requires_approval'],
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ]);
+            }
+
+            return response()->json([
+                'data' => [
+                    'workflow_type' => $workflowType,
+                    'requires_approval' => (bool) $validated['requires_approval'],
+                ],
+            ]);
+        });
     }
 
     private function isUniqueConstraintViolation(QueryException $exception): bool
@@ -905,22 +913,25 @@ class OrganizationController
         ]);
     }
 
-    private function requireMembership(Request $request, string $organizationId): object
+    private function lockManager(int|string $userId, string $organizationId): object
     {
+        // All membership mutations for an organization acquire this lock first.
+        // This serializes authorization with concurrent membership revocation.
+        $organization = DB::table('organizations')
+            ->where('id', $organizationId)
+            ->lockForUpdate()
+            ->first();
+
+        abort_unless($organization !== null, 404, 'Organization was not found.');
+
         $membership = DB::table('organization_memberships')
             ->where('organization_id', $organizationId)
-            ->where('user_id', $request->user()->id)
+            ->where('user_id', $userId)
             ->where('status', 'active')
+            ->lockForUpdate()
             ->first();
 
         abort_unless($membership !== null, 403, 'Active organization membership is required.');
-
-        return $membership;
-    }
-
-    private function requireManager(Request $request, string $organizationId): object
-    {
-        $membership = $this->requireMembership($request, $organizationId);
         abort_unless(in_array($membership->role, ['owner', 'admin'], true), 403, 'Organization owner or admin role is required.');
 
         return $membership;
