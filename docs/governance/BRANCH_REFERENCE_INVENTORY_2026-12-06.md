@@ -376,11 +376,11 @@
 
 The table above is intentionally retained as a point-in-time inventory at main `91c47b36462c05338cb71a8b2492813e9da76b80`. A fresh GitHub API read after opening PRs #341 and #342 gives the following current aggregate state:
 
-- Production `main`: `0116d323887812f684a2a52b9d7dfd02d6810f4f` (PR #340 merge).
+- Production `main`: `919a370c6242eeda6ac71bb83a610709a459b3c4` (PR #342 merge).
 - Branch refs: **362**.
 - All-state pull requests: **342**; **338** targeted `main`, of which **295 merged**, **42 closed without merge** and **1 remains open**. Four additional PRs merged into non-main base branches.
 - Open PRs: **1** — #341 documentation reconciliation. PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4`.
 - Main branch protection: disabled (`protected=false`); required status checks are not enforced by branch protection.
-- Post-merge push workflows observed for PR #342's merge SHA: 3/11 completed successfully (Build Linux, Dependency Security, Dart Format Baseline Audit) and 8 remained in progress at the latest refresh; no failures were observed. This does not prove the deployed URL is serving the merge SHA.
+- All 11 post-merge push workflows for PR #342's merge SHA completed successfully. GitHub Pages is published at `https://phakphum12345.github.io/phakphum-calendar/` in local-only mode, and the deploy job verified `/deployment.json` matches the exact merge SHA. This does not prove a shared Laravel backend is deployed.
 
 This is an aggregate delta, not a replacement for the branch-by-branch table above. The 362 current branch tips have not yet all been classified by ancestry and file-level uniqueness against current main. Closed-unmerged PRs and unassociated branch refs are not automatically obsolete or safe to delete. Preserve all refs until the unique-work audit is complete.
