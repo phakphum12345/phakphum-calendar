@@ -523,6 +523,23 @@ class OrganizationApiTest extends TestCase
             $this->auth('admin-token'),
         )->assertForbidden();
 
+        $this->getJson(
+            "/api/v1/organizations/{$organizationId}/members",
+            $this->auth('admin-token'),
+        )->assertForbidden();
+        $this->getJson(
+            "/api/v1/organizations/{$organizationId}/membership-audit",
+            $this->auth('admin-token'),
+        )->assertForbidden();
+        $this->getJson(
+            "/api/v1/organizations/{$organizationId}/join-requests",
+            $this->auth('admin-token'),
+        )->assertForbidden();
+        $this->getJson(
+            "/api/v1/organizations/{$organizationId}/shift-policies",
+            $this->auth('admin-token'),
+        )->assertForbidden();
+
         $this->assertDatabaseHas('organization_memberships', [
             'organization_id' => $organizationId,
             'user_id' => $memberId,
