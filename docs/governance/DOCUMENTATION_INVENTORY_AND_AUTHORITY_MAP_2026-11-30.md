@@ -408,7 +408,7 @@ The original 207-file count remains valid only for its audited snapshot; it must
 
 The 207-file inventory above is a historical snapshot at `main@66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac`; it is not the current tree count. A fresh recursive tree read at `main@919a370c6242eeda6ac71bb83a610709a459b3c4` finds **236 Markdown/MDX documentation files, one standalone HTML guide (`docs/google-workspace-setup.html`), and one Flutter web app shell (`web/index.html`)** — 237 documentation files plus the app shell.
 
-The 2026-12-02 reconciliation register contains 224 Markdown/MDX paths. The following 12 current Markdown paths were added after that register snapshot. Their initial status was **UNRECONCILED**; PR #341 partially reviews `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md`, `docs/adr/ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md`, `docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md` and this reconciliation register. The remaining new paths stay UNRECONCILED until source, tests, contracts and status are checked:
+The 2026-12-02 reconciliation register contains 224 Markdown/MDX paths. The following 12 current Markdown paths were added after that register snapshot. Their initial status was **UNRECONCILED**; PR #341 partially reviews `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md`, `docs/adr/ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md`, `docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md`, this reconciliation register, `backend/PRODUCTION_DEPLOYMENT.md` and `docs/operations/PRODUCTION_ACCEPTANCE_RUNBOOK.md`. The remaining new paths stay UNRECONCILED until source, tests, contracts and status are checked:
 
 - `backend/PRODUCTION_DEPLOYMENT.md`
 - `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md`
