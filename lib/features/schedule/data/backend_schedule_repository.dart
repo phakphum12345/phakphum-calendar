@@ -286,12 +286,22 @@ class BackendScheduleRepository implements ScheduleRepository, ScheduleRevisionS
       if (body != null) 'Content-Type': 'application/json',
     };
     final encodedBody = body == null ? null : jsonEncode(body);
-    final response = switch (method) {
-      'GET' => await _http.get(uri, headers: headers),
-      'PUT' => await _http.put(uri, headers: headers, body: encodedBody),
-      'DELETE' => await _http.delete(uri, headers: headers, body: encodedBody),
-      _ => throw ArgumentError.value(method, 'method', 'Unsupported HTTP method.'),
-    };
+    final http.Response response;
+    try {
+      response = switch (method) {
+        'GET' => await _http.get(uri, headers: headers),
+        'PUT' => await _http.put(uri, headers: headers, body: encodedBody),
+        'DELETE' => await _http.delete(uri, headers: headers, body: encodedBody),
+        _ => throw ArgumentError.value(method, 'method', 'Unsupported HTTP method.'),
+      };
+    } on Exception {
+      throw BackendScheduleApiException(
+        0,
+        'Unable to connect to the server.',
+        code: 'network_error',
+        correlationId: requestId,
+      );
+    }
 
     final Object? decoded;
     try {
