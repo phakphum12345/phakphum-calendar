@@ -375,7 +375,7 @@ This register is complete only when every entry has a recorded terminal status a
 
 ## Current inventory delta — 2026-12-06
 
-The register above remains the historical 2026-12-02 inventory of 224 Markdown/MDX paths at `main@b982f3adcefef814179c62cf2dfda574502b6431`. A fresh recursive tree read at current production main `0116d323887812f684a2a52b9d7dfd02d6810f4f` finds **236 Markdown/MDX documentation files**, one standalone HTML guide (`docs/google-workspace-setup.html`), and one Flutter web app shell (`web/index.html`) — 237 documentation files plus the app shell.
+The register above remains the historical 2026-12-02 inventory of 224 Markdown/MDX paths at `main@b982f3adcefef814179c62cf2dfda574502b6431`. A fresh recursive tree read at current production main `919a370c6242eeda6ac71bb83a610709a459b3c4` finds **236 Markdown/MDX documentation files**, one standalone HTML guide (`docs/google-workspace-setup.html`), and one Flutter web app shell (`web/index.html`) — 237 documentation files plus the app shell.
 
 The following 12 Markdown/MDX paths are present in the current tree but were not listed in the 224-path baseline register. Their initial status was **UNRECONCILED**; the selected-review table below now marks four of them PARTIAL. The remaining new paths stay UNRECONCILED until reviewed:
 
@@ -396,10 +396,10 @@ The original register scope excludes HTML. Add `docs/google-workspace-setup.html
 
 ### Current audit evidence and completion boundary
 
-- Current production baseline: `main@0116d323887812f684a2a52b9d7dfd02d6810f4f` (PR #340 merge); all four returned push-event workflows on this SHA completed successfully.
-- Current repository snapshot during this audit: 362 branch refs; 342 PR records, 338 targeting main (294 merged, 42 closed-unmerged, 2 open: #341 docs reconciliation and #342 roster parser safety fix). Main branch protection remains disabled.
+- Current production baseline: `main@919a370c6242eeda6ac71bb83a610709a459b3c4` (PR #342 merge). PR #340's four push-event workflows completed successfully; PR #342's 13/13 exact-head workflows passed.
+- Current repository snapshot during this audit: 362 branch refs; 342 PR records, 338 targeting main (295 merged, 42 closed-unmerged, 1 open: #341 docs reconciliation). PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4`. Main branch protection remains disabled.
 - PR #341 reconciles selected high-impact live documents; it does **not** mark the full register complete.
-- PR #342 is open on head `a3acf4db80692f51c697801ee091e6b04e399b6c`; 6/13 exact-head workflows had passed (Dart Format Baseline Audit, Dependency Security, Retry unstarted Xcode jobs, Build Flutter web, Build Linux, Auto Detect CI) and 7 were pending/in progress at the latest refresh; no failures were observed. It removes blank-label `GEN บ่าย` inference in both monthly and legacy parsers; no acceptance is claimed until merge and post-merge verification.
+- PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4` after 13/13 exact-head workflows passed. It removes blank-label `GEN บ่าย` inference in both monthly and legacy parsers and retains the ambiguous source cell with a warning. Its post-merge push workflows were 3/11 success and 8 in progress at the latest refresh; recheck before claiming post-merge completion.
 - The original 224 entries remain subject to their recorded status and later evidence. All 12 new Markdown/MDX entries and both HTML files remain UNRECONCILED. Do not infer content-level PASS from file enumeration, links, PR existence or generic CI.
 
 
