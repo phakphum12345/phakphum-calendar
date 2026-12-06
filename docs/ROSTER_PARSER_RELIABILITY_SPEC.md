@@ -341,3 +341,12 @@ The PR also corrects the test helper so generated `NormalizedCell.a1` values mat
 The original X-OPD/PORTABLE workbook is not present in the repository tree or the searched Library spreadsheet results. Therefore, exact Excel merged/hidden/formula-empty/style provenance and user-specific source acceptance remain blocked on the original workbook. The Markdown transcription and synthetic tests prove only the coordinates explicitly represented in those artifacts.
 
 The Grid import path now has a separate versioned provenance envelope and recoverable journal; see [Roster provenance and revision reconciliation](ROSTER_PROVENANCE_AND_RECONCILIATION.md) and [requirement traceability](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md). The canonical Schedule itself remains separate from source evidence.
+
+
+## Current mainline parser correction — PR #342 (2026-12-06)
+
+PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4` after all 13 exact-head PR workflows passed. It removes the unsafe rule that inferred `GEN บ่าย` / `AG` from a populated row with an empty shift label merely because the preceding row was `GEN`.
+
+The correction covers both `MonthlyRosterSectionParser` and the legacy `ShiftParser` used by `AppController.loadRoster()`. The monthly parser emits a warning for a populated unlabeled row and retains the source cell (regression cell `J4`); the legacy parser skips the unlabeled row. Explicit `GEN บ่าย` remains mapped to `AG` by the legacy parser. The Google Sheets load path combines legacy and monthly candidates, so both paths had to be corrected.
+
+This is a general fail-closed parsing rule, not a date-, department- or workbook-specific exception. It does not prove the original user workbook, all arbitrary layouts, or live Calendar synchronization acceptance. PR #342's post-merge push workflows were still running at the latest refresh; do not claim full post-merge or deployment completion until verified.
