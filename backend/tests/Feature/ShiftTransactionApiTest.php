@@ -824,6 +824,111 @@ class ShiftTransactionApiTest extends TestCase
         $this->postJson("/api/v1/shift-transactions/{$created['id']}/approve", [], $this->auth('manager-token'))->assertOk();
     }
 
+    public function test_organization_transaction_rejects_outsiders_and_revoked_participants_without_mutation(): void
+    {
+        $this->signIn('alice-token');
+        $this->signIn('bob-token');
+        $this->signIn('manager-token');
+        $this->signIn('outsider-token');
+
+        $organization = $this->postJson('/api/v1/organizations', [
+            'name' => 'Radiology',
+            'employee_id' => 'A',
+        ], $this->auth('alice-token'))->assertCreated()->json('data');
+
+        $bobId = (int) DB::table('users')->where('google_subject', 'google-bob')->value('id');
+        $managerId = (int) DB::table('users')->where('google_subject', 'google-manager')->value('id');
+        DB::table('organization_memberships')->insert([
+            [
+                'organization_id' => $organization['id'], 'user_id' => $bobId,
+                'employee_id' => 'B', 'role' => 'staff', 'status' => 'active',
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'organization_id' => $organization['id'], 'user_id' => $managerId,
+                'employee_id' => 'M', 'role' => 'admin', 'status' => 'active',
+                'created_at' => now(), 'updated_at' => now(),
+            ],
+        ]);
+
+        $payload = $this->giveUp();
+        $payload['mode'] = 'organization';
+        $payload['organization_id'] = $organization['id'];
+        $payload['participants'] = [
+            ['employee_id' => 'A', 'role' => 'requester'],
+            ['user_id' => $bobId, 'employee_id' => 'B', 'role' => 'recipient'],
+        ];
+        $created = $this->postJson('/api/v1/shift-transactions', $payload, [
+            'Authorization' => 'Bearer alice-token',
+            'Idempotency-Key' => 'organization-outsider-boundary',
+        ])->assertCreated()->json('data');
+        $transactionId = $created['id'];
+
+        $this->getJson(
+            "/api/v1/shift-transactions?mode=organization&organization_id={$organization['id']}",
+            $this->auth('outsider-token'),
+        )->assertForbidden();
+        $this->getJson(
+            "/api/v1/shift-transactions/{$transactionId}",
+            $this->auth('outsider-token'),
+        )->assertForbidden();
+
+        $actions = [
+            ['confirm', []],
+            ['reject', ['reason' => 'not a participant']],
+            ['approve', []],
+            ['reject-by-approver', ['reason' => 'not an approver']],
+            ['cancel', []],
+            ['calendar-sync/start', ['preview_confirmed' => true]],
+            ['calendar-sync/complete', ['calendar_event_ids' => ['outsider-event']]],
+            ['calendar-sync/verify', ['google_access_token' => str_repeat('x', 24)]],
+            ['calendar-sync/fail', ['reason' => 'outsider attempt']],
+            ['fulfill', ['transfer_id' => 'transfer-1']],
+        ];
+        foreach ($actions as [$action, $body]) {
+            $this->postJson(
+                "/api/v1/shift-transactions/{$transactionId}/{$action}",
+                $body,
+                $this->auth('outsider-token'),
+            )->assertForbidden();
+        }
+
+        $this->assertDatabaseHas('shift_transactions', [
+            'id' => $transactionId,
+            'organization_id' => $organization['id'],
+            'status' => 'pending_response',
+            'sync_status' => 'not_started',
+            'version' => 1,
+        ]);
+        $this->assertDatabaseCount('shift_transaction_events', 1);
+        $this->assertDatabaseCount('shift_transaction_sync_attempts', 0);
+
+        // A former participant loses organization-scoped access immediately
+        // after membership revocation; participant history is not a bypass.
+        DB::table('organization_memberships')
+            ->where('organization_id', $organization['id'])
+            ->where('user_id', $bobId)
+            ->update(['status' => 'inactive', 'updated_at' => now()]);
+        $this->getJson(
+            "/api/v1/shift-transactions/{$transactionId}",
+            $this->auth('bob-token'),
+        )->assertForbidden();
+        $this->postJson(
+            "/api/v1/shift-transactions/{$transactionId}/confirm",
+            [],
+            $this->auth('bob-token'),
+        )->assertForbidden();
+
+        $this->assertDatabaseHas('shift_transactions', [
+            'id' => $transactionId,
+            'status' => 'pending_response',
+            'sync_status' => 'not_started',
+            'version' => 1,
+        ]);
+        $this->assertDatabaseCount('shift_transaction_events', 1);
+        $this->assertDatabaseCount('shift_transaction_sync_attempts', 0);
+    }
+
     public function test_rejection_and_requester_cancellation_are_recorded_in_history(): void
     {
         $this->signIn('alice-token');
