@@ -333,6 +333,7 @@ class ShiftTransactionApiTest extends TestCase
             ['cancel', []],
             ['calendar-sync/start', ['preview_confirmed' => true]],
             ['calendar-sync/complete', ['calendar_event_ids' => ['outsider-event']]],
+            ['calendar-sync/verify', ['google_access_token' => str_repeat('x', 24)]],
             ['calendar-sync/fail', ['reason' => 'outsider attempt']],
             ['fulfill', ['transfer_id' => 'transfer-1']],
         ];
@@ -353,7 +354,11 @@ class ShiftTransactionApiTest extends TestCase
         ]);
         $this->assertDatabaseCount('shift_transaction_events', 1);
         $this->assertDatabaseCount('shift_transaction_sync_attempts', 0);
-        $this->assertDatabaseCount('shift_transaction_fulfillment_events', 0);
+        $this->assertDatabaseHas('shift_transaction_transfers', [
+            'transaction_id' => $transactionId,
+            'transfer_key' => 'transfer-1',
+            'fulfilled_at' => null,
+        ]);
     }
 
     public function test_calendar_sync_failure_is_recorded_and_retryable(): void
