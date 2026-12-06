@@ -183,6 +183,32 @@ void main() {
     );
   });
 
+  test('preserves request ID on journal transport failure without retry', () async {
+    var requestCount = 0;
+    final gateway = BackendGridRosterImportJournalGateway(
+      baseUrl: 'https://api.example.test/',
+      idTokenProvider: () async => 'google-id-token',
+      requestIdProvider: () => 'journal-transport-123',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        expect(request.headers['x-request-id'], 'journal-transport-123');
+        throw http.ClientException('connection closed');
+      }),
+    );
+
+    await expectLater(
+      gateway.discoverScheduleIds(),
+      throwsA(
+        isA<BackendGridRosterJournalException>()
+            .having((error) => error.statusCode, 'statusCode', 0)
+            .having((error) => error.code, 'code', 'network_error')
+            .having((error) => error.correlationId, 'correlationId', 'journal-transport-123'),
+      ),
+    );
+    expect(requestCount, 1);
+    gateway.close();
+  });
+
 }
 
 GridRosterImportProvenance _provenance({
