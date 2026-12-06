@@ -53,7 +53,7 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
   - [Shift-pay lifecycle](workforce/SHIFT_PAY_LIFECYCLE.md)
   - [Rule conflict and precedence](workforce/RULE_CONFLICT_AND_PRECEDENCE_POLICY.md)
   - [Assignment calculation and monthly statement](workforce/ASSIGNMENT_CALCULATION_AND_MONTHLY_STATEMENT.md)
-- Existing specifications: [SHIFT_PAY_RULES.md](SHIFT_PAY_RULES.md), [SHIFT_PAY_THREE_MODES_IMPLEMENTATION.md](SHIFT_PAY_THREE_MODES_IMPLEMENTATION.md), [SHIFT_PAY_THREE_MODES_AND_PUBLIC_AUTH.md](SHIFT_PAY_THREE_MODES_AND_PUBLIC_AUTH.md), [ORGANIZATION_MEMBER_MANAGEMENT.md](ORGANIZATION_MEMBER_MANAGEMENT.md). [EMPLOYMENT_AND_COMPENSATION_MODEL.md](workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md) is the current source-reconciled employment/compensation contract.
+- Existing specifications: [SHIFT_PAY_RULES.md](SHIFT_PAY_RULES.md), [SHIFT_PAY_THREE_MODES_IMPLEMENTATION.md](SHIFT_PAY_THREE_MODES_IMPLEMENTATION.md), [SHIFT_PAY_THREE_MODES_AND_PUBLIC_AUTH.md](SHIFT_PAY_THREE_MODES_AND_PUBLIC_AUTH.md), [ORGANIZATION_MEMBER_MANAGEMENT.md](ORGANIZATION_MEMBER_MANAGEMENT.md). [EMPLOYMENT_AND_COMPENSATION_MODEL.md](workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md) is the current source-reconciled employment/compensation contract. Source-backed import references: [Central Shift Code Registry](workforce/CENTRAL_SHIFT_CODE_REGISTRY.md) and [Cropped Image Roster Import](workforce/CROPPED_IMAGE_ROSTER_IMPORT.md).
 - Roster pipeline: [PARSER_FOUNDATION.md](PARSER_FOUNDATION.md), [REAL_ROSTER_PROFILE.md](REAL_ROSTER_PROFILE.md), [ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md](ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md), [ROSTER_DATE_FIRST_GENERATION.md](ROSTER_DATE_FIRST_GENERATION.md), [ROSTER_PHASE_0_SOURCE_AUDIT.md](ROSTER_PHASE_0_SOURCE_AUDIT.md), [ROSTER_SHIFT_TRANSACTIONS_AND_TIMELINE.md](ROSTER_SHIFT_TRANSACTIONS_AND_TIMELINE.md).
 - [Flexible workforce subproject](flexible-workforce/README.md): requirements, architecture, data model, roadmap, traceability and acceptance.
 
@@ -94,10 +94,17 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
   - [Zero-cost operations and observability](operations/ZERO_COST_OPERATIONS_AND_OBSERVABILITY.md)
 - [Governance home](governance/README.md)
   - [Document control and status policy](governance/DOCUMENT_CONTROL_AND_STATUS_POLICY.md)
+  - [Read-only roster table import scope](adr/ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md) — accepted scope clarification; the filename is legacy and does not define organization Schedule sharing.
+- [Production acceptance and release runbook](operations/PRODUCTION_ACCEPTANCE_RUNBOOK.md) — production remains BLOCKED/NOT VERIFIED until owner-controlled endpoints, credentials, database and live acceptance are evidenced.
+- [Laravel production deployment runbook](../backend/PRODUCTION_DEPLOYMENT.md) — deployment preparation only; no production target or deployment is declared.
 
 ## 11. Delivery and audit
 - [Current documentation reconciliation baseline](governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md)
+- [Documentation reconciliation register](governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md) — 224-path historical baseline plus the current 12-path delta; full body review remains open.
 - [Requirement-to-source/test traceability](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md)
+- [Master Work Index](REMAINING_WORK_INDEX.md) — live repository and acceptance status.
+- [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) — canonical work package registry.
+- [Current branch reference inventory](governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md) — historical branch table plus current aggregate delta.
 - [Historical END_TO_END_COMPLETION_PLAN_2026-11-25.md](END_TO_END_COMPLETION_PLAN_2026-11-25.md)
 - [PR_DELIVERY_TRACKER_2026-11-25.md](PR_DELIVERY_TRACKER_2026-11-25.md)
 - [REMAINING_WORK_INDEX.md](REMAINING_WORK_INDEX.md)
