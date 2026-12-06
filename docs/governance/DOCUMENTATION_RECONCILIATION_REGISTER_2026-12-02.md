@@ -401,3 +401,26 @@ The original register scope excludes HTML. Add these two files to a separate con
 - PR #341 reconciles selected high-impact live documents; it does **not** mark the full register complete.
 - PR #342 is open on head `a3acf4db80692f51c697801ee091e6b04e399b6c`; 1/13 exact-head workflows had passed (Retry unstarted Xcode jobs) and 12 were queued, pending or in progress at the latest refresh; no failures were observed. It removes blank-label `GEN บ่าย` inference in both monthly and legacy parsers; no acceptance is claimed until merge and post-merge verification.
 - The original 224 entries remain subject to their recorded status and later evidence. All 12 new Markdown/MDX entries and both HTML files remain UNRECONCILED. Do not infer content-level PASS from file enumeration, links, PR existence or generic CI.
+
+
+### Selected current document review outcomes — PR #341 (pending merge)
+
+These statuses apply only to the bounded review performed for PR #341. **PARTIAL** is deliberate: a document can be internally consistent for the reviewed scope while broader requirements remain unverified.
+
+| Document | Review status | Evidence / remaining boundary |
+|---|---|---|
+| `DOCUMENTATION_INDEX.md` | PARTIAL | Added current audit navigation and 238-file inventory; full legacy index body reconciliation remains open. |
+| `docs/DOCUMENTATION_MASTER_INDEX.md` | PARTIAL | Added links to current work, branch, roster and production acceptance documents; not every linked document body is verified. |
+| `docs/REMAINING_WORK_INDEX.md` | PARTIAL | Reconciled current main SHA, PR/branch counts, PR #336/#339/#340 and active PR #341/#342; all task rows still require evidence. |
+| `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md` | PARTIAL | Refreshed current baseline and selected API/security/import evidence; detailed package rows and acceptance remain open. |
+| `docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md` | PARTIAL | Added 362-ref/342-PR aggregate delta; all branch tips still need ancestry and unique-file classification. |
+| `docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md` | PARTIAL | Added 12 later Markdown paths and 2 HTML files; full body-level authority review remains open. |
+| `docs/governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md` | PARTIAL | Added current inventory and this selected-review table; 236 Markdown/MDX bodies and 2 HTML files are not all reconciled. |
+| `docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md` | PARTIAL | Added current main and PR #342 parser-path evidence; detailed requirement rows remain PARTIAL/NOT VERIFIED. |
+| `docs/GRID_IMPORT_REVIEW_WORKFLOW.md` | PARTIAL | Reconciled local-XLSX Grid path and separate Google Sheets legacy path; PR #342 remains pending exact-head CI and real workbook acceptance is blocked. |
+| `docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md` | PARTIAL | Marked the 2026-11-27 matrix historical and added current evidence/boundaries; no blanket capability PASS is asserted. |
+| `docs/ROSTER_PARSER_RELIABILITY_SPEC.md` | PARTIAL | Corrected PR #255 to merged test-only evidence; original workbook and real-source acceptance remain blocked. |
+| `docs/adr/README.md` | PARTIAL | Updated baseline and indexed the accepted read-only roster import scope; ADR conformance beyond reviewed decisions remains open. |
+| `docs/adr/ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md` | PARTIAL | Clarified misleading legacy filename and current read-only import scope; organization Schedule sharing remains explicitly out of scope. |
+
+PR #341 is documentation-only and has not yet merged. Do not treat these statuses as mainline-canonical until its exact-head checks pass and the merge is verified.
