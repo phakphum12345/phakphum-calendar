@@ -116,86 +116,90 @@ class OrganizationController
 
     public function members(Request $request, string $organizationId): JsonResponse
     {
-        $this->requireMembership($request, $organizationId);
+        return DB::transaction(function () use ($request, $organizationId): JsonResponse {
+            $this->lockMembership($request->user()->id, $organizationId);
 
-        $members = DB::table('organization_memberships as memberships')
-            ->join('users', 'users.id', '=', 'memberships.user_id')
-            ->where('memberships.organization_id', $organizationId)
-            ->where('memberships.status', 'active')
-            ->orderBy('users.name')
-            ->get([
-                'users.id as user_id',
-                'users.name',
-                'users.email',
-                'memberships.employee_id',
-                'memberships.role',
-                'memberships.status',
-            ]);
+            $members = DB::table('organization_memberships as memberships')
+                ->join('users', 'users.id', '=', 'memberships.user_id')
+                ->where('memberships.organization_id', $organizationId)
+                ->where('memberships.status', 'active')
+                ->orderBy('users.name')
+                ->get([
+                    'users.id as user_id',
+                    'users.name',
+                    'users.email',
+                    'memberships.employee_id',
+                    'memberships.role',
+                    'memberships.status',
+                ]);
 
-        return response()->json(['data' => $members]);
+            return response()->json(['data' => $members]);
+        });
     }
 
     public function membershipAudit(Request $request, string $organizationId): JsonResponse
     {
-        $this->requireManager($request, $organizationId);
-        $validated = $request->validate([
-            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
-            'before_id' => ['sometimes', 'integer', 'min:1'],
-        ]);
-        $limit = (int) ($validated['limit'] ?? 50);
-
-        $query = DB::table('organization_membership_audit_events as events')
-            ->join('users as actors', 'actors.id', '=', 'events.actor_user_id')
-            ->join('users as subjects', 'subjects.id', '=', 'events.subject_user_id')
-            ->where('events.organization_id', $organizationId);
-        if (isset($validated['before_id'])) {
-            $query->where('events.id', '<', $validated['before_id']);
-        }
-
-        $events = $query
-            ->orderByDesc('events.id')
-            ->limit($limit)
-            ->get([
-                'events.id',
-                'events.action',
-                'events.actor_user_id',
-                'actors.name as actor_name',
-                'events.subject_user_id',
-                'subjects.name as subject_name',
-                'events.before_state',
-                'events.after_state',
-                'events.created_at',
+        return DB::transaction(function () use ($request, $organizationId): JsonResponse {
+            $this->lockManager($request->user()->id, $organizationId);
+            $validated = $request->validate([
+                'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+                'before_id' => ['sometimes', 'integer', 'min:1'],
             ]);
+            $limit = (int) ($validated['limit'] ?? 50);
 
-        $data = $events->map(static fn (object $event): array => [
-            'id' => (int) $event->id,
-            'action' => $event->action,
-            'actor' => [
-                'user_id' => (string) $event->actor_user_id,
-                'name' => $event->actor_name,
-            ],
-            'subject' => [
-                'user_id' => (string) $event->subject_user_id,
-                'name' => $event->subject_name,
-            ],
-            'before' => $event->before_state === null
-                ? null
-                : json_decode($event->before_state, true, 512, JSON_THROW_ON_ERROR),
-            'after' => $event->after_state === null
-                ? null
-                : json_decode($event->after_state, true, 512, JSON_THROW_ON_ERROR),
-            'created_at' => $event->created_at,
-        ])->values();
+            $query = DB::table('organization_membership_audit_events as events')
+                ->join('users as actors', 'actors.id', '=', 'events.actor_user_id')
+                ->join('users as subjects', 'subjects.id', '=', 'events.subject_user_id')
+                ->where('events.organization_id', $organizationId);
+            if (isset($validated['before_id'])) {
+                $query->where('events.id', '<', $validated['before_id']);
+            }
 
-        return response()->json([
-            'data' => $data,
-            'meta' => [
-                'limit' => $limit,
-                'next_before_id' => $data->count() === $limit
-                    ? $data->last()['id']
-                    : null,
-            ],
-        ]);
+            $events = $query
+                ->orderByDesc('events.id')
+                ->limit($limit)
+                ->get([
+                    'events.id',
+                    'events.action',
+                    'events.actor_user_id',
+                    'actors.name as actor_name',
+                    'events.subject_user_id',
+                    'subjects.name as subject_name',
+                    'events.before_state',
+                    'events.after_state',
+                    'events.created_at',
+                ]);
+
+            $data = $events->map(static fn (object $event): array => [
+                'id' => (int) $event->id,
+                'action' => $event->action,
+                'actor' => [
+                    'user_id' => (string) $event->actor_user_id,
+                    'name' => $event->actor_name,
+                ],
+                'subject' => [
+                    'user_id' => (string) $event->subject_user_id,
+                    'name' => $event->subject_name,
+                ],
+                'before' => $event->before_state === null
+                    ? null
+                    : json_decode($event->before_state, true, 512, JSON_THROW_ON_ERROR),
+                'after' => $event->after_state === null
+                    ? null
+                    : json_decode($event->after_state, true, 512, JSON_THROW_ON_ERROR),
+                'created_at' => $event->created_at,
+            ])->values();
+
+            return response()->json([
+                'data' => $data,
+                'meta' => [
+                    'limit' => $limit,
+                    'next_before_id' => $data->count() === $limit
+                        ? $data->last()['id']
+                        : null,
+                ],
+            ]);
+        });
     }
 
     public function addMember(Request $request, string $organizationId): JsonResponse
@@ -636,22 +640,24 @@ class OrganizationController
 
     public function joinRequests(Request $request, string $organizationId): JsonResponse
     {
-        $this->requireManager($request, $organizationId);
+        return DB::transaction(function () use ($request, $organizationId): JsonResponse {
+            $this->lockManager($request->user()->id, $organizationId);
 
-        $requests = DB::table('organization_join_requests as requests')
-            ->join('users', 'users.id', '=', 'requests.user_id')
-            ->where('requests.organization_id', $organizationId)
-            ->where('requests.status', 'pending')
-            ->orderBy('requests.created_at')
-            ->get([
-                'requests.id',
-                'users.name',
-                'users.email',
-                'requests.employee_id',
-                'requests.created_at',
-            ]);
+            $requests = DB::table('organization_join_requests as requests')
+                ->join('users', 'users.id', '=', 'requests.user_id')
+                ->where('requests.organization_id', $organizationId)
+                ->where('requests.status', 'pending')
+                ->orderBy('requests.created_at')
+                ->get([
+                    'requests.id',
+                    'users.name',
+                    'users.email',
+                    'requests.employee_id',
+                    'requests.created_at',
+                ]);
 
-        return response()->json(['data' => $requests]);
+            return response()->json(['data' => $requests]);
+        });
     }
 
     public function approveJoinRequest(
@@ -830,18 +836,20 @@ class OrganizationController
 
     public function policies(Request $request, string $organizationId): JsonResponse
     {
-        $this->requireMembership($request, $organizationId);
-        $stored = DB::table('organization_shift_policies')
-            ->where('organization_id', $organizationId)
-            ->get()
-            ->keyBy('workflow_type');
+        return DB::transaction(function () use ($request, $organizationId): JsonResponse {
+            $this->lockMembership($request->user()->id, $organizationId);
+            $stored = DB::table('organization_shift_policies')
+                ->where('organization_id', $organizationId)
+                ->get()
+                ->keyBy('workflow_type');
 
-        $data = collect(self::WORKFLOW_TYPES)->map(fn (string $workflowType): array => [
-            'workflow_type' => $workflowType,
-            'requires_approval' => (bool) ($stored[$workflowType]->requires_approval ?? true),
-        ]);
+            $data = collect(self::WORKFLOW_TYPES)->map(fn (string $workflowType): array => [
+                'workflow_type' => $workflowType,
+                'requires_approval' => (bool) ($stored[$workflowType]->requires_approval ?? true),
+            ]);
 
-        return response()->json(['data' => $data]);
+            return response()->json(['data' => $data]);
+        });
     }
 
     public function updatePolicy(
@@ -920,9 +928,10 @@ class OrganizationController
         ]);
     }
 
-    private function lockManager(int|string $userId, string $organizationId): object
+    private function lockMembership(int|string $userId, string $organizationId): object
     {
-        // Serialize manager writes with membership revocation without exposing organization existence.
+        // Serialize organization reads and writes with concurrent membership revocation.
+        // Do not distinguish a missing organization from an inaccessible one.
         DB::table('organizations')
             ->where('id', $organizationId)
             ->lockForUpdate()
@@ -936,6 +945,13 @@ class OrganizationController
             ->first();
 
         abort_unless($membership !== null, 403, 'Active organization membership is required.');
+
+        return $membership;
+    }
+
+    private function lockManager(int|string $userId, string $organizationId): object
+    {
+        $membership = $this->lockMembership($userId, $organizationId);
         abort_unless(in_array($membership->role, ['owner', 'admin'], true), 403, 'Organization owner or admin role is required.');
 
         return $membership;
