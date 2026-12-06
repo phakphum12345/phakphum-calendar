@@ -91,7 +91,7 @@ void main() {
     );
 
     await expectLater(
-      gateway.listRuns(calendarId: 'primary'),
+      gateway.acquire(calendarId: 'primary', scheduleId: 'schedule-1'),
       throwsA(
         isA<CalendarSyncCoordinationException>()
             .having((error) => error.statusCode, 'statusCode', 409)
