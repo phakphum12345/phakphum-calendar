@@ -69,7 +69,7 @@ class ShiftPayMonthlyStatementController
             return response()->json([
                 'data' => $rows->map(fn (object $row): array => $this->statementResponse($row))->all(),
             ]);
-        
+
         });
     }
 
@@ -107,7 +107,7 @@ class ShiftPayMonthlyStatementController
             return response()->json([
                 'data' => $rows->map(fn (object $row): array => $this->statementResponse($row))->all(),
             ]);
-        
+
         });
     }
 
@@ -377,7 +377,7 @@ class ShiftPayMonthlyStatementController
 
     public function show(Request $request, string $organizationId, string $statementId): JsonResponse
     {
-        return DB::transaction(function () use ($request, $organizationId): JsonResponse {
+        return DB::transaction(function () use ($request, $organizationId, $statementId): JsonResponse {
             $this->requireManager($request, $organizationId);
             $row = DB::table('shift_pay_monthly_statements')
                 ->where('organization_id', $organizationId)
@@ -386,7 +386,7 @@ class ShiftPayMonthlyStatementController
             abort_unless($row !== null, 404, 'Monthly statement not found.');
 
             return response()->json(['data' => $this->statementResponse($row)]);
-        
+
         });
     }
 
