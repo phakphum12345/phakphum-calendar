@@ -200,7 +200,10 @@ void main() {
     );
 
     await expectLater(
-      gateway.discoverScheduleIds(),
+      gateway.appendPrepared(
+        scheduleId: 'schedule-1',
+        provenance: _provenance(lifecycle: GridRosterImportLifecycle.prepared),
+      ),
       throwsA(
         isA<BackendGridRosterJournalException>()
             .having((error) => error.statusCode, 'statusCode', 0)
