@@ -533,6 +533,7 @@ class ShiftTransactionApiTest extends TestCase
 
         config(['services.google.allowed_client_ids' => ['calendar-test-client.apps.googleusercontent.com']]);
         $providerEtag = 'google-etag-after-sync';
+        $providerStatus = 200;
         Http::fake([
             'https://oauth2.googleapis.com/tokeninfo' => Http::response([
                 'sub' => 'google-alice',
@@ -540,7 +541,7 @@ class ShiftTransactionApiTest extends TestCase
                 'aud' => 'calendar-test-client.apps.googleusercontent.com',
                 'expires_in' => '1800',
             ], 200),
-            'https://www.googleapis.com/calendar/v3/calendars/primary/events/*' => function () use (&$eventId, &$syncId, &$providerEtag) {
+            'https://www.googleapis.com/calendar/v3/calendars/primary/events/*' => function () use (&$eventId, &$syncId, &$providerEtag, &$providerStatus) {
                 return Http::response([
                     'id' => $eventId,
                     'status' => 'confirmed',
@@ -548,7 +549,7 @@ class ShiftTransactionApiTest extends TestCase
                     'extendedProperties' => ['private' => ['sceSyncId' => $syncId]],
                     'start' => ['dateTime' => '2026-11-27T20:00:00+07:00'],
                     'end' => ['dateTime' => '2026-11-28T08:00:00+07:00'],
-                ], 200);
+                ], $providerStatus);
             },
         ]);
 
@@ -563,6 +564,20 @@ class ShiftTransactionApiTest extends TestCase
             ->where('transaction_id', $created['id'])
             ->where('transfer_key', 'transfer-verify')
             ->update(['sync_id' => $syncId, 'event_id' => $eventId]);
+
+        // A deleted or inaccessible provider event must not be marked verified.
+        $providerStatus = 404;
+        $this->postJson("/api/v1/shift-transactions/{$created['id']}/calendar-sync/verify", [
+            'google_access_token' => 'short-lived-google-access-token-value',
+        ], $this->auth('alice-token'))->assertConflict();
+
+        $this->assertDatabaseHas('shift_transaction_calendar_events', [
+            'transaction_id' => $created['id'],
+            'transfer_key' => 'transfer-verify',
+            'verification_status' => 'unverified',
+            'verified_at' => null,
+        ]);
+        $providerStatus = 200;
 
         // The provider event was modified after the Calendar write. Its ETag
         // must match the version captured during sync before fulfillment is enabled.
