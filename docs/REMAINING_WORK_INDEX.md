@@ -6,8 +6,8 @@
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
 - Main SHA: `0116d323887812f684a2a52b9d7dfd02d6810f4f`; merge commit and latest application-code baseline for PR #340.
-- Open pull requests at this refresh: **0**. All 340 PR records are closed: 336 targeted `main` (294 merged; 42 closed without merge), and 4 merged into other base branches. PR #335 merged the governance refresh; #339 and #340 merged subsequent Shift Pay membership-revocation protections.
-- Branch refs: **360** retrieved on 2026-12-06. This is a fresh count only; branch-to-PR association and ancestry/file-level classification have not yet been refreshed for all 360 tips. The earlier 353-ref inventory remains a historical snapshot. Preserve refs; do not delete or force-update any branch.
+- PR inventory at the pre-audit main baseline: 340 records, 336 targeting `main` (294 merged; 42 closed without merge), 4 merged into other base branches, and zero open. During this audit, PR #341 (this documentation reconciliation) and PR #342 (general unlabeled-roster-row safety fix) were opened against that same main SHA; both were open at the latest refresh.
+- Branch refs: **362** retrieved on 2026-12-06 after opening PRs #341 and #342. This is a fresh count only; branch-to-PR association and ancestry/file-level classification have not yet been refreshed for all 362 tips. The earlier 353-ref inventory remains a historical snapshot. Preserve refs; do not delete or force-update any branch.
 - Main branch protection: **disabled** (`protected=false`; required status checks enforcement off). No claim of enforced PR gates is made.
 - Main push workflows for this exact SHA: **3/4 observed workflows completed successfully** (Dependency Security, Laravel Backend CI, Auto Detect CI); Cross-platform Runtime was still in progress at the latest refresh. This is not a complete post-merge matrix and is not proof that a production URL is serving the deployed SHA.
 - The successful Web workflow is CI/deployment-workflow evidence only; it does not independently prove the public site is serving this exact SHA. Deployed-SHA/runtime verification remains open.
@@ -16,7 +16,7 @@
 
 ## Open PR inventory and dependency state
 
-No PR is currently open. The absence of open PRs does not imply project completion: the dependency registry still contains unaccepted work packages and external acceptance blockers.
+At the pre-audit main baseline no PRs were open. During this audit, two PRs are open: **#341** (documentation reconciliation) and **#342** (remove inference of `GEN บ่าย` from a populated unlabeled row). PR #342 is not accepted yet: at head `12b75982e12558957a600e9e48f8d6b9e71d17a1`, 1/13 workflows had completed successfully and 12 remained pending, with no failures observed. The Codex review bot could not run because of usage limits; no human review threads were returned. Re-fetch exact-head checks before any merge. The dependency registry still contains unaccepted work packages and external acceptance blockers.
 
 ## Current execution focus
 
@@ -116,7 +116,7 @@ No PR is currently open. The absence of open PRs does not imply project completi
 
 ## Immediate continuous execution queue
 
-1. PR #270 (structured transaction errors) and #271 (exchange-and-return fulfillment) are already merged. Continue the remaining transaction lifecycle/concurrency matrix against current main; do not reopen these completed slices.
+1. PR #342 is the active roster safety change for the reported phantom `GEN บ่าย`: it removes the unlabeled-row inference and adds a source-row warning. It must pass all exact-head checks before merge; then verify the merged main and post-merge workflows. PR #341 is the documentation reconciliation and must be rebased/rechecked after the parser merge.
 2. Implement the shared normalized API error contract and complete Request ID propagation across Flutter clients, Laravel endpoints, queued work and provider boundaries. Preserve backward compatibility and add cross-layer tests.
 3. Re-run the existing row-33, X-OPD duplicate/missing-date and 181-day multi-department regression coverage on the exact release head; run the original workbook acceptance when the actual source files are supplied. Do not invent missing dates or replace blank source columns.
 4. Close transaction lifecycle/concurrency and Shift Pay PHP/Dart parity/evidence gaps with deterministic tests; keep employer-specific policy blocked until authoritative policy is supplied.
