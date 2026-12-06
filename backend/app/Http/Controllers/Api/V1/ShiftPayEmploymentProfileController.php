@@ -31,11 +31,16 @@ class ShiftPayEmploymentProfileController
 
     public function index(Request $request): JsonResponse
     {
+        return DB::transaction(function () use ($request): JsonResponse {
         $validated = $request->validate([
             'organization_id' => ['sometimes', 'uuid', 'exists:organizations,id'],
             'employee_id' => ['sometimes', 'string', 'max:128'],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
+
+        if (isset($validated['organization_id'])) {
+            $this->lockOrganizationForRead($validated['organization_id'], $request->user()->id);
+        }
 
         $query = DB::table('employee_compensation_profiles');
         if (isset($validated['organization_id'])) {
@@ -59,15 +64,22 @@ class ShiftPayEmploymentProfileController
         return response()->json([
             'data' => $profiles->map(fn (object $profile): array => $this->profileResponse($profile))->all(),
         ]);
+    
+        });
     }
 
     public function effective(Request $request): JsonResponse
     {
+        return DB::transaction(function () use ($request): JsonResponse {
         $validated = $request->validate([
             'organization_id' => ['sometimes', 'uuid', 'exists:organizations,id'],
             'employee_id' => ['required', 'string', 'max:128'],
             'date' => ['required', 'date_format:Y-m-d'],
         ]);
+
+        if (isset($validated['organization_id'])) {
+            $this->lockOrganizationForRead($validated['organization_id'], $request->user()->id);
+        }
 
         $query = DB::table('employee_compensation_profiles')
             ->where('employee_id', $validated['employee_id'])
@@ -94,6 +106,8 @@ class ShiftPayEmploymentProfileController
         return response()->json([
             'data' => $profile === null ? null : $this->profileResponse($profile),
         ]);
+    
+        });
     }
 
     public function store(Request $request): JsonResponse
@@ -132,10 +146,29 @@ class ShiftPayEmploymentProfileController
         $requestHash = hash('sha256', json_encode($validated + [
             'shift_pay_rule_classification' => $ruleClassification,
         ], JSON_THROW_ON_ERROR));
-        $existing = DB::table('employee_compensation_profiles')
-            ->where('created_by_user_id', $actorId)
-            ->where('idempotency_key', $idempotencyKey)
-            ->first();
+        $existing = DB::transaction(function () use ($organizationId, $actorId, $idempotencyKey): ?object {
+            if ($organizationId !== null) {
+                DB::table('organizations')->where('id', $organizationId)->sharedLock()->first();
+                $membership = DB::table('organization_memberships')
+                    ->where('organization_id', $organizationId)
+                    ->where('user_id', $actorId)
+                    ->where('status', 'active')
+                    ->sharedLock()
+                    ->first();
+                abort_unless(
+                    $membership !== null && in_array($membership->role, ['owner', 'admin'], true),
+                    403,
+                    'Organization owner or admin role is required to manage compensation terms.',
+                );
+            } else {
+                DB::table('users')->where('id', $actorId)->sharedLock()->first();
+            }
+
+            return DB::table('employee_compensation_profiles')
+                ->where('created_by_user_id', $actorId)
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+        });
         if ($existing !== null) {
             if (! hash_equals($existing->request_hash, $requestHash)) {
                 throw new ConflictHttpException('Idempotency key was already used for a different compensation profile.');
@@ -223,10 +256,29 @@ class ShiftPayEmploymentProfileController
                 ]);
             }, 3);
         } catch (QueryException $exception) {
-            $existing = DB::table('employee_compensation_profiles')
-                ->where('created_by_user_id', $actorId)
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
+            $existing = DB::transaction(function () use ($organizationId, $actorId, $idempotencyKey): ?object {
+                if ($organizationId !== null) {
+                    DB::table('organizations')->where('id', $organizationId)->sharedLock()->first();
+                    $membership = DB::table('organization_memberships')
+                        ->where('organization_id', $organizationId)
+                        ->where('user_id', $actorId)
+                        ->where('status', 'active')
+                        ->sharedLock()
+                        ->first();
+                    abort_unless(
+                        $membership !== null && in_array($membership->role, ['owner', 'admin'], true),
+                        403,
+                        'Organization owner or admin role is required to manage compensation terms.',
+                    );
+                } else {
+                    DB::table('users')->where('id', $actorId)->sharedLock()->first();
+                }
+
+                return DB::table('employee_compensation_profiles')
+                    ->where('created_by_user_id', $actorId)
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->first();
+            });
             if ($existing !== null && hash_equals($existing->request_hash, $requestHash)) {
                 return response()->json(['data' => $this->profileResponse($existing)]);
             }
@@ -240,16 +292,37 @@ class ShiftPayEmploymentProfileController
 
     public function show(Request $request, string $profileId): JsonResponse
     {
+        return DB::transaction(function () use ($request, $profileId): JsonResponse {
         $profile = DB::table('employee_compensation_profiles')->where('id', $profileId)->first();
         abort_unless($profile !== null, 404, 'Compensation profile not found.');
 
         if ($profile->organization_id !== null) {
+            $this->lockOrganizationForRead($profile->organization_id, $request->user()->id);
             $this->requireManager($request, $profile->organization_id);
         } else {
             abort_unless((string) $profile->owner_user_id === (string) $request->user()->id, 404);
         }
 
         return response()->json(['data' => $this->profileResponse($profile)]);
+    
+        });
+    }
+
+    private function lockOrganizationForRead(string $organizationId, int|string $userId): void
+    {
+        DB::table('organizations')->where('id', $organizationId)->sharedLock()->first();
+        $membership = DB::table('organization_memberships')
+            ->where('organization_id', $organizationId)
+            ->where('user_id', $userId)
+            ->where('status', 'active')
+            ->sharedLock()
+            ->first();
+
+        abort_unless(
+            $membership !== null && in_array($membership->role, ['owner', 'admin'], true),
+            403,
+            'Organization owner or admin role is required to access compensation terms.',
+        );
     }
 
     private function requireManager(Request $request, string $organizationId): object
