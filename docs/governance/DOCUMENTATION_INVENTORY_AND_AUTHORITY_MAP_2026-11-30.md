@@ -406,7 +406,7 @@ The original 207-file count remains valid only for its audited snapshot; it must
 
 ## 10. Current documentation inventory delta — 2026-12-06
 
-The 207-file inventory above is a historical snapshot at `main@66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac`; it is not the current tree count. A fresh recursive tree read at `main@0116d323887812f684a2a52b9d7dfd02d6810f4f` finds **236 Markdown/MDX files plus 2 HTML files (238 documentation-like files total)**.
+The 207-file inventory above is a historical snapshot at `main@66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac`; it is not the current tree count. A fresh recursive tree read at `main@0116d323887812f684a2a52b9d7dfd02d6810f4f` finds **236 Markdown/MDX documentation files, one standalone HTML guide (`docs/google-workspace-setup.html`), and one Flutter web app shell (`web/index.html`)** — 237 documentation files plus the app shell.
 
 The 2026-12-02 reconciliation register contains 224 Markdown/MDX paths. The following 12 current Markdown paths were added after that register snapshot and must be added to body-level reconciliation; each remains **UNRECONCILED** until source, tests, contracts and status are checked:
 
@@ -423,6 +423,6 @@ The 2026-12-02 reconciliation register contains 224 Markdown/MDX paths. The foll
 - `docs/workforce/CROPPED_IMAGE_ROSTER_IMPORT.md`
 - `integration_test/README.md`
 
-The two HTML files are outside the original Markdown/MDX register scope and require separate review: `docs/google-workspace-setup.html` and `web/index.html`.
+The standalone HTML guide is outside the original Markdown/MDX register scope and requires content review: `docs/google-workspace-setup.html`. `web/index.html` is the Flutter web app shell, not documentation; review it under frontend shell/platform acceptance rather than the documentation register.
 
 This delta is path inventory only. It does not claim that all 236 Markdown/MDX bodies, two HTML documents, or every legacy status snapshot have been reconciled. The current eight-document governance/import reconciliation PR addresses selected high-impact contradictions; row-by-row review remains open.
