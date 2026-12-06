@@ -367,6 +367,7 @@ Review UI behavior:
 - `GridRosterReviewPage`, `GridRosterReviewSessionBuilder`, `GridRosterCanonicalConverter` and `GridRosterImportWorkflow` provide explicit per-assignment decisions, identity/template selection, conversion, journal commit, conditional Schedule save and read-back/recovery boundaries.
 - `GridRosterImportProvenance`, `GridRosterBundleJournal` and `BackendGridRosterImportJournalGateway` provide versioned provenance and local/backend journal foundations. The backend journal remains personal-account scoped; it is not organization-shared Schedule storage.
 - PR #320 added a synthetic-XLSX client-flow test through the repository/workflow with mocked backend HTTP responses, journal read-back and Calendar preview. Its exact-head workflows completed 14/14 successfully. This does not prove a real Laravel database write, validate the user's original workbook, or perform a live Google Calendar write.
+- The main Google Sheets roster load is a separate route: `AppController.loadRoster()` reads `SheetSnapshot`s, runs the legacy `ShiftParser.parseAllPeriods()` through `_parseRosterSnapshots()`, runs the monthly Grid scanner, then combines both with `SmartRosterAnalyzeGenerator`. That generator retains legacy shifts before adding monthly candidates, so fixing only the monthly parser would still allow a fabricated legacy `AG` shift to survive. PR #342 therefore covers both the monthly parser and legacy `ShiftParser`; until it merges, the legacy heuristic remains on main.
 
 ### Merged regression evidence
 
