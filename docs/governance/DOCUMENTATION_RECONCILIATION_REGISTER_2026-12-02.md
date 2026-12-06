@@ -375,7 +375,7 @@ This register is complete only when every entry has a recorded terminal status a
 
 ## Current inventory delta — 2026-12-06
 
-The register above remains the historical 2026-12-02 inventory of 224 Markdown/MDX paths at `main@b982f3adcefef814179c62cf2dfda574502b6431`. A fresh recursive tree read at current production main `0116d323887812f684a2a52b9d7dfd02d6810f4f` finds **236 Markdown/MDX files** and **2 HTML files** (238 documentation-like files total).
+The register above remains the historical 2026-12-02 inventory of 224 Markdown/MDX paths at `main@b982f3adcefef814179c62cf2dfda574502b6431`. A fresh recursive tree read at current production main `0116d323887812f684a2a52b9d7dfd02d6810f4f` finds **236 Markdown/MDX documentation files**, one standalone HTML guide (`docs/google-workspace-setup.html`), and one Flutter web app shell (`web/index.html`) — 237 documentation files plus the app shell.
 
 The following 12 Markdown/MDX paths are present in the current tree but were not listed in the 224-path baseline register. Add each to the review queue with status **UNRECONCILED**:
 
@@ -392,7 +392,7 @@ The following 12 Markdown/MDX paths are present in the current tree but were not
 - `docs/workforce/CROPPED_IMAGE_ROSTER_IMPORT.md`
 - `integration_test/README.md`
 
-The original register scope excludes HTML. Add these two files to a separate content review queue: `docs/google-workspace-setup.html` and `web/index.html`.
+The original register scope excludes HTML. Add `docs/google-workspace-setup.html` to a separate documentation content-review queue. `web/index.html` is the Flutter web app shell, not documentation; review it under frontend shell/platform acceptance.
 
 ### Current audit evidence and completion boundary
 
@@ -415,12 +415,14 @@ These statuses apply only to the bounded review performed for PR #341. **PARTIAL
 | `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md` | PARTIAL | Refreshed current baseline and selected API/security/import evidence; detailed package rows and acceptance remain open. |
 | `docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md` | PARTIAL | Added 362-ref/342-PR aggregate delta; all branch tips still need ancestry and unique-file classification. |
 | `docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md` | PARTIAL | Added 12 later Markdown paths and 2 HTML files; full body-level authority review remains open. |
-| `docs/governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md` | PARTIAL | Added current inventory and this selected-review table; 236 Markdown/MDX bodies and 2 HTML files are not all reconciled. |
+| `docs/governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md` | PARTIAL | Added current inventory and this selected-review table; 236 Markdown/MDX bodies and the standalone HTML guide are not all reconciled; the web app shell is tracked separately. |
 | `docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md` | PARTIAL | Added current main and PR #342 parser-path evidence; detailed requirement rows remain PARTIAL/NOT VERIFIED. |
 | `docs/GRID_IMPORT_REVIEW_WORKFLOW.md` | PARTIAL | Reconciled local-XLSX Grid path and separate Google Sheets legacy path; PR #342 remains pending exact-head CI and real workbook acceptance is blocked. |
 | `docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md` | PARTIAL | Marked the 2026-11-27 matrix historical and added current evidence/boundaries; no blanket capability PASS is asserted. |
 | `docs/ROSTER_PARSER_RELIABILITY_SPEC.md` | PARTIAL | Corrected PR #255 to merged test-only evidence; original workbook and real-source acceptance remain blocked. |
 | `docs/adr/README.md` | PARTIAL | Updated baseline and indexed the accepted read-only roster import scope; ADR conformance beyond reviewed decisions remains open. |
 | `docs/adr/ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md` | PARTIAL | Clarified misleading legacy filename and current read-only import scope; organization Schedule sharing remains explicitly out of scope. |
+| `docs/google-workspace-setup.html` | PARTIAL | Source spot-check confirms owner-configured platform Client IDs and per-user Google account sign-in; no evidence that production OAuth credentials, consent verification or live accounts are configured. |
+| `web/index.html` | APP SHELL | Flutter web bootstrap/metadata, not documentation; frontend build/deployment validation is tracked separately. |
 
 PR #341 is documentation-only and has not yet merged. Do not treat these statuses as mainline-canonical until its exact-head checks pass and the merge is verified.
