@@ -197,6 +197,35 @@ class ShiftPayMonthlyStatementApiTest extends TestCase
         $this->assertDatabaseCount('shift_pay_monthly_statements', 0);
     }
 
+    public function test_revoked_employee_cannot_read_own_monthly_statements(): void
+    {
+        $organization = $this->organization();
+        $this->postJson("/api/v1/organizations/{$organization['id']}/members", [
+            'email' => 'member@example.com',
+            'employee_id' => 'EMP-MEMBER',
+            'role' => 'staff',
+        ], $this->auth('owner-token'))->assertCreated();
+
+        $this->createPerShiftProfile($organization['id'], 'EMP-MEMBER');
+        $this->postJson(
+            "/api/v1/organizations/{$organization['id']}/shift-pay/statements",
+            ['employee_id' => 'EMP-MEMBER', 'period' => '2026-11'],
+            $this->auth('owner-token') + ['Idempotency-Key' => 'member-statement-before-revoke'],
+        )->assertCreated();
+
+        $memberId = DB::table('users')->where('email', 'member@example.com')->value('id');
+        $this->deleteJson(
+            "/api/v1/organizations/{$organization['id']}/members/{$memberId}",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk();
+
+        $this->getJson(
+            "/api/v1/organizations/{$organization['id']}/shift-pay/my-statements",
+            $this->auth('member-token'),
+        )->assertForbidden();
+    }
+
     private function organization(): array
     {
         $organization = $this->postJson('/api/v1/organizations', [
