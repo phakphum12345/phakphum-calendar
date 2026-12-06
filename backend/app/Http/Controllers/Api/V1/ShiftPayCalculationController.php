@@ -47,7 +47,12 @@ class ShiftPayCalculationController
         }
 
         $userId = $request->user()->id;
-        $profile = DB::table('user_shift_pay_profiles')->where('user_id', $userId)->first();
+
+        return DB::transaction(function () use ($request, $validated, $idempotencyKey, $userId): JsonResponse {
+            // Match profile updates and membership revocation lock order, then keep
+            // authorization and the immutable calculation snapshot in one transaction.
+            DB::table('users')->where('id', $userId)->sharedLock()->first();
+            $profile = DB::table('user_shift_pay_profiles')->where('user_id', $userId)->sharedLock()->first();
         $mode = $profile->mode ?? 'personal';
         $organizationId = $profile->organization_id ?? null;
         if (in_array($mode, ['organization', 'hybrid'], true) && $organizationId === null) {
@@ -59,13 +64,14 @@ class ShiftPayCalculationController
 
         $organizationProfile = null;
         if ($organizationId !== null) {
+            DB::table('organizations')->where('id', $organizationId)->sharedLock()->first();
             $membership = DB::table('organization_memberships')
                 ->where('organization_id', $organizationId)
                 ->where('user_id', $userId)
-                ->where('status', 'active')->first();
+                ->where('status', 'active')->sharedLock()->first();
             abort_unless($membership !== null, 403, 'Active organization membership is required.');
             $organizationProfile = DB::table('organization_shift_pay_profiles')
-                ->where('organization_id', $organizationId)->first();
+                ->where('organization_id', $organizationId)->sharedLock()->first();
         }
 
         $assignmentIdentity = null;
@@ -213,6 +219,7 @@ class ShiftPayCalculationController
         $snapshot = DB::table('shift_pay_calculation_snapshots')->where('id', $snapshotId)->first();
 
         return response()->json(['data' => $this->snapshotResponse($snapshot)], 201);
+        });
     }
 
     public function index(Request $request): JsonResponse
