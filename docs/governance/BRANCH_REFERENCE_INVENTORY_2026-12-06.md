@@ -378,9 +378,9 @@ The table above is intentionally retained as a point-in-time inventory at main `
 
 - Production `main`: `0116d323887812f684a2a52b9d7dfd02d6810f4f` (PR #340 merge).
 - Branch refs: **362**.
-- All-state pull requests: **342**; **338** targeted `main`, of which **294 merged**, **42 closed without merge** and **2 remain open**. Four additional PRs merged into non-main base branches.
-- Open PRs: **2** — #341 documentation reconciliation and #342 general roster parser safety fix.
+- All-state pull requests: **342**; **338** targeted `main`, of which **295 merged**, **42 closed without merge** and **1 remains open**. Four additional PRs merged into non-main base branches.
+- Open PRs: **1** — #341 documentation reconciliation. PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4`.
 - Main branch protection: disabled (`protected=false`); required status checks are not enforced by branch protection.
-- Post-merge push workflows observed for PR #340's merge SHA: all four returned workflows completed successfully — Dependency Security, Laravel Backend CI, Auto Detect CI and Cross-platform Runtime. This does not prove the deployed URL is serving the merge SHA.
+- Post-merge push workflows observed for PR #342's merge SHA: 3/11 completed successfully (Build Linux, Dependency Security, Dart Format Baseline Audit) and 8 remained in progress at the latest refresh; no failures were observed. This does not prove the deployed URL is serving the merge SHA.
 
 This is an aggregate delta, not a replacement for the branch-by-branch table above. The 362 current branch tips have not yet all been classified by ancestry and file-level uniqueness against current main. Closed-unmerged PRs and unassociated branch refs are not automatically obsolete or safe to delete. Preserve all refs until the unique-work audit is complete.
