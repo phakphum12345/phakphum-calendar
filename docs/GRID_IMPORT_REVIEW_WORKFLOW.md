@@ -380,7 +380,7 @@ Review UI behavior:
 
 ### Current boundaries — do not overstate support
 
-- The Grid scanner entry point described here is for local XLSX. Google Sheets is not routed through this same Grid scanner/review pipeline; the existing Sheets importer is a separate source path.
+- The Grid scanner entry point described here is for local XLSX. Google Sheets is not routed through this same Grid scanner/review pipeline; the existing Sheets importer is a separate source path. The Import Excel adapter `GoogleSheetsImportDataSource` requires current-account spreadsheet ownership and rejects a sheet merely shared with the account before reading it. This owner-only rule is specific to that adapter; `AppController.loadRoster()` is a separate `SheetsService` route described above.
 - The current XLSX reader does not expose all Excel semantics: hidden-sheet metadata and cell-color/style evidence remain unavailable; formula-empty/merged-header fidelity must be reported according to reader capability, not inferred.
 - Cropped-image OCR is a separate path: Web and iOS 17+ only, editable recognized text, and a deterministic single-grid parser. It is not universal OCR; Android/desktop OCR, arbitrary multi-page or rotated/multi-table images, handwriting and arbitrary merged/multi-level image headers remain unsupported.
 - Reviewer label is self-reported rather than authenticated identity. The source image is not written back to the workbook or Sheet. No Calendar synchronization is invoked by Grid Schedule save.
