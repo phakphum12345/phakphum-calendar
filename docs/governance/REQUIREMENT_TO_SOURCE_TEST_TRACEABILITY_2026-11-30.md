@@ -1,5 +1,17 @@
 # Requirement-to-source and test traceability matrix
 
+> ## Current reconciliation addendum — 2026-12-06 (PR #330 baseline)
+>
+> - Exact source baseline: `main` `a5f0f647d3eef42c0385ad035393eb84895728cd` (PR #330 merged).
+> - PR #330 adds regression coverage for a Google Calendar event deleted before server verification; its 4/4 post-merge push workflows completed successfully.
+> - PR #317 remains open with an original base of `955939a242289cdc99c1a7eeb47afa0e58d65e09`; its changes are being reconciled against this newer main. No merge or acceptance is inferred from its older CI.
+> - The last verified branch inventory count is 337 refs on 2026-12-05; it is historical, not a current count. Branch-tip classification remains incomplete. Main branch protection is disabled.
+> - The 2026-12-05 traceability addendum below remains historical evidence. This new addendum does not claim every detailed requirement row has been re-run on the 2026-12-06 baseline; rows remain PARTIAL/NOT VERIFIED until exact source, tests and acceptance are verified.
+>
+> **Evidence discipline:** merge and post-merge CI establish only the regression slice described above. They do not establish live Google provider acceptance, deployed-SHA verification, or completion of broader CAL-01/GOV-01 requirements.
+>
+> ---
+
 > ## Current reconciliation addendum — 2026-12-05 (PR #318 baseline)
 >
 > - Exact source baseline: `main` `fcc8c390235420b73cf0e7b732be9adfbc7ff25c` (PR #318 merged).
