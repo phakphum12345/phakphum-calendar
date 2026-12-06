@@ -347,6 +347,38 @@ void main() {
       client.close();
     });
 
+    test('preserves request ID on an ambiguous transport failure without retrying', () async {
+      var requestCount = 0;
+      String? sentRequestId;
+      final client = DocumentationApiClient(
+        baseUrl: 'https://calendar.example.test',
+        idTokenProvider: () async => 'google-token',
+        httpClient: MockClient((request) async {
+          requestCount++;
+          sentRequestId = request.headers['x-request-id'];
+          throw http.ClientException('connection closed');
+        }),
+      );
+
+      await expectLater(
+        client.create(
+          title: 'Guide',
+          filename: 'guide.md',
+          content: '# Guide',
+        ),
+        throwsA(
+          isA<DocumentationApiException>()
+              .having((error) => error.statusCode, 'statusCode', 0)
+              .having((error) => error.code, 'code', 'network_error')
+              .having((error) => error.requestId, 'requestId', isNotEmpty),
+        ),
+      );
+
+      expect(sentRequestId, isNotEmpty);
+      expect(requestCount, 1);
+      client.close();
+    });
+
     test('rejects non-HTTPS API URLs except loopback development', () {
       expect(
         () => DocumentationApiClient(

@@ -107,12 +107,24 @@ class DocumentationApiClient {
       request.body = jsonEncode(body);
     }
 
-    final streamed = await _http.send(request).timeout(
-      const Duration(seconds: 30),
-    );
-    final response = await http.Response.fromStream(streamed).timeout(
-      const Duration(seconds: 30),
-    );
+    final http.Response response;
+    try {
+      final streamed = await _http.send(request).timeout(
+        const Duration(seconds: 30),
+      );
+      response = await http.Response.fromStream(streamed).timeout(
+        const Duration(seconds: 30),
+      );
+    } on Exception {
+      // A transport failure can happen after the server has accepted a write.
+      // Preserve the request ID for diagnostics; never retry this request here.
+      throw DocumentationApiException(
+        0,
+        'network_error',
+        'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้',
+        requestId: requestId,
+      );
+    }
     Map<String, dynamic> decoded;
     try {
       final value = jsonDecode(utf8.decode(response.bodyBytes));
