@@ -377,7 +377,7 @@ This register is complete only when every entry has a recorded terminal status a
 
 The register above remains the historical 2026-12-02 inventory of 224 Markdown/MDX paths at `main@b982f3adcefef814179c62cf2dfda574502b6431`. A fresh recursive tree read at current production main `919a370c6242eeda6ac71bb83a610709a459b3c4` finds **236 Markdown/MDX documentation files**, one standalone HTML guide (`docs/google-workspace-setup.html`), and one Flutter web app shell (`web/index.html`) — 237 documentation files plus the app shell.
 
-The following 12 Markdown/MDX paths are present in the current tree but were not listed in the 224-path baseline register. Their initial status was **UNRECONCILED**; the selected-review table below now marks four of them PARTIAL. The remaining new paths stay UNRECONCILED until reviewed:
+The following 12 Markdown/MDX paths are present in the current tree but were not listed in the 224-path baseline register. Their initial status was **UNRECONCILED**; the selected-review table below now marks six of them PARTIAL. The remaining new paths stay UNRECONCILED until reviewed:
 
 - `backend/PRODUCTION_DEPLOYMENT.md`
 - `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md`
@@ -399,7 +399,7 @@ The original register scope excludes HTML. Add `docs/google-workspace-setup.html
 - Current production baseline: `main@919a370c6242eeda6ac71bb83a610709a459b3c4` (PR #342 merge). PR #340's four push-event workflows completed successfully; PR #342's 13/13 exact-head workflows passed.
 - Current repository snapshot during this audit: 362 branch refs; 342 PR records, 338 targeting main (295 merged, 42 closed-unmerged, 1 open: #341 docs reconciliation). PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4`. Main branch protection remains disabled.
 - PR #341 reconciles selected high-impact live documents; it does **not** mark the full register complete.
-- PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4` after 13/13 exact-head workflows passed. It removes blank-label `GEN บ่าย` inference in both monthly and legacy parsers and retains the ambiguous source cell with a warning. Its post-merge push workflows were 3/11 success and 8 in progress at the latest refresh; recheck before claiming post-merge completion.
+- PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4` after 13/13 exact-head workflows passed. It removes blank-label `GEN บ่าย` inference in both monthly and legacy parsers and retains the ambiguous source cell with a warning. Its post-merge push workflows were 8/11 success and 3 in progress at the latest refresh; recheck before claiming post-merge completion.
 - The original 224 entries remain subject to their recorded status and later evidence. All 12 new Markdown/MDX entries and both HTML files remain UNRECONCILED. Do not infer content-level PASS from file enumeration, links, PR existence or generic CI.
 
 
@@ -409,19 +409,21 @@ These statuses apply only to the bounded review performed for PR #341. **PARTIAL
 
 | Document | Review status | Evidence / remaining boundary |
 |---|---|---|
-| `DOCUMENTATION_INDEX.md` | PARTIAL | Added current audit navigation and 238-file inventory; full legacy index body reconciliation remains open. |
+| `DOCUMENTATION_INDEX.md` | PARTIAL | Added current audit navigation and current documentation/app-shell counts; full legacy index body reconciliation remains open. |
 | `docs/DOCUMENTATION_MASTER_INDEX.md` | PARTIAL | Added links to current work, branch, roster and production acceptance documents; not every linked document body is verified. |
-| `docs/REMAINING_WORK_INDEX.md` | PARTIAL | Reconciled current main SHA, PR/branch counts, PR #336/#339/#340 and active PR #341/#342; all task rows still require evidence. |
+| `docs/REMAINING_WORK_INDEX.md` | PARTIAL | Reconciled current main SHA, PR/branch counts, PR #336/#339/#340/#342 and local-only Pages deployment; all task rows still require evidence. |
 | `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md` | PARTIAL | Refreshed current baseline and selected API/security/import evidence; detailed package rows and acceptance remain open. |
 | `docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md` | PARTIAL | Added 362-ref/342-PR aggregate delta; all branch tips still need ancestry and unique-file classification. |
-| `docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md` | PARTIAL | Added 12 later Markdown paths and 2 HTML files; full body-level authority review remains open. |
+| `docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md` | PARTIAL | Added 12 later Markdown paths, one HTML guide and one app shell; full body-level authority review remains open. |
 | `docs/governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md` | PARTIAL | Added current inventory and this selected-review table; 236 Markdown/MDX bodies and the standalone HTML guide are not all reconciled; the web app shell is tracked separately. |
 | `docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md` | PARTIAL | Added current main and PR #342 parser-path evidence; detailed requirement rows remain PARTIAL/NOT VERIFIED. |
-| `docs/GRID_IMPORT_REVIEW_WORKFLOW.md` | PARTIAL | Reconciled local-XLSX Grid path and separate Google Sheets legacy path; PR #342 remains pending exact-head CI and real workbook acceptance is blocked. |
+| `docs/GRID_IMPORT_REVIEW_WORKFLOW.md` | PARTIAL | Reconciled local-XLSX Grid path and separate Google Sheets legacy path; PR #342 is merged, while original-workbook and real-source acceptance remain blocked. |
 | `docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md` | PARTIAL | Marked the 2026-11-27 matrix historical and added current evidence/boundaries; no blanket capability PASS is asserted. |
-| `docs/ROSTER_PARSER_RELIABILITY_SPEC.md` | PARTIAL | Corrected PR #255 to merged test-only evidence; original workbook and real-source acceptance remain blocked. |
+| `docs/ROSTER_PARSER_RELIABILITY_SPEC.md` | PARTIAL | Corrected PR #255 and recorded PR #342's merged no-inference fix; original workbook and real-source acceptance remain blocked. |
 | `docs/adr/README.md` | PARTIAL | Updated baseline and indexed the accepted read-only roster import scope; ADR conformance beyond reviewed decisions remains open. |
 | `docs/adr/ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md` | PARTIAL | Clarified misleading legacy filename and current read-only import scope; organization Schedule sharing remains explicitly out of scope. |
+| `backend/PRODUCTION_DEPLOYMENT.md` | PARTIAL | Records GitHub Pages frontend publication at SHA `919a370c6242eeda6ac71bb83a610709a459b3c4` in local-only mode; Laravel backend host, database and production secrets remain unconfigured. |
+| `docs/operations/PRODUCTION_ACCEPTANCE_RUNBOOK.md` | PARTIAL | Records the successful local-only Pages HTTP/SHA smoke test; shared-backend, integration and signed-release acceptance remain blocked. |
 | `docs/google-workspace-setup.html` | PARTIAL | Source spot-check confirms owner-configured platform Client IDs and per-user Google account sign-in; no evidence that production OAuth credentials, consent verification or live accounts are configured. |
 | `web/index.html` | APP SHELL | Flutter web bootstrap/metadata, not documentation; frontend build/deployment validation is tracked separately. |
 
