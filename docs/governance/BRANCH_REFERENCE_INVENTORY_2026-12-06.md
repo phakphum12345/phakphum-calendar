@@ -370,3 +370,17 @@
 | `work/e2e-followup-2026-11-29` | `4e395d23e3c4f1bc2fabe9782a96caf2a06c3fff` | — | NO PR ASSOCIATION |
 | `work/gov-api-reconcile-20261205` | `a434487ceccd7d18e92e4419d989bfd25e06e4bd` | #315 merged | MERGED PR ASSOCIATION |
 | `work/security-tenant-acceptance-2026-11-29` | `25ae7ed73c0e30e60799120cd5eb6feadc8ffd69` | #243 merged | MERGED PR ASSOCIATION |
+
+
+## Current repository delta after the historical 353-ref snapshot — 2026-12-06
+
+The table above is intentionally retained as a point-in-time inventory at main `91c47b36462c05338cb71a8b2492813e9da76b80`. A fresh GitHub API read after PR #340 gives the following current aggregate state:
+
+- Production `main`: `0116d323887812f684a2a52b9d7dfd02d6810f4f` (PR #340 merge).
+- Branch refs: **360**.
+- All-state pull requests: **340**; **336** targeted `main`, of which **294 merged** and **42 closed without merge**. Four additional PRs merged into non-main base branches.
+- Open PRs: **0**.
+- Main branch protection: disabled (`protected=false`); required status checks are not enforced by branch protection.
+- Post-merge push workflows observed for PR #340's merge SHA: Dependency Security, Laravel Backend CI and Auto Detect CI completed successfully; Cross-platform Runtime remained in progress at the latest refresh. Do not count this as a complete post-merge matrix.
+
+This is an aggregate delta, not a replacement for the branch-by-branch table above. The 360 current branch tips have not yet all been classified by ancestry and file-level uniqueness against current main. Closed-unmerged PRs and unassociated branch refs are not automatically obsolete or safe to delete. Preserve all refs until the unique-work audit is complete.
