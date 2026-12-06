@@ -117,7 +117,7 @@ class OrganizationController
     public function members(Request $request, string $organizationId): JsonResponse
     {
         return DB::transaction(function () use ($request, $organizationId): JsonResponse {
-            $this->lockMembership($request->user()->id, $organizationId);
+            $this->lockMembership($request->user()->id, $organizationId, false);
 
             $members = DB::table('organization_memberships as memberships')
                 ->join('users', 'users.id', '=', 'memberships.user_id')
@@ -140,7 +140,7 @@ class OrganizationController
     public function membershipAudit(Request $request, string $organizationId): JsonResponse
     {
         return DB::transaction(function () use ($request, $organizationId): JsonResponse {
-            $this->lockManager($request->user()->id, $organizationId);
+            $this->lockManager($request->user()->id, $organizationId, false);
             $validated = $request->validate([
                 'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
                 'before_id' => ['sometimes', 'integer', 'min:1'],
@@ -928,30 +928,43 @@ class OrganizationController
         ]);
     }
 
-    private function lockMembership(int|string $userId, string $organizationId): object
-    {
-        // Serialize organization reads and writes with concurrent membership revocation.
+    private function lockMembership(
+        int|string $userId,
+        string $organizationId,
+        bool $forUpdate = true,
+    ): object {
+        // Shared locks keep concurrent authorized reads parallel while conflicting with revocation writes.
         // Do not distinguish a missing organization from an inaccessible one.
-        DB::table('organizations')
-            ->where('id', $organizationId)
-            ->lockForUpdate()
-            ->first();
+        $organizationQuery = DB::table('organizations')->where('id', $organizationId);
+        if ($forUpdate) {
+            $organizationQuery->lockForUpdate();
+        } else {
+            $organizationQuery->sharedLock();
+        }
+        $organizationQuery->first();
 
-        $membership = DB::table('organization_memberships')
+        $membershipQuery = DB::table('organization_memberships')
             ->where('organization_id', $organizationId)
             ->where('user_id', $userId)
-            ->where('status', 'active')
-            ->lockForUpdate()
-            ->first();
+            ->where('status', 'active');
+        if ($forUpdate) {
+            $membershipQuery->lockForUpdate();
+        } else {
+            $membershipQuery->sharedLock();
+        }
+        $membership = $membershipQuery->first();
 
         abort_unless($membership !== null, 403, 'Active organization membership is required.');
 
         return $membership;
     }
 
-    private function lockManager(int|string $userId, string $organizationId): object
-    {
-        $membership = $this->lockMembership($userId, $organizationId);
+    private function lockManager(
+        int|string $userId,
+        string $organizationId,
+        bool $forUpdate = true,
+    ): object {
+        $membership = $this->lockMembership($userId, $organizationId, $forUpdate);
         abort_unless(in_array($membership->role, ['owner', 'admin'], true), 403, 'Organization owner or admin role is required.');
 
         return $membership;
