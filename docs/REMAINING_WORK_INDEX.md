@@ -6,7 +6,7 @@
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
 - Main SHA: `91c47b36462c05338cb71a8b2492813e9da76b80`; merge commit for PR #331 (documentation only). Latest application-code baseline: `a5f0f647d3eef42c0385ad035393eb84895728cd` (PR #330).
-- Open pull requests: **1** at the time of this audit — PR #317 (GOV-01/API-01 documentation reconciliation). PR #315, #316 and #318 are merged.
+- Open pull requests at the 2026-12-06 refresh: **2** — PR #333 (API-01 transport-failure Request ID preservation) and PR #334 (live governance/work-index refresh). PR #317 and #332 are closed as superseded; PR #331 is merged.
 - Branch refs: the last verified count was **337 on 2026-12-05**. This is historical only; the current count and branch-tip classifications have not yet been refreshed. Do not delete or force-update branches from this count.
 - Main branch protection: **disabled** (`protected=false`; required status checks enforcement off). No claim of enforced PR gates is made.
 - Main push workflows for this exact SHA: **4/4 workflows completed successfully** (Dependency Security, Laravel Backend CI, Auto Detect CI, Cross-platform Runtime). This is separate from live production deployment or deployed-SHA proof.
