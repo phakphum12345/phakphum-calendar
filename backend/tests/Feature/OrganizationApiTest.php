@@ -488,8 +488,8 @@ class OrganizationApiTest extends TestCase
         )->assertOk()->assertJsonPath('data.status', 'inactive');
 
         $this->postJson("/api/v1/organizations/{$organizationId}/members", [
-            'email' => 'owner@example.com',
-            'employee_id' => 'EMP-OWNER-REASSIGN',
+            'email' => 'not-registered@example.com',
+            'employee_id' => 'EMP-UNKNOWN',
             'role' => 'staff',
         ], $this->auth('admin-token'))->assertForbidden();
 
