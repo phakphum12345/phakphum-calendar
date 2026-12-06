@@ -377,7 +377,7 @@ This register is complete only when every entry has a recorded terminal status a
 
 The register above remains the historical 2026-12-02 inventory of 224 Markdown/MDX paths at `main@b982f3adcefef814179c62cf2dfda574502b6431`. A fresh recursive tree read at current production main `0116d323887812f684a2a52b9d7dfd02d6810f4f` finds **236 Markdown/MDX documentation files**, one standalone HTML guide (`docs/google-workspace-setup.html`), and one Flutter web app shell (`web/index.html`) — 237 documentation files plus the app shell.
 
-The following 12 Markdown/MDX paths are present in the current tree but were not listed in the 224-path baseline register. Add each to the review queue with status **UNRECONCILED**:
+The following 12 Markdown/MDX paths are present in the current tree but were not listed in the 224-path baseline register. Their initial status was **UNRECONCILED**; the selected-review table below now marks four of them PARTIAL. The remaining new paths stay UNRECONCILED until reviewed:
 
 - `backend/PRODUCTION_DEPLOYMENT.md`
 - `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md`
