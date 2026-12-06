@@ -901,7 +901,7 @@ void main() {
     expect(report.sections.single.title, 'ต้นฉบับ: กล้อง');
     expect(report.assignments.single.rowLabel, 'รายการจากกล้อง');
   });
-  test('preserves unlabeled GEN afternoon continuation rows', () {
+  test('does not infer GEN afternoon from an unlabeled continuation row', () {
     final input = ShiftParserInput(
       spreadsheetId: 'spreadsheet',
       spreadsheetTitle: 'Roster',
@@ -920,19 +920,21 @@ void main() {
 
     expect(
       report.sections.single.rosterRows.map((row) => row.label),
-      ['GEN', 'GEN บ่าย'],
+      ['GEN'],
     );
-    expect(report.assignments, hasLength(2));
-    expect(report.assignments.last.workerName, 'บุคลากรบ่าย');
-
-    final shifts = const MonthlyRosterShiftAdapter().parseForWorkers(
-      report,
-      targetNames: ['บุคลากรบ่าย'],
+    expect(report.assignments, hasLength(1));
+    expect(report.assignments.single.workerName, 'บุคลากรเช้า');
+    expect(
+      report.warnings.any((warning) => warning.contains('ไม่มีป้ายชื่อเวร')),
+      isTrue,
     );
-    expect(shifts, hasLength(1));
-    expect(shifts.single.code, 'AG');
-    expect(shifts.single.start, DateTime(2026, 11, 1, 16, 30));
-    expect(shifts.single.end, DateTime(2026, 11, 1, 20));
+    expect(
+      const MonthlyRosterShiftAdapter().parseForWorkers(
+        report,
+        targetNames: ['บุคลากรบ่าย'],
+      ),
+      isEmpty,
+    );
   });
 
   test('converts monthly roster assignments to calendar shifts for the selected worker', () {
