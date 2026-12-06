@@ -1685,7 +1685,6 @@ void main() {
     expect(report.assignments.last.date, DateTime(2026, 11, 7));
   });
 
-
   test('does not infer GEN afternoon from an unlabeled row with worker data', () {
     final input = ShiftParserInput(
       spreadsheetId: 'spreadsheet',
