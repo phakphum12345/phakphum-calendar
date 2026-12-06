@@ -30,3 +30,7 @@ kept as short compatibility notices that link to their canonical records.
   now points to canonical ADR-0015.
 - [Former ADR-0013 shift transaction path](ADR-0013-shift-transactions.md)
   now points to canonical ADR-0016.
+
+## Other accepted scope decisions
+
+- [Read-only roster table import scope](ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md) — accepted clarification that existing import flows may read an authorized roster source, but this does not create organization-owned Schedule storage or source write-back. The file path is a legacy name, not an organization-sharing contract.
