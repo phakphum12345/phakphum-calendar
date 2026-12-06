@@ -60,7 +60,9 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### GOV-01 — Repository reconciliation, governance, and source of truth
 **Priority:** P0 · **Depends on:** none  
-**Evidence/gap (rechecked 2026-12-05):** Main is `a5f0f647d3eef42c0385ad035393eb84895728cd`; PR #315, #316, #318 and #330 are merged; PR #317 remains the sole open PR in the refreshed queue. The 337-ref branch count is a 2026-12-05 historical count only; current branch tips remain unclassified. The Dec 4 branch inventory is historical and cannot classify all current refs. Main branch protection remains disabled. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
+**Historical evidence (2026-12-05):** Main was `a5f0f647d3eef42c0385ad035393eb84895728cd`; PR #315, #316, #318 and #330 were merged; PR #317 was then open. The 337-ref branch count is historical only. The Dec 4 branch inventory cannot classify current refs. Main branch protection remains disabled.
+
+**Current reconciliation (2026-12-06):** PR #331 merged the five-file GOV-01 documentation port at `91c47b36462c05338cb71a8b2492813e9da76b80`; PR #317 is closed as superseded. PR #333 is the active API-01 implementation and PR #334 refreshes this work index. Branch-tip inventory remains unclassified; no branch deletion is authorized. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
 
 **Tasks**
 - [x] Refresh the live canonical work index and dependency plan to `a5f0f647d3eef42c0385ad035393eb84895728cd`; the documentation follow-up refreshes the requirement-to-source/test matrix, ADR index and API protocol. PR #330 subsequently merged at `a5f0f647d3eef42c0385ad035393eb84895728cd`; its exact-main post-merge push workflows completed 4/4 successfully.
@@ -294,7 +296,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 - PR #315 (GOV-01 live work-index refresh) merged at `955939a242289cdc99c1a7eeb47afa0e58d65e09`.
 - PR #316 (API-01 Flutter client correlation and structured-error parity) merged at `5070763299338e268a5a27807f0e506654788564` after 29/29 exact-head check runs succeeded; one retry helper check was skipped because no retry was needed.
-- PR #318 (Laravel API error-envelope status/Request ID tests) merged at `a5f0f647d3eef42c0385ad035393eb84895728cd` after 12/13 exact-head check runs succeeded; one retry helper was skipped. Post-merge workflows are being checked separately.
+- PR #318 (Laravel API error-envelope status/Request ID tests) merged at its historical merge SHA `fcc8c390235420b73cf0e7b732be9adfbc7ff25c` after 12/13 exact-head check runs succeeded; one retry helper was skipped. PR #330 is the later code baseline.
 - PR #306 is merged and supplies shared Schedule/Calendar/Grid Import Journal request correlation.
 - PR #307 was closed without merge as a duplicate after its distinct helper was ported into the API-01 implementation; do not reopen it without identifying unique missing code.
 - PR #317 was closed as superseded after its five documentation files were ported and merged through PR #331 on current main. PR #333 carries the next API-01 code/test slice.
