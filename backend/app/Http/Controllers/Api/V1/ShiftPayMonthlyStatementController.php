@@ -31,83 +31,83 @@ class ShiftPayMonthlyStatementController
     {
         return DB::transaction(function () use ($request, $organizationId): JsonResponse {
             DB::table('organizations')->where('id', $organizationId)->sharedLock()->first();
-        $membership = DB::table('organization_memberships')
-            ->where('organization_id', $organizationId)
-            ->where('user_id', $request->user()->id)
-            ->where('status', 'active')
-            ->sharedLock()
-            ->first();
-        abort_unless(
-            $membership !== null && is_string($membership->employee_id) && trim($membership->employee_id) !== '',
-            403,
-            'An active employee membership is required to view personal statements.',
-        );
+            $membership = DB::table('organization_memberships')
+                ->where('organization_id', $organizationId)
+                ->where('user_id', $request->user()->id)
+                ->where('status', 'active')
+                ->sharedLock()
+                ->first();
+            abort_unless(
+                $membership !== null && is_string($membership->employee_id) && trim($membership->employee_id) !== '',
+                403,
+                'An active employee membership is required to view personal statements.',
+            );
 
-        $validated = $request->validate([
-            'period' => ['sometimes', 'regex:/^\\d{4}-\\d{2}$/'],
-            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
-        ]);
-        $query = DB::table('shift_pay_monthly_statements')
-            ->where('organization_id', $organizationId)
-            ->where('employee_id', $membership->employee_id);
-        if (isset($validated['period'])) {
-            [$year, $month] = array_map('intval', explode('-', $validated['period']));
-            if (! checkdate($month, 1, $year)) {
-                return response()->json(['error' => [
-                    'code' => 'invalid_statement_period',
-                    'message' => 'The statement period must be a valid YYYY-MM month.',
-                ]], 422);
+            $validated = $request->validate([
+                'period' => ['sometimes', 'regex:/^\\d{4}-\\d{2}$/'],
+                'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            ]);
+            $query = DB::table('shift_pay_monthly_statements')
+                ->where('organization_id', $organizationId)
+                ->where('employee_id', $membership->employee_id);
+            if (isset($validated['period'])) {
+                [$year, $month] = array_map('intval', explode('-', $validated['period']));
+                if (! checkdate($month, 1, $year)) {
+                    return response()->json(['error' => [
+                        'code' => 'invalid_statement_period',
+                        'message' => 'The statement period must be a valid YYYY-MM month.',
+                    ]], 422);
+                }
+                $query->whereDate('period_start', sprintf('%04d-%02d-01', $year, $month));
             }
-            $query->whereDate('period_start', sprintf('%04d-%02d-01', $year, $month));
-        }
 
-        $rows = $query->orderByDesc('period_start')
-            ->orderByDesc('version')
-            ->limit((int) ($validated['limit'] ?? 50))
-            ->get();
+            $rows = $query->orderByDesc('period_start')
+                ->orderByDesc('version')
+                ->limit((int) ($validated['limit'] ?? 50))
+                ->get();
 
-        return response()->json([
-            'data' => $rows->map(fn (object $row): array => $this->statementResponse($row))->all(),
-        ]);
-    
+            return response()->json([
+                'data' => $rows->map(fn (object $row): array => $this->statementResponse($row))->all(),
+            ]);
+        
         });
     }
 
     public function index(Request $request, string $organizationId): JsonResponse
     {
         return DB::transaction(function () use ($request, $organizationId): JsonResponse {
-        $this->requireManager($request, $organizationId);
-        $validated = $request->validate([
-            'employee_id' => ['sometimes', 'string', 'max:128'],
-            'period' => ['sometimes', 'regex:/^\d{4}-\d{2}$/'],
-            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
-        ]);
-        $query = DB::table('shift_pay_monthly_statements')
-            ->where('organization_id', $organizationId);
-        if (isset($validated['employee_id'])) {
-            $query->where('employee_id', $validated['employee_id']);
-        }
-        if (isset($validated['period'])) {
-            [$year, $month] = array_map('intval', explode('-', $validated['period']));
-            if (! checkdate($month, 1, $year)) {
-
-                return response()->json(['error' => [
-                    'code' => 'invalid_statement_period',
-                    'message' => 'The statement period must be a valid YYYY-MM month.',
-                ]], 422);
+            $this->requireManager($request, $organizationId);
+            $validated = $request->validate([
+                'employee_id' => ['sometimes', 'string', 'max:128'],
+                'period' => ['sometimes', 'regex:/^\d{4}-\d{2}$/'],
+                'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            ]);
+            $query = DB::table('shift_pay_monthly_statements')
+                ->where('organization_id', $organizationId);
+            if (isset($validated['employee_id'])) {
+                $query->where('employee_id', $validated['employee_id']);
             }
-            $query->whereDate('period_start', sprintf('%04d-%02d-01', $year, $month));
-        }
-        $rows = $query->orderByDesc('period_start')
-            ->orderBy('employee_id')
-            ->orderByDesc('version')
-            ->limit((int) ($validated['limit'] ?? 50))
-            ->get();
+            if (isset($validated['period'])) {
+                [$year, $month] = array_map('intval', explode('-', $validated['period']));
+                if (! checkdate($month, 1, $year)) {
 
-        return response()->json([
-            'data' => $rows->map(fn (object $row): array => $this->statementResponse($row))->all(),
-        ]);
-    
+                    return response()->json(['error' => [
+                        'code' => 'invalid_statement_period',
+                        'message' => 'The statement period must be a valid YYYY-MM month.',
+                    ]], 422);
+                }
+                $query->whereDate('period_start', sprintf('%04d-%02d-01', $year, $month));
+            }
+            $rows = $query->orderByDesc('period_start')
+                ->orderBy('employee_id')
+                ->orderByDesc('version')
+                ->limit((int) ($validated['limit'] ?? 50))
+                ->get();
+
+            return response()->json([
+                'data' => $rows->map(fn (object $row): array => $this->statementResponse($row))->all(),
+            ]);
+        
         });
     }
 
@@ -378,15 +378,15 @@ class ShiftPayMonthlyStatementController
     public function show(Request $request, string $organizationId, string $statementId): JsonResponse
     {
         return DB::transaction(function () use ($request, $organizationId): JsonResponse {
-        $this->requireManager($request, $organizationId);
-        $row = DB::table('shift_pay_monthly_statements')
-            ->where('organization_id', $organizationId)
-            ->where('id', $statementId)
-            ->first();
-        abort_unless($row !== null, 404, 'Monthly statement not found.');
+            $this->requireManager($request, $organizationId);
+            $row = DB::table('shift_pay_monthly_statements')
+                ->where('organization_id', $organizationId)
+                ->where('id', $statementId)
+                ->first();
+            abort_unless($row !== null, 404, 'Monthly statement not found.');
 
-        return response()->json(['data' => $this->statementResponse($row)]);
-    
+            return response()->json(['data' => $this->statementResponse($row)]);
+        
         });
     }
 
