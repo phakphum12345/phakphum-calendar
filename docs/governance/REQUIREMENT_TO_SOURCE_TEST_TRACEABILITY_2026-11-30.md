@@ -1,5 +1,52 @@
 # Requirement-to-source and test traceability matrix
 
+> ## Current reconciliation addendum — 2026-12-06 (PR #330 baseline)
+>
+> - Exact source baseline: `main` `a5f0f647d3eef42c0385ad035393eb84895728cd` (PR #330 merged).
+> - PR #330 adds regression coverage for a Google Calendar event deleted before server verification; its 4/4 post-merge push workflows completed successfully.
+> - PR #317 remains open with an original base of `955939a242289cdc99c1a7eeb47afa0e58d65e09`; its changes are being reconciled against this newer main. No merge or acceptance is inferred from its older CI.
+> - The last verified branch inventory count is 337 refs on 2026-12-05; it is historical, not a current count. Branch-tip classification remains incomplete. Main branch protection is disabled.
+> - The 2026-12-05 traceability addendum below remains historical evidence. This new addendum does not claim every detailed requirement row has been re-run on the 2026-12-06 baseline; rows remain PARTIAL/NOT VERIFIED until exact source, tests and acceptance are verified.
+>
+> **Evidence discipline:** merge and post-merge CI establish only the regression slice described above. They do not establish live Google provider acceptance, deployed-SHA verification, or completion of broader CAL-01/GOV-01 requirements.
+>
+> ---
+
+> ## Current reconciliation addendum — 2026-12-05 (PR #318 baseline)
+>
+> - Exact source baseline: `main` `fcc8c390235420b73cf0e7b732be9adfbc7ff25c` (PR #318 merged).
+> - Live repository snapshot: one open PR (#317 GOV-01/API-01 documentation reconciliation); 337 branch refs were counted, but branch-tip classification remains incomplete. Main branch protection is disabled.
+> - Main post-merge workflows for this SHA: 4/4 workflows and 10/10 check runs completed successfully. No checks remain pending, failed or skipped. This does not prove live production deployment or deployed-SHA verification.
+> - Canonical task registry: [Project Work Breakdown and Dependency Map](../PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md).
+> - Live execution summary: [Master Work Index](../REMAINING_WORK_INDEX.md).
+> - ADR index: [Architecture Decision Records](../adr/README.md), reviewed against this baseline.
+> - PR #306 is merged and contains shared Schedule/Calendar/Grid Import Journal correlation. PR #316 merged at `5070763299338e268a5a27807f0e506654788564` after 29/29 exact-head checks succeeded. PR #318 merged at `fcc8c390235420b73cf0e7b732be9adfbc7ff25c` after 12/13 exact-head checks succeeded (one retry helper skipped); it adds status-matrix, malformed/missing/oversized Request ID and Retry-After tests. Post-merge workflows are tracked separately.
+> - PR #299–#303 and #314 are merged to main; PR #304 was stacked into #314 and its UI implementation is mainline through #314, but accessibility/device/performance acceptance remains open.
+> - The detailed requirement rows below are inherited from earlier reviews. This addendum updates the baseline and current PR evidence; it does not falsely claim that every legacy row was re-run at this SHA. Each row remains PARTIAL/NOT VERIFIED until its listed assertions and external acceptance are evidenced on the target revision.
+>
+> | Domain | Current task | Mainline evidence at this baseline | Remaining acceptance |
+> |---|---|---|---|
+> | Governance | GOV-01 | PR #315 refreshed the live work index and dependency plan; PR #316 merged the API client parity slice; PR #318 merged Laravel error-envelope regression coverage; 337 branch refs counted | File-level classification of current branch tips; complete row-by-row traceability; branch rules proposal/owner approval; exact post-merge workflow evidence |
+> | API contract/correlation | API-01 | Laravel envelope, bounded details, 5xx redaction, Request ID middleware and notification outbox/provider correlation; PR #306 and #316 merged shared Flutter client slices | controller-specific error variants; queue/scheduler/provider end-to-end propagation; live provider and retry/dead-letter correlation tests |
+> | Tenant security | SEC-01 | Google identity verification and organization role guards | Route-by-route IDOR, cross-tenant access, revocation races, account recovery and non-owner OAuth journeys |
+> | Roster import | IMP-01 | Monthly/grid/vertical parsers, provenance and synthetic X-OPD/long-range regressions | Real approved X-OPD/PORTABLE/Clinic workbooks, mixed/irregular layouts and source-coordinate E2E |
+> | Shift-code registry | IMP-02 | PR #309 merged source-backed registry integration | Full real-workbook alias/collision/department acceptance and no-silent-normalization proof |
+> | Image/crop import | IMP-03 | PR #310 merged vertical cropped-layout support | Rotated/skewed, multi-page, handwritten/printed, crop provenance and privacy/SSRF acceptance |
+> | Schedule/offline | SCH-01 | Owner-scoped Laravel Schedule API and revision CAS | Local-to-server migration, offline outbox, crash recovery, multi-device conflict and override persistence |
+> | Organization sharing | SCH-02 | Organization APIs; Schedule remains owner-scoped | Approved sharing contract, ownership/roles/conflict/revocation semantics and implementation |
+> | Calendar provider | CAL-01 | ETag/If-Match, stable IDs, backend lease/ledger and retry foundations | Live provider read-back, syncToken/410, 412, timeout-after-success, cross-device and timezone tests |
+> | Transactions | TXN-01 | Laravel transaction APIs, transfer legs, approvals/history and fulfillment matcher | Full lifecycle/concurrency matrix, two-account E2E, provider deletion/ETag and independent fulfillment evidence |
+> | Shift Pay | PAY-01 | Personal/Organization/Hybrid modes, immutable snapshots/statements and Dart/PHP foundations | Employer-approved policy, rounding/timezone parity, recipient evidence and production DB concurrency |
+> | Notifications | NOTIF-01 | VAPID sender, transactional outbox, worker and Request ID persistence/provider propagation | Production secrets/scheduler, real device delivery, throttling, preferences and native notification scope |
+> | Documentation Library | DOC-01 | Safe Markdown, revisions, audit, folders and scoped integrity-checked backup/restore (#257–#261) | GFM parity, offline conflicts, staged restore, chunked/external backup, retention and disaster-recovery drill |
+> | AI assistant | AI-01 | Local deterministic assistant/analyzer | Server provider, privacy/consent, prompt-injection controls, tenant authorization and grounded citations |
+> | Workspace/platforms | UX-01 | #299–#303 merged to main; #304 was stacked into #314, which merged the compact-spacing implementation to main; responsive app bar, roster table/resizing, monthly toolbar and compact spacing | Accessibility, Thai localization, large-roster performance, device screenshots and platform release acceptance |
+> | Operations/release | OPS-01 / REL-01 | Laravel deployment guide and CI workflows | Owner-controlled host/DB/secrets, monitoring, restore/rollback, signed artifacts and deployed-SHA proof |
+>
+> **Evidence discipline:** do not upgrade a status because a PR was opened or documentation was added. PR-branch code becomes mainline evidence only after merge and exact-SHA post-merge checks. External workbook, employer policy, OAuth, production secret and signing dependencies remain explicit blockers.
+
+---
+
 > ## Reconciliation addendum — 2026-12-04
 >
 > - Current source baseline: `main` `588a97e96ca8949963942f46106136b286f0e0ac` (PR #300).

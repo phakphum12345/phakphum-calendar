@@ -1,5 +1,27 @@
 # API error and request-correlation contract
 
+> ## Current baseline note — 2026-12-06
+>
+> - Repository main is now `a5f0f647d3eef42c0385ad035393eb84895728cd` (PR #330). PR #330 is a Calendar verification test change and does not add new API error-envelope or Request ID propagation evidence.
+> - The detailed source reconciliation below is dated 2026-12-05 at PR #318 baseline; it remains a historical audit until route, queue, scheduler and provider paths are rechecked against the current source.
+> - Remaining API-01 acceptance is unchanged: route-by-route controller error coverage and end-to-end Request ID propagation beyond the notification outbox/provider path remain unverified.
+>
+> ---
+
+> ## Current source reconciliation — 2026-12-05
+>
+> - Reviewed against main baseline `fcc8c390235420b73cf0e7b732be9adfbc7ff25c` (PR #318 merge).
+> - Laravel API middleware accepts Request IDs 8–128 characters long, limited to ASCII letters, digits, period, underscore and hyphen. It creates a UUID when the incoming value is missing or invalid, stores it on the request, and returns it in the response header.
+> - PR #282 is merged and persists the request ID on notification outbox intents and forwards it to the Web Push provider as `X-Request-ID`. This is a proven notification path, not proof that every queue, scheduler and provider adapter propagates it.
+> - PR #306 is merged: Schedule, Calendar Coordination and Grid Import Journal clients use shared correlation/error-contract foundations. The merge alone does not establish complete route-wide acceptance.
+> - PR #316 merged at `5070763299338e268a5a27807f0e506654788564` and implements shared UUID Request ID generation/validation and `ApiError` parsing for Organization Admin, Documentation, Shift Transaction and Web Push Flutter clients.
+> - PR #316 exact head `a8e3d0676d19e31f117cf1990674a914ee199315` passed 29/29 applicable check runs; one retry helper was skipped because no retry was needed. PR #318 merged at `fcc8c390235420b73cf0e7b732be9adfbc7ff25c` after 12/13 exact-head checks succeeded; one retry helper was skipped because no retry was needed. Its tests cover 400, 401, 403, 404, 409, 412, 422, 429, 500 and 503, missing/malformed/oversized Request IDs, header/body correlation equality and Retry-After preservation. Post-merge workflows completed 4/4 and 10/10 check runs succeeded. No checks remain pending, failed or skipped. This is client-level and middleware-fixture CI evidence, not live provider acceptance.
+> - Shared client resolution order: valid response `X-Request-ID` header, then valid response-body `request_id`, then the locally generated valid request ID. UUID v4 is the default generator.
+> - Shared `ApiError` parsing preserves stable code, safe message and map-shaped details. Documentation additionally preserves top-level `current_revision`; feature exceptions retain existing HTTP status and typed fields.
+> - Remaining: complete route-by-route controller inventory and error-variant acceptance; prove IDs through all jobs/scheduler/retry/dead-letter/provider paths beyond the notification outbox path; run live provider/queue acceptance and verify deployed-SHA behavior.
+> - The sections below are the original protocol specification and historical source audit. Where observations conflict with this dated addendum, this addendum describes the newer reviewed state. No end-to-end acceptance is claimed by documentation or PR-branch tests alone.
+
+---
 - Status: source-reconciled transport contract; cross-feature standardization remains incomplete.
 - Reviewed: 2026-12-01.
 - Code baseline rechecked: `main` `a6accebc5af256e73cb653817569b1bd57e493ad`.
