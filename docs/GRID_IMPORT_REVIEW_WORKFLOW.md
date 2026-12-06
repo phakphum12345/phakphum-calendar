@@ -366,7 +366,7 @@ Review UI behavior:
 - `GridRosterWorkbookScanner` scans worksheets and produces source-coordinate-aware sections; `MonthlyRosterSectionParser` and `VerticalMonthlyRosterSectionParser` support horizontal/vertical layouts, section-local periods, explicit orientation review and date correction.
 - `GridRosterReviewPage`, `GridRosterReviewSessionBuilder`, `GridRosterCanonicalConverter` and `GridRosterImportWorkflow` provide explicit per-assignment decisions, identity/template selection, conversion, journal commit, conditional Schedule save and read-back/recovery boundaries.
 - `GridRosterImportProvenance`, `GridRosterBundleJournal` and `BackendGridRosterImportJournalGateway` provide versioned provenance and local/backend journal foundations. The backend journal remains personal-account scoped; it is not organization-shared Schedule storage.
-- PR #320 added an E2E test using a synthetic XLSX fixture through backend persistence, journal read-back and Calendar preview. Its exact-head workflows completed 14/14 successfully. This is automated fixture evidence, not validation of the user's original workbook or a live Google Calendar write.
+- PR #320 added a synthetic-XLSX client-flow test through the repository/workflow with mocked backend HTTP responses, journal read-back and Calendar preview. Its exact-head workflows completed 14/14 successfully. This does not prove a real Laravel database write, validate the user's original workbook, or perform a live Google Calendar write.
 
 ### Merged regression evidence
 
@@ -383,4 +383,5 @@ Review UI behavior:
 - The current XLSX reader does not expose all Excel semantics: hidden-sheet metadata and cell-color/style evidence remain unavailable; formula-empty/merged-header fidelity must be reported according to reader capability, not inferred.
 - Cropped-image OCR is a separate path: Web and iOS 17+ only, editable recognized text, and a deterministic single-grid parser. It is not universal OCR; Android/desktop OCR, arbitrary multi-page or rotated/multi-table images, handwriting and arbitrary merged/multi-level image headers remain unsupported.
 - Reviewer label is self-reported rather than authenticated identity. The source image is not written back to the workbook or Sheet. No Calendar synchronization is invoked by Grid Schedule save.
+- PR #342 is currently open against the audited main SHA to remove the unsafe inference of `GEN บ่าย` from a populated row with no shift label. Its latest observed head is `12b75982e12558957a600e9e48f8d6b9e71d17a1`; 1/13 exact-head workflows had completed successfully and 12 were pending, with no failures observed. This is proposed behavior until merge and post-merge verification.
 - Original X-OPD/PORTABLE/Clinic workbook acceptance, large-file performance, cross-device crash/recovery drills, and full import-to-live-Calendar acceptance remain partial or externally blocked.
