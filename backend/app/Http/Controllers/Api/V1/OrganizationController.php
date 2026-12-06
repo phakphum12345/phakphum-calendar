@@ -200,6 +200,8 @@ class OrganizationController
 
     public function addMember(Request $request, string $organizationId): JsonResponse
     {
+        // Fail fast before looking up the target email; recheck under the organization lock before writing.
+        $this->requireManager($request, $organizationId);
         $validated = $request->validate([
             'email' => ['required', 'bail', 'max:254', 'email'],
             'employee_id' => ['required', 'string', 'max:128'],
@@ -332,6 +334,7 @@ class OrganizationController
         string $organizationId,
         string $userId,
     ): JsonResponse {
+        $this->requireManager($request, $organizationId);
         $validated = $request->validate([
             'role' => ['required', 'in:staff,incharge,manager,admin'],
         ]);
@@ -417,6 +420,7 @@ class OrganizationController
         string $organizationId,
         string $userId,
     ): JsonResponse {
+        $this->requireManager($request, $organizationId);
         $actorUserId = $request->user()->id;
 
         $result = DB::transaction(function () use (
@@ -655,6 +659,7 @@ class OrganizationController
         string $organizationId,
         int $requestId,
     ): JsonResponse {
+        $this->requireManager($request, $organizationId);
         $validated = $request->validate([
             'role' => ['required', 'in:staff,incharge,manager,admin'],
         ]);
@@ -771,6 +776,7 @@ class OrganizationController
         string $organizationId,
         int $requestId,
     ): JsonResponse {
+        $this->requireManager($request, $organizationId);
         $actorUserId = $request->user()->id;
         $rejectedAt = DB::transaction(function () use (
             $organizationId,
@@ -843,6 +849,7 @@ class OrganizationController
         string $organizationId,
         string $workflowType,
     ): JsonResponse {
+        $this->requireManager($request, $organizationId);
         abort_unless(in_array($workflowType, self::WORKFLOW_TYPES, true), 404);
 
         $validated = $request->validate([
