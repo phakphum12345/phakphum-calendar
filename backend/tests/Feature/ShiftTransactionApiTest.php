@@ -541,7 +541,7 @@ class ShiftTransactionApiTest extends TestCase
                 'aud' => 'calendar-test-client.apps.googleusercontent.com',
                 'expires_in' => '1800',
             ], 200),
-            'https://www.googleapis.com/calendar/v3/calendars/primary/events/*' => function () use (&$eventId, &$syncId, &$providerEtag) {
+            'https://www.googleapis.com/calendar/v3/calendars/primary/events/*' => function () use (&$eventId, &$syncId, &$providerEtag, &$providerStatus) {
                 return Http::response([
                     'id' => $eventId,
                     'status' => 'confirmed',
