@@ -138,7 +138,7 @@ void main() {
       'ER บ่าย',
       'ER ดึก',
       'GEN',
-      '',
+      'GEN บ่าย',
       'CT 14 ชั้น',
     ];
     final rows = <List<Object?>>[];
@@ -185,7 +185,7 @@ void main() {
   test('maps GEN morning, GEN afternoon, and 14 floor', () {
     final days = <Object?>['วันที่', ...List.generate(31, (i) => i + 1)];
     final genMorning = _row('GEN');
-    final genAfternoon = _row('');
+    final genAfternoon = _row('GEN บ่าย');
     final floor14 = _row('CT 14 ชั้น');
     genMorning[4] = 'ผู้ใช้งานทดสอบ';
     genAfternoon[5] = 'ผู้ใช้งานทดสอบ';
@@ -214,6 +214,28 @@ void main() {
     expect(shifts[0].start, DateTime(2026, 8, 4, 7, 30));
     expect(shifts[1].start, DateTime(2026, 8, 5, 16, 30));
     expect(shifts[2].end, DateTime(2026, 8, 6, 8));
+  });
+
+  test('does not infer GEN afternoon from a populated unlabeled legacy row', () {
+    final days = <Object?>['วันที่', ...List.generate(31, (i) => i + 1)];
+    final genMorning = _row('GEN')..[1] = 'ผู้ใช้งานทดสอบ';
+    final unlabeled = _row('')..[9] = 'ผู้ใช้งานทดสอบ';
+
+    final shifts = parser.parseAllPeriods(
+      snapshots: [
+        SheetSnapshot(
+          title: 'ธันวาคม 2569',
+          rows: [days, genMorning, unlabeled],
+        ),
+      ],
+      targetName: 'ผู้ใช้งานทดสอบ',
+    );
+
+    expect(shifts, hasLength(1));
+    expect(shifts.single.code, 'UG');
+    expect(shifts.single.rowLabel, 'GEN');
+    expect(shifts.single.start, DateTime(2026, 12, 1, 7, 30));
+    expect(shifts.any((shift) => shift.start.day == 9), isFalse);
   });
 
   test('maps bare ER and CT rows in the daytime-duty section', () {
@@ -314,7 +336,7 @@ void main() {
   test('prefers the monthly section heading over a conflicting worksheet title', () {
     final days = <Object?>['วันที่', ...List.generate(30, (i) => i + 1)];
     final gen = _row('GEN');
-    final genAfternoon = _row('');
+    final genAfternoon = _row('GEN บ่าย');
     genAfternoon[26] = 'ภาคภูมิ';
 
     final shifts = parser.parseAllPeriods(
@@ -343,10 +365,10 @@ void main() {
     final novemberDays = <Object?>['วันที่', ...List.generate(30, (i) => i + 1)];
     final decemberDays = <Object?>['วันที่', ...List.generate(31, (i) => i + 1)];
     final novemberGen = _row('GEN');
-    final novemberAfternoon = _row('');
+    final novemberAfternoon = _row('GEN บ่าย');
     novemberAfternoon[26] = 'ภาคภูมิ';
     final decemberGen = _row('GEN');
-    final decemberAfternoon = _row('');
+    final decemberAfternoon = _row('GEN บ่าย');
     decemberAfternoon[3] = 'ภาคภูมิ';
 
     final shifts = parser.parseAllPeriods(

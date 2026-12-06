@@ -118,7 +118,6 @@ class ShiftParser
 
     for (final snapshot in snapshots) {
       Map<int, DateTime> activeDates = const {};
-      var previousWasGen = false;
       for (var rowIndex = 0; rowIndex < snapshot.rows.length; rowIndex++) {
         final row = snapshot.rows[rowIndex];
         if (_isDateHeader(row)) {
@@ -128,26 +127,12 @@ class ShiftParser
             fallbackYear: year,
             fallbackMonth: month,
           );
-          previousWasGen = false;
           continue;
         }
         if (activeDates.isEmpty) continue;
 
         final label = _textAt(row, 0).trim();
-        _ShiftRule? rule;
-        if (label.isEmpty && previousWasGen) {
-          rule = const _ShiftRule(
-            code: 'AG',
-            startHour: 16,
-            startMinute: 30,
-            endHour: 20,
-            endMinute: 0,
-            category: ShiftCategory.clinic,
-          );
-        } else {
-          rule = _ruleForLabel(label);
-        }
-        previousWasGen = _normalizeLabel(label) == 'GEN';
+        final rule = _ruleForLabel(label);
         if (rule == null) continue;
 
         for (final entry in activeDates.entries) {
@@ -178,7 +163,7 @@ class ShiftParser
           final colorMatch = ShiftColorService.classify(sourceColor);
           final shift = Shift(
             code: rule.code,
-            rowLabel: label.isEmpty ? 'GEN บ่าย' : label,
+            rowLabel: label,
             assignedName: assigned,
             start: start,
             end: end,
@@ -368,6 +353,16 @@ class ShiftParser
         startHour: 7,
         startMinute: 30,
         endHour: 12,
+        endMinute: 0,
+        category: ShiftCategory.clinic,
+      );
+    }
+    if (value == 'GENบ่าย') {
+      return const _ShiftRule(
+        code: 'AG',
+        startHour: 16,
+        startMinute: 30,
+        endHour: 20,
         endMinute: 0,
         category: ShiftCategory.clinic,
       );

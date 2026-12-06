@@ -901,7 +901,7 @@ void main() {
     expect(report.sections.single.title, 'ต้นฉบับ: กล้อง');
     expect(report.assignments.single.rowLabel, 'รายการจากกล้อง');
   });
-  test('preserves unlabeled GEN afternoon continuation rows', () {
+  test('does not infer GEN afternoon from an unlabeled continuation row', () {
     final input = ShiftParserInput(
       spreadsheetId: 'spreadsheet',
       spreadsheetTitle: 'Roster',
@@ -920,19 +920,21 @@ void main() {
 
     expect(
       report.sections.single.rosterRows.map((row) => row.label),
-      ['GEN', 'GEN บ่าย'],
+      ['GEN'],
     );
-    expect(report.assignments, hasLength(2));
-    expect(report.assignments.last.workerName, 'บุคลากรบ่าย');
-
-    final shifts = const MonthlyRosterShiftAdapter().parseForWorkers(
-      report,
-      targetNames: ['บุคลากรบ่าย'],
+    expect(report.assignments, hasLength(1));
+    expect(report.assignments.single.workerName, 'บุคลากรเช้า');
+    expect(
+      report.warnings.any((warning) => warning.contains('ไม่มีป้ายชื่อเวร')),
+      isTrue,
     );
-    expect(shifts, hasLength(1));
-    expect(shifts.single.code, 'AG');
-    expect(shifts.single.start, DateTime(2026, 11, 1, 16, 30));
-    expect(shifts.single.end, DateTime(2026, 11, 1, 20));
+    expect(
+      const MonthlyRosterShiftAdapter().parseForWorkers(
+        report,
+        targetNames: ['บุคลากรบ่าย'],
+      ),
+      isEmpty,
+    );
   });
 
   test('converts monthly roster assignments to calendar shifts for the selected worker', () {
@@ -1683,6 +1685,50 @@ void main() {
     expect(report.assignments, hasLength(7));
     expect(report.assignments.first.date, DateTime(2026, 11, 1));
     expect(report.assignments.last.date, DateTime(2026, 11, 7));
+  });
+
+  test('does not infer GEN afternoon from an unlabeled row with worker data', () {
+    final input = ShiftParserInput(
+      spreadsheetId: 'spreadsheet',
+      spreadsheetTitle: 'Roster',
+      sheetId: 91,
+      sheetTitle: 'December 2569',
+      timeZone: 'Asia/Bangkok',
+      cells: [
+        ..._row(0, ['GEN ประจำเดือน ธันวาคม พ.ศ. 2569']),
+        ..._row(1, ['วันที่', ...List<int>.generate(31, (index) => index + 1)]),
+        ..._row(2, ['GEN', 'ผู้ปฏิบัติงาน A']),
+        ..._row(3, [
+          null,
+          ...List<Object?>.filled(8, null),
+          'ผู้ปฏิบัติงาน B',
+        ]),
+      ],
+    );
+
+    final report = const MonthlyRosterSectionParser().parse(input);
+
+    expect(report.sections, hasLength(1));
+    expect(report.assignments, hasLength(1));
+    expect(report.assignments.single.rowLabel, 'GEN');
+    expect(report.assignments.single.workerName, 'ผู้ปฏิบัติงาน A');
+    expect(report.assignments.single.date, DateTime(2026, 12, 1));
+    expect(report.assignments.single.sourceCell, 'B3');
+    expect(
+      report.warnings.any(
+        (warning) =>
+            warning.contains('แถว 4') &&
+            warning.contains('ไม่มีป้ายชื่อเวร'),
+      ),
+      isTrue,
+    );
+    expect(
+      report.sections.single.sourceCells.any(
+        (cell) => cell.a1 == 'J4' && cell.text == 'ผู้ปฏิบัติงาน B',
+      ),
+      isTrue,
+      reason: 'The unlabeled row must remain in source evidence for review.',
+    );
   });
 
 }
