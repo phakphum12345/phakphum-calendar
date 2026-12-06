@@ -269,7 +269,6 @@ void main() {
     final gateway = HttpOrganizationAdminGateway(
       baseUrl: 'https://api.example.com',
       idToken: () async => 'test-id-token',
-      requestIdProvider: () => 'organization-transport-123',
       client: MockClient((request) async {
         requestCount++;
         sentRequestId = request.headers['x-request-id'];
@@ -280,13 +279,16 @@ void main() {
     await expectLater(
       gateway.requestMembership(organizationSlug: 'radiology', employeeId: 'EMP-001'),
       throwsA(
-        isA<OrganizationAdminApiException>()
-            .having((error) => error.statusCode, 'statusCode', 0)
-            .having((error) => error.code, 'code', 'network_error')
-            .having((error) => error.correlationId, 'correlationId', 'organization-transport-123'),
+        predicate(
+          (error) =>
+              error is OrganizationAdminApiException &&
+              error.statusCode == 0 &&
+              error.code == 'network_error' &&
+              error.correlationId == sentRequestId,
+        ),
       ),
     );
-    expect(sentRequestId, 'organization-transport-123');
+    expect(sentRequestId, isNotEmpty);
     expect(requestCount, 1);
     gateway.close();
   });
