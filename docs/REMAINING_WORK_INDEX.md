@@ -6,6 +6,7 @@
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
 - Main SHA: `919a370c6242eeda6ac71bb83a610709a459b3c4`; merge commit and latest application-code baseline for PR #342.
+- GitHub Pages frontend is published at [https://phakphum12345.github.io/phakphum-calendar/](https://phakphum12345.github.io/phakphum-calendar/) on exact SHA `919a370c6242eeda6ac71bb83a610709a459b3c4`, in **local-only** mode. The deploy job fetched `/` and `/deployment.json` and verified the SHA. `ORGANIZATION_API_BASE_URL` was empty; no shared Laravel backend or organization mode is established.
 - Current PR inventory: 342 records, 338 targeting `main` (295 merged; 42 closed without merge; 1 open), and 4 merged into other base branches. PR #342 merged the general unlabeled-roster-row safety fix at `919a370c6242eeda6ac71bb83a610709a459b3c4`; PR #341 is the sole open documentation reconciliation PR.
 - Branch refs: **362** retrieved on 2026-12-06 after opening PRs #341 and #342. This is a fresh count only; branch-to-PR association and ancestry/file-level classification have not yet been refreshed for all 362 tips. The earlier 353-ref inventory remains a historical snapshot. Preserve refs; do not delete or force-update any branch.
 - Main branch protection: **disabled** (`protected=false`; required status checks enforcement off). No claim of enforced PR gates is made.
