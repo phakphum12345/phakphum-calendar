@@ -99,8 +99,8 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
 - [Laravel production deployment runbook](../backend/PRODUCTION_DEPLOYMENT.md) — deployment preparation only; no production target or deployment is declared.
 
 ## 11. Delivery and audit
-- [Current documentation reconciliation baseline](governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md)
-- [Documentation reconciliation register](governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md) — 224-path historical baseline plus the current 12-path delta; full body review remains open.
+- [Historical documentation reconciliation baseline](governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md)
+- [Documentation reconciliation register](governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md) — 224-path historical baseline plus the 12-path delta (8 PARTIAL, 4 UNRECONCILED); full body review remains open.
 - [Requirement-to-source/test traceability](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md)
 - [Master Work Index](REMAINING_WORK_INDEX.md) — live repository and acceptance status.
 - [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) — canonical work package registry.
@@ -109,13 +109,12 @@ Legacy root-level documents are retained and catalogued below. New canonical wor
 - [PR_DELIVERY_TRACKER_2026-11-25.md](PR_DELIVERY_TRACKER_2026-11-25.md)
 - [REMAINING_WORK_INDEX.md](REMAINING_WORK_INDEX.md)
 - [END_TO_END_ACCEPTANCE_MATRIX.md](END_TO_END_ACCEPTANCE_MATRIX.md)
-- [PR_DELIVERY_TRACKER_2026-11-25.md](PR_DELIVERY_TRACKER_2026-11-25.md) (current)
 - [PR_DELIVERY_TRACKER_2026-11-24.md](PR_DELIVERY_TRACKER_2026-11-24.md) (historical)
 - Audit history: [REPOSITORY_AUDIT.md](REPOSITORY_AUDIT.md), [PROJECT_AUDIT.md](PROJECT_AUDIT.md), [END_TO_END_REPOSITORY_AUDIT.md](END_TO_END_REPOSITORY_AUDIT.md), [END_TO_END_COMPLETION_AUDIT_2026-11-23.md](END_TO_END_COMPLETION_AUDIT_2026-11-23.md).
 
 ## 12. Historical root-level Markdown inventory
 
-This is a root-level-only historical list, not the complete recursive docs inventory. The current 207-file recursive inventory is linked in section 1.
+This is a root-level-only historical list, not the complete recursive docs inventory. The current recursive inventory is **236 Markdown/MDX documentation files, one standalone HTML guide and one Flutter web app shell**; use the live [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) and [documentation reconciliation register](governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md).
 - [AI_ASSISTANT_END_TO_END_COMPLETION.md](AI_ASSISTANT_END_TO_END_COMPLETION.md)
 - [AI_PROVIDER_RESEARCH_FOUNDATION.md](AI_PROVIDER_RESEARCH_FOUNDATION.md)
 - [AI_ROSTER_ANALYZER_LOGIC_TH.md](AI_ROSTER_ANALYZER_LOGIC_TH.md)
