@@ -320,7 +320,18 @@ class BackendCalendarSyncCoordinationGateway
       'DELETE' => _http.delete(uri, headers: headers, body: encodedBody),
       _ => throw ArgumentError.value(method, 'method'),
     };
-    final response = await pending.timeout(const Duration(seconds: 15));
+    final http.Response response;
+    try {
+      response = await pending.timeout(const Duration(seconds: 15));
+    } on Exception {
+      // A failed write may have reached the backend; do not retry here.
+      throw CalendarSyncCoordinationException(
+        0,
+        'Unable to connect to the server.',
+        code: 'network_error',
+        correlationId: requestId,
+      );
+    }
     final Object? decoded;
     try {
       decoded = jsonDecode(response.body);
