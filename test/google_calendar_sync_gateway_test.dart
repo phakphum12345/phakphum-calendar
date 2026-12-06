@@ -90,7 +90,7 @@ void main() {
     final client = MockClient((request) async {
       requests.add(request);
       final pageToken = request.url.queryParameters['pageToken'];
-      final event = (String id, String syncId) => {
+      Map<String, Object?> event(String id, String syncId) => {
         'id': id,
         'summary': 'GEN เช้า',
         'start': {'dateTime': '2026-12-01T01:00:00Z'},
