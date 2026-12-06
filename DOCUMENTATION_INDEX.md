@@ -16,7 +16,7 @@ This file is the central map of project documentation. Prefer updating an existi
 - Current repository tree contains **238 Markdown/MDX/RST/AsciiDoc/HTML documentation files**. The 207/221 counts referenced in the historical reconciliation records are dated snapshots, not current totals.
 - [Master Work Index](docs/REMAINING_WORK_INDEX.md) is the live status and external-blocker register.
 - [Project Work Breakdown and Dependency Map](docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) is the canonical task/dependency registry.
-- [Branch Reference Inventory](docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md) records the historical 353-ref snapshot and the latest 360-ref delta; branch-tip ancestry classification remains incomplete.
+- [Branch Reference Inventory](docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md) records the historical 353-ref snapshot and the latest 362-ref delta; branch-tip ancestry classification remains incomplete.
 - [E2E completion protocol](docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md) defines evidence and closure gates.
 - [Roster parser reliability specification](docs/ROSTER_PARSER_RELIABILITY_SPEC.md), [Grid import review workflow](docs/GRID_IMPORT_REVIEW_WORKFLOW.md), and [Roster capability matrix](docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md) record the import-specific contracts and remaining acceptance boundaries.
 
