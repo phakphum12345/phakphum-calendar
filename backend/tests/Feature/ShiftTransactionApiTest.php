@@ -308,6 +308,59 @@ class ShiftTransactionApiTest extends TestCase
         $this->getJson("/api/v1/shift-transactions/{$created['id']}", $this->auth('outsider-token'))->assertForbidden();
     }
 
+    public function test_unrelated_account_cannot_read_or_mutate_personal_transaction_or_sync_state(): void
+    {
+        $this->signIn('alice-token');
+        $this->signIn('bob-token');
+        $this->signIn('outsider-token');
+
+        $created = $this->postJson('/api/v1/shift-transactions', $this->giveUp(), [
+            'Authorization' => 'Bearer alice-token',
+            'Idempotency-Key' => 'outsider-transaction-boundary',
+        ])->assertCreated()->json('data');
+        $transactionId = $created['id'];
+
+        $this->getJson(
+            "/api/v1/shift-transactions/{$transactionId}",
+            $this->auth('outsider-token'),
+        )->assertForbidden();
+
+        $actions = [
+            ['confirm', []],
+            ['reject', ['reason' => 'not a participant']],
+            ['approve', []],
+            ['reject-by-approver', ['reason' => 'not a manager']],
+            ['cancel', []],
+            ['calendar-sync/start', ['preview_confirmed' => true]],
+            ['calendar-sync/complete', ['calendar_event_ids' => ['outsider-event']]],
+            ['calendar-sync/verify', ['google_access_token' => str_repeat('x', 24)]],
+            ['calendar-sync/fail', ['reason' => 'outsider attempt']],
+            ['fulfill', ['transfer_id' => 'transfer-1']],
+        ];
+
+        foreach ($actions as [$action, $payload]) {
+            $this->postJson(
+                "/api/v1/shift-transactions/{$transactionId}/{$action}",
+                $payload,
+                $this->auth('outsider-token'),
+            )->assertForbidden();
+        }
+
+        $this->assertDatabaseHas('shift_transactions', [
+            'id' => $transactionId,
+            'status' => 'pending_response',
+            'sync_status' => 'not_started',
+            'version' => 1,
+        ]);
+        $this->assertDatabaseCount('shift_transaction_events', 1);
+        $this->assertDatabaseCount('shift_transaction_sync_attempts', 0);
+        $this->assertDatabaseHas('shift_transaction_transfers', [
+            'transaction_id' => $transactionId,
+            'transfer_key' => 'transfer-1',
+            'fulfilled_at' => null,
+        ]);
+    }
+
     public function test_calendar_sync_failure_is_recorded_and_retryable(): void
     {
         $this->signIn('alice-token');
