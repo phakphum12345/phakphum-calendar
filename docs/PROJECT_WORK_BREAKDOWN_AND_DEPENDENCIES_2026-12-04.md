@@ -1,7 +1,7 @@
 # Project Work Breakdown and Dependency Map
 
 **Repository:** `phakphum12345/phakphum-calendar`  
-**Baseline:** `main` @ `a5f0f647d3eef42c0385ad035393eb84895728cd` (2026-12-06; PR #330 merge)  
+**Baseline:** `main` @ `91c47b36462c05338cb71a8b2492813e9da76b80` (2026-12-06; PR #331 documentation merge); latest application-code baseline `a5f0f647d3eef42c0385ad035393eb84895728cd` (PR #330)  
 **Status:** planned / evidence-gated. This plan does not claim implementation or production acceptance.
 
 ## 1. Operating rules and definition of done
@@ -67,7 +67,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 - [ ] Complete row-by-row mapping of requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history. The Dec 5 addendum refreshes baseline and top-level evidence, not every legacy row.
 - [ ] The 337-ref inventory is dated 2026-12-05 and is historical only. Re-fetch current refs and classify each branch tip against this main SHA; preserve refs and do not delete branches.
 - [ ] Complete file-level classification of all branch refs after a fresh inventory; no branch deletion without explicit approval.
-- [x] Reconcile the live open-PR queue: PR #317 remains the sole open PR after PR #330 merged (rechecked 2026-12-06). This does not close project work packages.
+- [x] Reconcile the live open-PR queue: PR #317's five-file content is merged through #331; #317 is closed as superseded. PR #333 is the active API-01 transport-correlation implementation. This does not close project work packages.
 - [ ] Propose branch protection/rulesets: PR required, required checks, stale approval dismissal, conversation resolution, no force push. Apply only after owner approval.
 - [ ] Maintain evidence ledger: baseline SHA, task ID, PR/head SHA, check IDs, reviews, merge SHA, post-merge checks.
 
@@ -297,7 +297,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 - PR #318 (Laravel API error-envelope status/Request ID tests) merged at `a5f0f647d3eef42c0385ad035393eb84895728cd` after 12/13 exact-head check runs succeeded; one retry helper was skipped. Post-merge workflows are being checked separately.
 - PR #306 is merged and supplies shared Schedule/Calendar/Grid Import Journal request correlation.
 - PR #307 was closed without merge as a duplicate after its distinct helper was ported into the API-01 implementation; do not reopen it without identifying unique missing code.
-- PR #317 remains the sole open PR for the documentation reconciliation as of 2026-12-06; its base is stale and its content is being ported onto current main.
+- PR #317 was closed as superseded after its five documentation files were ported and merged through PR #331 on current main. PR #333 carries the next API-01 code/test slice.
 - PRs #299–#303 are merged to main; PR #304's compact-spacing implementation was carried into #314, which is also merged. The corresponding UX implementation slices are mainline, but accessibility, device, performance and release acceptance remain open.
 - The 337-ref branch inventory is a historical 2026-12-05 count only. Re-fetch and classify current branch tips; do not delete or force-update unclassified refs.
 - Merge gate: no Draft merge; no merge with pending/queued/in-progress/failed/cancelled/skipped/missing/unknown applicable checks; reviews and conversations must be resolved; post-merge checks must be fetched for exact merge SHA.
