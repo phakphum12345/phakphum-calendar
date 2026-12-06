@@ -922,14 +922,11 @@ class OrganizationController
 
     private function lockManager(int|string $userId, string $organizationId): object
     {
-        // All membership mutations for an organization acquire this lock first.
-        // This serializes authorization with concurrent membership revocation.
-        $organization = DB::table('organizations')
+        // Serialize manager writes with membership revocation without exposing organization existence.
+        DB::table('organizations')
             ->where('id', $organizationId)
             ->lockForUpdate()
             ->first();
-
-        abort_unless($organization !== null, 404, 'Organization was not found.');
 
         $membership = DB::table('organization_memberships')
             ->where('organization_id', $organizationId)
