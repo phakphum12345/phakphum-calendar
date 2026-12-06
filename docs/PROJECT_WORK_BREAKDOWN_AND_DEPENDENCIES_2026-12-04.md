@@ -1,7 +1,7 @@
 # Project Work Breakdown and Dependency Map
 
 **Repository:** `phakphum12345/phakphum-calendar`  
-**Baseline:** `main` @ `f1051d40b8114fbab48c00da9c0958de6fc17691` (2026-12-05; PR #314 merge)  
+**Baseline:** `main` @ `a5f0f647d3eef42c0385ad035393eb84895728cd` (2026-12-05; PR #318 merge)  
 **Status:** planned / evidence-gated. This plan does not claim implementation or production acceptance.
 
 ## 1. Operating rules and definition of done
@@ -60,14 +60,14 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### GOV-01 — Repository reconciliation, governance, and source of truth
 **Priority:** P0 · **Depends on:** none  
-**Evidence/gap (rechecked 2026-12-05):** Main is `f1051d40b8114fbab48c00da9c0958de6fc17691`; PR #314 is merged; GitHub returned 0 open PRs and 333 branch refs. The Dec 4 branch inventory is historical and cannot classify the 333 current refs. Main branch protection remains disabled. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
+**Evidence/gap (rechecked 2026-12-05):** Main is `a5f0f647d3eef42c0385ad035393eb84895728cd`; PR #315, #316, #318 and #330 are merged; PR #317 remains the sole open PR in the refreshed queue. The 337-ref branch count is a 2026-12-05 historical count only; current branch tips remain unclassified. The Dec 4 branch inventory is historical and cannot classify all current refs. Main branch protection remains disabled. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
 
 **Tasks**
-- [x] Refresh the live canonical work index and exact-main workflow snapshot to `f1051d40b8114fbab48c00da9c0958de6fc17691`; requirement-to-source-test traceability and ADR index still need exact-SHA reconciliation.
-- [ ] Map requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history.
-- [ ] Inventory current 333 branch refs; only count is verified. All branch tips remain UNKNOWN until compared file-by-file with current main; preserve refs and do not delete branches.
-- [ ] Complete file-level classification of the 333 current refs; no branch deletion without explicit approval.
-- [x] Reconcile the live open-PR queue: GitHub returned 0 open PRs on 2026-12-05 after PR #314 merged. This does not close project work packages.
+- [x] Refresh the live canonical work index and dependency plan to `a5f0f647d3eef42c0385ad035393eb84895728cd`; the documentation follow-up refreshes the requirement-to-source/test matrix, ADR index and API protocol. PR #330 subsequently merged at `a5f0f647d3eef42c0385ad035393eb84895728cd`; its exact-main post-merge push workflows completed 4/4 successfully.
+- [ ] Complete row-by-row mapping of requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history. The Dec 5 addendum refreshes baseline and top-level evidence, not every legacy row.
+- [ ] The 337-ref inventory is dated 2026-12-05 and is historical only. Re-fetch current refs and classify each branch tip against this main SHA; preserve refs and do not delete branches.
+- [ ] Complete file-level classification of all branch refs after a fresh inventory; no branch deletion without explicit approval.
+- [x] Reconcile the live open-PR queue: PR #317 remains the sole open PR after PR #330 merged (rechecked 2026-12-06). This does not close project work packages.
 - [ ] Propose branch protection/rulesets: PR required, required checks, stale approval dismissal, conversation resolution, no force push. Apply only after owner approval.
 - [ ] Maintain evidence ledger: baseline SHA, task ID, PR/head SHA, check IDs, reviews, merge SHA, post-merge checks.
 
@@ -75,15 +75,16 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### API-01 — Shared API error contract and Request ID propagation
 **Priority:** P0 · **Depends on:** GOV-01  
-**Evidence/gap (rechecked on current main):** Laravel shared JSON envelope, bounded details, 5xx redaction, Request ID middleware, and notification outbox correlation are present. Schedule, Calendar Coordination, and Grid Import Journal gateways now contain shared request-context/error-contract imports and need focused tests. Transaction and Documentation clients still require complete structured error preservation; end-to-end queue/provider propagation needs separate proof. Historical PR #306 status is superseded by current source.
+**Evidence/gap (rechecked on `main` `fcc8c39`):** Laravel shared JSON envelope, bounded details, 5xx redaction, Request ID middleware, and notification outbox correlation are present. PR #306 and #316 are merged for shared Flutter client correlation/error parsing. PR #318 added Laravel error-status and Request ID regression tests for 400/401/403/404/409/412/422/429/500/503, invalid/missing/oversized IDs and Retry-After preservation. Queue/scheduler/provider propagation and route-specific acceptance still need separate proof.
 
 **Tasks**
-- [ ] Inventory every API route/controller and Flutter API client for envelope and Request ID consistency.
-- [ ] Add shared request context and structured error parsing to Schedule, Calendar Coordination, Grid Import Journal, and transaction clients (PR #306; exact-head CI pending).
-- [ ] Complete structured error preservation for transaction and Documentation APIs without feature-specific parsing drift.
-- [ ] Propagate Request ID through jobs, scheduler, provider adapters, retry/dead-letter records, and safe user diagnostics.
-- [ ] Specify stable error codes, retryability, validation shape, and backward compatibility.
-- [ ] Test success, validation, 401/403/404/409/422/429/5xx and secret redaction.
+- [ ] Complete the remaining route-by-route inventory for every Laravel API endpoint and Flutter API client; verify envelope and Request ID consistency.
+- [x] Merge shared request context/correlation for Schedule, Calendar Coordination and Grid Import Journal (PR #306).
+- [x] Merge structured error preservation and Request ID parity for Organization Admin, Documentation, Shift Transaction and Web Push clients (PR #316; exact-head CI passed 29/29, retry helper skipped).
+- [ ] Prove Request ID propagation through all jobs, scheduler, provider adapters, retry/dead-letter records, and safe user diagnostics; existing notification outbox/provider path is only partial proof.
+- [x] Specify stable error codes, retryability, validation shape, bounded details and backward compatibility in the API error/correlation contract.
+- [x] Cover global status normalization for 400/401/403/404/409/412/422/429/500/503, malformed/missing/oversized Request IDs, Retry-After preservation and 5xx redaction (PR #318).
+- [ ] Add route-specific acceptance for controller error variants and complete queue/provider correlation.
 
 **Acceptance:** one documented envelope for all APIs; no sensitive 5xx leakage; traceable Flutter → Laravel → queue/outbox → provider flow; exact-head and post-merge tests.
 
@@ -117,10 +118,10 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### IMP-02 — Central shift-code registry integration
 **Priority:** P1 · **Depends on:** IMP-01  
-**Evidence/gap:** PR #295 introduces a registry resource, not parser integration.
+**Evidence/gap (rechecked 2026-12-05):** PR #295 added the source-backed registry and PR #309 connected it to roster parsing. Parser integration is mainline; full real-source alias/collision/department acceptance remains open.
 
 **Tasks**
-- [ ] Reconcile #295 with current main and inspect every registry entry/source.
+- [x] Merge source-backed registry (#295) and parser integration (#309).
 - [ ] Define schema, locale aliases, department overrides, precedence, provenance, and versioning.
 - [ ] Integrate as a hint/normalization layer; unknown codes remain visible and are never silently rejected or rewritten.
 - [ ] Test collisions, aliases, unknown codes, localization, stale registry, and backward compatibility.
@@ -129,10 +130,11 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### IMP-03 — Image/crop/camera/URL import coverage
 **Priority:** P1 · **Depends on:** IMP-01; IMP-02 recommended  
-**Evidence/gap:** PR #296 is a limited employee-row/date-column crop path; OCR differs by platform and is not universal.
+**Evidence/gap (rechecked 2026-12-05):** PR #296 cropped screenshot import and PR #310 vertical cropped-layout support are merged. This is not universal OCR; rotated/skewed, multi-page, handwritten/printed, camera and arbitrary URL/Sheets acceptance remain separate.
 
 **Tasks**
-- [ ] Rebase #296 on latest #295, then reconcile with current main; review OCR dependencies/licensing/privacy.
+- [x] Merge cropped screenshot import (#296) and vertical cropped-layout support (#310).
+- [ ] Review remaining OCR dependencies/licensing/privacy and publish the supported matrix.
 - [ ] Define rotated/skewed, multi-page, low-resolution, multi-crop, horizontal/vertical/mixed and printed/handwritten support.
 - [ ] Map crop coordinates back to original image provenance.
 - [ ] Provide camera/gallery/file parity and user-controlled crop/rotate/deskew.
@@ -249,7 +251,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### UX-01 — Adaptive workspace, accessibility, and platform acceptance
 **Priority:** P1 · **Depends on:** GOV-01  
-**Evidence/gap:** #298 navigation and #300 focus mode are merged. #299 app bar, #301 table workspace, #302 resizing, #303 toolbar, and #304 compact spacing remain open; exact-head CI must pass after their branch reconciliation.
+**Evidence/gap (rechecked 2026-12-05):** #299 app bar, #300 focus mode, #301 roster table workspace, #302 persisted resizing, #303 adaptive monthly toolbar, and #314 compact spacing are merged. This completes those implementation slices, not the broader accessibility, performance, localization, device and production acceptance.
 
 **Tasks**
 - [x] Merge #298 navigation and #300 focus mode after the core platform gate passed.
@@ -288,13 +290,17 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 **Acceptance:** deployed backend/frontend SHAs match approved candidate; post-deploy smoke and restore/rollback evidence recorded; no production-ready claim without live proof.
 
-## 4. Existing open PR dependency handling
+## 4. Current PR dependency handling (rechecked 2026-12-05)
 
-Re-fetch all metadata and exact-head checks before action. At the Dec 4 refresh, PR #294 (read-only import contract) merged as `80a151f`; PR #298 (workspace navigation) merged as `594d278`; PR #300 (focus mode) merged as `588a97e`; PR #305 is the documentation-only GOV-01 reconciliation PR; PR #306 is the API-01 Schedule/Calendar/Grid Journal correlation slice; duplicate PR #307 was closed after porting its transaction-client request-ID helper into #306. The branch inventory now contains 325 refs. At the audit snapshot:
-
-- **Import:** #294 merged read-only import scope at `80a151f`; #295 has been retargeted to current main and its exact-head CI is running; #296 has been rebased onto the latest #295 head; both import PRs now compare ahead/behind 0 against their intended bases. Exact-head CI is pending. #295 is a registry resource, not parser integration; #296 is a crop-import slice, not universal OCR.
-- **Workspace:** #298 and #300 are merged. #299 and #301 are rebased onto current main; #302 is rebased onto #301; #303 is rebased onto #299; #304 is rebased onto #303. All workspace branches now compare ahead/behind 0 against their intended bases; fresh exact-head CI and review are still required.
-- **Merge gate:** no Draft merge; no merge with pending/queued/in-progress/failed/cancelled/skipped/missing/unknown applicable checks; reviews and conversations must be resolved; post-merge checks must be fetched for exact merge SHA.
+- PR #315 (GOV-01 live work-index refresh) merged at `955939a242289cdc99c1a7eeb47afa0e58d65e09`.
+- PR #316 (API-01 Flutter client correlation and structured-error parity) merged at `5070763299338e268a5a27807f0e506654788564` after 29/29 exact-head check runs succeeded; one retry helper check was skipped because no retry was needed.
+- PR #318 (Laravel API error-envelope status/Request ID tests) merged at `a5f0f647d3eef42c0385ad035393eb84895728cd` after 12/13 exact-head check runs succeeded; one retry helper was skipped. Post-merge workflows are being checked separately.
+- PR #306 is merged and supplies shared Schedule/Calendar/Grid Import Journal request correlation.
+- PR #307 was closed without merge as a duplicate after its distinct helper was ported into the API-01 implementation; do not reopen it without identifying unique missing code.
+- PR #317 remains the sole open PR for the documentation reconciliation as of 2026-12-06; its base is stale and its content is being ported onto current main.
+- PRs #299–#303 are merged to main; PR #304's compact-spacing implementation was carried into #314, which is also merged. The corresponding UX implementation slices are mainline, but accessibility, device, performance and release acceptance remain open.
+- The 337-ref branch inventory is a historical 2026-12-05 count only. Re-fetch and classify current branch tips; do not delete or force-update unclassified refs.
+- Merge gate: no Draft merge; no merge with pending/queued/in-progress/failed/cancelled/skipped/missing/unknown applicable checks; reviews and conversations must be resolved; post-merge checks must be fetched for exact merge SHA.
 
 ## 5. External inputs and owner decisions
 
