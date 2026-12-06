@@ -4,6 +4,16 @@
 - Applies to: Flutter clients, Laravel API, database, Google integrations, Web Push, GitHub Pages and platform release artifacts.
 - Principle: build success, a green parent workflow, an uploaded unsigned artifact, or a configured secret name is not proof of a deployed and usable product.
 
+
+
+## Current observed deployment snapshot — 2026-12-06
+
+- Frontend URL: [https://phakphum12345.github.io/phakphum-calendar/](https://phakphum12345.github.io/phakphum-calendar/).
+- Deployed frontend SHA: `919a370c6242eeda6ac71bb83a610709a459b3c4` (PR #342 merge).
+- GitHub Actions `Build and Deploy Web` / `Deploy GitHub Pages` completed successfully. The workflow recorded `PUBLISH_MODE=local-only` because `ORGANIZATION_API_BASE_URL` was empty, fetched both the site root and `/deployment.json`, and verified the deployment SHA exactly.
+- This proves the **personal/local-only frontend is published** at the recorded SHA. It does **not** prove a Laravel backend deployment, organization/shared mode, multi-user persistence, Google server integration, or production readiness.
+- The PR #342 merge SHA's overall post-merge push matrix was 8/11 successful at the latest refresh, with 3 workflows still in progress; the Pages deployment job itself had already passed.
+
 ## 1. Release identity and evidence
 
 For every candidate release, record all of the following in the release record:
@@ -45,13 +55,13 @@ Do not combine evidence from different SHAs into one pass claim. If the deployed
 
 ## 4. Flutter Web / Pages
 
-1. Require a real HTTPS `ORGANIZATION_API_BASE_URL` that points to the deployed Laravel service. A placeholder must never be used to open the workflow guard.
+1. For organization/shared-backend mode, require a real HTTPS `ORGANIZATION_API_BASE_URL` that points to the deployed Laravel service. A placeholder must never be used to open the workflow guard. Personal/local-only mode may publish only when the variable is empty and the app explicitly disables organization/shared-server features.
 2. Configure the public `WEB_PUSH_VAPID_PUBLIC_KEY` and Google OAuth web/server client identifiers to match the backend project.
 3. Verify OAuth authorized origins and redirect URIs against the final public URL.
 4. Build from the recorded frontend SHA and publish only after exact-SHA checks pass.
 5. Verify the published URL serves the expected version/SHA, service worker updates correctly, cache invalidation works, and install/update flows complete in a clean browser profile.
 6. Exercise sign-in, roster import/review/save/reload, Calendar sync preview/commit, API error display and request correlation, notification permission/subscription and offline fallback.
-7. Record the public URL, browser/version, timestamp, test account class and result. A successful build without a published URL is NOT DEPLOYED.
+7. Record the public URL, deployed frontend SHA, publication mode, browser/version, timestamp, test account class and result. Require HTTP smoke tests for both `/` and `/deployment.json` with an exact SHA match. A successful build without a published URL and deployment-SHA read-back is NOT DEPLOYED. A local-only publication is not a shared-backend production release.
 
 ## 5. Native platform distribution
 
@@ -117,4 +127,4 @@ The following are owner-controlled prerequisites, not values engineers may fabri
 - Apple signing/provisioning, Android release signing and macOS signing/notarization decisions.
 - Production backup destination, retention policy, monitoring destination and incident owner.
 
-Until these are supplied and live acceptance is recorded, production deployment and signed public distribution remain **BLOCKED / NOT VERIFIED**.
+Until these are supplied and live acceptance is recorded, Laravel backend deployment, organization/shared mode and signed public distribution remain **BLOCKED / NOT VERIFIED**. The verified local-only Pages publication above does not change that status.
