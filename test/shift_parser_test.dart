@@ -336,7 +336,7 @@ void main() {
   test('prefers the monthly section heading over a conflicting worksheet title', () {
     final days = <Object?>['วันที่', ...List.generate(30, (i) => i + 1)];
     final gen = _row('GEN');
-    final genAfternoon = _row('');
+    final genAfternoon = _row('GEN บ่าย');
     genAfternoon[26] = 'ภาคภูมิ';
 
     final shifts = parser.parseAllPeriods(
@@ -365,10 +365,10 @@ void main() {
     final novemberDays = <Object?>['วันที่', ...List.generate(30, (i) => i + 1)];
     final decemberDays = <Object?>['วันที่', ...List.generate(31, (i) => i + 1)];
     final novemberGen = _row('GEN');
-    final novemberAfternoon = _row('');
+    final novemberAfternoon = _row('GEN บ่าย');
     novemberAfternoon[26] = 'ภาคภูมิ';
     final decemberGen = _row('GEN');
-    final decemberAfternoon = _row('');
+    final decemberAfternoon = _row('GEN บ่าย');
     decemberAfternoon[3] = 'ภาคภูมิ';
 
     final shifts = parser.parseAllPeriods(
