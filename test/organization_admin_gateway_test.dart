@@ -286,7 +286,7 @@ void main() {
             .having((error) => error.correlationId, 'correlationId', 'organization-transport-123'),
       ),
     );
-    expect(sentRequestId, isNotEmpty);
+    expect(sentRequestId, 'organization-transport-123');
     expect(requestCount, 1);
     gateway.close();
   });
