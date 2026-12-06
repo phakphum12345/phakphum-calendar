@@ -248,11 +248,22 @@ class BackendGridRosterImportJournalGateway
       if (body != null) 'Content-Type': 'application/json',
     };
     final encodedBody = body == null ? null : jsonEncode(body);
-    final response = switch (method) {
-      'GET' => await _http.get(uri, headers: headers),
-      'POST' => await _http.post(uri, headers: headers, body: encodedBody),
-      _ => throw ArgumentError.value(method, 'method', 'Unsupported HTTP method.'),
-    };
+    final http.Response response;
+    try {
+      response = switch (method) {
+        'GET' => await _http.get(uri, headers: headers),
+        'POST' => await _http.post(uri, headers: headers, body: encodedBody),
+        _ => throw StateError('Unsupported HTTP method.'),
+      };
+    } on Exception {
+      // The backend may have accepted an append before the connection failed.
+      throw BackendGridRosterJournalException(
+        0,
+        'Unable to connect to the server.',
+        code: 'network_error',
+        correlationId: requestId,
+      );
+    }
 
     final Object? decoded;
     try {
