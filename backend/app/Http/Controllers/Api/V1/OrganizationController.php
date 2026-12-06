@@ -641,7 +641,7 @@ class OrganizationController
     public function joinRequests(Request $request, string $organizationId): JsonResponse
     {
         return DB::transaction(function () use ($request, $organizationId): JsonResponse {
-            $this->lockManager($request->user()->id, $organizationId);
+            $this->lockManager($request->user()->id, $organizationId, false);
 
             $requests = DB::table('organization_join_requests as requests')
                 ->join('users', 'users.id', '=', 'requests.user_id')
@@ -837,7 +837,7 @@ class OrganizationController
     public function policies(Request $request, string $organizationId): JsonResponse
     {
         return DB::transaction(function () use ($request, $organizationId): JsonResponse {
-            $this->lockMembership($request->user()->id, $organizationId);
+            $this->lockMembership($request->user()->id, $organizationId, false);
             $stored = DB::table('organization_shift_policies')
                 ->where('organization_id', $organizationId)
                 ->get()
