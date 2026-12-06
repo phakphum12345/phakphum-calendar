@@ -1722,6 +1722,13 @@ void main() {
       ),
       isTrue,
     );
+    expect(
+      report.sections.single.sourceCells.any(
+        (cell) => cell.a1 == 'J4' && cell.text == 'ผู้ปฏิบัติงาน B',
+      ),
+      isTrue,
+      reason: 'The unlabeled row must remain in source evidence for review.',
+    );
   });
 
 }
