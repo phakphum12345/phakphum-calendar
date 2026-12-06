@@ -379,6 +379,61 @@ class OrganizationApiTest extends TestCase
         $this->assertDatabaseCount('organization_membership_audit_events', 5);
     }
 
+    public function test_accounts_outside_an_organization_cannot_read_or_change_organization_settings(): void
+    {
+        $this->getJson('/api/v1/me', $this->auth('owner-token'))->assertOk();
+        $this->getJson('/api/v1/me', $this->auth('outsider-token'))->assertOk();
+
+        $organization = $this->postJson('/api/v1/organizations', [
+            'name' => 'Tenant Boundary',
+            'employee_id' => 'EMP-OWNER',
+        ], $this->auth('owner-token'))->assertCreated()->json('data');
+        $organizationId = $organization['id'];
+
+        $this->getJson(
+            "/api/v1/organizations/{$organizationId}/shift-policies",
+            $this->auth('outsider-token'),
+        )->assertForbidden();
+        $this->putJson(
+            "/api/v1/organizations/{$organizationId}/shift-policies/give_up",
+            ['requires_approval' => false],
+            $this->auth('outsider-token'),
+        )->assertForbidden();
+
+        $this->getJson(
+            "/api/v1/organizations/{$organizationId}/roster-timezone",
+            $this->auth('outsider-token'),
+        )->assertForbidden();
+        $this->putJson(
+            "/api/v1/organizations/{$organizationId}/roster-timezone",
+            ['roster_timezone' => 'Asia/Tokyo'],
+            $this->auth('outsider-token'),
+        )->assertForbidden();
+
+        $this->getJson(
+            "/api/v1/organizations/{$organizationId}/shift-pay-rules",
+            $this->auth('outsider-token'),
+        )->assertForbidden();
+        $this->putJson(
+            "/api/v1/organizations/{$organizationId}/shift-pay-rules",
+            ['expected_version' => 0, 'rules' => []],
+            $this->auth('outsider-token'),
+        )->assertForbidden();
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $organizationId,
+            'roster_timezone' => null,
+        ]);
+        $this->assertDatabaseHas('organization_shift_policies', [
+            'organization_id' => $organizationId,
+            'workflow_type' => 'give_up',
+            'requires_approval' => true,
+        ]);
+        $this->assertDatabaseMissing('organization_shift_pay_profiles', [
+            'organization_id' => $organizationId,
+        ]);
+    }
+
     private function auth(string $token): array
     {
         return ['Authorization' => 'Bearer '.$token];
