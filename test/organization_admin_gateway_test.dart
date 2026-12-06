@@ -73,7 +73,7 @@ void main() {
     );
 
     await expectLater(
-      gateway.members('org-1'),
+      gateway.requestMembership(organizationSlug: 'radiology', employeeId: 'EMP-001'),
       throwsA(
         isA<OrganizationAdminApiException>()
             .having((error) => error.statusCode, 'statusCode', 403)
