@@ -32,81 +32,81 @@ class ShiftPayEmploymentProfileController
     public function index(Request $request): JsonResponse
     {
         return DB::transaction(function () use ($request): JsonResponse {
-        $validated = $request->validate([
-            'organization_id' => ['sometimes', 'uuid', 'exists:organizations,id'],
-            'employee_id' => ['sometimes', 'string', 'max:128'],
-            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
-        ]);
+            $validated = $request->validate([
+                'organization_id' => ['sometimes', 'uuid', 'exists:organizations,id'],
+                'employee_id' => ['sometimes', 'string', 'max:128'],
+                'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            ]);
 
-        if (isset($validated['organization_id'])) {
-            $this->lockOrganizationForRead($validated['organization_id'], $request->user()->id);
-        }
+            if (isset($validated['organization_id'])) {
+                $this->lockOrganizationForRead($validated['organization_id'], $request->user()->id);
+            }
 
-        $query = DB::table('employee_compensation_profiles');
-        if (isset($validated['organization_id'])) {
-            $this->requireManager($request, $validated['organization_id']);
-            $query->where('organization_id', $validated['organization_id']);
-        } else {
-            $query->whereNull('organization_id')
-                ->where('owner_user_id', $request->user()->id);
-        }
+            $query = DB::table('employee_compensation_profiles');
+            if (isset($validated['organization_id'])) {
+                $this->requireManager($request, $validated['organization_id']);
+                $query->where('organization_id', $validated['organization_id']);
+            } else {
+                $query->whereNull('organization_id')
+                    ->where('owner_user_id', $request->user()->id);
+            }
 
-        if (isset($validated['employee_id'])) {
-            $query->where('employee_id', $validated['employee_id']);
-        }
+            if (isset($validated['employee_id'])) {
+                $query->where('employee_id', $validated['employee_id']);
+            }
 
-        $profiles = $query->orderBy('employee_id')
-            ->orderByDesc('effective_from')
-            ->orderByDesc('version')
-            ->limit((int) ($validated['limit'] ?? 100))
-            ->get();
+            $profiles = $query->orderBy('employee_id')
+                ->orderByDesc('effective_from')
+                ->orderByDesc('version')
+                ->limit((int) ($validated['limit'] ?? 100))
+                ->get();
 
-        return response()->json([
-            'data' => $profiles->map(fn (object $profile): array => $this->profileResponse($profile))->all(),
-        ]);
-    
+            return response()->json([
+                'data' => $profiles->map(fn (object $profile): array => $this->profileResponse($profile))->all(),
+            ]);
+        
         });
     }
 
     public function effective(Request $request): JsonResponse
     {
         return DB::transaction(function () use ($request): JsonResponse {
-        $validated = $request->validate([
-            'organization_id' => ['sometimes', 'uuid', 'exists:organizations,id'],
-            'employee_id' => ['required', 'string', 'max:128'],
-            'date' => ['required', 'date_format:Y-m-d'],
-        ]);
+            $validated = $request->validate([
+                'organization_id' => ['sometimes', 'uuid', 'exists:organizations,id'],
+                'employee_id' => ['required', 'string', 'max:128'],
+                'date' => ['required', 'date_format:Y-m-d'],
+            ]);
 
-        if (isset($validated['organization_id'])) {
-            $this->lockOrganizationForRead($validated['organization_id'], $request->user()->id);
-        }
+            if (isset($validated['organization_id'])) {
+                $this->lockOrganizationForRead($validated['organization_id'], $request->user()->id);
+            }
 
-        $query = DB::table('employee_compensation_profiles')
-            ->where('employee_id', $validated['employee_id'])
-            ->whereDate('effective_from', '<=', $validated['date'])
-            ->where(function ($builder) use ($validated): void {
-                $builder->whereNull('effective_to')
-                    ->orWhereDate('effective_to', '>=', $validated['date']);
-            });
+            $query = DB::table('employee_compensation_profiles')
+                ->where('employee_id', $validated['employee_id'])
+                ->whereDate('effective_from', '<=', $validated['date'])
+                ->where(function ($builder) use ($validated): void {
+                    $builder->whereNull('effective_to')
+                        ->orWhereDate('effective_to', '>=', $validated['date']);
+                });
 
-        if (isset($validated['organization_id'])) {
-            $this->requireManager($request, $validated['organization_id']);
-            $query->where('organization_id', $validated['organization_id']);
-        } else {
-            $query->whereNull('organization_id')
-                ->where('owner_user_id', $request->user()->id);
-        }
+            if (isset($validated['organization_id'])) {
+                $this->requireManager($request, $validated['organization_id']);
+                $query->where('organization_id', $validated['organization_id']);
+            } else {
+                $query->whereNull('organization_id')
+                    ->where('owner_user_id', $request->user()->id);
+            }
 
-        $profile = $query
-            ->orderByDesc('effective_from')
-            ->orderByDesc('version')
-            ->orderByDesc('created_at')
-            ->first();
+            $profile = $query
+                ->orderByDesc('effective_from')
+                ->orderByDesc('version')
+                ->orderByDesc('created_at')
+                ->first();
 
-        return response()->json([
-            'data' => $profile === null ? null : $this->profileResponse($profile),
-        ]);
-    
+            return response()->json([
+                'data' => $profile === null ? null : $this->profileResponse($profile),
+            ]);
+        
         });
     }
 
@@ -293,18 +293,18 @@ class ShiftPayEmploymentProfileController
     public function show(Request $request, string $profileId): JsonResponse
     {
         return DB::transaction(function () use ($request, $profileId): JsonResponse {
-        $profile = DB::table('employee_compensation_profiles')->where('id', $profileId)->first();
-        abort_unless($profile !== null, 404, 'Compensation profile not found.');
+            $profile = DB::table('employee_compensation_profiles')->where('id', $profileId)->first();
+            abort_unless($profile !== null, 404, 'Compensation profile not found.');
 
-        if ($profile->organization_id !== null) {
-            $this->lockOrganizationForRead($profile->organization_id, $request->user()->id);
-            $this->requireManager($request, $profile->organization_id);
-        } else {
-            abort_unless((string) $profile->owner_user_id === (string) $request->user()->id, 404);
-        }
+            if ($profile->organization_id !== null) {
+                $this->lockOrganizationForRead($profile->organization_id, $request->user()->id);
+                $this->requireManager($request, $profile->organization_id);
+            } else {
+                abort_unless((string) $profile->owner_user_id === (string) $request->user()->id, 404);
+            }
 
-        return response()->json(['data' => $this->profileResponse($profile)]);
-    
+            return response()->json(['data' => $this->profileResponse($profile)]);
+        
         });
     }
 
