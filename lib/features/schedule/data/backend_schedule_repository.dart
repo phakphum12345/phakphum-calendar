@@ -292,7 +292,7 @@ class BackendScheduleRepository implements ScheduleRepository, ScheduleRevisionS
         'GET' => await _http.get(uri, headers: headers),
         'PUT' => await _http.put(uri, headers: headers, body: encodedBody),
         'DELETE' => await _http.delete(uri, headers: headers, body: encodedBody),
-        _ => throw ArgumentError.value(method, 'method', 'Unsupported HTTP method.'),
+        _ => throw StateError('Unsupported HTTP method.'),
       };
     } on Exception {
       throw BackendScheduleApiException(
