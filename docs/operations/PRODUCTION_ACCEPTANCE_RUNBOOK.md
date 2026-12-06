@@ -12,7 +12,7 @@
 - Deployed frontend SHA: `919a370c6242eeda6ac71bb83a610709a459b3c4` (PR #342 merge).
 - GitHub Actions `Build and Deploy Web` / `Deploy GitHub Pages` completed successfully. The workflow recorded `PUBLISH_MODE=local-only` because `ORGANIZATION_API_BASE_URL` was empty, fetched both the site root and `/deployment.json`, and verified the deployment SHA exactly.
 - This proves the **personal/local-only frontend is published** at the recorded SHA. It does **not** prove a Laravel backend deployment, organization/shared mode, multi-user persistence, Google server integration, or production readiness.
-- The PR #342 merge SHA's overall post-merge push matrix was 8/11 successful at the latest refresh, with 3 workflows still in progress; the Pages deployment job itself had already passed.
+- The PR #342 merge SHA's overall post-merge push matrix completed successfully (11/11); the Pages deployment job also passed its exact-SHA HTTP smoke test.
 
 ## 1. Release identity and evidence
 
