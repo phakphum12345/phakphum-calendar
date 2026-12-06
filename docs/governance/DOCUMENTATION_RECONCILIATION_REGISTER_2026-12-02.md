@@ -426,6 +426,7 @@ These statuses apply only to the bounded review performed for PR #341. **PARTIAL
 | `docs/operations/PRODUCTION_ACCEPTANCE_RUNBOOK.md` | PARTIAL | Records the successful local-only Pages HTTP/SHA smoke test; shared-backend, integration and signed-release acceptance remain blocked. |
 | `docs/workforce/CENTRAL_SHIFT_CODE_REGISTRY.md` | PARTIAL | Compared the registry contract with the JSON seed and `ShiftCodeRegistry`; it is explicitly a source-scoped seed, not a universal parser or time-inference dictionary. External workbook fixtures and all source profiles remain unvalidated. |
 | `docs/workforce/CROPPED_IMAGE_ROSTER_IMPORT.md` | PARTIAL | Compared Web/iOS OCR, crop UI and grid parser source with the documented platform/layout boundaries; representative screenshot OCR accuracy and broader device acceptance remain unverified. |
+| `docs/DELIVERY_STATUS.md` | PARTIAL | Fixed the malformed literal newline in the platform matrix and recorded the exact local-only Pages deployment/SHA evidence; workflow policy and platform acceptance remain separate. |
 | `docs/google-workspace-setup.html` | PARTIAL | Source spot-check confirms owner-configured platform Client IDs and per-user Google account sign-in; no evidence that production OAuth credentials, consent verification or live accounts are configured. |
 | `web/index.html` | APP SHELL | Flutter web bootstrap/metadata, not documentation; frontend build/deployment validation is tracked separately. |
 
