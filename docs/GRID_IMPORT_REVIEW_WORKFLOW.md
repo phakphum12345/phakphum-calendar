@@ -1,6 +1,6 @@
 # Grid Import Review Workflow
 
-**Status:** Design specification; not implemented as a production workflow.  
+**Status:** Partially implemented on main; full source coverage and real-world acceptance remain partial.  
 **Prepared:** 2026-11-24  
 **Related:** [Master plan](UNIVERSAL_ROSTER_INTELLIGENCE_MASTER_PLAN.md), [Parser reliability](ROSTER_PARSER_RELIABILITY_SPEC.md), [Provenance and reconciliation](ROSTER_PROVENANCE_AND_RECONCILIATION.md), [Universal Generator](UNIVERSAL_GENERATOR_SPEC.md), [Implementation boundary audit](IMPLEMENTATION_BOUNDARY_AUDIT_2026-11-24.md)
 
@@ -8,7 +8,7 @@
 
 Define an additive, human-reviewed application workflow that turns a section-aware monthly roster grid into canonical schedule assignments without bypassing the existing parser, identity review, schedule validation, persistence, or Calendar authorization boundaries.
 
-This workflow is a design target. The existence of parser, adapter, diagnostics, repositories, and tests does not mean this workflow is currently reachable from a production UI.
+This is no longer design-only: main includes a local-XLSX Grid review entry point, a source-bound review/convert/commit workflow, a versioned provenance envelope, a recoverable local journal and an authenticated backend journal path. The implementation is still source-specific and must not be described as universal spreadsheet or live-provider acceptance.
 
 Non-goals:
 - replacing or changing the existing tabular Excel import route;
@@ -353,4 +353,34 @@ Review UI behavior:
 
 **Source limitation:** this entry point is for local XLSX workbooks. Google Sheets is not routed through this Grid scanner yet. Excel cell colors and hidden-sheet metadata are not exposed by the current reader and remain unavailable.
 
-**Runtime status: SKIPPED** — UI, scanner, workflow and converter tests have not been run; Dart format/analyze have not been run. The UI is source-integrated but not yet runtime-verified.
+**Historical note:** the SKIPPED statement above describes the original 2026-11-24 implementation checkpoint and is not current-main test evidence. Current-main reconciliation and exact-head CI evidence follow.
+
+
+## 19. Current mainline reconciliation — 2026-12-06
+
+**Audited production baseline:** `main@0116d323887812f684a2a52b9d7dfd02d6810f4f` (PR #340 merge). This section supersedes earlier checkpoint statements where they conflict; historical implementation notes remain for audit.
+
+### Implemented source path
+
+- `ImportExcelPage` exposes the Grid action for local XLSX input.
+- `GridRosterWorkbookScanner` scans worksheets and produces source-coordinate-aware sections; `MonthlyRosterSectionParser` and `VerticalMonthlyRosterSectionParser` support horizontal/vertical layouts, section-local periods, explicit orientation review and date correction.
+- `GridRosterReviewPage`, `GridRosterReviewSessionBuilder`, `GridRosterCanonicalConverter` and `GridRosterImportWorkflow` provide explicit per-assignment decisions, identity/template selection, conversion, journal commit, conditional Schedule save and read-back/recovery boundaries.
+- `GridRosterImportProvenance`, `GridRosterBundleJournal` and `BackendGridRosterImportJournalGateway` provide versioned provenance and local/backend journal foundations. The backend journal remains personal-account scoped; it is not organization-shared Schedule storage.
+- PR #320 added an E2E test using a synthetic XLSX fixture through backend persistence, journal read-back and Calendar preview. Its exact-head workflows completed 14/14 successfully. This is automated fixture evidence, not validation of the user's original workbook or a live Google Calendar write.
+
+### Merged regression evidence
+
+- PR #192 (Grid review/persistence foundations) merged; its final Pull Request Gate and Cross-platform Runtime runs completed successfully.
+- PR #255 (X-OPD blank-column/source-coordinate regression tests) merged; 12/12 exact-head workflows succeeded. It changed tests, not parser behavior.
+- PR #309 (source-backed shift-code registry integration) merged; 14/14 exact-head workflows succeeded.
+- PR #310 (vertical cropped-image layout support) merged; 14/14 exact-head workflows succeeded.
+- PR #322 (cropped OCR out-of-order date diagnostics) merged; 13/13 exact-head workflows succeeded.
+- PR #324 (camera/gallery capture entry path) merged; 13/13 exact-head workflows succeeded.
+
+### Current boundaries — do not overstate support
+
+- The Grid scanner entry point described here is for local XLSX. Google Sheets is not routed through this same Grid scanner/review pipeline; the existing Sheets importer is a separate source path.
+- The current XLSX reader does not expose all Excel semantics: hidden-sheet metadata and cell-color/style evidence remain unavailable; formula-empty/merged-header fidelity must be reported according to reader capability, not inferred.
+- Cropped-image OCR is a separate path: Web and iOS 17+ only, editable recognized text, and a deterministic single-grid parser. It is not universal OCR; Android/desktop OCR, arbitrary multi-page or rotated/multi-table images, handwriting and arbitrary merged/multi-level image headers remain unsupported.
+- Reviewer label is self-reported rather than authenticated identity. The source image is not written back to the workbook or Sheet. No Calendar synchronization is invoked by Grid Schedule save.
+- Original X-OPD/PORTABLE/Clinic workbook acceptance, large-file performance, cross-device crash/recovery drills, and full import-to-live-Calendar acceptance remain partial or externally blocked.
