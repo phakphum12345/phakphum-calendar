@@ -1,27 +1,27 @@
 # Master Work Index — live baseline 2026-12-06
 
-> **Current verified snapshot** anchored to production `main` SHA `a5f0f647d3eef42c0385ad035393eb84895728cd` (PR #330 merge). This live section is refreshed from GitHub on 2026-12-06. Historical snapshots below are retained for audit only and must not be read as current state.
+> **Current verified snapshot** anchored to production `main` SHA `88116d35c4351e4ce42eeb3452723767c19011ff` (PR #333 application-code merge). PR #333 is the latest application-code baseline. This live section is refreshed from GitHub on 2026-12-06. Historical snapshots below are retained for audit only and must not be read as current state.
 
 ## Repository inventory (2026-12-06)
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Main SHA: `a5f0f647d3eef42c0385ad035393eb84895728cd`; merge commit for PR #330.
-- Open pull requests: **1** at the time of this audit — PR #317 (GOV-01/API-01 documentation reconciliation). PR #315, #316 and #318 are merged.
-- Branch refs: the last verified count was **337 on 2026-12-05**. This is historical only; the current count and branch-tip classifications have not yet been refreshed. Do not delete or force-update branches from this count.
+- Main SHA: `88116d35c4351e4ce42eeb3452723767c19011ff`; merge commit and latest application-code baseline for PR #333.
+- Open pull requests at this refresh: **1** — PR #335 (reconciled live governance/work-index refresh on current main). PR #333 is merged; PR #334 is closed as superseded by #335; PR #317 and #332 remain closed as superseded; PR #331 is merged.
+- Branch refs: **353** retrieved on 2026-12-06. PR-head association: 2 open, 286 merged, 40 closed-unmerged, 25 with no matching PR head ref. These categories do not prove branch ancestry or content disposition. See [complete branch reference inventory](governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md). All branch tips still require ancestry/file-level review; preserve refs and do not delete or force-update any branch.
 - Main branch protection: **disabled** (`protected=false`; required status checks enforcement off). No claim of enforced PR gates is made.
-- Main push workflows for this exact SHA: **4/4 workflows completed successfully** (Dependency Security, Laravel Backend CI, Auto Detect CI, Cross-platform Runtime). This is separate from live production deployment or deployed-SHA proof.
+- Main push workflows for this exact SHA: **11/11 workflows completed successfully** after PR #333 merged (Dependency Security, Final Gate, Build Linux, Dart Format Baseline Audit, Build Android, Build and Deploy Web, Build iOS, Auto Detect CI, Build macOS (Xcode), Cross-platform Runtime, Build Windows). This is CI evidence, not proof that a production URL is serving the deployed SHA.
 - The successful Web workflow is CI/deployment-workflow evidence only; it does not independently prove the public site is serving this exact SHA. Deployed-SHA/runtime verification remains open.
 - GitHub repository settings report `has_issues=false`; the work packages in [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) remain the canonical task registry. Do not claim GitHub Issues were created.
-- PR #315 refreshed the live work index and dependency plan; PR #330 is now the latest production-main merge. Historical snapshots below are retained for audit only; the old nine-open-PR table and all earlier SHA/count claims are superseded.
+- PR #331 merged the GOV-01 documentation reconciliation on 2026-12-06. PR #333 merged API-01 transport-failure Request ID preservation at `88116d35c4351e4ce42eeb3452723767c19011ff`; PR #334 is closed as superseded by reconciled PR #335. PR #317 and #332 remain closed as superseded. Historical snapshots below are retained for audit only.
 
 ## Open PR inventory and dependency state
 
-One open PR was returned: #317, the documentation reconciliation PR (its original base is behind current main and must be reconciled before merge). This does not imply project completion: the dependency registry still contains unaccepted work packages and external acceptance blockers.
+One open PR is in the reconciled queue: #335, the live governance/work-index refresh based directly on current main. This does not imply project completion: the dependency registry still contains unaccepted work packages and external acceptance blockers.
 
 ## Current execution focus
 
-1. **GOV-01 — repository reconciliation:** live index is refreshed to this SHA; PR #317's governance, traceability, ADR and API protocol changes are being ported onto this baseline; refresh branch inventory and classify tips as UNKNOWN until inspected; no branch deletion; propose governance settings separately for owner approval.
-2. **API-01 — shared API error and correlation contract:** PR #306 and #316 are merged for shared Flutter client correlation/error parsing. PR #318 added Laravel error-status and Request ID regression coverage; queue/provider propagation and route-specific acceptance remain open. Laravel envelope, Request ID middleware and notification outbox/provider correlation exist; queue/provider and route-wide acceptance remains open.
+1. **GOV-01 — repository reconciliation:** PR #331 merged the five-file governance/traceability/ADR/API protocol port. Remaining GOV-01 work is row-by-row evidence reconciliation and a fresh branch inventory with tip classification; no branch deletion; propose governance settings separately for owner approval.
+2. **API-01 — shared API error and correlation contract:** PR #306 and #316 are merged for shared Flutter client correlation/error parsing; PR #318 added Laravel error-status and Request ID regression coverage; PR #333 now preserves Request IDs across Documentation and Shift Transaction client transport failures. Queue/provider propagation beyond notification outbox and route-specific acceptance remain open.
 3. **SEC-01 — identity and tenant isolation:** route-level authorization, IDOR, membership revocation races, and OAuth lifecycle acceptance.
 4. **IMP-01 — evidence-backed roster fixtures:** real permissioned workbooks are external blockers; synthetic fixtures do not substitute for the original X-OPD/PORTABLE/Clinic sources.
 5. **SCH/CAL/TXN/PAY/NOTIF/DOC/OPS/REL:** continue in dependency order with provider/runtime evidence, not documentation-only completion claims.
@@ -36,16 +36,16 @@ One open PR was returned: #317, the documentation reconciliation PR (its origina
 
 ## Recent delivery snapshot (2026-12-06)
 
-- PR #315 refreshed the work index; PR #316 merged client-side Request ID and typed-error parity; PR #318 merged Laravel error-envelope status/Request ID regression tests. PR #330 merged Google Calendar deleted-event verification regression coverage at `a5f0f647d3eef42c0385ad035393eb84895728cd`; its 4/4 post-merge workflows passed.
+- PR #315 refreshed the work index; PR #316 merged client-side Request ID and typed-error parity; PR #318 merged Laravel error-envelope status/Request ID regression tests. PR #330 merged Google Calendar deleted-event verification regression coverage at `a5f0f647d3eef42c0385ad035393eb84895728cd`; its 4/4 post-merge workflows passed. PR #331 then merged the GOV-01 documentation reconciliation at `91c47b36462c05338cb71a8b2492813e9da76b80`; PR #333 merged the client transport-failure correlation fix at `88116d35c4351e4ce42eeb3452723767c19011ff` after 12/12 exact-head workflows passed.
 - PR #295/#309 delivered the source-backed shift-code registry and parser integration; #296/#310 delivered cropped screenshot and vertical crop import foundations. PR #299–#303 are merged to main; PR #304's compact-spacing implementation was carried into #314, which merged to main.
-- PR #306 merged the shared Schedule/Calendar/Grid Import Journal correlation slice. PR #317 remains the only open PR; its governance, traceability, ADR and API protocol changes are being reconciled onto the latest main SHA.
+- PR #306 merged the shared Schedule/Calendar/Grid Import Journal correlation slice. PR #317 is closed as superseded by merged PR #331. PR #333 merged typed `network_error` exceptions retaining outbound Request IDs for Documentation API and Shift Transaction API transport failures; exact-head CI passed 12/12. All 11 post-merge main workflows on exact main SHA `88116d35c4351e4ce42eeb3452723767c19011ff` completed successfully.
 - PR #307 was closed without merge as a duplicate; do not reopen it without a distinct missing change.
 
 ## Canonical references
 
 - [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) — task registry and dependency graph.
 - [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md) — historical Dec 4 branch audit; not a complete Dec 5 branch classification.
-- [API error and request-correlation contract](protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md) — detailed protocol baseline; update after cross-feature implementation and tests.
+- [API error and request-correlation contract](protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md) — source audit updated through merged PR #333; broader route-by-route and provider acceptance remain open.
 
 ---
 
@@ -103,8 +103,8 @@ One open PR was returned: #317, the documentation reconciliation PR (its origina
 | Workstream | Current evidence | Remaining work |
 |---|---|---|
 | Calendar and Duty Roster | Horizontal/vertical/grid parsing, review, provenance and persistence foundations exist; PR #255 is merged. Synthetic regressions cover row 33 `เวรเช้า14 ชั้น` (B33–AE33, U14) and X-OPD duplicate day 30/missing 17–29 with section isolation; a 181-day multi-department fixture exists. | Run the original X-OPD/PORTABLE/Clinic workbooks to verify real source coordinates and mappings; large-file performance; full import-review-save-restore E2E; override preservation on live Calendar resync. |
-| Shift Transactions | Laravel transaction service, approval/history, transfer legs, Calendar event verifier and fulfillment matcher exist; #271 replay/idempotency fix is merged. PR #270 carries structured Flutter API error preservation. | Complete lifecycle/concurrency matrix; exchange-back and multi-leg cases; real giver/receiver accounts; event deletion/ETag conflicts; recipient fulfillment; ensure Calendar sync is never mistaken for fulfillment; merge #270 after exact-head checks. |
-| Shift Pay and Workforce | Personal/Organization/Hybrid profiles, approved work confirmations, immutable snapshots, corrections, monthly statements and exports exist. PR #279 implements Dart/PHP half-up rounding parity with boundary regressions; exact-head CI is pending. | Recipient-side per-shift/hour/day/task evidence; offline/all-mode acceptance; production DB concurrency; employer policy for breaks/overtime/holidays and partial-month salary; tenant/role matrix. |
+| Shift Transactions | Laravel transaction service, approval/history, transfer legs, Calendar event verifier and fulfillment matcher exist; #270 structured Flutter API error preservation and #271 replay/idempotency are merged. | Complete lifecycle/concurrency matrix; exchange-back and multi-leg cases; real giver/receiver accounts; event deletion/ETag conflicts; recipient fulfillment; ensure Calendar sync is never mistaken for fulfillment; merge #270 after exact-head checks. |
+| Shift Pay and Workforce | Personal/Organization/Hybrid profiles, approved work confirmations, immutable snapshots, corrections, monthly statements and exports exist. PR #279 merged Dart/PHP half-up rounding parity with boundary regressions at `3cce23d5b3646b77ace649efb1cfd8667417c1c8`; its 12/12 post-merge workflows passed. | Recipient-side per-shift/hour/day/task evidence; offline/all-mode acceptance; production DB concurrency; employer policy for breaks/overtime/holidays and partial-month salary; tenant/role matrix. |
 | Authentication and Organization | Laravel Google identity verification, membership and role guards, organization APIs exist. | Public OAuth clients/origins/redirects/consent; ordinary non-owner account/device acceptance; linking/recovery/revocation/session lifecycle; nonce/replay; exhaustive IDOR and membership-revocation race tests. |
 | Google Calendar and Drive | Scoped OAuth gateways, stable event identity, sync coordination/retry and Drive revision restore foundations exist. | Controlled live provider acceptance; incremental sync token and 410 recovery; ambiguous timeout and ETag conflict recovery; timezone acceptance; prove given/received/canceled/user overrides survive resync. |
 | AI Assistant | Local deterministic/offline help and analyzer foundations exist. | Authenticated server-side provider runtime; roster endpoint; consent/context minimization; tenant authorization; prompt-injection defenses; privacy/retention; source-grounded citations and external retrieval; safe outage/quota handling. |

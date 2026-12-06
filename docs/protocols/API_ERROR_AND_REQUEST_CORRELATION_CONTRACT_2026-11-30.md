@@ -2,9 +2,11 @@
 
 > ## Current baseline note — 2026-12-06
 >
-> - Repository main is now `a5f0f647d3eef42c0385ad035393eb84895728cd` (PR #330). PR #330 is a Calendar verification test change and does not add new API error-envelope or Request ID propagation evidence.
-> - The detailed source reconciliation below is dated 2026-12-05 at PR #318 baseline; it remains a historical audit until route, queue, scheduler and provider paths are rechecked against the current source.
-> - Remaining API-01 acceptance is unchanged: route-by-route controller error coverage and end-to-end Request ID propagation beyond the notification outbox/provider path remain unverified.
+> - Current production `main` and latest application-code baseline are `88116d35c4351e4ce42eeb3452723767c19011ff` after PR #333.
+> - The detailed source reconciliation below remains a historical audit at PR #318 baseline; the current implementation was rechecked for Request ID behavior in the API middleware, Flutter transaction/documentation clients and notification outbox worker.
+> - Confirmed existing coverage: notification outbox persists a validated Request ID and passes it to the Web Push transport; tests cover that path.
+> - Newly confirmed gap: Flutter documentation and shift-transaction clients lost the outbound Request ID when the HTTP transport threw before a response was returned. PR #333 merged this fix at `88116d35c4351e4ce42eeb3452723767c19011ff`; exact-head CI passed 12/12. Documentation and Shift Transaction clients now throw typed `network_error` exceptions retaining the original outbound correlation ID on transport failure; regression tests cover GET/POST and prove no automatic retry. This closes the identified client-side gap only.
+> - Remaining API-01 acceptance: route-by-route controller error coverage, other feature-client transport parity, scheduler/provider correlation outside the notification outbox, and ambiguous provider write reconciliation remain unverified.
 >
 > ---
 
