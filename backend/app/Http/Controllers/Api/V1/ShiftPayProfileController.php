@@ -17,42 +17,47 @@ class ShiftPayProfileController
     public function show(Request $request): JsonResponse
     {
         $userId = $request->user()->id;
-        $profile = DB::table('user_shift_pay_profiles')->where('user_id', $userId)->first();
-        $mode = $profile->mode ?? 'personal';
-        $organizationId = $profile->organization_id ?? null;
 
-        $organizationRules = [];
-        $organizationCurrency = $profile->currency_code ?? 'THB';
-        $organizationDecimalPlaces = (int) ($profile->decimal_places ?? 2);
-        $organizationWeeklyDaysOff = [];
-        $organizationDateOverrides = [];
-        if ($organizationId !== null) {
-            $this->requireMembership($userId, $organizationId);
-            $organizationProfile = DB::table('organization_shift_pay_profiles')
-                ->where('organization_id', $organizationId)->first();
-            if ($organizationProfile !== null) {
-                $organizationRules = $this->decodeRules($organizationProfile->rules);
-                $organizationCurrency = $organizationProfile->currency_code;
-                $organizationDecimalPlaces = (int) $organizationProfile->decimal_places;
-                $organizationWeeklyDaysOff = $this->decodeArray($organizationProfile->weekly_days_off ?? null);
-                $organizationDateOverrides = $this->decodeArray($organizationProfile->date_overrides ?? null);
+        return DB::transaction(function () use ($userId): JsonResponse {
+            $profile = DB::table('user_shift_pay_profiles')->where('user_id', $userId)->first();
+            $mode = $profile->mode ?? 'personal';
+            $organizationId = $profile->organization_id ?? null;
+
+            $organizationRules = [];
+            $organizationCurrency = $profile->currency_code ?? 'THB';
+            $organizationDecimalPlaces = (int) ($profile->decimal_places ?? 2);
+            $organizationWeeklyDaysOff = [];
+            $organizationDateOverrides = [];
+            if ($organizationId !== null) {
+                $this->lockMembership($userId, $organizationId, false);
+                $organizationProfile = DB::table('organization_shift_pay_profiles')
+                    ->where('organization_id', $organizationId)
+                    ->sharedLock()
+                    ->first();
+                if ($organizationProfile !== null) {
+                    $organizationRules = $this->decodeRules($organizationProfile->rules);
+                    $organizationCurrency = $organizationProfile->currency_code;
+                    $organizationDecimalPlaces = (int) $organizationProfile->decimal_places;
+                    $organizationWeeklyDaysOff = $this->decodeArray($organizationProfile->weekly_days_off ?? null);
+                    $organizationDateOverrides = $this->decodeArray($organizationProfile->date_overrides ?? null);
+                }
             }
-        }
 
-        return response()->json(['data' => [
-            'mode' => $mode,
-            'organization_id' => $organizationId,
-            'hybrid_priority' => $profile->hybrid_priority ?? 'requireSelection',
-            'currency_code' => $profile->currency_code ?? 'THB',
-            'decimal_places' => (int) ($profile->decimal_places ?? 2),
-            'version' => (int) ($profile->version ?? 0),
-            'personal_rules' => $this->decodeRules($profile->personal_rules ?? null),
-            'organization_rules' => $organizationRules,
-            'organization_currency_code' => $organizationCurrency,
-            'organization_decimal_places' => $organizationDecimalPlaces,
-            'organization_weekly_days_off' => $organizationWeeklyDaysOff,
-            'organization_date_overrides' => $organizationDateOverrides,
-        ]]);
+            return response()->json(['data' => [
+                'mode' => $mode,
+                'organization_id' => $organizationId,
+                'hybrid_priority' => $profile->hybrid_priority ?? 'requireSelection',
+                'currency_code' => $profile->currency_code ?? 'THB',
+                'decimal_places' => (int) ($profile->decimal_places ?? 2),
+                'version' => (int) ($profile->version ?? 0),
+                'personal_rules' => $this->decodeRules($profile->personal_rules ?? null),
+                'organization_rules' => $organizationRules,
+                'organization_currency_code' => $organizationCurrency,
+                'organization_decimal_places' => $organizationDecimalPlaces,
+                'organization_weekly_days_off' => $organizationWeeklyDaysOff,
+                'organization_date_overrides' => $organizationDateOverrides,
+            ]]);
+        });
     }
 
     public function update(Request $request): JsonResponse
@@ -108,6 +113,9 @@ class ShiftPayProfileController
 
         $now = now();
         DB::transaction(function () use ($request, $validated, $organizationId, $rules, $now): void {
+            if ($organizationId !== null) {
+                $this->lockMembership($request->user()->id, $organizationId, false);
+            }
             DB::table('users')->where('id', $request->user()->id)->lockForUpdate()->first();
             $existing = DB::table('user_shift_pay_profiles')
                 ->where('user_id', $request->user()->id)->lockForUpdate()->first();
@@ -143,19 +151,23 @@ class ShiftPayProfileController
 
     public function organizationRules(Request $request, string $organizationId): JsonResponse
     {
-        $this->requireMembership($request->user()->id, $organizationId);
-        $profile = DB::table('organization_shift_pay_profiles')
-            ->where('organization_id', $organizationId)->first();
+        return DB::transaction(function () use ($request, $organizationId): JsonResponse {
+            $this->lockMembership($request->user()->id, $organizationId, false);
+            $profile = DB::table('organization_shift_pay_profiles')
+                ->where('organization_id', $organizationId)
+                ->sharedLock()
+                ->first();
 
-        return response()->json(['data' => [
-            'organization_id' => $organizationId,
-            'currency_code' => $profile->currency_code ?? 'THB',
-            'decimal_places' => (int) ($profile->decimal_places ?? 2),
-            'version' => (int) ($profile->version ?? 0),
-            'rules' => $this->decodeRules($profile->rules ?? null),
-            'weekly_days_off' => $this->decodeArray($profile->weekly_days_off ?? null),
-            'date_overrides' => $this->decodeArray($profile->date_overrides ?? null),
-        ]]);
+            return response()->json(['data' => [
+                'organization_id' => $organizationId,
+                'currency_code' => $profile->currency_code ?? 'THB',
+                'decimal_places' => (int) ($profile->decimal_places ?? 2),
+                'version' => (int) ($profile->version ?? 0),
+                'rules' => $this->decodeRules($profile->rules ?? null),
+                'weekly_days_off' => $this->decodeArray($profile->weekly_days_off ?? null),
+                'date_overrides' => $this->decodeArray($profile->date_overrides ?? null),
+            ]]);
+        });
     }
 
     public function updateOrganizationRules(Request $request, string $organizationId): JsonResponse
@@ -251,15 +263,35 @@ class ShiftPayProfileController
         return $this->organizationRules($request, $organizationId);
     }
 
-    private function requireMembership(int|string $userId, string $organizationId): object
+    private function lockMembership(int|string $userId, string $organizationId, bool $forUpdate): object
     {
-        $membership = DB::table('organization_memberships')
+        $organizationQuery = DB::table('organizations')->where('id', $organizationId);
+        if ($forUpdate) {
+            $organizationQuery->lockForUpdate();
+        } else {
+            $organizationQuery->sharedLock();
+        }
+        $organizationQuery->first();
+
+        $membershipQuery = DB::table('organization_memberships')
             ->where('organization_id', $organizationId)
             ->where('user_id', $userId)
-            ->where('status', 'active')->first();
+            ->where('status', 'active');
+        if ($forUpdate) {
+            $membershipQuery->lockForUpdate();
+        } else {
+            $membershipQuery->sharedLock();
+        }
+        $membership = $membershipQuery->first();
+
         abort_unless($membership !== null, 403, 'Active organization membership is required.');
 
         return $membership;
+    }
+
+    private function requireMembership(int|string $userId, string $organizationId): object
+    {
+        return $this->lockMembership($userId, $organizationId, false);
     }
 
     private function requireManager(int|string $userId, string $organizationId): object

@@ -235,6 +235,8 @@ class ShiftPayProfileApiTest extends TestCase
 
         $this->getJson('/api/v1/shift-pay/profile', $this->auth('member-token'))
             ->assertForbidden();
+        $this->getJson($organizationRulesPath, $this->auth('member-token'))
+            ->assertForbidden();
         $this->putJson('/api/v1/shift-pay/profile', [
             'mode' => 'organization',
             'expected_version' => 1,

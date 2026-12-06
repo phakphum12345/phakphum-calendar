@@ -19,9 +19,10 @@ class TimezoneApiTest extends TestCase
             'owner-token' => ['sub' => 'google-owner', 'email' => 'owner@example.com', 'email_verified' => true, 'name' => 'Owner'],
             'member-token' => ['sub' => 'google-member', 'email' => 'member@example.com', 'email_verified' => true, 'name' => 'Member'],
             'outsider-token' => ['sub' => 'google-outsider', 'email' => 'outsider@example.com', 'email_verified' => true, 'name' => 'Outsider'],
+            'admin-token' => ['sub' => 'google-admin', 'email' => 'admin@example.com', 'email_verified' => true, 'name' => 'Admin'],
         ]));
 
-        foreach (['owner-token', 'member-token', 'outsider-token'] as $token) {
+        foreach (['owner-token', 'member-token', 'outsider-token', 'admin-token'] as $token) {
             $this->getJson('/api/v1/me', $this->auth($token))->assertOk();
         }
     }
@@ -141,6 +142,32 @@ class TimezoneApiTest extends TestCase
         $this->assertDatabaseHas('organizations', [
             'id' => $organization['id'],
             'roster_timezone' => 'Asia/Bangkok',
+        ]);
+    }
+
+    public function test_revoked_admin_cannot_update_organization_roster_timezone(): void
+    {
+        $organization = $this->createOrganization();
+        $this->postJson("/api/v1/organizations/{$organization['id']}/members", [
+            'email' => 'admin@example.com',
+            'employee_id' => 'EMP-ADMIN',
+            'role' => 'admin',
+        ], $this->auth('owner-token'))->assertCreated();
+
+        $adminId = DB::table('users')->where('email', 'admin@example.com')->value('id');
+        $this->deleteJson(
+            "/api/v1/organizations/{$organization['id']}/members/{$adminId}",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk();
+
+        $this->putJson("/api/v1/organizations/{$organization['id']}/roster-timezone", [
+            'roster_timezone' => 'Asia/Bangkok',
+        ], $this->auth('admin-token'))->assertForbidden();
+
+        $this->assertDatabaseHas('organizations', [
+            'id' => $organization['id'],
+            'roster_timezone' => null,
         ]);
     }
 
