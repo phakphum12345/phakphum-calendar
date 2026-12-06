@@ -20,8 +20,9 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
         $this->app->instance(GoogleIdentityTokenVerifier::class, new FakeGoogleIdentityTokenVerifier([
             'owner-token' => ['sub' => 'google-owner', 'email' => 'owner@example.com', 'email_verified' => true, 'name' => 'Owner'],
             'outsider-token' => ['sub' => 'google-outsider', 'email' => 'outsider@example.com', 'email_verified' => true, 'name' => 'Outsider'],
+            'member-token' => ['sub' => 'google-member', 'email' => 'member@example.com', 'email_verified' => true, 'name' => 'Member'],
         ]));
-        foreach (['owner-token', 'outsider-token'] as $token) {
+        foreach (['owner-token', 'outsider-token', 'member-token'] as $token) {
             $this->getJson('/api/v1/me', $this->auth($token))->assertOk();
         }
     }
@@ -42,6 +43,39 @@ class ShiftPayCalculationSnapshotApiTest extends TestCase
             ->assertJsonPath('data.0.result.amount', 700);
         $this->getJson('/api/v1/shift-pay/snapshots', $this->auth('outsider-token'))
             ->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_revoked_member_cannot_create_organization_shift_pay_calculation_snapshot(): void
+    {
+        $organization = $this->postJson('/api/v1/organizations', [
+            'name' => 'Surgery',
+            'employee_id' => 'EMP-OWNER',
+        ], $this->auth('owner-token'))->assertCreated()->json('data');
+
+        $this->postJson("/api/v1/organizations/{$organization['id']}/members", [
+            'email' => 'member@example.com',
+            'employee_id' => 'EMP-MEMBER',
+            'role' => 'staff',
+        ], $this->auth('owner-token'))->assertCreated();
+
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'organization',
+            'expected_version' => 0,
+            'organization_id' => $organization['id'],
+        ], $this->auth('member-token'))->assertOk();
+
+        $memberId = DB::table('users')->where('email', 'member@example.com')->value('id');
+        $this->deleteJson(
+            "/api/v1/organizations/{$organization['id']}/members/{$memberId}",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk();
+
+        $this->postJson('/api/v1/shift-pay/calculations', $this->input(), $this->auth('member-token') + [
+            'Idempotency-Key' => 'revoked-organization-calculation-001',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('shift_pay_calculation_snapshots', 0);
     }
 
     public function test_personal_calculation_is_snapshotted_and_remains_unchanged_after_rule_edit(): void
