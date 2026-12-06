@@ -64,6 +64,57 @@ void main() {
     ],
   };
 
+  test('preserves request correlation when a GET transport fails', () async {
+    String? sentRequestId;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-token',
+      httpClient: MockClient((request) async {
+        sentRequestId = request.headers['x-request-id'];
+        throw http.ClientException('connection closed');
+      }),
+    );
+
+    await expectLater(
+      client.getCurrentUser(),
+      throwsA(
+        isA<ShiftTransactionApiException>()
+            .having((error) => error.statusCode, 'statusCode', 0)
+            .having((error) => error.code, 'code', 'network_error')
+            .having((error) => error.correlationId, 'correlationId', isNotEmpty),
+      ),
+    );
+    expect(sentRequestId, isNotEmpty);
+    client.close();
+  });
+
+  test('preserves request correlation for an ambiguous POST without retrying', () async {
+    var requestCount = 0;
+    String? sentRequestId;
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-token',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        sentRequestId = request.headers['x-request-id'];
+        throw http.ClientException('connection closed after request dispatch');
+      }),
+    );
+
+    await expectLater(
+      client.confirmTransaction('transaction-1'),
+      throwsA(
+        isA<ShiftTransactionApiException>()
+            .having((error) => error.statusCode, 'statusCode', 0)
+            .having((error) => error.code, 'code', 'network_error')
+            .having((error) => error.correlationId, 'correlationId', isNotEmpty),
+      ),
+    );
+    expect(sentRequestId, isNotEmpty);
+    expect(requestCount, 1);
+    client.close();
+  });
+
   test('loads authenticated transaction history and preserves server timeline', () async {
     Uri? requestedUri;
     String? authorization;
