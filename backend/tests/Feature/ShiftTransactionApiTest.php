@@ -591,7 +591,7 @@ class ShiftTransactionApiTest extends TestCase
             'transfer_key' => 'transfer-verify',
             'verification_status' => 'verified',
             'verified_google_subject' => 'google-alice',
-            'verified_etag' => 'google-etag-1',
+            'verified_etag' => 'google-etag-before-verification',
             'verified_schedule_fingerprint' => hash('sha256', $encodedSchedule),
         ]);
 
