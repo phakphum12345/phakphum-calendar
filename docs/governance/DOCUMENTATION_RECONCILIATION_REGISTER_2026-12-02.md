@@ -371,3 +371,33 @@ Use PARTIAL when only some sections are reconciled; BLOCKED for owner-controlled
 ## Completion gate
 
 This register is complete only when every entry has a recorded terminal status and evidence, all canonical documents agree with current source/tests, and the live index is regenerated from the same main SHA. A remaining BLOCKED or UNKNOWN entry means the documentation programme is not complete.
+
+
+## Current inventory delta — 2026-12-06
+
+The register above remains the historical 2026-12-02 inventory of 224 Markdown/MDX paths at `main@b982f3adcefef814179c62cf2dfda574502b6431`. A fresh recursive tree read at current production main `0116d323887812f684a2a52b9d7dfd02d6810f4f` finds **236 Markdown/MDX files** and **2 HTML files** (238 documentation-like files total).
+
+The following 12 Markdown/MDX paths are present in the current tree but were not listed in the 224-path baseline register. Add each to the review queue with status **UNRECONCILED**:
+
+- `backend/PRODUCTION_DEPLOYMENT.md`
+- `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md`
+- `docs/adr/ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md`
+- `docs/governance/BRANCH_INVENTORY_2026-12-04.md`
+- `docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md`
+- `docs/governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md`
+- `docs/operations/PRODUCTION_ACCEPTANCE_RUNBOOK.md`
+- `docs/product/ADAPTIVE_FULL_SCREEN_WORKSPACE_ACCEPTANCE_MATRIX.md`
+- `docs/product/ADAPTIVE_FULL_SCREEN_WORKSPACE_SPEC.md`
+- `docs/workforce/CENTRAL_SHIFT_CODE_REGISTRY.md`
+- `docs/workforce/CROPPED_IMAGE_ROSTER_IMPORT.md`
+- `integration_test/README.md`
+
+The original register scope excludes HTML. Add these two files to a separate content review queue: `docs/google-workspace-setup.html` and `web/index.html`.
+
+### Current audit evidence and completion boundary
+
+- Current production baseline: `main@0116d323887812f684a2a52b9d7dfd02d6810f4f` (PR #340 merge); all four returned push-event workflows on this SHA completed successfully.
+- Current repository snapshot during this audit: 362 branch refs; 342 PR records, 338 targeting main (294 merged, 42 closed-unmerged, 2 open: #341 docs reconciliation and #342 roster parser safety fix). Main branch protection remains disabled.
+- PR #341 reconciles selected high-impact live documents; it does **not** mark the full register complete.
+- PR #342 is open on head `1470b5edebbbee9d0345a0aba9e658fc05474d9c`; 4/13 exact-head workflows had passed and 9 were pending/in progress at the latest refresh. It removes blank-label `GEN บ่าย` inference in both monthly and legacy parsers; no acceptance is claimed until merge and post-merge verification.
+- The original 224 entries remain subject to their recorded status and later evidence. All 12 new Markdown/MDX entries and both HTML files remain UNRECONCILED. Do not infer content-level PASS from file enumeration, links, PR existence or generic CI.
