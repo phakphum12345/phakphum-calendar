@@ -210,6 +210,61 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
         ])->assertUnprocessable();
     }
 
+    public function test_revoked_organization_admin_cannot_read_or_replay_compensation_profiles(): void
+    {
+        $organization = $this->postJson('/api/v1/organizations', [
+            'name' => 'Radiology',
+            'employee_id' => 'EMP-OWNER',
+        ], $this->auth('owner-token'))->assertCreated()->json('data');
+
+        DB::table('organization_memberships')->insert([
+            'organization_id' => $organization['id'],
+            'user_id' => DB::table('users')->where('email', 'member@example.com')->value('id'),
+            'employee_id' => 'EMP-MEMBER',
+            'role' => 'admin',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $payload = $this->payload();
+        $payload['organization_id'] = $organization['id'];
+        $payload['employee_id'] = 'EMP-MEMBER';
+        $created = $this->postJson(
+            '/api/v1/shift-pay/employment-profiles',
+            $payload,
+            $this->auth('member-token') + ['Idempotency-Key' => 'admin-profile-replay-after-revoke'],
+        )->assertCreated();
+        $profileId = $created->json('data.id');
+
+        $memberId = DB::table('users')->where('email', 'member@example.com')->value('id');
+        $this->deleteJson(
+            "/api/v1/organizations/{$organization['id']}/members/{$memberId}",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk();
+
+        $this->getJson(
+            '/api/v1/shift-pay/employment-profiles?organization_id='.$organization['id'],
+            $this->auth('member-token'),
+        )->assertForbidden();
+        $this->getJson(
+            '/api/v1/shift-pay/employment-profiles/effective?organization_id='.$organization['id'].'&employee_id=EMP-MEMBER&date=2026-11-29',
+            $this->auth('member-token'),
+        )->assertForbidden();
+        $this->getJson(
+            '/api/v1/shift-pay/employment-profiles/'.$profileId,
+            $this->auth('member-token'),
+        )->assertForbidden();
+        $this->postJson(
+            '/api/v1/shift-pay/employment-profiles',
+            $payload,
+            $this->auth('member-token') + ['Idempotency-Key' => 'admin-profile-replay-after-revoke'],
+        )->assertForbidden();
+
+        $this->assertDatabaseCount('employee_compensation_profiles', 1);
+    }
+
     private function payload(): array
     {
         return [
