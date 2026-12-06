@@ -351,8 +351,8 @@ void main() {
       Schedule(id: 'transport-failure', name: 'Roster'),
       'revision-1',
     );
-    expect(result, isA<NetworkFailure<Schedule?>>());
-    final failure = result as NetworkFailure<Schedule?>;
+    expect(result, isA<NetworkFailure<Schedule>>());
+    final failure = result as NetworkFailure<Schedule>;
     final error = failure.cause as BackendScheduleApiException;
     expect(failure.statusCode, 0);
     expect(error.code, 'network_error');
