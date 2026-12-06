@@ -57,7 +57,10 @@ void main() {
       httpClient: client,
     );
 
-    await expectLater(gateway.discoverScheduleIds(), throwsFormatException);
+    await expectLater(gateway.appendPrepared(
+        scheduleId: 'schedule-1',
+        provenance: _provenance(lifecycle: GridRosterImportLifecycle.prepared),
+      ), throwsFormatException);
   });
 
   test('posts PREPARED and COMMITTED stages using backend fingerprint format', () async {
@@ -181,6 +184,35 @@ void main() {
             ),
       ),
     );
+  });
+
+  test('preserves request ID on journal transport failure without retry', () async {
+    var requestCount = 0;
+    final gateway = BackendGridRosterImportJournalGateway(
+      baseUrl: 'https://api.example.test/',
+      idTokenProvider: () async => 'google-id-token',
+      requestIdProvider: () => 'journal-transport-123',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        expect(request.headers['x-request-id'], 'journal-transport-123');
+        throw http.ClientException('connection closed');
+      }),
+    );
+
+    await expectLater(
+      gateway.appendPrepared(
+        scheduleId: 'schedule-1',
+        provenance: _provenance(lifecycle: GridRosterImportLifecycle.prepared),
+      ),
+      throwsA(
+        isA<BackendGridRosterJournalException>()
+            .having((error) => error.statusCode, 'statusCode', 0)
+            .having((error) => error.code, 'code', 'network_error')
+            .having((error) => error.correlationId, 'correlationId', 'journal-transport-123'),
+      ),
+    );
+    expect(requestCount, 1);
+    gateway.close();
   });
 
 }
