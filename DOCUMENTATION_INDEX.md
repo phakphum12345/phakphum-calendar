@@ -9,6 +9,19 @@ This file is the central map of project documentation. Prefer updating an existi
 - [Requirement-to-source and test traceability matrix (2026-11-30)](docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) — product-critical requirements linked to source, tests, status and remaining acceptance.
 - [Domain rules and data-model reconciliation (2026-11-30)](docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md) — compares legacy shift rules and data models against current roster, transaction and shift-pay implementation; records unresolved conflicts without guessing.
 
+
+## Live repository audit entry points — 2026-12-06
+
+- Current production baseline: `main@0116d323887812f684a2a52b9d7dfd02d6810f4f` (PR #340 merge).
+- Current repository tree contains **238 Markdown/MDX/RST/AsciiDoc/HTML documentation files**. The 207/221 counts referenced in the historical reconciliation records are dated snapshots, not current totals.
+- [Master Work Index](docs/REMAINING_WORK_INDEX.md) is the live status and external-blocker register.
+- [Project Work Breakdown and Dependency Map](docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) is the canonical task/dependency registry.
+- [Branch Reference Inventory](docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md) records the historical 353-ref snapshot and the latest 360-ref delta; branch-tip ancestry classification remains incomplete.
+- [E2E completion protocol](docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md) defines evidence and closure gates.
+- [Roster parser reliability specification](docs/ROSTER_PARSER_RELIABILITY_SPEC.md), [Grid import review workflow](docs/GRID_IMPORT_REVIEW_WORKFLOW.md), and [Roster capability matrix](docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md) record the import-specific contracts and remaining acceptance boundaries.
+
+Historical audit documents remain available; do not treat their old SHA, PR count, branch count, or CI results as current status.
+
 ## Project overview and status
 
 - [Master execution roadmap — seven work packages (2026-11-28)](docs/MASTER_EXECUTION_ROADMAP_2026-11-28.md) — acceptance criteria, dependencies, blockers, and evidence-based progress log.
