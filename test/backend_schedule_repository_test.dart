@@ -333,4 +333,33 @@ void main() {
     expect(error.correlationId, 'server-schedule-request-123');
   });
 
+  test('preserves request ID on Schedule transport failure without retry', () async {
+    var requestCount = 0;
+    String? sentRequestId;
+    final repository = BackendScheduleRepository(
+      baseUrl: 'https://roster.example.test',
+      idTokenProvider: () async => 'test-id-token',
+      requestIdProvider: () => 'schedule-transport-123',
+      httpClient: MockClient((request) async {
+        requestCount++;
+        sentRequestId = request.headers['x-request-id'];
+        throw http.ClientException('connection closed');
+      }),
+    );
+
+    final result = await repository.saveIfRevision(
+      Schedule(id: 'transport-failure', name: 'Roster'),
+      'revision-1',
+    );
+    expect(result, isA<NetworkFailure<Schedule>>());
+    final failure = result as NetworkFailure<Schedule>;
+    final error = failure.cause as BackendScheduleApiException;
+    expect(failure.statusCode, 0);
+    expect(error.code, 'network_error');
+    expect(error.correlationId, 'schedule-transport-123');
+    expect(sentRequestId, 'schedule-transport-123');
+    expect(requestCount, 1);
+    repository.close();
+  });
+
 }
