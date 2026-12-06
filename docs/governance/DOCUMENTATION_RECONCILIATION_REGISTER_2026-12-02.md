@@ -399,7 +399,7 @@ The original register scope excludes HTML. Add these two files to a separate con
 - Current production baseline: `main@0116d323887812f684a2a52b9d7dfd02d6810f4f` (PR #340 merge); all four returned push-event workflows on this SHA completed successfully.
 - Current repository snapshot during this audit: 362 branch refs; 342 PR records, 338 targeting main (294 merged, 42 closed-unmerged, 2 open: #341 docs reconciliation and #342 roster parser safety fix). Main branch protection remains disabled.
 - PR #341 reconciles selected high-impact live documents; it does **not** mark the full register complete.
-- PR #342 is open on head `a3acf4db80692f51c697801ee091e6b04e399b6c`; 1/13 exact-head workflows had passed (Retry unstarted Xcode jobs) and 12 were queued, pending or in progress at the latest refresh; no failures were observed. It removes blank-label `GEN บ่าย` inference in both monthly and legacy parsers; no acceptance is claimed until merge and post-merge verification.
+- PR #342 is open on head `a3acf4db80692f51c697801ee091e6b04e399b6c`; 6/13 exact-head workflows had passed (Dart Format Baseline Audit, Dependency Security, Retry unstarted Xcode jobs, Build Flutter web, Build Linux, Auto Detect CI) and 7 were pending/in progress at the latest refresh; no failures were observed. It removes blank-label `GEN บ่าย` inference in both monthly and legacy parsers; no acceptance is claimed until merge and post-merge verification.
 - The original 224 entries remain subject to their recorded status and later evidence. All 12 new Markdown/MDX entries and both HTML files remain UNRECONCILED. Do not infer content-level PASS from file enumeration, links, PR existence or generic CI.
 
 
