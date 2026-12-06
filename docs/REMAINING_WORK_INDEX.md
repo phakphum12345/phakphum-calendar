@@ -117,7 +117,7 @@ At the pre-audit main baseline no PRs were open. At the latest refresh, **#341 i
 
 ## Immediate continuous execution queue
 
-1. PR #342 is merged at `919a370c6242eeda6ac71bb83a610709a459b3c4`; all 13 exact-head checks passed. Finish verifying its 11 post-merge workflows, then update PR #341's documentation baseline from PR #340 to PR #342 and rerun its checks before merge.
+1. PR #342 is merged at `919a370c6242eeda6ac71bb83a610709a459b3c4`; all 13 exact-head checks and all 11 post-merge push workflows passed. GitHub Pages is published on that exact SHA in local-only mode. Continue original-workbook/source-provenance acceptance and finish PR #341's documentation reconciliation/checks before merging it.
 2. Implement the shared normalized API error contract and complete Request ID propagation across Flutter clients, Laravel endpoints, queued work and provider boundaries. Preserve backward compatibility and add cross-layer tests.
 3. Re-run the existing row-33, X-OPD duplicate/missing-date and 181-day multi-department regression coverage on the exact release head; run the original workbook acceptance when the actual source files are supplied. Do not invent missing dates or replace blank source columns.
 4. Close transaction lifecycle/concurrency and Shift Pay PHP/Dart parity/evidence gaps with deterministic tests; keep employer-specific policy blocked until authoritative policy is supplied.
