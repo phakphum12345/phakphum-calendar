@@ -65,11 +65,11 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 **Current reconciliation (2026-12-06):** PR #331 merged the five-file GOV-01 documentation port at `91c47b36462c05338cb71a8b2492813e9da76b80`; PR #317 is closed as superseded. PR #333 merged the API-01 transport-failure Request ID fix at `88116d35c4351e4ce42eeb3452723767c19011ff`; PR #334's governance refresh was superseded and is being reconciled as PR #335. Branch-tip inventory remains unclassified; no branch deletion is authorized. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
 
 **Tasks**
-- [x] Refresh the live canonical work index and dependency plan to `a5f0f647d3eef42c0385ad035393eb84895728cd`; the documentation follow-up refreshes the requirement-to-source/test matrix, ADR index and API protocol. PR #330 subsequently merged at `a5f0f647d3eef42c0385ad035393eb84895728cd`; its exact-main post-merge push workflows completed 4/4 successfully.
+- [x] Refresh the live canonical work index, dependency plan, API protocol and branch-reference inventory to current production `main` `88116d35c4351e4ce42eeb3452723767c19011ff` through PR #335. Historical PR #330 post-merge evidence remains recorded in the live work index.
 - [ ] Complete row-by-row mapping of requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history. The Dec 5 addendum refreshes baseline and top-level evidence, not every legacy row.
-- [ ] The 337-ref inventory is dated 2026-12-05 and is historical only. Re-fetch current refs and classify each branch tip against this main SHA; preserve refs and do not delete branches.
+- [x] Capture the 353 branch refs available on 2026-12-06 and associate exact branch names with PR heads/states in the point-in-time inventory. [ ] Complete ancestry and file-level classification of every branch tip against current main; preserve refs and do not delete branches.
 - [ ] Complete file-level classification of all branch refs after a fresh inventory; no branch deletion without explicit approval.
-- [x] Reconcile the live open-PR queue: PR #317's five-file content is merged through #331; #317 is closed as superseded. PR #333 is the active API-01 transport-correlation implementation. This does not close project work packages.
+- [x] Reconcile the live open-PR queue: PR #317's five-file content is merged through #331; #317 is closed as superseded. PR #333 merged API-01 transport-failure correlation; PR #334 is closed as superseded by current-main PR #335. This does not close project work packages.
 - [ ] Propose branch protection/rulesets: PR required, required checks, stale approval dismissal, conversation resolution, no force push. Apply only after owner approval.
 - [ ] Maintain evidence ledger: baseline SHA, task ID, PR/head SHA, check IDs, reviews, merge SHA, post-merge checks.
 
