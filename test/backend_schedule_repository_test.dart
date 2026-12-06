@@ -347,7 +347,10 @@ void main() {
       }),
     );
 
-    final result = await repository.findById('transport-failure');
+    final result = await repository.saveIfRevision(
+      Schedule(id: 'transport-failure', name: 'Roster'),
+      'revision-1',
+    );
     expect(result, isA<NetworkFailure<Schedule?>>());
     final failure = result as NetworkFailure<Schedule?>;
     final error = failure.cause as BackendScheduleApiException;
