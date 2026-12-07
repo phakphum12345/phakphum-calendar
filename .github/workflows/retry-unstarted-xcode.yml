@@ -1,0 +1,144 @@
+name: Retry unstarted Xcode jobs
+
+on:
+  workflow_run:
+    workflows:
+      - Build iOS
+      - Build macOS (Xcode)
+    types: [completed]
+  pull_request:
+    types: [synchronize, closed]
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+jobs:
+  cancel-obsolete-xcode:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Cancel queued Xcode runs from older PR revisions
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_STATE: ${{ github.event.pull_request.state }}
+        run: |
+          set -euo pipefail
+          mapfile -t stale_run_ids < <(
+            gh api "repos/${GH_REPO}/actions/runs?per_page=100" --jq \
+              ".workflow_runs[]
+              | select(.name == \"Build iOS\" or .name == \"Build macOS (Xcode)\")
+              | select(.status == \"queued\" or .status == \"in_progress\" or .status == \"pending\" or .status == \"waiting\" or .status == \"requested\")
+              | select(any(.pull_requests[]?; (.number | tostring) == \"${PR_NUMBER}\"))
+              | select(\"${PR_STATE}\" == \"closed\" or .head_sha != \"${PR_HEAD_SHA}\")
+              | .id"
+          )
+
+          if [[ ${#stale_run_ids[@]} -eq 0 ]]; then
+            echo "No obsolete queued Xcode runs for PR #${PR_NUMBER}."
+            exit 0
+          fi
+
+          for run_id in "${stale_run_ids[@]}"; do
+            echo "Canceling obsolete Xcode run ${run_id} for PR #${PR_NUMBER}."
+            gh api -X POST "repos/${GH_REPO}/actions/runs/${run_id}/cancel" >/dev/null
+          done
+
+  retry-unstarted:
+    if: >-
+      (github.event.workflow_run.conclusion == 'failure' ||
+       github.event.workflow_run.conclusion == 'cancelled') &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Retry only Xcode jobs cancelled before their first step
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+
+          run_json="$(gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}")"
+          event="$(jq -r '.event // empty' <<< "$run_json")"
+          run_head_sha="$(jq -r '.head_sha // empty' <<< "$run_json")"
+          run_status="$(jq -r '.status // empty' <<< "$run_json")"
+          head_branch="$(jq -r '.head_branch // empty' <<< "$run_json")"
+          run_head_repo="$(jq -r '.head_repository.full_name // empty' <<< "$run_json")"
+          pr_number="$(jq -r '.pull_requests[0].number // empty' <<< "$run_json")"
+
+          cancel_obsolete_run() {
+            if [[ "$run_status" == "queued" || "$run_status" == "in_progress" ]]; then
+              echo "Canceling obsolete Xcode workflow run ${RUN_ID} (head ${run_head_sha})."
+              gh api -X POST "repos/${GH_REPO}/actions/runs/${RUN_ID}/cancel" >/dev/null
+            fi
+          }
+
+          if [[ -n "$pr_number" ]]; then
+            pr_json="$(gh api "repos/${GH_REPO}/pulls/${pr_number}")"
+            pr_state="$(jq -r '.state' <<< "$pr_json")"
+            head_repo="$(jq -r '.head.repo.full_name // empty' <<< "$pr_json")"
+            pr_head_sha="$(jq -r '.head.sha // empty' <<< "$pr_json")"
+            if [[ "$head_repo" != "$GH_REPO" ]]; then
+              echo "PR head repository is ${head_repo:-unknown}; no privileged retry or cancellation."
+              exit 0
+            fi
+            if [[ "$pr_state" != "open" ]]; then
+              echo "PR #${pr_number} is ${pr_state}; canceling only its obsolete same-repository run."
+              cancel_obsolete_run
+              exit 0
+            fi
+            if [[ -z "$run_head_sha" || "$pr_head_sha" != "$run_head_sha" ]]; then
+              echo "PR #${pr_number} has advanced beyond this workflow run; canceling stale queued work."
+              cancel_obsolete_run
+              exit 0
+            fi
+          elif [[ "$event" == "push" && "$head_branch" == "main" && "$run_head_repo" == "$GH_REPO" ]]; then
+            current_main_sha="$(gh api "repos/${GH_REPO}/commits/main" --jq '.sha')"
+            if [[ -z "$run_head_sha" || "$run_head_sha" != "$current_main_sha" ]]; then
+              echo "Main has advanced beyond this Xcode workflow run; canceling stale queued work."
+              cancel_obsolete_run
+              exit 0
+            fi
+          else
+            echo "Workflow origin is not a verified same-repository PR or current main push; no retry or cancellation."
+            exit 0
+          fi
+
+          jobs_json="$(gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}/jobs?per_page=100")"
+          mapfile -t job_ids < <(
+            jq -r '.jobs[]
+              | select(.conclusion == "cancelled" and ((.steps // []) | length) == 0)
+              | .id' <<< "$jobs_json"
+          )
+
+          if [[ ${#job_ids[@]} -eq 0 ]]; then
+            echo "No cancelled Xcode jobs with zero executed steps; no retry."
+            exit 0
+          fi
+
+          for job_id in "${job_ids[@]}"; do
+            echo "Retrying unstarted Xcode job ${job_id}; workflow attempt ${RUN_ATTEMPT}/3"
+            gh api --method POST "repos/${GH_REPO}/actions/jobs/${job_id}/rerun"
+          done
+
+          {
+            echo "## Xcode runner acquisition retry"
+            echo ""
+            echo "- Workflow run: ${RUN_ID}"
+            echo "- Previous attempt: ${RUN_ATTEMPT}/3"
+            echo "- Jobs retried: ${job_ids[*]}"
+            echo "- Filter: cancelled jobs with zero executed steps only."
+            echo "- Build/test failures with executed steps are never retried."
+          } >> "$GITHUB_STEP_SUMMARY"

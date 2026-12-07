@@ -1,0 +1,201 @@
+name: Build macOS (Xcode)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "lib/**"
+      - "assets/**"
+      - "macos/**"
+      - "test/**"
+      - "integration_test/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/macos.yml"
+  push:
+    branches: [main]
+    paths:
+      - "lib/**"
+      - "assets/**"
+      - "macos/**"
+      - "test/**"
+      - "integration_test/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/macos.yml"
+
+permissions:
+  contents: read
+
+# This workflow owns its runner lifecycle. It does not depend on, wait for,
+# Windows, Linux, Android, Web, or iOS workflows. Keep only the current Xcode
+# run per PR/ref so obsolete commits do not accumulate in the macOS queue.
+concurrency:
+  group: macos-xcode-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Let a running Xcode build finish; GitHub replaces only the older pending run.
+  cancel-in-progress: false
+
+jobs:
+  build-macos:
+    name: macOS / Xcode / Unsigned Release
+    # Prefer the macOS 15 Intel pool when the Apple Silicon pool is saturated.
+    # Redirect the legacy default override too; preserve explicit custom labels.
+    runs-on: ${{ vars.MACOS_RUNNER_LABEL == 'macos-15' && 'macos-15-intel' || vars.MACOS_RUNNER_LABEL || 'macos-15-intel' }}
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+
+      - name: Verify macOS and Xcode toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Checked-out commit: $(git rev-parse HEAD)"
+          echo "Runner architecture: $(uname -m)"
+          sw_vers
+          xcodebuild -version
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.2
+          channel: stable
+          cache: true
+
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+
+      - name: Verify generated macOS Xcode project
+        run: xcodebuild -list -project macos/Runner.xcodeproj
+
+      - name: Require shared backend and native OAuth for production artifact
+        id: backend_gate
+        if: github.event_name != 'pull_request'
+        env:
+          GOOGLE_MACOS_CLIENT_ID: ${{ secrets.GOOGLE_MACOS_CLIENT_ID }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ secrets.GOOGLE_SERVER_CLIENT_ID }}
+          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          client_id_pattern='^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$'
+
+          if [[ -z "${ORGANIZATION_API_BASE_URL//[[:space:]]/}" || "$ORGANIZATION_API_BASE_URL" != https://* ]]; then
+            reason="No valid HTTPS ORGANIZATION_API_BASE_URL is configured."
+          elif [[ ! "$GOOGLE_MACOS_CLIENT_ID" =~ $client_id_pattern ]]; then
+            reason="GOOGLE_MACOS_CLIENT_ID is missing or invalid."
+          elif [[ ! "$GOOGLE_SERVER_CLIENT_ID" =~ $client_id_pattern ]]; then
+            reason="GOOGLE_SERVER_CLIENT_ID is missing or invalid."
+          else
+            reason=""
+          fi
+
+          if [[ -n "$reason" ]]; then
+            echo "::notice::Skipping macOS production artifact. $reason"
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## Production artifact skipped"
+              echo "$reason"
+              echo "Build and upload steps were skipped; this is not a production release."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build macOS application with the project ad-hoc signing identity
+        if: github.event_name == 'pull_request' || steps.backend_gate.outputs.available == 'true'
+        shell: bash
+        env:
+          GOOGLE_MACOS_CLIENT_ID: ${{ secrets.GOOGLE_MACOS_CLIENT_ID }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ secrets.GOOGLE_SERVER_CLIENT_ID }}
+          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL }}
+        run: |
+          set -euo pipefail
+          client_id_pattern='^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$'
+
+          if [[ -n "$GOOGLE_MACOS_CLIENT_ID" ]]; then
+            [[ "$GOOGLE_MACOS_CLIENT_ID" =~ $client_id_pattern ]] || {
+              echo "::error::GOOGLE_MACOS_CLIENT_ID has an invalid OAuth client ID format."
+              exit 1
+            }
+            reversed_client_id="com.googleusercontent.apps.${GOOGLE_MACOS_CLIENT_ID%.apps.googleusercontent.com}"
+            /usr/libexec/PlistBuddy -c "Set :GIDClientID $GOOGLE_MACOS_CLIENT_ID" macos/Runner/Info.plist
+            /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 $reversed_client_id" macos/Runner/Info.plist
+          else
+            echo "::notice::GOOGLE_MACOS_CLIENT_ID is not configured; this PR build will not provide macOS Google sign-in."
+          fi
+
+          if [[ -n "$GOOGLE_SERVER_CLIENT_ID" ]]; then
+            [[ "$GOOGLE_SERVER_CLIENT_ID" =~ $client_id_pattern ]] || {
+              echo "::error::GOOGLE_SERVER_CLIENT_ID has an invalid OAuth client ID format."
+              exit 1
+            }
+            /usr/libexec/PlistBuddy -c "Set :GIDServerClientID $GOOGLE_SERVER_CLIENT_ID" macos/Runner/Info.plist
+          else
+            echo "::notice::GOOGLE_SERVER_CLIENT_ID is not configured; server-audience authentication is unavailable."
+          fi
+
+          if [[ -n "$GOOGLE_MACOS_CLIENT_ID" && -n "$GOOGLE_SERVER_CLIENT_ID" ]]; then
+            echo "MACOS_GOOGLE_OAUTH: CONFIGURED"
+          else
+            echo "MACOS_GOOGLE_OAUTH: NOT CONFIGURED"
+          fi
+
+          flutter build macos --release \
+            --dart-define=GOOGLE_MACOS_CLIENT_ID="$GOOGLE_MACOS_CLIENT_ID" \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" \
+            --dart-define=ORGANIZATION_API_BASE_URL="$ORGANIZATION_API_BASE_URL"
+
+      - name: Verify macOS application bundle
+        if: github.event_name == 'pull_request' || steps.backend_gate.outputs.available == 'true'
+        env:
+          GOOGLE_MACOS_CLIENT_ID: ${{ secrets.GOOGLE_MACOS_CLIENT_ID }}
+          GOOGLE_SERVER_CLIENT_ID: ${{ secrets.GOOGLE_SERVER_CLIENT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="build/macos/Build/Products/Release/phakphum_calendar.app"
+          INFO_PLIST="$APP_PATH/Contents/Info.plist"
+          test -d "$APP_PATH"
+          test -f "$INFO_PLIST"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$INFO_PLIST"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$INFO_PLIST"
+
+          if [[ -n "$GOOGLE_MACOS_CLIENT_ID" ]]; then
+            test "$(/usr/libexec/PlistBuddy -c 'Print :GIDClientID' "$INFO_PLIST")" = "$GOOGLE_MACOS_CLIENT_ID"
+            reversed_client_id="com.googleusercontent.apps.${GOOGLE_MACOS_CLIENT_ID%.apps.googleusercontent.com}"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0' "$INFO_PLIST")" = "$reversed_client_id"
+          fi
+          if [[ -n "$GOOGLE_SERVER_CLIENT_ID" ]]; then
+            test "$(/usr/libexec/PlistBuddy -c 'Print :GIDServerClientID' "$INFO_PLIST")" = "$GOOGLE_SERVER_CLIENT_ID"
+          fi
+
+      - name: Package ad-hoc macOS application
+        if: github.event_name == 'pull_request' || steps.backend_gate.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/macos
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/macos/Build/Products/Release/phakphum_calendar.app \
+            dist/macos/phakphum-calendar-macos-adhoc.zip
+          shasum -a 256 dist/macos/phakphum-calendar-macos-adhoc.zip \
+            > dist/macos/phakphum-calendar-macos-adhoc.zip.sha256
+          test -s dist/macos/phakphum-calendar-macos-adhoc.zip
+          test -s dist/macos/phakphum-calendar-macos-adhoc.zip.sha256
+
+      - name: Upload macOS build artifacts
+        if: github.event_name == 'pull_request' || steps.backend_gate.outputs.available == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: phakphum-calendar-macos-adhoc
+          path: |
+            dist/macos/phakphum-calendar-macos-adhoc.zip
+            dist/macos/phakphum-calendar-macos-adhoc.zip.sha256
+          if-no-files-found: error
+          retention-days: 14

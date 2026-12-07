@@ -1,0 +1,518 @@
+# Master Work Index — live baseline 2026-12-06
+
+> **Current verified snapshot** anchored to production `main` SHA `919a370c6242eeda6ac71bb83a610709a459b3c4` (PR #342 merge). PR #342 is the latest application-code baseline. This live section was re-fetched from GitHub on 2026-12-06. Historical snapshots below are retained for audit only and must not be read as current state.
+
+## Repository inventory (2026-12-06)
+
+- Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
+- Main SHA: `919a370c6242eeda6ac71bb83a610709a459b3c4`; merge commit and latest application-code baseline for PR #342.
+- GitHub Pages frontend is published at [https://phakphum12345.github.io/phakphum-calendar/](https://phakphum12345.github.io/phakphum-calendar/) on exact SHA `919a370c6242eeda6ac71bb83a610709a459b3c4`, in **local-only** mode. The deploy job fetched `/` and `/deployment.json` and verified the SHA. `ORGANIZATION_API_BASE_URL` was empty; no shared Laravel backend or organization mode is established.
+- Current PR inventory: 342 records, 338 targeting `main` (295 merged; 42 closed without merge; 1 open), and 4 merged into other base branches. PR #342 merged the general unlabeled-roster-row safety fix at `919a370c6242eeda6ac71bb83a610709a459b3c4`; PR #341 is the sole open documentation reconciliation PR.
+- Branch refs: **362** retrieved on 2026-12-06 after opening PRs #341 and #342. This is a fresh count only; branch-to-PR association and ancestry/file-level classification have not yet been refreshed for all 362 tips. The earlier 353-ref inventory remains a historical snapshot. Preserve refs; do not delete or force-update any branch.
+- Main branch protection: **disabled** (`protected=false`; required status checks enforcement off). No claim of enforced PR gates is made.
+- Post-merge push workflows for PR #342's merge SHA: **11/11 completed successfully** (Dependency Security, Dart Format Baseline Audit, Linux, Android, Web deployment, macOS, Windows, Final Gate, Auto Detect CI, iOS, Cross-platform Runtime). The exact frontend SHA is also verified by the Pages deployment smoke test. Shared-backend production remains unconfigured.
+- The successful Web workflow is CI/deployment-workflow evidence only; it does not independently prove the public site is serving this exact SHA. Deployed-SHA/runtime verification remains open.
+- GitHub repository settings report `has_issues=false`; the work packages in [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) remain the canonical task registry. Do not claim GitHub Issues were created.
+- PR #331 merged GOV-01 documentation reconciliation; PR #335 refreshed the live work index through PR #333. PR #336 then merged Request ID preservation across backend gateway transport failures at `416a34e04a231aba5789f529f6e1931edecc6bbc`. PR #339 merged Shift Pay calculation serialization at `f198ec44299f222cc3eb7659458106726320cc41`; PR #340 merged Shift Pay read/idempotency serialization at `0116d323887812f684a2a52b9d7dfd02d6810f4f`; PR #342 merged the no-inference roster parser fix at `919a370c6242eeda6ac71bb83a610709a459b3c4` with 13/13 exact-head workflows passing. PRs #334, #332 and #317 were closed without merge as superseded. Historical snapshots below are retained for audit only.
+
+## Open PR inventory and dependency state
+
+At the pre-audit main baseline no PRs were open. At the latest refresh, **#341 is the sole open PR** (documentation reconciliation). PR #342 is merged; its exact-head Pull Request Gate and all 13/13 PR workflows passed. The 11 post-merge push workflows are still being tracked separately. The dependency registry still contains unaccepted work packages and external acceptance blockers.
+
+## Current execution focus
+
+1. **GOV-01 — repository reconciliation:** PR #331 merged the five-file governance/traceability/ADR/API protocol port. Remaining GOV-01 work is row-by-row evidence reconciliation and a fresh branch inventory with tip classification; no branch deletion; propose governance settings separately for owner approval.
+2. **API-01 — shared API error and correlation contract:** PRs #306, #316, #318, #333 and #336 are merged. This includes Schedule/Calendar/Grid Journal correlation, shared Flutter error parsing, Laravel error-status coverage, preservation of Request IDs across Documentation/Shift Transaction client transport failures and backend gateway transport failures. Route-by-route coverage and complete queue/scheduler/provider propagation remain open.
+3. **SEC-01 — identity and tenant isolation:** PRs #325–#328 and #337–#340 added tenant-isolation, transaction participant, revoked-member Shift Pay, organization authorization, timezone/profile, calculation and read-access race coverage. Remaining work is exhaustive route-level IDOR/revocation coverage and public OAuth/account lifecycle acceptance.
+4. **IMP-01 — evidence-backed roster fixtures:** real permissioned workbooks are external blockers; synthetic fixtures do not substitute for the original X-OPD/PORTABLE/Clinic sources.
+5. **SCH/CAL/TXN/PAY/NOTIF/DOC/OPS/REL:** continue in dependency order with provider/runtime evidence, not documentation-only completion claims.
+
+## Evidence rules
+
+- Every task must cite exact source paths, tests, migrations/API routes, and acceptance evidence.
+- CI on a different SHA, skipped/queued/cancelled checks, or a successful workflow name without deployed-SHA verification is not acceptance.
+- A sync ledger does not prove Google Calendar provider writes; read-back and provider event IDs remain required.
+- Roster parsing must preserve blank source columns, source coordinates, ambiguous dates, and anomaly diagnostics; never infer missing shifts.
+- Secrets and production credentials must never be committed. Production setup and destructive repository settings require owner approval.
+
+## Recent delivery snapshot (2026-12-06)
+
+- PR #315 refreshed the work index; PR #316 merged client-side Request ID and typed-error parity; PR #318 merged Laravel error-envelope status/Request ID regression tests. PR #330 merged Google Calendar deleted-event verification regression coverage at `a5f0f647d3eef42c0385ad035393eb84895728cd`; its 4/4 post-merge workflows passed. PR #331 then merged the GOV-01 documentation reconciliation at `91c47b36462c05338cb71a8b2492813e9da76b80`; PR #333 merged the client transport-failure correlation fix at `88116d35c4351e4ce42eeb3452723767c19011ff` after 12/12 exact-head workflows passed.
+- PR #295/#309 delivered the source-backed shift-code registry and parser integration; #296/#310 delivered cropped screenshot and vertical crop import foundations. PR #299–#303 are merged to main; PR #304's compact-spacing implementation was carried into #314, which merged to main.
+- PR #306 merged the shared Schedule/Calendar/Grid Import Journal correlation slice. PR #317 is closed as superseded by merged PR #331. PR #333 merged typed `network_error` exceptions retaining outbound Request IDs for Documentation API and Shift Transaction API transport failures; exact-head CI passed 12/12. All 11 post-merge main workflows on exact main SHA `88116d35c4351e4ce42eeb3452723767c19011ff` completed successfully.
+- PR #307 was closed without merge as a duplicate; do not reopen it without a distinct missing change.
+
+## Canonical references
+
+- [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) — task registry and dependency graph.
+- [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md) — historical Dec 4 branch audit; not a complete Dec 5 branch classification.
+- [API error and request-correlation contract](protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md) — source audit updated through merged PR #333; broader route-by-route and provider acceptance remain open.
+
+---
+
+## Historical snapshots retained below
+
+## Latest verified repository baseline
+
+- Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
+- Current main SHA: `568dc004229257ca4e446881395b0b69fcf33f7e` (PR #282 squash merge).
+- PR #271 exchange-and-return fulfillment coverage is included in main history.
+- PR #274 bounded retry for same-repository Xcode jobs cancelled before runner start is merged at `46b0cf8036cbf983ac02e736d348c29d00901069`.
+- PR #277 stale Xcode retry cancellation and fail-closed origin handling is merged at `a3273d126ef172aaf17578194852f933728af87e`.
+- PR #281 cancellation of obsolete queued Xcode runs is merged at `7313034d8dfa8351c27e92e0345a1571c7e1d315`.
+- PR #280 shared Laravel JSON error envelope, safe bounded details, 5xx redaction and Request ID middleware is merged at `f2c99c206cce208080af332c9f0fc665e2d5c6ac`.
+- PR #282 persists Request ID on notification outbox intents and propagates it to the Web Push provider as `X-Request-ID`; merged at `568dc004229257ca4e446881395b0b69fcf33f7e`.
+- PR #273 was closed without merge; its macOS runner-label experiment did not establish Xcode availability.
+- Current open PR count: **6** — #270 structured transaction errors, #275 live index/ADR reconciliation, #276 Web Push HTTPS and request correlation, #278 Documentation API error details/correlation, #279 Shift Pay rounding parity, and #283 native macOS Google OAuth wiring.
+- Current exact PR heads after synchronizing branches with main `568dc004229257ca4e446881395b0b69fcf33f7e`:
+  - #270: `044e9e22fd0802effbfc914378a24c06d8f6c3a7` — exact-head CI has started; Windows, Linux, Android, Web and core gate evidence is still running or queued.
+  - #275: `f99f22a87cef3e2738832e090cf7a2f38f045293` — documentation/ADR-only remaining diff; no exact-head workflow run was emitted after the branch update. Its status text and historical references still require reconciliation before merge.
+  - #276: `a527238afd25c1149d2c3289b81ac649a8f411ff` — exact-head CI has started; Web Push HTTPS validation and request-correlation tests are awaiting completion.
+  - #278: `6c70a74a44a91306d5a405783b82d8f2084dc13e` — exact-head CI has started; Documentation API structured-error and correlation tests are awaiting completion.
+  - #279: `13ca9cdbb1125970abd30979471ef7b963bfedcb` — exact-head CI has started; Dart/PHP half-up rounding tests and platform checks are awaiting completion.
+  - #283: `a4001ed23b0483fcddcb46d9f4b4a91189f3f620` — exact-head CI has started; native macOS OAuth configuration must be verified by a successful Xcode build.
+- PR #282 exact-head Laravel, dependency-security, Dart/Flutter quality and cross-platform checks passed before merge. Post-merge verification on main SHA `568dc004229257ca4e446881395b0b69fcf33f7e` completed: all 11 applicable check runs passed. Four retry/cancel helper check-runs were skipped because no retry/cancellation action was needed; they are not counted as passes.
+- Xcode jobs cancelled before acquiring a runner are not build passes. The retry/cancellation workflows address runner queue failures, but each current PR head still needs its own applicable Xcode evidence. A skipped retry helper is not a successful Xcode build.
+- The current main recursive tree contains 1,533 tracked entries, including **221 Markdown files**.
+- Production deployment and deployed SHA are **not verified**. A workflow named Build and Deploy Web is not proof of successful publication or deployed-SHA verification.
+- The previous full-platform Final Gate on `7313034d8dfa8351c27e92e0345a1571c7e1d315` is historical evidence only; it skipped release artifacts and Pages publication behind the backend configuration guard.
+- ADR identifiers are being reconciled: ADR-0015 is the canonical Timeline persistence/Drive backup record, ADR-0016 is the canonical Shift Transaction lifecycle record, and historical ADR-0012/0013 paths remain compatibility notices.
+- Reviews and review threads must be rechecked on each exact head immediately before merge. No pending, failed, skipped, cancelled or unknown applicable check may be counted as PASS.
+
+## Unlinked branch audit
+
+- The repository currently lists 299 branches across three GitHub branch pages.
+- More than 50 high-priority branches have been compared against current `main`
+  across roster parsing/import, Calendar sync and verification, shift
+  transactions, Shift Pay, Timeline, notifications, Google integration,
+  organization, AI, UI, security and CI.
+- In the reviewed set, branch-only changes were either already identical to
+  current `main`, had no commits ahead, or were older snapshots superseded by
+  newer mainline implementations. Examples include the X-OPD fidelity test
+  branch, roster display customization, universal roster axis parser,
+  transaction Calendar verification, notification outbox foundation, and
+  Timeline retry/recovery branches.
+- File-level comparisons confirmed that multiple high-priority orphan branches are already integrated or superseded: the X-OPD row-33/blank-column test branch, roster display settings and year overview, multi-sheet scanner, Calendar sync coordination controller/migration and resume executor, transaction effective-Sync-ID resolver, personal Shift Pay statement/estimate/correction controllers and migrations, and Google scope-routing client/tests are identical to or older than main. Several old transaction, organization, notification and parser branches contain earlier implementations than the current mainline versions.
+- No reviewed orphan branch has been merged wholesale. Old branches often lack later security, tenant, sync-identity or lifecycle changes; cherry-picking them without a file-level audit would risk regression.
+- This is a high-priority branch audit, not yet an exhaustive review of all 299
+  branches. No branch has been deleted or force-updated as part of this audit.
+  Any remaining branch with genuinely unique tree changes must be reviewed
+  against current source and tests before it becomes a PR.
+
+## Current workstream status
+
+| Workstream | Current evidence | Remaining work |
+|---|---|---|
+| Calendar and Duty Roster | Horizontal/vertical Grid parsing, reviewer-selected orientation, source provenance and recoverable persistence are on main. PR #255 merged X-OPD blank-column provenance tests; #309 shift-code registry integration; #310 vertical cropped-image layouts; #320 XLSX-to-backend persistence/journal-readback/Calendar-preview E2E; #322 OCR date-order diagnostics; #324 camera/gallery capture. | Original X-OPD/PORTABLE/Clinic workbooks remain external acceptance blockers; Google Sheets is not routed through the same Grid scanner; the Import Excel `GoogleSheetsImportDataSource` path also requires current-account ownership and rejects shared-only sheets. Hidden-sheet/style/formula-empty metadata, arbitrary merged/multi-level layouts, large-file performance and live Calendar override-preservation remain open. |
+| Shift Transactions | Laravel transaction service, approval/history, transfer legs, Calendar event verifier and fulfillment matcher exist; #270 structured Flutter API error preservation and #271 exchange-and-return fulfillment coverage are merged. | Complete lifecycle/concurrency matrix; exchange-back and multi-leg cases; real giver/receiver accounts; event deletion/ETag conflicts; recipient fulfillment; ensure Calendar sync is never mistaken for fulfillment. |
+| Shift Pay and Workforce | Personal/Organization/Hybrid profiles, immutable snapshots, corrections and monthly statements exist. PR #279 merged Dart/PHP half-up rounding parity; #338 timezone/profile access serialization; #339 calculation/membership-revocation serialization; #340 monthly statement/employment-profile read and idempotency replay serialization. | Recipient-side per-shift/hour/day/task evidence; offline/all-mode acceptance; production DB concurrency; employer policy for breaks/overtime/holidays and partial-month salary; exhaustive tenant/role matrix. |
+| Authentication and Organization | Laravel Google identity verification, membership and role guards, organization APIs exist; PR #325–#328 and #337–#340 cover multiple tenant and revocation boundaries including Shift Pay. | Public OAuth clients/origins/redirects/consent; ordinary non-owner account/device acceptance; linking/recovery/revocation/session lifecycle; nonce/replay; exhaustive route-by-route IDOR and membership-revocation race tests. |
+| Google Calendar and Drive | Scoped OAuth gateways, stable event identity, sync coordination/retry, ETag-guarded mutations and deleted-event verification tests (#329/#330) exist. | Controlled live provider acceptance; incremental sync token and 410 recovery; ambiguous timeout and ETag conflict recovery; timezone acceptance; prove given/received/canceled/user overrides survive resync. |
+| AI Assistant | Local deterministic/offline help and analyzer foundations exist. | Authenticated server-side provider runtime; roster endpoint; consent/context minimization; tenant authorization; prompt-injection defenses; privacy/retention; source-grounded citations and external retrieval; safe outage/quota handling. |
+| Notifications | Web Push subscription, VAPID sender, transactional outbox and worker foundations exist. | Owner-provisioned VAPID secrets; scheduler/worker operation; real browser/device delivery; preferences/reminders/history; expired endpoint cleanup; native push/local notification acceptance. |
+| Documentation Library | Authenticated API/UI, safe Markdown preview, immutable revisions, audit history, folder tree and scoped integrity-checked backup/restore exist (#257–#261). | Full CommonMark/GFM parity; offline drafts and three-way conflicts; staged restore preview; chunked large backups; scheduled external backup; retention/deletion policy; collaboration; full application disaster recovery. |
+| Backend/API/Security | Laravel API, migrations, tenant authorization, CAS, idempotency, immutable snapshots and Request ID middleware exist. | Shared normalized error envelope across all endpoints; Request ID propagation across every Flutter client, queue and provider call; safe redaction/diagnostics; production DB concurrency; migration/rollback/restore and per-domain security acceptance. |
+| UI/UX and Platforms | Flutter app and CI workflows exist; PR #274's retry policy is merged. | Full-width roster and semantic colors; responsive mobile/tablet/desktop; accessibility and Thai/English completeness; clean install/launch/auth/device journeys; signed release artifacts; genuine Xcode build and distribution acceptance. |
+| Release/Operations | CI, Linux/Windows runners and backend foundations exist. | Owner-controlled HTTPS backend origin; production DB/secrets; migrations; backup/restore drill; scheduler/worker; monitoring/alerts; signed artifacts; Pages/backend deployment; HTTP health and deployed-SHA verification. |
+
+## Immediate continuous execution queue
+
+1. PR #342 is merged at `919a370c6242eeda6ac71bb83a610709a459b3c4`; all 13 exact-head checks and all 11 post-merge push workflows passed. GitHub Pages is published on that exact SHA in local-only mode. Continue original-workbook/source-provenance acceptance and finish PR #341's documentation reconciliation/checks before merging it.
+2. Implement the shared normalized API error contract and complete Request ID propagation across Flutter clients, Laravel endpoints, queued work and provider boundaries. Preserve backward compatibility and add cross-layer tests.
+3. Re-run the existing row-33, X-OPD duplicate/missing-date and 181-day multi-department regression coverage on the exact release head; run the original workbook acceptance when the actual source files are supplied. Do not invent missing dates or replace blank source columns.
+4. Close transaction lifecycle/concurrency and Shift Pay PHP/Dart parity/evidence gaps with deterministic tests; keep employer-specific policy blocked until authoritative policy is supplied.
+5. Complete Google provider recovery (syncToken/410, ETag, ambiguous outcomes, timezone and overrides) and real-account acceptance using controlled test accounts.
+6. Complete public-user OAuth/account lifecycle, tenant/IDOR/race security, AI server runtime/privacy, and Web Push scheduler/device delivery.
+7. Complete responsive/accessibility/localization and clean install/launch journeys for each claimed platform; separately verify iOS/macOS Xcode and signing.
+8. Reconcile the full Markdown tree against source, tests, migrations, API contracts and accepted ADRs. Preserve historical snapshots; update live baselines only after evidence is re-fetched.
+9. Complete operations only with owner-controlled configuration: HTTPS production endpoint, OAuth credentials, VAPID secrets, database, scheduler/worker, signing and deployment ownership.
+10. After every code change, fetch exact-head checks; after every merge, fetch all post-merge runs for that exact merge SHA. Keep PASS, FAIL, PENDING, SKIPPED and UNKNOWN distinct.
+
+## External acceptance dependencies
+
+These items cannot be truthfully completed by repository code or CI alone:
+
+- Original X-OPD, PORTABLE and Clinic source workbooks for parser acceptance.
+- Employer-approved compensation policy for breaks, overtime, holidays and partial-month salary.
+- OAuth client IDs, authorized origins/redirect URIs, consent publication and controlled Google test accounts.
+- Production VAPID key material and permission to configure it.
+- HTTPS backend origin, production database/secret custody, scheduler/worker and deployment ownership.
+- Platform signing/provisioning credentials and real-device acceptance where distribution is claimed.
+
+## Evidence and merge policy
+
+- Current `main`, PR base/head, changed files, review threads and exact-head checks must be re-fetched before each merge.
+- No direct push to `main`; use reviewed PRs.
+- Do not merge Draft PRs or any PR with failing, pending, skipped, cancelled, missing or unknown required checks.
+- A skipped production guard is a safe block, not a release pass.
+- Exact-head PR checks do not replace post-merge checks. CI does not prove live provider acceptance, production deployment, or deployed SHA.
+- Historical checkpoints below remain immutable records of what was known at their dates; they are not current status.
+## Historical closed-but-unmerged PR disposition — audited at main `a6accebc5af256e73cb653817569b1bd57e493ad` (pre-PR #266)
+
+GitHub reports **35 closed PRs without a merge commit** at this checkpoint. The 34 historical branches were compared with current main source, tests and later merged PRs; PR #265 was then closed as a duplicate whose full contents are included in PR #266. These are not pending merges; the entries below are superseded, integrated, or historical branches. Reuse current mainline code rather than merging stale stacked branches.
+
+| Closed PR | Disposition | Current main evidence / superseding work |
+|---:|---|---|
+| #265 | Superseded/duplicate | Complete documentation reconciliation is included in PR #266 together with regenerated DISKPATH manifests; no work was dropped. |
+| #241 | Superseded | Employment/compensation model and Shift Pay employment profile are present in main; later #242 integrated the workforce model and API. |
+| #218 | Superseded | Seven-package roadmap is present in main through #219; retain one canonical roadmap. |
+| #209 | Historical docs replaced | Old project completion package is not current; later #216, #253, #256 and #263 provide the current live status, E2E protocol, governance baseline and work index. No unique application source change in #209. |
+| #205 | Integrated | Reviewer-selected orientation and date correction are present in `monthly_roster_section_parser.dart`, `grid_roster_review_page.dart` and their tests; #210 is the current-main follow-up. |
+| #204 | Integrated | Reviewed Drive revision restore is present in `roster_history_restore_workflow.dart` and tests; #211 reconciled the implementation on main. |
+| #200 | Integrated | Vertical date-axis parser and tests are present through #192; current implementation is `vertical_monthly_roster_section_parser.dart`. |
+| #199 | Integrated | Explicit axis mapping is present in `roster_grid_axis_mapping.dart` and tests through #192. |
+| #198 | Integrated | Grid import, source provenance, Schedule CAS and backend journal foundations are on main through #192; restart-recovery coverage was extended in #252. |
+| #196 | Integrated | Conditional Google Calendar updates/deletes use ETags and `If-Match` in `google_calendar_sync_gateway.dart`; `google_calendar_sync_gateway_test.dart` covers stale ETags and conditional mutations. Later sync integration superseded the old branch. |
+| #191 | Integrated | Web Push subscription, VAPID sender, outbox, worker and tests are on main through #212 and subsequent notification integration. |
+| #185 | Integrated | Backend Calendar Sync reconciliation is represented in the current transaction/sync services and tests; later reconciliation work superseded the branch. |
+| #184 | Integrated | Immutable Shift Pay calculation snapshots and profile API are on main through #186; #242 extends employment, assignment and statement lifecycle. |
+| #180 | Superseded | Domain documentation tree and navigation are on main through #188 and later #256; do not restore the old bulk documentation branch. |
+| #178 | Historical docs replaced | Status and traceability edits were superseded by #188 and the newer #256 governance baseline. |
+| #175 | Superseded | Independent iOS Xcode workflow is on main through #179 and later workflow maintenance. |
+| #174 | Superseded | Independent macOS Xcode workflow is on main through #179 and later workflow maintenance. |
+| #172 | Historical docs replaced | Old implementation-status/traceability snapshot is superseded by #188, #216 and #256; historical SHA evidence remains historical. |
+| #170 | Integrated | Organization membership audit gateway, panel and tests are on main through #171. |
+| #163 | Integrated | Responsive yearly schedule overview and widget tests are on main through #165. |
+| #150 | Historical docs replaced | Repository inventory/status material was superseded by #166 and the current #256 governance inventory. |
+| #146 | Superseded | Current `.github/workflows/laravel.yml` configures the Laravel test environment and SQLite; verify current workflow, not the stale CI branch. |
+| #143 | Integrated | `.github/dependabot.yml` and `test/dependabot_config_test.dart` are present on main. |
+| #142 | Superseded | Current `.github/workflows/laravel.yml` and backend README contain the maintained Laravel CI setup. |
+| #141 | Integrated | November/December roster selection regression is present in `test/app_controller_november_december_roster_e2e_test.dart`. |
+| #140 | Integrated | Strict Google ID-token audience validation and unit tests are present in the current backend verifier. |
+| #36 | Superseded | GitHub Pages deployment is maintained by current `.github/workflows/web.yml`, including exact deployment metadata. |
+| #35 | Integrated/refactored | Owner-scoped saved-sheet identity and selection are present in `SavedSheet`, Google API client and current tests; the old picker branch is not needed. |
+| #33 | Superseded | GitHub Pages deployment is maintained by current `.github/workflows/web.yml`. |
+| #30 | Replaced by current repair | The old count-only manifest branch is superseded by PR #266, which regenerates both canonical manifests from the repository generator and validates every entry. |
+| #28 | Integrated/refactored | Selected-period filtering is implemented in current roster settings/controller logic and November/December E2E tests; the old standalone range model is no longer present. |
+| #24 | Integrated | Edition-aware first-run selection and setup are present in `app_shell.dart`, `AppEdition` and first-login setup UI. |
+| #23 | Duplicate/superseded | Duplicate first-run setup branch; current edition-aware flow is maintained on main. |
+| #19 | Empty historical PR | No changed files were returned for the closed PR; no implementation is available to recover. |
+| #2 | Integrated/refactored | Google API requests and response streams have bounded 30-second timeouts in `google_api_client.dart`, covered by timeout tests. |
+
+**Disposition rule:** do not merge any of these closed branches directly. If a current requirement is still unmet, create a focused PR from current main with a regression test and evidence; preserve the historical PR as audit context.
+
+---
+## Release and governance gates
+
+- Do not merge when an applicable check is pending, failed, skipped, missing or unknown.
+- Branch protection is currently reported disabled by the GitHub branch API; manual exact-head review and check verification remain mandatory.
+- macOS/iOS Xcode workflows are separate platform evidence unless a current branch ruleset proves otherwise; queued is not PASS.
+- Do not push directly to main; use focused PRs and preserve existing user data, APIs, schemas, business rules and tests.
+- A successful PR merge is not proof of post-merge CI, production deployment or a working user installation.
+
+---
+
+## Historical checkpoint — PR #246 merged; correction-chain UI then in progress
+
+- Current main baseline: `e305df209f7bb193482c693ccd25a25f13798b7e` (PR #246 squash merge); post-merge checks completed successfully 9/9.
+- PR #246 provides append-only, owner-scoped correction links between immutable calculation snapshots, idempotency, and same-assignment/date context validation; exact-head checks passed 10/10 before merge.
+- Existing PR #247 was opened in the previous execution for the initial read-only Flutter correction-history UI. This continuation adds multi-step chain navigation and regression tests on the same branch; no additional PR is being opened.
+- Branch: `feat/shift-pay-correction-history-ui-2026-11-30`. The UI loads each adjacent correction edge lazily, navigates original → replacement → subsequent replacement, displays incoming links, and prevents revisiting a snapshot already in the current path. No snapshot mutation or correction-write action is exposed.
+- Added widget coverage for a three-snapshot correction chain and for the unconfigured-backend state. Exact-head CI must be rerun for the latest branch SHA; earlier results do not apply.
+- Remaining Shift Pay gaps: Personal-only statement issuance, all-mode/offline acceptance, recipient-linked per-task transfer evidence, break/overtime and partial-month salary policies, production-database concurrency acceptance, and deployed-backend/provider acceptance.
+- Public OAuth configuration and non-owner login acceptance, live Google provider tests, AI server runtime, and production release acceptance remain open. Skipped production artifacts/deployment remain SKIPPED, not PASS.
+
+## Historical execution checkpoint — PR #245 merged (2026-11-30)\n\n- PR #245 added authenticated employee-only statement history API, Settings card, CSV/PDF export, and privacy tests. Its post-merge checks for `20ec24e4f2cd85a6dc33761fafed959f14ea37aa` completed successfully: 18/18.\n- PR #244 bound calculation snapshots to independently approved canonical assignments; PR #243 added cross-tenant authorization regression tests.\n\n## Latest execution checkpoint — PR #228 merged (2026-11-28)
+
+- Current baseline: `main` SHA `7e87c22f5dae803087f0b4463d0aa20a32193729`.
+- PR #228 is merged at this SHA; its exact head passed 3/3 observed exact-head workflows (Dependency Security, Auto Detect CI, Cross-platform Runtime).
+- Post-merge main CI is not yet fully complete at this checkpoint: Dependency Security passed; Auto Detect CI and Cross-platform Runtime were still running. Re-fetch exact SHA runs before declaring green.
+- The previous PR #228-open checkpoint above is historical and superseded by this section.
+- Next product priorities remain Shift Pay end-to-end UI and confirmed-assignment/monthly statement integration; public Google OAuth onboarding; AI Assistant runtime; and backend/deployment plus provider/device acceptance. See the detailed acceptance checklist.
+
+
+- Current baseline observed: main `44a5c7814eb34eaaf79e807a93f56c1083ff9b8c` after PR #224 merged; PR #226 is also merged at parent main SHA `f1cfb6e20afd3d0130f3d8488759a76f2aa32137`.
+- Main post-merge CI for `f1cfb6e20afd3d0130f3d8488759a76f2aa32137` completed successfully: 11/11 workflows, including Final Gate, Windows, Web build, Android, iOS, macOS, Linux, Cross-platform Runtime, Auto Detect CI, Dependency Security and Dart Format Baseline Audit.
+- PR #228 is the remaining open documentation reconciliation PR; its current checkpoint and PR description must be refreshed to the new main SHA before merge.
+- Use [Live Project Status](project/LIVE_PROJECT_STATUS_2026-11-28.md), [Completion Status](COMPLETION_STATUS.md), and [Remaining Acceptance](project/REMAINING_ACCEPTANCE_2026-11-28.md) for the current state.
+- Historical PR lists and dated work-package snapshots below are retained as history; they are not a live statement of open PRs or current CI. Do not treat closed/superseded PRs or old green checks as current evidence.
+
+---
+
+# Remaining Work Index — 2026-11-27
+
+This is the concise execution checklist. The detailed design and test criteria are in the linked documents.
+
+## Live execution checkpoint — 2026-11-27
+
+- Audited main SHA: `68ef85361c2d08e2970160a36475592010d908f7`.
+- PR #192 is the integration branch for universal roster work: horizontal/vertical parser, XLSX scanner, source provenance, review and row correction are being kept in one workflow.
+- PR #200 is superseded by the integrated implementation in #192; do not merge both parser branches.
+- PR #199 orientation primitives and tests are being consolidated into #192; do not merge a duplicate foundation.
+- PR #191 and #196 remain independent notification and Calendar Sync foundations.
+- PR #201 adds deterministic equal-specificity Shift Pay rule conflict handling; it remains Draft until exact-head Dart/backend CI and review pass.
+- Exact-head CI on the current #192 branch must be re-fetched after the latest commit; previous green results do not apply to a moved head.
+- Original X-OPD November 2569, 16 Nov–15 Dec 2569 and US Clinic ภปร.4 workbooks are not available for actual-file acceptance.
+- See `COMPLETION_STATUS.md` and `IMPLEMENTATION_EVIDENCE.md` for live status and evidence boundaries.
+
+
+## Shift Pay delivery history — foundations merged; acceptance gaps remain
+
+- Latest full working-branch CI checkpoint before the transfer-reconciliation locking hardening: `c49a577925596f38caaea2a2409215feac8b4656`, 13/13 check-runs passed including 967 Windows PowerShell runtime tests. Every subsequent commit must be revalidated at its own exact SHA; this is not evidence for the current head.
+
+- [x] Add versioned personal/organization employment-compensation profiles with effective dates, idempotency, owner/admin authorization, and legacy rule-classification compatibility.
+- [x] Keep employment relationship, employment term, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source mode separate.
+- [x] Add the Flutter settings form for personal and organization profiles. Organization mode filters to owner/admin organizations, selects active members, and sends tenant/member scope to server authorization.
+- [x] Add the Personal / Organization / Hybrid rule editor in Settings, including Hybrid priority, currency/precision, per-shift type/day-category/dimension rules, and manager-only organization rule editing.
+- [x] Add inclusive effective-from/effective-to dates to personal and organization rule validation, calculation matching, and the Settings editor; API and Flutter tests cover date boundaries and reversed intervals.
+- [x] Add `expected_version` fencing and transactional row locks to personal and organization rule-profile writes; stale updates return 409. Add tests for stale versions and incomplete compensatory-weekday rules.
+- [x] Add fail-closed canonical roster assignment identity matching for ordinary (non-transfer) shifts. This is identity resolution only, not proof of work.
+- [x] Add organization-scoped work-confirmation API: manager-owned canonical Schedule link, employee self-attestation, independent owner/admin review, append-only lifecycle events, idempotency, timezone/shift-end validation, and schedule-revision fencing.
+- [x] Add Flutter Settings journey for organization selection, own-assignment filtering, member submission, manager queue, approve, and reason-required reject.
+- [x] Add a Flutter evidence mapper and statement-builder safeguard for approved ordinary work confirmations with independent reviewer, exact schedule/date/employee/shift/location, UTC timestamps, and matching schedule generation/fingerprint.
+- [x] Add organization monthly statement API and Settings UI: manager-only issue/list/detail, immutable snapshots, effective-dated profile resolution, decimal reconciliation, idempotency, and reasoned correction versions. See [Monthly Statement API](workforce/MONTHLY_STATEMENT_API.md).
+- [x] Integrate recipient-side transfer evidence into statements only when all transaction legs are completed and fulfilled by the active recipient account, recipient audit chronology is valid, Google event mapping is verified, and the source Schedule fingerprint is unchanged. Incomplete or legacy evidence remains fail-closed.
+- [x] Serialize statement issuance against concurrent transfer fulfillment, Calendar verification, recipient membership changes, and source Schedule updates by locking the relevant transaction/transfer, Schedule, membership, audit-event, and Calendar mapping rows during reconciliation. Production-database concurrency acceptance remains open.
+- [x] Resolve per-shift-type rule dimensions and Personal / Organization / Hybrid source precedence into statement lines, including fail-closed source selection and immutable rule/version snapshots.
+- [x] Add employee-submitted, manager-approved actual-hour evidence and hourly statement calculation; scheduled shift duration is never substituted.
+- [x] Add manager-approved workday units, deduplication across multiple shifts on one date, and daily-rate aggregation capped at one full workday.
+- [x] Add employee-reported task descriptions/units and independent manager-accepted task units; calculate per-task statement lines from accepted units only, with API, statement and Flutter review-flow tests.
+- [ ] Add break/overtime policies and partial-month salary proration.
+- [x] Add reason-required correction UI and copy-CSV export from the immutable statement snapshot with formula-injection-safe text cells.
+- [x] Add downloadable CSV and Thai-capable PDF exports from the immutable statement snapshot, in addition to safe CSV copy.
+- [ ] Complete full correction/reconciliation UI acceptance and deployed-backend export acceptance across supported platforms.
+- [ ] Pass backend migration, concurrency, Flutter cross-platform, and live deployed-backend acceptance for the exact final branch SHA.
+
+## P0 — Shift Pay end-to-end completion
+
+Merged foundations: Personal / Organization / Hybrid domain model and source resolution (#181), profile/rule persistence (#183), calculation API and immutable snapshots (#186), and subsequent conflict/source-selection work. These are implementation foundations, not a completed user journey.
+
+- [x] Add first-run Personal / Organization / Hybrid mode selection and a guided first-save flow in Settings.
+- [x] Ensure Personal rule setup and persistence works without organization membership or backend organization context; Personal-only statement issuance/history is now merged in PR #249. Personal statement export formats and correction actions in the UI remain open.
+- [x] Complete organization role checks and tenant-isolation negative tests across compensation profiles/effective lookup, work-confirmation queue/submission/approval, and monthly-statement list/read/correction endpoints.
+- [x] Connect approved ordinary confirmations and fully verified recipient transfers to resolved rules for per-shift/monthly-salary calculations; hourly and daily use independent manager-approved actual-hours/workday units, while hourly/daily transfers remain fail-closed.
+- [x] Bind existing immutable, idempotent calculation snapshots to verified canonical assignment identity and preserve the canonical Schedule generation/fingerprint.\n- [x] Add backend append-only correction links between immutable calculation snapshots, with owner-scoped reads, reason, idempotency, and same-date/assignment-context validation.\n- [x] Add Flutter correction-history UX and full correction-chain navigation.
+- [ ] Complete production-database concurrency acceptance and deployed-backend verification.
+- [x] Add organization monthly statement API and Settings issue/read/correction UI, verified transfer inclusion, duty-type rule resolution, Personal / Organization / Hybrid precedence, hourly and daily actual-work evidence, and CSV/PDF exports.
+- [x] Complete ordinary hourly and daily actual-work evidence and manager-accepted per-task quantities/exports; Personal-only statement issue/history API and UI are merged in PR #249. Recipient-linked per-task transfer evidence and deployed acceptance remain open.
+- [ ] Complete full end-to-end tests for all three modes, migrations, history, conflict handling and offline/sync behavior.
+- [x] Persist employment relationship, engagement term, compensation basis, and payment-frequency dimensions with legacy `employment_type` compatibility; connect monthly-salary, hourly, daily, per-shift, and manager-accepted per-task bases to statement lines. Project fees and commission remain gated on missing evidence.
+
+## P0 — Required for a genuinely usable AI Assistant
+
+- [x] Re-audit current AI Support wiring and prove the local deterministic request path.
+- [x] Implement initial local/offline topic answers with versioned source-document attribution; full dynamic documentation retrieval remains open.
+- [ ] Add real server-side provider readiness and at least one owner-approved live provider integration if live AI is advertised.
+- [ ] Add authenticated backend execution, organization/roster authorization, tenant isolation, quotas, timeouts, and safe errors.
+- [ ] Connect only user-selected roster context with explicit consent and data minimization.
+- [ ] Keep deterministic parsing authoritative; AI suggestions require source evidence and user review.
+- [ ] Implement real external research retrieval and verifiable citations before advertising AI Research.
+- [ ] Add bounded read-only tools, then preview/confirmation for any write action; never bypass calendar sync confirmation.
+- [ ] Define conversation/report retention, deletion, privacy, audit, and prompt-injection defenses.
+- [ ] Pass normal-user, offline, provider-failure, security, no-write, and deployed-runtime tests.
+
+Detailed plan: [AI Assistant end-to-end completion](AI_ASSISTANT_END_TO_END_COMPLETION.md).
+
+## P0 — Required for public-user access
+
+- [x] Consolidate authentication behavior behind one `GoogleAuthGateway`; `GoogleAuthenticationService` delegates as a compatibility adapter.
+- [x] Separate basic identity login from optional Google API scopes and request feature scopes at point of use.
+- [x] Add fail-closed runtime diagnostics for missing/malformed Web, iOS, and macOS OAuth client IDs.
+- [ ] Configure real OAuth client IDs, origins, and redirect URIs; iOS/macOS Info.plist values remain placeholders.
+- [ ] Complete Google consent publication/verification steps as required.
+- [ ] Verify login with a non-owner, non-tester Google account.
+- [ ] Verify each platform's OAuth, refresh, sign-out, and secure-storage lifecycle.
+
+## P0 — Required before claiming installable production releases
+
+- [ ] Android production signing and clean-install verification.
+- [ ] iOS signing/provisioning and real-device installation verification.
+- [ ] Windows/Linux package and dependency verification.
+- [ ] Web Pages deployment and exact deployed-SHA verification.
+- [ ] Decide whether macOS is in supported release scope; document actual signing/notarization state.
+- [ ] Publish versioned release notes, checksums, and install guide.
+
+## P1 — Repository reconciliation and release hardening
+
+- [x] PR #181 Shift Pay three-mode source-resolution foundation is merged; its later acceptance gaps remain tracked above.
+- [ ] PR #178 was closed without merge. Compare its intended documentation changes with current `main`; reopen only if a specific still-missing requirement is found.
+- [ ] PR #180 was closed without merge. The current documentation tree exists; verify whether any unique intended content was lost before proposing a replacement. Do not rebase the closed PR.
+- [ ] Verify main branch protection/rulesets and required status-check policy.
+- [ ] Ensure deployment gate verifies the Deploy job and published exact SHA, not only parent workflow success.
+- [ ] Refresh README/docs index and current implementation/traceability/roadmap snapshots after each merged delivery unit. PR #223 (Google function acceptance matrix) and PR #224 (customizable navigation) are already merged; do not treat them as open work.
+
+## Existing backlog outside the immediate shift-pay/public-auth release scope
+
+These items were previously identified in repository audit documentation and should remain separately prioritized; they are not prerequisites to falsely mark shift-pay or Google Auth complete:
+
+- [ ] Verify deployed Web Push delivery with real VAPID secrets, scheduler and browser/device tests; connect scheduled assignment reminders and delivery-history UI. Native local/background notifications remain unimplemented.
+- [ ] Drive revision restore workflow (distinct from read-only history/timeline viewing).
+- [ ] Complete cross-month weekly schedule behavior and the year overview.
+- [ ] Organization member role changes, soft removal, and reactivation.
+- [ ] Responsive UI/performance baselines and production runtime verification.
+- [ ] Reconcile automatic GitHub Pages deployment and Final Gate behavior.
+
+## Rules
+
+- A skipped, absent, cancelled, or unknown CI check is not PASS.
+- All CI results must match the exact PR head SHA under review.
+- No direct push to main and no file deletion.
+- Do not deploy or change external OAuth settings without explicit authorization.
+- Do not add paid dependencies unnecessarily.
+
+## Immediate execution queue
+
+1. Complete the queued iOS check on PR #260 exact head. Verify all jobs, reviews and threads; rebase/reconcile #260 with current main and rerun CI before considering merge.
+2. After #260 merges, rebase stacked PR #261 onto the new main SHA, retarget it to main, rerun exact-head CI including iOS and macOS, then merge only when every applicable check succeeds.
+3. Rebase PRs #252 and #254 onto the resulting main SHA; rerun all exact-head workflows. Resolve any real failures and do not treat cancelled/queued checks as successful.
+4. Refresh this live index after every merge and keep dated historical checkpoints clearly subordinate to this live section.
+5. Continue remaining product workstreams in dependency order: roster parser/real-workbook acceptance; shift-pay policy and production concurrency; public OAuth/non-owner acceptance; Calendar/Drive live provider acceptance; AI server runtime/security; notification delivery; operational deployment and release acceptance.
+
+## Release and governance gates
+
+- Exact-head CI must be re-fetched after every commit; historical green results never apply to a moved SHA.
+- A successful build or a successful workflow containing a skipped deployment/artifact step is not a production release.
+- Current main baseline for this live index: `d515c166d6f024c16c0255821bb009dd3a6a3ab0`. Post-merge workflow results for this SHA were not independently retrieved in this audit; do not infer post-merge PASS from PR workflow results.
+- Do not merge when a required check is pending, failed, skipped, missing, or unknown.
+- Branch protection status is UNKNOWN to this connector because the branch-protection API returned HTTP 403; obtain an authorized admin-level read before making a current claim.
+- Keep this file as the live execution index. Dated checkpoints below are historical records only and must not override this live section.
+
+---
+
+## Historical checkpoint — PR #246 merged; correction-chain UI then in progress
+
+- Current main baseline: `e305df209f7bb193482c693ccd25a25f13798b7e` (PR #246 squash merge); post-merge checks completed successfully 9/9.
+- PR #246 provides append-only, owner-scoped correction links between immutable calculation snapshots, idempotency, and same-assignment/date context validation; exact-head checks passed 10/10 before merge.
+- Existing PR #247 was opened in the previous execution for the initial read-only Flutter correction-history UI. This continuation adds multi-step chain navigation and regression tests on the same branch; no additional PR is being opened.
+- Branch: `feat/shift-pay-correction-history-ui-2026-11-30`. The UI loads each adjacent correction edge lazily, navigates original → replacement → subsequent replacement, displays incoming links, and prevents revisiting a snapshot already in the current path. No snapshot mutation or correction-write action is exposed.
+- Added widget coverage for a three-snapshot correction chain and for the unconfigured-backend state. Exact-head CI must be rerun for the latest branch SHA; earlier results do not apply.
+- Remaining Shift Pay gaps: Personal-only statement issuance, all-mode/offline acceptance, recipient-linked per-task transfer evidence, break/overtime and partial-month salary policies, production-database concurrency acceptance, and deployed-backend/provider acceptance.
+- Public OAuth configuration and non-owner login acceptance, live Google provider tests, AI server runtime, and production release acceptance remain open. Skipped production artifacts/deployment remain SKIPPED, not PASS.
+
+## Historical execution checkpoint — PR #245 merged (2026-11-30)\n\n- PR #245 added authenticated employee-only statement history API, Settings card, CSV/PDF export, and privacy tests. Its post-merge checks for `20ec24e4f2cd85a6dc33761fafed959f14ea37aa` completed successfully: 18/18.\n- PR #244 bound calculation snapshots to independently approved canonical assignments; PR #243 added cross-tenant authorization regression tests.\n\n## Latest execution checkpoint — PR #228 merged (2026-11-28)
+
+- Current baseline: `main` SHA `7e87c22f5dae803087f0b4463d0aa20a32193729`.
+- PR #228 is merged at this SHA; its exact head passed 3/3 observed exact-head workflows (Dependency Security, Auto Detect CI, Cross-platform Runtime).
+- Post-merge main CI is not yet fully complete at this checkpoint: Dependency Security passed; Auto Detect CI and Cross-platform Runtime were still running. Re-fetch exact SHA runs before declaring green.
+- The previous PR #228-open checkpoint above is historical and superseded by this section.
+- Next product priorities remain Shift Pay end-to-end UI and confirmed-assignment/monthly statement integration; public Google OAuth onboarding; AI Assistant runtime; and backend/deployment plus provider/device acceptance. See the detailed acceptance checklist.
+
+
+- Current baseline observed: main `44a5c7814eb34eaaf79e807a93f56c1083ff9b8c` after PR #224 merged; PR #226 is also merged at parent main SHA `f1cfb6e20afd3d0130f3d8488759a76f2aa32137`.
+- Main post-merge CI for `f1cfb6e20afd3d0130f3d8488759a76f2aa32137` completed successfully: 11/11 workflows, including Final Gate, Windows, Web build, Android, iOS, macOS, Linux, Cross-platform Runtime, Auto Detect CI, Dependency Security and Dart Format Baseline Audit.
+- PR #228 is the remaining open documentation reconciliation PR; its current checkpoint and PR description must be refreshed to the new main SHA before merge.
+- Use [Live Project Status](project/LIVE_PROJECT_STATUS_2026-11-28.md), [Completion Status](COMPLETION_STATUS.md), and [Remaining Acceptance](project/REMAINING_ACCEPTANCE_2026-11-28.md) for the current state.
+- Historical PR lists and dated work-package snapshots below are retained as history; they are not a live statement of open PRs or current CI. Do not treat closed/superseded PRs or old green checks as current evidence.
+
+---
+
+# Remaining Work Index — 2026-11-27
+
+This is the concise execution checklist. The detailed design and test criteria are in the linked documents.
+
+## Live execution checkpoint — 2026-11-27
+
+- Audited main SHA: `68ef85361c2d08e2970160a36475592010d908f7`.
+- PR #192 is the integration branch for universal roster work: horizontal/vertical parser, XLSX scanner, source provenance, review and row correction are being kept in one workflow.
+- PR #200 is superseded by the integrated implementation in #192; do not merge both parser branches.
+- PR #199 orientation primitives and tests are being consolidated into #192; do not merge a duplicate foundation.
+- PR #191 and #196 remain independent notification and Calendar Sync foundations.
+- PR #201 adds deterministic equal-specificity Shift Pay rule conflict handling; it remains Draft until exact-head Dart/backend CI and review pass.
+- Exact-head CI on the current #192 branch must be re-fetched after the latest commit; previous green results do not apply to a moved head.
+- Original X-OPD November 2569, 16 Nov–15 Dec 2569 and US Clinic ภปร.4 workbooks are not available for actual-file acceptance.
+- See `COMPLETION_STATUS.md` and `IMPLEMENTATION_EVIDENCE.md` for live status and evidence boundaries.
+
+
+## Shift Pay delivery history — foundations merged; acceptance gaps remain
+
+- Latest full working-branch CI checkpoint before the transfer-reconciliation locking hardening: `c49a577925596f38caaea2a2409215feac8b4656`, 13/13 check-runs passed including 967 Windows PowerShell runtime tests. Every subsequent commit must be revalidated at its own exact SHA; this is not evidence for the current head.
+
+- [x] Add versioned personal/organization employment-compensation profiles with effective dates, idempotency, owner/admin authorization, and legacy rule-classification compatibility.
+- [x] Keep employment relationship, employment term, compensation basis, payment frequency, and Personal / Organization / Hybrid rule-source mode separate.
+- [x] Add the Flutter settings form for personal and organization profiles. Organization mode filters to owner/admin organizations, selects active members, and sends tenant/member scope to server authorization.
+- [x] Add the Personal / Organization / Hybrid rule editor in Settings, including Hybrid priority, currency/precision, per-shift type/day-category/dimension rules, and manager-only organization rule editing.
+- [x] Add inclusive effective-from/effective-to dates to personal and organization rule validation, calculation matching, and the Settings editor; API and Flutter tests cover date boundaries and reversed intervals.
+- [x] Add `expected_version` fencing and transactional row locks to personal and organization rule-profile writes; stale updates return 409. Add tests for stale versions and incomplete compensatory-weekday rules.
+- [x] Add fail-closed canonical roster assignment identity matching for ordinary (non-transfer) shifts. This is identity resolution only, not proof of work.
+- [x] Add organization-scoped work-confirmation API: manager-owned canonical Schedule link, employee self-attestation, independent owner/admin review, append-only lifecycle events, idempotency, timezone/shift-end validation, and schedule-revision fencing.
+- [x] Add Flutter Settings journey for organization selection, own-assignment filtering, member submission, manager queue, approve, and reason-required reject.
+- [x] Add a Flutter evidence mapper and statement-builder safeguard for approved ordinary work confirmations with independent reviewer, exact schedule/date/employee/shift/location, UTC timestamps, and matching schedule generation/fingerprint.
+- [x] Add organization monthly statement API and Settings UI: manager-only issue/list/detail, immutable snapshots, effective-dated profile resolution, decimal reconciliation, idempotency, and reasoned correction versions. See [Monthly Statement API](workforce/MONTHLY_STATEMENT_API.md).
+- [x] Integrate recipient-side transfer evidence into statements only when all transaction legs are completed and fulfilled by the active recipient account, recipient audit chronology is valid, Google event mapping is verified, and the source Schedule fingerprint is unchanged. Incomplete or legacy evidence remains fail-closed.
+- [x] Serialize statement issuance against concurrent transfer fulfillment, Calendar verification, recipient membership changes, and source Schedule updates by locking the relevant transaction/transfer, Schedule, membership, audit-event, and Calendar mapping rows during reconciliation. Production-database concurrency acceptance remains open.
+- [x] Resolve per-shift-type rule dimensions and Personal / Organization / Hybrid source precedence into statement lines, including fail-closed source selection and immutable rule/version snapshots.
+- [x] Add employee-submitted, manager-approved actual-hour evidence and hourly statement calculation; scheduled shift duration is never substituted.
+- [x] Add manager-approved workday units, deduplication across multiple shifts on one date, and daily-rate aggregation capped at one full workday.
+- [x] Add employee-reported task descriptions/units and independent manager-accepted task units; calculate per-task statement lines from accepted units only, with API, statement and Flutter review-flow tests.
+- [ ] Add break/overtime policies and partial-month salary proration.
+- [x] Add reason-required correction UI and copy-CSV export from the immutable statement snapshot with formula-injection-safe text cells.
+- [x] Add downloadable CSV and Thai-capable PDF exports from the immutable statement snapshot, in addition to safe CSV copy.
+- [ ] Complete full correction/reconciliation UI acceptance and deployed-backend export acceptance across supported platforms.
+- [ ] Pass backend migration, concurrency, Flutter cross-platform, and live deployed-backend acceptance for the exact final branch SHA.
+
+## P0 — Shift Pay end-to-end completion
+
+Merged foundations: Personal / Organization / Hybrid domain model and source resolution (#181), profile/rule persistence (#183), calculation API and immutable snapshots (#186), and subsequent conflict/source-selection work. These are implementation foundations, not a completed user journey.
+
+- [x] Add first-run Personal / Organization / Hybrid mode selection and a guided first-save flow in Settings.
+- [x] Ensure Personal rule setup and persistence works without organization membership or backend organization context; Personal-only statement issuance/history is now merged in PR #249. Personal statement export formats and correction actions in the UI remain open.
+- [x] Complete organization role checks and tenant-isolation negative tests across compensation profiles/effective lookup, work-confirmation queue/submission/approval, and monthly-statement list/read/correction endpoints.
+- [x] Connect approved ordinary confirmations and fully verified recipient transfers to resolved rules for per-shift/monthly-salary calculations; hourly and daily use independent manager-approved actual-hours/workday units, while hourly/daily transfers remain fail-closed.
+- [x] Bind existing immutable, idempotent calculation snapshots to verified canonical assignment identity and preserve the canonical Schedule generation/fingerprint.\n- [x] Add backend append-only correction links between immutable calculation snapshots, with owner-scoped reads, reason, idempotency, and same-date/assignment-context validation.\n- [x] Add Flutter correction-history UX and full correction-chain navigation.
+- [ ] Complete production-database concurrency acceptance and deployed-backend verification.
+- [x] Add organization monthly statement API and Settings issue/read/correction UI, verified transfer inclusion, duty-type rule resolution, Personal / Organization / Hybrid precedence, hourly and daily actual-work evidence, and CSV/PDF exports.
+- [x] Complete ordinary hourly and daily actual-work evidence and manager-accepted per-task quantities/exports; Personal-only statement issue/history API and UI are merged in PR #249. Recipient-linked per-task transfer evidence and deployed acceptance remain open.
+- [ ] Complete full end-to-end tests for all three modes, migrations, history, conflict handling and offline/sync behavior.
+- [x] Persist employment relationship, engagement term, compensation basis, and payment-frequency dimensions with legacy `employment_type` compatibility; connect monthly-salary, hourly, daily, per-shift, and manager-accepted per-task bases to statement lines. Project fees and commission remain gated on missing evidence.
+
+## P0 — Required for a genuinely usable AI Assistant
+
+- [x] Re-audit current AI Support wiring and prove the local deterministic request path.
+- [x] Implement initial local/offline topic answers with versioned source-document attribution; full dynamic documentation retrieval remains open.
+- [ ] Add real server-side provider readiness and at least one owner-approved live provider integration if live AI is advertised.
+- [ ] Add authenticated backend execution, organization/roster authorization, tenant isolation, quotas, timeouts, and safe errors.
+- [ ] Connect only user-selected roster context with explicit consent and data minimization.
+- [ ] Keep deterministic parsing authoritative; AI suggestions require source evidence and user review.
+- [ ] Implement real external research retrieval and verifiable citations before advertising AI Research.
+- [ ] Add bounded read-only tools, then preview/confirmation for any write action; never bypass calendar sync confirmation.
+- [ ] Define conversation/report retention, deletion, privacy, audit, and prompt-injection defenses.
+- [ ] Pass normal-user, offline, provider-failure, security, no-write, and deployed-runtime tests.
+
+Detailed plan: [AI Assistant end-to-end completion](AI_ASSISTANT_END_TO_END_COMPLETION.md).
+
+## P0 — Required for public-user access
+
+- [x] Consolidate authentication behavior behind one `GoogleAuthGateway`; `GoogleAuthenticationService` delegates as a compatibility adapter.
+- [x] Separate basic identity login from optional Google API scopes and request feature scopes at point of use.
+- [x] Add fail-closed runtime diagnostics for missing/malformed Web, iOS, and macOS OAuth client IDs.
+- [ ] Configure real OAuth client IDs, origins, and redirect URIs; iOS/macOS Info.plist values remain placeholders.
+- [ ] Complete Google consent publication/verification steps as required.
+- [ ] Verify login with a non-owner, non-tester Google account.
+- [ ] Verify each platform's OAuth, refresh, sign-out, and secure-storage lifecycle.
+
+## P0 — Required before claiming installable production releases
+
+- [ ] Android production signing and clean-install verification.
+- [ ] iOS signing/provisioning and real-device installation verification.
+- [ ] Windows/Linux package and dependency verification.
+- [ ] Web Pages deployment and exact deployed-SHA verification.
+- [ ] Decide whether macOS is in supported release scope; document actual signing/notarization state.
+- [ ] Publish versioned release notes, checksums, and install guide.
+
+## P1 — Repository reconciliation and release hardening
+
+- [x] PR #181 Shift Pay three-mode source-resolution foundation is merged; its later acceptance gaps remain tracked above.
+- [ ] PR #178 was closed without merge. Compare its intended documentation changes with current `main`; reopen only if a specific still-missing requirement is found.
+- [ ] PR #180 was closed without merge. The current documentation tree exists; verify whether any unique intended content was lost before proposing a replacement. Do not rebase the closed PR.
+- [ ] Verify main branch protection/rulesets and required status-check policy.
+- [ ] Ensure deployment gate verifies the Deploy job and published exact SHA, not only parent workflow success.
+- [ ] Refresh README/docs index and current implementation/traceability/roadmap snapshots after each merged delivery unit. PR #223 (Google function acceptance matrix) and PR #224 (customizable navigation) are already merged; do not treat them as open work.
+
+## Existing backlog outside the immediate shift-pay/public-auth release scope
+
+These items were previously identified in repository audit documentation and should remain separately prioritized; they are not prerequisites to falsely mark shift-pay or Google Auth complete:
+
+- [ ] Verify deployed Web Push delivery with real VAPID secrets, scheduler and browser/device tests; connect scheduled assignment reminders and delivery-history UI. Native local/background notifications remain unimplemented.
+- [ ] Drive revision restore workflow (distinct from read-only history/timeline viewing).
+- [ ] Complete cross-month weekly schedule behavior and the year overview.
+- [ ] Organization member role changes, soft removal, and reactivation.
+- [ ] Responsive UI/performance baselines and production runtime verification.
+- [ ] Reconcile automatic GitHub Pages deployment and Final Gate behavior.
+
+## Rules
+
+- A skipped, absent, cancelled, or unknown CI check is not PASS.
+- All CI results must match the exact PR head SHA under review.
+- No direct push to main and no file deletion.
+- Do not deploy or change external OAuth settings without explicit authorization.
+- Do not add paid dependencies unnecessarily.

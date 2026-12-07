@@ -1,0 +1,384 @@
+name: Final Gate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lib/**"
+      - "assets/**"
+      - "android/**"
+      - "ios/**"
+      - "linux/**"
+      - "windows/**"
+      - "web/**"
+      - "test/**"
+      - "integration_test/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "DISKPATH.json"
+      - "DISKPATH.md"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: final-gate-${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  final-gate:
+    name: Required quality + core delivery / optional platform evidence
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 42
+
+    steps:
+      - name: Checkout exact target commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Collect required and optional evidence for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          EVENT_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SHA="$EVENT_SHA"
+          export SHA
+          echo "Final Gate collector SHA: $SHA"
+
+          get_run_state() {
+            local workflow="$1"
+            gh api \
+              -H 'Accept: application/vnd.github+json' \
+              "/repos/${REPOSITORY}/actions/workflows/${workflow}/runs?branch=main&head_sha=${SHA}&per_page=100" \
+              --jq '
+                [.workflow_runs[]
+                 | select(.head_sha == env.SHA)
+                 | select(.head_branch == "main")
+                 | select(.event == "push" or .event == "workflow_dispatch")]
+                | sort_by(.run_number, .run_attempt)
+                | last // {}
+                | [(.status // "missing"), (.conclusion // ""), (.html_url // ""), ((.id // 0) | tostring)]
+                | @tsv
+              ' 2>/dev/null
+          }
+
+          get_deploy_job_state() {
+            local run_id="$1"
+            gh api \
+              -H 'Accept: application/vnd.github+json' \
+              "/repos/${REPOSITORY}/actions/runs/${run_id}/jobs?per_page=100" \
+              --jq '
+                [
+                  .jobs[]
+                  | select(.name == "Deploy GitHub Pages")
+                  | . as $job
+                  | [
+                      ($job.status // "missing"),
+                      ($job.conclusion // ""),
+                      ($job.html_url // ""),
+                      ([$job.steps[]? | select(.name == "Require shared backend for production deployment" or .name == "Select shared-backend or local-only publication mode") | .conclusion] | last // "missing"),
+                      ([$job.steps[]? | select(.name == "Deploy to GitHub Pages") | .conclusion] | last // "missing"),
+                      ([$job.steps[]? | select(.name == "Verify published site and deployed commit") | .conclusion] | last // "missing")
+                    ]
+                ]
+                | last // ["missing", "", "", "missing", "missing", "missing"]
+                | @tsv
+              ' 2>/dev/null
+          }
+
+          get_artifact_state() {
+            local run_id="$1"
+            local job_name="$2"
+            local build_step="$3"
+            local verify_step="$4"
+            local package_step="$5"
+            local upload_step="$6"
+            gh api \
+              -H 'Accept: application/vnd.github+json' \
+              "/repos/${REPOSITORY}/actions/runs/${run_id}/jobs?per_page=100" \
+            | jq -r \
+                --arg job "$job_name" \
+                --arg build "$build_step" \
+                --arg verify "$verify_step" \
+                --arg package "$package_step" \
+                --arg upload "$upload_step" '
+                [
+                  .jobs[]
+                  | select(.name == $job)
+                  | . as $job
+                  | [
+                      ($job.status // "missing"),
+                      ($job.conclusion // "unknown"),
+                      ([$job.steps[]? | select(.name == "Require shared backend for production artifact") | (.conclusion // "unknown")] | last // "missing"),
+                      ([$job.steps[]? | select(.name == $build) | (.conclusion // "unknown")] | last // "missing"),
+                      (if $verify == "-" then "not_required" else ([$job.steps[]? | select(.name == $verify) | (.conclusion // "unknown")] | last // "missing") end),
+                      (if $package == "-" then "not_required" else ([$job.steps[]? | select(.name == $package) | (.conclusion // "unknown")] | last // "missing") end),
+                      ([$job.steps[]? | select(.name == $upload) | (.conclusion // "unknown")] | last // "missing")
+                    ]
+                ]
+                | last // ["missing", "unknown", "missing", "missing", "missing", "missing", "missing"]
+                | @tsv
+              '
+          }
+
+          # These protect the user-facing application and its primary release paths.
+          required_workflows=(
+            "Auto Detect CI:ci-auto-detect.yml"
+            "Windows:windows.yml"
+            "Web:deploy-pages.yml"
+          )
+
+          # These are best-effort artifacts. Their queue/build failures must not
+          # block the core release; every skip is explicitly recorded below.
+          optional_workflows=(
+            "Android:android.yml"
+            "iOS:ios.yml"
+            "Linux:linux.yml"
+            "macOS:macos.yml"
+          )
+
+          optional_grace_attempt=20
+          for attempt in $(seq 1 80); do
+            required_pending=0
+            required_failed=0
+            optional_pending=0
+            deployment_skipped=0
+            windows_artifact_state="PENDING"
+            android_artifact_state="PENDING"
+            ios_artifact_state="PENDING"
+            linux_artifact_state="PENDING"
+            macos_artifact_state="PENDING"
+            echo ""
+            echo "===== EVIDENCE CHECK ${attempt}/80 ====="
+
+            for entry in "${required_workflows[@]}"; do
+              label="${entry%%:*}"
+              workflow="${entry#*:}"
+              state="$(get_run_state "$workflow" || true)"
+              if [[ -z "$state" ]]; then
+                status="missing"; conclusion=""; url=""; run_id=""
+              else
+                IFS=$'\t' read -r status conclusion url run_id <<< "$state"
+                status="${status:-missing}"; conclusion="${conclusion:-}"; url="${url:-}"; run_id="${run_id:-}"
+              fi
+
+              echo "REQUIRED $label: status=$status conclusion=${conclusion:-PENDING}"
+              [[ -z "$url" ]] || echo "  $url"
+              if [[ "$status" == "completed" ]]; then
+                if [[ "$conclusion" != "success" ]]; then
+                  echo "REQUIRED FAILURE: $label concluded ${conclusion:-unknown} for $SHA."
+                  required_failed=1
+                elif [[ "$label" == "Windows" ]]; then
+                  artifact_state="$(get_artifact_state "$run_id" "Windows x64 / Analyze / Test / Build" "Build Windows release" "Verify Windows executable" "Package Windows application" "Upload Windows artifact" || true)"
+                  IFS=$'\t' read -r artifact_job_status artifact_job_conclusion backend_gate build_step verify_step package_step upload_step <<< "$artifact_state"
+                  artifact_job_status="${artifact_job_status:-missing}"
+                  artifact_job_conclusion="${artifact_job_conclusion:-unknown}"
+                  backend_gate="${backend_gate:-missing}"
+                  build_step="${build_step:-missing}"
+                  verify_step="${verify_step:-missing}"
+                  package_step="${package_step:-missing}"
+                  upload_step="${upload_step:-missing}"
+                  if [[ "$artifact_job_status" == "completed" && "$artifact_job_conclusion" == "success" && "$build_step" == "success" && "$verify_step" == "success" && "$package_step" == "success" && "$upload_step" == "success" ]]; then
+                    windows_artifact_state="PASS"
+                    echo "REQUIRED Windows release artifact: PASS"
+                  elif [[ "$artifact_job_status" == "completed" && "$artifact_job_conclusion" == "success" && "$backend_gate" == "success" && "$build_step" == "skipped" && "$verify_step" == "skipped" && "$package_step" == "skipped" && "$upload_step" == "skipped" ]]; then
+                    windows_artifact_state="SKIPPED (backend guard)"
+                    echo "REQUIRED Windows release artifact: SKIPPED (backend guard; quality/tests passed, no release artifact)"
+                  else
+                    windows_artifact_state="FAIL"
+                    echo "REQUIRED FAILURE: Windows artifact evidence is incomplete or failed."
+                    required_failed=1
+                  fi
+                elif [[ "$label" == "Web" ]]; then
+                  deploy_state="$(get_deploy_job_state "$run_id" || true)"
+                  if [[ -z "$deploy_state" ]]; then
+                    deploy_status="missing"; deploy_conclusion="unknown"; deploy_url="no-url"
+                    backend_gate_conclusion="missing"; deploy_step_conclusion="missing"; verify_step_conclusion="missing"
+                  else
+                    IFS=$'\t' read -r deploy_status deploy_conclusion deploy_url backend_gate_conclusion deploy_step_conclusion verify_step_conclusion <<< "$deploy_state"
+                    deploy_status="${deploy_status:-missing}"
+                    deploy_conclusion="${deploy_conclusion:-unknown}"
+                    deploy_url="${deploy_url:-no-url}"
+                    backend_gate_conclusion="${backend_gate_conclusion:-missing}"
+                    deploy_step_conclusion="${deploy_step_conclusion:-missing}"
+                    verify_step_conclusion="${verify_step_conclusion:-missing}"
+                  fi
+                  echo "REQUIRED Web deployment job: status=$deploy_status conclusion=$deploy_conclusion"
+                  echo "  backend_guard=$backend_gate_conclusion deploy_step=$deploy_step_conclusion verify_step=$verify_step_conclusion"
+                  [[ "$deploy_url" == "no-url" ]] || echo "  $deploy_url"
+                  if [[ "$deploy_status" == "completed" && "$deploy_conclusion" == "success" && "$backend_gate_conclusion" == "success" && "$deploy_step_conclusion" == "success" && "$verify_step_conclusion" == "success" ]]; then
+                    echo "REQUIRED Web deployment: PASS (deploy and deployed-SHA verification both ran)"
+                  elif [[ "$deploy_status" == "completed" && "$deploy_conclusion" == "success" && "$backend_gate_conclusion" == "success" && "$deploy_step_conclusion" == "skipped" && "$verify_step_conclusion" == "skipped" ]]; then
+                    echo "REQUIRED Web deployment: SKIPPED (backend guard; no production deployment was made)"
+                    deployment_skipped=1
+                  elif [[ "$deploy_status" == "completed" || "$deploy_status" == "missing" ]]; then
+                    echo "REQUIRED FAILURE: GitHub Pages deployment evidence is missing, failed, or inconsistent for $SHA."
+                    required_failed=1
+                  else
+                    required_pending=1
+                  fi
+                fi
+              else
+                required_pending=1
+              fi
+            done
+
+            for entry in "${optional_workflows[@]}"; do
+              label="${entry%%:*}"
+              workflow="${entry#*:}"
+              state="$(get_run_state "$workflow" || true)"
+              if [[ -z "$state" ]]; then
+                status="missing"; conclusion=""; url=""; run_id=""
+              else
+                IFS=$'\t' read -r status conclusion url run_id <<< "$state"
+                status="${status:-missing}"; conclusion="${conclusion:-}"; url="${url:-}"
+              fi
+
+              if [[ "$status" == "completed" && "$conclusion" == "success" ]]; then
+                case "$label" in
+                  Android)
+                    job_name="Android APK release build"
+                    build_name="Build Android release APK"
+                    verify_name="Verify Android APK"
+                    package_name="-"
+                    upload_name="Upload Android APK"
+                    ;;
+                  iOS)
+                    job_name="iOS / Xcode / Unsigned Release"
+                    build_name="Build unsigned iOS application"
+                    verify_name="Verify iOS application bundle"
+                    package_name="Package unsigned iOS artifact"
+                    upload_name="Upload unsigned iOS artifact"
+                    ;;
+                  Linux)
+                    job_name="Linux x64 release build"
+                    build_name="Build Linux release"
+                    verify_name="-"
+                    package_name="Package Linux application"
+                    upload_name="Upload Linux application"
+                    ;;
+                  macOS)
+                    job_name="macOS / Xcode / Unsigned Release"
+                    build_name="Build macOS application with the project ad-hoc signing identity"
+                    verify_name="Verify macOS application bundle"
+                    package_name="Package ad-hoc macOS application"
+                    upload_name="Upload macOS build artifacts"
+                    ;;
+                esac
+                artifact_state="$(get_artifact_state "$run_id" "$job_name" "$build_name" "$verify_name" "$package_name" "$upload_name" || true)"
+                IFS=$'\t' read -r artifact_job_status artifact_job_conclusion backend_gate build_step verify_step package_step upload_step <<< "$artifact_state"
+                artifact_job_status="${artifact_job_status:-missing}"
+                artifact_job_conclusion="${artifact_job_conclusion:-unknown}"
+                backend_gate="${backend_gate:-missing}"
+                build_step="${build_step:-missing}"
+                verify_step="${verify_step:-missing}"
+                package_step="${package_step:-missing}"
+                upload_step="${upload_step:-missing}"
+                if [[ "$artifact_job_status" == "completed" && "$artifact_job_conclusion" == "success" && "$build_step" == "success" && ( "$verify_step" == "success" || "$verify_step" == "not_required" ) && ( "$package_step" == "success" || "$package_step" == "not_required" ) && "$upload_step" == "success" ]]; then
+                  case "$label" in Android) android_artifact_state="PASS";; iOS) ios_artifact_state="PASS";; Linux) linux_artifact_state="PASS";; macOS) macos_artifact_state="PASS";; esac
+                  echo "OPTIONAL $label artifact: PASS"
+                  [[ -z "$url" ]] || echo "  $url"
+                elif [[ "$artifact_job_status" == "completed" && "$artifact_job_conclusion" == "success" && "$backend_gate" == "success" && "$build_step" == "skipped" && "$verify_step" =~ ^(skipped|not_required)$ && "$package_step" =~ ^(skipped|not_required)$ && "$upload_step" == "skipped" ]]; then
+                  case "$label" in Android) android_artifact_state="SKIPPED (backend guard)";; iOS) ios_artifact_state="SKIPPED (backend guard)";; Linux) linux_artifact_state="SKIPPED (backend guard)";; macOS) macos_artifact_state="SKIPPED (backend guard)";; esac
+                  echo "OPTIONAL $label artifact: SKIPPED (backend guard; no production artifact)"
+                else
+                  case "$label" in Android) android_artifact_state="SKIPPED (incomplete evidence)";; iOS) ios_artifact_state="SKIPPED (incomplete evidence)";; Linux) linux_artifact_state="SKIPPED (incomplete evidence)";; macOS) macos_artifact_state="SKIPPED (incomplete evidence)";; esac
+                  echo "OPTIONAL $label artifact: SKIPPED (artifact evidence incomplete; workflow result alone is not artifact PASS)"
+                fi
+              elif [[ "$attempt" -lt "$optional_grace_attempt" && "$status" != "completed" ]]; then
+                echo "OPTIONAL $label artifact: WAITING (workflow status=$status)"
+                optional_pending=1
+              else
+                reason="${conclusion:-no successful run within grace period}"
+                case "$label" in Android) android_artifact_state="SKIPPED ($reason)";; iOS) ios_artifact_state="SKIPPED ($reason)";; Linux) linux_artifact_state="SKIPPED ($reason)";; macOS) macos_artifact_state="SKIPPED ($reason)";; esac
+                echo "OPTIONAL $label artifact: SKIPPED (workflow status=$status; reason=$reason)"
+                [[ -z "$url" ]] || echo "  $url"
+              fi
+            done
+
+            if [[ "$required_failed" -eq 1 ]]; then
+              echo ""
+              echo "FINAL FAIL: one or more required workflows failed for $SHA."
+              exit 1
+            fi
+
+            if [[ "$required_pending" -eq 0 && "$optional_pending" -eq 0 ]]; then
+              echo ""
+              if [[ "$deployment_skipped" -eq 1 ]]; then
+                echo "Core validation complete for $SHA; production Pages deployment is SKIPPED."
+                echo "This Final Gate success is not a production release or deployed-site PASS."
+                {
+                  echo "## Final Gate — $SHA"
+                  echo "- Auto Detect CI: PASS"
+                  echo "- Windows quality/test evidence: PASS"
+                  echo "- Windows release artifact: $windows_artifact_state"
+                  echo "- Web build evidence: PASS"
+                  echo "- GitHub Pages deployment: SKIPPED — backend guard prevented publication"
+                  echo "- Android release artifact: $android_artifact_state"
+                  echo "- iOS release artifact: $ios_artifact_state"
+                  echo "- Linux release artifact: $linux_artifact_state"
+                  echo "- macOS release artifact: $macos_artifact_state"
+                  echo "- Production release readiness: NOT ESTABLISHED"
+                } >> "$GITHUB_STEP_SUMMARY"
+              else
+                echo "Required evidence complete for $SHA; GitHub Pages deployment and deployed-SHA verification passed."
+                {
+                  echo "## Final Gate — $SHA"
+                  echo "- Auto Detect CI: PASS"
+                  echo "- Windows quality/test evidence: PASS"
+                  echo "- Windows release artifact: $windows_artifact_state"
+                  echo "- Web build evidence: PASS"
+                  echo "- GitHub Pages deployment and deployed-SHA verification: PASS"
+                  echo "- Android release artifact: $android_artifact_state"
+                  echo "- iOS release artifact: $ios_artifact_state"
+                  echo "- Linux release artifact: $linux_artifact_state"
+                  echo "- Production release readiness: NOT ESTABLISHED by CI evidence alone"
+                } >> "$GITHUB_STEP_SUMMARY"
+              fi
+              exit 0
+            fi
+
+            if [[ "$attempt" -lt 80 ]]; then
+              sleep 30
+            fi
+          done
+
+          echo "FINAL FAIL: required evidence incomplete after 40 minutes for $SHA."
+          exit 1
+
+      - name: Verify required structure and report optional targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f pubspec.yaml
+          test -d windows
+          test -d web
+          test -d macos
+          test -f .github/workflows/ci-auto-detect.yml
+          test -f .github/workflows/windows.yml
+          test -f .github/workflows/web.yml
+          test -f .github/workflows/deploy-pages.yml
+          grep -Fq '"Web:deploy-pages.yml"' .github/workflows/final-gate.yml
+          test -f .github/workflows/macos.yml
+          test -f .github/workflows/final-gate.yml
+          test -f scripts/detect-ci-targets.sh
+
+          echo "REQUIRED TARGETS: Windows + Web"
+          for target in android ios linux macos; do
+            if [[ -d "$target" && -f ".github/workflows/$target.yml" ]]; then
+              echo "OPTIONAL TARGET $target: available; build evidence is best-effort"
+            else
+              echo "OPTIONAL TARGET $target: SKIPPED (platform source or workflow missing)"
+            fi
+          done
+          echo "Capability-aware Final Gate structure check: PASS"
