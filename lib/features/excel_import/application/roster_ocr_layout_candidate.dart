@@ -30,7 +30,7 @@ class RosterOcrLayoutCandidate {
     final result = RosterOcrResult(
       text: sourceObservations
           .map((item) => item.textRedacted ? '[redacted]' : item.text)
-          .join('\\n'),
+          .join(' '),
       observations: [
         for (final item in sourceObservations)
           RosterOcrObservation(
