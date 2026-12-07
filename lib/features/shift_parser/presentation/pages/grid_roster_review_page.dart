@@ -196,7 +196,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         subtitle: Text(
                           '${session.sourceObservations.length} word/line observations • '
                           '${ocrLayoutCandidate?.rows.length ?? 0} แถว / '
-                          '${ocrLayoutCandidate?.columns.length ?? 0} แนวจัดวาง • ไม่ใช่กรอบเซลล์เวร',
+                          '${ocrLayoutCandidate?.columns.length ?? 0} แนวจัดวาง • '
+                          '${ocrLayoutCandidate?.slots.length ?? 0} ตำแหน่งแถว×แนวที่พบ OCR • ไม่ใช่กรอบเซลล์เวร',
                         ),
                         children: [
                           if (ocrLayoutCandidate != null)
@@ -205,7 +206,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                               child: Text(
                                 'แนวแถวและแนวจัดวางเป็นสมมติฐานจากตำแหน่ง OCR เท่านั้น '
                                 'ยังไม่ระบุชื่อบุคลากร วันที่ หรือรหัสเวร '
-                                'และห้ามใช้แทนการตรวจสอบเซลล์จริง',
+                                'ตำแหน่งแถว×แนวเป็นเพียงจุดรวม observation ที่พบ '
+                                'ไม่ใช่เซลล์จริงและห้ามใช้แทนการตรวจสอบต้นฉบับ',
                               ),
                             ),
                           for (final observation in session.sourceObservations)
