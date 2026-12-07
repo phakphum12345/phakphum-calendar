@@ -266,6 +266,97 @@ void main() {
     );
   });
 
+  test('scans two six-month departments separated by a blank row in a real XLSX workbook', () {
+    final dates = List<DateTime>.generate(
+      181,
+      (index) => DateTime(2026, 11, 1).add(Duration(days: index)),
+    );
+    final excelWorkbook = Excel.createExcel();
+    excelWorkbook.rename('Sheet1', 'หลายแผนก');
+    final sheet = excelWorkbook['หลายแผนก'];
+
+    void appendSection({
+      required String title,
+      required String shiftLabel,
+      required String? firstWorker,
+      required String? lastWorker,
+    }) {
+      sheet.appendRow([TextCellValue(title)]);
+      sheet.appendRow([
+        TextCellValue('วันที่'),
+        for (final date in dates) IntCellValue(date.day),
+      ]);
+      sheet.appendRow([
+        TextCellValue(shiftLabel),
+        for (var index = 0; index < dates.length; index++)
+          TextCellValue(
+            index == 0
+                ? firstWorker ?? ''
+                : index == dates.length - 1
+                    ? lastWorker ?? ''
+                    : '',
+          ),
+      ]);
+    }
+
+    appendSection(
+      title: 'เวรใหญ่ อายุรกรรม ประจำเดือน 1 พฤศจิกายน พ.ศ. 2569 - 30 เมษายน พ.ศ. 2570',
+      shiftLabel: 'เวรเช้า',
+      firstWorker: 'นาย ก',
+      lastWorker: 'นาย ข',
+    );
+    sheet.appendRow([TextCellValue('')]);
+    appendSection(
+      title: 'คลินิกพิเศษ กุมารเวช ประจำเดือน 1 พฤศจิกายน พ.ศ. 2569 - 30 เมษายน พ.ศ. 2570',
+      shiftLabel: 'คลินิก',
+      firstWorker: 'นาง ค',
+      lastWorker: null,
+    );
+
+    final service = ExcelReaderService();
+    final workbook = service.openWorkbook(
+      ImportFile(
+        name: 'two-departments-six-months.xlsx',
+        bytes: Uint8List.fromList(excelWorkbook.encode()!),
+      ),
+    );
+    final report = scanner.scan(
+      workbook: workbook,
+      readWorksheet: service.readWorksheetForImport,
+    );
+
+    expect(report.sourceSheetCount, 1);
+    expect(report.sections, hasLength(2));
+    expect(report.sections.map((section) => section.title), [
+      contains('อายุรกรรม'),
+      contains('กุมารเวช'),
+    ]);
+    expect(report.sections.map((section) => section.dateColumns.length), [
+      181,
+      181,
+    ]);
+    expect(report.sections.map((section) => section.startDate), [
+      DateTime(2026, 11, 1),
+      DateTime(2026, 11, 1),
+    ]);
+    expect(report.sections.map((section) => section.endDate), [
+      DateTime(2027, 4, 30),
+      DateTime(2027, 4, 30),
+    ]);
+    expect(report.assignments, hasLength(3));
+    expect(report.assignments.map((item) => item.workerName), [
+      'นาย ก',
+      'นาย ข',
+      'นาง ค',
+    ]);
+    expect(report.assignments.map((item) => item.sourceSheetTitle).toSet(), {
+      'หลายแผนก',
+    });
+    expect(report.assignments[1].date, DateTime(2027, 4, 30));
+    expect(report.sections.every((section) => section.sourceCells.isNotEmpty), isTrue);
+    expect(report.warnings, isEmpty);
+  });
+
   test('scans CSV snapshots through the Grid parser with a byte fingerprint', () {
     const csv = '\uFEFFเวรประจำเดือน พฤศจิกายน พ.ศ. 2569\n'
         'วันที่,1,2,3,4,5,6,7\n'
