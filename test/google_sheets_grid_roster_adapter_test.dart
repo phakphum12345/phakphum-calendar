@@ -45,12 +45,12 @@ void main() {
       isNull,
     );
     expect(
-      section.sourceCells.singleWhere((cell) => cell.a1 == 'C3').formula,
+      section.sourceCells.singleWhere((cell) => cell.a1 == 'H3').formula,
       '=IF(FALSE, "", "")',
     );
     expect(
       section.sourceCells.map((cell) => cell.a1),
-      containsAll(['A1', 'B1', 'C1', 'A2', 'B2', 'C2', 'A3', 'B3', 'C3']),
+      containsAll(['A1', 'B1', 'C1', 'A2', 'B2', 'H2', 'A3', 'B3', 'H3']),
     );
   });
 }
@@ -62,61 +62,124 @@ SpreadsheetSnapshot _snapshot({String firstWorker = 'นาย ก'}) {
     locale: 'th_TH',
     timeZone: 'Asia/Bangkok',
     sheets: [
-      SpreadsheetSheetSnapshot(
-        sheetId: 41,
+      _sheet(
+        id: 41,
         title: 'เวรหลัก',
-        rowCount: 3,
-        columnCount: 3,
-        mergedRanges: const [
-          SheetGridRange(
-            sheetId: 41,
-            startRowIndex: 0,
-            endRowIndex: 1,
-            startColumnIndex: 1,
-            endColumnIndex: 3,
-          ),
-        ],
-        cells: [
-          const SheetCell(sheetId: 41, rowIndex: 0, columnIndex: 0, a1: 'A1',
-              formattedValue: 'หน่วยงาน'),
-          const SheetCell(sheetId: 41, rowIndex: 0, columnIndex: 1, a1: 'B1',
-              formattedValue: 'เวรหลัก', isMerged: true, mergedAnchorA1: 'B1'),
-          const SheetCell(sheetId: 41, rowIndex: 0, columnIndex: 2, a1: 'C1'),
-          const SheetCell(sheetId: 41, rowIndex: 1, columnIndex: 0, a1: 'A2',
-              formattedValue: 'วันที่'),
-          const SheetCell(sheetId: 41, rowIndex: 1, columnIndex: 1, a1: 'B2',
-              formattedValue: '01/11/2569'),
-          const SheetCell(sheetId: 41, rowIndex: 1, columnIndex: 2, a1: 'C2',
-              formattedValue: '02/11/2569'),
-          SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 0, a1: 'A3',
-              formattedValue: 'เวรเช้า'),
-          SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 1, a1: 'B3',
-              formattedValue: firstWorker),
-          const SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 2, a1: 'C3', formula: '=IF(FALSE, "", "")'),
-        ],
+        shiftLabel: 'GEN',
+        worker: firstWorker,
+        merged: true,
+        includeFormula: true,
       ),
-      const SpreadsheetSheetSnapshot(
-        sheetId: 73,
+      _sheet(
+        id: 73,
         title: 'คลินิก',
-        rowCount: 3,
-        columnCount: 3,
-        mergedRanges: [],
-        cells: [
-          SheetCell(sheetId: 73, rowIndex: 0, columnIndex: 0, a1: 'A1',
-              formattedValue: 'คลินิกพิเศษ'),
-          SheetCell(sheetId: 73, rowIndex: 1, columnIndex: 0, a1: 'A2',
-              formattedValue: 'วันที่'),
-          SheetCell(sheetId: 73, rowIndex: 1, columnIndex: 1, a1: 'B2',
-              formattedValue: '01/11/2569'),
-          SheetCell(sheetId: 73, rowIndex: 1, columnIndex: 2, a1: 'C2',
-              formattedValue: '02/11/2569'),
-          SheetCell(sheetId: 73, rowIndex: 2, columnIndex: 0, a1: 'A3',
-              formattedValue: 'คลินิก'),
-          SheetCell(sheetId: 73, rowIndex: 2, columnIndex: 1, a1: 'B3',
-              formattedValue: 'นาง ค'),
-          SheetCell(sheetId: 73, rowIndex: 2, columnIndex: 2, a1: 'C3'),
-        ],
+        shiftLabel: 'คลินิก',
+        worker: 'นาง ค',
       ),
     ],
   );
+}
+
+SpreadsheetSheetSnapshot _sheet({
+  required int id,
+  required String title,
+  required String shiftLabel,
+  required String worker,
+  bool merged = false,
+  bool includeFormula = false,
+}) {
+  return SpreadsheetSheetSnapshot(
+    sheetId: id,
+    title: title,
+    rowCount: 3,
+    columnCount: 8,
+    mergedRanges: merged
+        ? [
+            SheetGridRange(
+              sheetId: id,
+              startRowIndex: 0,
+              endRowIndex: 1,
+              startColumnIndex: 1,
+              endColumnIndex: 8,
+            ),
+          ]
+        : const [],
+    cells: [
+      SheetCell(
+        sheetId: id,
+        rowIndex: 0,
+        columnIndex: 0,
+        a1: 'A1',
+        formattedValue:
+            '$shiftLabel ประจำเดือน 1 พฤศจิกายน พ.ศ. 2569 - 7 พฤศจิกายน พ.ศ. 2569',
+      ),
+      SheetCell(
+        sheetId: id,
+        rowIndex: 0,
+        columnIndex: 1,
+        a1: 'B1',
+        formattedValue: title,
+        isMerged: merged,
+        mergedAnchorA1: merged ? 'B1' : null,
+      ),
+      SheetCell(sheetId: id, rowIndex: 0, columnIndex: 2, a1: 'C1'),
+      for (var column = 3; column < 8; column++)
+        SheetCell(
+          sheetId: id,
+          rowIndex: 0,
+          columnIndex: column,
+          a1: _columnName(column),
+        ),
+      SheetCell(
+        sheetId: id,
+        rowIndex: 1,
+        columnIndex: 0,
+        a1: 'A2',
+        formattedValue: 'วันที่',
+      ),
+      for (var day = 1; day <= 7; day++)
+        SheetCell(
+          sheetId: id,
+          rowIndex: 1,
+          columnIndex: day,
+          a1: '${_columnName(day)}2',
+          formattedValue: '$day',
+        ),
+      SheetCell(
+        sheetId: id,
+        rowIndex: 2,
+        columnIndex: 0,
+        a1: 'A3',
+        formattedValue: shiftLabel,
+      ),
+      SheetCell(
+        sheetId: id,
+        rowIndex: 2,
+        columnIndex: 1,
+        a1: 'B3',
+        formattedValue: worker,
+      ),
+      for (var column = 2; column < 8; column++)
+        SheetCell(
+          sheetId: id,
+          rowIndex: 2,
+          columnIndex: column,
+          a1: '${_columnName(column)}3',
+          formula: includeFormula && column == 7
+              ? '=IF(FALSE, "", "")'
+              : null,
+        ),
+    ],
+  );
+}
+
+String _columnName(int zeroBasedColumn) {
+  var value = zeroBasedColumn + 1;
+  var result = '';
+  while (value > 0) {
+    final remainder = (value - 1) % 26;
+    result = String.fromCharCode(65 + remainder) + result;
+    value = (value - 1) ~/ 26;
+  }
+  return result;
 }

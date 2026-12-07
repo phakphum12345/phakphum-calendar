@@ -859,40 +859,89 @@ SpreadsheetSnapshot _googleSheetsSnapshot() {
     locale: 'th_TH',
     timeZone: 'Asia/Bangkok',
     sheets: [
-      SpreadsheetSheetSnapshot(
-        sheetId: 41,
+      _googleSheetsSheet(
+        id: 41,
         title: 'เวรหลัก',
-        rowCount: 3,
-        columnCount: 3,
-        mergedRanges: const [],
-        cells: [
-          const SheetCell(sheetId: 41, rowIndex: 0, columnIndex: 0, a1: 'A1', formattedValue: 'ตารางเวรหลัก'),
-          const SheetCell(sheetId: 41, rowIndex: 1, columnIndex: 0, a1: 'A2', formattedValue: 'วันที่'),
-          const SheetCell(sheetId: 41, rowIndex: 1, columnIndex: 1, a1: 'B2', formattedValue: '01/11/2569'),
-          const SheetCell(sheetId: 41, rowIndex: 1, columnIndex: 2, a1: 'C2', formattedValue: '02/11/2569'),
-          const SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 0, a1: 'A3', formattedValue: 'GEN'),
-          const SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 1, a1: 'B3', formattedValue: 'Somchai Example'),
-          const SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 2, a1: 'C3'),
-        ],
+        shiftLabel: 'GEN',
       ),
-      SpreadsheetSheetSnapshot(
-        sheetId: 73,
+      _googleSheetsSheet(
+        id: 73,
         title: 'คลินิก',
-        rowCount: 3,
-        columnCount: 3,
-        mergedRanges: const [],
-        cells: [
-          const SheetCell(sheetId: 73, rowIndex: 0, columnIndex: 0, a1: 'A1', formattedValue: 'ตารางคลินิก'),
-          const SheetCell(sheetId: 73, rowIndex: 1, columnIndex: 0, a1: 'A2', formattedValue: 'วันที่'),
-          const SheetCell(sheetId: 73, rowIndex: 1, columnIndex: 1, a1: 'B2', formattedValue: '01/11/2569'),
-          const SheetCell(sheetId: 73, rowIndex: 1, columnIndex: 2, a1: 'C2', formattedValue: '02/11/2569'),
-          const SheetCell(sheetId: 73, rowIndex: 2, columnIndex: 0, a1: 'A3', formattedValue: 'GEN'),
-          const SheetCell(sheetId: 73, rowIndex: 2, columnIndex: 1, a1: 'B3', formattedValue: 'Somchai Example'),
-          const SheetCell(sheetId: 73, rowIndex: 2, columnIndex: 2, a1: 'C3'),
-        ],
+        shiftLabel: 'GEN',
       ),
     ],
   );
+}
+
+SpreadsheetSheetSnapshot _googleSheetsSheet({
+  required int id,
+  required String title,
+  required String shiftLabel,
+}) {
+  return SpreadsheetSheetSnapshot(
+    sheetId: id,
+    title: title,
+    rowCount: 3,
+    columnCount: 8,
+    mergedRanges: const [],
+    cells: [
+      SheetCell(
+        sheetId: id,
+        rowIndex: 0,
+        columnIndex: 0,
+        a1: 'A1',
+        formattedValue:
+            '$shiftLabel ประจำเดือน 1 พฤศจิกายน พ.ศ. 2569 - 7 พฤศจิกายน พ.ศ. 2569',
+      ),
+      SheetCell(
+        sheetId: id,
+        rowIndex: 1,
+        columnIndex: 0,
+        a1: 'A2',
+        formattedValue: 'วันที่',
+      ),
+      for (var day = 1; day <= 7; day++)
+        SheetCell(
+          sheetId: id,
+          rowIndex: 1,
+          columnIndex: day,
+          a1: '${_googleSheetsColumnName(day)}2',
+          formattedValue: '$day',
+        ),
+      SheetCell(
+        sheetId: id,
+        rowIndex: 2,
+        columnIndex: 0,
+        a1: 'A3',
+        formattedValue: shiftLabel,
+      ),
+      SheetCell(
+        sheetId: id,
+        rowIndex: 2,
+        columnIndex: 1,
+        a1: 'B3',
+        formattedValue: 'Somchai Example',
+      ),
+      for (var column = 2; column < 8; column++)
+        SheetCell(
+          sheetId: id,
+          rowIndex: 2,
+          columnIndex: column,
+          a1: '${_googleSheetsColumnName(column)}3',
+        ),
+    ],
+  );
+}
+
+String _googleSheetsColumnName(int zeroBasedColumn) {
+  var value = zeroBasedColumn + 1;
+  var result = '';
+  while (value > 0) {
+    final remainder = (value - 1) % 26;
+    result = String.fromCharCode(65 + remainder) + result;
+    value = (value - 1) ~/ 26;
+  }
+  return result;
 }
 
 MonthlyRosterParseReport _report() {
