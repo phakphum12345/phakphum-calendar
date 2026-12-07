@@ -50,6 +50,14 @@ void main() {
         GridRosterAssignmentProvenance(
           sourceAssignmentId: 'section-portable:C12',
           sectionId: 'section-portable',
+          sourceCellReference: 'image:page-1:block-4',
+          sourceLocationKind: RosterSourceLocationKind.imageBoundingBox,
+          sourceBounds: RosterSourceBounds(
+            left: 0.1,
+            top: 0.2,
+            right: 0.4,
+            bottom: 0.5,
+          ),
           reviewDecision: GridRosterReviewDecision.exclude,
           shiftRuleKind: GridRosterShiftRuleKind.builtInRule,
           reviewerId: 'reviewer-1',
@@ -82,6 +90,8 @@ void main() {
     expect(decoded.assignments.first.canonicalEmployeeId, 'employee-42');
     expect(decoded.assignments.first.shiftTemplateId, 'template-day');
     expect(decoded.assignments.first.sourceLocationKind, RosterSourceLocationKind.originalGridCell);
+    expect(decoded.assignments.last.sourceLocationKind, RosterSourceLocationKind.imageBoundingBox);
+    expect(decoded.assignments.last.sourceBounds?.right, 0.4);
     expect(decoded.diagnostics.single.code, 'identity_ambiguous');
   });
 

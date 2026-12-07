@@ -53,6 +53,7 @@ class GridRosterAssignmentProvenance {
     required this.shiftRuleKind,
     this.sourceCellReference,
     this.sourceLocationKind,
+    this.sourceBounds,
     this.assignmentDate,
     this.canonicalEmployeeId,
     this.shiftTemplateId,
@@ -104,6 +105,8 @@ class GridRosterAssignmentProvenance {
   final String? sourceCellReference;
   /// Describes whether the locator is an original cell, OCR sequence, or geometry.
   final RosterSourceLocationKind? sourceLocationKind;
+  /// Original normalized geometry when the source provider supplied it.
+  final RosterSourceBounds? sourceBounds;
   final DateTime? assignmentDate;
   final String? canonicalEmployeeId;
   final String? shiftTemplateId;
