@@ -334,10 +334,8 @@ void main() {
       ]);
       final committedJournal = journalRecords.last;
       expect(committedJournal['import_run_id'], 'e2e-grid-import-20261205');
-      final provenanceEnvelope =
-          committedJournal['provenance'] as Map<String, dynamic>;
       final provenance =
-          provenanceEnvelope['provenance'] as Map<String, dynamic>;
+          committedJournal['provenance'] as Map<String, dynamic>;
       final provenanceSections = provenance['sections'] as List<dynamic>;
       final provenanceAssignments =
           provenance['assignments'] as List<dynamic>;
