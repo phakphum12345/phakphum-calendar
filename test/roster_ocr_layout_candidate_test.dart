@@ -42,6 +42,11 @@ void main() {
     expect(candidate.evidenceKind, 'heuristic_ocr_alignment_candidate');
     expect(candidate.rows, hasLength(2));
     expect(candidate.columns, hasLength(3));
+    expect(candidate.slots, hasLength(6));
+    expect(
+      candidate.slots.map((slot) => slot.displayText),
+      ['Employee', '01/12/2569', 'D', 'Somchai', '02/12/2569', 'N'],
+    );
     expect(candidate.hasTwoDimensionalEvidence, isTrue);
     expect(candidate.columns.map((band) => band.observations.length), [2, 2, 2]);
     expect(candidate.columns.first.observations.first.text, 'Employee');
@@ -59,6 +64,7 @@ void main() {
     final empty = RosterOcrLayoutCandidate.build(visualLines: const []);
     expect(empty.hasTwoDimensionalEvidence, isFalse);
     expect(empty.columns, isEmpty);
+    expect(empty.slots, isEmpty);
 
     final oneLine = RosterOcrResult(
       text: 'Employee 01/12/2569',
@@ -77,6 +83,7 @@ void main() {
       visualLines: oneLine.visualLines,
     );
     expect(candidate.rows, hasLength(1));
+    expect(candidate.slots, hasLength(2));
     expect(candidate.hasTwoDimensionalEvidence, isFalse);
     expect(candidate.warnings.join(' '), contains('น้อยกว่า 2 แถว'));
   });
