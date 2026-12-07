@@ -117,6 +117,10 @@ void main() {
     expect(report.assignments.first.sourceCell, 'B3');
     expect(report.assignments.first.rowIndex, 2);
     expect(report.assignments.first.columnIndex, 1);
+    expect(
+      report.assignments.first.sourceLocation?.kind,
+      RosterSourceLocationKind.originalGridCell,
+    );
     expect(report.sections.single.sourceCells, isNotEmpty);
   });
 
@@ -401,6 +405,50 @@ void main() {
     final corrected = const MonthlyRosterSectionParser().correctDateColumns(
       section: report.sections.single,
       correctedDatesByColumn: {1: DateTime(2026, 11, 1)},
+    );
+    expect(corrected.assignments.first.sourceCell, 'SEQUENCE:R3C2');
+    expect(
+      corrected.assignments.first.sourceLocation?.kind,
+      RosterSourceLocationKind.generatedSequence,
+    );
+  });
+
+
+  test('preserves generated sequence provenance when correcting a vertical CSV roster', () {
+    const csv = ',เวรเช้า\\n'
+        'ประจำเดือน พฤศจิกายน พ.ศ. 2569,\\n'
+        '1,ก\\n'
+        '2,ข\\n'
+        '3,ค\\n'
+        '4,ง\\n'
+        '5,จ\\n'
+        '6,ฉ\\n'
+        '7,ช\\n';
+    final document = const LocalRosterFileService().readBytes(
+      name: 'vertical.csv',
+      bytes: utf8.encode(csv),
+    );
+    final report = scanner.scanSnapshots(
+      snapshots: document.snapshots,
+      spreadsheetTitle: 'vertical.csv',
+      sourceFingerprint: document.sourceFingerprint!,
+    );
+
+    expect(report.sections, hasLength(1));
+    expect(
+      report.sections.single.orientation,
+      RosterGridOrientation.datesDownRows,
+    );
+    expect(report.assignments, hasLength(7));
+    expect(report.assignments.first.sourceCell, 'SEQUENCE:R3C2');
+    expect(
+      report.assignments.first.sourceLocation?.kind,
+      RosterSourceLocationKind.generatedSequence,
+    );
+
+    final corrected = const MonthlyRosterSectionParser().correctDateRows(
+      section: report.sections.single,
+      correctedDatesByRow: {2: DateTime(2026, 11, 1)},
     );
     expect(corrected.assignments.first.sourceCell, 'SEQUENCE:R3C2');
     expect(
