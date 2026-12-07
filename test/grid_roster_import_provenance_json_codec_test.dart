@@ -24,9 +24,14 @@ void main() {
           lifecycle == GridRosterImportLifecycle.committed ? 'sha256:accepted' : null,
       sourceRevisionId: sourceRevisionId,
       imageProvenance: RosterImageProvenance(
-        sourceFileName: 'roster.png', originalFingerprint: 'sha256:original',
-        croppedFingerprint: 'sha256:cropped', originalWidth: 1600, originalHeight: 1200,
-        croppedWidth: 800, croppedHeight: 600, cropRectInOriginalImage: null,
+        sourceFileName: 'roster.png',
+        originalFingerprint: 'sha256:original',
+        croppedFingerprint: 'sha256:cropped',
+        originalWidth: 1600,
+        originalHeight: 1200,
+        croppedWidth: 800,
+        croppedHeight: 600,
+        cropRectInOriginalImage: null,
       ),
       sourceObservations: [
         RosterSourceObservation(

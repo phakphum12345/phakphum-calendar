@@ -207,7 +207,10 @@ class GridRosterImportProvenanceJsonCodec {
         'sourceRevisionId',
         r'$.provenance',
       ),
-      imageProvenance: _optionalImageProvenance(json['imageProvenance'], r'$.provenance.imageProvenance'),
+      imageProvenance: _optionalImageProvenance(
+        json['imageProvenance'],
+        r'$.provenance.imageProvenance',
+      ),
       sections: sections,
       assignments: assignments,
       diagnostics: diagnostics,
@@ -216,11 +219,20 @@ class GridRosterImportProvenanceJsonCodec {
   }
 }
 
-RosterImageProvenance? _optionalImageProvenance(Object? value, String path) {
+RosterImageProvenance? _optionalImageProvenance(
+  Object? value,
+  String path,
+) {
   if (value == null) return null;
   final item = _object(value, path);
-  final original = _object(item['originalDimensions'], '$path.originalDimensions');
-  final cropped = _object(item['croppedDimensions'], '$path.croppedDimensions');
+  final original = _object(
+    item['originalDimensions'],
+    '$path.originalDimensions',
+  );
+  final cropped = _object(
+    item['croppedDimensions'],
+    '$path.croppedDimensions',
+  );
   final rawRect = item['cropRectInOriginalImage'];
   RosterImagePixelRect? rect;
   if (rawRect != null) {
@@ -233,9 +245,21 @@ RosterImageProvenance? _optionalImageProvenance(Object? value, String path) {
     );
   }
   return RosterImageProvenance(
-    sourceFileName: _string(item, 'sourceFileName', '$path.sourceFileName'),
-    originalFingerprint: _string(item, 'originalFingerprint', '$path.originalFingerprint'),
-    croppedFingerprint: _string(item, 'croppedFingerprint', '$path.croppedFingerprint'),
+    sourceFileName: _string(
+      item,
+      'sourceFileName',
+      '$path.sourceFileName',
+    ),
+    originalFingerprint: _string(
+      item,
+      'originalFingerprint',
+      '$path.originalFingerprint',
+    ),
+    croppedFingerprint: _string(
+      item,
+      'croppedFingerprint',
+      '$path.croppedFingerprint',
+    ),
     originalWidth: _integer(original, 'width', '$path.originalDimensions.width'),
     originalHeight: _integer(original, 'height', '$path.originalDimensions.height'),
     croppedWidth: _integer(cropped, 'width', '$path.croppedDimensions.width'),
