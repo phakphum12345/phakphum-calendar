@@ -7,6 +7,7 @@ import 'package:image/image.dart' as image;
 import 'package:ios_vision_ocr/ios_vision_ocr.dart';
 import '../../application/roster_ocr.dart';
 import '../../application/roster_ocr_result.dart';
+import '../../application/roster_ocr_layout_candidate.dart';
 
 class CroppedImageRosterCapture {
   const CroppedImageRosterCapture({
@@ -177,6 +178,11 @@ class _CroppedImageRosterImportPageState
 
   @override
   Widget build(BuildContext context) {
+    final layoutCandidate = _ocrResult == null
+        ? null
+        : RosterOcrLayoutCandidate.build(
+            visualLines: _ocrResult!.visualLines,
+          );
     return Scaffold(
       appBar: AppBar(title: const Text('Import ภาพตารางเวร')),
       body: SafeArea(
@@ -239,6 +245,38 @@ class _CroppedImageRosterImportPageState
                   alignLabelWithHint: true,
                 ),
               ),
+              if (layoutCandidate != null) ...[
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'หลักฐานโครงสร้างจากตำแหน่ง OCR',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'พบแนวข้อความ ${layoutCandidate.rows.length} แถว '
+                          'และแนวจัดแนวแนวนอน ${layoutCandidate.columns.length} แนว',
+                        ),
+                        if (!layoutCandidate.hasTwoDimensionalEvidence)
+                          const Text(
+                            'หลักฐานยังไม่พอประเมินโครงสร้างตารางสองมิติ',
+                          ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'แนวเหล่านี้เป็นสมมติฐานจากกรอบ OCR ไม่ใช่เซลล์จริง '
+                          'และไม่ระบุว่าเป็นชื่อ วันที่ หรือรหัสเวร '
+                          'หากแก้ข้อความ OCR ตำแหน่งเดิมยังอ้างอิงผล OCR ก่อนแก้ไข',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: _working ? null : _returnForReview,
