@@ -10,7 +10,11 @@ class RosterOcrObservation {
     required this.text,
     required this.bounds,
     this.confidence,
+    this.id,
   }) {
+    if (id != null && id!.trim().isEmpty) {
+      throw ArgumentError.value(id, 'id');
+    }
     if (text.trim().isEmpty) {
       throw ArgumentError.value(text, 'text');
     }
@@ -20,6 +24,8 @@ class RosterOcrObservation {
     }
   }
 
+  /// Stable provider/source observation identity when one is available.
+  final String? id;
   final String text;
   final RosterSourceBounds bounds;
   final double? confidence;
@@ -107,6 +113,7 @@ class RosterOcrResult {
       }
       observations.add(
         RosterOcrObservation(
+          id: item['id'] is String ? item['id'] as String : null,
           text: item['text'] as String,
           bounds: RosterSourceBounds(
             left: number('left'),
@@ -180,7 +187,8 @@ class RosterOcrResult {
   List<RosterSourceObservation> get sourceObservations => List.unmodifiable([
     for (final entry in observations.asMap().entries)
       RosterSourceObservation(
-        id: 'ocr-observation-${(entry.key + 1).toString().padLeft(4, '0')}',
+        id: entry.value.id ??
+            'ocr-observation-${(entry.key + 1).toString().padLeft(4, '0')}',
         text: entry.value.text,
         bounds: entry.value.bounds,
         confidence: entry.value.confidence,
