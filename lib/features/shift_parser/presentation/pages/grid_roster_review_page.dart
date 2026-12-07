@@ -7,6 +7,7 @@ import '../../../../domain/entities/shift_template.dart';
 import '../../application/grid_roster_canonical_converter.dart';
 import '../../application/grid_roster_import_workflow.dart';
 import '../../application/grid_roster_review_session.dart';
+import '../../../excel_import/application/roster_ocr_layout_candidate.dart';
 import '../../application/monthly_roster_section_parser.dart';
 import '../../domain/monthly_roster_section.dart';
 import '../../domain/roster_grid_axis_mapping.dart';
@@ -61,6 +62,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   @override
   Widget build(BuildContext context) {
     final session = _reviewContext.session;
+    final ocrLayoutCandidate = session.sourceObservations.isEmpty
+        ? null
+        : RosterOcrLayoutCandidate.buildFromSourceObservations(
+            session.sourceObservations,
+          );
     final assignmentCount = session.assignments.length;
     final includedCount = _included.values.where((value) => value).length;
 
@@ -187,8 +193,21 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                     Card(
                       child: ExpansionTile(
                         title: const Text('หลักฐานตำแหน่งจาก OCR'),
-                        subtitle: Text('${session.sourceObservations.length} word/line observations — ไม่ใช่กรอบเซลล์เวร'),
+                        subtitle: Text(
+                          '${session.sourceObservations.length} word/line observations • '
+                          '${ocrLayoutCandidate?.rows.length ?? 0} แถว / '
+                          '${ocrLayoutCandidate?.columns.length ?? 0} แนวจัดวาง • ไม่ใช่กรอบเซลล์เวร',
+                        ),
                         children: [
+                          if (ocrLayoutCandidate != null)
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(
+                                'แนวแถวและแนวจัดวางเป็นสมมติฐานจากตำแหน่ง OCR เท่านั้น '
+                                'ยังไม่ระบุชื่อบุคลากร วันที่ หรือรหัสเวร '
+                                'และห้ามใช้แทนการตรวจสอบเซลล์จริง',
+                              ),
+                            ),
                           for (final observation in session.sourceObservations)
                             ListTile(
                               dense: true,
