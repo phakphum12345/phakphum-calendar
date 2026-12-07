@@ -503,6 +503,18 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
                                   ? null
                                   : _openCroppedImageRosterReview,
                             ),
+                          if (googleSheetsInfo != null &&
+                              widget.gridRosterWorkflow != null &&
+                              widget.employeeRepository != null &&
+                              widget.shiftTemplateControllerFactory != null)
+                            ExcelImportButton(
+                              label: 'นำเข้า Google Sheets แบบ Grid',
+                              icon: Icons.table_rows,
+                              loading: loadingGridRoster,
+                              onPressed: loadingGridRoster
+                                  ? null
+                                  : _openGoogleSheetsGridRosterReview,
+                            ),
                           ExcelImportButton(
                             label: context.l10n.cancel,
                             icon: Icons.close,
@@ -690,6 +702,108 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('ไม่สามารถวิเคราะห์ Grid ได้: $error')),
+        );
+      }
+    } finally {
+      templateController?.dispose();
+      if (mounted) setState(() => loadingGridRoster = false);
+    }
+  }
+
+  Future<void> _openGoogleSheetsGridRosterReview() async {
+    final workflow = widget.gridRosterWorkflow;
+    final employeeRepository = widget.employeeRepository;
+    final templateFactory = widget.shiftTemplateControllerFactory;
+    final snapshot = googleSheetsSource?.spreadsheetSnapshot;
+    final info = googleSheetsInfo;
+    if (workflow == null ||
+        employeeRepository == null ||
+        templateFactory == null ||
+        snapshot == null ||
+        info == null ||
+        loadingGridRoster) {
+      return;
+    }
+
+    setState(() => loadingGridRoster = true);
+    ShiftTemplateController? templateController;
+    try {
+      if (!await _ensureNoPendingRecovery(workflow) || !mounted) return;
+      final report = workflow.scanGoogleSheets(snapshot: snapshot);
+      if (report.assignments.isEmpty) {
+        final details = report.warnings.join(' • ');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              details.isEmpty
+                  ? 'ไม่พบรายการเวรใน Google Sheets ที่เลือก'
+                  : details,
+            ),
+          ),
+        );
+        return;
+      }
+
+      final employeeResult = await employeeRepository.findAll(activeOnly: true);
+      if (!mounted) return;
+      if (employeeResult case Failure<List<Employee>>()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(employeeResult.message)),
+        );
+        return;
+      }
+      final employees = (employeeResult as Success<List<Employee>>).value;
+
+      templateController = templateFactory();
+      await templateController.load();
+      if (!mounted) return;
+      if (templateController.error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(templateController.error!)),
+        );
+        return;
+      }
+      final templates = templateController.templates
+          .where((template) => template.active)
+          .toList(growable: false);
+
+      final contextResult = await workflow.prepareReview(
+        report: report,
+        targetScheduleId: 'imported',
+        targetScheduleName: 'Imported Roster',
+        employees: employees,
+        shiftTemplates: templates,
+      );
+      if (!mounted) return;
+      if (contextResult case Failure<GridRosterImportReviewContext>()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(contextResult.message)),
+        );
+        return;
+      }
+      final reviewContext =
+          (contextResult as Success<GridRosterImportReviewContext>).value;
+      final saved = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (context) => GridRosterReviewPage(
+            workflow: workflow,
+            contextSnapshot: reviewContext,
+            employees: employees,
+            shiftTemplates: templates,
+            sourceLabel: 'Google Sheets: ${info.title}',
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (saved == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('บันทึกตารางเวรจาก Google Sheets แล้ว')),
+        );
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('ไม่สามารถวิเคราะห์ Google Sheets แบบ Grid ได้: $error')),
         );
       }
     } finally {

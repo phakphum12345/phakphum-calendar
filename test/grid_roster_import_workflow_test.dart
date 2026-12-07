@@ -14,6 +14,9 @@ import 'package:phakphum_calendar/features/schedule/data/shared_preferences_sche
 import 'package:phakphum_calendar/features/schedule/data/schedule_json_codec.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_import_workflow.dart';
+import 'package:phakphum_calendar/features/google_sheets/domain/grid_range.dart';
+import 'package:phakphum_calendar/features/google_sheets/domain/sheet_cell.dart';
+import 'package:phakphum_calendar/features/google_sheets/domain/spreadsheet_snapshot.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/backend_grid_roster_import_journal_gateway.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
@@ -270,6 +273,86 @@ void main() {
       ['local-schedule', 'remote-schedule'],
     );
   });
+
+  test(
+    'routes every Google Sheets tab through human review and canonical journal commit',
+    () async {
+      final report = workflow.scanGoogleSheets(snapshot: _googleSheetsSnapshot());
+      expect(report.sourceSheetCount, 2);
+      expect(report.sections, hasLength(2));
+      expect(report.assignments, hasLength(2));
+      expect(report.assignments.map((item) => item.sourceUrl).every((url) => url != null), isTrue);
+      expect(report.assignments.first.spreadsheetId, 'google-sheet-e2e');
+      expect(report.assignments.first.sourceCell, 'B3');
+      expect(report.sourceFingerprint, startsWith('sha256:'));
+
+      const dayShift = ShiftTemplate(
+        id: 'day-template',
+        code: 'เวรเช้า',
+        name: 'Day',
+        shortName: 'D',
+        startTime: Duration(hours: 8),
+        endTime: Duration(hours: 16),
+        color: 0xFF1565C0,
+        workingHours: 8,
+      );
+      final reviewResult = await workflow.prepareReview(
+        report: report,
+        targetScheduleId: 'sheets-schedule',
+        targetScheduleName: 'Google Sheets roster',
+        employees: [_employee],
+        shiftTemplates: const [dayShift],
+      );
+      expect(reviewResult, isA<Success<GridRosterImportReviewContext>>());
+      final context =
+          (reviewResult as Success<GridRosterImportReviewContext>).value;
+      expect(context.session.requiresHumanReview, isTrue);
+      expect(context.session.canCommit, isFalse);
+      expect(context.session.assignments, hasLength(2));
+
+      final decisions = <String, GridRosterAssignmentDecision>{
+        for (final item in context.session.assignments)
+          GridRosterCanonicalConverter.assignmentId(
+            context.session.sourceFingerprint,
+            item.source,
+          ): GridRosterAssignmentDecision(
+            include: true,
+            employeeId: _employee.id,
+            reviewerId: 'sheets-reviewer',
+            reviewedAtUtc: createdAt,
+          ),
+      };
+      final conversion = workflow.convert(
+        context: context,
+        employees: [_employee],
+        shiftTemplates: const [dayShift],
+        decisions: decisions,
+        importRunId: 'google-sheets-e2e-run',
+        parserVersion: 'google-sheets-grid/1',
+        createdAtUtc: createdAt,
+      );
+      expect(conversion, isA<Success<GridRosterCanonicalConversionResult>>());
+      final converted =
+          (conversion as Success<GridRosterCanonicalConversionResult>).value;
+      final committed = await workflow.commit(context: context, conversion: converted);
+      expect(committed, isA<Success<Schedule>>());
+      expect(repository.value, isNotNull);
+
+      final recovered = await GridRosterBundleJournal(store: store)
+          .recover('sheets-schedule');
+      expect(recovered, isNotNull);
+      expect(recovered!.provenance.sourceFingerprint, report.sourceFingerprint);
+      expect(recovered.provenance.assignments, hasLength(2));
+      expect(
+        recovered.provenance.assignments.map((item) => item.sourceCellReference).toSet(),
+        {'B3'},
+      );
+      expect(
+        recovered.provenance.assignments.every((item) => item.reviewerId == 'sheets-reviewer'),
+        isTrue,
+      );
+    },
+  );
 
   test(
     'routes corrected image OCR through human review and canonical journal commit',
@@ -768,6 +851,45 @@ void main() {
   });
 
 
+}
+
+SpreadsheetSnapshot _googleSheetsSnapshot() {
+  return SpreadsheetSnapshot(
+    spreadsheetId: 'google-sheet-e2e',
+    title: 'E2E roster',
+    locale: 'th_TH',
+    timeZone: 'Asia/Bangkok',
+    sheets: [
+      SpreadsheetSheetSnapshot(
+        sheetId: 41,
+        title: 'เวรหลัก',
+        rowCount: 3,
+        columnCount: 2,
+        mergedRanges: const [],
+        cells: [
+          const SheetCell(sheetId: 41, rowIndex: 0, columnIndex: 0, a1: 'A1', formattedValue: 'ตารางเวรหลัก'),
+          const SheetCell(sheetId: 41, rowIndex: 1, columnIndex: 0, a1: 'A2', formattedValue: 'วันที่'),
+          const SheetCell(sheetId: 41, rowIndex: 1, columnIndex: 1, a1: 'B2', formattedValue: '01/11/2569'),
+          const SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 0, a1: 'A3', formattedValue: 'เวรเช้า'),
+          const SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 1, a1: 'B3', formattedValue: 'Somchai Example'),
+        ],
+      ),
+      SpreadsheetSheetSnapshot(
+        sheetId: 73,
+        title: 'คลินิก',
+        rowCount: 3,
+        columnCount: 2,
+        mergedRanges: const [],
+        cells: [
+          const SheetCell(sheetId: 73, rowIndex: 0, columnIndex: 0, a1: 'A1', formattedValue: 'ตารางคลินิก'),
+          const SheetCell(sheetId: 73, rowIndex: 1, columnIndex: 0, a1: 'A2', formattedValue: 'วันที่'),
+          const SheetCell(sheetId: 73, rowIndex: 1, columnIndex: 1, a1: 'B2', formattedValue: '02/11/2569'),
+          const SheetCell(sheetId: 73, rowIndex: 2, columnIndex: 0, a1: 'A3', formattedValue: 'เวรเช้า'),
+          const SheetCell(sheetId: 73, rowIndex: 2, columnIndex: 1, a1: 'B3', formattedValue: 'Somchai Example'),
+        ],
+      ),
+    ],
+  );
 }
 
 MonthlyRosterParseReport _report() {

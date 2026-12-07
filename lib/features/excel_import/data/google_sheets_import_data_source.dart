@@ -19,6 +19,9 @@ class GoogleSheetsImportDataSource {
   SpreadsheetSnapshot? _spreadsheet;
   WorksheetInfo? _selectedWorksheet;
 
+  /// The complete source snapshot, including every tab and original cell metadata.
+  SpreadsheetSnapshot? get spreadsheetSnapshot => _spreadsheet;
+
   /// The worksheet most recently selected for row conversion.
   WorksheetInfo? get selectedWorksheet => _selectedWorksheet;
 

@@ -1,0 +1,168 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
+import '../../google_sheets/domain/spreadsheet_snapshot.dart';
+import '../domain/monthly_roster_section.dart';
+import '../domain/normalized_cell.dart';
+import '../domain/shift_parser_input.dart';
+import 'monthly_roster_section_parser.dart';
+
+/// Converts a read-only Google Sheets snapshot into source-bound Grid reports.
+///
+/// The adapter deliberately does not write to Google Sheets or Schedule.
+/// Every worksheet is parsed independently while the original spreadsheet,
+/// tab and A1 coordinates remain attached to the source cells.
+class GoogleSheetsGridRosterAdapter {
+  const GoogleSheetsGridRosterAdapter({
+    this.sectionParser = const MonthlyRosterSectionParser(),
+  });
+
+  final MonthlyRosterSectionParser sectionParser;
+
+  MonthlyRosterParseReport scan(SpreadsheetSnapshot snapshot) {
+    final fingerprint = _fingerprint(snapshot);
+    final sections = <MonthlyRosterSection>[];
+    final warnings = <String>[];
+    final summaries = <MonthlyRosterSheetScanSummary>[];
+
+    for (final sheet in snapshot.sheets) {
+      try {
+        final mergedRanges = sheet.mergedRanges;
+        final input = ShiftParserInput(
+          spreadsheetId: snapshot.spreadsheetId,
+          spreadsheetTitle: snapshot.title,
+          sheetId: sheet.sheetId,
+          sheetTitle: sheet.title,
+          timeZone: snapshot.timeZone,
+          cells: [
+            for (final cell in sheet.cells)
+              NormalizedCell(
+                sheetId: cell.sheetId,
+                sheetTitle: sheet.title,
+                a1: cell.a1,
+                rowIndex: cell.rowIndex,
+                columnIndex: cell.columnIndex,
+                text: cell.normalizedText,
+                rawValue: cell.rawValue,
+                formula: cell.formula,
+                backgroundColor: cell.backgroundColor,
+                isMerged: cell.isMerged ||
+                    mergedRanges.any(
+                      (range) => range.contains(
+                        rowIndex: cell.rowIndex,
+                        columnIndex: cell.columnIndex,
+                      ),
+                    ),
+                mergedAnchorA1: cell.mergedAnchorA1 ??
+                    _mergedAnchor(
+                      sheet: sheet,
+                      rowIndex: cell.rowIndex,
+                      columnIndex: cell.columnIndex,
+                    ),
+              ),
+          ],
+        );
+        final report = sectionParser.parse(input);
+        sections.addAll(report.sections);
+        warnings.addAll(
+          report.warnings.map((warning) => '${sheet.title}: $warning'),
+        );
+        summaries.add(
+          MonthlyRosterSheetScanSummary(
+            sheetId: sheet.sheetId,
+            title: sheet.title,
+            hidden: false,
+            blockCount: report.sections.length,
+            assignmentCount: report.assignments.length,
+            warningCount: report.warnings.length,
+          ),
+        );
+      } on Object catch (error) {
+        warnings.add('อ่าน Worksheet "${sheet.title}" ไม่สำเร็จ: $error');
+        summaries.add(
+          MonthlyRosterSheetScanSummary(
+            sheetId: sheet.sheetId,
+            title: sheet.title,
+            hidden: false,
+            blockCount: 0,
+            assignmentCount: 0,
+            warningCount: 1,
+          ),
+        );
+      }
+    }
+
+    return MonthlyRosterParseReport(
+      sections: List.unmodifiable(sections),
+      warnings: List.unmodifiable(warnings),
+      sourceSheetCount: snapshot.sheets.length,
+      sheetSummaries: List.unmodifiable(summaries),
+      sourceFingerprint: fingerprint,
+    );
+  }
+
+  String _fingerprint(SpreadsheetSnapshot snapshot) {
+    final canonical = <String, Object?>{
+      'spreadsheetId': snapshot.spreadsheetId,
+      'title': snapshot.title,
+      'locale': snapshot.locale,
+      'timeZone': snapshot.timeZone,
+      'sheets': [
+        for (final sheet in snapshot.sheets)
+          {
+            'sheetId': sheet.sheetId,
+            'title': sheet.title,
+            'rowCount': sheet.rowCount,
+            'columnCount': sheet.columnCount,
+            'mergedRanges': [
+              for (final range in sheet.mergedRanges)
+                [
+                  range.startRowIndex,
+                  range.endRowIndex,
+                  range.startColumnIndex,
+                  range.endColumnIndex,
+                ],
+            ],
+            'cells': [
+              for (final cell in sheet.cells)
+                [
+                  cell.a1,
+                  cell.rowIndex,
+                  cell.columnIndex,
+                  cell.formattedValue,
+                  cell.rawValue,
+                  cell.formula,
+                  cell.numberFormatType,
+                  cell.numberFormatPattern,
+                  cell.isMerged,
+                  cell.mergedAnchorA1,
+                  cell.backgroundColor?.red,
+                  cell.backgroundColor?.green,
+                  cell.backgroundColor?.blue,
+                  cell.backgroundColor?.alpha,
+                ],
+            ],
+          },
+      ],
+    };
+    return 'sha256:${sha256.convert(utf8.encode(jsonEncode(canonical)))}';
+  }
+
+  String? _mergedAnchor({
+    required SpreadsheetSheetSnapshot sheet,
+    required int rowIndex,
+    required int columnIndex,
+  }) {
+    for (final range in sheet.mergedRanges) {
+      if (range.contains(rowIndex: rowIndex, columnIndex: columnIndex)) {
+        final anchor = sheet.cellAt(
+          rowIndex: range.startRowIndex,
+          columnIndex: range.startColumnIndex,
+        );
+        return anchor?.a1;
+      }
+    }
+    return null;
+  }
+}
