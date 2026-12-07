@@ -30,6 +30,84 @@ class _MemoryStore implements ScheduleKeyValueStore {
 }
 
 void main() {
+  testWidgets('reviewer can explicitly confirm OCR header axes', (
+    tester,
+  ) async {
+    final observations = [
+      RosterSourceObservation(
+        id: 'ocr-ui-1',
+        text: '01/12/2569',
+        bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
+      ),
+      RosterSourceObservation(
+        id: 'ocr-ui-2',
+        text: '02/12/2569',
+        bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
+      ),
+      RosterSourceObservation(
+        id: 'ocr-ui-3',
+        text: 'Somchai',
+        bounds: RosterSourceBounds(left: 0.10, top: 0.35, right: 0.30, bottom: 0.41),
+      ),
+      RosterSourceObservation(
+        id: 'ocr-ui-4',
+        text: 'D',
+        bounds: RosterSourceBounds(left: 0.60, top: 0.35, right: 0.65, bottom: 0.41),
+      ),
+    ];
+    final report = MonthlyRosterParseReport(
+      sections: const [],
+      warnings: const [],
+      sourceObservations: observations,
+    );
+    final session = const GridRosterReviewSessionBuilder().build(
+      report: report,
+      employees: const [],
+      shiftTemplates: const [],
+      sourceFingerprint: 'sha256:ocr-layout-ui',
+      targetScheduleId: 'schedule-ocr-ui',
+      targetScheduleRevision: 'absent:schedule-ocr-ui',
+    );
+    final workflow = GridRosterImportWorkflow(
+      scheduleRepository: _UnusedScheduleRepository(),
+      journal: GridRosterBundleJournal(store: _MemoryStore()),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GridRosterReviewPage(
+          workflow: workflow,
+          contextSnapshot: GridRosterImportReviewContext(
+            session: session,
+            targetSchedule: Schedule(
+              id: 'schedule-ocr-ui',
+              name: 'OCR review',
+            ),
+            targetExisted: false,
+          ),
+          employees: const [],
+          shiftTemplates: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('หลักฐานตำแหน่งจาก OCR'));
+    await tester.pumpAndSettle();
+    final confirm = find.text('ยืนยันโครงสร้างตาราง OCR ด้วยตนเอง');
+    expect(confirm, findsOneWidget);
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+
+    expect(find.text('ทิศทางวันที่ในตาราง OCR'), findsOneWidget);
+    expect(find.text('แถวที่มีหัววันที่'), findsOneWidget);
+    expect(find.text('แนวคอลัมน์ที่มีชื่อบุคลากร'), findsOneWidget);
+    expect(
+      find.textContaining('ยังไม่สร้างรายการเวร'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('all Grid assignments start excluded until reviewer opts in', (
     tester,
   ) async {
