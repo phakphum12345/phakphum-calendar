@@ -90,7 +90,7 @@ class RosterOcrResult {
 
 /// Measured image dimensions and fingerprints for the OCR input lineage.
 class RosterImageProvenance {
-  const RosterImageProvenance({
+  RosterImageProvenance({
     required this.sourceFileName,
     required this.originalFingerprint,
     required this.croppedFingerprint,

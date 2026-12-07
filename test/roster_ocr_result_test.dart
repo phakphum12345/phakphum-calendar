@@ -55,7 +55,7 @@ void main() {
   test(
     'retains image lineage without inventing an unavailable crop transform',
     () {
-      const provenance = RosterImageProvenance(
+      final provenance = RosterImageProvenance(
         sourceFileName: 'roster.png',
         originalFingerprint: 'sha256:original',
         croppedFingerprint: 'sha256:cropped',
