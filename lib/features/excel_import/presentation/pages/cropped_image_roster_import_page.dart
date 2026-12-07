@@ -5,17 +5,20 @@ import 'package:image_cropper_gdx_plus/image_cropper_gdx_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:ios_vision_ocr/ios_vision_ocr.dart';
 import '../../application/roster_ocr.dart';
+import '../../application/roster_ocr_result.dart';
 
 class CroppedImageRosterCapture {
   const CroppedImageRosterCapture({
     required this.text,
     required this.sourceFingerprint,
     required this.sourceFileName,
+    required this.ocrResult,
   });
 
   final String text;
   final String sourceFingerprint;
   final String sourceFileName;
+  final RosterOcrResult ocrResult;
 }
 
 /// Selects, crops and locally recognizes a roster screenshot.
@@ -39,6 +42,7 @@ class _CroppedImageRosterImportPageState
   String? _sourceFingerprint;
   String? _sourceFileName;
   String? _error;
+  RosterOcrResult? _ocrResult;
   bool _working = false;
 
   @override
@@ -55,6 +59,7 @@ class _CroppedImageRosterImportPageState
       _croppedBytes = null;
       _sourceFingerprint = null;
       _sourceFileName = null;
+      _ocrResult = null;
       _textController.clear();
     });
     try {
@@ -90,19 +95,22 @@ class _CroppedImageRosterImportPageState
         _sourceFileName = picked.name;
       });
 
-      final String recognized;
+      final RosterOcrResult ocrResult;
       if (kIsWeb) {
-        recognized = await recognizeRosterImage(bytes);
+        ocrResult = await recognizeRosterImageWithGeometry(bytes);
       } else if (defaultTargetPlatform == TargetPlatform.iOS) {
-        recognized = await const IosVisionOcr().recognizeText(cropped.path);
+        final payload = await const IosVisionOcr()
+            .recognizeTextWithGeometry(cropped.path);
+        ocrResult = RosterOcrResult.fromMap(Map<String, dynamic>.from(payload));
       } else {
         throw UnsupportedError(
           'OCR รุ่นทดลองรองรับ Web และ iOS 17 ขึ้นไปเท่านั้น',
         );
       }
       if (!mounted) return;
-      _textController.text = recognized.trim();
-      if (recognized.trim().isEmpty) {
+      _ocrResult = ocrResult;
+      _textController.text = ocrResult.text.trim();
+      if (ocrResult.text.trim().isEmpty) {
         setState(() {
           _error = 'OCR ไม่พบข้อความ กรุณาลองคร็อปให้ชิดตารางและภาพคมชัดขึ้น';
         });
@@ -128,6 +136,8 @@ class _CroppedImageRosterImportPageState
         text: text,
         sourceFingerprint: fingerprint,
         sourceFileName: fileName,
+        ocrResult: _ocrResult ??
+            RosterOcrResult(text: text, observations: const []),
       ),
     );
   }
