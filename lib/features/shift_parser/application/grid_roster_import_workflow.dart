@@ -10,6 +10,7 @@ import '../../../domain/repositories/schedule_repository.dart';
 import '../../../domain/repositories/conditional_schedule_writer.dart';
 import '../../../domain/repositories/schedule_revision_source.dart';
 import '../../excel_import/domain/workbook_info.dart';
+import '../../google_sheets/domain/spreadsheet_snapshot.dart';
 import '../../../services/local_roster_file_service.dart';
 import '../../schedule/data/schedule_json_codec.dart';
 import '../data/backend_grid_roster_import_journal_gateway.dart';
@@ -19,6 +20,7 @@ import '../domain/monthly_roster_section.dart';
 import 'grid_roster_canonical_converter.dart';
 import 'grid_roster_review_session.dart';
 import 'image_roster_grid_parser.dart';
+import 'google_sheets_grid_roster_adapter.dart';
 
 /// Outcome of inspecting a committed Grid import journal.
 enum GridRosterRecoveryDisposition {
@@ -82,6 +84,7 @@ class GridRosterImportWorkflow {
     this.remoteJournalGateway,
     this.workbookScanner = const GridRosterWorkbookScanner(),
     this.imageRosterGridParser = const ImageRosterGridParser(),
+    this.googleSheetsGridRosterAdapter = const GoogleSheetsGridRosterAdapter(),
     this.reviewSessionBuilder = const GridRosterReviewSessionBuilder(),
     this.canonicalConverter = const GridRosterCanonicalConverter(),
     this.scheduleCodec = const ScheduleJsonCodec(),
@@ -92,6 +95,7 @@ class GridRosterImportWorkflow {
   final GridRosterImportJournalGateway? remoteJournalGateway;
   final GridRosterWorkbookScanner workbookScanner;
   final ImageRosterGridParser imageRosterGridParser;
+  final GoogleSheetsGridRosterAdapter googleSheetsGridRosterAdapter;
   final GridRosterReviewSessionBuilder reviewSessionBuilder;
   final GridRosterCanonicalConverter canonicalConverter;
   final ScheduleJsonCodec scheduleCodec;
@@ -113,6 +117,14 @@ class GridRosterImportWorkflow {
       sourceFingerprint: sourceFingerprint,
       sourceSheetTitle: sourceFileName.trim(),
     );
+  }
+
+  /// Scans every worksheet in an owned Google Sheets snapshot through the
+  /// same source-bound Grid review pipeline as XLSX and OCR imports.
+  MonthlyRosterParseReport scanGoogleSheets({
+    required SpreadsheetSnapshot snapshot,
+  }) {
+    return googleSheetsGridRosterAdapter.scan(snapshot);
   }
 
   MonthlyRosterParseReport scanWorkbook({

@@ -14,6 +14,8 @@ import 'package:phakphum_calendar/features/schedule/data/shared_preferences_sche
 import 'package:phakphum_calendar/features/schedule/data/schedule_json_codec.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_import_workflow.dart';
+import 'package:phakphum_calendar/features/google_sheets/domain/sheet_cell.dart';
+import 'package:phakphum_calendar/features/google_sheets/domain/spreadsheet_snapshot.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/backend_grid_roster_import_journal_gateway.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
@@ -270,6 +272,86 @@ void main() {
       ['local-schedule', 'remote-schedule'],
     );
   });
+
+  test(
+    'routes every Google Sheets tab through human review and canonical journal commit',
+    () async {
+      final report = workflow.scanGoogleSheets(snapshot: _googleSheetsSnapshot());
+      expect(report.sourceSheetCount, 2);
+      expect(report.sections, hasLength(2));
+      expect(report.assignments, hasLength(2));
+      expect(report.assignments.map((item) => item.sourceUrl).every((url) => url != null), isTrue);
+      expect(report.assignments.first.spreadsheetId, 'google-sheet-e2e');
+      expect(report.assignments.first.sourceCell, 'B3');
+      expect(report.sourceFingerprint, startsWith('sha256:'));
+
+      const dayShift = ShiftTemplate(
+        id: 'day-template',
+        code: 'GEN',
+        name: 'Day',
+        shortName: 'D',
+        startTime: Duration(hours: 8),
+        endTime: Duration(hours: 16),
+        color: 0xFF1565C0,
+        workingHours: 8,
+      );
+      final reviewResult = await workflow.prepareReview(
+        report: report,
+        targetScheduleId: 'sheets-schedule',
+        targetScheduleName: 'Google Sheets roster',
+        employees: [_employee],
+        shiftTemplates: const [dayShift],
+      );
+      expect(reviewResult, isA<Success<GridRosterImportReviewContext>>());
+      final context =
+          (reviewResult as Success<GridRosterImportReviewContext>).value;
+      expect(context.session.requiresHumanReview, isTrue);
+      expect(context.session.canCommit, isFalse);
+      expect(context.session.assignments, hasLength(2));
+
+      final decisions = <String, GridRosterAssignmentDecision>{
+        for (final item in context.session.assignments)
+          GridRosterCanonicalConverter.assignmentId(
+            context.session.sourceFingerprint,
+            item.source,
+          ): GridRosterAssignmentDecision(
+            include: true,
+            employeeId: _employee.id,
+            reviewerId: 'sheets-reviewer',
+            reviewedAtUtc: createdAt,
+          ),
+      };
+      final conversion = workflow.convert(
+        context: context,
+        employees: [_employee],
+        shiftTemplates: const [dayShift],
+        decisions: decisions,
+        importRunId: 'google-sheets-e2e-run',
+        parserVersion: 'google-sheets-grid/1',
+        createdAtUtc: createdAt,
+      );
+      expect(conversion, isA<Success<GridRosterCanonicalConversionResult>>());
+      final converted =
+          (conversion as Success<GridRosterCanonicalConversionResult>).value;
+      final committed = await workflow.commit(context: context, conversion: converted);
+      expect(committed, isA<Success<Schedule>>());
+      expect(repository.value, isNotNull);
+
+      final recovered = await GridRosterBundleJournal(store: store)
+          .recover('sheets-schedule');
+      expect(recovered, isNotNull);
+      expect(recovered!.provenance.sourceFingerprint, report.sourceFingerprint);
+      expect(recovered.provenance.assignments, hasLength(2));
+      expect(
+        recovered.provenance.assignments.map((item) => item.sourceCellReference).toSet(),
+        {'B3'},
+      );
+      expect(
+        recovered.provenance.assignments.every((item) => item.reviewerId == 'sheets-reviewer'),
+        isTrue,
+      );
+    },
+  );
 
   test(
     'routes corrected image OCR through human review and canonical journal commit',
@@ -768,6 +850,102 @@ void main() {
   });
 
 
+}
+
+SpreadsheetSnapshot _googleSheetsSnapshot() {
+  return SpreadsheetSnapshot(
+    spreadsheetId: 'google-sheet-e2e',
+    title: 'E2E roster',
+    locale: 'th_TH',
+    timeZone: 'Asia/Bangkok',
+    sheets: [
+      _googleSheetsSheet(
+        id: 41,
+        title: 'เวรหลัก',
+        shiftLabel: 'GEN',
+        startDay: 1,
+      ),
+      _googleSheetsSheet(
+        id: 73,
+        title: 'คลินิก',
+        shiftLabel: 'GEN',
+        startDay: 8,
+      ),
+    ],
+  );
+}
+
+SpreadsheetSheetSnapshot _googleSheetsSheet({
+  required int id,
+  required String title,
+  required String shiftLabel,
+  required int startDay,
+}) {
+  final endDay = startDay + 6;
+  return SpreadsheetSheetSnapshot(
+    sheetId: id,
+    title: title,
+    rowCount: 3,
+    columnCount: 8,
+    mergedRanges: const [],
+    cells: [
+      SheetCell(
+        sheetId: id,
+        rowIndex: 0,
+        columnIndex: 0,
+        a1: 'A1',
+        formattedValue:
+            '$shiftLabel ประจำเดือน $startDay พฤศจิกายน พ.ศ. 2569 - $endDay พฤศจิกายน พ.ศ. 2569',
+      ),
+      SheetCell(
+        sheetId: id,
+        rowIndex: 1,
+        columnIndex: 0,
+        a1: 'A2',
+        formattedValue: 'วันที่',
+      ),
+      for (var day = startDay; day <= endDay; day++)
+        SheetCell(
+          sheetId: id,
+          rowIndex: 1,
+          columnIndex: day - startDay + 1,
+          a1: '${_googleSheetsColumnName(day - startDay + 1)}2',
+          formattedValue: '$day',
+        ),
+      SheetCell(
+        sheetId: id,
+        rowIndex: 2,
+        columnIndex: 0,
+        a1: 'A3',
+        formattedValue: shiftLabel,
+      ),
+      SheetCell(
+        sheetId: id,
+        rowIndex: 2,
+        columnIndex: 1,
+        a1: 'B3',
+        formattedValue: 'Somchai Example',
+      ),
+      for (var column = 2; column < 8; column++)
+        SheetCell(
+          sheetId: id,
+          rowIndex: 2,
+          columnIndex: column,
+          a1: '${_googleSheetsColumnName(column)}3',
+        ),
+    ],
+  );
+}
+
+String _googleSheetsColumnName(int zeroBasedColumn) {
+  var value = zeroBasedColumn + 1;
+  var result = '';
+  while (value > 0) {
+    final remainder = (value - 1) % 26;
+    result = String.fromCharCode(65 + remainder) + result;
+    value = (value - 1) ~/ 26;
+  }
+  return result;
 }
 
 MonthlyRosterParseReport _report() {
