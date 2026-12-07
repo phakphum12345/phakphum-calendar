@@ -112,8 +112,12 @@ class _MemorySyncHistoryRepository implements SyncHistoryRepository {
   }
 
   @override
-  Future<SyncHistoryEntry?> findById(String id) async =>
-      saved.where((entry) => entry.id == id).firstOrNull;
+  Future<SyncHistoryEntry?> findById(String id) async {
+    for (final entry in saved.reversed) {
+      if (entry.id == id) return entry;
+    }
+    return null;
+  }
 
   @override
   Future<List<SyncHistoryEntry>> list({int limit = 100}) async =>
@@ -286,9 +290,12 @@ void main() {
         parserVersion: 'google-sheets-grid/1',
         createdAtUtc: DateTime.utc(2026, 12, 7, 8),
       );
-      expect(conversion, isA<Success>());
+      expect(
+        conversion,
+        isA<Success<GridRosterCanonicalConversionResult>>(),
+      );
       final converted =
-          (conversion as Success<dynamic>).value;
+          (conversion as Success<GridRosterCanonicalConversionResult>).value;
       final committed = await workflow.commit(
         context: context,
         conversion: converted,
