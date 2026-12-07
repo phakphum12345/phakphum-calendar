@@ -863,11 +863,13 @@ SpreadsheetSnapshot _googleSheetsSnapshot() {
         id: 41,
         title: 'เวรหลัก',
         shiftLabel: 'GEN',
+        startDay: 1,
       ),
       _googleSheetsSheet(
         id: 73,
         title: 'คลินิก',
         shiftLabel: 'GEN',
+        startDay: 8,
       ),
     ],
   );
@@ -877,7 +879,9 @@ SpreadsheetSheetSnapshot _googleSheetsSheet({
   required int id,
   required String title,
   required String shiftLabel,
+  required int startDay,
 }) {
+  final endDay = startDay + 6;
   return SpreadsheetSheetSnapshot(
     sheetId: id,
     title: title,
@@ -891,7 +895,7 @@ SpreadsheetSheetSnapshot _googleSheetsSheet({
         columnIndex: 0,
         a1: 'A1',
         formattedValue:
-            '$shiftLabel ประจำเดือน 1 พฤศจิกายน พ.ศ. 2569 - 7 พฤศจิกายน พ.ศ. 2569',
+            '$shiftLabel ประจำเดือน $startDay พฤศจิกายน พ.ศ. 2569 - $endDay พฤศจิกายน พ.ศ. 2569',
       ),
       SheetCell(
         sheetId: id,
@@ -900,7 +904,7 @@ SpreadsheetSheetSnapshot _googleSheetsSheet({
         a1: 'A2',
         formattedValue: 'วันที่',
       ),
-      for (var day = 1; day <= 7; day++)
+      for (var day = startDay; day <= endDay; day++)
         SheetCell(
           sheetId: id,
           rowIndex: 1,
