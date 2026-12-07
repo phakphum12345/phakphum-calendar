@@ -163,10 +163,12 @@ class GridRosterImportProvenance {
     required List<GridRosterProvenanceDiagnostic> diagnostics,
     this.acceptedScheduleFingerprint,
     this.sourceRevisionId,
+    List<RosterSourceObservation> sourceObservations = const [],
   }) : createdAtUtc = _asUtc(createdAtUtc),
        sections = List.unmodifiable(sections),
        assignments = List.unmodifiable(assignments),
-       diagnostics = List.unmodifiable(diagnostics) {
+       diagnostics = List.unmodifiable(diagnostics),
+       sourceObservations = List.unmodifiable(sourceObservations) {
     _requireText(importRunId, 'importRunId');
     _requireText(sourceFingerprint, 'sourceFingerprint');
     _requireText(parserVersion, 'parserVersion');
@@ -177,6 +179,10 @@ class GridRosterImportProvenance {
     }
     if (sourceRevisionId != null) {
       _requireText(sourceRevisionId!, 'sourceRevisionId');
+    }
+    final observationIds = this.sourceObservations.map((item) => item.id).toSet();
+    if (observationIds.length != this.sourceObservations.length) {
+      throw ArgumentError('Source observation ids must be unique.');
     }
     final sectionIds = this.sections.map((section) => section.sectionId).toSet();
     if (sectionIds.length != this.sections.length) {
@@ -226,6 +232,8 @@ class GridRosterImportProvenance {
   final List<GridRosterProvenanceSection> sections;
   final List<GridRosterAssignmentProvenance> assignments;
   final List<GridRosterProvenanceDiagnostic> diagnostics;
+  /// Original provider word/line observations, separate from assignment cells.
+  final List<RosterSourceObservation> sourceObservations;
 }
 
 void _requireText(String value, String name) {

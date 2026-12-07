@@ -65,6 +65,7 @@ class GridRosterCanonicalConversionResult {
       lifecycle: GridRosterImportLifecycle.committed,
       acceptedScheduleFingerprint: acceptedScheduleFingerprint,
       sourceRevisionId: preparedProvenance.sourceRevisionId,
+      sourceObservations: preparedProvenance.sourceObservations,
       sections: preparedProvenance.sections,
       assignments: preparedProvenance.assignments,
       diagnostics: preparedProvenance.diagnostics,
@@ -407,6 +408,7 @@ class GridRosterCanonicalConverter {
       sections: provenanceSections,
       assignments: provenanceAssignments,
       diagnostics: diagnostics,
+      sourceObservations: session.sourceObservations,
     );
 
     return GridRosterCanonicalConversionResult(
