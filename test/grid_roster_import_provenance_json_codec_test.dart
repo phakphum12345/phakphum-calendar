@@ -101,7 +101,8 @@ void main() {
     expect(decoded.assignments.last.sourceLocationKind, RosterSourceLocationKind.imageBoundingBox);
     expect(decoded.assignments.last.sourceBounds?.right, 0.4);
     expect(decoded.diagnostics.single.code, 'identity_ambiguous');
-    expect(decoded.sourceObservations.single.text, 'สมชาย');
+    expect(decoded.sourceObservations.single.text, '[redacted]');
+    expect(decoded.sourceObservations.single.textRedacted, isTrue);
     expect(decoded.sourceObservations.single.bounds.top, 0.2);
     expect(decoded.sourceObservations.single.confidence, 96);
   });

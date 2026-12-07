@@ -484,7 +484,8 @@ void main() {
         committedJournal.provenance.lifecycle,
         GridRosterImportLifecycle.committed,
       );
-      expect(committedJournal.provenance.sourceObservations.single.text, 'D');
+      expect(committedJournal.provenance.sourceObservations.single.text, '[redacted]');
+      expect(committedJournal.provenance.sourceObservations.single.textRedacted, isTrue);
       expect(committedJournal.provenance.sourceObservations.single.bounds.left, 0.42);
       expect(
         committedJournal.provenance.assignments.single.sourceCellReference,
