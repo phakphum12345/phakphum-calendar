@@ -12,6 +12,7 @@ class RosterOcrLayoutCandidate {
   RosterOcrLayoutCandidate._({
     required this.rows,
     required this.columns,
+    required this.slots,
     required this.alignmentTolerance,
     required this.warnings,
   });
