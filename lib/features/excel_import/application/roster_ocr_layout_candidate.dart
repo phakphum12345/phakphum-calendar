@@ -56,6 +56,7 @@ class RosterOcrLayoutCandidate {
       return RosterOcrLayoutCandidate._(
         rows: List.unmodifiable(visualLines),
         columns: const [],
+        slots: const [],
         alignmentTolerance: 0,
         warnings: const ['ไม่มีกรอบ OCR สำหรับวิเคราะห์แนวคอลัมน์'],
       );
@@ -102,6 +103,44 @@ class RosterOcrLayoutCandidate {
         )
         .toList(growable: false);
 
+    final rowByObservation = <RosterOcrObservation, int>{};
+    for (var rowIndex = 0; rowIndex < visualLines.length; rowIndex++) {
+      for (final observation in visualLines[rowIndex].observations) {
+        rowByObservation[observation] = rowIndex;
+      }
+    }
+    final columnByObservation = <RosterOcrObservation, int>{};
+    for (var columnIndex = 0; columnIndex < columns.length; columnIndex++) {
+      for (final observation in columns[columnIndex].observations) {
+        columnByObservation[observation] = columnIndex;
+      }
+    }
+    final slotObservations =
+        <(int, int), List<RosterOcrObservation>>{};
+    for (final observation in observations) {
+      final rowIndex = rowByObservation[observation];
+      final columnIndex = columnByObservation[observation];
+      if (rowIndex == null || columnIndex == null) continue;
+      slotObservations
+          .putIfAbsent((rowIndex, columnIndex), () => [])
+          .add(observation);
+    }
+    final slots = slotObservations.entries
+        .map(
+          (entry) => RosterOcrLayoutSlotCandidate(
+            rowIndex: entry.key.$1,
+            alignmentBandIndex: entry.key.$2,
+            observations: entry.value,
+          ),
+        )
+        .toList(growable: false)
+      ..sort((left, right) {
+        final row = left.rowIndex.compareTo(right.rowIndex);
+        return row != 0
+            ? row
+            : left.alignmentBandIndex.compareTo(right.alignmentBandIndex);
+      });
+
     final warnings = <String>[
       'แนวคอลัมน์เป็นการจัดกลุ่มจากขอบซ้ายของกรอบ OCR ไม่ใช่ขอบเขตเซลล์จริง',
       'ยังไม่ระบุว่าแนวใดเป็นชื่อบุคลากร วันที่ หรือรหัสเวร',
@@ -116,6 +155,7 @@ class RosterOcrLayoutCandidate {
     return RosterOcrLayoutCandidate._(
       rows: List.unmodifiable(visualLines),
       columns: List.unmodifiable(columns),
+      slots: List.unmodifiable(slots),
       alignmentTolerance: tolerance,
       warnings: List.unmodifiable(warnings),
     );
@@ -123,6 +163,8 @@ class RosterOcrLayoutCandidate {
 
   final List<RosterOcrLine> rows;
   final List<RosterOcrAlignmentBand> columns;
+  /// Populated row × alignment-band intersections; these are not actual cells.
+  final List<RosterOcrLayoutSlotCandidate> slots;
   final double alignmentTolerance;
   final List<String> warnings;
 
@@ -151,4 +193,30 @@ class _MutableAlignmentBand {
     final values = observations.map((item) => item.bounds.left).toList()..sort();
     left = values[values.length ~/ 2];
   }
+}
+
+
+/// A populated intersection of heuristic visual rows and left-edge bands.
+/// It retains provider observations and deliberately has no synthesized bounds.
+class RosterOcrLayoutSlotCandidate {
+  RosterOcrLayoutSlotCandidate({
+    required this.rowIndex,
+    required this.alignmentBandIndex,
+    required List<RosterOcrObservation> observations,
+  }) : observations = List.unmodifiable(
+         [...observations]
+           ..sort((left, right) => left.bounds.left.compareTo(right.bounds.left)),
+       );
+
+  final int rowIndex;
+  final int alignmentBandIndex;
+  final List<RosterOcrObservation> observations;
+
+  String get displayText =>
+      observations.map((item) => item.text.trim()).join(' ');
+
+  List<String> get sourceObservationIds => [
+    for (final observation in observations)
+      observation.id ?? 'unidentified-ocr-observation',
+  ];
 }
