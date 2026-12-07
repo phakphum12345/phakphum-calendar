@@ -120,9 +120,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final checkbox = tester.widget<CheckboxListTile>(
-      find.byType(CheckboxListTile).first,
+    // The OCR provenance and image-lineage cards add content before the
+    // assignment list. The assignment checkbox is lazily built by ListView,
+    // so bring its own title into the viewport before querying the widget.
+    final assignmentTitle = find.text('นำรายการนี้เข้า Schedule');
+    await tester.scrollUntilVisible(
+      assignmentTitle,
+      200,
+      scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
+
+    final checkboxFinder = find.byType(CheckboxListTile).first;
+    final checkbox = tester.widget<CheckboxListTile>(checkboxFinder);
     expect(checkbox.value, isFalse);
     expect(find.text('รหัสหรือชื่อผู้ตรวจสอบ'), findsOneWidget);
     expect(find.text('นำรายการนี้เข้า Schedule'), findsOneWidget);
