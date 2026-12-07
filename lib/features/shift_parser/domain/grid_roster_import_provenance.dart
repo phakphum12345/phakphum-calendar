@@ -65,6 +65,17 @@ class GridRosterAssignmentProvenance {
     if (sourceCellReference != null) {
       _requireText(sourceCellReference!, 'sourceCellReference');
     }
+    if (sourceLocationKind != null && sourceCellReference == null) {
+      throw ArgumentError('Typed source locations require a source reference.');
+    }
+    final geometryKind =
+        sourceLocationKind == RosterSourceLocationKind.imageBoundingBox ||
+        sourceLocationKind == RosterSourceLocationKind.pdfTextGeometry;
+    if (geometryKind != (sourceBounds != null)) {
+      throw ArgumentError(
+        'Image/PDF geometry kinds require bounds, and non-geometry kinds must not carry bounds.',
+      );
+    }
     if (canonicalEmployeeId != null) {
       _requireText(canonicalEmployeeId!, 'canonicalEmployeeId');
     }
