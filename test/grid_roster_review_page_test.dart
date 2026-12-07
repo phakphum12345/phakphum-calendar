@@ -145,6 +145,10 @@ void main() {
       find.textContaining('2 แถว / 2 แนวจัดวาง'),
       findsOneWidget,
     );
+    expect(
+      find.textContaining('4 ตำแหน่งแถว×แนวที่พบ OCR'),
+      findsOneWidget,
+    );
     final imageEvidenceHeading = find.text('หลักฐานแหล่งที่มาของภาพ');
     await tester.ensureVisible(imageEvidenceHeading);
     await tester.tap(imageEvidenceHeading);
