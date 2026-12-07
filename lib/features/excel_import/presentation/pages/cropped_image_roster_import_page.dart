@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_cropper_gdx_plus/image_cropper_gdx_plus.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:image/image.dart' as image;
 import 'package:ios_vision_ocr/ios_vision_ocr.dart';
 import '../../application/roster_ocr.dart';
 import '../../application/roster_ocr_result.dart';
@@ -13,12 +14,14 @@ class CroppedImageRosterCapture {
     required this.sourceFingerprint,
     required this.sourceFileName,
     required this.ocrResult,
+    required this.imageProvenance,
   });
 
   final String text;
   final String sourceFingerprint;
   final String sourceFileName;
   final RosterOcrResult ocrResult;
+  final RosterImageProvenance imageProvenance;
 }
 
 /// Selects, crops and locally recognizes a roster screenshot.
@@ -41,6 +44,7 @@ class _CroppedImageRosterImportPageState
   Uint8List? _croppedBytes;
   String? _sourceFingerprint;
   String? _sourceFileName;
+  RosterImageProvenance? _imageProvenance;
   String? _error;
   RosterOcrResult? _ocrResult;
   bool _working = false;
@@ -59,6 +63,7 @@ class _CroppedImageRosterImportPageState
       _croppedBytes = null;
       _sourceFingerprint = null;
       _sourceFileName = null;
+      _imageProvenance = null;
       _ocrResult = null;
       _textController.clear();
     });
@@ -73,6 +78,12 @@ class _CroppedImageRosterImportPageState
         imageQuality: 100,
       );
       if (picked == null || !mounted) return;
+      final originalBytes = await picked.readAsBytes();
+      final originalImage = image.decodeImage(originalBytes);
+      if (originalImage == null) {
+        throw const FormatException('ไม่สามารถอ่านขนาดภาพต้นฉบับได้');
+      }
+      final originalFingerprint = 'sha256:${sha256.convert(originalBytes)}';
       final cropped = await _cropper.cropImage(
         sourcePath: picked.path,
         maxWidth: 4096,
@@ -89,10 +100,28 @@ class _CroppedImageRosterImportPageState
       if (bytes.isEmpty) {
         throw const FormatException('ภาพที่คร็อปไม่มีข้อมูล');
       }
+      final croppedImage = image.decodeImage(bytes);
+      if (croppedImage == null) {
+        throw const FormatException('ไม่สามารถอ่านขนาดภาพที่คร็อปได้');
+      }
+      final croppedFingerprint = 'sha256:${sha256.convert(bytes)}';
+      final provenance = RosterImageProvenance(
+        sourceFileName: picked.name,
+        originalFingerprint: originalFingerprint,
+        croppedFingerprint: croppedFingerprint,
+        originalWidth: originalImage.width,
+        originalHeight: originalImage.height,
+        croppedWidth: croppedImage.width,
+        croppedHeight: croppedImage.height,
+        // The cropper returns the cropped file, not its crop rectangle.
+        // Never derive original-image coordinates from output dimensions.
+        cropRectInOriginalImage: null,
+      );
       setState(() {
         _croppedBytes = bytes;
-        _sourceFingerprint = 'sha256:${sha256.convert(bytes)}';
+        _sourceFingerprint = croppedFingerprint;
         _sourceFileName = picked.name;
+        _imageProvenance = provenance;
       });
 
       final RosterOcrResult ocrResult;
@@ -127,7 +156,8 @@ class _CroppedImageRosterImportPageState
     final fingerprint = _sourceFingerprint;
     final fileName = _sourceFileName;
     final text = _textController.text.trim();
-    if (fingerprint == null || fileName == null || text.isEmpty) {
+    final provenance = _imageProvenance;
+    if (fingerprint == null || fileName == null || provenance == null || text.isEmpty) {
       setState(() => _error = 'กรุณาเลือกภาพ คร็อป และตรวจข้อความ OCR ก่อน');
       return;
     }
@@ -138,6 +168,7 @@ class _CroppedImageRosterImportPageState
         sourceFileName: fileName,
         ocrResult: _ocrResult ??
             RosterOcrResult(text: text, observations: const []),
+        imageProvenance: provenance,
       ),
     );
   }
