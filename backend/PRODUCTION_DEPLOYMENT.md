@@ -196,6 +196,12 @@ evidence:
 - Google OAuth production client IDs, frontend CORS origins, VAPID keys, and
   database credentials must be supplied through the deployment secret manager.
 
+
+
+### Current frontend publication evidence — 2026-12-06
+
+The Flutter web frontend was published to [GitHub Pages](https://phakphum12345.github.io/phakphum-calendar/) at SHA `919a370c6242eeda6ac71bb83a610709a459b3c4`. The `Build and Deploy Web` workflow observed an empty `ORGANIZATION_API_BASE_URL`, selected `local-only` mode, deployed the Pages artifact, fetched the site root and `deployment.json`, and verified the exact deployed SHA. This is a successful **personal/local-only frontend publication**, not a Laravel backend deployment. No production API origin, database host, backend secret set, migrations, queue worker or scheduler has been established by this evidence.
+
 ## 7. Post-deployment acceptance checklist
 
 - [ ] Exact backend commit SHA is recorded and matches the deployed artifact.

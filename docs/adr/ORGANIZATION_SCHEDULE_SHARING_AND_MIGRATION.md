@@ -1,7 +1,11 @@
 # ADR: Read-Only Roster Table Import Scope
 
+> **Legacy filename clarification:** This file's path was inherited from an earlier branch/PR label. The decision recorded here is **read-only roster-table import scope**, not an organization-owned Schedule sharing or migration contract. The accepted decision explicitly excludes organization Schedule storage/write-back. Use the title and body below as the decision; do not infer scope from the filename.
+
+
 **Status:** Accepted scope clarification — reuse the existing roster import flow; no new organization Schedule code is authorized.
-**Baseline reviewed:** `main` `d16319bd0df1fbc6a24ba1e1e2fefa3a06219fb2`
+**Historical baseline:** `main` `d16319bd0df1fbc6a24ba1e1e2fefa3a06219fb2`  
+**Current source spot-check:** `main` `919a370c6242eeda6ac71bb83a610709a459b3c4` (2026-12-06)
 **Scope:** Read roster tables as import sources. Do not create an organization-owned Schedule persistence or write-back feature.
 
 ## 1. Decision
@@ -66,3 +70,6 @@ Before describing the existing flow as sufficient, verify the current implementa
 - accurate failure reporting for inaccessible or malformed source tables.
 
 No new code is required unless this verification finds a concrete defect in the existing import behavior. Any such defect must be reported separately with a minimal, evidence-backed fix proposal.
+
+
+> **Scope boundary:** The owner-only check described below belongs to `GoogleSheetsImportDataSource` (the Import Excel Google Sheets source adapter). Do not generalize it to every Google Sheets path: `AppController.loadRoster()` is a separate route that reads `SheetSnapshot`s through `SheetsService` and combines legacy and monthly parser outputs. That separate parser route is documented in [Grid Import Review Workflow](../GRID_IMPORT_REVIEW_WORKFLOW.md).

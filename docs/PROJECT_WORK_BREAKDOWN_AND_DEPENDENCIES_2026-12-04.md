@@ -1,7 +1,7 @@
 # Project Work Breakdown and Dependency Map
 
 **Repository:** `phakphum12345/phakphum-calendar`  
-**Baseline:** `main` @ `88116d35c4351e4ce42eeb3452723767c19011ff` (2026-12-06; PR #333 application-code merge); latest application-code baseline is the same SHA  
+**Baseline:** `main` @ `919a370c6242eeda6ac71bb83a610709a459b3c4` (2026-12-06; PR #342 application-code merge); latest application-code baseline is the same SHA. GitHub Pages is published at `https://phakphum12345.github.io/phakphum-calendar/` on this exact SHA in local-only mode; the deployment job fetched `/` and `/deployment.json` and verified the SHA. `ORGANIZATION_API_BASE_URL` was empty, so no shared Laravel backend is deployed.
 **Status:** planned / evidence-gated. This plan does not claim implementation or production acceptance.
 
 ## 1. Operating rules and definition of done
@@ -62,14 +62,14 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 **Priority:** P0 · **Depends on:** none  
 **Historical evidence (2026-12-05):** Main was `a5f0f647d3eef42c0385ad035393eb84895728cd`; PR #315, #316, #318 and #330 were merged; PR #317 was then open. The 337-ref count was historical on 2026-12-05. A 2026-12-06 inventory retrieved 353 refs and mapped PR-head associations; ancestry/file-level classification remains pending. See [complete branch reference inventory](governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md). Main branch protection remains disabled.
 
-**Current reconciliation (2026-12-06):** PR #331 merged the five-file GOV-01 documentation port at `91c47b36462c05338cb71a8b2492813e9da76b80`; PR #317 is closed as superseded. PR #333 merged the API-01 transport-failure Request ID fix at `88116d35c4351e4ce42eeb3452723767c19011ff`; PR #334's governance refresh was superseded and is being reconciled as PR #335. Branch-tip inventory remains unclassified; no branch deletion is authorized. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
+**Current reconciliation (2026-12-06):** PR #331 merged the GOV-01 documentation port; PR #335 refreshed the live index through PR #333. PR #336 then merged Request ID preservation across backend gateway transport failures at `416a34e04a231aba5789f529f6e1931edecc6bbc`. PR #339 merged Shift Pay calculation serialization at `f198ec44299f222cc3eb7659458106726320cc41`; PR #340 merged Shift Pay read/idempotency serialization at `0116d323887812f684a2a52b9d7dfd02d6810f4f`; PR #342 merged the no-inference roster parser fix at `919a370c6242eeda6ac71bb83a610709a459b3c4` with 13/13 exact-head workflows passing; the local-only Pages deployment and exact-SHA HTTP smoke test also passed. PR #334, #332 and #317 are closed without merge as superseded. The current repository has 362 branch refs and 342 PR records (338 targeted main): 295 main-target PRs merged, 42 closed without merge and 1 open (#341 documentation reconciliation). Branch-tip ancestry/file-level classification remains incomplete; no branch deletion is authorized. The live snapshot is maintained in [Master Work Index](REMAINING_WORK_INDEX.md).
 
 **Tasks**
-- [x] Refresh the live canonical work index, dependency plan, API protocol and branch-reference inventory to current production `main` `88116d35c4351e4ce42eeb3452723767c19011ff` through PR #335. Historical PR #330 post-merge evidence remains recorded in the live work index.
+- [ ] Reconcile the API protocol and remaining work-package rows against current production `main` `919a370c6242eeda6ac71bb83a610709a459b3c4`. The canonical work index, dependency plan, branch inventory and selected documentation addenda are refreshed; PR #342's 13/13 exact-head and 11/11 post-merge workflows passed. The Pages URL and exact frontend SHA are verified in local-only mode; shared-backend production remains unconfigured.
 - [ ] Complete row-by-row mapping of requirements → source → tests → migrations/API → acceptance evidence; flag missing, duplicate, superseded, and historical documents without deleting history. The Dec 5 addendum refreshes baseline and top-level evidence, not every legacy row.
-- [x] Capture the 353 branch refs available on 2026-12-06 and associate exact branch names with PR heads/states in the point-in-time inventory. [ ] Complete ancestry and file-level classification of every branch tip against current main; preserve refs and do not delete branches.
+- [x] Capture the historical 353 branch refs and associate exact branch names with PR heads/states in the point-in-time inventory. [ ] Refresh the inventory to 362 current refs and complete ancestry/file-level classification of every branch tip against current main; preserve refs and do not delete branches.
 - [ ] Complete file-level classification of all branch refs after a fresh inventory; no branch deletion without explicit approval.
-- [x] Reconcile the live open-PR queue: PR #317's five-file content is merged through #331; #317 is closed as superseded. PR #333 merged API-01 transport-failure correlation; PR #334 is closed as superseded by current-main PR #335. This does not close project work packages.
+- [x] Reconcile the PR queue at the audited base: no PR was open on main before this audit. During the audit, #341 (documentation reconciliation) and #342 (roster parser safety fix) were opened; both are still open at this snapshot. PR #335 merged the GOV-01 refresh; #336 merged the next API-01 transport-correlation slice; #339/#340 merged Shift Pay membership-revocation serialization. PR #317/#332/#334 are closed as superseded. This does not close project work packages.
 - [ ] Propose branch protection/rulesets: PR required, required checks, stale approval dismissal, conversation resolution, no force push. Apply only after owner approval.
 - [ ] Maintain evidence ledger: baseline SHA, task ID, PR/head SHA, check IDs, reviews, merge SHA, post-merge checks.
 
@@ -77,7 +77,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### API-01 — Shared API error contract and Request ID propagation
 **Priority:** P0 · **Depends on:** GOV-01  
-**Evidence/gap (rechecked through PR #333 on `main` `88116d3`):** Laravel shared JSON envelope, bounded details, 5xx redaction, Request ID middleware, and notification outbox correlation are present. PR #306 and #316 are merged for shared Flutter client correlation/error parsing. PR #318 added Laravel error-status and Request ID regression tests for 400/401/403/404/409/412/422/429/500/503, invalid/missing/oversized IDs and Retry-After preservation. Queue/scheduler/provider propagation and route-specific acceptance still need separate proof.
+**Evidence/gap (rechecked on current `main` `0116d32`):** Laravel shared JSON envelope, bounded details, 5xx redaction, Request ID middleware and notification outbox correlation are present. PRs #306/#316/#318/#333 merged shared client correlation/error parsing, Laravel error-status tests and client transport-failure preservation. PR #336 extends Request ID preservation across backend gateway transport failures. Queue/scheduler/provider propagation and route-specific acceptance still need separate proof.
 
 **Tasks**
 - [ ] Complete the remaining route-by-route inventory for every Laravel API endpoint and Flutter API client; verify envelope and Request ID consistency.
@@ -93,7 +93,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### SEC-01 — Identity lifecycle, tenant isolation, and authorization
 **Priority:** P0 · **Depends on:** GOV-01, API-01  
-**Evidence/gap:** Google ID-token verification and organization role guards exist; production OAuth lifecycle and exhaustive route-level IDOR/race coverage remain incomplete.
+**Evidence/gap (rechecked on current `main` `0116d32`):** Google ID-token verification and organization role guards exist. PR #325–#328 cover tenant settings, transaction participant/revocation and revoked-member Shift Pay access; PR #337 covers organization authorization/revocation serialization; #338 covers timezone/profile access; #339 covers Shift Pay calculation/revocation serialization; #340 covers monthly-statement and employment-profile read/idempotency serialization. Production OAuth lifecycle and exhaustive route-level IDOR/race coverage remain incomplete.
 
 **Tasks**
 - [ ] Create route-by-route access matrix for anonymous, owner, org owner/admin/staff, removed member, and cross-tenant users.
@@ -107,7 +107,7 @@ Independent packages may proceed in parallel after their prerequisites. GOV-01 e
 
 ### IMP-01 — Evidence-backed roster fixture corpus and parser acceptance
 **Priority:** P0 · **Depends on:** GOV-01  
-**Evidence/gap:** Grid/vertical/monthly/orientation/multi-level parsing and provenance foundations exist; synthetic row-33, X-OPD duplicate/missing-date, and 181-day multi-department tests exist. Original X-OPD/PORTABLE/Clinic workbooks are not in the repository.
+**Evidence/gap (rechecked on current `main`):** Grid/vertical/monthly parsing, explicit reviewer orientation, source provenance, recoverable journal and shift-code registry are present. PR #255 covers X-OPD blank-column provenance (test-only); #309 registry integration; #310 vertical cropped-image layouts; #320 synthetic-XLSX client-flow test with mocked backend HTTP responses, journal read-back and Calendar preview; #322 OCR date-order diagnostics; #324 camera/gallery capture. Their exact-head PR workflows passed (PR #255 12/12, #309 14/14, #310 14/14, #320 14/14, #322 13/13, #324 13/13). Original X-OPD/PORTABLE/Clinic workbooks are not in the repository.
 
 **Tasks**
 - [ ] Build a permissioned, de-identified fixture corpus from real source workbooks; record hash, sheet, source range, and provenance.
