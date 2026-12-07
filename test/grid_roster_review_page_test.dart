@@ -65,6 +65,28 @@ void main() {
         croppedHeight: 600,
         cropRectInOriginalImage: null,
       ),
+      sourceObservations: [
+        RosterSourceObservation(
+          id: 'ocr-1',
+          text: 'Employee',
+          bounds: RosterSourceBounds(left: 0.05, top: 0.10, right: 0.20, bottom: 0.16),
+        ),
+        RosterSourceObservation(
+          id: 'ocr-2',
+          text: '01/11/2569',
+          bounds: RosterSourceBounds(left: 0.45, top: 0.10, right: 0.60, bottom: 0.16),
+        ),
+        RosterSourceObservation(
+          id: 'ocr-3',
+          text: 'Somchai',
+          bounds: RosterSourceBounds(left: 0.052, top: 0.30, right: 0.19, bottom: 0.36),
+        ),
+        RosterSourceObservation(
+          id: 'ocr-4',
+          text: 'N',
+          bounds: RosterSourceBounds(left: 0.452, top: 0.30, right: 0.50, bottom: 0.36),
+        ),
+      ],
     );
     final session = const GridRosterReviewSessionBuilder().build(
       report: report,
@@ -107,6 +129,10 @@ void main() {
     expect(find.text('Broken worksheet could not be read.'), findsOneWidget);
     expect(
       find.textContaining('พิกัดกลับสู่ภาพต้นฉบับ: ยังไม่ทราบ'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('2 แถว / 2 แนวจัดวาง'),
       findsOneWidget,
     );
     final imageEvidenceHeading = find.text('หลักฐานแหล่งที่มาของภาพ');
