@@ -5,6 +5,7 @@ import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.d
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_layout_profile.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 import 'package:phakphum_calendar/models/shift.dart';
 
 void main() {
@@ -44,6 +45,7 @@ void main() {
     );
     expect(report.assignments.last.rowLabel, 'คลินิก A');
     expect(report.assignments.last.sourceCell, 'B10');
+    expect(report.assignments.last.sourceLocation?.kind, RosterSourceLocationKind.originalGridCell);
   });
 
   test('preserves row 33 เวรเช้า14 ชั้น across a 16th-to-15th schedule block', () {
@@ -1043,6 +1045,7 @@ void main() {
     expect(populated.assignments.first.sourceCell, 'B3');
     expect(populated.assignments.first.columnIndex, 1);
     expect(populated.assignments.first.rowIndex, 2);
+    expect(populated.assignments.first.sourceLocation?.kind, RosterSourceLocationKind.originalGridCell);
     expect(populated.assignments.first.rowLabel, 'เวรเช้า');
     expect(populated.assignments.first.date, DateTime(2026, 11, 1));
     expect(populated.warnings, isEmpty);

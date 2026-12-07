@@ -135,6 +135,18 @@ void main() {
     );
   });
 
+  test('rejects unknown source-location kinds', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final assignments = provenance['assignments']! as List<Object?>;
+    (assignments.first! as Map<String, Object?>)['sourceLocationKind'] = 'guessedGridCell';
+
+    expect(
+      () => codec.decode(jsonEncode(json)),
+      throwsA(isA<GridRosterProvenanceCodecException>()),
+    );
+  });
+
   test('serialized envelope does not contain workbook bytes or raw cell values', () {
     final encoded = codec.encode(fixture());
     expect(encoded, isNot(contains('workbookBytes')));
