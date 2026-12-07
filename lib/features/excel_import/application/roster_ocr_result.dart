@@ -1,11 +1,8 @@
+import 'dart:convert';
+
 import '../../shift_parser/domain/roster_source_location.dart';
 
-/// A single OCR observation with provider-supplied normalized image geometry.
-///
-/// Bounds use a top-left origin and are normalized to the cropped image.
-/// The observation may represent a word or a complete text line depending on
-/// the OCR provider; callers must not treat it as a cell unless they can
-/// establish that relationship from the source layout.
+/// A provider observation may be a word or line, not necessarily a roster cell.
 class RosterOcrObservation {
   RosterOcrObservation({
     required this.text,
@@ -13,27 +10,77 @@ class RosterOcrObservation {
     this.confidence,
   }) {
     if (text.trim().isEmpty) {
-      throw ArgumentError.value(text, 'text', 'Must not be empty.');
+      throw ArgumentError.value(text, 'text');
     }
     if (confidence != null &&
         (!confidence!.isFinite || confidence! < 0 || confidence! > 100)) {
-      throw ArgumentError.value(confidence, 'confidence', 'Must be between 0 and 100.');
+      throw ArgumentError.value(confidence, 'confidence');
     }
   }
 
   final String text;
   final RosterSourceBounds bounds;
-  /// Provider confidence on a 0..100 scale, when supplied.
   final double? confidence;
 }
 
-/// Structured OCR output. Plain text remains available for existing review
-/// flows while observations preserve geometry supplied by the OCR provider.
 class RosterOcrResult {
   RosterOcrResult({
     required this.text,
     required List<RosterOcrObservation> observations,
   }) : observations = List.unmodifiable(observations);
+
+  factory RosterOcrResult.fromJson(String source) {
+    final decoded = jsonDecode(source);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('OCR result must be an object.');
+    }
+    return RosterOcrResult.fromMap(decoded);
+  }
+
+  factory RosterOcrResult.fromMap(Map<String, dynamic> source) {
+    final text = source['text'];
+    final raw = source['observations'];
+    if (text is! String || raw is! List) {
+      throw const FormatException('OCR result is missing fields.');
+    }
+    final observations = <RosterOcrObservation>[];
+    for (final value in raw) {
+      if (value is! Map) {
+        throw const FormatException('OCR observation must be an object.');
+      }
+      final item = Map<String, dynamic>.from(value);
+      final boundsValue = item['bounds'];
+      if (item['text'] is! String || boundsValue is! Map) {
+        throw const FormatException('OCR observation is missing text or bounds.');
+      }
+      final bounds = Map<String, dynamic>.from(boundsValue);
+      double number(String key) {
+        final value = bounds[key];
+        if (value is! num) {
+          throw FormatException('OCR bounds.$key must be numeric.');
+        }
+        return value.toDouble();
+      }
+
+      final confidence = item['confidence'];
+      if (confidence != null && confidence is! num) {
+        throw const FormatException('Invalid OCR confidence.');
+      }
+      observations.add(
+        RosterOcrObservation(
+          text: item['text'] as String,
+          bounds: RosterSourceBounds(
+            left: number('left'),
+            top: number('top'),
+            right: number('right'),
+            bottom: number('bottom'),
+          ),
+          confidence: (confidence as num?)?.toDouble(),
+        ),
+      );
+    }
+    return RosterOcrResult(text: text, observations: observations);
+  }
 
   final String text;
   final List<RosterOcrObservation> observations;
