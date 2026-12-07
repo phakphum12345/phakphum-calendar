@@ -6,6 +6,8 @@ import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_review_session.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 
 void main() {
   const builder = GridRosterReviewSessionBuilder();
@@ -58,6 +60,134 @@ void main() {
     expect(committed.acceptedScheduleFingerprint, 'sha256:accepted-1');
   });
 
+
+  test('persists a reviewer-confirmed OCR layout mapping with its source', () {
+    final observations = [
+      RosterSourceObservation(
+        id: 'ocr-1',
+        text: '01/12/2569',
+        bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
+      ),
+      RosterSourceObservation(
+        id: 'ocr-2',
+        text: '02/12/2569',
+        bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
+      ),
+      RosterSourceObservation(
+        id: 'ocr-3',
+        text: 'Somchai',
+        bounds: RosterSourceBounds(left: 0.10, top: 0.35, right: 0.30, bottom: 0.41),
+      ),
+      RosterSourceObservation(
+        id: 'ocr-4',
+        text: 'D',
+        bounds: RosterSourceBounds(left: 0.60, top: 0.35, right: 0.65, bottom: 0.41),
+      ),
+    ];
+    final session = _session(builder, sourceObservations: observations);
+    final source = session.assignments.single.source;
+    final sourceId = GridRosterCanonicalConverter.assignmentId(
+      session.sourceFingerprint,
+      source,
+    );
+    final review = GridRosterOcrLayoutReview(
+      sourceFingerprint: session.sourceFingerprint,
+      coordinateSpace: observations.first.coordinateSpace,
+      orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+      dateHeaderIndex: 0,
+      employeeHeaderIndex: 0,
+      reviewerId: 'reviewer-ocr',
+      reviewedAtUtc: createdAt,
+      sourceObservationIds: observations.map((item) => item.id).toList(),
+    );
+
+    final result = converter.convert(
+      session: session,
+      targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
+      employees: [_employee],
+      shiftTemplates: const [],
+      decisions: {
+        sourceId: GridRosterAssignmentDecision(
+          include: true,
+          employeeId: _employee.id,
+          reviewerId: 'reviewer-1',
+          reviewedAtUtc: createdAt,
+        ),
+      },
+      importRunId: 'run-ocr-layout',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: createdAt,
+      ocrLayoutReview: review,
+    );
+
+    expect(result.preparedProvenance.ocrLayoutReview, isNotNull);
+    expect(result.preparedProvenance.ocrLayoutReview!.sourceObservationIds,
+        ['ocr-1', 'ocr-2', 'ocr-3', 'ocr-4']);
+    expect(
+      result.committedProvenance(
+        acceptedScheduleFingerprint: 'sha256:ocr-layout',
+      ).ocrLayoutReview!.reviewerId,
+      'reviewer-ocr',
+    );
+  });
+
+  test('rejects OCR layout mapping that references a different source geometry', () {
+    final observations = [
+      RosterSourceObservation(
+        id: 'ocr-a',
+        text: 'Date',
+        bounds: RosterSourceBounds(left: 0.1, top: 0.1, right: 0.3, bottom: 0.2),
+      ),
+      RosterSourceObservation(
+        id: 'ocr-b',
+        text: 'Employee',
+        bounds: RosterSourceBounds(left: 0.6, top: 0.1, right: 0.8, bottom: 0.2),
+      ),
+      RosterSourceObservation(
+        id: 'ocr-c',
+        text: 'D',
+        bounds: RosterSourceBounds(left: 0.1, top: 0.4, right: 0.3, bottom: 0.5),
+      ),
+      RosterSourceObservation(
+        id: 'ocr-d',
+        text: 'Somchai',
+        bounds: RosterSourceBounds(left: 0.6, top: 0.4, right: 0.8, bottom: 0.5),
+      ),
+    ];
+    final session = _session(builder, sourceObservations: observations);
+    expect(
+      () => converter.convert(
+        session: session,
+        targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
+        employees: [_employee],
+        shiftTemplates: const [],
+        decisions: {
+          GridRosterCanonicalConverter.assignmentId(
+            session.sourceFingerprint,
+            session.assignments.single.source,
+          ): GridRosterAssignmentDecision(
+            include: false,
+            reviewerId: 'reviewer-1',
+            reviewedAtUtc: createdAt,
+          ),
+        },
+        importRunId: 'run-ocr-invalid',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: createdAt,
+        ocrLayoutReview: GridRosterOcrLayoutReview(
+          sourceFingerprint: 'sha256:other-source',
+          coordinateSpace: observations.first.coordinateSpace,
+          orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+          dateHeaderIndex: 0,
+          employeeHeaderIndex: 0,
+          reviewerId: 'reviewer-ocr',
+          reviewedAtUtc: createdAt,
+          sourceObservationIds: observations.map((item) => item.id).toList(),
+        ),
+      ),
+      throwsA(isA<GridRosterCanonicalConversionException>()),
+    );
+  });
 
   test('uses the selected active configured shift template', () {
     const template = ShiftTemplate(
@@ -411,6 +541,7 @@ GridRosterReviewSession _session(
   bool blocked = false,
   String rowLabel = 'GEN',
   List<ShiftTemplate> shiftTemplates = const [],
+  List<RosterSourceObservation> sourceObservations = const [],
 }) {
   final report = MonthlyRosterParseReport(
     sections: [
@@ -442,6 +573,7 @@ GridRosterReviewSession _session(
       ),
     ],
     warnings: const [],
+    sourceObservations: sourceObservations,
   );
   return builder.build(
     report: report,
