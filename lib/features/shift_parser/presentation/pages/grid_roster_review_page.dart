@@ -274,8 +274,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                                   for (var index = 0;
                                       index < (_ocrOrientation ==
                                               GridRosterOcrLayoutOrientation.datesAcrossColumns
-                                          ? ocrLayoutCandidate.rows.length
-                                          : ocrLayoutCandidate.columns.length);
+                                          ? (ocrLayoutCandidate?.rows.length ?? 0)
+                                          : (ocrLayoutCandidate?.columns.length ?? 0));
                                       index++)
                                     DropdownMenuItem(
                                       value: index,
@@ -302,8 +302,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                                   for (var index = 0;
                                       index < (_ocrOrientation ==
                                               GridRosterOcrLayoutOrientation.datesAcrossColumns
-                                          ? ocrLayoutCandidate.columns.length
-                                          : ocrLayoutCandidate.rows.length);
+                                          ? (ocrLayoutCandidate?.columns.length ?? 0)
+                                          : (ocrLayoutCandidate?.rows.length ?? 0));
                                       index++)
                                     DropdownMenuItem(
                                       value: index,
