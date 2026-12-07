@@ -336,8 +336,17 @@ PR #255 (`test/roster-xopd-header-fidelity-2026-11-30`) now contains two complem
 - A simplified malformed numeric-day row with a blank numeric header cell, duplicate 30 and out-of-order tail; it verifies only the first 17 columns resolve and later raw cells (including `AE6 = 30`) retain their original coordinates.
 - A two-row transcription-shaped case with a blank weekday header at `AA2` while numeric day 26 remains at `AA3`, and the final day 30 remains at `AE3`. It asserts that all 30 explicit numeric day cells map to their original columns, the duplicate 30 and missing 17 remain reported as anomalies, the day-26 assignment remains at `AA4`, and the blank/adjacent cells survive in `sourceCells` without column shifting.
 
-The PR also corrects the test helper so generated `NormalizedCell.a1` values match row/column indexes. These are test-fixture changes, not parser algorithm changes. At the latest review PR #255 remained unmerged and CI was re-running on its newest test-fixture head after the added two-row provenance assertion. Check status is volatile; use the exact PR head and current checks rather than this document as a live CI indicator. Do not treat PR-branch evidence as main evidence until merge and post-merge verification.
+The PR also corrects the test helper so generated `NormalizedCell.a1` values match row/column indexes. These are test-fixture changes, not parser algorithm changes. PR #255 merged on 2026-12-01 at `d515c166d6f024c16c0255821bb009dd3a6a3ab0`; all 12 observed exact-head workflow runs on PR head `74844dd6c1d064e6f2506c3c85f4771da6e0600f` completed successfully. The regression tests are now on `main`; they preserve the transcription's source coordinates but do not change the parser algorithm or validate an original XLSX workbook.
 
 The original X-OPD/PORTABLE workbook is not present in the repository tree or the searched Library spreadsheet results. Therefore, exact Excel merged/hidden/formula-empty/style provenance and user-specific source acceptance remain blocked on the original workbook. The Markdown transcription and synthetic tests prove only the coordinates explicitly represented in those artifacts.
 
 The Grid import path now has a separate versioned provenance envelope and recoverable journal; see [Roster provenance and revision reconciliation](ROSTER_PROVENANCE_AND_RECONCILIATION.md) and [requirement traceability](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md). The canonical Schedule itself remains separate from source evidence.
+
+
+## Current mainline parser correction — PR #342 (2026-12-06)
+
+PR #342 merged at `919a370c6242eeda6ac71bb83a610709a459b3c4` after all 13 exact-head PR workflows passed. It removes the unsafe rule that inferred `GEN บ่าย` / `AG` from a populated row with an empty shift label merely because the preceding row was `GEN`.
+
+The correction covers both `MonthlyRosterSectionParser` and the legacy `ShiftParser` used by `AppController.loadRoster()`. The monthly parser emits a warning for a populated unlabeled row and retains the source cell (regression cell `J4`); the legacy parser skips the unlabeled row. Explicit `GEN บ่าย` remains mapped to `AG` by the legacy parser. The Google Sheets load path combines legacy and monthly candidates, so both paths had to be corrected.
+
+This is a general fail-closed parsing rule, not a date-, department- or workbook-specific exception. It does not prove the original user workbook, all arbitrary layouts, or live Calendar synchronization acceptance. PR #342's post-merge push workflows were still running at the latest refresh; do not claim full post-merge or deployment completion until verified.

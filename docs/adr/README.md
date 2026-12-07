@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-> Index review baseline: `main` `a5f0f647d3eef42c0385ad035393eb84895728cd` (2026-12-06; PR #330 merged). This index was checked against the current ADR paths and canonical-ID compatibility notices. ADR status is not equivalent to implementation or production acceptance.
+> Index review baseline: `main` `919a370c6242eeda6ac71bb83a610709a459b3c4` (2026-12-06; PR #342 merged). This index was checked against the current ADR paths and canonical-ID compatibility notices. ADR status is not equivalent to implementation or production acceptance.
 
 Canonical ADR identifiers are unique and stable. Historical duplicate paths are
 kept as short compatibility notices that link to their canonical records.
@@ -30,3 +30,7 @@ kept as short compatibility notices that link to their canonical records.
   now points to canonical ADR-0015.
 - [Former ADR-0013 shift transaction path](ADR-0013-shift-transactions.md)
   now points to canonical ADR-0016.
+
+## Other accepted scope decisions
+
+- [Read-only roster table import scope](ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md) — accepted clarification that existing import flows may read an authorized roster source, but this does not create organization-owned Schedule storage or source write-back. The file path is a legacy name, not an organization-sharing contract.
