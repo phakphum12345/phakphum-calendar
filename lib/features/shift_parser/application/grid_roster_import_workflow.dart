@@ -108,14 +108,23 @@ class GridRosterImportWorkflow {
     required String recognizedText,
     required String sourceFingerprint,
     required String sourceFileName,
+    List<RosterSourceObservation> sourceObservations = const [],
   }) {
     if (sourceFileName.trim().isEmpty) {
       throw ArgumentError.value(sourceFileName, 'sourceFileName');
     }
-    return imageRosterGridParser.parse(
+    final parsed = imageRosterGridParser.parse(
       recognizedText: recognizedText,
       sourceFingerprint: sourceFingerprint,
       sourceSheetTitle: sourceFileName.trim(),
+    );
+    return MonthlyRosterParseReport(
+      sections: parsed.sections,
+      warnings: parsed.warnings,
+      sourceSheetCount: parsed.sourceSheetCount,
+      sheetSummaries: parsed.sheetSummaries,
+      sourceFingerprint: parsed.sourceFingerprint,
+      sourceObservations: List.unmodifiable(sourceObservations),
     );
   }
 

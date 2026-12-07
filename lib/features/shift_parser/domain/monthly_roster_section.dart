@@ -164,6 +164,7 @@ class MonthlyRosterParseReport {
     this.sourceSheetCount = 0,
     this.sheetSummaries = const [],
     this.sourceFingerprint,
+    this.sourceObservations = const [],
   });
 
   final List<MonthlyRosterSection> sections;
@@ -171,6 +172,8 @@ class MonthlyRosterParseReport {
   final int sourceSheetCount;
   final List<MonthlyRosterSheetScanSummary> sheetSummaries;
   final String? sourceFingerprint;
+  /// OCR word/line geometry retained independently from parsed assignments.
+  final List<RosterSourceObservation> sourceObservations;
 
   List<MonthlyRosterDateAnomaly> get blockingDateAnomalies => [
     for (final section in sections) ...section.dateAnomalies,
@@ -249,6 +252,7 @@ class MonthlyRosterParseReport {
       sections: List.unmodifiable([...sections, ...imported.sections]),
       warnings: warnings,
       sourceFingerprint: sourceFingerprint,
+      sourceObservations: sourceObservations,
     );
   }
 
@@ -354,6 +358,7 @@ class MonthlyRosterParseReport {
       sourceSheetCount: sourceSheetCount,
       sheetSummaries: sheetSummaries,
       sourceFingerprint: sourceFingerprint,
+      sourceObservations: sourceObservations,
     );
   }
 }
