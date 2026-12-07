@@ -32,6 +32,18 @@ class GridRosterImportProvenanceJsonCodec {
       'acceptedScheduleFingerprint': value.acceptedScheduleFingerprint,
       'sourceRevisionId': value.sourceRevisionId,
       'imageProvenance': value.imageProvenance?.toMap(),
+      'ocrLayoutReview': value.ocrLayoutReview == null
+          ? null
+          : {
+              'sourceFingerprint': value.ocrLayoutReview!.sourceFingerprint,
+              'coordinateSpace': value.ocrLayoutReview!.coordinateSpace,
+              'orientation': value.ocrLayoutReview!.orientation.name,
+              'dateHeaderIndex': value.ocrLayoutReview!.dateHeaderIndex,
+              'employeeHeaderIndex': value.ocrLayoutReview!.employeeHeaderIndex,
+              'reviewerId': value.ocrLayoutReview!.reviewerId,
+              'reviewedAtUtc': value.ocrLayoutReview!.reviewedAtUtc.toIso8601String(),
+              'sourceObservationIds': value.ocrLayoutReview!.sourceObservationIds,
+            },
       'sourceObservations': [
         for (final observation in value.sourceObservations)
           {
@@ -210,6 +222,10 @@ class GridRosterImportProvenanceJsonCodec {
       imageProvenance: _optionalImageProvenance(
         json['imageProvenance'],
         r'$.provenance.imageProvenance',
+      ),
+      ocrLayoutReview: _optionalOcrLayoutReview(
+        json['ocrLayoutReview'],
+        r'$.provenance.ocrLayoutReview',
       ),
       sections: sections,
       assignments: assignments,
@@ -411,4 +427,23 @@ RosterSourceObservation _sourceObservation(Object? raw, String path) {
   } on ArgumentError catch (error) {
     throw GridRosterProvenanceCodecException('$path is invalid: ${error.message}');
   }
+}
+
+GridRosterOcrLayoutReview? _optionalOcrLayoutReview(Object? value, String path) {
+  if (value == null) return null;
+  final item = _object(value, path);
+  return GridRosterOcrLayoutReview(
+    sourceFingerprint: _string(item, 'sourceFingerprint', '$path.sourceFingerprint'),
+    coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
+    orientation: _enumValue(
+      GridRosterOcrLayoutOrientation.values,
+      _string(item, 'orientation', '$path.orientation'),
+      '$path.orientation',
+    ),
+    dateHeaderIndex: _integer(item, 'dateHeaderIndex', '$path.dateHeaderIndex'),
+    employeeHeaderIndex: _integer(item, 'employeeHeaderIndex', '$path.employeeHeaderIndex'),
+    reviewerId: _string(item, 'reviewerId', '$path.reviewerId'),
+    reviewedAtUtc: _timestamp(item, 'reviewedAtUtc', '$path.reviewedAtUtc'),
+    sourceObservationIds: _stringList(item, 'sourceObservationIds', '$path.sourceObservationIds'),
+  );
 }
