@@ -419,7 +419,7 @@ void main() {
 
   test('preserves generated sequence provenance when correcting a vertical roster snapshot', () {
     final rows = <List<Object?>>[
-      ['หัวข้อ', 'เวรเช้า'],
+      [null, 'เวรเช้า'],
       ['ประจำเดือน พฤศจิกายน พ.ศ. 2569', null],
       [1, 'ก'],
       [2, 'ข'],
