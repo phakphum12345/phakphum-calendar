@@ -3,6 +3,7 @@ import 'package:phakphum_calendar/domain/entities/schedule.dart';
 import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
 class _MemoryStore implements ScheduleKeyValueStore, ScheduleKeyEnumerator {
   final values = <String, String>{};
@@ -34,6 +35,8 @@ GridRosterImportProvenance _provenance({
   required GridRosterImportLifecycle lifecycle,
   String revision = 'revision-1',
   String scheduleId = 'schedule-1',
+  GridRosterOcrLayoutReview? ocrLayoutReview,
+  List<RosterSourceObservation> sourceObservations = const [],
 }) {
   return GridRosterImportProvenance(
     importRunId: runId,
@@ -43,6 +46,8 @@ GridRosterImportProvenance _provenance({
     targetScheduleId: scheduleId,
     targetScheduleRevision: revision,
     lifecycle: lifecycle,
+    ocrLayoutReview: ocrLayoutReview,
+    sourceObservations: sourceObservations,
     acceptedScheduleFingerprint:
         lifecycle == GridRosterImportLifecycle.committed
             ? 'sha256:accepted-$runId'
@@ -86,6 +91,56 @@ void main() {
     expect(
       recovered?.provenance.lifecycle,
       GridRosterImportLifecycle.committed,
+    );
+  });
+
+  test('commits and recovers reviewer-confirmed OCR layout evidence', () async {
+    final observations = [
+      RosterSourceObservation(
+        id: 'ocr-journal-1',
+        text: 'Date',
+        bounds: RosterSourceBounds(left: 0.1, top: 0.1, right: 0.3, bottom: 0.2),
+      ),
+    ];
+    final mapping = GridRosterOcrLayoutReview(
+      sourceFingerprint: 'sha256:source-layout-run',
+      coordinateSpace: observations.single.coordinateSpace,
+      orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+      dateHeaderIndex: 0,
+      employeeHeaderIndex: 0,
+      reviewerId: 'reviewer-journal',
+      reviewedAtUtc: DateTime.utc(2026, 12, 7, 13),
+      sourceObservationIds: const ['ocr-journal-1'],
+    );
+
+    await journal.commit(
+      schedule: schedule,
+      preparedProvenance: _provenance(
+        runId: 'layout-run',
+        lifecycle: GridRosterImportLifecycle.prepared,
+        ocrLayoutReview: mapping,
+        sourceObservations: observations,
+      ),
+      committedProvenance: _provenance(
+        runId: 'layout-run',
+        lifecycle: GridRosterImportLifecycle.committed,
+        ocrLayoutReview: mapping,
+        sourceObservations: observations,
+      ),
+      currentTargetRevision: 'revision-1',
+    );
+
+    final recovered = await GridRosterBundleJournal(store: store).recover(
+      'schedule-1',
+    );
+    expect(recovered?.provenance.ocrLayoutReview, isNotNull);
+    expect(
+      recovered?.provenance.ocrLayoutReview?.reviewerId,
+      'reviewer-journal',
+    );
+    expect(
+      recovered?.provenance.ocrLayoutReview?.sourceObservationIds,
+      ['ocr-journal-1'],
     );
   });
 
