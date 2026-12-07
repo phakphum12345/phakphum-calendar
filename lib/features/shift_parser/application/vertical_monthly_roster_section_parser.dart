@@ -2,6 +2,7 @@ import '../domain/a1_notation.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/normalized_cell.dart';
 import '../domain/roster_grid_axis_mapping.dart';
+import '../domain/roster_source_location.dart';
 import '../domain/shift_parser_input.dart';
 import '../domain/thai_roster_period_parser.dart';
 import '../domain/shift_code_registry.dart';
@@ -417,6 +418,14 @@ class VerticalMonthlyRosterSectionParser {
                 workerName: worker,
                 date: date,
                 sourceCell: A1Notation.fromZeroBased(
+                  rowIndex: dateCell.rowIndex,
+                  columnIndex: labelEntry.key,
+                ),
+                sourceLocation: RosterSourceLocation.originalGridCell(
+                  reference: A1Notation.fromZeroBased(
+                    rowIndex: dateCell.rowIndex,
+                    columnIndex: labelEntry.key,
+                  ),
                   rowIndex: dateCell.rowIndex,
                   columnIndex: labelEntry.key,
                 ),

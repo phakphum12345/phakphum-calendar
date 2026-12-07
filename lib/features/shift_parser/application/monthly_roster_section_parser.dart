@@ -7,6 +7,7 @@ import '../domain/shift_parser_input.dart';
 import '../domain/normalized_cell.dart';
 import '../domain/roster_layout_profile.dart';
 import '../domain/roster_grid_axis_mapping.dart';
+import '../domain/roster_source_location.dart';
 import '../domain/thai_roster_period_parser.dart';
 import '../domain/shift_code_registry.dart';
 import 'vertical_monthly_roster_section_parser.dart';
@@ -551,6 +552,14 @@ class MonthlyRosterSectionParser {
                   rowIndex: sourceRow,
                   columnIndex: sourceColumn,
                 ),
+                sourceLocation: RosterSourceLocation.originalGridCell(
+                  reference: A1Notation.fromZeroBased(
+                    rowIndex: sourceRow,
+                    columnIndex: sourceColumn,
+                  ),
+                  rowIndex: sourceRow,
+                  columnIndex: sourceColumn,
+                ),
                 backgroundColor: workerCell?.backgroundColor?.hex,
                 spreadsheetId: input.spreadsheetId,
                 sheetId: input.sheetId,
@@ -614,6 +623,14 @@ class MonthlyRosterSectionParser {
               workerName: worker,
               date: dateColumn.date,
               sourceCell: A1Notation.fromZeroBased(
+                rowIndex: row.rowIndex,
+                columnIndex: dateColumn.columnIndex,
+              ),
+              sourceLocation: RosterSourceLocation.originalGridCell(
+                reference: A1Notation.fromZeroBased(
+                  rowIndex: row.rowIndex,
+                  columnIndex: dateColumn.columnIndex,
+                ),
                 rowIndex: row.rowIndex,
                 columnIndex: dateColumn.columnIndex,
               ),
