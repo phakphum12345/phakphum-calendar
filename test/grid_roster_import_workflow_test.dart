@@ -271,7 +271,9 @@ void main() {
     );
   });
 
-  test('routes corrected image OCR through human review and canonical journal commit', () async {
+  test(
+    'routes corrected image OCR through human review and canonical journal commit',
+    () async {
     final report = workflow.scanRecognizedImage(
       recognizedText: '''
 พนักงาน | 01/11/2569
@@ -351,15 +353,29 @@ Somchai Example | D
     final journal = await GridRosterBundleJournal(store: store)
         .recover('image-schedule');
     expect(journal, isNotNull);
-    expect(journal!.provenance.sourceFingerprint, 'sha256:cropped-image-fixture');
+    expect(
+      journal!.provenance.sourceFingerprint,
+      'sha256:cropped-image-fixture',
+    );
     expect(journal.provenance.lifecycle, GridRosterImportLifecycle.committed);
-    expect(journal.provenance.assignments.single.sourceCellReference, 'OCR:R2C2');
-    expect(journal.provenance.assignments.single.reviewerId, 'image-reviewer');
-    expect(journal.provenance.assignments.single.reviewDecision,
-        GridRosterReviewDecision.include);
-  });
+    expect(
+      journal.provenance.assignments.single.sourceCellReference,
+      'OCR:R2C2',
+    );
+    expect(
+      journal.provenance.assignments.single.reviewerId,
+      'image-reviewer',
+    );
+    expect(
+      journal.provenance.assignments.single.reviewDecision,
+      GridRosterReviewDecision.include,
+    );
+    },
+  );
 
-  test('scans a local workbook through review and canonical commit end-to-end', () async {
+  test(
+    'scans a local workbook through review and canonical commit end-to-end',
+    () async {
     final workbook = WorkbookInfo(
       file: ImportFile(
         name: 'roster.xlsx',
