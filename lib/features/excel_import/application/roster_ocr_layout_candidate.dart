@@ -19,6 +19,14 @@ class RosterOcrLayoutCandidate {
   factory RosterOcrLayoutCandidate.buildFromSourceObservations(
     List<RosterSourceObservation> sourceObservations,
   ) {
+    final coordinateSpaces = sourceObservations
+        .map((item) => item.coordinateSpace)
+        .toSet();
+    if (coordinateSpaces.length > 1) {
+      throw ArgumentError(
+        'OCR layout observations must use one coordinate space.',
+      );
+    }
     final result = RosterOcrResult(
       text: sourceObservations
           .map((item) => item.textRedacted ? '[redacted]' : item.text)
