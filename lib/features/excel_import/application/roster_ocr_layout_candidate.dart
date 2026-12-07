@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'roster_ocr_result.dart';
+import '../../shift_parser/domain/roster_source_location.dart';
 
 /// Geometry-only layout hypothesis built from provider OCR observations.
 ///
@@ -14,6 +15,27 @@ class RosterOcrLayoutCandidate {
     required this.alignmentTolerance,
     required this.warnings,
   });
+
+  factory RosterOcrLayoutCandidate.buildFromSourceObservations(
+    List<RosterSourceObservation> sourceObservations,
+  ) {
+    final result = RosterOcrResult(
+      text: sourceObservations
+          .map((item) => item.textRedacted ? '[redacted]' : item.text)
+          .join('\\n'),
+      observations: [
+        for (final item in sourceObservations)
+          RosterOcrObservation(
+            text: item.textRedacted ? '[redacted]' : item.text,
+            bounds: item.bounds,
+            confidence: item.confidence,
+          ),
+      ],
+    );
+    return RosterOcrLayoutCandidate.build(
+      visualLines: result.visualLines,
+    );
+  }
 
   factory RosterOcrLayoutCandidate.build({
     required List<RosterOcrLine> visualLines,
