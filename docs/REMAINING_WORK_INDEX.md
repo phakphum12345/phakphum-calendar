@@ -1,52 +1,55 @@
-# Master Work Index — live baseline 2026-12-06
+# Master Work Index — live baseline 2026-12-07
 
-> **Current verified snapshot** anchored to production `main` SHA `919a370c6242eeda6ac71bb83a610709a459b3c4` (PR #342 merge). PR #342 is the latest application-code baseline. This live section was re-fetched from GitHub on 2026-12-06. Historical snapshots below are retained for audit only and must not be read as current state.
+> **Current verified snapshot** anchored to production `main` SHA `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4` (PR #355 merge). This live section supersedes earlier live snapshots; historical snapshots below are retained for audit and are not current status.
 
-## Repository inventory (2026-12-06)
+## Repository inventory (2026-12-07)
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Main SHA: `919a370c6242eeda6ac71bb83a610709a459b3c4`; merge commit and latest application-code baseline for PR #342.
-- GitHub Pages frontend is published at [https://phakphum12345.github.io/phakphum-calendar/](https://phakphum12345.github.io/phakphum-calendar/) on exact SHA `919a370c6242eeda6ac71bb83a610709a459b3c4`, in **local-only** mode. The deploy job fetched `/` and `/deployment.json` and verified the SHA. `ORGANIZATION_API_BASE_URL` was empty; no shared Laravel backend or organization mode is established.
-- Current PR inventory: 342 records, 338 targeting `main` (295 merged; 42 closed without merge; 1 open), and 4 merged into other base branches. PR #342 merged the general unlabeled-roster-row safety fix at `919a370c6242eeda6ac71bb83a610709a459b3c4`; PR #341 is the sole open documentation reconciliation PR.
-- Branch refs: **362** retrieved on 2026-12-06 after opening PRs #341 and #342. This is a fresh count only; branch-to-PR association and ancestry/file-level classification have not yet been refreshed for all 362 tips. The earlier 353-ref inventory remains a historical snapshot. Preserve refs; do not delete or force-update any branch.
-- Main branch protection: **disabled** (`protected=false`; required status checks enforcement off). No claim of enforced PR gates is made.
-- Post-merge push workflows for PR #342's merge SHA: **11/11 completed successfully** (Dependency Security, Dart Format Baseline Audit, Linux, Android, Web deployment, macOS, Windows, Final Gate, Auto Detect CI, iOS, Cross-platform Runtime). The exact frontend SHA is also verified by the Pages deployment smoke test. Shared-backend production remains unconfigured.
-- The successful Web workflow is CI/deployment-workflow evidence only; it does not independently prove the public site is serving this exact SHA. Deployed-SHA/runtime verification remains open.
-- GitHub repository settings report `has_issues=false`; the work packages in [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) remain the canonical task registry. Do not claim GitHub Issues were created.
-- PR #331 merged GOV-01 documentation reconciliation; PR #335 refreshed the live work index through PR #333. PR #336 then merged Request ID preservation across backend gateway transport failures at `416a34e04a231aba5789f529f6e1931edecc6bbc`. PR #339 merged Shift Pay calculation serialization at `f198ec44299f222cc3eb7659458106726320cc41`; PR #340 merged Shift Pay read/idempotency serialization at `0116d323887812f684a2a52b9d7dfd02d6810f4f`; PR #342 merged the no-inference roster parser fix at `919a370c6242eeda6ac71bb83a610709a459b3c4` with 13/13 exact-head workflows passing. PRs #334, #332 and #317 were closed without merge as superseded. Historical snapshots below are retained for audit only.
+- Main SHA: `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4`; PR #355 is merged and the branch head matches the verified main commit.
+- PR inventory: **0 open pull requests** on this repository at the latest GitHub search. This is a point-in-time result, not a claim that every historical closed PR was merged.
+- PR #354 and #355 are both merged. PR #355 merge commit is `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4`; its post-merge push workflows completed **11/11 successfully** (Dependency Security, Cross-platform Runtime, Windows, Final Gate, Web deploy, Dart Format Baseline Audit, Linux, Android, iOS, macOS and Auto Detect CI).
+- Main branch protection remains **disabled** (`protected=false`; required status-check enforcement is off). A passing CI run does not mean branch protection is enforced.
+- GitHub repository settings report `has_issues=false`; this repository does not have GitHub Issues enabled. The canonical task registry remains [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md).
+- The Build and Deploy Web workflow on PR #355's merge SHA completed successfully. This is workflow evidence; public runtime/deployed-SHA verification must be checked separately before claiming the deployed site serves this exact commit.
+- No production Laravel backend is established by the CI result. Keep the known deployment distinction: frontend/local-only mode versus shared organization backend configured with an owner-controlled HTTPS origin.
 
-## Open PR inventory and dependency state
+## Recent delivery snapshot (2026-12-07)
 
-At the pre-audit main baseline no PRs were open. At the latest refresh, **#341 is the sole open PR** (documentation reconciliation). PR #342 is merged; its exact-head Pull Request Gate and all 13/13 PR workflows passed. The 11 post-merge push workflows are still being tracked separately. The dependency registry still contains unaccepted work packages and external acceptance blockers.
+- PR #347 routes image OCR capture through canonical Grid review and the Schedule/Journal recovery path.
+- PR #348 routes Google Sheets multi-tab import through the source-bound Grid parser.
+- PR #349 adds Google Sheets import-to-Calendar-preview E2E coverage.
+- PR #350 preserves roster source-location provenance and distinguishes generated sequence coordinates from source-original coordinates.
+- PR #352 exercises Google Sheets import through the production Google Calendar HTTP adapter with a deterministic mock provider, including provider read-back and duplicate prevention. This is not a live Google account test.
+- PR #353 exercises image OCR through the Calendar HTTP provider E2E path; deterministic HTTP mock, not live provider credentials.
+- PR #354 adds a structured OCR observation model with normalized geometry/confidence and preserves text-only payloads without fabricating geometry.
+- PR #355 carries structured observations from Web Tesseract and iOS Vision into the image-capture flow; word/line observations remain distinct from roster cells. Web geometry is normalized from the actual cropped bitmap; iOS Vision coordinates are converted to top-left origin.
+- PR #355 exact merged main SHA: `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4`. Its post-merge push workflows are 11/11 success. No open PR remains.
 
 ## Current execution focus
 
-1. **GOV-01 — repository reconciliation:** PR #331 merged the five-file governance/traceability/ADR/API protocol port. Remaining GOV-01 work is row-by-row evidence reconciliation and a fresh branch inventory with tip classification; no branch deletion; propose governance settings separately for owner approval.
-2. **API-01 — shared API error and correlation contract:** PRs #306, #316, #318, #333 and #336 are merged. This includes Schedule/Calendar/Grid Journal correlation, shared Flutter error parsing, Laravel error-status coverage, preservation of Request IDs across Documentation/Shift Transaction client transport failures and backend gateway transport failures. Route-by-route coverage and complete queue/scheduler/provider propagation remain open.
-3. **SEC-01 — identity and tenant isolation:** PRs #325–#328 and #337–#340 added tenant-isolation, transaction participant, revoked-member Shift Pay, organization authorization, timezone/profile, calculation and read-access race coverage. Remaining work is exhaustive route-level IDOR/revocation coverage and public OAuth/account lifecycle acceptance.
-4. **IMP-01 — evidence-backed roster fixtures:** real permissioned workbooks are external blockers; synthetic fixtures do not substitute for the original X-OPD/PORTABLE/Clinic sources.
-5. **SCH/CAL/TXN/PAY/NOTIF/DOC/OPS/REL:** continue in dependency order with provider/runtime evidence, not documentation-only completion claims.
+1. **IMP-03 / OCR Geometry → Grid Provenance:** connect structured OCR observations to source-image provenance and candidate Grid cells without treating OCR words/lines as cells. Preserve normalized bounds, confidence, crop-to-original-image transforms, and reviewer corrections.
+2. **IMP-01 — source-backed roster acceptance:** build a permissioned/de-identified fixture corpus from real X-OPD, PORTABLE and clinic workbooks. Synthetic fixtures do not substitute for originals. Preserve blank date columns and source coordinates; never infer missing dates or unlabeled shifts.
+3. **Universal import acceptance:** cover Excel, Google Sheets, image/OCR, PDF and supported URL paths through one evidence-based review model; horizontal, vertical and mixed layouts; multi-sheet, merged/multi-level headers, blank spacer rows/columns, Thai Buddhist/Gregorian dates, partial/cross-year/6+ month schedules and diagnostics.
+4. **SCH/CAL — canonical Schedule → Journal → Calendar:** extend E2E beyond preview to explicit confirmation, provider write, provider read-back Event ID/ETag, retry/recovery, and preservation of Given/Received/Cancelled/user overrides. Existing mock-provider tests are not live Google-account acceptance.
+5. **TXN/PAY — Give/Receive/Exchange and Shift Pay:** finish lifecycle/concurrency and recipient fulfillment evidence; keep payable statements gated on verified fulfillment; complete PHP/Dart parity using approved employer rules rather than invented policy.
+6. **API/SEC — shared backend and organization:** complete route-by-route error/Request ID and tenant/role/revocation matrices; validate ordinary non-owner OAuth/account lifecycle and real multi-user behavior.
+7. **NOTIF/DOC/OPS/REL:** real browser/device notification delivery, offline/document recovery and full backup/restore, production Laravel database/concurrency, HTTPS/secrets, monitoring, release artifacts, rollback and deployed-SHA verification.
 
 ## Evidence rules
 
 - Every task must cite exact source paths, tests, migrations/API routes, and acceptance evidence.
-- CI on a different SHA, skipped/queued/cancelled checks, or a successful workflow name without deployed-SHA verification is not acceptance.
-- A sync ledger does not prove Google Calendar provider writes; read-back and provider event IDs remain required.
-- Roster parsing must preserve blank source columns, source coordinates, ambiguous dates, and anomaly diagnostics; never infer missing shifts.
+- CI evidence must match the exact tested/merged SHA. Queued, pending, cancelled, skipped, missing or unknown checks are not PASS; report skipped separately.
+- A successful workflow named Build and Deploy Web does not by itself prove public runtime SHA.
+- A sync ledger or preview does not prove Google Calendar provider writes; require explicit confirmation, provider response, read-back, Event ID and ETag.
+- Roster parsing must preserve blank source columns, original source coordinates, ambiguous dates and anomaly diagnostics. Generated/inferred coordinates must be labeled as such; never invent missing shifts.
+- OCR word/line boxes are observations, not roster cells. Cell association requires layout evidence and/or reviewer confirmation.
 - Secrets and production credentials must never be committed. Production setup and destructive repository settings require owner approval.
 
-## Recent delivery snapshot (2026-12-06)
+## Documentation freshness and authority
 
-- PR #315 refreshed the work index; PR #316 merged client-side Request ID and typed-error parity; PR #318 merged Laravel error-envelope status/Request ID regression tests. PR #330 merged Google Calendar deleted-event verification regression coverage at `a5f0f647d3eef42c0385ad035393eb84895728cd`; its 4/4 post-merge workflows passed. PR #331 then merged the GOV-01 documentation reconciliation at `91c47b36462c05338cb71a8b2492813e9da76b80`; PR #333 merged the client transport-failure correlation fix at `88116d35c4351e4ce42eeb3452723767c19011ff` after 12/12 exact-head workflows passed.
-- PR #295/#309 delivered the source-backed shift-code registry and parser integration; #296/#310 delivered cropped screenshot and vertical crop import foundations. PR #299–#303 are merged to main; PR #304's compact-spacing implementation was carried into #314, which merged to main.
-- PR #306 merged the shared Schedule/Calendar/Grid Import Journal correlation slice. PR #317 is closed as superseded by merged PR #331. PR #333 merged typed `network_error` exceptions retaining outbound Request IDs for Documentation API and Shift Transaction API transport failures; exact-head CI passed 12/12. All 11 post-merge main workflows on exact main SHA `88116d35c4351e4ce42eeb3452723767c19011ff` completed successfully.
-- PR #307 was closed without merge as a duplicate; do not reopen it without a distinct missing change.
-
-## Canonical references
-
-- [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) — task registry and dependency graph.
-- [Branch Inventory and Reconciliation](governance/BRANCH_INVENTORY_2026-12-04.md) — historical Dec 4 branch audit; not a complete Dec 5 branch classification.
-- [API error and request-correlation contract](protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md) — source audit updated through merged PR #333; broader route-by-route and provider acceptance remain open.
+- This file is the live work index; historical snapshots below are retained for audit only.
+- The detailed work-package registry at [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md), requirement traceability and project status documents still require row-by-row reconciliation against `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4`. Their older SHA/date references must not be presented as current.
+- Update existing canonical documents rather than creating competing master plans. Source code/configuration establishes implementation; tests establish only the cases they execute; accepted ADRs establish decisions; CI/runtime evidence establishes delivery status.
 
 ---
 
