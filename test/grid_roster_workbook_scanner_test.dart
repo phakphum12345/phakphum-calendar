@@ -266,7 +266,9 @@ void main() {
     );
   });
 
-  test('scans two six-month departments separated by a blank row in a real XLSX workbook', () {
+  test(
+    'scans two six-month departments separated by a blank row in a real XLSX workbook',
+    () {
     final dates = List<DateTime>.generate(
       181,
       (index) => DateTime(2026, 11, 1).add(Duration(days: index)),
@@ -327,10 +329,8 @@ void main() {
 
     expect(report.sourceSheetCount, 1);
     expect(report.sections, hasLength(2));
-    expect(report.sections.map((section) => section.title), [
-      contains('อายุรกรรม'),
-      contains('กุมารเวช'),
-    ]);
+    expect(report.sections[0].title, contains('อายุรกรรม'));
+    expect(report.sections[1].title, contains('กุมารเวช'));
     expect(report.sections.map((section) => section.dateColumns.length), [
       181,
       181,
@@ -353,9 +353,13 @@ void main() {
       'หลายแผนก',
     });
     expect(report.assignments[1].date, DateTime(2027, 4, 30));
-    expect(report.sections.every((section) => section.sourceCells.isNotEmpty), isTrue);
+    expect(
+      report.sections.every((section) => section.sourceCells.isNotEmpty),
+      isTrue,
+    );
     expect(report.warnings, isEmpty);
-  });
+    },
+  );
 
   test('scans CSV snapshots through the Grid parser with a byte fingerprint', () {
     const csv = '\uFEFFเวรประจำเดือน พฤศจิกายน พ.ศ. 2569\n'
