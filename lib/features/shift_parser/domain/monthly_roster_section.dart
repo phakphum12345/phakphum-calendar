@@ -256,6 +256,7 @@ class MonthlyRosterParseReport {
       warnings: warnings,
       sourceFingerprint: sourceFingerprint,
       sourceObservations: sourceObservations,
+      imageProvenance: imageProvenance,
     );
   }
 
@@ -362,6 +363,7 @@ class MonthlyRosterParseReport {
       sheetSummaries: sheetSummaries,
       sourceFingerprint: sourceFingerprint,
       sourceObservations: sourceObservations,
+      imageProvenance: imageProvenance,
     );
   }
 }

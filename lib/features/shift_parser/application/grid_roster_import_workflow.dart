@@ -115,6 +115,22 @@ class GridRosterImportWorkflow {
     if (sourceFileName.trim().isEmpty) {
       throw ArgumentError.value(sourceFileName, 'sourceFileName');
     }
+    if (imageProvenance != null &&
+        imageProvenance.sourceFileName != sourceFileName.trim()) {
+      throw ArgumentError.value(
+        imageProvenance.sourceFileName,
+        'imageProvenance.sourceFileName',
+        'Must match the OCR source file name.',
+      );
+    }
+    if (imageProvenance != null &&
+        imageProvenance.croppedFingerprint != sourceFingerprint) {
+      throw ArgumentError.value(
+        imageProvenance.croppedFingerprint,
+        'imageProvenance.croppedFingerprint',
+        'Must match the Grid source fingerprint.',
+      );
+    }
     final parsed = imageRosterGridParser.parse(
       recognizedText: recognizedText,
       sourceFingerprint: sourceFingerprint,

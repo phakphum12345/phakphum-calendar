@@ -9,6 +9,42 @@ import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_loc
 import 'package:phakphum_calendar/models/shift.dart';
 
 void main() {
+  test('preserves image provenance when filtering and appending shifts', () {
+    final imageProvenance = RosterImageProvenance(
+      sourceFileName: 'roster.png',
+      originalFingerprint: 'sha256:original',
+      croppedFingerprint: 'sha256:cropped',
+      originalWidth: 1600,
+      originalHeight: 1200,
+      croppedWidth: 800,
+      croppedHeight: 600,
+      cropRectInOriginalImage: null,
+    );
+    final report = MonthlyRosterParseReport(
+      sections: const [],
+      warnings: const [],
+      sourceFingerprint: 'sha256:cropped',
+      imageProvenance: imageProvenance,
+    );
+
+    expect(report.filtered().imageProvenance, same(imageProvenance));
+
+    final appended = report.appendShift(
+      Shift(
+        code: 'D',
+        rowLabel: 'เวรเช้า',
+        assignedName: 'Employee A',
+        start: DateTime(2026, 11, 1, 8),
+        end: DateTime(2026, 11, 1, 16),
+        sheetTitle: 'OCR',
+        cell: 'OCR-TEXT:R1C1',
+        category: ShiftCategory.own,
+      ),
+    );
+
+    expect(appended.imageProvenance, same(imageProvenance));
+  });
+
   test('discovers monthly blocks and keeps section and row labels dynamic', () {
     final cells = <NormalizedCell>[
       ..._row(0, ['เวรใหญ่ ประจำเดือน กรกฎาคม พ.ศ. 2569']),
