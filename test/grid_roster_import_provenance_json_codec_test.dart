@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_import_provenance_json_codec.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
 void main() {
   const codec = GridRosterImportProvenanceJsonCodec();
@@ -37,6 +38,7 @@ void main() {
           sourceAssignmentId: 'section-portable:B12',
           sectionId: 'section-portable',
           sourceCellReference: 'B12',
+          sourceLocationKind: RosterSourceLocationKind.originalGridCell,
           assignmentDate: DateTime.utc(2026, 11, 16),
           canonicalEmployeeId: 'employee-42',
           shiftTemplateId: 'template-day',
@@ -79,6 +81,7 @@ void main() {
     ]);
     expect(decoded.assignments.first.canonicalEmployeeId, 'employee-42');
     expect(decoded.assignments.first.shiftTemplateId, 'template-day');
+    expect(decoded.assignments.first.sourceLocationKind, RosterSourceLocationKind.originalGridCell);
     expect(decoded.diagnostics.single.code, 'identity_ambiguous');
   });
 
@@ -94,10 +97,13 @@ void main() {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     final provenance = json['provenance']! as Map<String, Object?>;
     provenance.remove('sourceRevisionId');
+    final assignments = provenance['assignments']! as List<Object?>;
+    (assignments.first! as Map<String, Object?>).remove('sourceLocationKind');
 
     final decoded = codec.decode(jsonEncode(json));
 
     expect(decoded.sourceRevisionId, isNull);
+    expect(decoded.assignments.first.sourceLocationKind, isNull);
   });
 
   test('unsupported schema versions fail explicitly', () {

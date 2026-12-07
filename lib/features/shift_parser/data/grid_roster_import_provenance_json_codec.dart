@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../domain/grid_roster_import_provenance.dart';
+import '../domain/roster_source_location.dart';
 
 /// Controlled failure while decoding or encoding import provenance.
 class GridRosterProvenanceCodecException extends FormatException {
@@ -47,6 +48,7 @@ class GridRosterImportProvenanceJsonCodec {
             'sourceAssignmentId': assignment.sourceAssignmentId,
             'sectionId': assignment.sectionId,
             'sourceCellReference': assignment.sourceCellReference,
+            'sourceLocationKind': assignment.sourceLocationKind?.name,
             'assignmentDate': _dateOnly(assignment.assignmentDate),
             'canonicalEmployeeId': assignment.canonicalEmployeeId,
             'shiftTemplateId': assignment.shiftTemplateId,
@@ -112,6 +114,11 @@ class GridRosterImportProvenanceJsonCodec {
         sourceAssignmentId: _string(item, 'sourceAssignmentId', '$path.sourceAssignmentId'),
         sectionId: _string(item, 'sectionId', '$path.sectionId'),
         sourceCellReference: _optionalString(item, 'sourceCellReference', path),
+        sourceLocationKind: _optionalEnumValue(
+          RosterSourceLocationKind.values,
+          item['sourceLocationKind'],
+          '$path.sourceLocationKind',
+        ),
         assignmentDate: _optionalDate(item, 'assignmentDate', path),
         canonicalEmployeeId: _optionalString(item, 'canonicalEmployeeId', path),
         shiftTemplateId: _optionalString(item, 'shiftTemplateId', path),
@@ -252,4 +259,19 @@ T _enumValue<T extends Enum>(List<T> values, String name, String path) {
     if (value.name == name) return value;
   }
   throw GridRosterProvenanceCodecException('$path has unknown value "$name".');
+}
+
+T? _optionalEnumValue<T extends Enum>(
+  List<T> values,
+  Object? raw,
+  String path,
+) {
+  if (raw == null) return null;
+  if (raw is! String) {
+    throw GridRosterProvenanceCodecException('$path must be a string or null.');
+  }
+  for (final value in values) {
+    if (value.name == raw) return value;
+  }
+  throw GridRosterProvenanceCodecException('$path has unknown value "$raw".');
 }

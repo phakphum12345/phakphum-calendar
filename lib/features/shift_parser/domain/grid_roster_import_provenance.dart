@@ -1,3 +1,5 @@
+import 'roster_source_location.dart';
+
 /// Durable, privacy-minimizing evidence for one Grid workbook import.
 enum GridRosterImportLifecycle { prepared, committed, aborted }
 
@@ -50,6 +52,7 @@ class GridRosterAssignmentProvenance {
     required this.reviewDecision,
     required this.shiftRuleKind,
     this.sourceCellReference,
+    this.sourceLocationKind,
     this.assignmentDate,
     this.canonicalEmployeeId,
     this.shiftTemplateId,
@@ -99,6 +102,8 @@ class GridRosterAssignmentProvenance {
   final String sourceAssignmentId;
   final String sectionId;
   final String? sourceCellReference;
+  /// Describes whether the locator is an original cell, OCR sequence, or geometry.
+  final RosterSourceLocationKind? sourceLocationKind;
   final DateTime? assignmentDate;
   final String? canonicalEmployeeId;
   final String? shiftTemplateId;

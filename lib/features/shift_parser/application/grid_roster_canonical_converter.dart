@@ -370,6 +370,7 @@ class GridRosterCanonicalConverter {
           sourceAssignmentId: reviewed.sourceId,
           sectionId: reviewed.sectionId,
           sourceCellReference: source.sourceCell,
+          sourceLocationKind: source.sourceLocation?.kind,
           assignmentDate: DateTime(
             source.date.year,
             source.date.month,
