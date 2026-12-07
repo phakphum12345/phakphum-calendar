@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../domain/grid_roster_import_provenance.dart';
+import '../domain/roster_source_location.dart';
 
 /// Controlled failure while decoding or encoding import provenance.
 class GridRosterProvenanceCodecException extends FormatException {
@@ -47,6 +48,15 @@ class GridRosterImportProvenanceJsonCodec {
             'sourceAssignmentId': assignment.sourceAssignmentId,
             'sectionId': assignment.sectionId,
             'sourceCellReference': assignment.sourceCellReference,
+            'sourceLocationKind': assignment.sourceLocationKind?.name,
+            'sourceBounds': assignment.sourceBounds == null
+                ? null
+                : {
+                    'left': assignment.sourceBounds!.left,
+                    'top': assignment.sourceBounds!.top,
+                    'right': assignment.sourceBounds!.right,
+                    'bottom': assignment.sourceBounds!.bottom,
+                  },
             'assignmentDate': _dateOnly(assignment.assignmentDate),
             'canonicalEmployeeId': assignment.canonicalEmployeeId,
             'shiftTemplateId': assignment.shiftTemplateId,
@@ -112,6 +122,12 @@ class GridRosterImportProvenanceJsonCodec {
         sourceAssignmentId: _string(item, 'sourceAssignmentId', '$path.sourceAssignmentId'),
         sectionId: _string(item, 'sectionId', '$path.sectionId'),
         sourceCellReference: _optionalString(item, 'sourceCellReference', path),
+        sourceLocationKind: _optionalEnumValue(
+          RosterSourceLocationKind.values,
+          item['sourceLocationKind'],
+          '$path.sourceLocationKind',
+        ),
+        sourceBounds: _optionalSourceBounds(item['sourceBounds'], '$path.sourceBounds'),
         assignmentDate: _optionalDate(item, 'assignmentDate', path),
         canonicalEmployeeId: _optionalString(item, 'canonicalEmployeeId', path),
         shiftTemplateId: _optionalString(item, 'shiftTemplateId', path),
@@ -252,4 +268,44 @@ T _enumValue<T extends Enum>(List<T> values, String name, String path) {
     if (value.name == name) return value;
   }
   throw GridRosterProvenanceCodecException('$path has unknown value "$name".');
+}
+
+T? _optionalEnumValue<T extends Enum>(
+  List<T> values,
+  Object? raw,
+  String path,
+) {
+  if (raw == null) return null;
+  if (raw is! String) {
+    throw GridRosterProvenanceCodecException('$path must be a string or null.');
+  }
+  for (final value in values) {
+    if (value.name == raw) return value;
+  }
+  throw GridRosterProvenanceCodecException('$path has unknown value "$raw".');
+}
+
+RosterSourceBounds? _optionalSourceBounds(Object? raw, String path) {
+  if (raw == null) return null;
+  if (raw is! Map) {
+    throw GridRosterProvenanceCodecException('$path must be an object or null.');
+  }
+  final values = Map<String, Object?>.from(raw);
+  double number(String key) {
+    final value = values[key];
+    if (value is! num || !value.toDouble().isFinite) {
+      throw GridRosterProvenanceCodecException('$path.$key must be a finite number.');
+    }
+    return value.toDouble();
+  }
+  try {
+    return RosterSourceBounds(
+      left: number('left'),
+      top: number('top'),
+      right: number('right'),
+      bottom: number('bottom'),
+    );
+  } on ArgumentError catch (error) {
+    throw GridRosterProvenanceCodecException('$path is invalid: ${error.message}');
+  }
 }

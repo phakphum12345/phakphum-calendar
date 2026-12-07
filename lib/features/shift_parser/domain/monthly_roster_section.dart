@@ -1,5 +1,6 @@
 import '../../../models/shift.dart';
 import 'normalized_cell.dart';
+import 'roster_source_location.dart';
 import 'roster_grid_axis_mapping.dart';
 import 'shift_code_registry.dart';
 
@@ -66,6 +67,7 @@ class MonthlyRosterSection {
     this.sourceSheetTitle,
     this.sourceCells = const [],
     this.orientation = RosterGridOrientation.datesAcrossColumns,
+    this.sourceLocationKind = RosterSourceLocationKind.unknown,
   });
 
   final String title;
@@ -83,6 +85,8 @@ class MonthlyRosterSection {
   /// Original normalized worksheet cells retained for source-bound correction.
   final List<NormalizedCell> sourceCells;
   final RosterGridOrientation orientation;
+  /// Declares whether sourceCells are original coordinates or normalized sequence positions.
+  final RosterSourceLocationKind sourceLocationKind;
 
   bool get hasBlockingDateAnomalies => dateAnomalies.isNotEmpty;
 }
@@ -100,12 +104,15 @@ class MonthlyRosterAssignment {
     this.sheetId,
     this.sheetTitle,
     this.columnIndex,
+    this.sourceLocation,
   });
 
   final String sectionTitle;
   final String rowLabel;
   final int rowIndex;
   final int? columnIndex;
+  /// Explicitly classified source locator; null means the source location is unknown.
+  final RosterSourceLocation? sourceLocation;
   final String workerName;
   final DateTime date;
   final String sourceCell;
@@ -325,6 +332,7 @@ class MonthlyRosterParseReport {
           title: section.title,
           headerRowIndex: section.headerRowIndex,
           orientation: section.orientation,
+          sourceLocationKind: section.sourceLocationKind,
           assignments: List.unmodifiable(filteredAssignments),
           rowLabels: section.rowLabels,
           dateColumns: section.dateColumns,

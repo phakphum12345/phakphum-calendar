@@ -6,6 +6,7 @@ import '../../google_sheets/domain/spreadsheet_snapshot.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/normalized_cell.dart';
 import '../domain/shift_parser_input.dart';
+import '../domain/roster_source_location.dart';
 import 'monthly_roster_section_parser.dart';
 
 /// Converts a read-only Google Sheets snapshot into source-bound Grid reports.
@@ -35,6 +36,7 @@ class GoogleSheetsGridRosterAdapter {
           sheetId: sheet.sheetId,
           sheetTitle: sheet.title,
           timeZone: snapshot.timeZone,
+          sourceLocationKind: RosterSourceLocationKind.originalGridCell,
           cells: [
             for (final cell in sheet.cells)
               NormalizedCell(

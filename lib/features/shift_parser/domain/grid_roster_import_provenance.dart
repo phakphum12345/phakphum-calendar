@@ -1,3 +1,5 @@
+import 'roster_source_location.dart';
+
 /// Durable, privacy-minimizing evidence for one Grid workbook import.
 enum GridRosterImportLifecycle { prepared, committed, aborted }
 
@@ -50,6 +52,8 @@ class GridRosterAssignmentProvenance {
     required this.reviewDecision,
     required this.shiftRuleKind,
     this.sourceCellReference,
+    this.sourceLocationKind,
+    this.sourceBounds,
     this.assignmentDate,
     this.canonicalEmployeeId,
     this.shiftTemplateId,
@@ -60,6 +64,17 @@ class GridRosterAssignmentProvenance {
     _requireText(sectionId, 'sectionId');
     if (sourceCellReference != null) {
       _requireText(sourceCellReference!, 'sourceCellReference');
+    }
+    if (sourceLocationKind != null && sourceCellReference == null) {
+      throw ArgumentError('Typed source locations require a source reference.');
+    }
+    final geometryKind =
+        sourceLocationKind == RosterSourceLocationKind.imageBoundingBox ||
+        sourceLocationKind == RosterSourceLocationKind.pdfTextGeometry;
+    if (geometryKind != (sourceBounds != null)) {
+      throw ArgumentError(
+        'Image/PDF geometry kinds require bounds, and non-geometry kinds must not carry bounds.',
+      );
     }
     if (canonicalEmployeeId != null) {
       _requireText(canonicalEmployeeId!, 'canonicalEmployeeId');
@@ -99,6 +114,10 @@ class GridRosterAssignmentProvenance {
   final String sourceAssignmentId;
   final String sectionId;
   final String? sourceCellReference;
+  /// Describes whether the locator is an original cell, OCR sequence, or geometry.
+  final RosterSourceLocationKind? sourceLocationKind;
+  /// Original normalized geometry when the source provider supplied it.
+  final RosterSourceBounds? sourceBounds;
   final DateTime? assignmentDate;
   final String? canonicalEmployeeId;
   final String? shiftTemplateId;

@@ -22,6 +22,7 @@ import 'package:phakphum_calendar/features/workflow/application/canonical_schedu
 import 'package:phakphum_calendar/features/workflow/application/workflow_preview_builder.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/excel_cell.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/excel_row.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/import_file.dart';
@@ -285,6 +286,7 @@ void main() {
       expect(report.assignments.map((item) => item.sourceUrl).every((url) => url != null), isTrue);
       expect(report.assignments.first.spreadsheetId, 'google-sheet-e2e');
       expect(report.assignments.first.sourceCell, 'B3');
+      expect(report.assignments.first.sourceLocation?.kind, RosterSourceLocationKind.originalGridCell);
       expect(report.sourceFingerprint, startsWith('sha256:'));
 
       const dayShift = ShiftTemplate(
@@ -365,6 +367,10 @@ void main() {
         {'B3'},
       );
       expect(
+        recovered.provenance.assignments.every((item) => item.sourceLocationKind == RosterSourceLocationKind.originalGridCell),
+        isTrue,
+      );
+      expect(
         recovered.provenance.assignments.every((item) => item.reviewerId == 'sheets-reviewer'),
         isTrue,
       );
@@ -385,7 +391,8 @@ void main() {
 
       expect(report.sourceFingerprint, 'sha256:cropped-image-fixture');
       expect(report.sections.single.title, 'roster-photo.png');
-      expect(report.assignments.single.sourceCell, 'OCR:R2C2');
+      expect(report.assignments.single.sourceCell, 'OCR-TEXT:R2C2');
+      expect(report.assignments.single.sourceLocation?.kind, RosterSourceLocationKind.ocrTextSequence);
       expect(report.assignments.single.date, DateTime(2026, 11, 1));
       expect(report.warnings.join(' '), contains('ข้อมูลมาจาก OCR'));
 
@@ -411,7 +418,7 @@ void main() {
           (reviewResult as Success<GridRosterImportReviewContext>).value;
       expect(context.session.requiresHumanReview, isTrue);
       expect(context.session.canCommit, isFalse);
-      expect(context.session.assignments.single.source.sourceCell, 'OCR:R2C2');
+      expect(context.session.assignments.single.source.sourceCell, 'OCR-TEXT:R2C2');
 
       final source = context.session.assignments.single.source;
       final sourceId = GridRosterCanonicalConverter.assignmentId(
@@ -464,7 +471,11 @@ void main() {
       );
       expect(
         committedJournal.provenance.assignments.single.sourceCellReference,
-        'OCR:R2C2',
+        'OCR-TEXT:R2C2',
+      );
+      expect(
+        committedJournal.provenance.assignments.single.sourceLocationKind,
+        RosterSourceLocationKind.ocrTextSequence,
       );
       expect(
         committedJournal.provenance.assignments.single.reviewerId,

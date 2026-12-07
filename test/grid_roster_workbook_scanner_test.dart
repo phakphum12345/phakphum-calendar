@@ -11,8 +11,13 @@ import 'package:phakphum_calendar/features/excel_import/domain/import_file.dart'
 import 'package:phakphum_calendar/features/excel_import/domain/workbook_info.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/worksheet_info.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_workbook_scanner.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_parser.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/a1_notation.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
 import 'package:phakphum_calendar/services/local_roster_file_service.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
 void main() {
   const scanner = GridRosterWorkbookScanner();
@@ -51,6 +56,10 @@ void main() {
     expect(report.warnings, hasLength(1));
     expect(report.assignments.first.spreadsheetId, isEmpty);
     expect(report.assignments.first.sourceUrl, isNull);
+    expect(
+      report.assignments.first.sourceLocation?.kind,
+      RosterSourceLocationKind.originalGridCell,
+    );
   });
 
   test('scans vertical date axes through the Grid XLSX import path', () {
@@ -111,6 +120,10 @@ void main() {
     expect(report.assignments.first.sourceCell, 'B3');
     expect(report.assignments.first.rowIndex, 2);
     expect(report.assignments.first.columnIndex, 1);
+    expect(
+      report.assignments.first.sourceLocation?.kind,
+      RosterSourceLocationKind.originalGridCell,
+    );
     expect(report.sections.single.sourceCells, isNotEmpty);
   });
 
@@ -383,6 +396,89 @@ void main() {
     expect(report.assignments, hasLength(7));
     expect(report.sourceFingerprint, fingerprint);
     expect(report.sheetSummaries.single.title, 'ไฟล์ในเครื่อง');
+    expect(report.assignments.first.sourceCell, 'SEQUENCE:R3C2');
+    expect(
+      report.assignments.first.sourceLocation?.kind,
+      RosterSourceLocationKind.generatedSequence,
+    );
+    expect(
+      report.sections.single.sourceLocationKind,
+      RosterSourceLocationKind.generatedSequence,
+    );
+    final corrected = const MonthlyRosterSectionParser().correctDateColumns(
+      section: report.sections.single,
+      correctedDatesByColumn: {1: DateTime(2026, 11, 1)},
+    );
+    expect(corrected.assignments.first.sourceCell, 'SEQUENCE:R3C2');
+    expect(
+      corrected.assignments.first.sourceLocation?.kind,
+      RosterSourceLocationKind.generatedSequence,
+    );
+  });
+
+
+  test('preserves generated sequence provenance when correcting a vertical roster snapshot', () {
+    final rows = <List<Object?>>[
+      [null, 'เวรเช้า'],
+      ['ประจำเดือน พฤศจิกายน พ.ศ. 2569', null],
+      [1, 'ก'],
+      [2, 'ข'],
+      [3, 'ค'],
+      [4, 'ง'],
+      [5, 'จ'],
+      [6, 'ฉ'],
+      [7, 'ช'],
+    ];
+    final cells = <NormalizedCell>[
+      for (var rowIndex = 0; rowIndex < rows.length; rowIndex++)
+        for (var columnIndex = 0;
+            columnIndex < rows[rowIndex].length;
+            columnIndex++)
+          NormalizedCell(
+            sheetId: 0,
+            sheetTitle: 'vertical snapshot',
+            a1: A1Notation.fromZeroBased(
+              rowIndex: rowIndex,
+              columnIndex: columnIndex,
+            ),
+            rowIndex: rowIndex,
+            columnIndex: columnIndex,
+            text: rows[rowIndex][columnIndex]?.toString(),
+            rawValue: rows[rowIndex][columnIndex],
+          ),
+    ];
+    final input = ShiftParserInput(
+      spreadsheetId: '',
+      spreadsheetTitle: 'vertical snapshot',
+      sheetId: 0,
+      sheetTitle: 'vertical snapshot',
+      timeZone: null,
+      cells: cells,
+      sourceLocationKind: RosterSourceLocationKind.generatedSequence,
+    );
+    final report = const MonthlyRosterSectionParser().parse(input);
+
+    expect(report.sections, hasLength(1));
+    expect(
+      report.sections.single.orientation,
+      RosterGridOrientation.datesDownRows,
+    );
+    expect(report.assignments, hasLength(7));
+    expect(report.assignments.first.sourceCell, 'SEQUENCE:R3C2');
+    expect(
+      report.assignments.first.sourceLocation?.kind,
+      RosterSourceLocationKind.generatedSequence,
+    );
+
+    final corrected = const MonthlyRosterSectionParser().correctDateRows(
+      section: report.sections.single,
+      correctedDatesByRow: {2: DateTime(2026, 11, 1)},
+    );
+    expect(corrected.assignments.first.sourceCell, 'SEQUENCE:R3C2');
+    expect(
+      corrected.assignments.first.sourceLocation?.kind,
+      RosterSourceLocationKind.generatedSequence,
+    );
   });
 
   test('source fingerprint is deterministic for the same workbook bytes', () {

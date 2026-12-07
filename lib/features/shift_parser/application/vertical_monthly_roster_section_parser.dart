@@ -2,6 +2,7 @@ import '../domain/a1_notation.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/normalized_cell.dart';
 import '../domain/roster_grid_axis_mapping.dart';
+import '../domain/roster_source_location.dart';
 import '../domain/shift_parser_input.dart';
 import '../domain/thai_roster_period_parser.dart';
 import '../domain/shift_code_registry.dart';
@@ -408,6 +409,11 @@ class VerticalMonthlyRosterSectionParser {
                 byCoordinate[(dateCell.rowIndex, labelEntry.key)];
             final worker = workerCell?.text?.trim() ?? '';
             if (worker.isEmpty) continue;
+            final sourceReference = _sourceCellReference(
+              input,
+              rowIndex: dateCell.rowIndex,
+              columnIndex: labelEntry.key,
+            );
             assignments.add(
               MonthlyRosterAssignment(
                 sectionTitle: sectionTitle,
@@ -416,7 +422,10 @@ class VerticalMonthlyRosterSectionParser {
                 columnIndex: labelEntry.key,
                 workerName: worker,
                 date: date,
-                sourceCell: A1Notation.fromZeroBased(
+                sourceCell: sourceReference,
+                sourceLocation: _sourceLocation(
+                  input,
+                  reference: sourceReference,
                   rowIndex: dateCell.rowIndex,
                   columnIndex: labelEntry.key,
                 ),
@@ -440,6 +449,7 @@ class VerticalMonthlyRosterSectionParser {
             title: sectionTitle,
             headerRowIndex: firstRow,
             orientation: RosterGridOrientation.datesDownRows,
+            sourceLocationKind: input.sourceLocationKind,
             assignments: List.unmodifiable(assignments),
             rowLabels: List.unmodifiable(rosterRows.map((row) => row.label)),
             dateColumns: List.unmodifiable(dateColumns),
@@ -804,6 +814,67 @@ class VerticalMonthlyRosterSectionParser {
       '${date.year.toString().padLeft(4, '0')}-'
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
+
+  String _sourceCellReference(
+    ShiftParserInput input, {
+    required int rowIndex,
+    required int columnIndex,
+  }) {
+    return switch (input.sourceLocationKind) {
+      RosterSourceLocationKind.originalGridCell =>
+        A1Notation.fromZeroBased(
+          rowIndex: rowIndex,
+          columnIndex: columnIndex,
+        ),
+      RosterSourceLocationKind.generatedSequence =>
+        'SEQUENCE:R${rowIndex + 1}C${columnIndex + 1}',
+      RosterSourceLocationKind.unknown =>
+        'UNKNOWN:R${rowIndex + 1}C${columnIndex + 1}',
+      RosterSourceLocationKind.ocrTextSequence =>
+        'OCR-TEXT:R${rowIndex + 1}C${columnIndex + 1}',
+      RosterSourceLocationKind.imageBoundingBox ||
+      RosterSourceLocationKind.pdfTextGeometry =>
+        throw StateError(
+          'Geometric source locations must be supplied by their source adapter.',
+        ),
+    };
+  }
+
+  RosterSourceLocation _sourceLocation(
+    ShiftParserInput input, {
+    required String reference,
+    required int rowIndex,
+    required int columnIndex,
+  }) {
+    return switch (input.sourceLocationKind) {
+      RosterSourceLocationKind.originalGridCell =>
+        RosterSourceLocation.originalGridCell(
+          reference: reference,
+          rowIndex: rowIndex,
+          columnIndex: columnIndex,
+        ),
+      RosterSourceLocationKind.generatedSequence =>
+        RosterSourceLocation.generatedSequence(
+          reference: reference,
+          rowIndex: rowIndex,
+          columnIndex: columnIndex,
+        ),
+      RosterSourceLocationKind.unknown =>
+        RosterSourceLocation.unknown(reference: reference),
+      RosterSourceLocationKind.ocrTextSequence =>
+        RosterSourceLocation.ocrTextSequence(
+          reference: reference,
+          rowIndex: rowIndex,
+          columnIndex: columnIndex,
+        ),
+      RosterSourceLocationKind.imageBoundingBox ||
+      RosterSourceLocationKind.pdfTextGeometry =>
+        throw StateError(
+          'Geometric source locations must be supplied by their source adapter.',
+        ),
+    };
+  }
+
 }
 
 class _PeriodEvidence {
