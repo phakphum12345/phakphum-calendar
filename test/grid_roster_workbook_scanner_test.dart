@@ -12,6 +12,9 @@ import 'package:phakphum_calendar/features/excel_import/domain/workbook_info.dar
 import 'package:phakphum_calendar/features/excel_import/domain/worksheet_info.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_workbook_scanner.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_parser.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/a1_notation.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
 import 'package:phakphum_calendar/services/local_roster_file_service.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
@@ -414,25 +417,46 @@ void main() {
   });
 
 
-  test('preserves generated sequence provenance when correcting a vertical CSV roster', () {
-    const csv = 'หัวข้อ,เวรเช้า\\n'
-        'ประจำเดือน พฤศจิกายน พ.ศ. 2569,\\n'
-        '1,ก\\n'
-        '2,ข\\n'
-        '3,ค\\n'
-        '4,ง\\n'
-        '5,จ\\n'
-        '6,ฉ\\n'
-        '7,ช\\n';
-    final document = const LocalRosterFileService().readBytes(
-      name: 'vertical.csv',
-      bytes: utf8.encode(csv),
+  test('preserves generated sequence provenance when correcting a vertical roster snapshot', () {
+    final rows = <List<Object?>>[
+      ['หัวข้อ', 'เวรเช้า'],
+      ['ประจำเดือน พฤศจิกายน พ.ศ. 2569', null],
+      [1, 'ก'],
+      [2, 'ข'],
+      [3, 'ค'],
+      [4, 'ง'],
+      [5, 'จ'],
+      [6, 'ฉ'],
+      [7, 'ช'],
+    ];
+    final cells = <NormalizedCell>[
+      for (var rowIndex = 0; rowIndex < rows.length; rowIndex++)
+        for (var columnIndex = 0;
+            columnIndex < rows[rowIndex].length;
+            columnIndex++)
+          NormalizedCell(
+            sheetId: 0,
+            sheetTitle: 'vertical snapshot',
+            a1: A1Notation.fromZeroBased(
+              rowIndex: rowIndex,
+              columnIndex: columnIndex,
+            ),
+            rowIndex: rowIndex,
+            columnIndex: columnIndex,
+            text: rows[rowIndex][columnIndex]?.toString(),
+            rawValue: rows[rowIndex][columnIndex],
+          ),
+    ];
+    final input = ShiftParserInput(
+      spreadsheetId: '',
+      spreadsheetTitle: 'vertical snapshot',
+      sheetId: 0,
+      sheetTitle: 'vertical snapshot',
+      timeZone: null,
+      cells: cells,
+      sourceLocationKind: RosterSourceLocationKind.generatedSequence,
     );
-    final report = scanner.scanSnapshots(
-      snapshots: document.snapshots,
-      spreadsheetTitle: 'vertical.csv',
-      sourceFingerprint: document.sourceFingerprint!,
-    );
+    final report = const MonthlyRosterSectionParser().parse(input);
 
     expect(report.sections, hasLength(1));
     expect(
