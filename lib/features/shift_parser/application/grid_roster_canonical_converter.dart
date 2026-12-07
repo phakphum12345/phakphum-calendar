@@ -66,6 +66,7 @@ class GridRosterCanonicalConversionResult {
       acceptedScheduleFingerprint: acceptedScheduleFingerprint,
       sourceRevisionId: preparedProvenance.sourceRevisionId,
       imageProvenance: preparedProvenance.imageProvenance,
+      ocrLayoutReview: preparedProvenance.ocrLayoutReview,
       sourceObservations: preparedProvenance.sourceObservations,
       sections: preparedProvenance.sections,
       assignments: preparedProvenance.assignments,
@@ -100,6 +101,7 @@ class GridRosterCanonicalConverter {
     required String parserVersion,
     required DateTime createdAtUtc,
     String? sourceRevisionId,
+    GridRosterOcrLayoutReview? ocrLayoutReview,
   }) {
     _requireText(importRunId, 'importRunId');
     _requireText(parserVersion, 'parserVersion');
@@ -397,6 +399,17 @@ class GridRosterCanonicalConverter {
       months: months.values.toList()
         ..sort((left, right) => left.month.compareTo(right.month)),
     );
+    if (ocrLayoutReview != null) {
+      final sourceIds = session.sourceObservations.map((item) => item.id).toSet();
+      if (ocrLayoutReview.sourceFingerprint != session.sourceFingerprint ||
+          ocrLayoutReview.sourceObservationIds.toSet().difference(sourceIds).isNotEmpty ||
+          ocrLayoutReview.sourceObservationIds.length != sourceIds.length ||
+          ocrLayoutReview.coordinateSpace != session.sourceObservations.first.coordinateSpace) {
+        throw const GridRosterCanonicalConversionException(
+          'OCR layout review does not match the current source evidence.',
+        );
+      }
+    }
     final provenance = GridRosterImportProvenance(
       importRunId: importRunId,
       sourceFingerprint: session.sourceFingerprint,
@@ -407,6 +420,7 @@ class GridRosterCanonicalConverter {
       lifecycle: GridRosterImportLifecycle.prepared,
       sourceRevisionId: sourceRevisionId,
       imageProvenance: session.imageProvenance,
+      ocrLayoutReview: ocrLayoutReview,
       sections: provenanceSections,
       assignments: provenanceAssignments,
       diagnostics: diagnostics,
