@@ -34,6 +34,7 @@ class RosterOcrLayoutCandidate {
       observations: [
         for (final item in sourceObservations)
           RosterOcrObservation(
+            id: item.id,
             text: item.textRedacted ? '[redacted]' : item.text,
             bounds: item.bounds,
             confidence: item.confidence,
