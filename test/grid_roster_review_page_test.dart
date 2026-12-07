@@ -92,14 +92,22 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('หลักฐานตำแหน่งจาก OCR'));
+    final ocrEvidenceHeading = find.text('หลักฐานตำแหน่งจาก OCR');
+    await tester.ensureVisible(ocrEvidenceHeading);
+    await tester.pumpAndSettle();
+    await tester.tap(ocrEvidenceHeading);
     await tester.pumpAndSettle();
     final confirm = find.text('ยืนยันโครงสร้างตาราง OCR ด้วยตนเอง');
     expect(confirm, findsOneWidget);
+    await tester.ensureVisible(confirm);
+    await tester.pumpAndSettle();
     await tester.tap(confirm);
     await tester.pumpAndSettle();
 
-    expect(find.text('ทิศทางวันที่ในตาราง OCR'), findsOneWidget);
+    final orientationLabel = find.text('ทิศทางวันที่ในตาราง OCR');
+    await tester.ensureVisible(orientationLabel);
+    await tester.pumpAndSettle();
+    expect(orientationLabel, findsOneWidget);
     expect(find.text('แถวที่มีหัววันที่'), findsOneWidget);
     expect(find.text('แนวคอลัมน์ที่มีชื่อบุคลากร'), findsOneWidget);
     expect(
@@ -198,6 +206,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // The reviewer field is in the first lazy ListView item. Assert it
+    // while that item is still built, before scrolling to later assignments.
+    expect(find.text('รหัสหรือชื่อผู้ตรวจสอบ'), findsOneWidget);
+
     // The OCR provenance and image-lineage cards add content before the
     // assignment list. The assignment checkbox is lazily built by ListView,
     // so bring its own title into the viewport before querying the widget.
@@ -212,7 +224,6 @@ void main() {
     final checkboxFinder = find.byType(CheckboxListTile).first;
     final checkbox = tester.widget<CheckboxListTile>(checkboxFinder);
     expect(checkbox.value, isFalse);
-    expect(find.text('รหัสหรือชื่อผู้ตรวจสอบ'), findsOneWidget);
     expect(find.text('นำรายการนี้เข้า Schedule'), findsOneWidget);
     expect(find.text('Broken worksheet could not be read.'), findsOneWidget);
     expect(
