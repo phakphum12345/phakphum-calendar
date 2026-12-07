@@ -178,6 +178,7 @@ class GridRosterBundleJournal {
           committedProvenance.acceptedScheduleFingerprint,
       sourceRevisionId: preparedProvenance.sourceRevisionId,
       imageProvenance: preparedProvenance.imageProvenance,
+      ocrLayoutReview: preparedProvenance.ocrLayoutReview,
       sourceObservations: preparedProvenance.sourceObservations,
       sections: preparedProvenance.sections,
       assignments: preparedProvenance.assignments,
