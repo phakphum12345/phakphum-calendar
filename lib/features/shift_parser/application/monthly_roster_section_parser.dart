@@ -1297,6 +1297,65 @@ class MonthlyRosterSectionParser {
         normalized.contains('ประจำเดือน') ||
         _tryParsePeriod(value) != null;
   }
+  String _sourceCellReference(
+    ShiftParserInput input, {
+    required int rowIndex,
+    required int columnIndex,
+  }) {
+    return switch (input.sourceLocationKind) {
+      RosterSourceLocationKind.originalGridCell =>
+        A1Notation.fromZeroBased(
+          rowIndex: rowIndex,
+          columnIndex: columnIndex,
+        ),
+      RosterSourceLocationKind.generatedSequence =>
+        'SEQUENCE:R${rowIndex + 1}C${columnIndex + 1}',
+      RosterSourceLocationKind.unknown =>
+        'UNKNOWN:R${rowIndex + 1}C${columnIndex + 1}',
+      RosterSourceLocationKind.ocrTextSequence =>
+        'OCR-TEXT:R${rowIndex + 1}C${columnIndex + 1}',
+      RosterSourceLocationKind.imageBoundingBox ||
+      RosterSourceLocationKind.pdfTextGeometry =>
+        throw StateError(
+          'Geometric source locations must be supplied by their source adapter.',
+        ),
+    };
+  }
+
+  RosterSourceLocation _sourceLocation(
+    ShiftParserInput input, {
+    required String reference,
+    required int rowIndex,
+    required int columnIndex,
+  }) {
+    return switch (input.sourceLocationKind) {
+      RosterSourceLocationKind.originalGridCell =>
+        RosterSourceLocation.originalGridCell(
+          reference: reference,
+          rowIndex: rowIndex,
+          columnIndex: columnIndex,
+        ),
+      RosterSourceLocationKind.generatedSequence =>
+        RosterSourceLocation.generatedSequence(
+          reference: reference,
+          rowIndex: rowIndex,
+          columnIndex: columnIndex,
+        ),
+      RosterSourceLocationKind.unknown =>
+        RosterSourceLocation.unknown(reference: reference),
+      RosterSourceLocationKind.ocrTextSequence =>
+        RosterSourceLocation.ocrTextSequence(
+          reference: reference,
+          rowIndex: rowIndex,
+          columnIndex: columnIndex,
+        ),
+      RosterSourceLocationKind.imageBoundingBox ||
+      RosterSourceLocationKind.pdfTextGeometry =>
+        throw StateError(
+          'Geometric source locations must be supplied by their source adapter.',
+        ),
+    };
+  }
 }
 
 
@@ -1633,64 +1692,5 @@ class MonthlyRosterShiftRuleResolution {
 
   /// Mapping evidence alone never authorizes persistence.
   bool get canCommit => false;
-  String _sourceCellReference(
-    ShiftParserInput input, {
-    required int rowIndex,
-    required int columnIndex,
-  }) {
-    return switch (input.sourceLocationKind) {
-      RosterSourceLocationKind.originalGridCell =>
-        A1Notation.fromZeroBased(
-          rowIndex: rowIndex,
-          columnIndex: columnIndex,
-        ),
-      RosterSourceLocationKind.generatedSequence =>
-        'SEQUENCE:R${rowIndex + 1}C${columnIndex + 1}',
-      RosterSourceLocationKind.unknown =>
-        'UNKNOWN:R${rowIndex + 1}C${columnIndex + 1}',
-      RosterSourceLocationKind.ocrTextSequence =>
-        'OCR-TEXT:R${rowIndex + 1}C${columnIndex + 1}',
-      RosterSourceLocationKind.imageBoundingBox ||
-      RosterSourceLocationKind.pdfTextGeometry =>
-        throw StateError(
-          'Geometric source locations must be supplied by their source adapter.',
-        ),
-    };
-  }
-
-  RosterSourceLocation _sourceLocation(
-    ShiftParserInput input, {
-    required String reference,
-    required int rowIndex,
-    required int columnIndex,
-  }) {
-    return switch (input.sourceLocationKind) {
-      RosterSourceLocationKind.originalGridCell =>
-        RosterSourceLocation.originalGridCell(
-          reference: reference,
-          rowIndex: rowIndex,
-          columnIndex: columnIndex,
-        ),
-      RosterSourceLocationKind.generatedSequence =>
-        RosterSourceLocation.generatedSequence(
-          reference: reference,
-          rowIndex: rowIndex,
-          columnIndex: columnIndex,
-        ),
-      RosterSourceLocationKind.unknown =>
-        RosterSourceLocation.unknown(reference: reference),
-      RosterSourceLocationKind.ocrTextSequence =>
-        RosterSourceLocation.ocrTextSequence(
-          reference: reference,
-          rowIndex: rowIndex,
-          columnIndex: columnIndex,
-        ),
-      RosterSourceLocationKind.imageBoundingBox ||
-      RosterSourceLocationKind.pdfTextGeometry =>
-        throw StateError(
-          'Geometric source locations must be supplied by their source adapter.',
-        ),
-    };
-  }
 
 }
