@@ -17,6 +17,7 @@ import '../data/backend_grid_roster_import_journal_gateway.dart';
 import '../data/grid_roster_bundle_journal.dart';
 import 'grid_roster_workbook_scanner.dart';
 import '../domain/monthly_roster_section.dart';
+import '../domain/roster_source_location.dart';
 import 'grid_roster_canonical_converter.dart';
 import 'grid_roster_review_session.dart';
 import 'image_roster_grid_parser.dart';
