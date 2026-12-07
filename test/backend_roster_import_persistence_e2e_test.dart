@@ -25,9 +25,9 @@ import 'package:phakphum_calendar/features/workflow/application/workflow_preview
 
 void main() {
   test(
-    'real XLSX import reaches owner-scoped backend persistence, journal read-back, and Calendar preview',
+    'six-month multi-section XLSX import preserves section and assignment provenance through backend round-trip',
     () async {
-      const scheduleId = 'e2e-november-roster';
+      const scheduleId = 'e2e-six-month-multi-section-roster';
       final requests = <http.Request>[];
       final journalRecords = <Map<String, dynamic>>[];
       Map<String, dynamic>? storedSchedule;
@@ -162,24 +162,50 @@ void main() {
         remoteJournalGateway: remoteJournal,
       );
 
+      final dates = List<DateTime>.generate(
+        181,
+        (index) => DateTime(2026, 11, 1).add(Duration(days: index)),
+      );
       final workbook = Excel.createExcel();
-      workbook.rename('Sheet1', 'GEN');
-      final sheet = workbook['GEN'];
-      sheet.appendRow([
-        TextCellValue('เวรประจำเดือน พฤศจิกายน พ.ศ. 2569'),
-      ]);
-      sheet.appendRow([
-        TextCellValue('วันที่'),
-        IntCellValue(1),
-        IntCellValue(2),
-      ]);
-      sheet.appendRow([
-        TextCellValue('D'),
-        TextCellValue('Anan Test'),
-        TextCellValue('Anan Test'),
-      ]);
+      workbook.rename('Sheet1', 'หลายแผนก');
+      final sheet = workbook['หลายแผนก'];
+
+      void appendSection({
+        required String title,
+        required String? firstWorker,
+        required String? lastWorker,
+      }) {
+        sheet.appendRow([TextCellValue(title)]);
+        sheet.appendRow([
+          TextCellValue('วันที่'),
+          for (final date in dates) IntCellValue(date.day),
+        ]);
+        sheet.appendRow([
+          TextCellValue('D'),
+          for (var index = 0; index < dates.length; index++)
+            TextCellValue(
+              index == 0
+                  ? firstWorker ?? ''
+                  : index == dates.length - 1
+                      ? lastWorker ?? ''
+                      : '',
+            ),
+        ]);
+      }
+
+      appendSection(
+        title: 'เวรใหญ่ อายุรกรรม ประจำเดือน 1 พฤศจิกายน พ.ศ. 2569 - 30 เมษายน พ.ศ. 2570',
+        firstWorker: 'Anan Test',
+        lastWorker: 'Mali Dee',
+      );
+      sheet.appendRow([TextCellValue('')]);
+      appendSection(
+        title: 'เวรใหญ่ กุมารเวช ประจำเดือน 1 พฤศจิกายน พ.ศ. 2569 - 30 เมษายน พ.ศ. 2570',
+        firstWorker: 'Kanya Jai',
+        lastWorker: null,
+      );
       final file = ImportFile(
-        name: 'synthetic-november-e2e.xlsx',
+        name: 'two-departments-six-months-e2e.xlsx',
         bytes: Uint8List.fromList(workbook.encode()!),
       );
       final reader = ExcelReaderService();
@@ -189,19 +215,60 @@ void main() {
         readWorksheet: reader.readWorksheetForImport,
       );
 
-      expect(report.sections, isNotEmpty);
-      expect(report.assignments, hasLength(2));
+      expect(report.sourceSheetCount, 1);
+      expect(report.sections, hasLength(2));
+      expect(report.sections.map((section) => section.dateColumns.length), [
+        181,
+        181,
+      ]);
+      expect(report.sections.map((section) => section.startDate), [
+        DateTime(2026, 11, 1),
+        DateTime(2026, 11, 1),
+      ]);
+      expect(report.sections.map((section) => section.endDate), [
+        DateTime(2027, 4, 30),
+        DateTime(2027, 4, 30),
+      ]);
+      expect(report.assignments, hasLength(3));
       expect(report.sourceFingerprint, startsWith('sha256:'));
 
-      const employee = Employee(
-        id: 'employee-anan',
-        employeeCode: 'E001',
-        firstName: 'Anan',
-        lastName: 'Test',
-        nickname: '',
-        department: Department(id: 'gen', code: 'GEN', name: 'General'),
-        position: 'Staff',
-      );
+      const employees = [
+        Employee(
+          id: 'employee-anan',
+          employeeCode: 'E001',
+          firstName: 'Anan',
+          lastName: 'Test',
+          nickname: '',
+          department: Department(id: 'gen', code: 'GEN', name: 'General'),
+          position: 'Staff',
+        ),
+        Employee(
+          id: 'employee-mali',
+          employeeCode: 'E002',
+          firstName: 'Mali',
+          lastName: 'Dee',
+          nickname: '',
+          department: Department(
+            id: 'medicine',
+            code: 'MED',
+            name: 'Medicine',
+          ),
+          position: 'Staff',
+        ),
+        Employee(
+          id: 'employee-kanya',
+          employeeCode: 'E003',
+          firstName: 'Kanya',
+          lastName: 'Jai',
+          nickname: '',
+          department: Department(
+            id: 'pediatrics',
+            code: 'PED',
+            name: 'Pediatrics',
+          ),
+          position: 'Staff',
+        ),
+      ];
       const shift = ShiftTemplate(
         id: 'day-shift',
         code: 'D',
@@ -217,7 +284,7 @@ void main() {
         report: report,
         targetScheduleId: scheduleId,
         targetScheduleName: 'November roster',
-        employees: const [employee],
+        employees: employees,
         shiftTemplates: const [shift],
       );
       expect(reviewResult, isA<Success<GridRosterImportReviewContext>>());
@@ -225,8 +292,13 @@ void main() {
           (reviewResult as Success<GridRosterImportReviewContext>).value;
       expect(context.targetExisted, isFalse);
       expect(context.targetScheduleRevision, 'absent:$scheduleId');
-      expect(context.session.assignments, hasLength(2));
+      expect(context.session.assignments, hasLength(3));
 
+      final employeeIdsByName = {
+        'Anan Test': 'employee-anan',
+        'Mali Dee': 'employee-mali',
+        'Kanya Jai': 'employee-kanya',
+      };
       final decisions = {
         for (final assignment in context.session.assignments)
           GridRosterCanonicalConverter.assignmentId(
@@ -234,14 +306,14 @@ void main() {
             assignment.source,
           ): GridRosterAssignmentDecision(
             include: true,
-            employeeId: employee.id,
+            employeeId: employeeIdsByName[assignment.source.workerName]!,
             reviewerId: 'e2e-reviewer',
             reviewedAtUtc: DateTime.utc(2026, 12, 5, 12),
           ),
       };
       final conversion = workflow.convert(
         context: context,
-        employees: const [employee],
+        employees: employees,
         shiftTemplates: const [shift],
         decisions: decisions,
         importRunId: 'e2e-grid-import-20261205',
@@ -260,6 +332,40 @@ void main() {
         'prepared',
         'committed',
       ]);
+      final committedJournal = journalRecords.last;
+      expect(committedJournal['import_run_id'], 'e2e-grid-import-20261205');
+      final provenance =
+          committedJournal['provenance'] as Map<String, dynamic>;
+      final provenanceSections = provenance['sections'] as List<dynamic>;
+      final provenanceAssignments =
+          provenance['assignments'] as List<dynamic>;
+      expect(provenance['lifecycle'], 'committed');
+      expect(provenanceSections, hasLength(2));
+      expect(
+        provenanceSections.map((item) => (item as Map)['startDate']),
+        ['2026-11-01', '2026-11-01'],
+      );
+      expect(
+        provenanceSections.map((item) => (item as Map)['endDate']),
+        ['2027-04-30', '2027-04-30'],
+      );
+      expect(provenanceAssignments, hasLength(3));
+      expect(
+        provenanceAssignments
+            .map((item) => (item as Map)['canonicalEmployeeId'])
+            .toSet(),
+        {'employee-anan', 'employee-mali', 'employee-kanya'},
+      );
+      expect(
+        provenanceAssignments.every(
+          (item) =>
+              (item as Map)['sourceCellReference'] is String &&
+              (item)['sourceCellReference'].toString().isNotEmpty &&
+              (item)['reviewDecision'] == 'include' &&
+              (item)['reviewerId'] == 'e2e-reviewer',
+        ),
+        isTrue,
+      );
 
       final reloaded = await scheduleRepository.findById(scheduleId);
       expect(reloaded, isA<Success<Schedule?>>());
@@ -269,10 +375,23 @@ void main() {
           .expand((month) => month.days)
           .expand((day) => day.assignments)
           .toList();
-      expect(assignments, hasLength(2));
+      expect(assignments, hasLength(3));
       expect(
         assignments.map((assignment) => assignment.employee.id).toSet(),
-        {employee.id},
+        {'employee-anan', 'employee-mali', 'employee-kanya'},
+      );
+      final persistedAssignmentDates = persisted.months
+          .expand((month) => month.days)
+          .where((day) => day.assignments.isNotEmpty)
+          .map((day) => day.date)
+          .toSet();
+      expect(
+        persistedAssignmentDates,
+        {DateTime(2026, 11, 1), DateTime(2027, 4, 30)},
+      );
+      expect(
+        persisted.months.map((month) => month.month).toSet(),
+        {DateTime(2026, 11, 1), DateTime(2027, 4, 1)},
       );
 
       final recoveredIds = await workflow.discoverRecoveryScheduleIds();
@@ -285,12 +404,12 @@ void main() {
       );
 
       final candidates = const CanonicalScheduleEventMapper().map(persisted);
-      expect(candidates, hasLength(2));
+      expect(candidates, hasLength(3));
       final preview = const WorkflowPreviewBuilder().buildCandidates(
         desired: candidates,
         existing: const [],
       );
-      expect(preview.diff.toAdd, hasLength(2));
+      expect(preview.diff.toAdd, hasLength(3));
       expect(preview.diff.toUpdate, isEmpty);
       expect(preview.diff.toDelete, isEmpty);
       expect(preview.simulation.summary.canSynchronize, isTrue);
