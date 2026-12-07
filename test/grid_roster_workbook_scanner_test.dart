@@ -349,7 +349,7 @@ void main() {
       'นาย ข',
       'นาง ค',
     ]);
-    expect(report.assignments.map((item) => item.sourceSheetTitle).toSet(), {
+    expect(report.assignments.map((item) => item.sheetTitle).toSet(), {
       'หลายแผนก',
     });
     expect(report.assignments[1].date, DateTime(2027, 4, 30));
