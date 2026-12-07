@@ -18,6 +18,8 @@ import 'package:phakphum_calendar/features/google_sheets/domain/sheet_cell.dart'
 import 'package:phakphum_calendar/features/google_sheets/domain/spreadsheet_snapshot.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/backend_grid_roster_import_journal_gateway.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
+import 'package:phakphum_calendar/features/workflow/application/canonical_schedule_event_mapper.dart';
+import 'package:phakphum_calendar/features/workflow/application/workflow_preview_builder.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/excel_cell.dart';
@@ -336,6 +338,22 @@ void main() {
       final committed = await workflow.commit(context: context, conversion: converted);
       expect(committed, isA<Success<Schedule>>());
       expect(repository.value, isNotNull);
+
+      // The Google Sheets import must reach the same pure Calendar preview
+      // boundary as other canonical Schedule sources. Preview is not a
+      // provider write and must retain every explicitly reviewed assignment.
+      final desiredEvents = const CanonicalScheduleEventMapper().map(
+        repository.value!,
+      );
+      expect(desiredEvents, hasLength(2));
+      final preview = const WorkflowPreviewBuilder().buildCandidates(
+        desired: desiredEvents,
+        existing: const [],
+      );
+      expect(preview.diff.toAdd, desiredEvents);
+      expect(preview.diff.toUpdate, isEmpty);
+      expect(preview.diff.toDelete, isEmpty);
+      expect(preview.simulation.summary.canSynchronize, isTrue);
 
       final recovered = await GridRosterBundleJournal(store: store)
           .recover('sheets-schedule');
