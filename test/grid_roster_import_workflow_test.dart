@@ -5,6 +5,7 @@ import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/department.dart';
 import 'package:phakphum_calendar/domain/entities/employee.dart';
 import 'package:phakphum_calendar/domain/entities/schedule.dart';
+import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/domain/entities/schedule_month.dart';
 import 'package:phakphum_calendar/domain/repositories/schedule_repository.dart';
 import 'package:phakphum_calendar/domain/repositories/schedule_revision_source.dart';
@@ -269,6 +270,112 @@ void main() {
       ['local-schedule', 'remote-schedule'],
     );
   });
+
+  test(
+    'routes corrected image OCR through human review and canonical journal commit',
+    () async {
+      final report = workflow.scanRecognizedImage(
+        recognizedText: '''
+      พนักงาน | 01/11/2569 | 02/11/2569
+      Somchai Example | D |
+      ''',
+        sourceFingerprint: 'sha256:cropped-image-fixture',
+        sourceFileName: 'roster-photo.png',
+      );
+
+      expect(report.sourceFingerprint, 'sha256:cropped-image-fixture');
+      expect(report.sections.single.title, 'roster-photo.png');
+      expect(report.assignments.single.sourceCell, 'OCR:R2C2');
+      expect(report.assignments.single.date, DateTime(2026, 11, 1));
+      expect(report.warnings.join(' '), contains('ข้อมูลมาจาก OCR'));
+
+      const dayShift = ShiftTemplate(
+        id: 'day-template',
+        code: 'D',
+        name: 'Day',
+        shortName: 'D',
+        startTime: Duration(hours: 8),
+        endTime: Duration(hours: 16),
+        color: 0xFF1565C0,
+        workingHours: 8,
+      );
+      final reviewResult = await workflow.prepareReview(
+        report: report,
+        targetScheduleId: 'image-schedule',
+        targetScheduleName: 'Image roster',
+        employees: [_employee],
+        shiftTemplates: const [dayShift],
+      );
+      expect(reviewResult, isA<Success<GridRosterImportReviewContext>>());
+      final context =
+          (reviewResult as Success<GridRosterImportReviewContext>).value;
+      expect(context.session.requiresHumanReview, isTrue);
+      expect(context.session.canCommit, isFalse);
+      expect(context.session.assignments.single.source.sourceCell, 'OCR:R2C2');
+
+      final source = context.session.assignments.single.source;
+      final sourceId = GridRosterCanonicalConverter.assignmentId(
+        context.session.sourceFingerprint,
+        source,
+      );
+      final conversion = workflow.convert(
+        context: context,
+        employees: [_employee],
+        shiftTemplates: const [dayShift],
+        decisions: {
+          sourceId: GridRosterAssignmentDecision(
+            include: true,
+            employeeId: _employee.id,
+            reviewerId: 'image-reviewer',
+            reviewedAtUtc: createdAt,
+          ),
+        },
+        importRunId: 'image-ocr-import-run',
+        parserVersion: 'image-grid/1',
+        createdAtUtc: createdAt,
+      );
+      expect(conversion, isA<Success<GridRosterCanonicalConversionResult>>());
+
+      final committed = await workflow.commit(
+        context: context,
+        conversion:
+            (conversion as Success<GridRosterCanonicalConversionResult>).value,
+      );
+      expect(committed, isA<Success<Schedule>>());
+      final assignment = repository.value!
+          .month(DateTime(2026, 11, 1))!
+          .day(DateTime(2026, 11, 1))!
+          .assignments
+          .single;
+      expect(assignment.employee.id, _employee.id);
+      expect(assignment.shift.id, 'day-template');
+
+      final journal = await GridRosterBundleJournal(store: store)
+          .recover('image-schedule');
+      expect(journal, isNotNull);
+      final committedJournal = journal!;
+      expect(
+        committedJournal.provenance.sourceFingerprint,
+        'sha256:cropped-image-fixture',
+      );
+      expect(
+        committedJournal.provenance.lifecycle,
+        GridRosterImportLifecycle.committed,
+      );
+      expect(
+        committedJournal.provenance.assignments.single.sourceCellReference,
+        'OCR:R2C2',
+      );
+      expect(
+        committedJournal.provenance.assignments.single.reviewerId,
+        'image-reviewer',
+      );
+      expect(
+        committedJournal.provenance.assignments.single.reviewDecision,
+        GridRosterReviewDecision.include,
+      );
+    },
+  );
 
   test('scans a local workbook through review and canonical commit end-to-end', () async {
     final workbook = WorkbookInfo(
