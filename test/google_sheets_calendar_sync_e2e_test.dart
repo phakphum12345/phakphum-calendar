@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:phakphum_calendar/core/di/app_dependencies.dart';
 import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/department.dart';
@@ -11,6 +15,7 @@ import 'package:phakphum_calendar/domain/repositories/schedule_repository.dart';
 import 'package:phakphum_calendar/domain/repositories/schedule_revision_source.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_command.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_gateway.dart';
+import 'package:phakphum_calendar/features/calendar_engine/infrastructure/google_calendar_sync_gateway.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/failed_sync_operation.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/failed_sync_repository.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/managed_calendar_event.dart';
@@ -149,72 +154,57 @@ class _MemoryFailedSyncRepository implements FailedSyncRepository {
   }
 }
 
-class _RecordingCalendarGateway
-    implements CalendarSyncGateway, ComparableCalendarEventGateway {
-  final events = <ManagedCalendarEvent>[];
+class _FakeGoogleCalendarApi {
+  final events = <String, Map<String, Object?>>{};
   int insertCount = 0;
 
-  @override
-  Future<List<ManagedCalendarEvent>> listManagedEvents({
-    required DateTime timeMin,
-    required DateTime timeMax,
-    String calendarId = 'primary',
-  }) async => List.unmodifiable(events);
-
-  @override
-  Future<List<ManagedCalendarEvent>> listComparableLegacyEvents({
-    required DateTime timeMin,
-    required DateTime timeMax,
-    String calendarId = 'primary',
-  }) async => const [];
-
-  @override
-  Future<ManagedCalendarEvent> insert(CalendarSyncCommand command) async {
-    insertCount++;
-    final event = ManagedCalendarEvent(
-      eventId: 'provider-event-$insertCount',
-      syncId: command.syncId,
-      providerSyncId: command.syncId,
-      title: command.title,
-      start: command.start,
-      end: command.end,
-      description: command.description,
-      colorId: command.colorId,
-      etag: 'etag-$insertCount',
+  Future<http.Response> handle(http.Request request) async {
+    final path = request.url.path;
+    if (request.method == 'GET' && path.endsWith('/events')) {
+      return _jsonResponse({'items': events.values.toList(growable: false)});
+    }
+    if (request.method == 'POST' && path.endsWith('/events')) {
+      insertCount++;
+      final body = Map<String, Object?>.from(
+        jsonDecode(request.body) as Map,
+      );
+      final id = body['id'] as String?;
+      if (id == null || id.isEmpty) {
+        return _jsonResponse({'error': 'missing deterministic event id'}, 400);
+      }
+      if (events.containsKey(id)) {
+        return _jsonResponse({'error': 'duplicate event id'}, 409);
+      }
+      final created = <String, Object?>{
+        ...body,
+        'id': id,
+        'etag': '"provider-etag-$insertCount"',
+      };
+      events[id] = created;
+      return _jsonResponse(created);
+    }
+    final eventPrefix = RegExp(r'/events/([^/]+)$').firstMatch(path);
+    if (request.method == 'GET' && eventPrefix != null) {
+      final id = Uri.decodeComponent(eventPrefix.group(1)!);
+      final event = events[id];
+      return event == null
+          ? _jsonResponse({'error': 'not found'}, 404)
+          : _jsonResponse(event);
+    }
+    return _jsonResponse(
+      {'error': 'unsupported fake Calendar request ${request.method} $path'},
+      404,
     );
-    events.add(event);
-    return event;
   }
 
-  @override
-  Future<ManagedCalendarEvent> update({
-    required String eventId,
-    required CalendarSyncCommand command,
-  }) async {
-    final index = events.indexWhere((event) => event.eventId == eventId);
-    if (index < 0) throw StateError('Unknown provider event $eventId.');
-    final updated = ManagedCalendarEvent(
-      eventId: eventId,
-      syncId: command.syncId,
-      providerSyncId: command.syncId,
-      title: command.title,
-      start: command.start,
-      end: command.end,
-      description: command.description,
-      colorId: command.colorId,
-      etag: 'etag-updated-$insertCount',
-    );
-    events[index] = updated;
-    return updated;
-  }
-
-  @override
-  Future<void> delete({
-    required String eventId,
-    String calendarId = 'primary',
-  }) async {
-    events.removeWhere((event) => event.eventId == eventId);
-  }
+  http.Response _jsonResponse(
+    Object body, [
+    int statusCode = 200,
+  ]) => http.Response(
+    jsonEncode(body),
+    statusCode,
+    headers: {'content-type': 'application/json'},
+  );
 }
 
 const _employee = Employee(
@@ -313,7 +303,8 @@ void main() {
       expect(recovered!.provenance.lifecycle, GridRosterImportLifecycle.committed);
       expect(recovered.provenance.assignments, hasLength(2));
 
-      final gateway = _RecordingCalendarGateway();
+      final provider = _FakeGoogleCalendarApi();
+      final gateway = GoogleCalendarSyncGateway(MockClient(provider.handle));
       final history = _MemorySyncHistoryRepository();
       final dependencies = AppDependencies(
         scheduleRules: const [],
@@ -327,7 +318,7 @@ void main() {
       await controller.prepareSchedule(schedule);
       expect(controller.requiresConfirmation, isTrue);
       expect(controller.schedulePreparation!.plan.inserts, hasLength(2));
-      expect(gateway.insertCount, 0, reason: 'Preparation must not write to Calendar.');
+      expect(provider.insertCount, 0, reason: 'Preparation must not write to Calendar.');
 
       // Calling synchronize is the explicit confirmation boundary.
       await controller.synchronize();
@@ -343,14 +334,20 @@ void main() {
             .toSet(),
         hasLength(2),
       );
-      expect(gateway.events, hasLength(2));
-      expect(gateway.events.map((event) => event.eventId).toSet(), hasLength(2));
+      expect(provider.events, hasLength(2));
+      expect(provider.events.keys.toSet(), hasLength(2));
+      expect(
+        provider.events.values.every(
+          (event) => event['extendedProperties'] != null && event['etag'] != null,
+        ),
+        isTrue,
+      );
 
       // A fresh provider read must recognize the exact same sync IDs and plan
       // no duplicate inserts on the next synchronization preparation.
       await controller.prepareSchedule(schedule);
       expect(controller.schedulePreparation!.plan.operationCount, 0);
-      expect(gateway.insertCount, 2);
+      expect(provider.insertCount, 2);
       expect(history.saved.last.status, SyncHistoryStatus.success);
     },
   );
