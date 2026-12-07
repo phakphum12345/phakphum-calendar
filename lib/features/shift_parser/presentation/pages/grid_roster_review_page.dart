@@ -234,7 +234,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                             ),
                             if (_confirmOcrLayout) ...[
                               DropdownButtonFormField<GridRosterOcrLayoutOrientation>(
-                                value: _ocrOrientation,
+                                initialValue: _ocrOrientation,
                                 decoration: const InputDecoration(
                                   labelText: 'ทิศทางวันที่ในตาราง OCR',
                                   border: OutlineInputBorder(),
@@ -262,7 +262,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                               ),
                               const SizedBox(height: 8),
                               DropdownButtonFormField<int>(
-                                value: _ocrDateHeaderIndex,
+                                initialValue: _ocrDateHeaderIndex,
                                 decoration: InputDecoration(
                                   labelText: _ocrOrientation ==
                                           GridRosterOcrLayoutOrientation.datesAcrossColumns
@@ -274,8 +274,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                                   for (var index = 0;
                                       index < (_ocrOrientation ==
                                               GridRosterOcrLayoutOrientation.datesAcrossColumns
-                                          ? ocrLayoutCandidate!.rows.length
-                                          : ocrLayoutCandidate!.columns.length);
+                                          ? ocrLayoutCandidate.rows.length
+                                          : ocrLayoutCandidate.columns.length);
                                       index++)
                                     DropdownMenuItem(
                                       value: index,
@@ -290,7 +290,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                               ),
                               const SizedBox(height: 8),
                               DropdownButtonFormField<int>(
-                                value: _ocrEmployeeHeaderIndex,
+                                initialValue: _ocrEmployeeHeaderIndex,
                                 decoration: InputDecoration(
                                   labelText: _ocrOrientation ==
                                           GridRosterOcrLayoutOrientation.datesAcrossColumns
@@ -302,8 +302,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                                   for (var index = 0;
                                       index < (_ocrOrientation ==
                                               GridRosterOcrLayoutOrientation.datesAcrossColumns
-                                          ? ocrLayoutCandidate!.columns.length
-                                          : ocrLayoutCandidate!.rows.length);
+                                          ? ocrLayoutCandidate.columns.length
+                                          : ocrLayoutCandidate.rows.length);
                                       index++)
                                     DropdownMenuItem(
                                       value: index,
