@@ -30,7 +30,7 @@ class RosterOcrObservation {
 /// It is layout evidence only: it is never promoted to a roster cell.
 class RosterOcrLine {
   RosterOcrLine({
-    required this.observations,
+    required List<RosterOcrObservation> observations,
   }) : observations = List.unmodifiable(observations) {
     if (observations.isEmpty) {
       throw ArgumentError('An OCR line must contain at least one observation.');

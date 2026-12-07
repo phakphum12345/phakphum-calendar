@@ -43,6 +43,7 @@ import '../features/shift_templates/application/shift_template_controller.dart';
 import '../features/shift_templates/presentation/shift_templates_page.dart';
 import '../features/history/application/sync_history_controller.dart';
 import '../features/history/presentation/sync_history_screen.dart';
+import '../features/notifications/presentation/widgets/notification_delivery_history_card.dart';
 import '../features/schedule/presentation/controllers/schedule_controller.dart';
 import '../features/schedule/presentation/pages/schedule_workspace_page.dart';
 import '../l10n/l10n.dart';
@@ -5485,6 +5486,8 @@ class _NotificationsPage extends StatelessWidget {
     padding: const EdgeInsets.all(20),
     children: [
       _WebPushSettingsCard(client: webPushClient),
+      const SizedBox(height: 14),
+      NotificationDeliveryHistoryCard(client: webPushClient),
       const SizedBox(height: 14),
       if (controller.alerts.isEmpty)
         const _EmptyState(

@@ -26,6 +26,148 @@ class WebPushApiException implements Exception {
   String toString() => 'WebPushApiException($statusCode, $code): $message';
 }
 
+class WebPushDeliveryHistoryItem {
+  const WebPushDeliveryHistoryItem({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.body,
+    required this.status,
+    required this.attempts,
+    required this.createdAt,
+    required this.sentAt,
+    required this.lastErrorCode,
+    required this.deliverySummary,
+  });
+
+  final int id;
+  final String type;
+  final String title;
+  final String? body;
+  final String status;
+  final int attempts;
+  final DateTime createdAt;
+  final DateTime? sentAt;
+  final String? lastErrorCode;
+  final Map<String, int> deliverySummary;
+
+  factory WebPushDeliveryHistoryItem.fromJson(Map<String, dynamic> json) {
+    String requiredString(String key) {
+      final value = json[key];
+      if (value is! String || value.trim().isEmpty) {
+        throw FormatException('Notification history $key is missing.');
+      }
+      return value;
+    }
+
+    int requiredInt(String key) {
+      final value = json[key];
+      if (value is! num || value < 0 || value % 1 != 0) {
+        throw FormatException('Notification history $key is invalid.');
+      }
+      return value.toInt();
+    }
+
+    final createdAt = DateTime.tryParse(requiredString('created_at'));
+    if (createdAt == null) {
+      throw const FormatException('Notification history created_at is invalid.');
+    }
+    final rawSentAt = json['sent_at'];
+    final sentAt = rawSentAt is String ? DateTime.tryParse(rawSentAt) : null;
+    if (rawSentAt != null && sentAt == null) {
+      throw const FormatException('Notification history sent_at is invalid.');
+    }
+    final rawSummary = json['delivery_summary'];
+    if (rawSummary is! Map) {
+      throw const FormatException('Notification delivery summary is missing.');
+    }
+    final summary = <String, int>{};
+    for (final key in [
+      'total',
+      'sent',
+      'pending',
+      'processing',
+      'failed',
+      'expired',
+      'other',
+    ]) {
+      final value = rawSummary[key];
+      if (value is! num || value < 0 || value % 1 != 0) {
+        throw FormatException('Notification delivery summary $key is invalid.');
+      }
+      summary[key] = value.toInt();
+    }
+
+    final rawBody = json['body'];
+    final rawError = json['last_error_code'];
+    return WebPushDeliveryHistoryItem(
+      id: requiredInt('id'),
+      type: requiredString('type'),
+      title: requiredString('title'),
+      body: rawBody is String ? rawBody : null,
+      status: requiredString('status'),
+      attempts: requiredInt('attempts'),
+      createdAt: createdAt,
+      sentAt: sentAt,
+      lastErrorCode: rawError is String ? rawError : null,
+      deliverySummary: Map<String, int>.unmodifiable(summary),
+    );
+  }
+}
+
+class WebPushDeliveryHistoryPage {
+  const WebPushDeliveryHistoryPage({
+    required this.items,
+    required this.currentPage,
+    required this.hasMore,
+    required this.perPage,
+    required this.total,
+  });
+
+  final List<WebPushDeliveryHistoryItem> items;
+  final int currentPage;
+  final bool hasMore;
+  final int perPage;
+  final int total;
+
+  factory WebPushDeliveryHistoryPage.fromJson(Map<String, dynamic> json) {
+    final rawData = json['data'];
+    final rawMeta = json['meta'];
+    if (rawData is! List || rawMeta is! Map) {
+      throw const FormatException('Notification history response is invalid.');
+    }
+    final meta = Map<String, dynamic>.from(rawMeta);
+    int metaInt(String key) {
+      final value = meta[key];
+      if (value is! num || value < 0 || value % 1 != 0) {
+        throw FormatException('Notification history meta.$key is invalid.');
+      }
+      return value.toInt();
+    }
+
+    final hasMore = meta['has_more'];
+    if (hasMore is! bool) {
+      throw const FormatException('Notification history meta.has_more is invalid.');
+    }
+    return WebPushDeliveryHistoryPage(
+      items: List<WebPushDeliveryHistoryItem>.unmodifiable(
+        rawData.map((value) {
+          if (value is! Map) {
+            throw const FormatException('Notification history item is invalid.');
+          }
+          return WebPushDeliveryHistoryItem.fromJson(
+            Map<String, dynamic>.from(value),
+          );
+        }),
+      ),
+      currentPage: metaInt('current_page'),
+      hasMore: hasMore,
+      perPage: metaInt('per_page'),
+      total: metaInt('total'),
+    );
+  }
+}
+
 /// Coordinates browser Push API subscriptions with the authenticated API.
 ///
 /// The browser subscription is persisted server-side; the VAPID private key
@@ -122,6 +264,54 @@ class WebPushSubscriptionClient {
     }
   }
 
+  Future<WebPushDeliveryHistoryPage> fetchDeliveryHistory({
+    int page = 1,
+    int limit = 20,
+  }) async {
+    if (page < 1 || limit < 1 || limit > 50) {
+      throw ArgumentError('Notification history page/limit is out of range.');
+    }
+    final baseUri = _baseUri;
+    if (baseUri == null) {
+      throw StateError('Notification API URL is not configured.');
+    }
+    final token = await idTokenProvider();
+    if (token == null || token.trim().isEmpty) {
+      throw StateError('A signed-in Google account is required.');
+    }
+
+    final uri = baseUri.resolve('api/v1/notifications/deliveries').replace(
+      queryParameters: {
+        'page': page.toString(),
+        'limit': limit.toString(),
+      },
+    );
+    final requestId = ApiRequestContext.newRequestId();
+    final response = await _http.get(
+      uri,
+      headers: {
+        'Authorization': 'Bearer ${token.trim()}',
+        'Accept': 'application/json',
+        'X-Request-ID': requestId,
+      },
+    );
+    if (response.statusCode != 200) {
+      throw _exceptionFromResponse(
+        response,
+        fallbackRequestId: requestId,
+        fallbackMessage: 'The notification history request failed.',
+      );
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map) {
+      throw const FormatException('Notification history response is invalid.');
+    }
+    return WebPushDeliveryHistoryPage.fromJson(
+      Map<String, dynamic>.from(decoded),
+    );
+  }
+
   Future<bool> unsubscribe() async {
     final uri = _subscriptionUri;
     if (uri == null) throw StateError('Notification API URL is not configured.');
@@ -162,6 +352,7 @@ class WebPushSubscriptionClient {
   WebPushApiException _exceptionFromResponse(
     http.Response response, {
     required String fallbackRequestId,
+    String fallbackMessage = 'The notification subscription request failed.',
   }) {
     Map<String, dynamic> decoded = const <String, dynamic>{};
     try {
@@ -174,8 +365,7 @@ class WebPushSubscriptionClient {
     }
     final error = ApiError.fromJson(
       decoded['error'],
-      fallbackMessage: decoded['message']?.toString() ??
-          'The notification subscription request failed.',
+      fallbackMessage: decoded['message']?.toString() ?? fallbackMessage,
     );
 
     return WebPushApiException(

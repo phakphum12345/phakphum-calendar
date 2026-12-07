@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\DocumentationController;
 use App\Http\Controllers\Api\V1\DocumentationFolderController;
 use App\Http\Controllers\Api\V1\GoogleAccountController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\NotificationDeliveryController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\ScheduleController;
 use App\Http\Controllers\Api\V1\ScheduleImportJournalController;
@@ -181,6 +182,8 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/organizations/{organizationId}/membership-audit', [OrganizationController::class, 'membershipAudit'])
             ->whereUuid('organizationId')
             ->name('api.v1.organizations.membership-audit');
+        Route::get('/notifications/deliveries', [NotificationDeliveryController::class, 'index'])
+            ->name('api.v1.notifications.deliveries.index');
         Route::post('/push-subscriptions', [WebPushSubscriptionController::class, 'store'])
             ->name('api.v1.push-subscriptions.store');
         Route::delete('/push-subscriptions', [WebPushSubscriptionController::class, 'destroy'])
