@@ -2595,12 +2595,12 @@ class _DashboardPageState extends State<_DashboardPage> {
                       const SizedBox(height: 12),
                       TextField(
                         controller: searchName,
-                        enabled: controller.auth.isSignedIn && !controller.busy,
+                        enabled: !controller.busy,
                         decoration: const InputDecoration(
                           labelText: 'ชื่อที่ต้องค้นหา',
                           hintText: 'กรอกชื่อให้ตรงกับชื่อในตารางเวร',
                           helperText:
-                              'เริ่มต้นว่าง ใช้เฉพาะรอบนี้; ถ้าไม่กรอกจะใช้ชื่อโปรไฟล์ Google',
+                              'โหมดในเครื่อง: กรอกชื่อเองได้โดยไม่ต้องลงชื่อ Google; หากเว้นว่างและลงชื่อ Google แล้ว จะใช้ชื่อโปรไฟล์',
                           prefixIcon: Icon(Icons.person_search_outlined),
                         ),
                       ),
@@ -2616,7 +2616,7 @@ class _DashboardPageState extends State<_DashboardPage> {
                                           .isNotEmpty ==
                                       true
                                   ? 'ชื่อสำรองจากบัญชี Google: ${controller.auth.account!.displayName!.trim()}'
-                                  : 'กรอกชื่อด้านบนเพื่อใช้ค้นหาเวรในชีต',
+                                  : 'กรอกชื่อด้านบนเพื่อค้นหาเวรในไฟล์หรือชีต (ไม่ต้องลงชื่อ Google)',
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),
