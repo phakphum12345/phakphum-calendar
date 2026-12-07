@@ -276,9 +276,9 @@ void main() {
     () async {
       final report = workflow.scanRecognizedImage(
         recognizedText: '''
-  พนักงาน | 01/11/2569
-  Somchai Example | D
-  ''',
+      พนักงาน | 01/11/2569 | 02/11/2569
+      Somchai Example | D |
+      ''',
         sourceFingerprint: 'sha256:cropped-image-fixture',
         sourceFileName: 'roster-photo.png',
       );
@@ -353,21 +353,25 @@ void main() {
       final journal = await GridRosterBundleJournal(store: store)
           .recover('image-schedule');
       expect(journal, isNotNull);
+      final committedJournal = journal!;
       expect(
-        journal!.provenance.sourceFingerprint,
+        committedJournal.provenance.sourceFingerprint,
         'sha256:cropped-image-fixture',
       );
-      expect(journal.provenance.lifecycle, GridRosterImportLifecycle.committed);
       expect(
-        journal.provenance.assignments.single.sourceCellReference,
+        committedJournal.provenance.lifecycle,
+        GridRosterImportLifecycle.committed,
+      );
+      expect(
+        committedJournal.provenance.assignments.single.sourceCellReference,
         'OCR:R2C2',
       );
       expect(
-        journal.provenance.assignments.single.reviewerId,
+        committedJournal.provenance.assignments.single.reviewerId,
         'image-reviewer',
       );
       expect(
-        journal.provenance.assignments.single.reviewDecision,
+        committedJournal.provenance.assignments.single.reviewDecision,
         GridRosterReviewDecision.include,
       );
     },
