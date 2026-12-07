@@ -26,6 +26,45 @@ class WebPushApiException implements Exception {
   String toString() => 'WebPushApiException($statusCode, $code): $message';
 }
 
+class WebPushNotificationPreference {
+  const WebPushNotificationPreference({
+    required this.category,
+    required this.label,
+    required this.description,
+    required this.enabled,
+    required this.defaultEnabled,
+  });
+
+  final String category;
+  final String label;
+  final String description;
+  final bool enabled;
+  final bool defaultEnabled;
+
+  factory WebPushNotificationPreference.fromJson(Map<String, dynamic> json) {
+    final category = json['category'];
+    final label = json['label'];
+    final description = json['description'];
+    final enabled = json['enabled'];
+    final defaultEnabled = json['default_enabled'];
+    if (category is! String ||
+        category.isEmpty ||
+        label is! String ||
+        description is! String ||
+        enabled is! bool ||
+        defaultEnabled is! bool) {
+      throw const FormatException('Notification preference response is invalid.');
+    }
+    return WebPushNotificationPreference(
+      category: category,
+      label: label,
+      description: description,
+      enabled: enabled,
+      defaultEnabled: defaultEnabled,
+    );
+  }
+}
+
 class WebPushDeliveryHistoryItem {
   const WebPushDeliveryHistoryItem({
     required this.id,
@@ -262,6 +301,71 @@ class WebPushSubscriptionClient {
     if (response.statusCode != 201 && response.statusCode != 200) {
       throw _exceptionFromResponse(response, fallbackRequestId: requestId);
     }
+  }
+
+  Future<List<WebPushNotificationPreference>> fetchNotificationPreferences() async {
+    return _requestNotificationPreferences(method: 'GET');
+  }
+
+  Future<List<WebPushNotificationPreference>> updateNotificationPreferences(
+    Map<String, bool> preferences,
+  ) async {
+    if (preferences.isEmpty) {
+      throw ArgumentError('At least one notification preference is required.');
+    }
+    return _requestNotificationPreferences(
+      method: 'PUT',
+      preferences: preferences,
+    );
+  }
+
+  Future<List<WebPushNotificationPreference>> _requestNotificationPreferences({
+    required String method,
+    Map<String, bool>? preferences,
+  }) async {
+    final baseUri = _baseUri;
+    if (baseUri == null) {
+      throw StateError('Notification API URL is not configured.');
+    }
+    final token = await idTokenProvider();
+    if (token == null || token.trim().isEmpty) {
+      throw StateError('A signed-in Google account is required.');
+    }
+    final requestId = ApiRequestContext.newRequestId();
+    final uri = baseUri.resolve('api/v1/notifications/preferences');
+    final headers = <String, String>{
+      'Authorization': 'Bearer ${token.trim()}',
+      'Accept': 'application/json',
+      'X-Request-ID': requestId,
+    };
+    final response = method == 'GET'
+        ? await _http.get(uri, headers: headers)
+        : await _http.put(
+            uri,
+            headers: {...headers, 'Content-Type': 'application/json'},
+            body: jsonEncode({'preferences': preferences}),
+          );
+    if (response.statusCode != 200) {
+      throw _exceptionFromResponse(
+        response,
+        fallbackRequestId: requestId,
+        fallbackMessage: 'The notification preferences request failed.',
+      );
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map || decoded['data'] is! List) {
+      throw const FormatException('Notification preferences response is invalid.');
+    }
+    return List<WebPushNotificationPreference>.unmodifiable(
+      (decoded['data'] as List).map((value) {
+        if (value is! Map) {
+          throw const FormatException('Notification preference item is invalid.');
+        }
+        return WebPushNotificationPreference.fromJson(
+          Map<String, dynamic>.from(value),
+        );
+      }),
+    );
   }
 
   Future<WebPushDeliveryHistoryPage> fetchDeliveryHistory({

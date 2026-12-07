@@ -44,6 +44,7 @@ Generate a key pair with `php artisan notifications:vapid-keys`. Never commit th
 - Deploy a backend with real VAPID secrets and an active scheduler.
 - Register a real browser subscription and verify delivery while the app tab is closed, click navigation, permission denial, expired endpoints, browser restart, provider throttling and multi-worker contention.
 - Implemented authenticated owner-scoped `GET /api/v1/notifications/deliveries` with pagination and aggregate per-device outcomes; Flutter notification center now displays status, attempts and safe error codes without exposing subscription endpoints/keys or raw payload URLs. A provider-accepted status is not proof of OS display.
+- Per-category preferences are stored per user and checked by the worker before transport. Disabled events end in the explicit `suppressed` state with a safe `user_preference_disabled` code.
 - Connect scheduled assignment reminders and user reminder preferences; current outbox events are primarily shift-transaction lifecycle notifications.
 - Verify background behavior on supported browsers/OS combinations. Native Android/iOS/macOS/Windows/Linux local background notification delivery is not established.
 - No production notification delivery has been verified or claimed.

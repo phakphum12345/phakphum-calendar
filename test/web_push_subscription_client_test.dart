@@ -82,6 +82,98 @@ void main() {
       expect(bridge.subscribeCalls, 1);
     });
 
+    test('loads and updates per-category notification preferences', () async {
+      var putCalled = false;
+      final client = WebPushSubscriptionClient(
+        baseUrl: 'https://api.example.test',
+        idTokenProvider: () async => 'google-id-token',
+        httpClient: MockClient((request) async {
+          expect(request.url.path, '/api/v1/notifications/preferences');
+          expect(request.headers['authorization'], 'Bearer google-id-token');
+          expect(
+            ApiRequestContext.isValid(request.headers['x-request-id']),
+            isTrue,
+          );
+          if (request.method == 'GET') {
+            return http.Response(
+              jsonEncode({
+                'data': [
+                  {
+                    'category': 'shift_transactions',
+                    'label': 'Shift transaction updates',
+                    'description': 'Transfer updates.',
+                    'enabled': true,
+                    'default_enabled': true,
+                  },
+                  {
+                    'category': 'calendar_sync',
+                    'label': 'Calendar sync updates',
+                    'description': 'Calendar updates.',
+                    'enabled': true,
+                    'default_enabled': true,
+                  },
+                  {
+                    'category': 'system_updates',
+                    'label': 'System updates',
+                    'description': 'Service announcements.',
+                    'enabled': false,
+                    'default_enabled': false,
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          expect(request.method, 'PUT');
+          expect(request.headers['content-type'], 'application/json');
+          expect(
+            jsonDecode(request.body),
+            {'preferences': {'shift_transactions': false}},
+          );
+          putCalled = true;
+          return http.Response(
+            jsonEncode({
+              'data': [
+                {
+                  'category': 'shift_transactions',
+                  'label': 'Shift transaction updates',
+                  'description': 'Transfer updates.',
+                  'enabled': false,
+                  'default_enabled': true,
+                },
+                {
+                  'category': 'calendar_sync',
+                  'label': 'Calendar sync updates',
+                  'description': 'Calendar updates.',
+                  'enabled': true,
+                  'default_enabled': true,
+                },
+                {
+                  'category': 'system_updates',
+                  'label': 'System updates',
+                  'description': 'Service announcements.',
+                  'enabled': false,
+                  'default_enabled': false,
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+
+      final defaults = await client.fetchNotificationPreferences();
+      expect(defaults, hasLength(3));
+      expect(defaults.first.enabled, isTrue);
+
+      final updated = await client.updateNotificationPreferences(
+        {'shift_transactions': false},
+      );
+      expect(putCalled, isTrue);
+      expect(updated.first.enabled, isFalse);
+      client.close();
+    });
+
     test('loads owner-scoped notification delivery history with correlation', () async {
       final client = WebPushSubscriptionClient(
         baseUrl: 'https://api.example.test',

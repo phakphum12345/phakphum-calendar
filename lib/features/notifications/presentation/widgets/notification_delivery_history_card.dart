@@ -73,6 +73,7 @@ class _NotificationDeliveryHistoryCardState
 
   String _statusLabel(String status) => switch (status) {
     'sent' => 'ผู้ให้บริการ Push รับคำขอแล้ว',
+    'suppressed' => 'ปิดตามการตั้งค่าของผู้ใช้',
     'pending' => 'รอส่ง',
     'processing' => 'กำลังส่ง',
     'no_subscriptions' => 'ไม่มีอุปกรณ์ที่ลงทะเบียน',
@@ -82,6 +83,7 @@ class _NotificationDeliveryHistoryCardState
 
   IconData _statusIcon(String status) => switch (status) {
     'sent' => Icons.cloud_done_outlined,
+    'suppressed' => Icons.notifications_off_outlined,
     'pending' => Icons.schedule_outlined,
     'processing' => Icons.sync_outlined,
     'no_subscriptions' => Icons.devices_other_outlined,
