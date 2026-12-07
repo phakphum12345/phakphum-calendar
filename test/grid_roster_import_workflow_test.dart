@@ -513,6 +513,14 @@ void main() {
         'sha256:cropped-image-fixture',
       );
       expect(committedJournal.provenance.imageProvenance?.cropRectInOriginalImage, isNull);
+      expect(
+        committedJournal.provenance.imageProvenance?.toMap()['cropTransformStatus'],
+        'unknown',
+      );
+      expect(
+        committedJournal.provenance.sourceObservations.single.coordinateSpace,
+        'cropped_image_normalized_top_left',
+      );
       expect(committedJournal.provenance.sourceObservations.single.text, '[redacted]');
       expect(committedJournal.provenance.sourceObservations.single.textRedacted, isTrue);
       expect(committedJournal.provenance.sourceObservations.single.bounds.left, 0.42);
