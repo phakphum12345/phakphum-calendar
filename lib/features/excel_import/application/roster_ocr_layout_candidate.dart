@@ -37,7 +37,7 @@ class RosterOcrLayoutCandidate {
     final medianWidth = widths[widths.length ~/ 2];
     // Scale the tolerance from observed glyph widths rather than a fixed
     // roster template or a hard-coded number of columns.
-    final tolerance = math.max(0.008, medianWidth * 0.6);
+    final tolerance = math.max(0.008, medianWidth * 0.6).toDouble();
 
     final bands = <_MutableAlignmentBand>[];
     final ordered = [...observations]
