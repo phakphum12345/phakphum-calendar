@@ -210,9 +210,17 @@ void main() {
     // while that item is still built, before scrolling to later assignments.
     expect(find.text('รหัสหรือชื่อผู้ตรวจสอบ'), findsOneWidget);
 
+    // Warning cards and assignment rows are separate lazy ListView children.
+    // Bring each source-backed item into the viewport before asserting it;
+    // off-screen children may be disposed by the sliver.
+    final warning = find.text('Broken worksheet could not be read.');
+    await tester.ensureVisible(warning);
+    await tester.pumpAndSettle();
+    expect(warning, findsOneWidget);
+
     // The OCR provenance and image-lineage cards add content before the
-    // assignment list. The assignment checkbox is lazily built by ListView,
-    // so bring its own title into the viewport before querying the widget.
+    // assignment list. Bring the assignment checkbox into the viewport
+    // before querying its widget.
     final assignmentTitle = find.text('นำรายการนี้เข้า Schedule');
     await tester.scrollUntilVisible(
       assignmentTitle,
@@ -225,7 +233,6 @@ void main() {
     final checkbox = tester.widget<CheckboxListTile>(checkboxFinder);
     expect(checkbox.value, isFalse);
     expect(find.text('นำรายการนี้เข้า Schedule'), findsOneWidget);
-    expect(find.text('Broken worksheet could not be read.'), findsOneWidget);
     expect(
       find.textContaining('พิกัดกลับสู่ภาพต้นฉบับ: ยังไม่ทราบ'),
       findsOneWidget,
