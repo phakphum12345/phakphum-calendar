@@ -213,6 +213,59 @@ void main() {
     expect(report.warnings, isEmpty);
   });
 
+  test('does not fabricate GEN afternoon when real XLSX has a blank shift label', () {
+    final excelWorkbook = Excel.createExcel();
+    excelWorkbook.rename('Sheet1', 'December 2569');
+    final sheet = excelWorkbook['December 2569'];
+    sheet.appendRow([
+      TextCellValue('GEN ประจำเดือน ธันวาคม พ.ศ. 2569'),
+    ]);
+    sheet.appendRow([
+      TextCellValue('วันที่'),
+      for (var day = 1; day <= 31; day++) IntCellValue(day),
+    ]);
+    sheet.appendRow([
+      TextCellValue('GEN'),
+      TextCellValue('ผู้ปฏิบัติงาน A'),
+      for (var day = 2; day <= 31; day++) TextCellValue(''),
+    ]);
+    sheet.appendRow([
+      TextCellValue(''),
+      for (var day = 1; day <= 31; day++)
+        TextCellValue(day == 9 ? 'ผู้ปฏิบัติงาน B' : ''),
+    ]);
+
+    final service = ExcelReaderService();
+    final workbook = service.openWorkbook(
+      ImportFile(
+        name: 'blank-shift-label.xlsx',
+        bytes: Uint8List.fromList(excelWorkbook.encode()!),
+      ),
+    );
+    final report = scanner.scan(
+      workbook: workbook,
+      readWorksheet: service.readWorksheetForImport,
+    );
+
+    expect(report.sections, hasLength(1));
+    expect(report.assignments, hasLength(1));
+    expect(report.assignments.single.rowLabel, 'GEN');
+    expect(report.assignments.single.workerName, 'ผู้ปฏิบัติงาน A');
+    expect(report.assignments.single.date, DateTime(2026, 12, 1));
+    expect(report.assignments.single.sourceCell, 'B3');
+    expect(
+      report.warnings.any((warning) => warning.contains('ไม่มีป้ายชื่อเวร')),
+      isTrue,
+    );
+    expect(
+      report.sections.single.sourceCells.any(
+        (cell) => cell.a1 == 'J4' && cell.text == 'ผู้ปฏิบัติงาน B',
+      ),
+      isTrue,
+      reason: 'The populated source cell must remain available for review.',
+    );
+  });
+
   test('scans CSV snapshots through the Grid parser with a byte fingerprint', () {
     const csv = '\uFEFFเวรประจำเดือน พฤศจิกายน พ.ศ. 2569\n'
         'วันที่,1,2,3,4,5,6,7\n'
