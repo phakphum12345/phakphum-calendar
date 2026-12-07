@@ -81,6 +81,40 @@ void main() {
     expect(candidate.warnings.join(' '), contains('น้อยกว่า 2 แถว'));
   });
 
+  test('retains stable source observation IDs in layout candidates', () {
+    final source = [
+      RosterSourceObservation(
+        id: 'provider-word-17',
+        text: 'Employee',
+        bounds: RosterSourceBounds(
+          left: 0.05,
+          top: 0.10,
+          right: 0.20,
+          bottom: 0.16,
+        ),
+      ),
+      RosterSourceObservation(
+        id: 'provider-word-18',
+        text: 'Somchai',
+        bounds: RosterSourceBounds(
+          left: 0.052,
+          top: 0.30,
+          right: 0.19,
+          bottom: 0.36,
+        ),
+      ),
+    ];
+
+    final candidate =
+        RosterOcrLayoutCandidate.buildFromSourceObservations(source);
+    final retainedIds = candidate.columns
+        .expand((band) => band.observations)
+        .map((observation) => observation.id)
+        .toSet();
+
+    expect(retainedIds, {'provider-word-17', 'provider-word-18'});
+  });
+
   test('refuses to combine observations from different coordinate spaces', () {
     final observations = [
       RosterSourceObservation(
