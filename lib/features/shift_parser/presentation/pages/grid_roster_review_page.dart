@@ -141,6 +141,48 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         ),
                       ),
                     ),
+                  if (session.imageProvenance != null)
+                    Card(
+                      child: ExpansionTile(
+                        title: const Text('หลักฐานแหล่งที่มาของภาพ'),
+                        subtitle: Text(
+                          '${session.imageProvenance!.sourceFileName} • '
+                          'ภาพต้นฉบับ ${session.imageProvenance!.originalWidth}×'
+                          '${session.imageProvenance!.originalHeight} → '
+                          'ภาพที่ครอบ ${session.imageProvenance!.croppedWidth}×'
+                          '${session.imageProvenance!.croppedHeight} • '
+                          'พิกัดกลับสู่ภาพต้นฉบับ: '
+                          '${session.imageProvenance!.hasOriginalImageTransform ? 'ทราบแล้ว' : 'ยังไม่ทราบ'}',
+                        ),
+                        children: [
+                          ListTile(
+                            dense: true,
+                            title: const Text('Original image fingerprint'),
+                            subtitle: Text(
+                              session.imageProvenance!.originalFingerprint,
+                            ),
+                          ),
+                          ListTile(
+                            dense: true,
+                            title: const Text('Cropped image fingerprint'),
+                            subtitle: Text(
+                              session.imageProvenance!.croppedFingerprint,
+                            ),
+                          ),
+                          if (session.imageProvenance!.cropRectInOriginalImage != null)
+                            ListTile(
+                              dense: true,
+                              title: const Text('Crop rectangle in original image'),
+                              subtitle: Text(
+                                '${session.imageProvenance!.cropRectInOriginalImage!.left}, '
+                                '${session.imageProvenance!.cropRectInOriginalImage!.top} → '
+                                '${session.imageProvenance!.cropRectInOriginalImage!.right}, '
+                                '${session.imageProvenance!.cropRectInOriginalImage!.bottom}',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   if (session.sourceObservations.isNotEmpty)
                     Card(
                       child: ExpansionTile(

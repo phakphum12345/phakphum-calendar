@@ -15,6 +15,7 @@ import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_se
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 import 'package:phakphum_calendar/features/shift_parser/presentation/pages/grid_roster_review_page.dart';
 
 class _MemoryStore implements ScheduleKeyValueStore {
@@ -54,6 +55,16 @@ void main() {
       warnings: const ['Broken worksheet could not be read.'],
       sourceSheetCount: 2,
       sourceFingerprint: 'sha256:source-ui',
+      imageProvenance: RosterImageProvenance(
+        sourceFileName: 'roster.png',
+        originalFingerprint: 'sha256:original-ui',
+        croppedFingerprint: 'sha256:source-ui',
+        originalWidth: 1600,
+        originalHeight: 1200,
+        croppedWidth: 800,
+        croppedHeight: 600,
+        cropRectInOriginalImage: null,
+      ),
     );
     final session = const GridRosterReviewSessionBuilder().build(
       report: report,
@@ -94,6 +105,12 @@ void main() {
     expect(find.text('รหัสหรือชื่อผู้ตรวจสอบ'), findsOneWidget);
     expect(find.text('นำรายการนี้เข้า Schedule'), findsOneWidget);
     expect(find.text('Broken worksheet could not be read.'), findsOneWidget);
+    expect(
+      find.textContaining('พิกัดกลับสู่ภาพต้นฉบับ: ยังไม่ทราบ'),
+      findsOneWidget,
+    );
+    expect(find.text('Original image fingerprint'), findsOneWidget);
+    expect(find.text('Cropped image fingerprint'), findsOneWidget);
 
     final includeAssignment = find.byType(CheckboxListTile).first;
     await tester.ensureVisible(includeAssignment);
