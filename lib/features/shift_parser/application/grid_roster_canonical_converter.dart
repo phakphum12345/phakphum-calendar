@@ -6,6 +6,7 @@ import '../../../domain/entities/shift_template.dart';
 import '../../../domain/entities/shift_type.dart';
 import '../../../models/shift.dart' show ShiftCategory, ShiftCategoryInfo;
 import '../domain/grid_roster_import_provenance.dart';
+import '../../excel_import/application/roster_ocr_layout_candidate.dart';
 import '../domain/monthly_roster_section.dart';
 import 'grid_roster_review_session.dart';
 import 'monthly_roster_section_parser.dart';
@@ -400,13 +401,42 @@ class GridRosterCanonicalConverter {
         ..sort((left, right) => left.month.compareTo(right.month)),
     );
     if (ocrLayoutReview != null) {
+      if (session.sourceObservations.isEmpty) {
+        throw const GridRosterCanonicalConversionException(
+          'OCR layout review requires retained source observations.',
+        );
+      }
       final sourceIds = session.sourceObservations.map((item) => item.id).toSet();
+      final candidate = RosterOcrLayoutCandidate.buildFromSourceObservations(
+        session.sourceObservations,
+      );
+      final across = ocrLayoutReview.orientation ==
+          GridRosterOcrLayoutOrientation.datesAcrossColumns;
+      final dateAxisCount =
+          across ? candidate.rows.length : candidate.columns.length;
+      final employeeAxisCount =
+          across ? candidate.columns.length : candidate.rows.length;
+      final hasDateAxisEvidence = candidate.slots.any(
+        (slot) => across
+            ? slot.rowIndex == ocrLayoutReview.dateHeaderIndex
+            : slot.alignmentBandIndex == ocrLayoutReview.dateHeaderIndex,
+      );
+      final hasEmployeeAxisEvidence = candidate.slots.any(
+        (slot) => across
+            ? slot.alignmentBandIndex == ocrLayoutReview.employeeHeaderIndex
+            : slot.rowIndex == ocrLayoutReview.employeeHeaderIndex,
+      );
       if (ocrLayoutReview.sourceFingerprint != session.sourceFingerprint ||
           ocrLayoutReview.sourceObservationIds.toSet().difference(sourceIds).isNotEmpty ||
           ocrLayoutReview.sourceObservationIds.length != sourceIds.length ||
-          ocrLayoutReview.coordinateSpace != session.sourceObservations.first.coordinateSpace) {
+          ocrLayoutReview.coordinateSpace != session.sourceObservations.first.coordinateSpace ||
+          ocrLayoutReview.dateHeaderIndex >= dateAxisCount ||
+          ocrLayoutReview.employeeHeaderIndex >= employeeAxisCount ||
+          !hasDateAxisEvidence ||
+          !hasEmployeeAxisEvidence ||
+          !candidate.hasTwoDimensionalEvidence) {
         throw const GridRosterCanonicalConversionException(
-          'OCR layout review does not match the current source evidence.',
+          'OCR layout review does not match the current source evidence or selected axes.',
         );
       }
     }
