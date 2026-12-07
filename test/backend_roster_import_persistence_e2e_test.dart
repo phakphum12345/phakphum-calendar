@@ -382,8 +382,13 @@ void main() {
         assignments.map((assignment) => assignment.employee.id).toSet(),
         {'employee-anan', 'employee-mali', 'employee-kanya'},
       );
+      final persistedAssignmentDates = persisted.months
+          .expand((month) => month.days)
+          .where((day) => day.assignments.isNotEmpty)
+          .map((day) => day.date)
+          .toSet();
       expect(
-        assignments.map((assignment) => assignment.date).toSet(),
+        persistedAssignmentDates,
         {DateTime(2026, 11, 1), DateTime(2027, 4, 30)},
       );
       expect(
