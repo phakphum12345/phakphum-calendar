@@ -80,6 +80,7 @@ class _CroppedImageRosterImportPageState
       );
       if (picked == null || !mounted) return;
       final originalBytes = await picked.readAsBytes();
+      if (!mounted) return;
       final originalImage = image.decodeImage(originalBytes);
       if (originalImage == null) {
         throw const FormatException('ไม่สามารถอ่านขนาดภาพต้นฉบับได้');
