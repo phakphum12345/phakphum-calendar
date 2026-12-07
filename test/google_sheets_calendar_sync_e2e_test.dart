@@ -18,6 +18,7 @@ import 'package:phakphum_calendar/features/calendar_engine/domain/failed_sync_op
 import 'package:phakphum_calendar/features/calendar_engine/domain/failed_sync_repository.dart';
 import 'package:phakphum_calendar/features/history/domain/sync_history_entry.dart';
 import 'package:phakphum_calendar/features/history/domain/sync_history_repository.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 import 'package:phakphum_calendar/features/google_sheets/domain/sheet_cell.dart';
 import 'package:phakphum_calendar/features/google_sheets/domain/spreadsheet_snapshot.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
@@ -342,6 +343,132 @@ void main() {
 
       // A fresh provider read must recognize the exact same sync IDs and plan
       // no duplicate inserts on the next synchronization preparation.
+      await controller.prepareSchedule(schedule);
+      expect(controller.schedulePreparation!.plan.operationCount, 0);
+      expect(provider.insertCount, 2);
+      expect(history.saved.last.status, SyncHistoryStatus.success);
+    },
+  );
+  test(
+    'Image OCR import reaches confirmed Calendar provider writes and stable read-back',
+    () async {
+      final store = _MemoryStore();
+      final repository = _MemoryScheduleRepository();
+      final journal = GridRosterBundleJournal(store: store);
+      final workflow = GridRosterImportWorkflow(
+        scheduleRepository: repository,
+        journal: journal,
+      );
+      final report = workflow.scanRecognizedImage(
+        recognizedText: '''
+Employee | 01/11/2569 | 02/11/2569
+Somchai Example | GEN | GEN
+''',
+        sourceFingerprint: 'sha256:image-ocr-calendar-e2e',
+        sourceFileName: 'November roster crop.png',
+      );
+      expect(report.assignments, hasLength(2));
+      expect(
+        report.assignments.every(
+          (assignment) =>
+              assignment.sourceLocation?.kind ==
+              RosterSourceLocationKind.ocrTextSequence,
+        ),
+        isTrue,
+      );
+
+      final reviewResult = await workflow.prepareReview(
+        report: report,
+        targetScheduleId: 'image-ocr-calendar-sync-e2e',
+        targetScheduleName: 'Image OCR Calendar E2E',
+        employees: const [_employee],
+        shiftTemplates: const [_dayShift],
+      );
+      expect(reviewResult, isA<Success<GridRosterImportReviewContext>>());
+      final context =
+          (reviewResult as Success<GridRosterImportReviewContext>).value;
+      expect(context.session.requiresHumanReview, isTrue);
+      expect(context.session.canCommit, isFalse);
+
+      final decisions = <String, GridRosterAssignmentDecision>{
+        for (final assignment in context.session.assignments)
+          GridRosterCanonicalConverter.assignmentId(
+            context.session.sourceFingerprint,
+            assignment.source,
+          ): GridRosterAssignmentDecision(
+            include: true,
+            employeeId: _employee.id,
+            reviewerId: 'e2e-reviewer',
+            reviewedAtUtc: DateTime.utc(2026, 12, 7, 8),
+          ),
+      };
+      final conversion = workflow.convert(
+        context: context,
+        employees: const [_employee],
+        shiftTemplates: const [_dayShift],
+        decisions: decisions,
+        importRunId: 'image-ocr-calendar-sync-run',
+        parserVersion: 'image-ocr-grid/1',
+        createdAtUtc: DateTime.utc(2026, 12, 7, 8),
+      );
+      expect(conversion, isA<Success<GridRosterCanonicalConversionResult>>());
+      final converted =
+          (conversion as Success<GridRosterCanonicalConversionResult>).value;
+      final committed = await workflow.commit(
+        context: context,
+        conversion: converted,
+      );
+      expect(committed, isA<Success<Schedule>>());
+      final schedule = repository.value!;
+      expect(
+        schedule.months.expand((month) => month.days)
+            .expand((day) => day.assignments),
+        hasLength(2),
+      );
+
+      final recovered = await journal.recover(schedule.id);
+      expect(recovered, isNotNull);
+      expect(recovered!.provenance.lifecycle, GridRosterImportLifecycle.committed);
+      expect(recovered.provenance.assignments, hasLength(2));
+
+      final provider = _FakeGoogleCalendarApi();
+      final gateway = GoogleCalendarSyncGateway(MockClient(provider.handle));
+      final history = _MemorySyncHistoryRepository();
+      final dependencies = AppDependencies(
+        scheduleRules: const [],
+        syncHistoryRepository: history,
+        failedSyncRepository: _MemoryFailedSyncRepository(),
+      );
+      final controller =
+          dependencies.createShiftCalendarWorkflowController(gateway);
+      addTearDown(controller.dispose);
+
+      await controller.prepareSchedule(schedule);
+      expect(controller.requiresConfirmation, isTrue);
+      expect(controller.schedulePreparation!.plan.inserts, hasLength(2));
+      expect(provider.insertCount, 0, reason: 'Preparation must not write to Calendar.');
+
+      await controller.synchronize();
+
+      final result = controller.lastResult!;
+      expect(result.hasFailures, isFalse);
+      expect(result.historyEntry.inserted, 2);
+      expect(result.operations, hasLength(2));
+      expect(result.operations.every((operation) => operation.success), isTrue);
+      expect(
+        result.operations.map((operation) => operation.providerEventId)
+            .whereType<String>()
+            .toSet(),
+        hasLength(2),
+      );
+      expect(provider.events, hasLength(2));
+      expect(
+        provider.events.values.every(
+          (event) => event['extendedProperties'] != null && event['etag'] != null,
+        ),
+        isTrue,
+      );
+
       await controller.prepareSchedule(schedule);
       expect(controller.schedulePreparation!.plan.operationCount, 0);
       expect(provider.insertCount, 2);
