@@ -31,6 +31,21 @@ class GridRosterImportProvenanceJsonCodec {
       'lifecycle': value.lifecycle.name,
       'acceptedScheduleFingerprint': value.acceptedScheduleFingerprint,
       'sourceRevisionId': value.sourceRevisionId,
+      'sourceObservations': [
+        for (final observation in value.sourceObservations)
+          {
+            'id': observation.id,
+            'text': observation.text,
+            'bounds': {
+              'left': observation.bounds.left,
+              'top': observation.bounds.top,
+              'right': observation.bounds.right,
+              'bottom': observation.bounds.bottom,
+            },
+            'confidence': observation.confidence,
+            'coordinateSpace': observation.coordinateSpace,
+          },
+      ],
       'sections': [
         for (final section in value.sections)
           {
@@ -93,6 +108,11 @@ class GridRosterImportProvenanceJsonCodec {
       );
     }
     final json = _object(root['provenance'], r'$.provenance');
+    final sourceObservations = json['sourceObservations'] == null
+        ? const <RosterSourceObservation>[]
+        : _array(json, 'sourceObservations', r'$.provenance.sourceObservations')
+              .map((entry) => _sourceObservation(entry, r'$.provenance.sourceObservations[]'))
+              .toList(growable: false);
     final sections = _array(json, 'sections', r'$.provenance.sections')
         .asMap()
         .entries
@@ -189,6 +209,7 @@ class GridRosterImportProvenanceJsonCodec {
       sections: sections,
       assignments: assignments,
       diagnostics: diagnostics,
+      sourceObservations: sourceObservations,
     );
   }
 }
@@ -304,6 +325,28 @@ RosterSourceBounds? _optionalSourceBounds(Object? raw, String path) {
       top: number('top'),
       right: number('right'),
       bottom: number('bottom'),
+    );
+  } on ArgumentError catch (error) {
+    throw GridRosterProvenanceCodecException('$path is invalid: ${error.message}');
+  }
+}
+
+
+RosterSourceObservation _sourceObservation(Object? raw, String path) {
+  final item = _object(raw, path);
+  final bounds = _optionalSourceBounds(item['bounds'], '$path.bounds');
+  if (bounds == null) throw GridRosterProvenanceCodecException('$path.bounds is required.');
+  final confidenceRaw = item['confidence'];
+  if (confidenceRaw != null && confidenceRaw is! num) {
+    throw GridRosterProvenanceCodecException('$path.confidence must be numeric or null.');
+  }
+  try {
+    return RosterSourceObservation(
+      id: _string(item, 'id', '$path.id'),
+      text: _string(item, 'text', '$path.text'),
+      bounds: bounds,
+      confidence: (confidenceRaw as num?)?.toDouble(),
+      coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
     );
   } on ArgumentError catch (error) {
     throw GridRosterProvenanceCodecException('$path is invalid: ${error.message}');

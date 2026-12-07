@@ -23,6 +23,14 @@ void main() {
       acceptedScheduleFingerprint:
           lifecycle == GridRosterImportLifecycle.committed ? 'sha256:accepted' : null,
       sourceRevisionId: sourceRevisionId,
+      sourceObservations: [
+        RosterSourceObservation(
+          id: 'ocr-observation-0001',
+          text: 'สมชาย',
+          bounds: RosterSourceBounds(left: 0.1, top: 0.2, right: 0.3, bottom: 0.25),
+          confidence: 96,
+        ),
+      ],
       sections: [
         GridRosterProvenanceSection(
           sectionId: 'section-portable',
@@ -93,6 +101,9 @@ void main() {
     expect(decoded.assignments.last.sourceLocationKind, RosterSourceLocationKind.imageBoundingBox);
     expect(decoded.assignments.last.sourceBounds?.right, 0.4);
     expect(decoded.diagnostics.single.code, 'identity_ambiguous');
+    expect(decoded.sourceObservations.single.text, 'สมชาย');
+    expect(decoded.sourceObservations.single.bounds.top, 0.2);
+    expect(decoded.sourceObservations.single.confidence, 96);
   });
 
   test('committed lifecycle requires accepted schedule fingerprint', () {
@@ -107,12 +118,14 @@ void main() {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     final provenance = json['provenance']! as Map<String, Object?>;
     provenance.remove('sourceRevisionId');
+    provenance.remove('sourceObservations');
     final assignments = provenance['assignments']! as List<Object?>;
     (assignments.first! as Map<String, Object?>).remove('sourceLocationKind');
 
     final decoded = codec.decode(jsonEncode(json));
 
     expect(decoded.sourceRevisionId, isNull);
+    expect(decoded.sourceObservations, isEmpty);
     expect(decoded.assignments.first.sourceLocationKind, isNull);
   });
 

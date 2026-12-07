@@ -141,6 +141,27 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         ),
                       ),
                     ),
+                  if (session.sourceObservations.isNotEmpty)
+                    Card(
+                      child: ExpansionTile(
+                        title: const Text('หลักฐานตำแหน่งจาก OCR'),
+                        subtitle: Text('${session.sourceObservations.length} word/line observations — ไม่ใช่กรอบเซลล์เวร'),
+                        children: [
+                          for (final observation in session.sourceObservations)
+                            ListTile(
+                              dense: true,
+                              title: Text(observation.text),
+                              subtitle: Text(
+                                'bounds: ${observation.bounds.left.toStringAsFixed(3)}, '
+                                '${observation.bounds.top.toStringAsFixed(3)} → '
+                                '${observation.bounds.right.toStringAsFixed(3)}, '
+                                '${observation.bounds.bottom.toStringAsFixed(3)}'
+                                '${observation.confidence == null ? '' : ' • confidence ${observation.confidence!.toStringAsFixed(1)}'}',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   for (final section in session.sections) ...[
                     const SizedBox(height: 12),
                     Card(
