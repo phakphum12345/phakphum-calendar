@@ -4,7 +4,6 @@ import '../../../models/shift.dart';
 import '../../../domain/entities/shift_template.dart';
 import '../../../services/shift_color_service.dart';
 import '../domain/shift_parser_input.dart';
-import '../domain/roster_source_location.dart';
 import '../domain/normalized_cell.dart';
 import '../domain/roster_layout_profile.dart';
 import '../domain/roster_grid_axis_mapping.dart';
