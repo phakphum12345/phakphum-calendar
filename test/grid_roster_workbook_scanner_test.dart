@@ -415,7 +415,7 @@ void main() {
 
 
   test('preserves generated sequence provenance when correcting a vertical CSV roster', () {
-    const csv = ',เวรเช้า\\n'
+    const csv = 'หัวข้อ,เวรเช้า\\n'
         'ประจำเดือน พฤศจิกายน พ.ศ. 2569,\\n'
         '1,ก\\n'
         '2,ข\\n'
