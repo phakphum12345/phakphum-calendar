@@ -309,7 +309,6 @@ void main() {
       expect(reviewResult, isA<Success<GridRosterImportReviewContext>>());
       final context =
           (reviewResult as Success<GridRosterImportReviewContext>).value;
-      expect(context.session.sourceObservations.single.id, 'ocr-observation-0001');
       expect(context.session.requiresHumanReview, isTrue);
       expect(context.session.canCommit, isFalse);
       expect(context.session.assignments, hasLength(2));
@@ -454,6 +453,7 @@ void main() {
         'sha256:cropped-image-fixture',
       );
       expect(context.session.imageProvenance?.hasOriginalImageTransform, isFalse);
+      expect(context.session.sourceObservations.single.id, 'ocr-observation-0001');
 
       final source = context.session.assignments.single.source;
       final sourceId = GridRosterCanonicalConverter.assignmentId(
