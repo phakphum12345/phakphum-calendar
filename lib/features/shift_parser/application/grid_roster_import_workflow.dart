@@ -292,6 +292,7 @@ class GridRosterImportWorkflow {
     required String importRunId,
     required String parserVersion,
     required DateTime createdAtUtc,
+    GridRosterOcrLayoutReview? ocrLayoutReview,
   }) {
     try {
       return Success(
@@ -305,6 +306,7 @@ class GridRosterImportWorkflow {
           parserVersion: parserVersion,
           createdAtUtc: createdAtUtc,
           sourceRevisionId: context.sourceRevisionId,
+          ocrLayoutReview: ocrLayoutReview,
         ),
       );
     } on Object catch (error, stackTrace) {
