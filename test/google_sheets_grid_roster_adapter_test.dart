@@ -45,8 +45,8 @@ void main() {
       isNull,
     );
     expect(
-      section.sourceCells.singleWhere((cell) => cell.a1 == 'C1').formula,
-      '=B1',
+      section.sourceCells.singleWhere((cell) => cell.a1 == 'C3').formula,
+      '=IF(FALSE, "", "")',
     );
     expect(
       section.sourceCells.map((cell) => cell.a1),
@@ -81,7 +81,7 @@ SpreadsheetSnapshot _snapshot({String firstWorker = 'นาย ก'}) {
               formattedValue: 'หน่วยงาน'),
           const SheetCell(sheetId: 41, rowIndex: 0, columnIndex: 1, a1: 'B1',
               formattedValue: 'เวรหลัก', isMerged: true, mergedAnchorA1: 'B1'),
-          const SheetCell(sheetId: 41, rowIndex: 0, columnIndex: 2, a1: 'C1', formula: '=B1'),
+          const SheetCell(sheetId: 41, rowIndex: 0, columnIndex: 2, a1: 'C1'),
           const SheetCell(sheetId: 41, rowIndex: 1, columnIndex: 0, a1: 'A2',
               formattedValue: 'วันที่'),
           const SheetCell(sheetId: 41, rowIndex: 1, columnIndex: 1, a1: 'B2',
@@ -92,7 +92,7 @@ SpreadsheetSnapshot _snapshot({String firstWorker = 'นาย ก'}) {
               formattedValue: 'เวรเช้า'),
           SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 1, a1: 'B3',
               formattedValue: firstWorker),
-          const SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 2, a1: 'C3'),
+          const SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 2, a1: 'C3', formula: '=IF(FALSE, "", "")'),
         ],
       ),
       const SpreadsheetSheetSnapshot(
