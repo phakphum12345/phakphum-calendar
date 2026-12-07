@@ -80,4 +80,35 @@ void main() {
     expect(candidate.hasTwoDimensionalEvidence, isFalse);
     expect(candidate.warnings.join(' '), contains('น้อยกว่า 2 แถว'));
   });
+
+  test('refuses to combine observations from different coordinate spaces', () {
+    final observations = [
+      RosterSourceObservation(
+        id: 'cropped-1',
+        text: 'Employee',
+        bounds: RosterSourceBounds(
+          left: 0.05,
+          top: 0.10,
+          right: 0.20,
+          bottom: 0.16,
+        ),
+      ),
+      RosterSourceObservation(
+        id: 'original-1',
+        text: '01/12/2569',
+        bounds: RosterSourceBounds(
+          left: 0.40,
+          top: 0.10,
+          right: 0.55,
+          bottom: 0.16,
+        ),
+        coordinateSpace: 'original_image_normalized_top_left',
+      ),
+    ];
+
+    expect(
+      () => RosterOcrLayoutCandidate.buildFromSourceObservations(observations),
+      throwsArgumentError,
+    );
+  });
 }
