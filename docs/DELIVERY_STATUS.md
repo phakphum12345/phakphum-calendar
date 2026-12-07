@@ -1,5 +1,14 @@
 # Delivery Status
 
+## Current repository snapshot — 2026-12-07
+
+- Verified `main` SHA: `09dc3e9160978eed09b5cd9d615e4b90ea6eb325` (PR #356 merge).
+- PR #356 post-merge: Dependency Security and Auto Detect CI succeeded; Cross-platform Runtime was still running at audit time. Linux/POSIX full quality, Windows CMD launcher smoke test and Linux PowerShell launcher smoke test succeeded; Windows/PowerShell full quality was still running. This is not a complete green post-merge result.
+- No open PRs were returned by the repository open-PR search at this audit point. Refresh before acting on the next queue.
+- The previous 2026-12-06 snapshot below is retained as historical evidence, not current delivery status.
+
+
+
 ## Current delivery contract
 
 Windows and Web are the required application delivery targets. Android, iOS,

@@ -1,8 +1,17 @@
 # Project Work Breakdown and Dependency Map
 
 **Repository:** `phakphum12345/phakphum-calendar`  
-**Baseline:** `main` @ `919a370c6242eeda6ac71bb83a610709a459b3c4` (2026-12-06; PR #342 application-code merge); latest application-code baseline is the same SHA. GitHub Pages is published at `https://phakphum12345.github.io/phakphum-calendar/` on this exact SHA in local-only mode; the deployment job fetched `/` and `/deployment.json` and verified the SHA. `ORGANIZATION_API_BASE_URL` was empty, so no shared Laravel backend is deployed.
+**Historical baseline:** `main` @ `919a370c6242eeda6ac71bb83a610709a459b3c4` (2026-12-06; PR #342 application-code merge). **Latest verified repository baseline:** `main` @ `09dc3e9160978eed09b5cd9d615e4b90ea6eb325` (2026-12-07; PR #356 governance merge). GitHub Pages is published at `https://phakphum12345.github.io/phakphum-calendar/` on this exact SHA in local-only mode; the deployment job fetched `/` and `/deployment.json` and verified the SHA. `ORGANIZATION_API_BASE_URL` was empty, so no shared Laravel backend is deployed.
 **Status:** planned / evidence-gated. This plan does not claim implementation or production acceptance.
+
+## Current reconciliation addendum — 2026-12-07 (main `09dc3e9160978eed09b5cd9d615e4b90ea6eb325`)
+
+- PR #347–#355 delivery evidence is recorded in `REMAINING_WORK_INDEX.md`; PR #356 merged the live index at this baseline. No open PRs were returned by the GitHub open-PR search at this audit point.
+- PR #356 post-merge push checks are not yet complete: Dependency Security and Auto Detect CI succeeded; Cross-platform Runtime is still running. Within that run, Linux/POSIX full quality and the Windows CMD/Linux PowerShell launcher smoke tests succeeded; Windows/PowerShell full quality is still running. No incomplete check is a pass.
+- The current source cropper dependency is `image_cropper_gdx_plus` 1.0.0. Its documented API returns a cropped file but does not expose the user's final crop rectangle or transform. Therefore crop-to-original mapping must remain explicitly unavailable until the cropper integration is extended or replaced with a geometry-returning implementation; do not infer it from output dimensions.
+- `CroppedImageRosterImportPage` currently hashes only cropped bytes and labels that hash as `sourceFingerprint`; original bytes/dimensions, crop dimensions/rectangle, and coordinate transform are not retained. OCR bounds therefore describe cropped-image coordinates only. This is the next IMP-03 implementation slice.
+- The package graph remains evidence-gated: original approved X-OPD/PORTABLE/Clinic source files, live Google account acceptance, multi-user shared-backend deployment, and production operational drills remain external blockers where identified in the work packages.
+- Main branch protection remains disabled; this baseline does not change repository settings.
 
 ## 1. Operating rules and definition of done
 

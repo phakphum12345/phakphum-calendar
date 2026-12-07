@@ -1,13 +1,13 @@
 # Master Work Index — live baseline 2026-12-07
 
-> **Current verified snapshot** anchored to production `main` SHA `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4` (PR #355 merge). This live section supersedes earlier live snapshots; historical snapshots below are retained for audit and are not current status.
+> **Current verified snapshot** anchored to production `main` SHA `09dc3e9160978eed09b5cd9d615e4b90ea6eb325` (PR #356 merge). This live section supersedes earlier live snapshots; historical snapshots below are retained for audit and are not current status.
 
 ## Repository inventory (2026-12-07)
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Main SHA: `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4`; PR #355 is merged and the branch head matches the verified main commit.
+- Main SHA: `09dc3e9160978eed09b5cd9d615e4b90ea6eb325`; PR #356 is merged and the branch head matches the verified main commit.
 - PR inventory: **0 open pull requests** on this repository at the latest GitHub search. This is a point-in-time result, not a claim that every historical closed PR was merged.
-- PR #354 and #355 are both merged. PR #355 merge commit is `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4`; its post-merge push workflows completed **11/11 successfully** (Dependency Security, Cross-platform Runtime, Windows, Final Gate, Web deploy, Dart Format Baseline Audit, Linux, Android, iOS, macOS and Auto Detect CI).
+- PR #354, #355 and #356 are merged. PR #355 merge commit is `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4`; its post-merge push workflows completed **11/11 successfully**. PR #356 merge commit is `09dc3e9160978eed09b5cd9d615e4b90ea6eb325`; at this snapshot, Dependency Security and Auto Detect CI succeeded, Linux/POSIX full quality succeeded, Windows CMD and Linux PowerShell launcher smoke tests succeeded, while Windows/PowerShell full quality remained in progress. Do not record PR #356 post-merge validation as complete until the remaining job and all applicable runs settle.
 - Main branch protection remains **disabled** (`protected=false`; required status-check enforcement is off). A passing CI run does not mean branch protection is enforced.
 - GitHub repository settings report `has_issues=false`; this repository does not have GitHub Issues enabled. The canonical task registry remains [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md).
 - The Build and Deploy Web workflow on PR #355's merge SHA completed successfully. This is workflow evidence; public runtime/deployed-SHA verification must be checked separately before claiming the deployed site serves this exact commit.
@@ -23,7 +23,7 @@
 - PR #353 exercises image OCR through the Calendar HTTP provider E2E path; deterministic HTTP mock, not live provider credentials.
 - PR #354 adds a structured OCR observation model with normalized geometry/confidence and preserves text-only payloads without fabricating geometry.
 - PR #355 carries structured observations from Web Tesseract and iOS Vision into the image-capture flow; word/line observations remain distinct from roster cells. Web geometry is normalized from the actual cropped bitmap; iOS Vision coordinates are converted to top-left origin.
-- PR #355 exact merged main SHA: `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4`. Its post-merge push workflows are 11/11 success. No open PR remains.
+- PR #355 exact merged main SHA: `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4`. PR #356 then refreshed this index and merged at `09dc3e9160978eed09b5cd9d615e4b90ea6eb325`. GitHub open-PR search returned zero open PRs at the 2026-12-07 audit; refresh before each new queue decision.
 
 ## Current execution focus
 
@@ -48,7 +48,7 @@
 ## Documentation freshness and authority
 
 - This file is the live work index; historical snapshots below are retained for audit only.
-- The detailed work-package registry at [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md), requirement traceability and project status documents still require row-by-row reconciliation against `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4`. Their older SHA/date references must not be presented as current.
+- The detailed work-package registry at [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md), requirement traceability and delivery status documents still require row-by-row reconciliation against `09dc3e9160978eed09b5cd9d615e4b90ea6eb325`. Their older SHA/date references must not be presented as current.
 - Update existing canonical documents rather than creating competing master plans. Source code/configuration establishes implementation; tests establish only the cases they execute; accepted ADRs establish decisions; CI/runtime evidence establishes delivery status.
 
 ---

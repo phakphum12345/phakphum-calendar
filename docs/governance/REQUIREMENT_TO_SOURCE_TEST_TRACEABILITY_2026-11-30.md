@@ -1,3 +1,15 @@
+> ## Current reconciliation addendum — 2026-12-07 (PR #356 baseline)
+>
+> - Exact repository baseline: `main@09dc3e9160978eed09b5cd9d615e4b90ea6eb325` (PR #356 merge).
+> - PR #356 post-merge checks: Dependency Security and Auto Detect CI succeeded; Cross-platform Runtime remained in progress at audit time. Linux/POSIX full quality and Windows CMD/Linux PowerShell launcher smoke tests succeeded; Windows/PowerShell full quality remained in progress. This is not an all-green post-merge result.
+> - The GitHub open-PR search returned zero open PRs at this audit point. Branch protection is disabled.
+> - OCR geometry from PR #355 is normalized to the cropped bitmap. The current cropper package returns the cropped image but does not document a final crop rectangle/transform result. The current capture stores a fingerprint of cropped bytes only; original-image identity/dimensions and crop-to-original transform remain missing.
+> - The next IMP-03 slice must preserve original and cropped image identity/dimensions, and must not claim a crop-to-original transform unless the cropper provides the actual rectangle and orientation transform. Keep observation geometry in crop space otherwise.
+> - Existing row-level traceability below remains historical until source/tests/migrations and acceptance evidence are revalidated against this baseline. This addendum does not promote broad requirements to PASS.
+>
+> ---
+>
+
 # Requirement-to-source and test traceability matrix
 
 
