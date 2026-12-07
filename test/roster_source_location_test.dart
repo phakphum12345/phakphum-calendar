@@ -22,7 +22,7 @@ void main() {
   test('accepts normalized image bounds only when they form a valid rectangle', () {
     final location = RosterSourceLocation.imageBoundingBox(
       reference: 'image:page-1:block-4',
-      bounds: const RosterSourceBounds(
+      bounds: RosterSourceBounds(
         left: 0.1,
         top: 0.2,
         right: 0.4,

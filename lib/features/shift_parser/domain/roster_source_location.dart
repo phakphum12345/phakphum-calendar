@@ -11,13 +11,14 @@ enum RosterSourceLocationKind {
 
 /// Optional normalized image/PDF rectangle, with origin at the top-left.
 class RosterSourceBounds {
-  const RosterSourceBounds({
+  RosterSourceBounds({
     required this.left,
     required this.top,
     required this.right,
     required this.bottom,
   }) {
-    if (left < 0 || top < 0 || right > 1 || bottom > 1 ||
+    if (!left.isFinite || !top.isFinite || !right.isFinite || !bottom.isFinite ||
+        left < 0 || top < 0 || right > 1 || bottom > 1 ||
         right <= left || bottom <= top) {
       throw ArgumentError('Source bounds must be a non-empty rectangle within 0..1.');
     }
