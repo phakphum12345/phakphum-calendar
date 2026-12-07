@@ -309,6 +309,7 @@ void main() {
       expect(reviewResult, isA<Success<GridRosterImportReviewContext>>());
       final context =
           (reviewResult as Success<GridRosterImportReviewContext>).value;
+      expect(context.session.sourceObservations.single.id, 'ocr-observation-0001');
       expect(context.session.requiresHumanReview, isTrue);
       expect(context.session.canCommit, isFalse);
       expect(context.session.assignments, hasLength(2));
@@ -387,9 +388,23 @@ void main() {
       ''',
         sourceFingerprint: 'sha256:cropped-image-fixture',
         sourceFileName: 'roster-photo.png',
+        sourceObservations: [
+          RosterSourceObservation(
+            id: 'ocr-observation-0001',
+            text: 'D',
+            bounds: RosterSourceBounds(
+              left: 0.42,
+              top: 0.31,
+              right: 0.47,
+              bottom: 0.36,
+            ),
+            confidence: 98,
+          ),
+        ],
       );
 
       expect(report.sourceFingerprint, 'sha256:cropped-image-fixture');
+      expect(report.sourceObservations.single.text, 'D');
       expect(report.sections.single.title, 'roster-photo.png');
       expect(report.assignments.single.sourceCell, 'OCR-TEXT:R2C2');
       expect(report.assignments.single.sourceLocation?.kind, RosterSourceLocationKind.ocrTextSequence);
@@ -469,6 +484,8 @@ void main() {
         committedJournal.provenance.lifecycle,
         GridRosterImportLifecycle.committed,
       );
+      expect(committedJournal.provenance.sourceObservations.single.text, 'D');
+      expect(committedJournal.provenance.sourceObservations.single.bounds.left, 0.42);
       expect(
         committedJournal.provenance.assignments.single.sourceCellReference,
         'OCR-TEXT:R2C2',
