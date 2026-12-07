@@ -67,6 +67,7 @@ class MonthlyRosterSection {
     this.sourceSheetTitle,
     this.sourceCells = const [],
     this.orientation = RosterGridOrientation.datesAcrossColumns,
+    this.sourceLocationKind = RosterSourceLocationKind.unknown,
   });
 
   final String title;
@@ -84,6 +85,8 @@ class MonthlyRosterSection {
   /// Original normalized worksheet cells retained for source-bound correction.
   final List<NormalizedCell> sourceCells;
   final RosterGridOrientation orientation;
+  /// Declares whether sourceCells are original coordinates or normalized sequence positions.
+  final RosterSourceLocationKind sourceLocationKind;
 
   bool get hasBlockingDateAnomalies => dateAnomalies.isNotEmpty;
 }
@@ -329,6 +332,7 @@ class MonthlyRosterParseReport {
           title: section.title,
           headerRowIndex: section.headerRowIndex,
           orientation: section.orientation,
+          sourceLocationKind: section.sourceLocationKind,
           assignments: List.unmodifiable(filteredAssignments),
           rowLabels: section.rowLabels,
           dateColumns: section.dateColumns,

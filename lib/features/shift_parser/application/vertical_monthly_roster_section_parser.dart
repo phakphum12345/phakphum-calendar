@@ -449,6 +449,7 @@ class VerticalMonthlyRosterSectionParser {
             title: sectionTitle,
             headerRowIndex: firstRow,
             orientation: RosterGridOrientation.datesDownRows,
+            sourceLocationKind: input.sourceLocationKind,
             assignments: List.unmodifiable(assignments),
             rowLabels: List.unmodifiable(rosterRows.map((row) => row.label)),
             dateColumns: List.unmodifiable(dateColumns),

@@ -11,6 +11,7 @@ import 'package:phakphum_calendar/features/excel_import/domain/import_file.dart'
 import 'package:phakphum_calendar/features/excel_import/domain/workbook_info.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/worksheet_info.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_workbook_scanner.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_parser.dart';
 import 'package:phakphum_calendar/services/local_roster_file_service.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
@@ -391,6 +392,19 @@ void main() {
     expect(report.assignments.first.sourceCell, 'SEQUENCE:R3C2');
     expect(
       report.assignments.first.sourceLocation?.kind,
+      RosterSourceLocationKind.generatedSequence,
+    );
+    expect(
+      report.sections.single.sourceLocationKind,
+      RosterSourceLocationKind.generatedSequence,
+    );
+    final corrected = const MonthlyRosterSectionParser().correctDateColumns(
+      section: report.sections.single,
+      correctedDatesByColumn: {1: DateTime(2026, 11, 1)},
+    );
+    expect(corrected.assignments.first.sourceCell, 'SEQUENCE:R3C2');
+    expect(
+      corrected.assignments.first.sourceLocation?.kind,
       RosterSourceLocationKind.generatedSequence,
     );
   });

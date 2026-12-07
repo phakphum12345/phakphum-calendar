@@ -139,6 +139,8 @@ class MonthlyRosterSectionParser {
       sheetTitle: section.sourceSheetTitle ?? cells.first.sheetTitle,
       timeZone: null,
       cells: List.unmodifiable(cells),
+      sourceLocationKind: section.sourceLocationKind,
+      sourceLocationKind: section.sourceLocationKind,
     );
     final rebuilt = parse(input).sections.where(
       (candidate) =>
@@ -346,6 +348,7 @@ class MonthlyRosterSectionParser {
             MonthlyRosterSection(
               title: title,
               headerRowIndex: headerRow,
+              sourceLocationKind: input.sourceLocationKind,
               assignments: const [],
               sourceSpreadsheetId: input.spreadsheetId,
               sourceSheetId: input.sheetId,
@@ -479,6 +482,7 @@ class MonthlyRosterSectionParser {
         MonthlyRosterSection(
           title: title,
           headerRowIndex: headerRow,
+          sourceLocationKind: input.sourceLocationKind,
           assignments: const [],
           rowLabels: List.unmodifiable(rosterRows.map((row) => row.label)),
           dateColumns: List.unmodifiable(dateColumns),
@@ -573,6 +577,7 @@ class MonthlyRosterSectionParser {
             title: section.title,
             headerRowIndex: section.headerRowIndex,
             orientation: section.orientation,
+            sourceLocationKind: section.sourceLocationKind,
             assignments: List.unmodifiable(assignments),
             rowLabels: section.rowLabels,
             dateColumns: section.dateColumns,
@@ -646,6 +651,7 @@ class MonthlyRosterSectionParser {
         MonthlyRosterSection(
           title: section.title,
           headerRowIndex: section.headerRowIndex,
+          sourceLocationKind: section.sourceLocationKind,
           assignments: List.unmodifiable(assignments),
           rowLabels: section.rowLabels,
           dateColumns: section.dateColumns,
