@@ -4,6 +4,7 @@ import '../../../models/shift.dart';
 import '../../../domain/entities/shift_template.dart';
 import '../../../services/shift_color_service.dart';
 import '../domain/shift_parser_input.dart';
+import '../domain/roster_source_location.dart';
 import '../domain/normalized_cell.dart';
 import '../domain/roster_layout_profile.dart';
 import '../domain/roster_grid_axis_mapping.dart';
@@ -540,6 +541,11 @@ class MonthlyRosterSectionParser {
                 cellsByCoordinate[(sourceRow, sourceColumn)];
             final worker = workerCell?.text?.toString().trim() ?? '';
             if (worker.isEmpty) continue;
+            final sourceReference = _sourceCellReference(
+              input,
+              rowIndex: sourceRow,
+              columnIndex: sourceColumn,
+            );
             assignments.add(
               MonthlyRosterAssignment(
                 sectionTitle: section.title,
@@ -548,15 +554,10 @@ class MonthlyRosterSectionParser {
                 columnIndex: sourceColumn,
                 workerName: worker,
                 date: dateColumn.date,
-                sourceCell: A1Notation.fromZeroBased(
-                  rowIndex: sourceRow,
-                  columnIndex: sourceColumn,
-                ),
-                sourceLocation: RosterSourceLocation.originalGridCell(
-                  reference: A1Notation.fromZeroBased(
-                    rowIndex: sourceRow,
-                    columnIndex: sourceColumn,
-                  ),
+                sourceCell: sourceReference,
+                sourceLocation: _sourceLocation(
+                  input,
+                  reference: sourceReference,
                   rowIndex: sourceRow,
                   columnIndex: sourceColumn,
                 ),
@@ -614,6 +615,11 @@ class MonthlyRosterSectionParser {
               cellsByCoordinate[(row.rowIndex, dateColumn.columnIndex)];
           final worker = workerCell?.text?.toString().trim() ?? '';
           if (worker.isEmpty) continue;
+          final sourceReference = _sourceCellReference(
+            input,
+            rowIndex: row.rowIndex,
+            columnIndex: dateColumn.columnIndex,
+          );
           assignments.add(
             MonthlyRosterAssignment(
               sectionTitle: section.title,
@@ -622,15 +628,10 @@ class MonthlyRosterSectionParser {
               columnIndex: dateColumn.columnIndex,
               workerName: worker,
               date: dateColumn.date,
-              sourceCell: A1Notation.fromZeroBased(
-                rowIndex: row.rowIndex,
-                columnIndex: dateColumn.columnIndex,
-              ),
-              sourceLocation: RosterSourceLocation.originalGridCell(
-                reference: A1Notation.fromZeroBased(
-                  rowIndex: row.rowIndex,
-                  columnIndex: dateColumn.columnIndex,
-                ),
+              sourceCell: sourceReference,
+              sourceLocation: _sourceLocation(
+                input,
+                reference: sourceReference,
                 rowIndex: row.rowIndex,
                 columnIndex: dateColumn.columnIndex,
               ),
@@ -1632,4 +1633,64 @@ class MonthlyRosterShiftRuleResolution {
 
   /// Mapping evidence alone never authorizes persistence.
   bool get canCommit => false;
+  String _sourceCellReference(
+    ShiftParserInput input, {
+    required int rowIndex,
+    required int columnIndex,
+  }) {
+    return switch (input.sourceLocationKind) {
+      RosterSourceLocationKind.originalGridCell =>
+        A1Notation.fromZeroBased(
+          rowIndex: rowIndex,
+          columnIndex: columnIndex,
+        ),
+      RosterSourceLocationKind.generatedSequence =>
+        'SEQUENCE:R${rowIndex + 1}C${columnIndex + 1}',
+      RosterSourceLocationKind.unknown =>
+        'UNKNOWN:R${rowIndex + 1}C${columnIndex + 1}',
+      RosterSourceLocationKind.ocrTextSequence =>
+        'OCR-TEXT:R${rowIndex + 1}C${columnIndex + 1}',
+      RosterSourceLocationKind.imageBoundingBox ||
+      RosterSourceLocationKind.pdfTextGeometry =>
+        throw StateError(
+          'Geometric source locations must be supplied by their source adapter.',
+        ),
+    };
+  }
+
+  RosterSourceLocation _sourceLocation(
+    ShiftParserInput input, {
+    required String reference,
+    required int rowIndex,
+    required int columnIndex,
+  }) {
+    return switch (input.sourceLocationKind) {
+      RosterSourceLocationKind.originalGridCell =>
+        RosterSourceLocation.originalGridCell(
+          reference: reference,
+          rowIndex: rowIndex,
+          columnIndex: columnIndex,
+        ),
+      RosterSourceLocationKind.generatedSequence =>
+        RosterSourceLocation.generatedSequence(
+          reference: reference,
+          rowIndex: rowIndex,
+          columnIndex: columnIndex,
+        ),
+      RosterSourceLocationKind.unknown =>
+        RosterSourceLocation.unknown(reference: reference),
+      RosterSourceLocationKind.ocrTextSequence =>
+        RosterSourceLocation.ocrTextSequence(
+          reference: reference,
+          rowIndex: rowIndex,
+          columnIndex: columnIndex,
+        ),
+      RosterSourceLocationKind.imageBoundingBox ||
+      RosterSourceLocationKind.pdfTextGeometry =>
+        throw StateError(
+          'Geometric source locations must be supplied by their source adapter.',
+        ),
+    };
+  }
+
 }

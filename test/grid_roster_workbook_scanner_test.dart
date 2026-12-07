@@ -13,6 +13,7 @@ import 'package:phakphum_calendar/features/excel_import/domain/worksheet_info.da
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_workbook_scanner.dart';
 import 'package:phakphum_calendar/services/local_roster_file_service.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
 void main() {
   const scanner = GridRosterWorkbookScanner();
@@ -51,6 +52,10 @@ void main() {
     expect(report.warnings, hasLength(1));
     expect(report.assignments.first.spreadsheetId, isEmpty);
     expect(report.assignments.first.sourceUrl, isNull);
+    expect(
+      report.assignments.first.sourceLocation?.kind,
+      RosterSourceLocationKind.originalGridCell,
+    );
   });
 
   test('scans vertical date axes through the Grid XLSX import path', () {
@@ -383,6 +388,11 @@ void main() {
     expect(report.assignments, hasLength(7));
     expect(report.sourceFingerprint, fingerprint);
     expect(report.sheetSummaries.single.title, 'ไฟล์ในเครื่อง');
+    expect(report.assignments.first.sourceCell, 'SEQUENCE:R3C2');
+    expect(
+      report.assignments.first.sourceLocation?.kind,
+      RosterSourceLocationKind.generatedSequence,
+    );
   });
 
   test('source fingerprint is deterministic for the same workbook bytes', () {

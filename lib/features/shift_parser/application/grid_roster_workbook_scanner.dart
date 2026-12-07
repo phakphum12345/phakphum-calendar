@@ -9,6 +9,7 @@ import '../domain/a1_notation.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/normalized_cell.dart';
 import '../domain/shift_parser_input.dart';
+import '../domain/roster_source_location.dart';
 import '../../google_sheets/domain/sheet_color.dart';
 import 'monthly_roster_section_parser.dart';
 
@@ -79,6 +80,7 @@ class GridRosterExcelInputAdapter {
       sheetTitle: worksheet.name,
       timeZone: timeZone,
       cells: List.unmodifiable(cells),
+      sourceLocationKind: RosterSourceLocationKind.originalGridCell,
     );
   }
 }
@@ -141,6 +143,7 @@ class GridRosterSnapshotInputAdapter {
       sheetTitle: snapshot.title,
       timeZone: timeZone,
       cells: List.unmodifiable(cells),
+      sourceLocationKind: RosterSourceLocationKind.generatedSequence,
     );
   }
 }
