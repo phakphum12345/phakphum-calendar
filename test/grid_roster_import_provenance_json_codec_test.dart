@@ -11,6 +11,7 @@ void main() {
   GridRosterImportProvenance fixture({
     GridRosterImportLifecycle lifecycle = GridRosterImportLifecycle.prepared,
     String? sourceRevisionId = 'drive-revision-17',
+    GridRosterOcrLayoutReview? ocrLayoutReview,
   }) {
     return GridRosterImportProvenance(
       importRunId: 'run-001',
@@ -23,6 +24,7 @@ void main() {
       acceptedScheduleFingerprint:
           lifecycle == GridRosterImportLifecycle.committed ? 'sha256:accepted' : null,
       sourceRevisionId: sourceRevisionId,
+      ocrLayoutReview: ocrLayoutReview,
       imageProvenance: RosterImageProvenance(
         sourceFileName: 'roster.png',
         originalFingerprint: 'sha256:original',
@@ -186,6 +188,31 @@ void main() {
       () => codec.decode(jsonEncode(json)),
       throwsA(isA<GridRosterProvenanceCodecException>()),
     );
+  });
+
+  test('round-trips reviewer-confirmed OCR layout mapping', () {
+    final review = GridRosterOcrLayoutReview(
+      sourceFingerprint: 'sha256:source',
+      coordinateSpace: 'cropped_image_normalized_top_left',
+      orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+      dateHeaderIndex: 0,
+      employeeHeaderIndex: 0,
+      reviewerId: 'reviewer-ocr',
+      reviewedAtUtc: DateTime.utc(2026, 12, 7, 12),
+      sourceObservationIds: const ['ocr-observation-0001'],
+    );
+    final original = fixture(ocrLayoutReview: review);
+    final decoded = codec.decode(codec.encode(original));
+
+    expect(decoded.ocrLayoutReview, isNotNull);
+    expect(decoded.ocrLayoutReview!.sourceFingerprint, 'sha256:source');
+    expect(decoded.ocrLayoutReview!.orientation,
+        GridRosterOcrLayoutOrientation.datesAcrossColumns);
+    expect(decoded.ocrLayoutReview!.dateHeaderIndex, 0);
+    expect(decoded.ocrLayoutReview!.employeeHeaderIndex, 0);
+    expect(decoded.ocrLayoutReview!.reviewerId, 'reviewer-ocr');
+    expect(decoded.ocrLayoutReview!.sourceObservationIds,
+        ['ocr-observation-0001']);
   });
 
   test('serialized envelope does not contain workbook bytes or raw cell values', () {
