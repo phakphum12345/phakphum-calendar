@@ -26,8 +26,9 @@ class CroppedImageRosterCapture {
 
 /// Selects, crops and locally recognizes a roster screenshot.
 ///
-/// The OCR output remains editable. The caller receives text and a fingerprint
-/// only; this page never writes a Schedule or changes the source image.
+/// The OCR output remains editable. The capture carries original/cropped image
+/// fingerprints and measured dimensions; crop-to-original geometry stays unknown
+/// until the cropper exposes its actual crop rectangle.
 class CroppedImageRosterImportPage extends StatefulWidget {
   const CroppedImageRosterImportPage({super.key});
 
