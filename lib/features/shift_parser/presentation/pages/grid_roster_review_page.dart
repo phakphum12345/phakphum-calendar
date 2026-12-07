@@ -10,6 +10,7 @@ import '../../application/grid_roster_review_session.dart';
 import '../../../excel_import/application/roster_ocr_layout_candidate.dart';
 import '../../application/monthly_roster_section_parser.dart';
 import '../../domain/monthly_roster_section.dart';
+import '../../domain/grid_roster_import_provenance.dart';
 import '../../domain/roster_grid_axis_mapping.dart';
 import '../../domain/shift_parser_input.dart';
 
@@ -45,6 +46,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, String> _dateAnomalyChoices = {};
   late GridRosterImportReviewContext _reviewContext;
   bool _saving = false;
+  bool _confirmOcrLayout = false;
+  GridRosterOcrLayoutOrientation _ocrOrientation =
+      GridRosterOcrLayoutOrientation.datesAcrossColumns;
+  int _ocrDateHeaderIndex = 0;
+  int _ocrEmployeeHeaderIndex = 0;
   String? _error;
 
   @override
@@ -210,6 +216,115 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                                 'ไม่ใช่เซลล์จริงและห้ามใช้แทนการตรวจสอบต้นฉบับ',
                               ),
                             ),
+                          if (ocrLayoutCandidate?.hasTwoDimensionalEvidence ?? false) ...[
+                            const Divider(),
+                            CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              value: _confirmOcrLayout,
+                              title: const Text('ยืนยันโครงสร้างตาราง OCR ด้วยตนเอง'),
+                              subtitle: const Text(
+                                'บันทึกเฉพาะแนวตารางและตำแหน่งหัวข้อมูลที่ผู้ตรวจเลือก '
+                                'ยังไม่สร้างรายการเวรหรือแทนการตรวจทุกช่อง',
+                              ),
+                              onChanged: _saving
+                                  ? null
+                                  : (value) => setState(
+                                        () => _confirmOcrLayout = value ?? false,
+                                      ),
+                            ),
+                            if (_confirmOcrLayout) ...[
+                              DropdownButtonFormField<GridRosterOcrLayoutOrientation>(
+                                value: _ocrOrientation,
+                                decoration: const InputDecoration(
+                                  labelText: 'ทิศทางวันที่ในตาราง OCR',
+                                  border: OutlineInputBorder(),
+                                ),
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+                                    child: Text('วันที่เรียงตามคอลัมน์'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: GridRosterOcrLayoutOrientation.datesDownRows,
+                                    child: Text('วันที่เรียงตามแถว'),
+                                  ),
+                                ],
+                                onChanged: _saving
+                                    ? null
+                                    : (value) {
+                                        if (value == null) return;
+                                        setState(() {
+                                          _ocrOrientation = value;
+                                          _ocrDateHeaderIndex = 0;
+                                          _ocrEmployeeHeaderIndex = 0;
+                                        });
+                                      },
+                              ),
+                              const SizedBox(height: 8),
+                              DropdownButtonFormField<int>(
+                                value: _ocrDateHeaderIndex,
+                                decoration: InputDecoration(
+                                  labelText: _ocrOrientation ==
+                                          GridRosterOcrLayoutOrientation.datesAcrossColumns
+                                      ? 'แถวที่มีหัววันที่'
+                                      : 'แนวคอลัมน์ที่มีหัววันที่',
+                                  border: const OutlineInputBorder(),
+                                ),
+                                items: [
+                                  for (var index = 0;
+                                      index < (_ocrOrientation ==
+                                              GridRosterOcrLayoutOrientation.datesAcrossColumns
+                                          ? ocrLayoutCandidate!.rows.length
+                                          : ocrLayoutCandidate!.columns.length);
+                                      index++)
+                                    DropdownMenuItem(
+                                      value: index,
+                                      child: Text('ตำแหน่ง ${index + 1}'),
+                                    ),
+                                ],
+                                onChanged: _saving
+                                    ? null
+                                    : (value) => setState(
+                                          () => _ocrDateHeaderIndex = value ?? 0,
+                                        ),
+                              ),
+                              const SizedBox(height: 8),
+                              DropdownButtonFormField<int>(
+                                value: _ocrEmployeeHeaderIndex,
+                                decoration: InputDecoration(
+                                  labelText: _ocrOrientation ==
+                                          GridRosterOcrLayoutOrientation.datesAcrossColumns
+                                      ? 'แนวคอลัมน์ที่มีชื่อบุคลากร'
+                                      : 'แถวที่มีชื่อบุคลากร',
+                                  border: const OutlineInputBorder(),
+                                ),
+                                items: [
+                                  for (var index = 0;
+                                      index < (_ocrOrientation ==
+                                              GridRosterOcrLayoutOrientation.datesAcrossColumns
+                                          ? ocrLayoutCandidate!.columns.length
+                                          : ocrLayoutCandidate!.rows.length);
+                                      index++)
+                                    DropdownMenuItem(
+                                      value: index,
+                                      child: Text('ตำแหน่ง ${index + 1}'),
+                                    ),
+                                ],
+                                onChanged: _saving
+                                    ? null
+                                    : (value) => setState(
+                                          () => _ocrEmployeeHeaderIndex = value ?? 0,
+                                        ),
+                              ),
+                              const Padding(
+                                padding: EdgeInsets.only(top: 8),
+                                child: Text(
+                                  'การเลือกนี้จะถูกบันทึกเป็นหลักฐานการตีความของผู้ตรวจ '
+                                  'ไม่ใช่การรับรองว่า OCR อ่านค่าทุกช่องถูกต้อง',
+                                ),
+                              ),
+                            ],
+                          ],
                           for (final observation in session.sourceObservations)
                             ListTile(
                               dense: true,
@@ -833,6 +948,49 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
 
     final decisions = <String, GridRosterAssignmentDecision>{};
     final reviewedAt = DateTime.now().toUtc();
+    GridRosterOcrLayoutReview? ocrLayoutReview;
+    if (_confirmOcrLayout) {
+      final candidate = _reviewContext.session.sourceObservations.isEmpty
+          ? null
+          : RosterOcrLayoutCandidate.buildFromSourceObservations(
+              _reviewContext.session.sourceObservations,
+            );
+      if (candidate == null ||
+          !candidate.hasTwoDimensionalEvidence ||
+          _reviewContext.session.sourceObservations.isEmpty ||
+          _ocrDateHeaderIndex >=
+              (_ocrOrientation == GridRosterOcrLayoutOrientation.datesAcrossColumns
+                  ? candidate.rows.length
+                  : candidate.columns.length) ||
+          _ocrEmployeeHeaderIndex >=
+              (_ocrOrientation == GridRosterOcrLayoutOrientation.datesAcrossColumns
+                  ? candidate.columns.length
+                  : candidate.rows.length)) {
+        setState(() => _error =
+            'โครงสร้าง OCR ที่เลือกไม่ตรงกับหลักฐานต้นฉบับ กรุณาตรวจและเลือกใหม่');
+        return;
+      }
+      final coordinateSpaces = _reviewContext.session.sourceObservations
+          .map((item) => item.coordinateSpace)
+          .toSet();
+      if (coordinateSpaces.length != 1) {
+        setState(() => _error =
+            'หลักฐาน OCR มีหลาย coordinate space จึงไม่สามารถยืนยันร่วมกันได้');
+        return;
+      }
+      ocrLayoutReview = GridRosterOcrLayoutReview(
+        sourceFingerprint: _reviewContext.session.sourceFingerprint,
+        coordinateSpace: coordinateSpaces.single,
+        orientation: _ocrOrientation,
+        dateHeaderIndex: _ocrDateHeaderIndex,
+        employeeHeaderIndex: _ocrEmployeeHeaderIndex,
+        reviewerId: reviewerId,
+        reviewedAtUtc: reviewedAt,
+        sourceObservationIds: _reviewContext.session.sourceObservations
+            .map((item) => item.id)
+            .toList(growable: false),
+      );
+    }
     var includedCount = 0;
     for (final review in _reviewContext.session.assignments) {
       final sourceId = GridRosterCanonicalConverter.assignmentId(
@@ -881,6 +1039,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       importRunId: 'grid-${reviewedAt.microsecondsSinceEpoch}',
       parserVersion: 'grid-roster/1',
       createdAtUtc: reviewedAt,
+      ocrLayoutReview: ocrLayoutReview,
     );
     if (conversion case Failure<GridRosterCanonicalConversionResult>()) {
       setState(() {
