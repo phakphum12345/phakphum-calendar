@@ -18,6 +18,7 @@ import 'grid_roster_workbook_scanner.dart';
 import '../domain/monthly_roster_section.dart';
 import 'grid_roster_canonical_converter.dart';
 import 'grid_roster_review_session.dart';
+import 'image_roster_grid_parser.dart';
 
 /// Outcome of inspecting a committed Grid import journal.
 enum GridRosterRecoveryDisposition {
@@ -80,6 +81,7 @@ class GridRosterImportWorkflow {
     required this.journal,
     this.remoteJournalGateway,
     this.workbookScanner = const GridRosterWorkbookScanner(),
+    this.imageRosterGridParser = const ImageRosterGridParser(),
     this.reviewSessionBuilder = const GridRosterReviewSessionBuilder(),
     this.canonicalConverter = const GridRosterCanonicalConverter(),
     this.scheduleCodec = const ScheduleJsonCodec(),
@@ -89,9 +91,29 @@ class GridRosterImportWorkflow {
   final GridRosterBundleJournal journal;
   final GridRosterImportJournalGateway? remoteJournalGateway;
   final GridRosterWorkbookScanner workbookScanner;
+  final ImageRosterGridParser imageRosterGridParser;
   final GridRosterReviewSessionBuilder reviewSessionBuilder;
   final GridRosterCanonicalConverter canonicalConverter;
   final ScheduleJsonCodec scheduleCodec;
+
+  /// Converts corrected OCR text from a cropped image into the same
+  /// source-bound Grid report consumed by [prepareReview], [convert] and
+  /// [commit]. The image fingerprint is supplied by the capture layer; OCR
+  /// never authorizes a Schedule write or bypasses human review.
+  MonthlyRosterParseReport scanRecognizedImage({
+    required String recognizedText,
+    required String sourceFingerprint,
+    required String sourceFileName,
+  }) {
+    if (sourceFileName.trim().isEmpty) {
+      throw ArgumentError.value(sourceFileName, 'sourceFileName');
+    }
+    return imageRosterGridParser.parse(
+      recognizedText: recognizedText,
+      sourceFingerprint: sourceFingerprint,
+      sourceSheetTitle: sourceFileName.trim(),
+    );
+  }
 
   MonthlyRosterParseReport scanWorkbook({
     required WorkbookInfo workbook,
