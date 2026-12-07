@@ -23,6 +23,11 @@ void main() {
       acceptedScheduleFingerprint:
           lifecycle == GridRosterImportLifecycle.committed ? 'sha256:accepted' : null,
       sourceRevisionId: sourceRevisionId,
+      imageProvenance: RosterImageProvenance(
+        sourceFileName: 'roster.png', originalFingerprint: 'sha256:original',
+        croppedFingerprint: 'sha256:cropped', originalWidth: 1600, originalHeight: 1200,
+        croppedWidth: 800, croppedHeight: 600, cropRectInOriginalImage: null,
+      ),
       sourceObservations: [
         RosterSourceObservation(
           id: 'ocr-observation-0001',
@@ -89,6 +94,11 @@ void main() {
 
     expect(decoded.importRunId, original.importRunId);
     expect(decoded.sourceRevisionId, original.sourceRevisionId);
+    expect(decoded.imageProvenance?.originalFingerprint, 'sha256:original');
+    expect(decoded.imageProvenance?.croppedFingerprint, 'sha256:cropped');
+    expect(decoded.imageProvenance?.originalWidth, 1600);
+    expect(decoded.imageProvenance?.cropRectInOriginalImage, isNull);
+    expect(decoded.imageProvenance?.hasOriginalImageTransform, isFalse);
     expect(decoded.createdAtUtc, original.createdAtUtc);
     expect(decoded.sections.single.startDate, DateTime.utc(2026, 11, 16));
     expect(decoded.assignments.map((item) => item.reviewDecision), [
@@ -119,6 +129,7 @@ void main() {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     final provenance = json['provenance']! as Map<String, Object?>;
     provenance.remove('sourceRevisionId');
+    provenance.remove('imageProvenance');
     provenance.remove('sourceObservations');
     final assignments = provenance['assignments']! as List<Object?>;
     (assignments.first! as Map<String, Object?>).remove('sourceLocationKind');
@@ -126,6 +137,7 @@ void main() {
     final decoded = codec.decode(jsonEncode(json));
 
     expect(decoded.sourceRevisionId, isNull);
+    expect(decoded.imageProvenance, isNull);
     expect(decoded.sourceObservations, isEmpty);
     expect(decoded.assignments.first.sourceLocationKind, isNull);
   });

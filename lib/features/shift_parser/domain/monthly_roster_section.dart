@@ -165,6 +165,7 @@ class MonthlyRosterParseReport {
     this.sheetSummaries = const [],
     this.sourceFingerprint,
     this.sourceObservations = const [],
+    this.imageProvenance,
   });
 
   final List<MonthlyRosterSection> sections;
@@ -174,6 +175,8 @@ class MonthlyRosterParseReport {
   final String? sourceFingerprint;
   /// OCR word/line geometry retained independently from parsed assignments.
   final List<RosterSourceObservation> sourceObservations;
+  /// Original/cropped image lineage, independent of cropped-space OCR bounds.
+  final RosterImageProvenance? imageProvenance;
 
   List<MonthlyRosterDateAnomaly> get blockingDateAnomalies => [
     for (final section in sections) ...section.dateAnomalies,

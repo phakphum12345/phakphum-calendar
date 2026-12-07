@@ -31,6 +31,7 @@ class GridRosterImportProvenanceJsonCodec {
       'lifecycle': value.lifecycle.name,
       'acceptedScheduleFingerprint': value.acceptedScheduleFingerprint,
       'sourceRevisionId': value.sourceRevisionId,
+      'imageProvenance': value.imageProvenance?.toMap(),
       'sourceObservations': [
         for (final observation in value.sourceObservations)
           {
@@ -206,12 +207,41 @@ class GridRosterImportProvenanceJsonCodec {
         'sourceRevisionId',
         r'$.provenance',
       ),
+      imageProvenance: _optionalImageProvenance(json['imageProvenance'], r'$.provenance.imageProvenance'),
       sections: sections,
       assignments: assignments,
       diagnostics: diagnostics,
       sourceObservations: sourceObservations,
     );
   }
+}
+
+RosterImageProvenance? _optionalImageProvenance(Object? value, String path) {
+  if (value == null) return null;
+  final item = _object(value, path);
+  final original = _object(item['originalDimensions'], '$path.originalDimensions');
+  final cropped = _object(item['croppedDimensions'], '$path.croppedDimensions');
+  final rawRect = item['cropRectInOriginalImage'];
+  RosterImagePixelRect? rect;
+  if (rawRect != null) {
+    final bounds = _object(rawRect, '$path.cropRectInOriginalImage');
+    rect = RosterImagePixelRect(
+      left: _integer(bounds, 'left', '$path.cropRectInOriginalImage.left'),
+      top: _integer(bounds, 'top', '$path.cropRectInOriginalImage.top'),
+      right: _integer(bounds, 'right', '$path.cropRectInOriginalImage.right'),
+      bottom: _integer(bounds, 'bottom', '$path.cropRectInOriginalImage.bottom'),
+    );
+  }
+  return RosterImageProvenance(
+    sourceFileName: _string(item, 'sourceFileName', '$path.sourceFileName'),
+    originalFingerprint: _string(item, 'originalFingerprint', '$path.originalFingerprint'),
+    croppedFingerprint: _string(item, 'croppedFingerprint', '$path.croppedFingerprint'),
+    originalWidth: _integer(original, 'width', '$path.originalDimensions.width'),
+    originalHeight: _integer(original, 'height', '$path.originalDimensions.height'),
+    croppedWidth: _integer(cropped, 'width', '$path.croppedDimensions.width'),
+    croppedHeight: _integer(cropped, 'height', '$path.croppedDimensions.height'),
+    cropRectInOriginalImage: rect,
+  );
 }
 
 String? _dateOnly(DateTime? value) => value == null

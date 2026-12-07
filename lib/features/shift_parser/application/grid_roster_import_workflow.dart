@@ -110,6 +110,7 @@ class GridRosterImportWorkflow {
     required String sourceFingerprint,
     required String sourceFileName,
     List<RosterSourceObservation> sourceObservations = const [],
+    RosterImageProvenance? imageProvenance,
   }) {
     if (sourceFileName.trim().isEmpty) {
       throw ArgumentError.value(sourceFileName, 'sourceFileName');
@@ -126,6 +127,7 @@ class GridRosterImportWorkflow {
       sheetSummaries: parsed.sheetSummaries,
       sourceFingerprint: parsed.sourceFingerprint,
       sourceObservations: List.unmodifiable(sourceObservations),
+      imageProvenance: imageProvenance,
     );
   }
 

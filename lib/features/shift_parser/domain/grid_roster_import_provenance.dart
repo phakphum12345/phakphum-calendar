@@ -163,6 +163,7 @@ class GridRosterImportProvenance {
     required List<GridRosterProvenanceDiagnostic> diagnostics,
     this.acceptedScheduleFingerprint,
     this.sourceRevisionId,
+    this.imageProvenance,
     List<RosterSourceObservation> sourceObservations = const [],
   }) : createdAtUtc = _asUtc(createdAtUtc),
        sections = List.unmodifiable(sections),
@@ -239,6 +240,7 @@ class GridRosterImportProvenance {
   final GridRosterImportLifecycle lifecycle;
   final String? acceptedScheduleFingerprint;
   final String? sourceRevisionId;
+  final RosterImageProvenance? imageProvenance;
   final List<GridRosterProvenanceSection> sections;
   final List<GridRosterAssignmentProvenance> assignments;
   final List<GridRosterProvenanceDiagnostic> diagnostics;

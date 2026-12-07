@@ -48,6 +48,7 @@ class GridRosterReviewSession {
     this.sourceSheetCount = 0,
     List<String> warnings = const [],
     List<RosterSourceObservation> sourceObservations = const [],
+    this.imageProvenance,
   }) : sections = List.unmodifiable(sections),
        warnings = List.unmodifiable(warnings),
        sourceObservations = List.unmodifiable(sourceObservations);
@@ -60,6 +61,7 @@ class GridRosterReviewSession {
   final List<String> warnings;
   /// Provider geometry retained as evidence, not promoted to assignment cells.
   final List<RosterSourceObservation> sourceObservations;
+  final RosterImageProvenance? imageProvenance;
 
   List<GridRosterAssignmentReview> get assignments => [
     for (final section in sections) ...section.assignments,
@@ -138,6 +140,7 @@ class GridRosterReviewSessionBuilder {
       sourceSheetCount: report.sourceSheetCount,
       warnings: report.warnings,
       sourceObservations: report.sourceObservations,
+      imageProvenance: report.imageProvenance,
     );
   }
 

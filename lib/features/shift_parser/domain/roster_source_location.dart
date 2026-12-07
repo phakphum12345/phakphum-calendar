@@ -30,6 +30,45 @@ class RosterSourceBounds {
   final double bottom;
 }
 
+/// Original/cropped image lineage. A null crop rectangle is explicitly unknown;
+/// OCR observation bounds remain in cropped-image normalized coordinates.
+class RosterImageProvenance {
+  RosterImageProvenance({required this.sourceFileName, required this.originalFingerprint, required this.croppedFingerprint, required this.originalWidth, required this.originalHeight, required this.croppedWidth, required this.croppedHeight, required this.cropRectInOriginalImage}) {
+    if (sourceFileName.trim().isEmpty || originalFingerprint.trim().isEmpty || croppedFingerprint.trim().isEmpty) throw ArgumentError('Image provenance identifiers must not be empty.');
+    if (originalWidth <= 0 || originalHeight <= 0 || croppedWidth <= 0 || croppedHeight <= 0) throw ArgumentError('Image dimensions must be positive.');
+    final rect = cropRectInOriginalImage;
+    if (rect != null && (rect.left < 0 || rect.top < 0 || rect.right > originalWidth || rect.bottom > originalHeight || rect.right <= rect.left || rect.bottom <= rect.top)) throw ArgumentError('Crop rectangle must be inside the original image.');
+  }
+  final String sourceFileName;
+  final String originalFingerprint;
+  final String croppedFingerprint;
+  final int originalWidth;
+  final int originalHeight;
+  final int croppedWidth;
+  final int croppedHeight;
+  final RosterImagePixelRect? cropRectInOriginalImage;
+  bool get hasOriginalImageTransform => cropRectInOriginalImage != null;
+  Map<String, Object?> toMap() => {
+    'sourceFileName': sourceFileName,
+    'originalFingerprint': originalFingerprint,
+    'croppedFingerprint': croppedFingerprint,
+    'originalDimensions': {'width': originalWidth, 'height': originalHeight},
+    'croppedDimensions': {'width': croppedWidth, 'height': croppedHeight},
+    'cropRectInOriginalImage': cropRectInOriginalImage?.toMap(),
+    'cropTransformStatus': hasOriginalImageTransform ? 'known' : 'unknown',
+    'ocrGeometryCoordinateSpace': 'cropped_image_normalized',
+  };
+}
+
+class RosterImagePixelRect {
+  const RosterImagePixelRect({required this.left, required this.top, required this.right, required this.bottom});
+  final int left;
+  final int top;
+  final int right;
+  final int bottom;
+  Map<String, int> toMap() => {'left': left, 'top': top, 'right': right, 'bottom': bottom};
+}
+
 /// Typed source evidence for a roster assignment.
 class RosterSourceLocation {
   const RosterSourceLocation._({

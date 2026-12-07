@@ -839,6 +839,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
         sourceFingerprint: capture.sourceFingerprint,
         sourceFileName: capture.sourceFileName,
         sourceObservations: capture.ocrResult.sourceObservations,
+        imageProvenance: capture.imageProvenance,
       );
       if (report.assignments.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(

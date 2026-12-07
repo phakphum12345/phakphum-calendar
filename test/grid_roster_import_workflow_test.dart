@@ -388,6 +388,11 @@ void main() {
       ''',
         sourceFingerprint: 'sha256:cropped-image-fixture',
         sourceFileName: 'roster-photo.png',
+        imageProvenance: RosterImageProvenance(
+          sourceFileName: 'roster-photo.png', originalFingerprint: 'sha256:original-image-fixture',
+          croppedFingerprint: 'sha256:cropped-image-fixture', originalWidth: 1600, originalHeight: 1200,
+          croppedWidth: 800, croppedHeight: 600, cropRectInOriginalImage: null,
+        ),
         sourceObservations: [
           RosterSourceObservation(
             id: 'ocr-observation-0001',
@@ -405,6 +410,8 @@ void main() {
 
       expect(report.sourceFingerprint, 'sha256:cropped-image-fixture');
       expect(report.sourceObservations.single.text, 'D');
+      expect(report.imageProvenance?.originalFingerprint, 'sha256:original-image-fixture');
+      expect(report.imageProvenance?.cropRectInOriginalImage, isNull);
       expect(report.sections.single.title, 'roster-photo.png');
       expect(report.assignments.single.sourceCell, 'OCR-TEXT:R2C2');
       expect(report.assignments.single.sourceLocation?.kind, RosterSourceLocationKind.ocrTextSequence);
@@ -434,6 +441,8 @@ void main() {
       expect(context.session.requiresHumanReview, isTrue);
       expect(context.session.canCommit, isFalse);
       expect(context.session.assignments.single.source.sourceCell, 'OCR-TEXT:R2C2');
+      expect(context.session.imageProvenance?.croppedFingerprint, 'sha256:cropped-image-fixture');
+      expect(context.session.imageProvenance?.hasOriginalImageTransform, isFalse);
 
       final source = context.session.assignments.single.source;
       final sourceId = GridRosterCanonicalConverter.assignmentId(
@@ -484,6 +493,9 @@ void main() {
         committedJournal.provenance.lifecycle,
         GridRosterImportLifecycle.committed,
       );
+      expect(committedJournal.provenance.imageProvenance?.originalFingerprint, 'sha256:original-image-fixture');
+      expect(committedJournal.provenance.imageProvenance?.croppedFingerprint, 'sha256:cropped-image-fixture');
+      expect(committedJournal.provenance.imageProvenance?.cropRectInOriginalImage, isNull);
       expect(committedJournal.provenance.sourceObservations.single.text, '[redacted]');
       expect(committedJournal.provenance.sourceObservations.single.textRedacted, isTrue);
       expect(committedJournal.provenance.sourceObservations.single.bounds.left, 0.42);
