@@ -109,6 +109,10 @@ void main() {
       find.textContaining('พิกัดกลับสู่ภาพต้นฉบับ: ยังไม่ทราบ'),
       findsOneWidget,
     );
+    final imageEvidenceHeading = find.text('หลักฐานแหล่งที่มาของภาพ');
+    await tester.ensureVisible(imageEvidenceHeading);
+    await tester.tap(imageEvidenceHeading);
+    await tester.pumpAndSettle();
     expect(find.text('Original image fingerprint'), findsOneWidget);
     expect(find.text('Cropped image fingerprint'), findsOneWidget);
 
