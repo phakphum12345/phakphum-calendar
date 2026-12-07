@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../../shift_parser/application/image_roster_grid_parser.dart';
 import 'cropped_image_roster_import_page.dart';
 
 import '../../../../core/google/google_scopes.dart';
@@ -721,10 +720,10 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
     ShiftTemplateController? templateController;
     try {
       if (!await _ensureNoPendingRecovery(workflow) || !mounted) return;
-      final report = const ImageRosterGridParser().parse(
+      final report = workflow.scanRecognizedImage(
         recognizedText: capture.text,
         sourceFingerprint: capture.sourceFingerprint,
-        sourceSheetTitle: 'ภาพ ${capture.sourceFileName}',
+        sourceFileName: capture.sourceFileName,
       );
       if (report.assignments.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
