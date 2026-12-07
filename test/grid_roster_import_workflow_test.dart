@@ -908,8 +908,8 @@ SpreadsheetSheetSnapshot _googleSheetsSheet({
         SheetCell(
           sheetId: id,
           rowIndex: 1,
-          columnIndex: day,
-          a1: '${_googleSheetsColumnName(day)}2',
+          columnIndex: day - startDay + 1,
+          a1: '${_googleSheetsColumnName(day - startDay + 1)}2',
           formattedValue: '$day',
         ),
       SheetCell(
