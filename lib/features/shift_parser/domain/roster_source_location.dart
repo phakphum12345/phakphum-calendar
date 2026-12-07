@@ -1,0 +1,131 @@
+/// Describes what a source locator actually represents. Coordinates are never
+/// assumed to be original worksheet coordinates merely because they are numeric.
+enum RosterSourceLocationKind {
+  originalGridCell,
+  ocrTextSequence,
+  imageBoundingBox,
+  pdfTextGeometry,
+  generatedSequence,
+  unknown,
+}
+
+/// Optional normalized image/PDF rectangle, with origin at the top-left.
+class RosterSourceBounds {
+  const RosterSourceBounds({
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+  }) {
+    if (left < 0 || top < 0 || right > 1 || bottom > 1 ||
+        right <= left || bottom <= top) {
+      throw ArgumentError('Source bounds must be a non-empty rectangle within 0..1.');
+    }
+  }
+
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+}
+
+/// Typed source evidence for a roster assignment.
+class RosterSourceLocation {
+  const RosterSourceLocation._({
+    required this.kind,
+    required this.reference,
+    this.rowIndex,
+    this.columnIndex,
+    this.bounds,
+  });
+
+  factory RosterSourceLocation.originalGridCell({
+    required String reference,
+    required int rowIndex,
+    required int columnIndex,
+  }) => _grid(
+    kind: RosterSourceLocationKind.originalGridCell,
+    reference: reference,
+    rowIndex: rowIndex,
+    columnIndex: columnIndex,
+  );
+
+  factory RosterSourceLocation.ocrTextSequence({
+    required String reference,
+    required int rowIndex,
+    required int columnIndex,
+  }) => _grid(
+    kind: RosterSourceLocationKind.ocrTextSequence,
+    reference: reference,
+    rowIndex: rowIndex,
+    columnIndex: columnIndex,
+  );
+
+  factory RosterSourceLocation.imageBoundingBox({
+    required String reference,
+    required RosterSourceBounds bounds,
+  }) => RosterSourceLocation._(
+    kind: RosterSourceLocationKind.imageBoundingBox,
+    reference: _requireReference(reference),
+    bounds: bounds,
+  );
+
+  factory RosterSourceLocation.pdfTextGeometry({
+    required String reference,
+    required RosterSourceBounds bounds,
+  }) => RosterSourceLocation._(
+    kind: RosterSourceLocationKind.pdfTextGeometry,
+    reference: _requireReference(reference),
+    bounds: bounds,
+  );
+
+  factory RosterSourceLocation.generatedSequence({
+    required String reference,
+    required int rowIndex,
+    required int columnIndex,
+  }) => _grid(
+    kind: RosterSourceLocationKind.generatedSequence,
+    reference: reference,
+    rowIndex: rowIndex,
+    columnIndex: columnIndex,
+  );
+
+  factory RosterSourceLocation.unknown({String reference = 'unknown'}) =>
+      RosterSourceLocation._(
+        kind: RosterSourceLocationKind.unknown,
+        reference: _requireReference(reference),
+      );
+
+  static RosterSourceLocation _grid({
+    required RosterSourceLocationKind kind,
+    required String reference,
+    required int rowIndex,
+    required int columnIndex,
+  }) {
+    if (rowIndex < 0 || columnIndex < 0) {
+      throw ArgumentError('Source sequence indices must be zero-based and non-negative.');
+    }
+    return RosterSourceLocation._(
+      kind: kind,
+      reference: _requireReference(reference),
+      rowIndex: rowIndex,
+      columnIndex: columnIndex,
+    );
+  }
+
+  static String _requireReference(String value) {
+    if (value.trim().isEmpty) {
+      throw ArgumentError.value(value, 'reference', 'Must not be empty.');
+    }
+    return value;
+  }
+
+  final RosterSourceLocationKind kind;
+  final String reference;
+  /// Zero-based source-grid or recognized-text sequence row, when applicable.
+  final int? rowIndex;
+  /// Zero-based source-grid or recognized-text sequence column, when applicable.
+  final int? columnIndex;
+  /// Present only when the OCR/PDF provider supplied geometric evidence.
+  final RosterSourceBounds? bounds;
+}

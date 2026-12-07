@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/image_roster_grid_parser.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
 void main() {
   const parser = ImageRosterGridParser();
@@ -21,9 +22,12 @@ void main() {
     expect(report.assignments[0].workerName, 'สมชาย');
     expect(report.assignments[0].rowLabel, 'ช');
     expect(report.assignments[0].date, DateTime(2026, 12, 1));
-    expect(report.assignments[0].sourceCell, 'OCR:R2C2');
+    expect(report.assignments[0].sourceCell, 'OCR-TEXT:R2C2');
+    expect(report.assignments[0].sourceLocation?.kind, RosterSourceLocationKind.ocrTextSequence);
+    expect(report.assignments[0].sourceLocation?.rowIndex, 1);
+    expect(report.assignments[0].sourceLocation?.columnIndex, 1);
     expect(report.assignments[1].rowLabel, 'RD?');
-    expect(report.assignments[1].sourceCell, 'OCR:R2C3');
+    expect(report.assignments[1].sourceCell, 'OCR-TEXT:R2C3');
     expect(report.warnings, isNotEmpty);
     expect(
       report.sections.single.orientation,
@@ -81,7 +85,7 @@ A Person | N | OFF
     expect(report.assignments, hasLength(6));
     expect(report.assignments.first.workerName, 'สมชาย');
     expect(report.assignments.first.date, DateTime(2026, 12, 1));
-    expect(report.assignments.first.sourceCell, 'OCR:R2C2');
+    expect(report.assignments.first.sourceCell, 'OCR-TEXT:R2C2');
     expect(report.assignments[1].workerName, 'ภาคภูมิ');
     expect(report.assignments.last.date, DateTime(2026, 12, 3));
   });
@@ -116,7 +120,7 @@ A Person | N |  | OFF
     );
 
     expect(report.assignments, hasLength(2));
-    expect(report.assignments.last.sourceCell, 'OCR:R2C4');
+    expect(report.assignments.last.sourceCell, 'OCR-TEXT:R2C4');
   });
 
   test('does not guess dates when a crop only contains day numbers', () {
@@ -193,8 +197,8 @@ A Person | N | OFF
     );
 
     expect(report.assignments, hasLength(2));
-    expect(report.assignments.first.sourceCell, 'OCR:R3C2');
-    expect(report.assignments.last.sourceCell, 'OCR:R3C3');
+    expect(report.assignments.first.sourceCell, 'OCR-TEXT:R3C2');
+    expect(report.assignments.last.sourceCell, 'OCR-TEXT:R3C3');
   });
 
   test('preserves source row coordinates across blank vertical rows', () {
@@ -210,8 +214,8 @@ Date | A Person | B Person
     );
 
     expect(report.assignments, hasLength(4));
-    expect(report.assignments[0].sourceCell, 'OCR:R2C2');
-    expect(report.assignments[2].sourceCell, 'OCR:R4C2');
-    expect(report.assignments[3].sourceCell, 'OCR:R4C3');
+    expect(report.assignments[0].sourceCell, 'OCR-TEXT:R2C2');
+    expect(report.assignments[2].sourceCell, 'OCR-TEXT:R4C2');
+    expect(report.assignments[3].sourceCell, 'OCR-TEXT:R4C3');
   });
 }

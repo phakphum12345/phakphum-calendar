@@ -1,4 +1,5 @@
 import '../domain/monthly_roster_section.dart';
+import '../domain/roster_source_location.dart';
 import '../domain/roster_grid_axis_mapping.dart';
 
 /// Converts reviewed OCR text into source-bound assignments.
@@ -145,6 +146,11 @@ class ImageRosterGridParser {
             workerName: employeeName,
             date: dateColumn.date,
             sourceCell: _cellAddress(rowIndex, dateColumn.columnIndex),
+            sourceLocation: RosterSourceLocation.ocrTextSequence(
+              reference: _cellAddress(rowIndex, dateColumn.columnIndex),
+              rowIndex: rowIndex,
+              columnIndex: dateColumn.columnIndex,
+            ),
             sheetId: 0,
             sheetTitle: sourceSheetTitle,
             columnIndex: dateColumn.columnIndex,
@@ -260,6 +266,11 @@ class ImageRosterGridParser {
             workerName: employee.value,
             date: date,
             sourceCell: _cellAddress(dateRow, employee.key),
+            sourceLocation: RosterSourceLocation.ocrTextSequence(
+              reference: _cellAddress(dateRow, employee.key),
+              rowIndex: dateRow,
+              columnIndex: employee.key,
+            ),
             sheetId: 0,
             sheetTitle: sourceSheetTitle,
             columnIndex: employee.key,
@@ -444,6 +455,6 @@ class ImageRosterGridParser {
   }
 
   String _cellAddress(int rowIndex, int columnIndex) {
-    return 'OCR:R${rowIndex + 1}C${columnIndex + 1}';
+    return 'OCR-TEXT:R${rowIndex + 1}C${columnIndex + 1}';
   }
 }

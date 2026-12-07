@@ -1,5 +1,6 @@
 import '../../../models/shift.dart';
 import 'normalized_cell.dart';
+import 'roster_source_location.dart';
 import 'roster_grid_axis_mapping.dart';
 import 'shift_code_registry.dart';
 
@@ -100,12 +101,15 @@ class MonthlyRosterAssignment {
     this.sheetId,
     this.sheetTitle,
     this.columnIndex,
+    this.sourceLocation,
   });
 
   final String sectionTitle;
   final String rowLabel;
   final int rowIndex;
   final int? columnIndex;
+  /// Explicitly classified source locator; null means the source location is unknown.
+  final RosterSourceLocation? sourceLocation;
   final String workerName;
   final DateTime date;
   final String sourceCell;
