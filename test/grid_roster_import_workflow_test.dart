@@ -14,7 +14,6 @@ import 'package:phakphum_calendar/features/schedule/data/shared_preferences_sche
 import 'package:phakphum_calendar/features/schedule/data/schedule_json_codec.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_import_workflow.dart';
-import 'package:phakphum_calendar/features/google_sheets/domain/grid_range.dart';
 import 'package:phakphum_calendar/features/google_sheets/domain/sheet_cell.dart';
 import 'package:phakphum_calendar/features/google_sheets/domain/spreadsheet_snapshot.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/backend_grid_roster_import_journal_gateway.dart';
@@ -288,7 +287,7 @@ void main() {
 
       const dayShift = ShiftTemplate(
         id: 'day-template',
-        code: 'เวรเช้า',
+        code: 'GEN',
         name: 'Day',
         shortName: 'D',
         startTime: Duration(hours: 8),
@@ -864,28 +863,32 @@ SpreadsheetSnapshot _googleSheetsSnapshot() {
         sheetId: 41,
         title: 'เวรหลัก',
         rowCount: 3,
-        columnCount: 2,
+        columnCount: 3,
         mergedRanges: const [],
         cells: [
           const SheetCell(sheetId: 41, rowIndex: 0, columnIndex: 0, a1: 'A1', formattedValue: 'ตารางเวรหลัก'),
           const SheetCell(sheetId: 41, rowIndex: 1, columnIndex: 0, a1: 'A2', formattedValue: 'วันที่'),
           const SheetCell(sheetId: 41, rowIndex: 1, columnIndex: 1, a1: 'B2', formattedValue: '01/11/2569'),
-          const SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 0, a1: 'A3', formattedValue: 'เวรเช้า'),
+          const SheetCell(sheetId: 41, rowIndex: 1, columnIndex: 2, a1: 'C2', formattedValue: '02/11/2569'),
+          const SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 0, a1: 'A3', formattedValue: 'GEN'),
           const SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 1, a1: 'B3', formattedValue: 'Somchai Example'),
+          const SheetCell(sheetId: 41, rowIndex: 2, columnIndex: 2, a1: 'C3'),
         ],
       ),
       SpreadsheetSheetSnapshot(
         sheetId: 73,
         title: 'คลินิก',
         rowCount: 3,
-        columnCount: 2,
+        columnCount: 3,
         mergedRanges: const [],
         cells: [
           const SheetCell(sheetId: 73, rowIndex: 0, columnIndex: 0, a1: 'A1', formattedValue: 'ตารางคลินิก'),
           const SheetCell(sheetId: 73, rowIndex: 1, columnIndex: 0, a1: 'A2', formattedValue: 'วันที่'),
-          const SheetCell(sheetId: 73, rowIndex: 1, columnIndex: 1, a1: 'B2', formattedValue: '02/11/2569'),
-          const SheetCell(sheetId: 73, rowIndex: 2, columnIndex: 0, a1: 'A3', formattedValue: 'เวรเช้า'),
+          const SheetCell(sheetId: 73, rowIndex: 1, columnIndex: 1, a1: 'B2', formattedValue: '01/11/2569'),
+          const SheetCell(sheetId: 73, rowIndex: 1, columnIndex: 2, a1: 'C2', formattedValue: '02/11/2569'),
+          const SheetCell(sheetId: 73, rowIndex: 2, columnIndex: 0, a1: 'A3', formattedValue: 'GEN'),
           const SheetCell(sheetId: 73, rowIndex: 2, columnIndex: 1, a1: 'B3', formattedValue: 'Somchai Example'),
+          const SheetCell(sheetId: 73, rowIndex: 2, columnIndex: 2, a1: 'C3'),
         ],
       ),
     ],
