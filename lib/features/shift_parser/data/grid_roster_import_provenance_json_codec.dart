@@ -35,7 +35,7 @@ class GridRosterImportProvenanceJsonCodec {
         for (final observation in value.sourceObservations)
           {
             'id': observation.id,
-            'text': observation.text,
+            'textRedacted': true,
             'bounds': {
               'left': observation.bounds.left,
               'top': observation.bounds.top,
@@ -336,6 +336,11 @@ RosterSourceObservation _sourceObservation(Object? raw, String path) {
   final item = _object(raw, path);
   final bounds = _optionalSourceBounds(item['bounds'], '$path.bounds');
   if (bounds == null) throw GridRosterProvenanceCodecException('$path.bounds is required.');
+  final redactedRaw = item['textRedacted'];
+  if (redactedRaw != null && redactedRaw is! bool) {
+    throw GridRosterProvenanceCodecException('$path.textRedacted must be boolean.');
+  }
+  final isRedacted = redactedRaw == true || item['text'] == null;
   final confidenceRaw = item['confidence'];
   if (confidenceRaw != null && confidenceRaw is! num) {
     throw GridRosterProvenanceCodecException('$path.confidence must be numeric or null.');
@@ -343,10 +348,11 @@ RosterSourceObservation _sourceObservation(Object? raw, String path) {
   try {
     return RosterSourceObservation(
       id: _string(item, 'id', '$path.id'),
-      text: _string(item, 'text', '$path.text'),
+      text: isRedacted ? '[redacted]' : _string(item, 'text', '$path.text'),
       bounds: bounds,
       confidence: (confidenceRaw as num?)?.toDouble(),
       coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
+      textRedacted: isRedacted,
     );
   } on ArgumentError catch (error) {
     throw GridRosterProvenanceCodecException('$path is invalid: ${error.message}');

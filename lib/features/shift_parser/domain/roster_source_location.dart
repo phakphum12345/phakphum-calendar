@@ -140,8 +140,11 @@ class RosterSourceObservation {
     required this.bounds,
     this.confidence,
     this.coordinateSpace = 'cropped_image_normalized_top_left',
+    this.textRedacted = false,
   }) {
-    if (id.trim().isEmpty || text.trim().isEmpty || coordinateSpace.trim().isEmpty) {
+    if (id.trim().isEmpty ||
+        (!textRedacted && text.trim().isEmpty) ||
+        coordinateSpace.trim().isEmpty) {
       throw ArgumentError('OCR observation identity, text and coordinate space must not be empty.');
     }
     if (confidence != null &&
@@ -155,4 +158,6 @@ class RosterSourceObservation {
   final RosterSourceBounds bounds;
   final double? confidence;
   final String coordinateSpace;
+  /// True when durable provenance intentionally omits OCR text for privacy.
+  final bool textRedacted;
 }

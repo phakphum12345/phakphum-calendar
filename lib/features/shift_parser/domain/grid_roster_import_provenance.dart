@@ -168,7 +168,17 @@ class GridRosterImportProvenance {
        sections = List.unmodifiable(sections),
        assignments = List.unmodifiable(assignments),
        diagnostics = List.unmodifiable(diagnostics),
-       sourceObservations = List.unmodifiable(sourceObservations) {
+       sourceObservations = List.unmodifiable([
+         for (final observation in sourceObservations)
+           RosterSourceObservation(
+             id: observation.id,
+             text: '[redacted]',
+             bounds: observation.bounds,
+             confidence: observation.confidence,
+             coordinateSpace: observation.coordinateSpace,
+             textRedacted: true,
+           ),
+       ]) {
     _requireText(importRunId, 'importRunId');
     _requireText(sourceFingerprint, 'sourceFingerprint');
     _requireText(parserVersion, 'parserVersion');
