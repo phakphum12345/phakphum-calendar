@@ -44,6 +44,68 @@ void main() {
     expect(result.observations.single.confidence, 97.5);
   });
 
+  test('groups OCR word boxes into visual lines without creating roster cells', () {
+    final result = RosterOcrResult(
+      text: 'Somchai 01/12/2569 D\nSuda 02/12/2569 N',
+      observations: [
+        RosterOcrObservation(
+          text: 'Somchai',
+          bounds: RosterSourceBounds(left: 0.05, top: 0.10, right: 0.25, bottom: 0.16),
+          confidence: 98,
+        ),
+        RosterOcrObservation(
+          text: '01/12/2569',
+          bounds: RosterSourceBounds(left: 0.40, top: 0.105, right: 0.58, bottom: 0.155),
+          confidence: 96,
+        ),
+        RosterOcrObservation(
+          text: 'D',
+          bounds: RosterSourceBounds(left: 0.75, top: 0.11, right: 0.79, bottom: 0.16),
+          confidence: 95,
+        ),
+        RosterOcrObservation(
+          text: 'Suda',
+          bounds: RosterSourceBounds(left: 0.05, top: 0.30, right: 0.18, bottom: 0.36),
+          confidence: 97,
+        ),
+        RosterOcrObservation(
+          text: '02/12/2569',
+          bounds: RosterSourceBounds(left: 0.40, top: 0.305, right: 0.58, bottom: 0.355),
+          confidence: 94,
+        ),
+      ],
+    );
+
+    final lines = result.visualLines;
+    expect(lines, hasLength(2));
+    expect(lines.first.text, 'Somchai 01/12/2569 D');
+    expect(lines.last.text, 'Suda 02/12/2569');
+    expect(lines.first.bounds.left, 0.05);
+    expect(lines.first.bounds.right, 0.79);
+    expect(lines.first.evidenceKind, 'heuristic_visual_text_line');
+    expect(lines.first.observations, hasLength(3));
+    // Original provider observations remain unchanged and independently addressable.
+    expect(result.sourceObservations, hasLength(5));
+  });
+
+  test('does not merge vertically separated OCR rows', () {
+    final result = RosterOcrResult(
+      text: 'A\nB',
+      observations: [
+        RosterOcrObservation(
+          text: 'A',
+          bounds: RosterSourceBounds(left: 0.1, top: 0.1, right: 0.2, bottom: 0.15),
+        ),
+        RosterOcrObservation(
+          text: 'B',
+          bounds: RosterSourceBounds(left: 0.1, top: 0.3, right: 0.2, bottom: 0.35),
+        ),
+      ],
+    );
+
+    expect(result.visualLines, hasLength(2));
+  });
+
   test('supports text-only output without fabricating geometric evidence', () {
     final result = RosterOcrResult(
       text: 'Employee | 01/12/2569',
