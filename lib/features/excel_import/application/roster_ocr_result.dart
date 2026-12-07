@@ -86,6 +86,18 @@ class RosterOcrResult {
   final List<RosterOcrObservation> observations;
 
   bool get hasGeometricEvidence => observations.isNotEmpty;
+
+  /// Preserves provider geometry as independent word/line evidence.
+  /// These observations are not roster-cell rectangles.
+  List<RosterSourceObservation> get sourceObservations => List.unmodifiable([
+    for (final entry in observations.asMap().entries)
+      RosterSourceObservation(
+        id: 'ocr-observation-${(entry.key + 1).toString().padLeft(4, '0')}',
+        text: entry.value.text,
+        bounds: entry.value.bounds,
+        confidence: entry.value.confidence,
+      ),
+  ]);
 }
 
 /// Measured image dimensions and fingerprints for the OCR input lineage.

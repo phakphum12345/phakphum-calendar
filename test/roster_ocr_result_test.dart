@@ -16,6 +16,8 @@ void main() {
     expect(result.observations.single.bounds.right, 0.4);
     expect(result.observations.single.confidence, 94);
     expect(result.hasGeometricEvidence, isTrue);
+    expect(result.sourceObservations.single.id, 'ocr-observation-0001');
+    expect(result.sourceObservations.single.coordinateSpace, 'cropped_image_normalized_top_left');
   });
 
   test('keeps OCR text and provider geometry as separate evidence', () {

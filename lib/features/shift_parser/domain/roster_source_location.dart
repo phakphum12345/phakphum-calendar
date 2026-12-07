@@ -130,3 +130,29 @@ class RosterSourceLocation {
   /// Present only when the OCR/PDF provider supplied geometric evidence.
   final RosterSourceBounds? bounds;
 }
+
+
+/// Provider-supplied OCR geometry. This is a word/line observation, never an inferred roster cell.
+class RosterSourceObservation {
+  RosterSourceObservation({
+    required this.id,
+    required this.text,
+    required this.bounds,
+    this.confidence,
+    this.coordinateSpace = 'cropped_image_normalized_top_left',
+  }) {
+    if (id.trim().isEmpty || text.trim().isEmpty || coordinateSpace.trim().isEmpty) {
+      throw ArgumentError('OCR observation identity, text and coordinate space must not be empty.');
+    }
+    if (confidence != null &&
+        (!confidence!.isFinite || confidence! < 0 || confidence! > 100)) {
+      throw ArgumentError.value(confidence, 'confidence');
+    }
+  }
+
+  final String id;
+  final String text;
+  final RosterSourceBounds bounds;
+  final double? confidence;
+  final String coordinateSpace;
+}
