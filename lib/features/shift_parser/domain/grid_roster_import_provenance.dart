@@ -3,6 +3,47 @@ import 'roster_source_location.dart';
 /// Durable, privacy-minimizing evidence for one Grid workbook import.
 enum GridRosterImportLifecycle { prepared, committed, aborted }
 
+enum GridRosterOcrLayoutOrientation { datesAcrossColumns, datesDownRows }
+
+/// Explicit reviewer mapping of the OCR table's two semantic header axes.
+/// This records interpretation only; it does not create assignment cells.
+class GridRosterOcrLayoutReview {
+  GridRosterOcrLayoutReview({
+    required this.sourceFingerprint,
+    required this.coordinateSpace,
+    required this.orientation,
+    required this.dateHeaderIndex,
+    required this.employeeHeaderIndex,
+    required this.reviewerId,
+    required DateTime reviewedAtUtc,
+    required List<String> sourceObservationIds,
+  }) : reviewedAtUtc = reviewedAtUtc.toUtc(),
+       sourceObservationIds = List.unmodifiable(sourceObservationIds) {
+    _requireText(sourceFingerprint, 'sourceFingerprint');
+    _requireText(coordinateSpace, 'coordinateSpace');
+    _requireText(reviewerId, 'reviewerId');
+    if (dateHeaderIndex < 0 || employeeHeaderIndex < 0) {
+      throw ArgumentError('OCR header indices must be zero-based and non-negative.');
+    }
+    if (this.sourceObservationIds.isEmpty ||
+        this.sourceObservationIds.any((id) => id.trim().isEmpty) ||
+        this.sourceObservationIds.toSet().length != this.sourceObservationIds.length) {
+      throw ArgumentError('OCR layout review requires unique source observation IDs.');
+    }
+  }
+
+  final String sourceFingerprint;
+  final String coordinateSpace;
+  final GridRosterOcrLayoutOrientation orientation;
+  /// Row index when datesAcrossColumns; column index when datesDownRows.
+  final int dateHeaderIndex;
+  /// Column index when datesAcrossColumns; row index when datesDownRows.
+  final int employeeHeaderIndex;
+  final String reviewerId;
+  final DateTime reviewedAtUtc;
+  final List<String> sourceObservationIds;
+}
+
 enum GridRosterReviewDecision { pending, include, exclude }
 
 enum GridRosterShiftRuleKind {
@@ -164,6 +205,7 @@ class GridRosterImportProvenance {
     this.acceptedScheduleFingerprint,
     this.sourceRevisionId,
     this.imageProvenance,
+    this.ocrLayoutReview,
     List<RosterSourceObservation> sourceObservations = const [],
   }) : createdAtUtc = _asUtc(createdAtUtc),
        sections = List.unmodifiable(sections),
@@ -190,6 +232,23 @@ class GridRosterImportProvenance {
     }
     if (sourceRevisionId != null) {
       _requireText(sourceRevisionId!, 'sourceRevisionId');
+    }
+    if (ocrLayoutReview != null) {
+      if (ocrLayoutReview!.sourceFingerprint != sourceFingerprint) {
+        throw ArgumentError('OCR layout review must match the source fingerprint.');
+      }
+      final sourceIds = this.sourceObservations.map((item) => item.id).toSet();
+      if (ocrLayoutReview!.sourceObservationIds.any((id) => !sourceIds.contains(id))) {
+        throw ArgumentError('OCR layout review references unknown source observations.');
+      }
+      if (ocrLayoutReview!.sourceObservationIds.length != sourceIds.length) {
+        throw ArgumentError('OCR layout review must cover every retained source observation.');
+      }
+      if (this.sourceObservations.any(
+        (item) => item.coordinateSpace != ocrLayoutReview!.coordinateSpace,
+      )) {
+        throw ArgumentError('OCR layout review coordinate space does not match its evidence.');
+      }
     }
     final observationIds = this.sourceObservations.map((item) => item.id).toSet();
     if (observationIds.length != this.sourceObservations.length) {
@@ -241,6 +300,7 @@ class GridRosterImportProvenance {
   final String? acceptedScheduleFingerprint;
   final String? sourceRevisionId;
   final RosterImageProvenance? imageProvenance;
+  final GridRosterOcrLayoutReview? ocrLayoutReview;
   final List<GridRosterProvenanceSection> sections;
   final List<GridRosterAssignmentProvenance> assignments;
   final List<GridRosterProvenanceDiagnostic> diagnostics;
