@@ -1,0 +1,123 @@
+import 'dart:math' as math;
+
+import 'roster_ocr_result.dart';
+
+/// Geometry-only layout hypothesis built from provider OCR observations.
+///
+/// Rows are visual-line groupings; columns are left-edge alignment bands.
+/// Neither is a semantic roster cell, date axis, employee axis, or shift code.
+/// The source observation objects are retained unchanged for human review.
+class RosterOcrLayoutCandidate {
+  RosterOcrLayoutCandidate._({
+    required this.rows,
+    required this.columns,
+    required this.alignmentTolerance,
+    required this.warnings,
+  });
+
+  factory RosterOcrLayoutCandidate.build({
+    required List<RosterOcrLine> visualLines,
+  }) {
+    final observations = [
+      for (final line in visualLines) ...line.observations,
+    ];
+    if (observations.isEmpty) {
+      return RosterOcrLayoutCandidate._(
+        rows: List.unmodifiable(visualLines),
+        columns: const [],
+        alignmentTolerance: 0,
+        warnings: const ['ไม่มีกรอบ OCR สำหรับวิเคราะห์แนวคอลัมน์'],
+      );
+    }
+
+    final widths = observations
+        .map((item) => item.bounds.right - item.bounds.left)
+        .toList()
+      ..sort();
+    final medianWidth = widths[widths.length ~/ 2];
+    // Scale the tolerance from observed glyph widths rather than a fixed
+    // roster template or a hard-coded number of columns.
+    final tolerance = math.max(0.008, medianWidth * 0.6);
+
+    final bands = <_MutableAlignmentBand>[];
+    final ordered = [...observations]
+      ..sort((left, right) => left.bounds.left.compareTo(right.bounds.left));
+    for (final observation in ordered) {
+      var selected = -1;
+      var bestDistance = double.infinity;
+      for (var index = 0; index < bands.length; index++) {
+        final distance = (bands[index].left - observation.bounds.left).abs();
+        if (distance <= tolerance && distance < bestDistance) {
+          selected = index;
+          bestDistance = distance;
+        }
+      }
+      if (selected < 0) {
+        bands.add(_MutableAlignmentBand(observation.bounds.left)
+          ..observations.add(observation));
+      } else {
+        bands[selected].observations.add(observation);
+        bands[selected].recalculateLeft();
+      }
+    }
+
+    bands.sort((left, right) => left.left.compareTo(right.left));
+    final columns = bands
+        .map(
+          (band) => RosterOcrAlignmentBand(
+            left: band.left,
+            observations: band.observations,
+          ),
+        )
+        .toList(growable: false);
+
+    final warnings = <String>[
+      'แนวคอลัมน์เป็นการจัดกลุ่มจากขอบซ้ายของกรอบ OCR ไม่ใช่ขอบเขตเซลล์จริง',
+      'ยังไม่ระบุว่าแนวใดเป็นชื่อบุคลากร วันที่ หรือรหัสเวร',
+      'กรุณาตรวจภาพต้นฉบับและยืนยันทุกช่องก่อนนำไปสร้าง Schedule',
+    ];
+    if (visualLines.length < 2) {
+      warnings.add('พบแถวน้อยกว่า 2 แถว จึงมีหลักฐานไม่พอประเมินโครงสร้างตาราง');
+    }
+    if (columns.length < 2) {
+      warnings.add('พบแนวคอลัมน์น้อยกว่า 2 แนว จึงยังประเมินตารางสองมิติไม่ได้');
+    }
+    return RosterOcrLayoutCandidate._(
+      rows: List.unmodifiable(visualLines),
+      columns: List.unmodifiable(columns),
+      alignmentTolerance: tolerance,
+      warnings: List.unmodifiable(warnings),
+    );
+  }
+
+  final List<RosterOcrLine> rows;
+  final List<RosterOcrAlignmentBand> columns;
+  final double alignmentTolerance;
+  final List<String> warnings;
+
+  String get evidenceKind => 'heuristic_ocr_alignment_candidate';
+  bool get hasTwoDimensionalEvidence => rows.length >= 2 && columns.length >= 2;
+}
+
+class RosterOcrAlignmentBand {
+  RosterOcrAlignmentBand({
+    required this.left,
+    required List<RosterOcrObservation> observations,
+  }) : observations = List.unmodifiable(observations);
+
+  /// Representative normalized left edge, not a source cell boundary.
+  final double left;
+  final List<RosterOcrObservation> observations;
+}
+
+class _MutableAlignmentBand {
+  _MutableAlignmentBand(this.left);
+
+  double left;
+  final List<RosterOcrObservation> observations = [];
+
+  void recalculateLeft() {
+    final values = observations.map((item) => item.bounds.left).toList()..sort();
+    left = values[values.length ~/ 2];
+  }
+}
