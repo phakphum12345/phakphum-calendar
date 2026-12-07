@@ -247,6 +247,11 @@ void main() {
     );
     final imageEvidenceHeading = find.text('หลักฐานแหล่งที่มาของภาพ');
     await tester.ensureVisible(imageEvidenceHeading);
+    await tester.pumpAndSettle();
+    // A reverse scroll can leave the title at the very top edge, behind
+    // the fixed AppBar. Move it into the unobstructed viewport before tap.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 96));
+    await tester.pumpAndSettle();
     await tester.tap(imageEvidenceHeading);
     await tester.pumpAndSettle();
     expect(find.text('Original image fingerprint'), findsOneWidget);
