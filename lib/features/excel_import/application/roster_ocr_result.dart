@@ -133,6 +133,11 @@ class RosterOcrResult {
 
   bool get hasGeometricEvidence => observations.isNotEmpty;
 
+  /// Whether provider geometry still describes the exact recognized text.
+  /// Whitespace at the edges is ignored, matching the import review field.
+  bool matchesRecognizedText(String candidate) =>
+      text.trim() == candidate.trim();
+
   /// Groups word-level boxes by vertical overlap, then orders lines top-to-bottom.
   /// This is deliberately not a cell detector and does not alter source observations.
   List<RosterOcrLine> get visualLines {
