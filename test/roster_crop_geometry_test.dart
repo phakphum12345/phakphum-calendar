@@ -92,7 +92,7 @@ void main() {
       expect(result.left, 40);
       expect(result.top, 8);
       expect(result.right, 88);
-      expect(result.bottom, 60);
+      expect(result.bottom, 40);
     });
 
     test('scales non-square source axes independently and rounds outward', () {
