@@ -61,13 +61,13 @@ class GridRosterOcrCellMapping {
     required DateTime reviewedAtUtc,
   }) : reviewedAtUtc = reviewedAtUtc.toUtc(),
        dateObservationIds = List.unmodifiable(
-         dateObservationIds ?? [if (dateObservationId != null) dateObservationId],
+         dateObservationIds ?? [?dateObservationId],
        ),
        employeeObservationIds = List.unmodifiable(
-         employeeObservationIds ?? [if (employeeObservationId != null) employeeObservationId],
+         employeeObservationIds ?? [?employeeObservationId],
        ),
        shiftObservationIds = List.unmodifiable(
-         shiftObservationIds ?? [if (shiftObservationId != null) shiftObservationId],
+         shiftObservationIds ?? [?shiftObservationId],
        ) {
     for (final entry in <String, String>{
       'sourceAssignmentId': sourceAssignmentId,
@@ -353,8 +353,9 @@ class GridRosterImportProvenance {
       if (ids.any((id) => observationById[id]!.coordinateSpace != mapping.coordinateSpace)) {
         throw ArgumentError('OCR cell mapping coordinate space does not match its observations.');
       }
-      if (ocrLayoutReview == null ||
-          ids.any((id) => !ocrLayoutReview.sourceObservationIds.contains(id))) {
+      final confirmedLayout = ocrLayoutReview;
+      if (confirmedLayout == null ||
+          ids.any((id) => !confirmedLayout.sourceObservationIds.contains(id))) {
         throw ArgumentError('OCR cell mapping references observations outside the confirmed layout review.');
       }
       if (mapping.reviewerId != assignment.reviewerId ||
