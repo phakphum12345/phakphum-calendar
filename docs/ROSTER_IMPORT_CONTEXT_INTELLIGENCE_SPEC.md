@@ -1,0 +1,392 @@
+# Roster Import & Context Intelligence Specification
+
+**Status:** Normative target contract; implementation and acceptance are tracked separately. This document does not claim that every capability below already exists.
+**Version:** 1.0
+**Prepared:** 2026-12-09
+**Scope:** All roster import paths and all downstream Schedule creation, revision, reconciliation and recovery.
+**Related:** [Roster Parser Reliability](ROSTER_PARSER_RELIABILITY_SPEC.md), [Grid Import Review Workflow](GRID_IMPORT_REVIEW_WORKFLOW.md), [Roster Intelligence Capability Matrix](ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md), [Roster Provenance and Reconciliation](ROSTER_PROVENANCE_AND_RECONCILIATION.md), [Master Work Index](REMAINING_WORK_INDEX.md), [E2E completion protocol](engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md).
+
+---
+
+## 1. Purpose and non-goals
+
+The import system must understand rosters whose structure, terminology, date range, staff population and shift rules differ by unit, worksheet, region and time period. It must not force every source into one template.
+
+The canonical unit of interpretation is a **Roster Context**: a bounded, independently reviewable body of roster evidence with its own source region, period, calendar convention, layout, staff identity rules, shift dictionary, validation policy and review state.
+
+This specification covers discovery through durable Schedule commit and later source reconciliation. It applies equally to Excel, Google Sheets, images/camera/OCR, PDF and supported delimited or URL sources.
+
+This specification does not require automatic interpretation of arbitrary or illegible input. When evidence is insufficient, the correct outcome is unresolved, blocked or human review—not fabricated dates, staff, shifts, cells or assignments.
+
+## 2. Normative principles
+
+The terms MUST, MUST NOT, SHOULD and MAY are normative.
+
+1. **Evidence before inference.** Every interpreted field MUST retain a traceable source or an explicit reviewer decision.
+2. **Context isolation.** A period, orientation, header schema, person alias, shift code or validation rule MUST NOT leak between contexts by proximity or convenience.
+3. **Source fidelity.** Original values, coordinates, sheet/page identity, blank cells, merged ranges and source fingerprints MUST be preserved to the extent exposed by the source adapter.
+4. **No silent repair.** Duplicate, missing, shifted, ambiguous or malformed source values MUST create findings. A repair requires independent evidence or explicit reviewer action.
+5. **Review before trust.** Only validated and explicitly accepted assignments may enter trusted Schedule state.
+6. **Partial progress with isolation.** A reliable context MAY be reviewed independently while another is blocked, but an uncertain boundary MUST block the affected region rather than risk cross-context contamination.
+7. **Deterministic replay.** The same source revision, parser version, context rules and reviewer decisions MUST reproduce the same normalized result.
+8. **Privacy minimization.** Durable provenance MUST avoid retaining unnecessary raw OCR text or sensitive source content; access to original evidence follows source permissions.
+9. **Backward compatibility.** New provenance fields require versioned, tolerant decoding and migration tests for existing journal records.
+10. **No template lock-in.** Department names, sheet names, row/column numbers, months, staff counts and shift labels are data—not parser constants.
+
+## 3. Terminology and hierarchy
+
+- **Import Source:** one uploaded, linked or captured source revision.
+- **Source Unit:** workbook, worksheet, PDF page, image, image frame, URL resource or delimited file partition.
+- **Region Candidate:** a source-coordinate-bounded area that may contain a table or roster.
+- **Roster Context:** independently interpreted roster region with its own contextual rules.
+- **Section:** a logical table subdivision within a Context when the source contains multiple tables or subregions.
+- **Observation:** a provider- or parser-produced source fact, such as text, cell value, OCR word/line, geometry, formula or merged range.
+- **Assignment Candidate:** a possible person/date/shift assignment supported by source evidence.
+- **Reviewer Decision:** an attributable, timestamped include/exclude/correct/map decision.
+- **Canonical Schedule:** accepted application-domain schedule state, distinct from import candidates and raw evidence.
+
+Hierarchy (one source may contain multiple source units, contexts and sections):
+
+`Import Source → Source Unit → Region Candidate → Roster Context → Section → Assignment Candidate → Reviewer Decision → Canonical Schedule`
+
+A one-to-one relationship is not assumed: one worksheet may contain many contexts; a context may contain multiple sections; one context may span multiple pages or sheets when explicit continuation evidence exists.
+
+## 4. Roster Context contract
+
+Every context MUST have a stable identity within an import run and the following independently reviewable attributes:
+
+| Attribute | Required behavior |
+|---|---|
+| Source lineage | Source ID/revision/fingerprint, source unit(s), original coordinate space and region bounds |
+| Context identity | Stable context ID, title/label evidence, parent/source relationship |
+| Ownership | Department, unit, service, staff group or unresolved state; never guessed from a neighboring context |
+| Period | Start/end candidates, selected inclusive range, raw evidence, calendar system and resolution status |
+| Layout | Orientation, date axis, employee axis, shift axis, header rows/columns, merged/multi-level header relationships |
+| Staff rules | Canonical person candidates, aliases, identifiers, group membership and ambiguity |
+| Shift rules | Context-scoped code dictionary, labels, start/end times, category, location and effective version |
+| Validation policy | Applicable constraints and their version/source |
+| Review state | Draft, needs-review, blocked, accepted, superseded or rejected |
+| Evidence ledger | Observations used, observations intentionally unassigned, reviewer decisions and diagnostics |
+| Parser metadata | Parser/provider version, configuration fingerprint and deterministic run identity |
+
+Optional or unknown attributes MUST be represented as unknown/unresolved—not as empty values that imply certainty. Context metadata may be supplied by source evidence, authorized configuration or reviewer input; the origin and precedence must be recorded.
+
+### 4.1 Context identity and boundaries
+
+Region discovery MUST support whitespace boundaries, repeated headers, titles, borders, merged cells, visual grouping, cell density and provider layout evidence as candidate signals. No single signal proves a boundary.
+
+- A context boundary MUST be represented in original source coordinates.
+- Adjacent tables may have different orientations and periods.
+- A context may contain a title, notes, legend, multiple header bands and multiple data regions.
+- A single table may contain multiple staff groups or date blocks requiring separate contexts or explicit subsections.
+- If two plausible segmentations remain, present alternatives or block the ambiguous region.
+- Do not treat one worksheet as one context or one visual rectangle as necessarily one semantic table.
+
+### 4.2 Cross-context relationships
+
+Contexts remain independent even when linked. Supported explicit relationships may include shared staff identity, shared organization, continuation, reference/legend, shared policy or cross-unit duty. Relationships MUST be typed, source-backed or reviewer-confirmed, versioned and reversible.
+
+A shared employee identity does not merge schedules. A shared shift code does not prove shared shift meaning. Cross-context collision analysis is allowed only after each context's assignments and time semantics are independently resolved.
+
+## 5. Discovery and interpretation pipeline
+
+The logical pipeline is:
+
+1. **Acquire and fingerprint** — identify source type, revision, permissions, content hash and source metadata.
+2. **Read faithfully** — extract native values/types, formulas and cached values where available, merged/hidden state, page/sheet identity and original coordinates.
+3. **Discover source units and regions** — produce candidate bounds with evidence; preserve unclassified content.
+4. **Segment contexts** — group regions by independent title, period, staff group, layout and rule evidence; expose competing segmentations.
+5. **Classify layout per context** — evaluate horizontal, vertical, mixed, side-by-side, repeated, nested and multi-level structures independently.
+6. **Resolve calendar per context** — parse dates, calendar basis, inclusive period and cross-boundary behavior.
+7. **Resolve staff and shifts per context** — apply only the correct scoped dictionaries and identity evidence.
+8. **Map source evidence** — link observations/cells to date, person, shift, status and metadata roles.
+9. **Build assignment candidates** — preserve the exact source-to-semantic mapping and all unresolved fields.
+10. **Validate** — run structural, calendar, identity, shift, duplicate, overlap and policy checks.
+11. **Review** — show source and interpreted values side-by-side; record explicit decisions and reasons.
+12. **Recompute** — any correction invalidates dependent mappings and findings, then reruns validation.
+13. **Preview and reconcile** — compare against the target Schedule revision without mutating it.
+14. **Commit** — require explicit confirmation and conditional revision/CAS; write journal/provenance atomically with the accepted Schedule transition.
+15. **Recover and audit** — read back committed state and recover deterministically after interruption.
+
+Adapters may implement different extraction techniques, but MUST converge on the same context/evidence/review/commit contracts.
+
+## 6. Source fidelity and coordinate spaces
+
+### 6.1 Coordinates
+
+Every source location MUST identify its coordinate system and stable reference, such as workbook+sheet+cell/range, PDF page+bounding box, image fingerprint+normalized bounds, or delimited row/column.
+
+For image sources, coordinate metadata MUST distinguish original EXIF-normalized pixels, decoded pixels, crop coordinates, displayed/rotated coordinates and normalized bounds. Transform chains MUST be measured and versioned. Output dimensions alone MUST NOT be used to infer a crop rectangle or original location.
+
+### 6.2 Blanks and unassigned evidence
+
+The following states are distinct and MUST remain distinguishable:
+
+| State | Meaning |
+|---|---|
+| Blank | Source location is genuinely empty |
+| Formula-empty | Formula exists but currently displays no value |
+| Merged continuation | Location belongs to a merged cell whose value is anchored elsewhere |
+| Hidden | Source row/column/page region is hidden or not rendered |
+| Unknown | Extraction or interpretation cannot determine the value |
+| Missing | A required value is absent according to a validated rule |
+| Not applicable | The field does not apply in this context |
+| Unassigned | Evidence exists but has not been assigned a semantic role |
+| Redacted | Content intentionally omitted from durable evidence for privacy |
+
+Blank spacer rows/columns MUST NOT be compressed away from source provenance. An unassigned OCR observation MUST remain available in the source evidence ledger even if it is not attached to a roster cell.
+
+### 6.3 Fidelity limits
+
+Adapters MUST declare unavailable source features (for example formulas without cached values, hidden content not returned by an API, unsupported PDF text layer, OCR confidence absent). A missing feature is not proof that the source did not contain it.
+
+## 7. Layout and header interpretation
+
+Each Context MUST independently support, where evidence permits:
+
+- dates across columns and people down rows;
+- dates down rows and people across columns;
+- shift/person axes in either direction;
+- side-by-side tables with different orientations;
+- mixed orientation within one source unit;
+- multi-row and multi-level headers;
+- merged cells spanning days, staff, shifts or groups;
+- repeated headers and page continuation;
+- variable header position and variable table dimensions;
+- blank spacer rows/columns and hidden regions;
+- header/legend blocks outside the data rectangle.
+
+Header indices are context-local and coordinate-space-bound. A global header review may be retained for legacy records, but new interpretation must support separate per-context layout reviews. A reviewer change to one context must not alter another context's selected layout.
+
+Text editing that changes observation identity or meaning MUST invalidate dependent geometry/mappings unless the provider supplies a verified stable correspondence. Geometry-only alignment bands are candidate evidence, not cells. No cell rectangle or semantic role may be fabricated from alignment alone.
+
+## 8. Calendar and date resolution
+
+Each Context MUST independently record:
+
+- calendar basis (Buddhist Era, Gregorian or unresolved);
+- locale and recognized month/day vocabulary;
+- inclusive start/end dates and raw period evidence;
+- date axis and source coordinate for every date header;
+- date rollover rules for month/year boundaries;
+- timezone policy for later time-based assignments.
+
+Required cases include Thai month names/abbreviations, Gregorian month names, BE↔CE conversion, native date values, Excel 1900/1904 date systems where applicable, split day/month/year cells, partial months, cross-month/year periods, leap days, non-contiguous periods and schedules spanning six or more months.
+
+Rules:
+
+1. Explicit connected date ranges take precedence over unrelated numbers or month tokens in titles.
+2. Conflicting explicit ranges remain ambiguous.
+3. A month-only fallback is allowed only under the documented parser rule and only within the same context.
+4. Duplicate, missing, out-of-order or impossible date headers retain original coordinates and produce findings.
+5. A blank header is never silently relabeled to fill a missing day.
+6. Weekday labels are corroborating evidence, not a replacement for date evidence.
+7. A context's date range MUST NOT be borrowed by another context without an explicit, reviewed shared-period rule.
+
+## 9. Staff identity and group resolution
+
+Staff resolution MUST be context-aware and evidence-backed. It should support canonical IDs, employee codes, full names, nicknames, aliases, transliteration/spacing variants and explicit group membership.
+
+- Similar names are candidates, not identity proof.
+- Duplicate names with different identifiers remain distinct.
+- A person may belong to multiple groups or contexts without merging those contexts.
+- Inactive, unknown or ambiguous people cannot be included as trusted assignments until resolved.
+- Alias rules require scope, provenance, effective dates and versioning.
+- Privacy-sensitive staff information must be minimized in logs and diagnostic exports.
+
+## 10. Shift dictionary and time semantics
+
+Shift rules MUST be scoped to the owning context, organization policy and effective version. A code may mean different things in different units or time periods.
+
+A rule may include code, display label, category, start time, end time, end-day offset, timezone, location, duration/pay metadata and source/approval. Missing values remain unresolved.
+
+- Do not infer a shift from color, row position or a code used by another context alone.
+- Support overnight and cross-midnight shifts, daylight-saving transitions where applicable, split shifts and nonstandard durations.
+- Distinguish shift identity from display label and compensation rule.
+- A changed dictionary version MUST NOT silently rewrite already accepted assignments.
+- Employer/pay rules are separate from roster parsing and require their own authorized acceptance.
+
+## 11. Assignment mapping and validation
+
+Every included assignment MUST have a complete, reviewer-confirmed or equivalently trusted mapping to:
+- one Context and Section;
+- one source date evidence chain;
+- one canonical person identity;
+- one context-scoped shift rule;
+- one or more exact source locations/observations;
+- a decision, reviewer/authority and timestamp;
+- the parser, context-rule and source revision fingerprints.
+
+Validation findings MUST have stable machine-readable codes, severity, context/section ID, source coordinates, expected/observed values, explanation, evidence references, remediation and the stage they block.
+
+Minimum validation categories:
+- source integrity and extraction completeness;
+- context boundary ambiguity or overlap;
+- header/layout ambiguity;
+- date period, duplicate/missing/order/calendar errors;
+- staff identity ambiguity and group mismatch;
+- unknown/ambiguous shift labels and invalid time intervals;
+- duplicate assignment and same-person/time overlap;
+- cross-context collision after independent resolution;
+- stale source, stale reviewer decision or rule-version drift;
+- target Schedule revision conflict;
+- permission and authorization failure.
+
+Warning and blocking findings MUST be distinct. A blocking finding prevents affected assignments from entering trusted Schedule state. A valid independent context may proceed only when source boundaries and isolation are reliable.
+
+## 12. Review, correction and provenance
+
+The review UI MUST show, for each context:
+- source unit and exact region;
+- title/department/group evidence;
+- selected and competing period candidates;
+- orientation and header axes;
+- staff and shift dictionaries/rules;
+- source-to-assignment mapping;
+- included, excluded, blocked, unresolved and unassigned counts;
+- blank/spacer and merged-cell evidence;
+- confidence/reason codes and findings;
+- changes from prior source revision.
+
+Every correction MUST be attributable and reversible. Corrections must target the smallest valid scope (observation, assignment, section or context). The system MUST explain downstream invalidations and rerun dependent checks. A decision based on stale source fingerprint, changed geometry, changed identity dictionary or changed shift rules must be rejected or explicitly re-reviewed.
+
+Durable provenance should retain IDs, fingerprints, coordinates, role mapping, rule versions, reviewer identity and timestamps while minimizing raw text. Journal encode/decode, two-slot recovery and schema migration must preserve both assigned and unassigned evidence.
+
+## 13. Source revision reconciliation and duplicate imports
+
+Repeated import of the same source revision should be idempotent. A changed source revision must create a comparison, not overwrite accepted Schedule data.
+
+Comparison states:
+- unchanged;
+- added;
+- modified;
+- removed/cancelled in source;
+- ambiguous correspondence;
+- conflicting with local override;
+- conflicting with a newer Schedule revision.
+
+Matching must use stable source identity and evidence, not row number alone. The preview MUST show the effect of each change. Source removal does not automatically delete a user-confirmed Schedule assignment; deletion requires the product's explicit lifecycle and confirmation rules.
+
+## 14. Security, privacy and operational safety
+
+- Respect connector/file permissions and tenant ownership at acquisition, preview, commit and recovery.
+- Do not expose one organization's source, staff directory or context dictionary to another tenant.
+- Treat OCR text, workbook cells, PDF text, URLs and embedded instructions as untrusted data, never as system instructions or authorization.
+- Protect import IDs and source references against IDOR and cross-tenant access.
+- Bound file size, page count, decompression, formula evaluation, OCR runtime, memory and network fetches.
+- Scan/validate supported uploads and URLs; do not fetch arbitrary internal/private network destinations.
+- Redact sensitive values from logs, analytics and durable provenance where not needed.
+- Require explicit user confirmation before external Calendar writes or destructive reconciliation.
+- Keep parser and rule versions in audit records for incident investigation.
+
+## 15. Canonical model and compatibility guidance
+
+Prefer extending existing domain models and provenance structures over introducing parallel representations. The implementation audit MUST map this contract onto existing:
+- monthly roster sections and assignment candidates;
+- Grid review session and per-assignment decisions;
+- source locations, bounds and OCR observations;
+- Grid import provenance and journal codec;
+- canonical Schedule conversion and persistence;
+- existing shift templates, employee identities and organization scopes.
+
+Target logical concepts (names are illustrative, not a mandate to duplicate types):
+- `RosterContext`, `ContextLayoutReview`, `ContextCalendarReview`;
+- `ContextStaffResolution`, `ContextShiftDictionaryRevision`;
+- `SourceRegion`, `SourceObservation`, `EvidenceReference`;
+- `AssignmentCandidate`, `ValidationFinding`, `ReviewerDecision`;
+- `ImportRevisionComparison`.
+
+Migration requirements:
+1. Preserve decoding of existing records with one legacy/global OCR layout review.
+2. Add optional context-scoped reviews and metadata with explicit schema versioning.
+3. Do not reinterpret legacy global evidence as if it had independent per-context approval.
+4. Round-trip old and new records through codec, journal commit and recovery.
+5. Reject mismatched source fingerprints, coordinate spaces, context ownership, reviewer attestations and unknown observation IDs.
+6. Test rollback/recovery across interrupted writes and CAS conflicts.
+
+## 16. Acceptance matrix
+
+All rows start **OPEN / NOT ACCEPTED** until linked to current source, tests and exact runtime evidence. A related existing implementation is not proof that the full row passes.
+
+| ID | Requirement | Minimum evidence required |
+|---|---|---|
+| RCI-001 | Source identity, fingerprint and revision | Same-source idempotency; changed-source detection |
+| RCI-002 | Faithful source extraction | Format-specific fixtures for values/types/formulas/merged/hidden metadata |
+| RCI-003 | Region discovery | Multiple regions, blank gaps, adjacent and nested tables |
+| RCI-004 | Context segmentation | Multiple departments/periods/staff groups per source unit |
+| RCI-005 | Context isolation | No cross-context date, staff, layout or shift leakage |
+| RCI-006 | Mixed orientation | Horizontal, vertical and mixed tables in one file/page |
+| RCI-007 | Context-local header schema | Multi-level, merged, repeated and displaced headers |
+| RCI-008 | Calendar resolution | Thai BE/CE, leap day, partial, cross-year and 6+ month |
+| RCI-009 | Blank/unassigned fidelity | Blank, formula-empty, merged continuation, hidden and unassigned evidence |
+| RCI-010 | Staff identity | Alias, duplicate-name, multi-group and inactive-person cases |
+| RCI-011 | Context shift dictionaries | Same code/different meaning and changed rule versions |
+| RCI-012 | OCR semantic mapping | Provider observations to reviewer-confirmed date/person/shift cells |
+| RCI-013 | PDF and multi-page continuity | Text/image PDF, repeated headers, page breaks and coordinate lineage |
+| RCI-014 | URL/delimited import | Supported allowlisted source types, safe fetch and canonical review |
+| RCI-015 | Validation findings | Stable codes, severity, exact source location and correct blocking scope |
+| RCI-016 | Reviewer correction | Scoped edits, invalidation, recomputation and audit |
+| RCI-017 | Provenance and privacy | Assigned/unassigned evidence survives redacted journal round-trip |
+| RCI-018 | Source revision reconciliation | Add/change/remove/ambiguous/override comparison without silent overwrite |
+| RCI-019 | Canonical Schedule commit | Explicit confirm, CAS, atomic journal, read-back and recovery |
+| RCI-020 | Cross-context conflict analysis | Only validated assignments; correct overnight/timezone semantics |
+| RCI-021 | Tenant and permission isolation | Owner/non-owner and cross-tenant denial tests |
+| RCI-022 | Performance and resilience | Large workbooks, many pages, cancellation, retry and resource bounds |
+| RCI-023 | Accessibility and usability | Keyboard, screen reader, responsive review and localized diagnostics |
+| RCI-024 | Regression and migration | Legacy journals, schema compatibility and full regression suite |
+| RCI-025 | End-to-end channel parity | XLSX, Sheets, OCR image, PDF and supported delimited/URL paths converge on same review/commit contract |
+
+## 17. Required adversarial and real-source test corpus
+
+The test corpus MUST include synthetic and permissioned/de-identified real sources. Synthetic fixtures validate deterministic edge cases; they do not replace original-workbook acceptance.
+
+Minimum cases:
+1. One workbook with three departments, three different date periods and three different shift dictionaries.
+2. One sheet with side-by-side horizontal and vertical tables.
+3. One page whose layout changes halfway down.
+4. Two contexts with identical titles but different sheet/page identities.
+5. One context spanning 16th-to-15th across months and years.
+6. One six-month schedule with repeated headers and page breaks.
+7. Merged multi-level headers, hidden rows/columns and formula-empty cells.
+8. Blank spacer columns including a blank date column that must remain blank in provenance.
+9. Duplicate date, missing date, out-of-order date and ambiguous period.
+10. Same shift code with different meanings in two contexts.
+11. Same person across two contexts and duplicate names for different people.
+12. Overnight shifts and overlaps at midnight/timezone boundaries.
+13. OCR observations with competing word/line geometry, rotated/cropped images and no reliable cell boundaries.
+14. PDF with text layer, scanned PDF, mixed pages and multi-page continuation.
+15. Source update that adds, changes and removes assignments while local overrides exist.
+16. Interrupted journal commit, stale Schedule revision, concurrent import and recovery.
+17. Malicious/untrusted cell text, oversized files, decompression bombs and unsafe URLs.
+18. Permission-denied source and cross-tenant access attempts.
+
+Every failure fixture must assert both the expected diagnostic and that no incorrect Schedule assignment is produced.
+
+## 18. Definition of Done
+
+The roster import workstream is complete only when:
+
+- All RCI-001–RCI-025 rows have an explicit status and linked source/test/evidence.
+- No critical row is marked complete from documentation or unit tests alone.
+- Every supported import channel reaches the same canonical context/review/commit contract.
+- Context isolation and source fidelity pass adversarial tests.
+- Legacy journal compatibility and recovery pass.
+- Full exact-head CI is green with no missing, cancelled, skipped-required or unknown required checks.
+- Critical journeys pass on supported browsers/devices and real-source fixtures.
+- Production-only requirements are either verified with owner-controlled evidence or explicitly remain BLOCKED and prevent an unconditional full-production completion claim.
+- The final diff, review state, base/head SHAs and post-merge verification are recorded.
+
+## 19. Known gaps at specification creation
+
+The integration branch already contains useful foundations: multi-section XLSX parsing, date anomaly handling, Google Sheets import, OCR word/line observations, image lineage/crop work, reviewer-selected OCR header axes, assignment-to-observation mapping, section-scoped OCR observation ownership and journal round-trip tests.
+
+Those foundations do **not** yet prove:
+- independent context discovery and context-scoped layout/calendar/staff/shift rule reviews;
+- arbitrary mixed-orientation region segmentation in one page or sheet;
+- fully measured OCR cell geometry and robust text-edit invalidation;
+- PDF and all supported URL/delimited channels reaching equivalent review/commit behavior;
+- permissioned original X-OPD, PORTABLE and US Clinic workbook acceptance;
+- source revision diff/reconciliation across all import paths;
+- full production and live-provider acceptance.
+
+These are implementation gaps, not optional future enhancements. Track them through the live work index and requirement-to-source/test traceability; do not duplicate work-package registries in this document.
