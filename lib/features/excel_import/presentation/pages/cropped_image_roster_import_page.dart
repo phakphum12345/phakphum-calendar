@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:crop_your_image/crop_your_image.dart';
@@ -14,7 +13,6 @@ import '../../application/roster_ocr_result.dart';
 import '../../application/roster_ocr_layout_candidate.dart';
 import '../../../shift_parser/application/roster_crop_measurement.dart';
 import '../../../shift_parser/domain/roster_crop_geometry.dart';
-import '../../../shift_parser/domain/roster_source_location.dart';
 
 class CroppedImageRosterCapture {
   const CroppedImageRosterCapture({
