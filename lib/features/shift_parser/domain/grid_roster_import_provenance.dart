@@ -167,46 +167,90 @@ class GridRosterProvenanceSection {
   final DateTime? startDate;
   final DateTime? endDate;
   final List<String> reasonCodes;
-  /// Explicit OCR observations attached to assignments in this source section.
-  /// Unselected observations (including blank spacers) remain unassigned.
+  /// OCR evidence explicitly attached to assignments in this source section.
+  /// Unselected observations, including blank spacers, remain unassigned.
   final List<String> ocrObservationIds;
 }
 
+/// Links one source location to canonical entities without retaining raw cells.
 class GridRosterAssignmentProvenance {
   GridRosterAssignmentProvenance({
     required this.sourceAssignmentId,
     required this.sectionId,
+    required this.reviewDecision,
+    required this.shiftRuleKind,
     this.sourceCellReference,
     this.sourceLocationKind,
     this.sourceBounds,
     this.assignmentDate,
     this.canonicalEmployeeId,
     this.shiftTemplateId,
-    this.reviewDecision = GridRosterReviewDecision.pending,
-    this.shiftRuleKind = GridRosterShiftRuleKind.unresolved,
     this.reviewerId,
     this.reviewedAtUtc,
     this.ocrCellMapping,
   }) {
     _requireText(sourceAssignmentId, 'sourceAssignmentId');
     _requireText(sectionId, 'sectionId');
-    if (reviewDecision != GridRosterReviewDecision.pending) {
-      _requireText(reviewerId ?? '', 'reviewerId');
-      if (reviewedAtUtc == null) {
-        throw ArgumentError('Final review decisions require reviewedAtUtc.');
-      }
+    if (sourceCellReference != null) {
+      _requireText(sourceCellReference!, 'sourceCellReference');
+    }
+    if (sourceLocationKind != null && sourceCellReference == null) {
+      throw ArgumentError('Typed source locations require a source reference.');
+    }
+    final geometryKind =
+        sourceLocationKind == RosterSourceLocationKind.imageBoundingBox ||
+        sourceLocationKind == RosterSourceLocationKind.pdfTextGeometry;
+    if (geometryKind != (sourceBounds != null)) {
+      throw ArgumentError(
+        'Image/PDF geometry kinds require bounds, and non-geometry kinds must not carry bounds.',
+      );
+    }
+    if (canonicalEmployeeId != null) {
+      _requireText(canonicalEmployeeId!, 'canonicalEmployeeId');
+    }
+    if (shiftTemplateId != null) _requireText(shiftTemplateId!, 'shiftTemplateId');
+    if (reviewerId != null) _requireText(reviewerId!, 'reviewerId');
+    if ((reviewerId == null) != (reviewedAtUtc == null)) {
+      throw ArgumentError('Reviewer id and review timestamp must be paired.');
+    }
+    if (reviewDecision == GridRosterReviewDecision.pending &&
+        reviewerId != null) {
+      throw ArgumentError('Pending decisions cannot have reviewer evidence.');
+    }
+    if (reviewDecision != GridRosterReviewDecision.pending &&
+        (reviewerId == null || reviewedAtUtc == null)) {
+      throw ArgumentError('Final decisions require reviewer evidence.');
     }
     if (ocrCellMapping != null &&
         (reviewDecision != GridRosterReviewDecision.include ||
             ocrCellMapping!.sourceAssignmentId != sourceAssignmentId)) {
-      throw ArgumentError('OCR cell mapping must belong to an included source assignment.');
+      throw ArgumentError('OCR cell mapping must belong to an included assignment.');
+    }
+    if (reviewDecision == GridRosterReviewDecision.include &&
+        canonicalEmployeeId == null) {
+      throw ArgumentError('Included assignments require a canonical employee id.');
+    }
+    if (reviewDecision == GridRosterReviewDecision.include &&
+        shiftRuleKind != GridRosterShiftRuleKind.configuredTemplate &&
+        shiftRuleKind != GridRosterShiftRuleKind.builtInRule) {
+      throw ArgumentError('Included assignments require a resolved shift rule.');
+    }
+    if (shiftRuleKind == GridRosterShiftRuleKind.configuredTemplate &&
+        shiftTemplateId == null) {
+      throw ArgumentError('Configured template decisions require a template id.');
+    }
+    if (shiftRuleKind != GridRosterShiftRuleKind.configuredTemplate &&
+        shiftTemplateId != null) {
+      throw ArgumentError('Only configured template evidence may carry a template id.');
     }
   }
 
   final String sourceAssignmentId;
   final String sectionId;
   final String? sourceCellReference;
+  /// Describes whether the locator is an original cell, OCR sequence, or geometry.
   final RosterSourceLocationKind? sourceLocationKind;
+  /// Original normalized geometry when the source provider supplied it.
   final RosterSourceBounds? sourceBounds;
   final DateTime? assignmentDate;
   final String? canonicalEmployeeId;
@@ -218,22 +262,28 @@ class GridRosterAssignmentProvenance {
   final GridRosterOcrCellMapping? ocrCellMapping;
 }
 
+/// A diagnostic code and severity; deliberately excludes raw workbook values.
 class GridRosterProvenanceDiagnostic {
-  const GridRosterProvenanceDiagnostic({
+  GridRosterProvenanceDiagnostic({
     required this.code,
     required this.severity,
     this.sectionId,
-    this.sourceAssignmentId,
-    this.details,
-  });
+    this.sourceCellReference,
+  }) {
+    _requireText(code, 'code');
+    if (sectionId != null) _requireText(sectionId!, 'sectionId');
+    if (sourceCellReference != null) {
+      _requireText(sourceCellReference!, 'sourceCellReference');
+    }
+  }
 
   final String code;
   final GridRosterDiagnosticSeverity severity;
   final String? sectionId;
-  final String? sourceAssignmentId;
-  final Map<String, String>? details;
+  final String? sourceCellReference;
 }
 
+/// Separate, versioned import evidence; never embedded in Schedule schema v1.
 class GridRosterImportProvenance {
   GridRosterImportProvenance({
     required this.importRunId,
@@ -302,6 +352,8 @@ class GridRosterImportProvenance {
     if (sectionIds.length != this.sections.length) {
       throw ArgumentError('Section ids must be unique.');
     }
+    final hasSectionScopedOcrEvidence =
+        this.sections.any((section) => section.ocrObservationIds.isNotEmpty);
     final sectionObservationOwners = <String, String>{};
     for (final section in this.sections) {
       for (final observationId in section.ocrObservationIds) {
@@ -348,7 +400,8 @@ class GridRosterImportProvenance {
           ids.any((id) => !confirmedLayout.sourceObservationIds.contains(id))) {
         throw ArgumentError('OCR cell mapping references observations outside the confirmed layout review.');
       }
-      if (ids.any((id) => sectionObservationOwners[id] != assignment.sectionId)) {
+      if (hasSectionScopedOcrEvidence &&
+          ids.any((id) => sectionObservationOwners[id] != assignment.sectionId)) {
         throw ArgumentError('OCR cell mapping references evidence outside its source section.');
       }
       if (mapping.reviewerId != assignment.reviewerId ||

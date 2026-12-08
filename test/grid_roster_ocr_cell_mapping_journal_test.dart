@@ -66,6 +66,13 @@ List<RosterSourceObservation> _observations() => [
     bounds: RosterSourceBounds(left: 0.35, top: 0.2, right: 0.42, bottom: 0.25),
     coordinateSpace: _coordinateSpace,
   ),
+  RosterSourceObservation(
+    id: 'blank-spacer',
+    text: '[redacted]',
+    bounds: RosterSourceBounds(left: 0.45, top: 0.1, right: 0.48, bottom: 0.3),
+    coordinateSpace: _coordinateSpace,
+    textRedacted: true,
+  ),
 ];
 
 GridRosterOcrLayoutReview _layoutReview() => GridRosterOcrLayoutReview(
@@ -83,6 +90,7 @@ GridRosterOcrLayoutReview _layoutReview() => GridRosterOcrLayoutReview(
     'employee-name',
     'shift-code',
     'shift-period',
+    'blank-spacer',
   ],
 );
 
@@ -119,6 +127,14 @@ GridRosterImportProvenance _provenance({
         title: 'Clinic',
         readinessCode: 'ready',
         reasonCodes: const [],
+        ocrObservationIds: const [
+          'date-month',
+          'date-day',
+          'employee-prefix',
+          'employee-name',
+          'shift-code',
+          'shift-period',
+        ],
       ),
     ],
     assignments: [
@@ -158,6 +174,14 @@ void main() {
     expect(mapping.shiftObservationIds, ['shift-code', 'shift-period']);
     expect(mapping.reviewerId, 'assignment-reviewer');
     expect(mapping.reviewedAtUtc, _reviewedAt);
+    expect(decoded.sections.single.ocrObservationIds, [
+      'date-month',
+      'date-day',
+      'employee-prefix',
+      'employee-name',
+      'shift-code',
+      'shift-period',
+    ]);
   });
 
   test('mapping reviewer and timestamp must match assignment attestation', () {
@@ -228,6 +252,11 @@ void main() {
       'employee-name',
       'shift-code',
       'shift-period',
+      'blank-spacer',
     ]);
+    expect(recovered.provenance.sourceObservations.map((item) => item.id),
+        contains('blank-spacer'));
+    expect(recovered.provenance.sections.single.ocrObservationIds,
+        isNot(contains('blank-spacer')));
   });
 }
