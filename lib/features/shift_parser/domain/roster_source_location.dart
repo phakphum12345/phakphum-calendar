@@ -77,6 +77,34 @@ class RosterImageProvenance {
 
   bool get hasOriginalImageTransform => cropRectInOriginalImage != null;
 
+  /// Maps a normalized OCR box in the cropped bitmap back to normalized
+  /// coordinates in the orientation-normalized original image.
+  ///
+  /// The crop rectangle must have been measured by the crop UI in the same
+  /// pixel coordinate space represented by [originalWidth] and
+  /// [originalHeight]. This method deliberately refuses to guess when the
+  /// cropper did not provide that rectangle. Rotation and mirroring must be
+  /// normalized before this mapping is used.
+  RosterSourceBounds mapCroppedBoundsToOriginalImage(
+    RosterSourceBounds croppedBounds,
+  ) {
+    final crop = cropRectInOriginalImage;
+    if (crop == null) {
+      throw StateError(
+        'Cannot map OCR geometry while the crop rectangle is unknown.',
+      );
+    }
+
+    final cropWidth = crop.right - crop.left;
+    final cropHeight = crop.bottom - crop.top;
+    return RosterSourceBounds(
+      left: (crop.left + croppedBounds.left * cropWidth) / originalWidth,
+      top: (crop.top + croppedBounds.top * cropHeight) / originalHeight,
+      right: (crop.left + croppedBounds.right * cropWidth) / originalWidth,
+      bottom: (crop.top + croppedBounds.bottom * cropHeight) / originalHeight,
+    );
+  }
+
   Map<String, Object?> toMap() => {
     'sourceFileName': sourceFileName,
     'originalFingerprint': originalFingerprint,
