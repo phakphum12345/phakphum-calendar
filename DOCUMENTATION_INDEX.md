@@ -9,27 +9,31 @@ This file is the central map of project documentation. Prefer updating an existi
 - [Requirement-to-source and test traceability matrix (2026-11-30)](docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) — product-critical requirements linked to source, tests, status and remaining acceptance.
 - [Domain rules and data-model reconciliation (2026-11-30)](docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md) — compares legacy shift rules and data models against current roster, transaction and shift-pay implementation; records unresolved conflicts without guessing.
 
+
 ## Live repository audit entry points — 2026-12-06
 
-- Current production baseline: `main@919a370c6242eeda6ac71bb83a610709a459b3c4` (historical baseline; verify current main before acting).
+- Current production baseline: `main@919a370c6242eeda6ac71bb83a610709a459b3c4` (PR #342 merge).
+- Current repository tree contains **236 Markdown/MDX documentation files, one standalone HTML guide, and one Flutter web app shell** — 237 documentation files plus the app shell. The 207/221 counts referenced in historical reconciliation records are dated snapshots, not current totals.
 - [Master Work Index](docs/REMAINING_WORK_INDEX.md) is the live status and external-blocker register.
 - [Project Work Breakdown and Dependency Map](docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) is the canonical task/dependency registry.
-- [Branch Reference Inventory](docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md) records the historical branch snapshot; branch-tip ancestry classification remains incomplete.
+- [Branch Reference Inventory](docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md) records the historical 353-ref snapshot and the latest 362-ref delta; branch-tip ancestry classification remains incomplete.
 - [E2E completion protocol](docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md) defines evidence and closure gates.
-- [Roster parser reliability specification](docs/ROSTER_PARSER_RELIABILITY_SPEC.md), [Grid import review workflow](docs/GRID_IMPORT_REVIEW_WORKFLOW.md), [Roster capability matrix](docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md), and [Roster Import & Context Intelligence Specification](docs/ROSTER_IMPORT_CONTEXT_INTELLIGENCE_SPEC.md) record complementary import contracts and acceptance boundaries.
+- [Roster parser reliability specification](docs/ROSTER_PARSER_RELIABILITY_SPEC.md)
+- [Roster Import & Context Intelligence Specification](docs/ROSTER_IMPORT_CONTEXT_INTELLIGENCE_SPEC.md) — context isolation, flexible region/layout discovery, context-local calendar/staff/shift rules, evidence, provenance, reconciliation and RCI-001–RCI-025 acceptance., [Grid import review workflow](docs/GRID_IMPORT_REVIEW_WORKFLOW.md), and [Roster capability matrix](docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md) record the import-specific contracts and remaining acceptance boundaries.
 
 Historical audit documents remain available; do not treat their old SHA, PR count, branch count, or CI results as current status.
 
 ## Project overview and status
 
 - [Master execution roadmap — seven work packages (2026-11-28)](docs/MASTER_EXECUTION_ROADMAP_2026-11-28.md) — acceptance criteria, dependencies, blockers, and evidence-based progress log.
+
 - [README](README.md) — user installation, setup and usage.
 - [Roadmap](ROADMAP.md) — planned product direction.
 - [Implementation status](IMPLEMENTATION_STATUS.md) — current repository inventory and open gaps.
 - [Requirements traceability](REQUIREMENTS_TRACEABILITY.md) — requirement-to-code/test evidence map.
 - [Delivery status and merge policy](docs/DELIVERY_STATUS.md) — delivery gates and evidence policy.
 - [Integration status](docs/INTEGRATION_STATUS.md) — integration progress.
-- [Historical project audit](docs/PROJECT_AUDIT.md) — historical snapshot; not current status.
+- [Historical project audit](docs/PROJECT_AUDIT.md) — audit snapshot dated 2026-07-24; not current status.
 
 ## Architecture and engineering
 
@@ -42,8 +46,8 @@ Historical audit documents remain available; do not treat their old SHA, PR coun
 
 ## Protocols and integration contracts
 
-- [Integration protocols and state-machine contracts](docs/protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md)
-- [API and integration contracts](docs/API_AND_INTEGRATION_CONTRACTS.md)
+- [Integration protocols and state-machine contracts](docs/protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md) — import, schedule revision/CAS, shift transactions, shift pay, Google identity/Calendar, API errors/idempotency/correlation and recovery. Evidence labels separate observed implementation from target requirements.
+- [API and integration contracts](docs/API_AND_INTEGRATION_CONTRACTS.md) — integration boundaries and API change process.
 
 ## Calendar, roster import and synchronization
 
@@ -51,15 +55,11 @@ Historical audit documents remain available; do not treat their old SHA, PR coun
 - [Synchronization reliability](docs/SYNC_RELIABILITY.md)
 - [Durable history and resume](docs/DURABLE_HISTORY_AND_RESUME.md)
 - [Google setup](docs/GOOGLE_SETUP.md)
-- [Google Calendar function-level acceptance matrix](docs/google/GOOGLE_FUNCTION_ACCEPTANCE_MATRIX.md)
+- [Google integration function-level acceptance matrix](docs/google/GOOGLE_FUNCTION_ACCEPTANCE_MATRIX.md) — per-operation implementation, code-test and live-provider acceptance.
 - [Platform support](docs/PLATFORM_SUPPORT.md)
-- [Universal Roster Intelligence master plan](docs/UNIVERSAL_ROSTER_INTELLIGENCE_MASTER_PLAN.md)
-- [Roster parser reliability](docs/ROSTER_PARSER_RELIABILITY_SPEC.md)
-- [Roster Import & Context Intelligence Specification](docs/ROSTER_IMPORT_CONTEXT_INTELLIGENCE_SPEC.md) — context isolation, flexible region/layout discovery, context-local calendar/staff/shift rules, evidence, provenance, reconciliation and RCI-001–RCI-025 acceptance.
-- [Grid import review workflow](docs/GRID_IMPORT_REVIEW_WORKFLOW.md)
-- [Roster intelligence capability matrix](docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md)
-- [Roster provenance and reconciliation](docs/ROSTER_PROVENANCE_AND_RECONCILIATION.md)
 - [End-to-end roster and sync completion plan (2026-11-26)](docs/END_TO_END_SYNC_COMPLETION_PLAN_2026-11-26.md)
+
+These documents collectively cover the calendar engine and synchronization topics; a second `CALENDAR_ENGINE.md` or `SYNCHRONIZATION.md` is not created to avoid duplicate guidance.
 
 ## Timeline and shift management
 
@@ -71,6 +71,8 @@ Historical audit documents remain available; do not treat their old SHA, PR coun
 - [Roster revision reader](lib/services/roster_revision_service.dart)
 - [Roster timeline generator](lib/services/roster_timeline_generator.dart)
 
+The timeline services and shift documents above are the current implementation references. A separate `TIMELINE_DOCUMENTATION.md` or `SHIFT_MANAGEMENT.md` should be added only if a genuinely uncovered workflow is documented.
+
 ## Backend API and database
 
 - [Organization member management](docs/ORGANIZATION_MEMBER_MANAGEMENT.md)
@@ -81,6 +83,8 @@ Historical audit documents remain available; do not treat their old SHA, PR coun
 - [Database schema](backend/DATABASE_SCHEMA.md)
 - [API routes](backend/routes/api.php)
 - [Database migrations](backend/database/migrations/)
+
+The Laravel migrations are the source of truth for schema structure; update the schema document whenever a migration changes.
 
 ## Security and privacy
 
@@ -109,3 +113,37 @@ When documentation and implementation disagree, use this order:
 5. Historical audits and older planning documents.
 
 Do not infer that a feature works merely because it appears in a roadmap or design document.
+
+## Universal Roster Intelligence and Grid Import
+
+- [Universal Roster Intelligence master plan](docs/UNIVERSAL_ROSTER_INTELLIGENCE_MASTER_PLAN.md)
+- [Roster intelligence capability matrix](docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md)
+- [Implementation boundary audit](docs/IMPLEMENTATION_BOUNDARY_AUDIT_2026-11-24.md)
+- [Module catalog](docs/MODULE_CATALOG.md)
+- [Parser reliability specification](docs/ROSTER_PARSER_RELIABILITY_SPEC.md)
+- [Roster provenance and reconciliation](docs/ROSTER_PROVENANCE_AND_RECONCILIATION.md)
+- [Grid import review workflow](docs/GRID_IMPORT_REVIEW_WORKFLOW.md)
+- [Grid import recovery and concurrency](docs/GRID_IMPORT_RECOVERY_AND_CONCURRENCY.md)
+- [Schedule persistence writer inventory](docs/SCHEDULE_PERSISTENCE_WRITER_INVENTORY.md)
+- [Conditional Schedule persistence ADR](docs/adr/CONDITIONAL_SCHEDULE_PERSISTENCE_AND_JOURNAL_DISCOVERY.md)
+- [Schedule CAS prototype](tool/schedule_cas_spike/README.md)
+- [API and integration contracts](docs/API_AND_INTEGRATION_CONTRACTS.md)
+- [Universal Generator specification](docs/UNIVERSAL_GENERATOR_SPEC.md)
+- [Schedule generation review and commit](docs/SCHEDULE_GENERATION_REVIEW_AND_COMMIT.md)
+- [Testing and release acceptance](docs/TESTING_AND_RELEASE_ACCEPTANCE.md)
+
+
+## Product contracts
+
+- [Product scope and operating modes](docs/product/PRODUCT_SCOPE_AND_USER_MODES.md) — product mission, Personal/Organization/Hybrid boundaries, and core invariants.
+- [Documentation library and Markdown import specification](docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md) — authenticated personal/organization Markdown library, managed folder tree, safe preview, revisions, audit and scoped backup/restore implemented in PRs #257–#261; offline conflict handling, staged restore preview, chunked backup and full disaster recovery remain open.
+- [User journeys and capability boundaries](docs/product/USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md) — end-to-end user journeys and permission/failure states.
+
+
+## Domain contracts
+
+- [Domain rules and lifecycle contract](docs/domain/DOMAIN_RULES_AND_LIFECYCLES.md) — evidence-backed schedule, transaction, shift-pay, API/security and Calendar lifecycle rules.
+- [Shift transaction lifecycle and transition matrix (2026-11-30)](docs/domain/SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md) — exact observed transaction status, sync, verification, fulfillment and authorization transitions from the current Laravel implementation; production acceptance gaps remain explicit.
+- [API identity, authorization and tenant-isolation matrix (2026-11-30)](docs/domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md) — Google ID-token checks, public/authenticated route groups, organization role guards, owner/tenant scoping and security acceptance gaps.
+- [Backup, restore and recovery evidence matrix (2026-11-30)](docs/domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md) — distinguishes local Timeline persistence, Drive revision restore, monthly file copies and the still-missing full backup/restore system.
+- [API error and request-correlation contract (2026-11-30)](docs/protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md) — observed request ID transport, diagnostics redaction, current error-shape differences and target normalized API errors.
