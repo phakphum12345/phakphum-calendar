@@ -294,6 +294,7 @@ class GridRosterImportWorkflow {
     required String parserVersion,
     required DateTime createdAtUtc,
     GridRosterOcrLayoutReview? ocrLayoutReview,
+    Map<String, GridRosterOcrCellMapping> ocrCellMappings = const {},
   }) {
     try {
       return Success(
@@ -308,6 +309,7 @@ class GridRosterImportWorkflow {
           createdAtUtc: createdAtUtc,
           sourceRevisionId: context.sourceRevisionId,
           ocrLayoutReview: ocrLayoutReview,
+          ocrCellMappings: ocrCellMappings,
         ),
       );
     } on Object catch (error, stackTrace) {

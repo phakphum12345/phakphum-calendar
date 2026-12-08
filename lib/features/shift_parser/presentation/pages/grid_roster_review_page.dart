@@ -43,6 +43,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, bool> _included = {};
   final Map<String, String?> _selectedEmployees = {};
   final Map<String, String?> _selectedTemplates = {};
+  final Map<String, String?> _ocrDateObservationByAssignment = {};
+  final Map<String, String?> _ocrEmployeeObservationByAssignment = {};
+  final Map<String, String?> _ocrShiftObservationByAssignment = {};
   final Map<String, String> _dateAnomalyChoices = {};
   late GridRosterImportReviewContext _reviewContext;
   bool _saving = false;
@@ -853,6 +856,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                     '(${_time(rule.startTime)}–${_time(rule.endTime)})'
                 : 'ยังไม่พบกฎกะที่ยืนยันได้',
           ),
+          if (included && !blocked && _reviewContext.session.imageProvenance != null)
+            _buildOcrCellMappingControls(sourceId),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('นำรายการนี้เข้า Schedule'),
@@ -921,6 +926,80 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     );
   }
 
+  Widget _buildOcrCellMappingControls(String sourceId) {
+    final observations = _reviewContext.session.sourceObservations;
+    Widget selector({
+      required String label,
+      required String? value,
+      required ValueChanged<String?> onChanged,
+    }) {
+      return DropdownButtonFormField<String>(
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+        items: [
+          for (final observation in observations)
+            DropdownMenuItem(
+              value: observation.id,
+              child: Text(
+                '${observation.text} • ${observation.id} • '
+                '${observation.bounds.left.toStringAsFixed(3)},'
+                '${observation.bounds.top.toStringAsFixed(3)}–'
+                '${observation.bounds.right.toStringAsFixed(3)},'
+                '${observation.bounds.bottom.toStringAsFixed(3)}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+        onChanged: _saving ? null : onChanged,
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'ยืนยันหลักฐาน OCR ของรายการนี้',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const Text(
+            'เลือก observation จากต้นฉบับด้วยตนเอง ระบบไม่จับคู่จากความใกล้หรือเดาตำแหน่ง',
+          ),
+          const SizedBox(height: 8),
+          selector(
+            label: 'หลักฐานวันที่',
+            value: _ocrDateObservationByAssignment[sourceId],
+            onChanged: (value) => setState(
+              () => _ocrDateObservationByAssignment[sourceId] = value,
+            ),
+          ),
+          const SizedBox(height: 8),
+          selector(
+            label: 'หลักฐานชื่อบุคลากร',
+            value: _ocrEmployeeObservationByAssignment[sourceId],
+            onChanged: (value) => setState(
+              () => _ocrEmployeeObservationByAssignment[sourceId] = value,
+            ),
+          ),
+          const SizedBox(height: 8),
+          selector(
+            label: 'หลักฐานรหัส/ประเภทเวร',
+            value: _ocrShiftObservationByAssignment[sourceId],
+            onChanged: (value) => setState(
+              () => _ocrShiftObservationByAssignment[sourceId] = value,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _commit() async {
     final reviewerId = _reviewerController.text.trim();
     if (reviewerId.isEmpty) {
@@ -947,6 +1026,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     }
 
     final decisions = <String, GridRosterAssignmentDecision>{};
+    final ocrCellMappings = <String, GridRosterOcrCellMapping>{};
     final reviewedAt = DateTime.now().toUtc();
     GridRosterOcrLayoutReview? ocrLayoutReview;
     if (_confirmOcrLayout) {
@@ -1011,7 +1091,47 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             'กรุณาเลือก Shift Template สำหรับรายการ ${review.source.sourceCell}');
         return;
       }
-      if (include) includedCount++;
+      if (include) {
+        includedCount++;
+        if (_reviewContext.session.imageProvenance != null) {
+          final dateId = _ocrDateObservationByAssignment[sourceId];
+          final employeeObservationId = _ocrEmployeeObservationByAssignment[sourceId];
+          final shiftId = _ocrShiftObservationByAssignment[sourceId];
+          if (dateId == null || employeeObservationId == null || shiftId == null) {
+            setState(() => _error =
+                'กรุณายืนยันหลักฐาน OCR วันที่ บุคลากร และเวร ให้ครบสำหรับ ${review.source.sourceCell}');
+            return;
+          }
+          final observations = {
+            for (final item in _reviewContext.session.sourceObservations)
+              item.id: item,
+          };
+          final selected = [dateId, employeeObservationId, shiftId];
+          if (selected.any((id) => !observations.containsKey(id))) {
+            setState(() => _error =
+                'หลักฐาน OCR ของรายการ ${review.source.sourceCell} ไม่อยู่ในต้นฉบับชุดปัจจุบัน');
+            return;
+          }
+          final coordinateSpaces = selected
+              .map((id) => observations[id]!.coordinateSpace)
+              .toSet();
+          if (coordinateSpaces.length != 1) {
+            setState(() => _error =
+                'หลักฐาน OCR ของรายการ ${review.source.sourceCell} ใช้ coordinate space ต่างกัน');
+            return;
+          }
+          ocrCellMappings[sourceId] = GridRosterOcrCellMapping(
+            sourceAssignmentId: sourceId,
+            sourceFingerprint: _reviewContext.session.sourceFingerprint,
+            coordinateSpace: coordinateSpaces.single,
+            dateObservationId: dateId,
+            employeeObservationId: employeeObservationId,
+            shiftObservationId: shiftId,
+            reviewerId: reviewerId,
+            reviewedAtUtc: reviewedAt,
+          );
+        }
+      }
       decisions[sourceId] = GridRosterAssignmentDecision(
         include: include,
         employeeId: include ? employeeId : null,
@@ -1040,6 +1160,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       parserVersion: 'grid-roster/1',
       createdAtUtc: reviewedAt,
       ocrLayoutReview: ocrLayoutReview,
+      ocrCellMappings: ocrCellMappings,
     );
     if (conversion case Failure<GridRosterCanonicalConversionResult>()) {
       setState(() {

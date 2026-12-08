@@ -44,6 +44,42 @@ class GridRosterOcrLayoutReview {
   final List<String> sourceObservationIds;
 }
 
+/// Reviewer-attested binding from a parsed assignment to OCR evidence.
+/// No proximity-based or inferred mapping is accepted.
+class GridRosterOcrCellMapping {
+  GridRosterOcrCellMapping({
+    required this.sourceAssignmentId,
+    required this.sourceFingerprint,
+    required this.coordinateSpace,
+    required this.dateObservationId,
+    required this.employeeObservationId,
+    required this.shiftObservationId,
+    required this.reviewerId,
+    required DateTime reviewedAtUtc,
+  }) : reviewedAtUtc = reviewedAtUtc.toUtc() {
+    for (final entry in <String, String>{
+      'sourceAssignmentId': sourceAssignmentId,
+      'sourceFingerprint': sourceFingerprint,
+      'coordinateSpace': coordinateSpace,
+      'dateObservationId': dateObservationId,
+      'employeeObservationId': employeeObservationId,
+      'shiftObservationId': shiftObservationId,
+      'reviewerId': reviewerId,
+    }.entries) {
+      _requireText(entry.value, entry.key);
+    }
+  }
+
+  final String sourceAssignmentId;
+  final String sourceFingerprint;
+  final String coordinateSpace;
+  final String dateObservationId;
+  final String employeeObservationId;
+  final String shiftObservationId;
+  final String reviewerId;
+  final DateTime reviewedAtUtc;
+}
+
 enum GridRosterReviewDecision { pending, include, exclude }
 
 enum GridRosterShiftRuleKind {
@@ -100,6 +136,7 @@ class GridRosterAssignmentProvenance {
     this.shiftTemplateId,
     this.reviewerId,
     this.reviewedAtUtc,
+    this.ocrCellMapping,
   }) {
     _requireText(sourceAssignmentId, 'sourceAssignmentId');
     _requireText(sectionId, 'sectionId');
@@ -132,6 +169,11 @@ class GridRosterAssignmentProvenance {
     if (reviewDecision != GridRosterReviewDecision.pending &&
         (reviewerId == null || reviewedAtUtc == null)) {
       throw ArgumentError('Final decisions require reviewer evidence.');
+    }
+    if (ocrCellMapping != null &&
+        (reviewDecision != GridRosterReviewDecision.include ||
+            ocrCellMapping!.sourceAssignmentId != sourceAssignmentId)) {
+      throw ArgumentError('OCR cell mapping must belong to an included assignment.');
     }
     if (reviewDecision == GridRosterReviewDecision.include &&
         canonicalEmployeeId == null) {
@@ -166,6 +208,7 @@ class GridRosterAssignmentProvenance {
   final GridRosterShiftRuleKind shiftRuleKind;
   final String? reviewerId;
   final DateTime? reviewedAtUtc;
+  final GridRosterOcrCellMapping? ocrCellMapping;
 }
 
 /// A diagnostic code and severity; deliberately excludes raw workbook values.
@@ -265,6 +308,32 @@ class GridRosterImportProvenance {
     }
     if (this.assignments.any((item) => !sectionIds.contains(item.sectionId))) {
       throw ArgumentError('Every assignment must reference a known section.');
+    }
+    final observationById = {
+      for (final item in this.sourceObservations) item.id: item,
+    };
+    for (final assignment in this.assignments) {
+      final mapping = assignment.ocrCellMapping;
+      if (mapping == null) continue;
+      if (mapping.sourceFingerprint != sourceFingerprint) {
+        throw ArgumentError('OCR cell mapping must match the import source fingerprint.');
+      }
+      final ids = [
+        mapping.dateObservationId,
+        mapping.employeeObservationId,
+        mapping.shiftObservationId,
+      ];
+      if (ids.any((id) => !observationById.containsKey(id))) {
+        throw ArgumentError('OCR cell mapping references unknown source observations.');
+      }
+      if (ids.any((id) => observationById[id]!.coordinateSpace != mapping.coordinateSpace)) {
+        throw ArgumentError('OCR cell mapping coordinate space does not match its observations.');
+      }
+      if (ocrLayoutReview == null ||
+          ocrLayoutReview!.sourceFingerprint != sourceFingerprint ||
+          ocrLayoutReview!.coordinateSpace != mapping.coordinateSpace) {
+        throw ArgumentError('OCR cell mapping requires a matching confirmed OCR layout.');
+      }
     }
     if (this.diagnostics.any(
       (item) => item.sectionId != null && !sectionIds.contains(item.sectionId),

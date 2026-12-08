@@ -92,6 +92,16 @@ class GridRosterImportProvenanceJsonCodec {
             'shiftRuleKind': assignment.shiftRuleKind.name,
             'reviewerId': assignment.reviewerId,
             'reviewedAtUtc': assignment.reviewedAtUtc?.toUtc().toIso8601String(),
+            'ocrCellMapping': assignment.ocrCellMapping == null ? null : {
+              'sourceAssignmentId': assignment.ocrCellMapping!.sourceAssignmentId,
+              'sourceFingerprint': assignment.ocrCellMapping!.sourceFingerprint,
+              'coordinateSpace': assignment.ocrCellMapping!.coordinateSpace,
+              'dateObservationId': assignment.ocrCellMapping!.dateObservationId,
+              'employeeObservationId': assignment.ocrCellMapping!.employeeObservationId,
+              'shiftObservationId': assignment.ocrCellMapping!.shiftObservationId,
+              'reviewerId': assignment.ocrCellMapping!.reviewerId,
+              'reviewedAtUtc': assignment.ocrCellMapping!.reviewedAtUtc.toIso8601String(),
+            },
           },
       ],
       'diagnostics': [
@@ -176,6 +186,7 @@ class GridRosterImportProvenanceJsonCodec {
         ),
         reviewerId: _optionalString(item, 'reviewerId', path),
         reviewedAtUtc: _optionalTimestamp(item, 'reviewedAtUtc', path),
+        ocrCellMapping: _optionalOcrCellMapping(item['ocrCellMapping'], '$path.ocrCellMapping'),
       );
     }).toList(growable: false);
     final diagnostics = _array(
@@ -446,4 +457,24 @@ GridRosterOcrLayoutReview? _optionalOcrLayoutReview(Object? value, String path) 
     reviewedAtUtc: _timestamp(item, 'reviewedAtUtc', '$path.reviewedAtUtc'),
     sourceObservationIds: _stringList(item, 'sourceObservationIds', '$path.sourceObservationIds'),
   );
+}
+
+
+GridRosterOcrCellMapping? _optionalOcrCellMapping(Object? value, String path) {
+  if (value == null) return null;
+  final item = _object(value, path);
+  try {
+    return GridRosterOcrCellMapping(
+      sourceAssignmentId: _string(item, 'sourceAssignmentId', '$path.sourceAssignmentId'),
+      sourceFingerprint: _string(item, 'sourceFingerprint', '$path.sourceFingerprint'),
+      coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
+      dateObservationId: _string(item, 'dateObservationId', '$path.dateObservationId'),
+      employeeObservationId: _string(item, 'employeeObservationId', '$path.employeeObservationId'),
+      shiftObservationId: _string(item, 'shiftObservationId', '$path.shiftObservationId'),
+      reviewerId: _string(item, 'reviewerId', '$path.reviewerId'),
+      reviewedAtUtc: _timestamp(item, 'reviewedAtUtc', '$path.reviewedAtUtc'),
+    );
+  } on ArgumentError catch (error) {
+    throw GridRosterProvenanceCodecException('$path is invalid: ${error.message}');
+  }
 }

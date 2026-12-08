@@ -103,6 +103,7 @@ class GridRosterCanonicalConverter {
     required DateTime createdAtUtc,
     String? sourceRevisionId,
     GridRosterOcrLayoutReview? ocrLayoutReview,
+    Map<String, GridRosterOcrCellMapping> ocrCellMappings = const {},
   }) {
     _requireText(importRunId, 'importRunId');
     _requireText(parserVersion, 'parserVersion');
@@ -392,7 +393,50 @@ class GridRosterCanonicalConverter {
           shiftRuleKind: reviewed.shiftRuleKind,
           reviewerId: decision.reviewerId,
           reviewedAtUtc: decision.reviewedAtUtc.toUtc(),
+          ocrCellMapping: ocrCellMappings[reviewed.sourceId],
         ),
+      );
+    }
+
+    final includedSourceIds = assignmentReviews.values
+        .where((item) => item.decision.include)
+        .map((item) => item.sourceId)
+        .toSet();
+    if (session.imageProvenance != null && includedSourceIds.isNotEmpty) {
+      if (session.sourceObservations.isEmpty || ocrLayoutReview == null) {
+        throw const GridRosterCanonicalConversionException(
+          'Image-based assignments require retained OCR geometry and a confirmed layout before Schedule conversion.',
+        );
+      }
+      if (!ocrCellMappings.keys.toSet().containsAll(includedSourceIds) ||
+          ocrCellMappings.keys.any((id) => !includedSourceIds.contains(id))) {
+        throw const GridRosterCanonicalConversionException(
+          'Every included OCR assignment must have exactly one reviewer-confirmed date, employee and shift evidence mapping.',
+        );
+      }
+      final observations = {
+        for (final item in session.sourceObservations) item.id: item,
+      };
+      for (final entry in ocrCellMappings.entries) {
+        final mapping = entry.value;
+        final selected = [
+          mapping.dateObservationId,
+          mapping.employeeObservationId,
+          mapping.shiftObservationId,
+        ];
+        if (mapping.sourceAssignmentId != entry.key ||
+            mapping.sourceFingerprint != session.sourceFingerprint ||
+            mapping.coordinateSpace != ocrLayoutReview.coordinateSpace ||
+            selected.any((id) => !observations.containsKey(id)) ||
+            selected.any((id) => observations[id]!.coordinateSpace != mapping.coordinateSpace)) {
+          throw const GridRosterCanonicalConversionException(
+            'OCR cell mapping is stale or references geometry from another coordinate space.',
+          );
+        }
+      }
+    } else if (ocrCellMappings.isNotEmpty) {
+      throw const GridRosterCanonicalConversionException(
+        'OCR cell mappings cannot be applied to a non-image import or excluded assignment.',
       );
     }
 
