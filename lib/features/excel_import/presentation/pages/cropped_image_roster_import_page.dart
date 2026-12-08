@@ -1,13 +1,18 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:crypto/crypto.dart';
+import 'package:crop_your_image/crop_your_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:image_cropper_gdx_plus/image_cropper_gdx_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as image;
-import 'package:ios_vision_ocr/ios_vision_ocr.dart';
 import '../../application/roster_ocr.dart';
 import '../../application/roster_ocr_result.dart';
 import '../../application/roster_ocr_layout_candidate.dart';
+import '../../../shift_parser/application/roster_crop_measurement.dart';
+import '../../../shift_parser/domain/roster_crop_geometry.dart';
+import '../../../shift_parser/domain/roster_source_location.dart';
 
 class CroppedImageRosterCapture {
   const CroppedImageRosterCapture({
@@ -25,11 +30,12 @@ class CroppedImageRosterCapture {
   final RosterImageProvenance imageProvenance;
 }
 
-/// Selects, crops and locally recognizes a roster screenshot.
+/// Selects, orientation-normalizes, crops and locally recognizes a roster image.
 ///
-/// The OCR output remains editable. The capture carries original/cropped image
-/// fingerprints and measured dimensions; crop-to-original geometry stays unknown
-/// until the cropper exposes its actual crop rectangle.
+/// Crop bounds come from crop_your_image's measured ImageBasedRect. The same
+/// EXIF-normalized image parser is used by the crop widget and by the dimension
+/// audit, so the recorded rectangle and the actual crop share one coordinate
+/// space. No crop dimensions are inferred from the output bitmap.
 class CroppedImageRosterImportPage extends StatefulWidget {
   const CroppedImageRosterImportPage({super.key});
 
@@ -41,15 +47,38 @@ class CroppedImageRosterImportPage extends StatefulWidget {
 class _CroppedImageRosterImportPageState
     extends State<CroppedImageRosterImportPage> {
   final _picker = ImagePicker();
-  final _cropper = ImageCropper();
+  final _cropController = CropController();
   final _textController = TextEditingController();
+
+  Uint8List? _originalBytes;
+  Uint8List? _cropDisplayBytes;
   Uint8List? _croppedBytes;
+  image.Image? _normalizedOriginalImage;
+  String? _originalFingerprint;
   String? _sourceFingerprint;
   String? _sourceFileName;
   RosterImageProvenance? _imageProvenance;
-  String? _error;
   RosterOcrResult? _ocrResult;
+  Rect? _cropRectInDisplayImage;
+  int _quarterTurnsClockwise = 0;
+  bool _cropReady = false;
+  String? _error;
   bool _working = false;
+
+  int? get _normalizedWidth => _normalizedOriginalImage?.width;
+  int? get _normalizedHeight => _normalizedOriginalImage?.height;
+
+  int? get _displayWidth {
+    final image = _normalizedOriginalImage;
+    if (image == null) return null;
+    return _quarterTurnsClockwise.isOdd ? image.height : image.width;
+  }
+
+  int? get _displayHeight {
+    final image = _normalizedOriginalImage;
+    if (image == null) return null;
+    return _quarterTurnsClockwise.isOdd ? image.width : image.height;
+  }
 
   @override
   void dispose() {
@@ -62,11 +91,18 @@ class _CroppedImageRosterImportPageState
     setState(() {
       _working = true;
       _error = null;
+      _originalBytes = null;
+      _cropDisplayBytes = null;
       _croppedBytes = null;
+      _normalizedOriginalImage = null;
+      _originalFingerprint = null;
       _sourceFingerprint = null;
       _sourceFileName = null;
       _imageProvenance = null;
       _ocrResult = null;
+      _cropRectInDisplayImage = null;
+      _quarterTurnsClockwise = 0;
+      _cropReady = false;
       _textController.clear();
     });
     try {
@@ -80,59 +116,165 @@ class _CroppedImageRosterImportPageState
         imageQuality: 100,
       );
       if (picked == null || !mounted) return;
+
       final originalBytes = await picked.readAsBytes();
       if (!mounted) return;
-      final originalImage = image.decodeImage(originalBytes);
-      if (originalImage == null) {
-        throw const FormatException('ไม่สามารถอ่านขนาดภาพต้นฉบับได้');
-      }
+      final normalizedDetail = parseExifNormalizedRosterImage(originalBytes);
+      final normalizedImage = normalizedDetail.image;
       final originalFingerprint = 'sha256:${sha256.convert(originalBytes)}';
-      final cropped = await _cropper.cropImage(
-        sourcePath: picked.path,
-        maxWidth: 4096,
-        maxHeight: 4096,
-        compressFormat: ImageCompressFormat.png,
-        uiSettings: [
-          AndroidUiSettings(toolbarTitle: 'คร็อปตารางเวร'),
-          IOSUiSettings(title: 'คร็อปตารางเวร'),
-          if (kIsWeb) WebUiSettings(context: context),
-        ],
+
+      setState(() {
+        _originalBytes = originalBytes;
+        _cropDisplayBytes = originalBytes;
+        _normalizedOriginalImage = normalizedImage;
+        _originalFingerprint = originalFingerprint;
+        _sourceFileName = picked.name;
+        _cropRectInDisplayImage = null;
+        _cropReady = false;
+      });
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  void _rotateCropClockwise() {
+    final original = _normalizedOriginalImage;
+    if (_working || original == null) return;
+
+    final nextTurns = (_quarterTurnsClockwise + 1) % 4;
+    final rotated = nextTurns == 0
+        ? original
+        : image.copyRotate(original, angle: nextTurns * 90);
+    final displayBytes = nextTurns == 0
+        ? _originalBytes
+        : Uint8List.fromList(image.encodePng(rotated));
+    if (displayBytes == null) return;
+
+    setState(() {
+      _quarterTurnsClockwise = nextTurns;
+      _cropDisplayBytes = displayBytes;
+      _cropRectInDisplayImage = null;
+      _cropReady = false;
+      _croppedBytes = null;
+      _sourceFingerprint = null;
+      _imageProvenance = null;
+      _ocrResult = null;
+      _textController.clear();
+      _error = null;
+    });
+  }
+
+  void _cropAndRecognize() {
+    if (_working || !_cropReady || _cropRectInDisplayImage == null) return;
+    setState(() {
+      _working = true;
+      _error = null;
+      _croppedBytes = null;
+      _sourceFingerprint = null;
+      _imageProvenance = null;
+      _ocrResult = null;
+      _textController.clear();
+    });
+    _cropController.crop();
+  }
+
+  void _handleCropResult(CropResult result) {
+    switch (result) {
+      case CropSuccess(:final croppedImage):
+        unawaited(_recognizeCroppedImage(croppedImage));
+      case CropFailure(:final error):
+        if (mounted) {
+          setState(() {
+            _working = false;
+            _error = error.toString();
+          });
+        }
+    }
+  }
+
+  Future<void> _recognizeCroppedImage(Uint8List cropOutputBytes) async {
+    try {
+      final originalBytes = _originalBytes;
+      final originalFingerprint = _originalFingerprint;
+      final fileName = _sourceFileName;
+      final cropRect = _cropRectInDisplayImage;
+      final originalWidth = _normalizedWidth;
+      final originalHeight = _normalizedHeight;
+      final displayWidth = _displayWidth;
+      final displayHeight = _displayHeight;
+      final originalImage = _normalizedOriginalImage;
+      if (originalBytes == null ||
+          originalFingerprint == null ||
+          fileName == null ||
+          cropRect == null ||
+          originalWidth == null ||
+          originalHeight == null ||
+          displayWidth == null ||
+          displayHeight == null ||
+          originalImage == null) {
+        throw StateError('Measured crop geometry or source image is unavailable.');
+      }
+
+      final displayPixelRect = RosterCropMeasurement.fromImageBasedRect(
+        cropRect,
+        imageWidth: displayWidth,
+        imageHeight: displayHeight,
       );
-      if (cropped == null || !mounted) return;
-      final bytes = await cropped.readAsBytes();
-      if (bytes.isEmpty) {
-        throw const FormatException('ภาพที่คร็อปไม่มีข้อมูล');
+      final originalPixelRect = RosterCropGeometry(
+        originalWidth: originalWidth,
+        originalHeight: originalHeight,
+        decodedWidth: displayWidth,
+        decodedHeight: displayHeight,
+        quarterTurnsClockwise: _quarterTurnsClockwise,
+        cropRect: RosterCropRect(
+          left: displayPixelRect.left.toDouble(),
+          top: displayPixelRect.top.toDouble(),
+          right: displayPixelRect.right.toDouble(),
+          bottom: displayPixelRect.bottom.toDouble(),
+        ),
+      ).toOriginalImagePixelRect();
+
+      final decodedCrop = image.decodeImage(cropOutputBytes);
+      if (decodedCrop == null) {
+        throw const FormatException('Unable to decode the cropped roster image.');
       }
-      final croppedImage = image.decodeImage(bytes);
-      if (croppedImage == null) {
-        throw const FormatException('ไม่สามารถอ่านขนาดภาพที่คร็อปได้');
-      }
-      final croppedFingerprint = 'sha256:${sha256.convert(bytes)}';
+      // OCR boxes must be in the same orientation-normalized axes as the
+      // original-image crop rectangle. Undo any user-selected quarter turn.
+      final uprightCrop = _quarterTurnsClockwise == 0
+          ? image.bakeOrientation(decodedCrop)
+          : image.copyRotate(
+              decodedCrop,
+              angle: -90 * _quarterTurnsClockwise,
+            );
+      final ocrBytes = Uint8List.fromList(image.encodePng(uprightCrop));
+      final croppedFingerprint = 'sha256:${sha256.convert(ocrBytes)}';
       final provenance = RosterImageProvenance(
-        sourceFileName: picked.name,
+        sourceFileName: fileName,
         originalFingerprint: originalFingerprint,
         croppedFingerprint: croppedFingerprint,
-        originalWidth: originalImage.width,
-        originalHeight: originalImage.height,
-        croppedWidth: croppedImage.width,
-        croppedHeight: croppedImage.height,
-        // The cropper returns the cropped file, not its crop rectangle.
-        // Never derive original-image coordinates from output dimensions.
-        cropRectInOriginalImage: null,
+        originalWidth: originalWidth,
+        originalHeight: originalHeight,
+        croppedWidth: uprightCrop.width,
+        croppedHeight: uprightCrop.height,
+        cropRectInOriginalImage: originalPixelRect,
       );
+
+      if (!mounted) return;
       setState(() {
-        _croppedBytes = bytes;
+        _croppedBytes = ocrBytes;
         _sourceFingerprint = croppedFingerprint;
-        _sourceFileName = picked.name;
         _imageProvenance = provenance;
       });
 
       final RosterOcrResult ocrResult;
       if (kIsWeb) {
-        ocrResult = await recognizeRosterImageWithGeometry(bytes);
+        ocrResult = await recognizeRosterImageWithGeometry(ocrBytes);
       } else if (defaultTargetPlatform == TargetPlatform.iOS) {
         final payload = await const IosVisionOcr()
-            .recognizeTextWithGeometry(cropped.path);
+            .recognizeTextWithGeometryBytes(ocrBytes);
         ocrResult = RosterOcrResult.fromMap(Map<String, dynamic>.from(payload));
       } else {
         throw UnsupportedError(
@@ -160,7 +302,10 @@ class _CroppedImageRosterImportPageState
     final fileName = _sourceFileName;
     final text = _textController.text.trim();
     final provenance = _imageProvenance;
-    if (fingerprint == null || fileName == null || provenance == null || text.isEmpty) {
+    if (fingerprint == null ||
+        fileName == null ||
+        provenance == null ||
+        text.isEmpty) {
       setState(() => _error = 'กรุณาเลือกภาพ คร็อป และตรวจข้อความ OCR ก่อน');
       return;
     }
@@ -183,6 +328,7 @@ class _CroppedImageRosterImportPageState
         : RosterOcrLayoutCandidate.build(
             visualLines: _ocrResult!.visualLines,
           );
+    final cropBytes = _cropDisplayBytes;
     return Scaffold(
       appBar: AppBar(title: const Text('Import ภาพตารางเวร')),
       body: SafeArea(
@@ -190,7 +336,7 @@ class _CroppedImageRosterImportPageState
           padding: const EdgeInsets.all(16),
           children: [
             const Text(
-              'เลือกภาพตารางเวร แล้วลากกรอบคร็อปให้เหลือเฉพาะตาราง '
+              'เลือกภาพตารางเวร แล้วปรับกรอบคร็อปให้เหลือเฉพาะตาราง '
               'ระบบจะอ่านข้อความในเครื่องและให้แก้ไขก่อนส่งเข้าหน้าตรวจสอบ',
             ),
             const SizedBox(height: 12),
@@ -209,7 +355,7 @@ class _CroppedImageRosterImportPageState
                         )
                       : const Icon(Icons.photo_library_outlined),
                   label: Text(
-                    _working ? 'กำลังคร็อป/อ่านภาพ…' : 'เลือกจากคลังรูป',
+                    _working ? 'กำลังเตรียมภาพ…' : 'เลือกจากคลังรูป',
                   ),
                 ),
                 OutlinedButton.icon(
@@ -221,6 +367,61 @@ class _CroppedImageRosterImportPageState
                 ),
               ],
             ),
+            if (cropBytes != null && _croppedBytes == null) ...[
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 360,
+                child: Crop(
+                  key: ValueKey('roster-crop-$_quarterTurnsClockwise'),
+                  image: cropBytes,
+                  controller: _cropController,
+                  imageParser: parseExifNormalizedRosterImage,
+                  initialRectBuilder: InitialRectBuilder.withBuilder(
+                    (viewportRect, imageRect) => imageRect,
+                  ),
+                  interactive: true,
+                  onMoved: (_, imageRect) {
+                    if (mounted) {
+                      setState(() => _cropRectInDisplayImage = imageRect);
+                    }
+                  },
+                  onStatusChanged: (status) {
+                    if (!mounted) return;
+                    if (status == CropStatus.ready && !_cropReady) {
+                      setState(() => _cropReady = true);
+                    } else if (status == CropStatus.loading && _cropReady) {
+                      setState(() => _cropReady = false);
+                    }
+                  },
+                  onCropped: _handleCropResult,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _working ? null : _rotateCropClockwise,
+                    icon: const Icon(Icons.rotate_right),
+                    label: const Text('หมุนภาพ 90°'),
+                  ),
+                  FilledButton.icon(
+                    onPressed: _working || !_cropReady || _cropRectInDisplayImage == null
+                        ? null
+                        : _cropAndRecognize,
+                    icon: const Icon(Icons.crop),
+                    label: Text(_working ? 'กำลังคร็อป/อ่าน OCR…' : 'คร็อปและอ่าน OCR'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'พิกัดกรอบคร็อปวัดจากภาพจริงหลังปรับ EXIF แล้ว '
+                'การหมุนแต่ละครั้งจะถูกแปลงกลับสู่แกนภาพต้นฉบับ',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
             if (_croppedBytes != null) ...[
               const SizedBox(height: 16),
               ClipRRect(

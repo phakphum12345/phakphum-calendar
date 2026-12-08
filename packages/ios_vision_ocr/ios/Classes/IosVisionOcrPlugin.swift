@@ -9,16 +9,27 @@ public class IosVisionOcrPlugin: NSObject, FlutterPlugin {
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard call.method == "recognizeText" || call.method == "recognizeTextWithGeometry" else {
+    guard call.method == "recognizeText" ||
+      call.method == "recognizeTextWithGeometry" ||
+      call.method == "recognizeTextWithGeometryBytes" else {
       result(FlutterMethodNotImplemented)
       return
     }
     guard let arguments = call.arguments as? [String: Any],
-          let imagePath = arguments["imagePath"] as? String,
-          let languages = arguments["languages"] as? [String],
-          let image = UIImage(contentsOfFile: imagePath),
-          let cgImage = image.cgImage else {
-      result(FlutterError(code: "invalid-image", message: "A readable cropped image path and language list are required.", details: nil))
+          let languages = arguments["languages"] as? [String] else {
+      result(FlutterError(code: "invalid-image", message: "A cropped image payload and language list are required.", details: nil))
+      return
+    }
+    let sourceImage: UIImage?
+    if let imagePath = arguments["imagePath"] as? String {
+      sourceImage = UIImage(contentsOfFile: imagePath)
+    } else if let imageBytes = arguments["imageBytes"] as? FlutterStandardTypedData {
+      sourceImage = UIImage(data: imageBytes.data)
+    } else {
+      sourceImage = nil
+    }
+    guard let image = sourceImage, let cgImage = image.cgImage else {
+      result(FlutterError(code: "invalid-image", message: "A readable cropped image path or byte payload is required.", details: nil))
       return
     }
     if #unavailable(iOS 17.0) {
@@ -56,7 +67,8 @@ public class IosVisionOcrPlugin: NSObject, FlutterPlugin {
         row.sorted { $0.box.minX < $1.box.minX }.map { $0.text }.joined(separator: " | ")
       }.joined(separator: "\n")
 
-      if call.method == "recognizeTextWithGeometry" {
+      if call.method == "recognizeTextWithGeometry" ||
+          call.method == "recognizeTextWithGeometryBytes" {
         let payload: [String: Any] = [
           "text": text,
           "observations": observations.map { item in
