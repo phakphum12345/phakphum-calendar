@@ -364,6 +364,9 @@ class GridRosterImportProvenance {
     if (observationIds.length != this.sourceObservations.length) {
       throw ArgumentError('Source observation ids must be unique.');
     }
+    final observationById = {
+      for (final item in this.sourceObservations) item.id: item,
+    };
     final sectionIds = this.sections.map((section) => section.sectionId).toSet();
     if (sectionIds.length != this.sections.length) {
       throw ArgumentError('Section ids must be unique.');
@@ -421,9 +424,6 @@ class GridRosterImportProvenance {
     if (this.assignments.any((item) => !sectionIds.contains(item.sectionId))) {
       throw ArgumentError('Every assignment must reference a known section.');
     }
-    final observationById = {
-      for (final item in this.sourceObservations) item.id: item,
-    };
     for (final assignment in this.assignments) {
       final mapping = assignment.ocrCellMapping;
       if (mapping == null) continue;

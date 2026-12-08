@@ -8,6 +8,7 @@ import '../../../models/shift.dart' show ShiftCategory, ShiftCategoryInfo;
 import '../domain/grid_roster_import_provenance.dart';
 import '../../excel_import/application/roster_ocr_layout_candidate.dart';
 import '../domain/monthly_roster_section.dart';
+import '../domain/roster_source_location.dart';
 import 'grid_roster_review_session.dart';
 import 'monthly_roster_section_parser.dart';
 import 'monthly_roster_section_safety.dart';

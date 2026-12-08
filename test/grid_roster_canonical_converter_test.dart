@@ -146,6 +146,100 @@ void main() {
     );
   });
 
+  test('converts OCR assignments using a section-scoped layout review', () {
+    final observations = [
+      RosterSourceObservation(
+        id: 'scoped-date-1',
+        text: '01/12/2569',
+        bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
+      ),
+      RosterSourceObservation(
+        id: 'scoped-date-2',
+        text: '02/12/2569',
+        bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
+      ),
+      RosterSourceObservation(
+        id: 'scoped-person',
+        text: 'Somchai',
+        bounds: RosterSourceBounds(left: 0.10, top: 0.35, right: 0.30, bottom: 0.41),
+      ),
+      RosterSourceObservation(
+        id: 'scoped-shift',
+        text: 'D',
+        bounds: RosterSourceBounds(left: 0.60, top: 0.35, right: 0.65, bottom: 0.41),
+      ),
+    ];
+    final session = _session(builder, sourceObservations: observations);
+    final section = session.sections.single.assessment.section;
+    final sectionId = [
+      session.sourceFingerprint,
+      'section',
+      section.sourceSpreadsheetId ?? '',
+      section.sourceSheetId?.toString() ?? '',
+      section.sourceSheetTitle ?? '',
+      section.headerRowIndex.toString(),
+      section.title,
+    ].join('|');
+    final source = session.assignments.single.source;
+    final sourceId = GridRosterCanonicalConverter.assignmentId(
+      session.sourceFingerprint,
+      source,
+    );
+    final layout = GridRosterOcrLayoutReview(
+      sourceFingerprint: session.sourceFingerprint,
+      coordinateSpace: observations.first.coordinateSpace,
+      orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+      dateHeaderIndex: 0,
+      employeeHeaderIndex: 0,
+      reviewerId: 'reviewer-layout',
+      reviewedAtUtc: createdAt,
+      sourceObservationIds: observations.map((item) => item.id).toList(),
+    );
+    final result = converter.convert(
+      session: session,
+      targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
+      employees: [_employee],
+      shiftTemplates: const [],
+      decisions: {
+        sourceId: GridRosterAssignmentDecision(
+          include: true,
+          employeeId: _employee.id,
+          reviewerId: 'reviewer-1',
+          reviewedAtUtc: createdAt,
+        ),
+      },
+      importRunId: 'run-section-layout',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: createdAt,
+      sectionOcrLayoutReviews: {sectionId: layout},
+      ocrCellMappings: {
+        sourceId: GridRosterOcrCellMapping(
+          sourceAssignmentId: sourceId,
+          sourceFingerprint: session.sourceFingerprint,
+          coordinateSpace: observations.first.coordinateSpace,
+          dateObservationId: 'scoped-date-1',
+          employeeObservationId: 'scoped-person',
+          shiftObservationId: 'scoped-shift',
+          reviewerId: 'reviewer-1',
+          reviewedAtUtc: createdAt,
+        ),
+      },
+    );
+
+    expect(result.preparedProvenance.ocrLayoutReview, isNull);
+    expect(result.preparedProvenance.sectionOcrLayoutReviews, hasLength(1));
+    expect(
+      result.preparedProvenance.sectionOcrLayoutReviews.single.sectionId,
+      sectionId,
+    );
+    expect(
+      result.committedProvenance(
+        acceptedScheduleFingerprint: 'sha256:section-layout',
+      ).sectionOcrLayoutReviews,
+      hasLength(1),
+    );
+  });
+
   test('rejects OCR layout mapping that references a different source geometry', () {
     final observations = [
       RosterSourceObservation(

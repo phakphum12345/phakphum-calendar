@@ -107,6 +107,7 @@ GridRosterOcrCellMapping _cellMapping() => GridRosterOcrCellMapping(
 
 GridRosterImportProvenance _provenance({
   required GridRosterImportLifecycle lifecycle,
+  bool sectionScoped = false,
 }) {
   return GridRosterImportProvenance(
     importRunId: 'ocr-multi-observation-run',
@@ -119,7 +120,15 @@ GridRosterImportProvenance _provenance({
     acceptedScheduleFingerprint: lifecycle == GridRosterImportLifecycle.committed
         ? 'sha256:accepted-schedule'
         : null,
-    ocrLayoutReview: _layoutReview(),
+    ocrLayoutReview: sectionScoped ? null : _layoutReview(),
+    sectionOcrLayoutReviews: sectionScoped
+        ? [
+            GridRosterSectionOcrLayoutReview(
+              sectionId: 'section-a',
+              layoutReview: _layoutReview(),
+            ),
+          ]
+        : const [],
     sourceObservations: _observations(),
     sections: [
       GridRosterProvenanceSection(
@@ -182,6 +191,38 @@ void main() {
       'shift-code',
       'shift-period',
     ]);
+  });
+
+  test('section-scoped OCR layout survives codec and journal recovery', () async {
+    const codec = GridRosterImportProvenanceJsonCodec();
+    final prepared = _provenance(
+      lifecycle: GridRosterImportLifecycle.prepared,
+      sectionScoped: true,
+    );
+    final decoded = codec.decode(codec.encode(prepared));
+    expect(decoded.ocrLayoutReview, isNull);
+    expect(decoded.sectionOcrLayoutReviews, hasLength(1));
+    expect(decoded.sectionOcrLayoutReviews.single.sectionId, 'section-a');
+    expect(
+      decoded.sectionOcrLayoutReviews.single.layoutReview.sourceObservationIds,
+      _layoutReview().sourceObservationIds,
+    );
+
+    final store = _MemoryStore();
+    final journal = GridRosterBundleJournal(store: store);
+    final committed = _provenance(
+      lifecycle: GridRosterImportLifecycle.committed,
+      sectionScoped: true,
+    );
+    await journal.commit(
+      schedule: Schedule(id: 'schedule-ocr', name: 'OCR roster'),
+      preparedProvenance: prepared,
+      committedProvenance: committed,
+      currentTargetRevision: 'revision-1',
+    );
+    final recovered = await journal.recover('schedule-ocr');
+    expect(recovered!.provenance.sectionOcrLayoutReviews, hasLength(1));
+    expect(recovered.provenance.sectionOcrLayoutReviews.single.sectionId, 'section-a');
   });
 
   test('mapping reviewer and timestamp must match assignment attestation', () {
