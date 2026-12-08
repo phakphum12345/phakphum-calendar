@@ -65,6 +65,10 @@ class _CroppedImageRosterImportPageState
   String? _error;
   bool _working = false;
 
+  bool get _ocrGeometryMatchesEditedText =>
+      _ocrResult != null &&
+      _textController.text.trim() == _ocrResult!.text.trim();
+
   int? get _normalizedWidth => _normalizedOriginalImage?.width;
   int? get _normalizedHeight => _normalizedOriginalImage?.height;
 
@@ -314,8 +318,14 @@ class _CroppedImageRosterImportPageState
         text: text,
         sourceFingerprint: fingerprint,
         sourceFileName: fileName,
-        ocrResult: _ocrResult ??
-            RosterOcrResult(text: text, observations: const []),
+        ocrResult: _ocrResult == null
+            ? RosterOcrResult(text: text, observations: const [])
+            : _ocrGeometryMatchesEditedText
+            ? _ocrResult!
+            : RosterOcrResult(
+                text: _ocrResult!.text,
+                observations: const [],
+              ),
         imageProvenance: provenance,
       ),
     );
@@ -323,7 +333,8 @@ class _CroppedImageRosterImportPageState
 
   @override
   Widget build(BuildContext context) {
-    final layoutCandidate = _ocrResult == null
+    final ocrGeometryCurrent = _ocrGeometryMatchesEditedText;
+    final layoutCandidate = !ocrGeometryCurrent
         ? null
         : RosterOcrLayoutCandidate.build(
             visualLines: _ocrResult!.visualLines,
@@ -435,6 +446,7 @@ class _CroppedImageRosterImportPageState
               const SizedBox(height: 12),
               TextField(
                 controller: _textController,
+                onChanged: (_) => setState(() {}),
                 minLines: 8,
                 maxLines: 18,
                 decoration: const InputDecoration(
@@ -446,6 +458,15 @@ class _CroppedImageRosterImportPageState
                   alignLabelWithHint: true,
                 ),
               ),
+              if (_ocrResult != null && !ocrGeometryCurrent)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                    'ข้อความ OCR ถูกแก้ไขแล้ว ระบบจะไม่นำพิกัดคำ OCR ชุดเดิมไปผูกกับข้อความใหม่ '
+                    'หากต้องการใช้หลักฐานตำแหน่ง กรุณาอ่าน OCR ใหม่จากภาพต้นฉบับ',
+                    style: TextStyle(color: Colors.deepOrange),
+                  ),
+                ),
               if (layoutCandidate != null) ...[
                 const SizedBox(height: 12),
                 Card(
