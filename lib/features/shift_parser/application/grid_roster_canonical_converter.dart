@@ -402,7 +402,8 @@ class GridRosterCanonicalConverter {
         .where((item) => item.decision.include)
         .map((item) => item.sourceId)
         .toSet();
-    if (session.imageProvenance != null && includedSourceIds.isNotEmpty) {
+    if ((session.imageProvenance != null || session.sourceObservations.isNotEmpty) &&
+        includedSourceIds.isNotEmpty) {
       if (session.sourceObservations.isEmpty || ocrLayoutReview == null) {
         throw const GridRosterCanonicalConversionException(
           'Image-based assignments require retained OCR geometry and a confirmed layout before Schedule conversion.',

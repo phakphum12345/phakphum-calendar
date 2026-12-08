@@ -399,21 +399,34 @@ void main() {
         ),
         sourceObservations: [
           RosterSourceObservation(
-            id: 'ocr-observation-0001',
+            id: 'ocr-date-1',
+            text: '01/11/2569',
+            bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
+            confidence: 98,
+          ),
+          RosterSourceObservation(
+            id: 'ocr-date-2',
+            text: '02/11/2569',
+            bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
+            confidence: 98,
+          ),
+          RosterSourceObservation(
+            id: 'ocr-employee',
+            text: 'Somchai Example',
+            bounds: RosterSourceBounds(left: 0.10, top: 0.35, right: 0.30, bottom: 0.41),
+            confidence: 98,
+          ),
+          RosterSourceObservation(
+            id: 'ocr-shift',
             text: 'D',
-            bounds: RosterSourceBounds(
-              left: 0.42,
-              top: 0.31,
-              right: 0.47,
-              bottom: 0.36,
-            ),
+            bounds: RosterSourceBounds(left: 0.60, top: 0.35, right: 0.65, bottom: 0.41),
             confidence: 98,
           ),
         ],
       );
 
       expect(report.sourceFingerprint, 'sha256:cropped-image-fixture');
-      expect(report.sourceObservations.single.text, 'D');
+      expect(report.sourceObservations, hasLength(4));
       expect(
         report.imageProvenance?.originalFingerprint,
         'sha256:original-image-fixture',
@@ -453,7 +466,7 @@ void main() {
         'sha256:cropped-image-fixture',
       );
       expect(context.session.imageProvenance?.hasOriginalImageTransform, isFalse);
-      expect(context.session.sourceObservations.single.id, 'ocr-observation-0001');
+      expect(context.session.sourceObservations.map((item) => item.id), ['ocr-date-1', 'ocr-date-2', 'ocr-employee', 'ocr-shift']);
 
       final source = context.session.assignments.single.source;
       final sourceId = GridRosterCanonicalConverter.assignmentId(
@@ -475,6 +488,30 @@ void main() {
         importRunId: 'image-ocr-import-run',
         parserVersion: 'image-grid/1',
         createdAtUtc: createdAt,
+        ocrLayoutReview: GridRosterOcrLayoutReview(
+          sourceFingerprint: context.session.sourceFingerprint,
+          coordinateSpace: context.session.sourceObservations.first.coordinateSpace,
+          orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+          dateHeaderIndex: 0,
+          employeeHeaderIndex: 0,
+          reviewerId: 'image-reviewer',
+          reviewedAtUtc: createdAt,
+          sourceObservationIds: context.session.sourceObservations
+              .map((item) => item.id)
+              .toList(),
+        ),
+        ocrCellMappings: {
+          sourceId: GridRosterOcrCellMapping(
+            sourceAssignmentId: sourceId,
+            sourceFingerprint: context.session.sourceFingerprint,
+            coordinateSpace: context.session.sourceObservations.first.coordinateSpace,
+            dateObservationId: 'ocr-date-1',
+            employeeObservationId: 'ocr-employee',
+            shiftObservationId: 'ocr-shift',
+            reviewerId: 'image-reviewer',
+            reviewedAtUtc: createdAt,
+          ),
+        },
       );
       expect(conversion, isA<Success<GridRosterCanonicalConversionResult>>());
 
@@ -518,12 +555,12 @@ void main() {
         'unknown',
       );
       expect(
-        committedJournal.provenance.sourceObservations.single.coordinateSpace,
+        committedJournal.provenance.sourceObservations.first.coordinateSpace,
         'cropped_image_normalized_top_left',
       );
-      expect(committedJournal.provenance.sourceObservations.single.text, '[redacted]');
-      expect(committedJournal.provenance.sourceObservations.single.textRedacted, isTrue);
-      expect(committedJournal.provenance.sourceObservations.single.bounds.left, 0.42);
+      expect(committedJournal.provenance.sourceObservations.first.text, '[redacted]');
+      expect(committedJournal.provenance.sourceObservations.first.textRedacted, isTrue);
+      expect(committedJournal.provenance.sourceObservations.first.bounds.left, 0.10);
       expect(
         committedJournal.provenance.assignments.single.sourceCellReference,
         'OCR-TEXT:R2C2',
