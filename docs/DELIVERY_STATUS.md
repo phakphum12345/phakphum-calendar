@@ -1,13 +1,14 @@
 # Delivery Status
 
-## Current repository snapshot — 2026-12-07
+## Current repository snapshot — 2026-12-08
 
-- Verified `main` SHA: `09dc3e9160978eed09b5cd9d615e4b90ea6eb325` (PR #356 merge).
-- PR #356 post-merge: Dependency Security and Auto Detect CI succeeded; Cross-platform Runtime was still running at audit time. Linux/POSIX full quality, Windows CMD launcher smoke test and Linux PowerShell launcher smoke test succeeded; Windows/PowerShell full quality was still running. This is not a complete green post-merge result.
-- No open PRs were returned by the repository open-PR search at this audit point. Refresh before acting on the next queue.
-- The previous 2026-12-06 snapshot below is retained as historical evidence, not current delivery status.
-
-
+- Verified production `main` SHA: `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`.
+- Integration branch: `completion/full-e2e-2026`; Draft PR #359 base SHA matches production main.
+- Current pre-documentation-refresh application integration head: `e0a0cb081a10521c8b7ff672a28cfb6fd06b8320`.
+- Exact-head PR workflows for `e0a0cb081a10521c8b7ff672a28cfb6fd06b8320`: **14/14 completed successfully**. This establishes CI status only; it does not establish full product acceptance, live provider acceptance, production deployment, signed installation or deployed-SHA verification.
+- PR #359 remains Open / Draft and has not been merged. No review submissions or inline review threads were returned in the latest review audit; re-fetch both before final merge.
+- Current implementation includes structured OCR observations and image lineage through canonical review/provenance/journal, plus reviewer-selected header axes. Crop-to-original transform remains unknown when cropper geometry is unavailable; semantic OCR-to-cell assignment remains incomplete.
+- No direct write to `main`, live Google Calendar account write/read-back, production Laravel runtime/database acceptance, real device notification receipt, signed clean-device installation, or public deployed-SHA verification is claimed.
 
 ## Current delivery contract
 
