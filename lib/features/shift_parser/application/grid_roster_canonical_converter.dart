@@ -1,25 +1,26 @@
+import 'dart:collection';
+
+import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
+
 import '../../../domain/entities/employee.dart';
 import '../../../domain/entities/schedule.dart';
-import '../../../domain/entities/schedule_month.dart';
-import '../../../domain/entities/shift_assignment.dart';
 import '../../../domain/entities/shift_template.dart';
 import '../../../domain/entities/shift_type.dart';
-import '../../../models/shift.dart' show ShiftCategory, ShiftCategoryInfo;
-import '../domain/grid_roster_import_provenance.dart';
 import '../../excel_import/application/roster_ocr_layout_candidate.dart';
+import '../../excel_import/application/roster_ocr_result.dart';
+import '../domain/grid_roster_import_provenance.dart';
 import '../domain/monthly_roster_section.dart';
+import '../domain/roster_source_location.dart';
 import 'grid_roster_review_session.dart';
-import 'monthly_roster_section_parser.dart';
-import 'monthly_roster_section_safety.dart';
 
-/// Explicit reviewer decision for one stable source assignment.
 class GridRosterAssignmentDecision {
   const GridRosterAssignmentDecision({
     required this.include,
-    required this.reviewerId,
-    required this.reviewedAtUtc,
     this.employeeId,
     this.shiftTemplateId,
+    required this.reviewerId,
+    required this.reviewedAtUtc,
   });
 
   final bool include;
@@ -29,8 +30,6 @@ class GridRosterAssignmentDecision {
   final DateTime reviewedAtUtc;
 }
 
-/// Result of converting a fully reviewed Grid session into a canonical
-/// Schedule candidate. It is not persisted and does not trigger Calendar sync.
 class GridRosterCanonicalConversionResult {
   const GridRosterCanonicalConversionResult({
     required this.schedule,
@@ -44,18 +43,9 @@ class GridRosterCanonicalConversionResult {
   final int includedAssignmentCount;
   final int excludedAssignmentCount;
 
-  /// Produces the provenance form required by the bundle journal after the
-  /// caller has explicitly accepted the Schedule candidate.
   GridRosterImportProvenance committedProvenance({
     required String acceptedScheduleFingerprint,
   }) {
-    if (acceptedScheduleFingerprint.trim().isEmpty) {
-      throw ArgumentError.value(
-        acceptedScheduleFingerprint,
-        'acceptedScheduleFingerprint',
-        'Must not be empty.',
-      );
-    }
     return GridRosterImportProvenance(
       importRunId: preparedProvenance.importRunId,
       sourceFingerprint: preparedProvenance.sourceFingerprint,
@@ -167,10 +157,22 @@ class GridRosterCanonicalConverter {
           ),
         );
       }
+      for (final diagnostic in section.dateAnomalies) {
+        diagnostics.add(
+          GridRosterProvenanceDiagnostic(
+            code: diagnostic.code.name,
+            severity: GridRosterDiagnosticSeverity.blocking,
+            sectionId: sectionId,
+            details: {
+              'sourceCell': diagnostic.sourceCell,
+              if (diagnostic.rawValue != null) 'rawValue': diagnostic.rawValue!,
+            },
+          ),
+        );
+      }
 
-      for (final review in sectionReview.assignments) {
-        final source = review.source;
-        final sourceId = assignmentId(session.sourceFingerprint, source);
+      for (final assignment in sectionReview.assignments) {
+        final sourceId = assignmentId(session.sourceFingerprint, assignment.source);
         if (assignmentReviews.containsKey(sourceId)) {
           throw const GridRosterCanonicalConversionException(
             'Duplicate source assignment identity.',
@@ -179,144 +181,65 @@ class GridRosterCanonicalConverter {
         final decision = decisions[sourceId];
         if (decision == null) {
           throw GridRosterCanonicalConversionException(
-            'Missing explicit reviewer decision for $sourceId.',
+            'Missing explicit review decision for source assignment $sourceId.',
+          );
+        }
+        if (assignment.sectionBlocked && decision.include) {
+          throw const GridRosterCanonicalConversionException(
+            'A blocked source section cannot contribute Schedule assignments.',
           );
         }
         _requireText(decision.reviewerId, 'reviewerId');
-        if (review.sectionBlocked && decision.include) {
+        final employee = decision.include
+            ? employeeById[decision.employeeId]
+            : decision.employeeId == null
+                ? null
+                : employeeById[decision.employeeId];
+        if (decision.include && employee == null) {
           throw GridRosterCanonicalConversionException(
-            'Assignment $sourceId belongs to a blocked section and cannot be included.',
+            'Included assignment $sourceId requires an active canonical employee.',
           );
         }
-        if (decision.include &&
-            assessment.reasonCodes.contains(
-              'ASSIGNMENT_OUTSIDE_SECTION_RANGE:${source.sourceCell}',
-            )) {
+        if (decision.include && assignment.identity.isAmbiguous) {
           throw GridRosterCanonicalConversionException(
-            'Assignment $sourceId falls outside its declared section date range.',
+            'Ambiguous employee identity for source assignment $sourceId must be resolved before inclusion.',
           );
         }
-
-        Employee? employee;
-        ShiftType? shift;
-        String? templateId;
-        final rule = review.shiftRule;
-        var ruleKind = switch (rule.status) {
-          MonthlyRosterShiftRuleStatus.configuredTemplate =>
-            GridRosterShiftRuleKind.configuredTemplate,
-          MonthlyRosterShiftRuleStatus.builtInRule =>
-            GridRosterShiftRuleKind.builtInRule,
-          MonthlyRosterShiftRuleStatus.ambiguousTemplate =>
-            GridRosterShiftRuleKind.ambiguousTemplate,
-          MonthlyRosterShiftRuleStatus.unsupportedLabel =>
-            GridRosterShiftRuleKind.unsupportedLabel,
-          MonthlyRosterShiftRuleStatus.emptyLabel =>
-            GridRosterShiftRuleKind.unresolved,
-        };
-        if (rule.status == MonthlyRosterShiftRuleStatus.configuredTemplate) {
-          templateId = rule.templateId;
+        final template = decision.shiftTemplateId == null
+            ? null
+            : templateById[decision.shiftTemplateId];
+        if (decision.shiftTemplateId != null && template == null) {
+          throw GridRosterCanonicalConversionException(
+            'Selected shift template is missing or inactive for source assignment $sourceId.',
+          );
         }
-        if (decision.shiftTemplateId != null) {
-          final selectedTemplate = templateById[decision.shiftTemplateId!];
-          if (selectedTemplate == null) {
-            throw GridRosterCanonicalConversionException(
-              'Selected shift template ${decision.shiftTemplateId} is missing or inactive.',
-            );
-          }
-          templateId = selectedTemplate.id;
-          ruleKind = GridRosterShiftRuleKind.configuredTemplate;
+        final resolvedShift = template?.toShiftType() ??
+            (assignment.shiftRule.isResolved
+                ? assignment.shiftRule.shift
+                : null);
+        if (decision.include && resolvedShift == null) {
+          throw GridRosterCanonicalConversionException(
+            'Included assignment $sourceId requires a resolved shift rule.',
+          );
         }
-
         if (decision.include) {
-          final employeeId = decision.employeeId;
-          if (employeeId == null || employeeId.trim().isEmpty) {
-            throw GridRosterCanonicalConversionException(
-              'Included assignment $sourceId requires an explicit employee selection.',
-            );
-          }
-          employee = employeeById[employeeId];
-          if (employee == null) {
-            throw GridRosterCanonicalConversionException(
-              'Selected employee $employeeId is missing or inactive.',
-            );
-          }
-          if (templateId != null) {
-            final template = templateById[templateId];
-            if (template == null) {
-              throw GridRosterCanonicalConversionException(
-                'Configured shift template for $sourceId is missing or inactive.',
-              );
-            }
-            if (template.id == rule.templateId &&
-                (template.code != rule.code ||
-                    template.startTime != rule.startTime ||
-                    template.endTime != rule.endTime)) {
-              throw GridRosterCanonicalConversionException(
-                'Configured shift template changed after the review snapshot.',
-              );
-            }
-            shift = template.toShiftType();
-          } else {
-            if (!rule.isResolved ||
-                rule.startTime == null ||
-                rule.endTime == null ||
-                rule.code == null) {
-              throw GridRosterCanonicalConversionException(
-                'Included assignment $sourceId has no resolved shift rule or explicit template selection.',
-              );
-            }
-            final start = rule.startTime!;
-            final end = rule.endTime!;
-            final endForDuration = end <= start
-                ? end + const Duration(days: 1)
-                : end;
-            final category = rule.category ?? ShiftCategory.own;
-            final shiftId = _builtInShiftId(rule.code!, start, end);
-            shift = ShiftType(
-              id: shiftId,
-              code: rule.code!,
-              name: source.rowLabel,
-              color: category.colorValue,
-              startTime: start,
-              endTime: end,
-              workingHours:
-                  endForDuration.inMinutes - start.inMinutes <= 0
-                      ? 0
-                      : (endForDuration.inMinutes - start.inMinutes) / 60,
-            );
-          }
-          _ensureCompatibleShiftType(targetSchedule, shift);
-        } else if (decision.employeeId != null &&
-            decision.employeeId!.trim().isNotEmpty) {
-          employee = employeeById[decision.employeeId!];
-          if (employee == null) {
-            throw GridRosterCanonicalConversionException(
-              'Selected employee ${decision.employeeId} is missing or inactive.',
-            );
-          }
+          _ensureCompatibleShiftType(targetSchedule, resolvedShift!);
         }
-
         assignmentReviews[sourceId] = _ReviewedAssignment(
           sectionId: sectionId,
           sourceId: sourceId,
-          source: source,
+          source: assignment.source,
           decision: decision,
           employee: employee,
-          shift: shift,
-          templateId: templateId,
-          shiftRuleKind: ruleKind,
+          shift: resolvedShift,
+          templateId: template?.id,
+          shiftRuleKind: template != null
+              ? GridRosterShiftRuleKind.configuredTemplate
+              : assignment.shiftRule.isResolved
+                  ? GridRosterShiftRuleKind.builtInRule
+                  : GridRosterShiftRuleKind.unresolved,
         );
       }
-    }
-
-    final unknownDecisionIds = decisions.keys
-        .where((id) => !assignmentReviews.containsKey(id))
-        .toList(growable: false);
-    if (unknownDecisionIds.isNotEmpty) {
-      throw GridRosterCanonicalConversionException(
-        'Decisions contain unknown source assignment ids: '
-        '${unknownDecisionIds.join(', ')}.',
-      );
     }
 
     final months = <String, ScheduleMonth>{
@@ -326,66 +249,53 @@ class GridRosterCanonicalConverter {
     var included = 0;
     var excluded = 0;
     final provenanceAssignments = <GridRosterAssignmentProvenance>[];
-
     for (final reviewed in assignmentReviews.values) {
       final decision = reviewed.decision;
-      final source = reviewed.source;
       if (decision.include) {
-        final employee = reviewed.employee!;
-        final shift = reviewed.shift!;
-        final date = DateTime(source.date.year, source.date.month, source.date.day);
-        final monthKey = _monthKey(date);
-        final month = months[monthKey] ?? ScheduleMonth.empty(date);
-        final day = month.day(date);
-        if (day == null) {
-          throw GridRosterCanonicalConversionException(
-            'Target Schedule has no day for ${date.toIso8601String()}.',
-          );
-        }
-        final duplicate = day.assignments.any(
-          (assignment) =>
-              assignment.employee.id == employee.id &&
-              assignment.shift.id == shift.id,
+        included++;
+        final date = reviewed.source.date;
+        final key = _monthKey(date);
+        final month = months.putIfAbsent(
+          key,
+          () => ScheduleMonth(month: DateTime(date.year, date.month), days: const []),
         );
-        if (duplicate) {
+        final dayIndex = month.days.indexWhere((day) =>
+            day.date.year == date.year &&
+            day.date.month == date.month &&
+            day.date.day == date.day);
+        final days = [...month.days];
+        final existingDay = dayIndex < 0
+            ? ScheduleDay(date: DateTime(date.year, date.month, date.day))
+            : days.removeAt(dayIndex);
+        if (existingDay.assignments.any((item) => item.employee.id == reviewed.employee!.id)) {
           throw GridRosterCanonicalConversionException(
-            'Assignment collision on ${date.toIso8601String()} for '
-            'employee ${employee.id} and shift ${shift.id}.',
+            'Schedule collision: employee ${reviewed.employee!.id} already has an assignment on $date.',
           );
         }
-        final updatedDay = day.copyWith(
+        final updatedDay = existingDay.copyWith(
           assignments: [
-            ...day.assignments,
+            ...existingDay.assignments,
             ShiftAssignment(
-              employee: employee,
-              shift: shift,
-              location: reviewed.templateId == null
-                  ? null
-                  : templateById[reviewed.templateId]?.location,
+              employee: reviewed.employee!,
+              shift: reviewed.shift!,
             ),
           ],
         );
-        months[monthKey] = month.replaceDay(updatedDay);
-        included++;
+        days.add(updatedDay);
+        days.sort((left, right) => left.date.compareTo(right.date));
+        months[key] = month.copyWith(days: days);
       } else {
         excluded++;
       }
-
       provenanceAssignments.add(
         GridRosterAssignmentProvenance(
           sourceAssignmentId: reviewed.sourceId,
           sectionId: reviewed.sectionId,
-          sourceCellReference: source.sourceLocation?.reference ?? source.sourceCell,
-          sourceLocationKind: source.sourceLocation?.kind,
-          sourceBounds: source.sourceLocation?.bounds,
-          assignmentDate: DateTime(
-            source.date.year,
-            source.date.month,
-            source.date.day,
-          ),
-          canonicalEmployeeId: decision.include
-              ? reviewed.employee!.id
-              : reviewed.employee?.id,
+          sourceCellReference: reviewed.source.sourceCell,
+          sourceLocationKind: reviewed.source.sourceLocationKind,
+          sourceBounds: reviewed.source.sourceBounds,
+          assignmentDate: reviewed.source.date,
+          canonicalEmployeeId: reviewed.employee?.id,
           shiftTemplateId: reviewed.templateId,
           reviewDecision: decision.include
               ? GridRosterReviewDecision.include
@@ -441,10 +351,6 @@ class GridRosterCanonicalConverter {
       );
     }
 
-    final resultSchedule = targetSchedule.copyWith(
-      months: months.values.toList()
-        ..sort((left, right) => left.month.compareTo(right.month)),
-    );
     if (ocrLayoutReview != null) {
       if (session.sourceObservations.isEmpty) {
         throw const GridRosterCanonicalConversionException(
@@ -489,6 +395,40 @@ class GridRosterCanonicalConverter {
         );
       }
     }
+
+    final observationIdsBySection = <String, Set<String>>{};
+    for (final entry in ocrCellMappings.entries) {
+      final reviewed = assignmentReviews[entry.key];
+      if (reviewed == null || !reviewed.decision.include) {
+        throw const GridRosterCanonicalConversionException(
+          'OCR evidence can only be attached to an included source assignment.',
+        );
+      }
+      final mapping = entry.value;
+      observationIdsBySection.putIfAbsent(reviewed.sectionId, () => <String>{})
+        ..addAll(mapping.dateObservationIds)
+        ..addAll(mapping.employeeObservationIds)
+        ..addAll(mapping.shiftObservationIds);
+    }
+    for (var index = 0; index < provenanceSections.length; index++) {
+      final section = provenanceSections[index];
+      final ids = observationIdsBySection[section.sectionId]?.toList() ?? <String>[];
+      ids.sort();
+      provenanceSections[index] = GridRosterProvenanceSection(
+        sectionId: section.sectionId,
+        title: section.title,
+        readinessCode: section.readinessCode,
+        startDate: section.startDate,
+        endDate: section.endDate,
+        reasonCodes: section.reasonCodes,
+        ocrObservationIds: ids,
+      );
+    }
+
+    final resultSchedule = targetSchedule.copyWith(
+      months: months.values.toList()
+        ..sort((left, right) => left.month.compareTo(right.month)),
+    );
     final provenance = GridRosterImportProvenance(
       importRunId: importRunId,
       sourceFingerprint: session.sourceFingerprint,

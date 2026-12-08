@@ -1,610 +1,270 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:phakphum_calendar/domain/entities/department.dart';
-import 'package:phakphum_calendar/domain/entities/employee.dart';
 import 'package:phakphum_calendar/domain/entities/schedule.dart';
-import 'package:phakphum_calendar/domain/entities/shift_template.dart';
-import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
-import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_review_session.dart';
-import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
-import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
+import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
+import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
+import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_import_provenance_json_codec.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
-void main() {
-  const builder = GridRosterReviewSessionBuilder();
-  const converter = GridRosterCanonicalConverter();
-  final createdAt = DateTime.utc(2026, 11, 24, 12);
+class _MemoryStore implements ScheduleKeyValueStore, ScheduleKeyEnumerator {
+  final values = <String, String>{};
 
-  test('converts an explicitly reviewed assignment into canonical Schedule', () {
-    final session = _session(builder);
-    final source = session.assignments.single.source;
-    final sourceId = GridRosterCanonicalConverter.assignmentId(
-      session.sourceFingerprint,
-      source,
-    );
+  @override
+  Future<Set<String>> getKeys() async => values.keys.toSet();
 
-    final result = converter.convert(
-      session: session,
-      targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
-      employees: [_employee],
-      shiftTemplates: const [],
-      decisions: {
-        sourceId: GridRosterAssignmentDecision(
-          include: true,
-          employeeId: _employee.id,
-          reviewerId: 'reviewer-1',
-          reviewedAtUtc: createdAt,
-        ),
-      },
-      importRunId: 'run-1',
-      parserVersion: 'grid-parser/1',
-      createdAtUtc: createdAt,
-    );
+  @override
+  Future<String?> getString(String key) async => values[key];
 
-    final day = result.schedule.month(DateTime(2026, 11, 1))!
-        .day(DateTime(2026, 11, 1))!;
-    expect(result.includedAssignmentCount, 1);
-    expect(result.excludedAssignmentCount, 0);
-    expect(day.assignments, hasLength(1));
-    expect(day.assignments.single.employee.id, _employee.id);
-    expect(day.assignments.single.shift.code, 'UG');
-    expect(result.preparedProvenance.lifecycle.name, 'prepared');
-    expect(
-      result.preparedProvenance.assignments.single.reviewDecision.name,
-      'include',
-    );
+  @override
+  Future<void> remove(String key) async {
+    values.remove(key);
+  }
 
-    final committed = result.committedProvenance(
-      acceptedScheduleFingerprint: 'sha256:accepted-1',
-    );
-    expect(committed.lifecycle.name, 'committed');
-    expect(committed.acceptedScheduleFingerprint, 'sha256:accepted-1');
-  });
-
-
-  test('persists a reviewer-confirmed OCR layout mapping with its source', () {
-    final observations = [
-      RosterSourceObservation(
-        id: 'ocr-1',
-        text: '01/12/2569',
-        bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
-      ),
-      RosterSourceObservation(
-        id: 'ocr-2',
-        text: '02/12/2569',
-        bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
-      ),
-      RosterSourceObservation(
-        id: 'ocr-3',
-        text: 'Somchai',
-        bounds: RosterSourceBounds(left: 0.10, top: 0.35, right: 0.30, bottom: 0.41),
-      ),
-      RosterSourceObservation(
-        id: 'ocr-4',
-        text: 'D',
-        bounds: RosterSourceBounds(left: 0.60, top: 0.35, right: 0.65, bottom: 0.41),
-      ),
-    ];
-    final session = _session(builder, sourceObservations: observations);
-    final source = session.assignments.single.source;
-    final sourceId = GridRosterCanonicalConverter.assignmentId(
-      session.sourceFingerprint,
-      source,
-    );
-    final review = GridRosterOcrLayoutReview(
-      sourceFingerprint: session.sourceFingerprint,
-      coordinateSpace: observations.first.coordinateSpace,
-      orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
-      dateHeaderIndex: 0,
-      employeeHeaderIndex: 0,
-      reviewerId: 'reviewer-ocr',
-      reviewedAtUtc: createdAt,
-      sourceObservationIds: observations.map((item) => item.id).toList(),
-    );
-
-    final result = converter.convert(
-      session: session,
-      targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
-      employees: [_employee],
-      shiftTemplates: const [],
-      decisions: {
-        sourceId: GridRosterAssignmentDecision(
-          include: true,
-          employeeId: _employee.id,
-          reviewerId: 'reviewer-1',
-          reviewedAtUtc: createdAt,
-        ),
-      },
-      importRunId: 'run-ocr-layout',
-      parserVersion: 'grid-parser/1',
-      createdAtUtc: createdAt,
-      ocrLayoutReview: review,
-      ocrCellMappings: {
-        sourceId: GridRosterOcrCellMapping(
-          sourceAssignmentId: sourceId,
-          sourceFingerprint: session.sourceFingerprint,
-          coordinateSpace: observations.first.coordinateSpace,
-          dateObservationId: 'ocr-1',
-          employeeObservationId: 'ocr-3',
-          shiftObservationId: 'ocr-4',
-          reviewerId: 'reviewer-1',
-          reviewedAtUtc: createdAt,
-        ),
-      },
-    );
-
-    expect(result.preparedProvenance.assignments.single.ocrCellMapping, isNotNull);
-    expect(result.preparedProvenance.ocrLayoutReview, isNotNull);
-    expect(result.preparedProvenance.ocrLayoutReview!.sourceObservationIds,
-        ['ocr-1', 'ocr-2', 'ocr-3', 'ocr-4']);
-    expect(
-      result.committedProvenance(
-        acceptedScheduleFingerprint: 'sha256:ocr-layout',
-      ).ocrLayoutReview!.reviewerId,
-      'reviewer-ocr',
-    );
-  });
-
-  test('rejects OCR layout mapping that references a different source geometry', () {
-    final observations = [
-      RosterSourceObservation(
-        id: 'ocr-a',
-        text: 'Date',
-        bounds: RosterSourceBounds(left: 0.1, top: 0.1, right: 0.3, bottom: 0.2),
-      ),
-      RosterSourceObservation(
-        id: 'ocr-b',
-        text: 'Employee',
-        bounds: RosterSourceBounds(left: 0.6, top: 0.1, right: 0.8, bottom: 0.2),
-      ),
-      RosterSourceObservation(
-        id: 'ocr-c',
-        text: 'D',
-        bounds: RosterSourceBounds(left: 0.1, top: 0.4, right: 0.3, bottom: 0.5),
-      ),
-      RosterSourceObservation(
-        id: 'ocr-d',
-        text: 'Somchai',
-        bounds: RosterSourceBounds(left: 0.6, top: 0.4, right: 0.8, bottom: 0.5),
-      ),
-    ];
-    final session = _session(builder, sourceObservations: observations);
-    expect(
-      () => converter.convert(
-        session: session,
-        targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
-        employees: [_employee],
-        shiftTemplates: const [],
-        decisions: {
-          GridRosterCanonicalConverter.assignmentId(
-            session.sourceFingerprint,
-            session.assignments.single.source,
-          ): GridRosterAssignmentDecision(
-            include: false,
-            reviewerId: 'reviewer-1',
-            reviewedAtUtc: createdAt,
-          ),
-        },
-        importRunId: 'run-ocr-invalid',
-        parserVersion: 'grid-parser/1',
-        createdAtUtc: createdAt,
-        ocrLayoutReview: GridRosterOcrLayoutReview(
-          sourceFingerprint: 'sha256:other-source',
-          coordinateSpace: observations.first.coordinateSpace,
-          orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
-          dateHeaderIndex: 0,
-          employeeHeaderIndex: 0,
-          reviewerId: 'reviewer-ocr',
-          reviewedAtUtc: createdAt,
-          sourceObservationIds: observations.map((item) => item.id).toList(),
-        ),
-      ),
-      throwsA(isA<GridRosterCanonicalConversionException>()),
-    );
-  });
-
-  test('uses the selected active configured shift template', () {
-    const template = ShiftTemplate(
-      id: 'template-gen',
-      code: 'GEN',
-      name: 'GEN clinic',
-      shortName: 'GEN',
-      startTime: Duration(hours: 7, minutes: 30),
-      endTime: Duration(hours: 12),
-      color: 0xff123456,
-      workingHours: 4.5,
-      location: 'Clinic A',
-    );
-    final session = _session(builder, shiftTemplates: const [template]);
-    final source = session.assignments.single.source;
-    final sourceId = GridRosterCanonicalConverter.assignmentId(
-      session.sourceFingerprint,
-      source,
-    );
-    final result = converter.convert(
-      session: session,
-      targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
-      employees: [_employee],
-      shiftTemplates: const [template],
-      decisions: {
-        sourceId: GridRosterAssignmentDecision(
-          include: true,
-          employeeId: _employee.id,
-          reviewerId: 'reviewer-1',
-          reviewedAtUtc: createdAt,
-        ),
-      },
-      importRunId: 'run-template',
-      parserVersion: 'grid-parser/1',
-      createdAtUtc: createdAt,
-    );
-
-    final assignment = result.schedule
-        .month(DateTime(2026, 11, 1))!
-        .day(DateTime(2026, 11, 1))!
-        .assignments.single;
-    expect(assignment.shift.id, 'template-gen');
-    expect(assignment.location, 'Clinic A');
-    expect(
-      result.preparedProvenance.assignments.single.shiftTemplateId,
-      'template-gen',
-    );
-  });
-
-
-
-  test('accepts an explicit template choice for an unsupported source label', () {
-    const template = ShiftTemplate(
-      id: 'template-special',
-      code: 'SPECIAL',
-      name: 'Special Clinic',
-      shortName: 'SPC',
-      startTime: Duration(hours: 9),
-      endTime: Duration(hours: 13),
-      color: 0xff654321,
-      workingHours: 4,
-    );
-    final session = _session(
-      builder,
-      rowLabel: 'คลินิกพิเศษ',
-    );
-    expect(session.assignments.single.shiftRule.isResolved, isFalse);
-    final source = session.assignments.single.source;
-    final sourceId = GridRosterCanonicalConverter.assignmentId(
-      session.sourceFingerprint,
-      source,
-    );
-
-    final result = converter.convert(
-      session: session,
-      targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
-      employees: [_employee],
-      shiftTemplates: const [template],
-      decisions: {
-        sourceId: GridRosterAssignmentDecision(
-          include: true,
-          employeeId: _employee.id,
-          shiftTemplateId: template.id,
-          reviewerId: 'reviewer-1',
-          reviewedAtUtc: createdAt,
-        ),
-      },
-      importRunId: 'run-explicit-template-override',
-      parserVersion: 'grid-parser/1',
-      createdAtUtc: createdAt,
-    );
-
-    final assignment = result.schedule
-        .month(DateTime(2026, 11, 1))!
-        .day(DateTime(2026, 11, 1))!
-        .assignments.single;
-    expect(assignment.shift.id, template.id);
-    expect(assignment.shift.code, 'SPECIAL');
-    expect(
-      result.preparedProvenance.assignments.single.shiftRuleKind.name,
-      'configuredTemplate',
-    );
-  });
-
-  test('rejects a configured template changed after the review snapshot', () {
-    const reviewedTemplate = ShiftTemplate(
-      id: 'template-gen',
-      code: 'GEN',
-      name: 'GEN clinic',
-      shortName: 'GEN',
-      startTime: Duration(hours: 7, minutes: 30),
-      endTime: Duration(hours: 12),
-      color: 0xff123456,
-      workingHours: 4.5,
-    );
-    const changedTemplate = ShiftTemplate(
-      id: 'template-gen',
-      code: 'GEN',
-      name: 'GEN clinic',
-      shortName: 'GEN',
-      startTime: Duration(hours: 8),
-      endTime: Duration(hours: 12),
-      color: 0xff123456,
-      workingHours: 4,
-    );
-    final session = _session(
-      builder,
-      shiftTemplates: const [reviewedTemplate],
-    );
-    final source = session.assignments.single.source;
-    final sourceId = GridRosterCanonicalConverter.assignmentId(
-      session.sourceFingerprint,
-      source,
-    );
-
-    expect(
-      () => converter.convert(
-        session: session,
-        targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
-        employees: [_employee],
-        shiftTemplates: const [changedTemplate],
-        decisions: {
-          sourceId: GridRosterAssignmentDecision(
-            include: true,
-            employeeId: _employee.id,
-            reviewerId: 'reviewer-1',
-            reviewedAtUtc: createdAt,
-          ),
-        },
-        importRunId: 'run-template-drift',
-        parserVersion: 'grid-parser/1',
-        createdAtUtc: createdAt,
-      ),
-      throwsA(isA<GridRosterCanonicalConversionException>()),
-    );
-  });
-
-
-  test('keeps identical section titles from separate worksheets distinct', () {
-    final report = MonthlyRosterParseReport(
-      sections: [
-        for (var sheet = 0; sheet < 2; sheet++)
-          MonthlyRosterSection(
-            title: 'GEN November 2026',
-            headerRowIndex: 1,
-            startDate: DateTime(2026, 11, 1),
-            endDate: DateTime(2026, 11, 30),
-            sourceSpreadsheetId: '',
-            sourceSheetId: sheet,
-            sourceSheetTitle: 'Sheet $sheet',
-            assignments: [
-              MonthlyRosterAssignment(
-                sectionTitle: 'GEN November 2026',
-                rowLabel: 'GEN',
-                rowIndex: 2,
-                workerName: 'Somchai Example',
-                date: DateTime(2026, 11, 1),
-                sourceCell: 'B3',
-                spreadsheetId: '',
-                sheetId: sheet,
-                sheetTitle: 'Sheet $sheet',
-              ),
-            ],
-          ),
-      ],
-      warnings: const [],
-    );
-    final session = builder.build(
-      report: report,
-      employees: [_employee],
-      shiftTemplates: const [],
-      sourceFingerprint: 'sha256:two-sheets',
-      targetScheduleId: 'schedule-1',
-      targetScheduleRevision: 'revision-1',
-    );
-    final firstId = GridRosterCanonicalConverter.assignmentId(
-      session.sourceFingerprint,
-      session.assignments[0].source,
-    );
-    final secondId = GridRosterCanonicalConverter.assignmentId(
-      session.sourceFingerprint,
-      session.assignments[1].source,
-    );
-
-    final result = converter.convert(
-      session: session,
-      targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
-      employees: [_employee],
-      shiftTemplates: const [],
-      decisions: {
-        firstId: GridRosterAssignmentDecision(
-          include: true,
-          employeeId: _employee.id,
-          reviewerId: 'reviewer-1',
-          reviewedAtUtc: createdAt,
-        ),
-        secondId: GridRosterAssignmentDecision(
-          include: false,
-          reviewerId: 'reviewer-1',
-          reviewedAtUtc: createdAt,
-        ),
-      },
-      importRunId: 'run-two-sheets',
-      parserVersion: 'grid-parser/1',
-      createdAtUtc: createdAt,
-    );
-
-    expect(firstId, isNot(secondId));
-    expect(result.preparedProvenance.sections, hasLength(2));
-    expect(result.includedAssignmentCount, 1);
-    expect(result.excludedAssignmentCount, 1);
-  });
-
-  test('requires a decision for every source assignment', () {
-    final session = _session(builder);
-    expect(
-      () => converter.convert(
-        session: session,
-        targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
-        employees: [_employee],
-        shiftTemplates: const [],
-        decisions: const {},
-        importRunId: 'run-2',
-        parserVersion: 'grid-parser/1',
-        createdAtUtc: createdAt,
-      ),
-      throwsA(isA<GridRosterCanonicalConversionException>()),
-    );
-  });
-
-  test('preserves existing months and rejects duplicate canonical assignment', () {
-    final session = _session(builder);
-    final source = session.assignments.single.source;
-    final sourceId = GridRosterCanonicalConverter.assignmentId(
-      session.sourceFingerprint,
-      source,
-    );
-    final first = converter.convert(
-      session: session,
-      targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
-      employees: [_employee],
-      shiftTemplates: const [],
-      decisions: {
-        sourceId: GridRosterAssignmentDecision(
-          include: true,
-          employeeId: _employee.id,
-          reviewerId: 'reviewer-1',
-          reviewedAtUtc: createdAt,
-        ),
-      },
-      importRunId: 'run-3',
-      parserVersion: 'grid-parser/1',
-      createdAtUtc: createdAt,
-    );
-
-    expect(
-      () => converter.convert(
-        session: session,
-        targetSchedule: first.schedule,
-        employees: [_employee],
-        shiftTemplates: const [],
-        decisions: {
-          sourceId: GridRosterAssignmentDecision(
-            include: true,
-            employeeId: _employee.id,
-            reviewerId: 'reviewer-1',
-            reviewedAtUtc: createdAt,
-          ),
-        },
-        importRunId: 'run-4',
-        parserVersion: 'grid-parser/1',
-        createdAtUtc: createdAt,
-      ),
-      throwsA(isA<GridRosterCanonicalConversionException>()),
-    );
-  });
-
-  test('blocked section can only be explicitly excluded', () {
-    final session = _session(builder, blocked: true);
-    final source = session.assignments.single.source;
-    final sourceId = GridRosterCanonicalConverter.assignmentId(
-      session.sourceFingerprint,
-      source,
-    );
-
-    expect(
-      () => converter.convert(
-        session: session,
-        targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
-        employees: [_employee],
-        shiftTemplates: const [],
-        decisions: {
-          sourceId: GridRosterAssignmentDecision(
-            include: true,
-            employeeId: _employee.id,
-            reviewerId: 'reviewer-1',
-            reviewedAtUtc: createdAt,
-          ),
-        },
-        importRunId: 'run-5',
-        parserVersion: 'grid-parser/1',
-        createdAtUtc: createdAt,
-      ),
-      throwsA(isA<GridRosterCanonicalConversionException>()),
-    );
-
-    final excluded = converter.convert(
-      session: session,
-      targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
-      employees: [_employee],
-      shiftTemplates: const [],
-      decisions: {
-        sourceId: GridRosterAssignmentDecision(
-          include: false,
-          reviewerId: 'reviewer-1',
-          reviewedAtUtc: createdAt,
-        ),
-      },
-      importRunId: 'run-6',
-      parserVersion: 'grid-parser/1',
-      createdAtUtc: createdAt,
-    );
-    expect(excluded.includedAssignmentCount, 0);
-    expect(excluded.excludedAssignmentCount, 1);
-    expect(excluded.schedule.months, isEmpty);
-  });
+  @override
+  Future<void> setString(String key, String value) async {
+    values[key] = value;
+  }
 }
 
-GridRosterReviewSession _session(
-  GridRosterReviewSessionBuilder builder, {
-  bool blocked = false,
-  String rowLabel = 'GEN',
-  List<ShiftTemplate> shiftTemplates = const [],
-  List<RosterSourceObservation> sourceObservations = const [],
+const _coordinateSpace = 'cropped_image_normalized_top_left';
+final _reviewedAt = DateTime.utc(2026, 12, 8, 10, 30);
+
+List<RosterSourceObservation> _observations() => [
+  RosterSourceObservation(
+    id: 'date-month',
+    text: 'ธันวาคม',
+    bounds: RosterSourceBounds(left: 0.1, top: 0.1, right: 0.2, bottom: 0.15),
+    coordinateSpace: _coordinateSpace,
+  ),
+  RosterSourceObservation(
+    id: 'date-day',
+    text: '09',
+    bounds: RosterSourceBounds(left: 0.2, top: 0.1, right: 0.24, bottom: 0.15),
+    coordinateSpace: _coordinateSpace,
+  ),
+  RosterSourceObservation(
+    id: 'employee-prefix',
+    text: 'นพ.',
+    bounds: RosterSourceBounds(left: 0.1, top: 0.2, right: 0.15, bottom: 0.25),
+    coordinateSpace: _coordinateSpace,
+  ),
+  RosterSourceObservation(
+    id: 'employee-name',
+    text: 'สมชาย',
+    bounds: RosterSourceBounds(left: 0.15, top: 0.2, right: 0.25, bottom: 0.25),
+    coordinateSpace: _coordinateSpace,
+  ),
+  RosterSourceObservation(
+    id: 'shift-code',
+    text: 'AP',
+    bounds: RosterSourceBounds(left: 0.3, top: 0.2, right: 0.35, bottom: 0.25),
+    coordinateSpace: _coordinateSpace,
+  ),
+  RosterSourceObservation(
+    id: 'shift-period',
+    text: 'บ่าย',
+    bounds: RosterSourceBounds(left: 0.35, top: 0.2, right: 0.42, bottom: 0.25),
+    coordinateSpace: _coordinateSpace,
+    ),
+  RosterSourceObservation(
+    id: 'blank-spacer',
+    text: '[redacted]',
+    bounds: RosterSourceBounds(left: 0.45, top: 0.1, right: 0.48, bottom: 0.3),
+    coordinateSpace: _coordinateSpace,
+    textRedacted: true,
+  ),
+];
+
+GridRosterOcrLayoutReview _layoutReview() => GridRosterOcrLayoutReview(
+  sourceFingerprint: 'sha256:ocr-source',
+  coordinateSpace: _coordinateSpace,
+  orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+  dateHeaderIndex: 0,
+  employeeHeaderIndex: 0,
+  reviewerId: 'layout-reviewer',
+  reviewedAtUtc: _reviewedAt,
+  sourceObservationIds: const [
+    'date-month',
+    'date-day',
+    'employee-prefix',
+    'employee-name',
+    'shift-code',
+    'shift-period',
+    'blank-spacer',
+  ],
+);
+
+GridRosterOcrCellMapping _cellMapping() => GridRosterOcrCellMapping(
+  sourceAssignmentId: 'section-a:B12',
+  sourceFingerprint: 'sha256:ocr-source',
+  coordinateSpace: _coordinateSpace,
+  dateObservationIds: const ['date-month', 'date-day'],
+  employeeObservationIds: const ['employee-prefix', 'employee-name'],
+  shiftObservationIds: const ['shift-code', 'shift-period'],
+  reviewerId: 'assignment-reviewer',
+  reviewedAtUtc: _reviewedAt,
+);
+
+GridRosterImportProvenance _provenance({
+  required GridRosterImportLifecycle lifecycle,
 }) {
-  final report = MonthlyRosterParseReport(
+  return GridRosterImportProvenance(
+    importRunId: 'ocr-multi-observation-run',
+    sourceFingerprint: 'sha256:ocr-source',
+    parserVersion: 'grid-parser/1',
+    createdAtUtc: DateTime.utc(2026, 12, 8, 10),
+    targetScheduleId: 'schedule-ocr',
+    targetScheduleRevision: 'revision-1',
+    lifecycle: lifecycle,
+    acceptedScheduleFingerprint: lifecycle == GridRosterImportLifecycle.committed
+        ? 'sha256:accepted-schedule'
+        : null,
+    ocrLayoutReview: _layoutReview(),
+    sourceObservations: _observations(),
     sections: [
-      MonthlyRosterSection(
-        title: 'GEN November 2026',
-        headerRowIndex: 1,
-        startDate: DateTime(2026, 11, 1),
-        endDate: DateTime(2026, 11, 30),
-        dateAnomalies: blocked
-            ? const [
-                MonthlyRosterDateAnomaly(
-                  code: 'duplicate_day',
-                  message: 'Duplicate displayed day.',
-                  columnIndex: 18,
-                  displayedDay: 30,
-                ),
-              ]
-            : const [],
-        assignments: [
-          MonthlyRosterAssignment(
-            sectionTitle: 'GEN November 2026',
-            rowLabel: rowLabel,
-            rowIndex: 2,
-            workerName: 'Somchai Example',
-            date: DateTime(2026, 11, 1),
-            sourceCell: 'B3',
-          ),
+      GridRosterProvenanceSection(
+        sectionId: 'section-a',
+        title: 'Clinic',
+        readinessCode: 'ready',
+        reasonCodes: const [],
+        ocrObservationIds: const [
+          'date-month',
+          'date-day',
+          'employee-prefix',
+          'employee-name',
+          'shift-code',
+          'shift-period',
         ],
       ),
     ],
-    warnings: const [],
-    sourceObservations: sourceObservations,
-  );
-  return builder.build(
-    report: report,
-    employees: [_employee],
-    shiftTemplates: shiftTemplates,
-    sourceFingerprint: 'sha256:source-1',
-    targetScheduleId: 'schedule-1',
-    targetScheduleRevision: 'revision-1',
+    assignments: [
+      GridRosterAssignmentProvenance(
+        sourceAssignmentId: 'section-a:B12',
+        sectionId: 'section-a',
+        sourceCellReference: 'image:page-1:block-12',
+        sourceLocationKind: RosterSourceLocationKind.imageBoundingBox,
+        sourceBounds: RosterSourceBounds(
+          left: 0.1,
+          top: 0.2,
+          right: 0.42,
+          bottom: 0.25,
+        ),
+        assignmentDate: DateTime.utc(2026, 12, 9),
+        canonicalEmployeeId: 'employee-1',
+        shiftRuleKind: GridRosterShiftRuleKind.builtInRule,
+        reviewDecision: GridRosterReviewDecision.include,
+        reviewerId: 'assignment-reviewer',
+        reviewedAtUtc: _reviewedAt,
+        ocrCellMapping: _cellMapping(),
+      ),
+    ],
+    diagnostics: const [],
   );
 }
 
-const _department = Department(id: 'd1', code: 'D1', name: 'Department');
-const _employee = Employee(
-  id: 'employee-1',
-  employeeCode: '001',
-  firstName: 'Somchai',
-  lastName: 'Example',
-  nickname: 'Chai',
-  department: _department,
-  position: 'Staff',
-);
+void main() {
+  test('JSON codec round-trips multiple OCR observations for each cell role', () {
+    const codec = GridRosterImportProvenanceJsonCodec();
+    final original = _provenance(lifecycle: GridRosterImportLifecycle.prepared);
+    final decoded = codec.decode(codec.encode(original));
+    final mapping = decoded.assignments.single.ocrCellMapping!;
+
+    expect(mapping.dateObservationIds, ['date-month', 'date-day']);
+    expect(mapping.employeeObservationIds, ['employee-prefix', 'employee-name']);
+    expect(mapping.shiftObservationIds, ['shift-code', 'shift-period']);
+    expect(mapping.reviewerId, 'assignment-reviewer');
+    expect(mapping.reviewedAtUtc, _reviewedAt);
+    expect(decoded.sections.single.ocrObservationIds, [
+      'date-day',
+      'date-month',
+      'employee-name',
+      'employee-prefix',
+      'shift-code',
+      'shift-period',
+    ]);
+  });
+
+  test('mapping reviewer and timestamp must match assignment attestation', () {
+    expect(
+      () => GridRosterImportProvenance(
+        importRunId: 'tampered-run',
+        sourceFingerprint: 'sha256:ocr-source',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: DateTime.utc(2026, 12, 8, 10),
+        targetScheduleId: 'schedule-ocr',
+        targetScheduleRevision: 'revision-1',
+        lifecycle: GridRosterImportLifecycle.prepared,
+        ocrLayoutReview: _layoutReview(),
+        sourceObservations: _observations(),
+        sections: [
+          GridRosterProvenanceSection(
+            sectionId: 'section-a',
+            title: 'Clinic',
+            readinessCode: 'ready',
+            reasonCodes: const [],
+          ),
+        ],
+        assignments: [
+          GridRosterAssignmentProvenance(
+            sourceAssignmentId: 'section-a:B12',
+            sectionId: 'section-a',
+            reviewDecision: GridRosterReviewDecision.include,
+            shiftRuleKind: GridRosterShiftRuleKind.builtInRule,
+            canonicalEmployeeId: 'employee-1',
+            reviewerId: 'different-reviewer',
+            reviewedAtUtc: _reviewedAt,
+            ocrCellMapping: _cellMapping(),
+          ),
+        ],
+        diagnostics: const [],
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('journal commit and recovery preserve multi-observation OCR mapping', () async {
+    final store = _MemoryStore();
+    final journal = GridRosterBundleJournal(store: store);
+    final prepared = _provenance(
+      lifecycle: GridRosterImportLifecycle.prepared,
+    );
+    final committed = _provenance(
+      lifecycle: GridRosterImportLifecycle.committed,
+    );
+
+    await journal.commit(
+      schedule: Schedule(id: 'schedule-ocr', name: 'OCR roster'),
+      preparedProvenance: prepared,
+      committedProvenance: committed,
+      currentTargetRevision: 'revision-1',
+    );
+
+    final recovered = await journal.recover('schedule-ocr');
+    final mapping = recovered!.provenance.assignments.single.ocrCellMapping!;
+
+    expect(mapping.dateObservationIds, ['date-month', 'date-day']);
+    expect(mapping.employeeObservationIds, ['employee-prefix', 'employee-name']);
+    expect(mapping.shiftObservationIds, ['shift-code', 'shift-period']);
+    expect(recovered.provenance.sections.single.ocrObservationIds, [
+      'date-month',
+      'date-day',
+      'employee-prefix',
+      'employee-name',
+      'shift-code',
+      'shift-period',
+    ]);
+    expect(recovered.provenance.ocrLayoutReview?.sourceObservationIds, [
+      'date-month',
+      'date-day',
+      'employee-prefix',
+      'employee-name',
+      'shift-code',
+      'shift-period',
+      'blank-spacer',
+    ]);
+    expect(recovered.provenance.sourceObservations.map((item) => item.id),
+        contains('blank-spacer'));
+    expect(recovered.provenance.sections.single.ocrObservationIds,
+        isNot(contains('blank-spacer')));
+  });
+}

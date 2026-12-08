@@ -3,136 +3,143 @@ import 'dart:convert';
 import '../domain/grid_roster_import_provenance.dart';
 import '../domain/roster_source_location.dart';
 
-/// Controlled failure while decoding or encoding import provenance.
-class GridRosterProvenanceCodecException extends FormatException {
-  const GridRosterProvenanceCodecException(super.message);
+class GridRosterProvenanceCodecException implements Exception {
+  const GridRosterProvenanceCodecException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'GridRosterProvenanceCodecException: $message';
 }
 
-/// Unsupported provenance envelope schema version.
-final class UnsupportedGridRosterProvenanceVersionException
-    extends GridRosterProvenanceCodecException {
-  const UnsupportedGridRosterProvenanceVersionException(super.message);
-}
-
-/// Strict JSON codec for the additive Grid import provenance envelope.
 class GridRosterImportProvenanceJsonCodec {
   const GridRosterImportProvenanceJsonCodec();
 
-  String encode(GridRosterImportProvenance value) => jsonEncode({
-    'format': GridRosterImportProvenance.format,
-    'version': GridRosterImportProvenance.schemaVersion,
-    'provenance': {
-      'importRunId': value.importRunId,
-      'sourceFingerprint': value.sourceFingerprint,
-      'parserVersion': value.parserVersion,
-      'createdAtUtc': value.createdAtUtc.toIso8601String(),
-      'targetScheduleId': value.targetScheduleId,
-      'targetScheduleRevision': value.targetScheduleRevision,
-      'lifecycle': value.lifecycle.name,
-      'acceptedScheduleFingerprint': value.acceptedScheduleFingerprint,
-      'sourceRevisionId': value.sourceRevisionId,
-      'imageProvenance': value.imageProvenance?.toMap(),
-      'ocrLayoutReview': value.ocrLayoutReview == null
-          ? null
-          : {
-              'sourceFingerprint': value.ocrLayoutReview!.sourceFingerprint,
-              'coordinateSpace': value.ocrLayoutReview!.coordinateSpace,
-              'orientation': value.ocrLayoutReview!.orientation.name,
-              'dateHeaderIndex': value.ocrLayoutReview!.dateHeaderIndex,
-              'employeeHeaderIndex': value.ocrLayoutReview!.employeeHeaderIndex,
-              'dateHeaderIndices': value.ocrLayoutReview!.dateHeaderIndices,
-              'employeeHeaderIndices': value.ocrLayoutReview!.employeeHeaderIndices,
-              'reviewerId': value.ocrLayoutReview!.reviewerId,
-              'reviewedAtUtc': value.ocrLayoutReview!.reviewedAtUtc.toIso8601String(),
-              'sourceObservationIds': value.ocrLayoutReview!.sourceObservationIds,
+  String encode(GridRosterImportProvenance value) {
+    return jsonEncode({
+      'format': GridRosterImportProvenance.format,
+      'schemaVersion': GridRosterImportProvenance.schemaVersion,
+      'provenance': {
+        'importRunId': value.importRunId,
+        'sourceFingerprint': value.sourceFingerprint,
+        'parserVersion': value.parserVersion,
+        'createdAtUtc': value.createdAtUtc.toIso8601String(),
+        'targetScheduleId': value.targetScheduleId,
+        'targetScheduleRevision': value.targetScheduleRevision,
+        'lifecycle': value.lifecycle.name,
+        'acceptedScheduleFingerprint': value.acceptedScheduleFingerprint,
+        'sourceRevisionId': value.sourceRevisionId,
+        'imageProvenance': value.imageProvenance?.toMap(),
+        'ocrLayoutReview': value.ocrLayoutReview == null
+            ? null
+            : {
+                'sourceFingerprint': value.ocrLayoutReview!.sourceFingerprint,
+                'coordinateSpace': value.ocrLayoutReview!.coordinateSpace,
+                'orientation': value.ocrLayoutReview!.orientation.name,
+                'dateHeaderIndex': value.ocrLayoutReview!.dateHeaderIndex,
+                'employeeHeaderIndex': value.ocrLayoutReview!.employeeHeaderIndex,
+                'dateHeaderIndices': value.ocrLayoutReview!.dateHeaderIndices,
+                'employeeHeaderIndices': value.ocrLayoutReview!.employeeHeaderIndices,
+                'reviewerId': value.ocrLayoutReview!.reviewerId,
+                'reviewedAtUtc': value.ocrLayoutReview!.reviewedAtUtc.toIso8601String(),
+                'sourceObservationIds': value.ocrLayoutReview!.sourceObservationIds,
+              },
+        'sourceObservations': [
+          for (final observation in value.sourceObservations)
+            {
+              'id': observation.id,
+              'textRedacted': true,
+              'bounds': {
+                'left': observation.bounds.left,
+                'top': observation.bounds.top,
+                'right': observation.bounds.right,
+                'bottom': observation.bounds.bottom,
+              },
+              'confidence': observation.confidence,
+              'coordinateSpace': observation.coordinateSpace,
             },
-      'sourceObservations': [
-        for (final observation in value.sourceObservations)
-          {
-            'id': observation.id,
-            'textRedacted': true,
-            'bounds': {
-              'left': observation.bounds.left,
-              'top': observation.bounds.top,
-              'right': observation.bounds.right,
-              'bottom': observation.bounds.bottom,
+        ],
+        'sections': [
+          for (final section in value.sections)
+            {
+              'sectionId': section.sectionId,
+              'title': section.title,
+              'readinessCode': section.readinessCode,
+              'startDate': _dateOnly(section.startDate),
+              'endDate': _dateOnly(section.endDate),
+              'reasonCodes': section.reasonCodes,
+              'ocrObservationIds': section.ocrObservationIds,
             },
-            'confidence': observation.confidence,
-            'coordinateSpace': observation.coordinateSpace,
-          },
-      ],
-      'sections': [
-        for (final section in value.sections)
-          {
-            'sectionId': section.sectionId,
-            'title': section.title,
-            'readinessCode': section.readinessCode,
-            'startDate': _dateOnly(section.startDate),
-            'endDate': _dateOnly(section.endDate),
-            'reasonCodes': section.reasonCodes,
-          },
-      ],
-      'assignments': [
-        for (final assignment in value.assignments)
-          {
-            'sourceAssignmentId': assignment.sourceAssignmentId,
-            'sectionId': assignment.sectionId,
-            'sourceCellReference': assignment.sourceCellReference,
-            'sourceLocationKind': assignment.sourceLocationKind?.name,
-            'sourceBounds': assignment.sourceBounds == null
-                ? null
-                : {
-                    'left': assignment.sourceBounds!.left,
-                    'top': assignment.sourceBounds!.top,
-                    'right': assignment.sourceBounds!.right,
-                    'bottom': assignment.sourceBounds!.bottom,
-                  },
-            'assignmentDate': _dateOnly(assignment.assignmentDate),
-            'canonicalEmployeeId': assignment.canonicalEmployeeId,
-            'shiftTemplateId': assignment.shiftTemplateId,
-            'reviewDecision': assignment.reviewDecision.name,
-            'shiftRuleKind': assignment.shiftRuleKind.name,
-            'reviewerId': assignment.reviewerId,
-            'reviewedAtUtc': assignment.reviewedAtUtc?.toUtc().toIso8601String(),
-            'ocrCellMapping': assignment.ocrCellMapping == null ? null : {
-              'sourceAssignmentId': assignment.ocrCellMapping!.sourceAssignmentId,
-              'sourceFingerprint': assignment.ocrCellMapping!.sourceFingerprint,
-              'coordinateSpace': assignment.ocrCellMapping!.coordinateSpace,
-              'dateObservationIds': assignment.ocrCellMapping!.dateObservationIds,
-              'employeeObservationIds': assignment.ocrCellMapping!.employeeObservationIds,
-              'shiftObservationIds': assignment.ocrCellMapping!.shiftObservationIds,
-              'reviewerId': assignment.ocrCellMapping!.reviewerId,
-              'reviewedAtUtc': assignment.ocrCellMapping!.reviewedAtUtc.toIso8601String(),
+        ],
+        'assignments': [
+          for (final assignment in value.assignments)
+            {
+              'sourceAssignmentId': assignment.sourceAssignmentId,
+              'sectionId': assignment.sectionId,
+              'sourceCellReference': assignment.sourceCellReference,
+              'sourceLocationKind': assignment.sourceLocationKind?.name,
+              'sourceBounds': assignment.sourceBounds == null
+                  ? null
+                  : {
+                      'left': assignment.sourceBounds!.left,
+                      'top': assignment.sourceBounds!.top,
+                      'right': assignment.sourceBounds!.right,
+                      'bottom': assignment.sourceBounds!.bottom,
+                    },
+              'assignmentDate': _dateOnly(assignment.assignmentDate),
+              'canonicalEmployeeId': assignment.canonicalEmployeeId,
+              'shiftTemplateId': assignment.shiftTemplateId,
+              'reviewDecision': assignment.reviewDecision.name,
+              'shiftRuleKind': assignment.shiftRuleKind.name,
+              'reviewerId': assignment.reviewerId,
+              'reviewedAtUtc': assignment.reviewedAtUtc?.toIso8601String(),
+              'ocrCellMapping': assignment.ocrCellMapping == null
+                  ? null
+                  : {
+                      'sourceAssignmentId': assignment.ocrCellMapping!.sourceAssignmentId,
+                      'sourceFingerprint': assignment.ocrCellMapping!.sourceFingerprint,
+                      'coordinateSpace': assignment.ocrCellMapping!.coordinateSpace,
+                      'dateObservationIds': assignment.ocrCellMapping!.dateObservationIds,
+                      'employeeObservationIds': assignment.ocrCellMapping!.employeeObservationIds,
+                      'shiftObservationIds': assignment.ocrCellMapping!.shiftObservationIds,
+                      'reviewerId': assignment.ocrCellMapping!.reviewerId,
+                      'reviewedAtUtc': assignment.ocrCellMapping!.reviewedAtUtc.toIso8601String(),
+                    },
             },
-          },
-      ],
-      'diagnostics': [
-        for (final diagnostic in value.diagnostics)
-          {
-            'code': diagnostic.code,
-            'severity': diagnostic.severity.name,
-            'sectionId': diagnostic.sectionId,
-            'sourceCellReference': diagnostic.sourceCellReference,
-          },
-      ],
-    },
-  });
+        ],
+        'diagnostics': [
+          for (final diagnostic in value.diagnostics)
+            {
+              'code': diagnostic.code,
+              'severity': diagnostic.severity.name,
+              'sectionId': diagnostic.sectionId,
+              'sourceAssignmentId': diagnostic.sourceAssignmentId,
+              'details': diagnostic.details,
+            },
+        ],
+      },
+    });
+  }
 
-  GridRosterImportProvenance decode(String source) {
-    final root = _object(jsonDecode(source), r'$');
-    if (_string(root, 'format', r'$.format') !=
-        GridRosterImportProvenance.format) {
-      throw const GridRosterProvenanceCodecException(
-        'Unsupported Grid provenance format.',
-      );
+  GridRosterImportProvenance decode(String encoded) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(encoded);
+    } on FormatException catch (error) {
+      throw GridRosterProvenanceCodecException('Invalid JSON: ${error.message}');
     }
-    final version = _integer(root, 'version', r'$.version');
-    if (version != GridRosterImportProvenance.schemaVersion) {
-      throw UnsupportedGridRosterProvenanceVersionException(
-        'Unsupported Grid provenance schema version $version.',
-      );
+    if (decoded is! Map) {
+      throw const GridRosterProvenanceCodecException('Envelope must be a JSON object.');
     }
-    final json = _object(root['provenance'], r'$.provenance');
+    final envelope = Map<String, Object?>.from(decoded);
+    if (_string(envelope, 'format', r'$.format') != GridRosterImportProvenance.format) {
+      throw const GridRosterProvenanceCodecException('Unknown provenance format.');
+    }
+    if (_integer(envelope, 'schemaVersion', r'$.schemaVersion') !=
+        GridRosterImportProvenance.schemaVersion) {
+      throw const GridRosterProvenanceCodecException('Unsupported provenance schema version.');
+    }
+    final json = _object(envelope['provenance'], r'$.provenance');
     final sourceObservations = json['sourceObservations'] == null
         ? const <RosterSourceObservation>[]
         : _array(json, 'sourceObservations', r'$.provenance.sourceObservations')
@@ -153,6 +160,11 @@ class GridRosterImportProvenanceJsonCodec {
             startDate: start,
             endDate: end,
             reasonCodes: _stringList(item, 'reasonCodes', '$path.reasonCodes'),
+            ocrObservationIds: _optionalStringList(
+              item,
+              'ocrObservationIds',
+              '$path.ocrObservationIds',
+            ) ?? const [],
           );
         })
         .toList(growable: false);
@@ -188,7 +200,10 @@ class GridRosterImportProvenanceJsonCodec {
         ),
         reviewerId: _optionalString(item, 'reviewerId', path),
         reviewedAtUtc: _optionalTimestamp(item, 'reviewedAtUtc', path),
-        ocrCellMapping: _optionalOcrCellMapping(item['ocrCellMapping'], '$path.ocrCellMapping'),
+        ocrCellMapping: _optionalOcrCellMapping(
+          item['ocrCellMapping'],
+          '$path.ocrCellMapping',
+        ),
       );
     }).toList(growable: false);
     final diagnostics = _array(
@@ -198,6 +213,17 @@ class GridRosterImportProvenanceJsonCodec {
     ).map((entry) {
       const path = r'$.provenance.diagnostics[]';
       final item = _object(entry, path);
+      final rawDetails = item['details'];
+      Map<String, String>? details;
+      if (rawDetails != null) {
+        final raw = _object(rawDetails, '$path.details');
+        if (raw.values.any((value) => value is! String)) {
+          throw const GridRosterProvenanceCodecException(
+            'Diagnostic details must contain only strings.',
+          );
+        }
+        details = raw.cast<String, String>();
+      }
       return GridRosterProvenanceDiagnostic(
         code: _string(item, 'code', '$path.code'),
         severity: _enumValue(
@@ -206,10 +232,10 @@ class GridRosterImportProvenanceJsonCodec {
           '$path.severity',
         ),
         sectionId: _optionalString(item, 'sectionId', path),
-        sourceCellReference: _optionalString(item, 'sourceCellReference', path),
+        sourceAssignmentId: _optionalString(item, 'sourceAssignmentId', path),
+        details: details,
       );
     }).toList(growable: false);
-
     return GridRosterImportProvenance(
       importRunId: _string(json, 'importRunId', r'$.provenance.importRunId'),
       sourceFingerprint: _string(json, 'sourceFingerprint', r'$.provenance.sourceFingerprint'),
@@ -427,7 +453,6 @@ RosterSourceBounds? _optionalSourceBounds(Object? raw, String path) {
     throw GridRosterProvenanceCodecException('$path is invalid: ${error.message}');
   }
 }
-
 
 RosterSourceObservation _sourceObservation(Object? raw, String path) {
   final item = _object(raw, path);
