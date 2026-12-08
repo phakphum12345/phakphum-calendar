@@ -118,8 +118,21 @@ void main() {
       parserVersion: 'grid-parser/1',
       createdAtUtc: createdAt,
       ocrLayoutReview: review,
+      ocrCellMappings: {
+        sourceId: GridRosterOcrCellMapping(
+          sourceAssignmentId: sourceId,
+          sourceFingerprint: session.sourceFingerprint,
+          coordinateSpace: observations.first.coordinateSpace,
+          dateObservationId: 'ocr-1',
+          employeeObservationId: 'ocr-3',
+          shiftObservationId: 'ocr-4',
+          reviewerId: 'reviewer-1',
+          reviewedAtUtc: createdAt,
+        ),
+      },
     );
 
+    expect(result.preparedProvenance.assignments.single.ocrCellMapping, isNotNull);
     expect(result.preparedProvenance.ocrLayoutReview, isNotNull);
     expect(result.preparedProvenance.ocrLayoutReview!.sourceObservationIds,
         ['ocr-1', 'ocr-2', 'ocr-3', 'ocr-4']);
