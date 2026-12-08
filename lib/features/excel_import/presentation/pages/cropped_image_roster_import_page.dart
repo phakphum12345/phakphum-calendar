@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as image;
+import 'package:ios_vision_ocr/ios_vision_ocr.dart';
+
 import '../../application/roster_ocr.dart';
 import '../../application/roster_ocr_result.dart';
 import '../../application/roster_ocr_layout_candidate.dart';
@@ -185,11 +187,11 @@ class _CroppedImageRosterImportPageState
     switch (result) {
       case CropSuccess(:final croppedImage):
         unawaited(_recognizeCroppedImage(croppedImage));
-      case CropFailure(:final error):
+      case CropFailure(:final cause):
         if (mounted) {
           setState(() {
             _working = false;
-            _error = error.toString();
+            _error = cause.toString();
           });
         }
     }
