@@ -40,6 +40,8 @@ class GridRosterImportProvenanceJsonCodec {
               'orientation': value.ocrLayoutReview!.orientation.name,
               'dateHeaderIndex': value.ocrLayoutReview!.dateHeaderIndex,
               'employeeHeaderIndex': value.ocrLayoutReview!.employeeHeaderIndex,
+              'dateHeaderIndices': value.ocrLayoutReview!.dateHeaderIndices,
+              'employeeHeaderIndices': value.ocrLayoutReview!.employeeHeaderIndices,
               'reviewerId': value.ocrLayoutReview!.reviewerId,
               'reviewedAtUtc': value.ocrLayoutReview!.reviewedAtUtc.toIso8601String(),
               'sourceObservationIds': value.ocrLayoutReview!.sourceObservationIds,
@@ -346,6 +348,15 @@ List<String>? _optionalStringList(Map<String, Object?> json, String key, String 
   return _stringList(json, key, path);
 }
 
+List<int>? _optionalIntegerList(Map<String, Object?> json, String key, String path) {
+  if (!json.containsKey(key)) return null;
+  final values = _array(json, key, path);
+  if (values.any((value) => value is! int)) {
+    throw GridRosterProvenanceCodecException('$path must contain only integers.');
+  }
+  return values.cast<int>();
+}
+
 DateTime _timestamp(Map<String, Object?> json, String key, String path) {
   final value = _string(json, key, path);
   final parsed = DateTime.tryParse(value);
@@ -458,6 +469,8 @@ GridRosterOcrLayoutReview? _optionalOcrLayoutReview(Object? value, String path) 
     ),
     dateHeaderIndex: _integer(item, 'dateHeaderIndex', '$path.dateHeaderIndex'),
     employeeHeaderIndex: _integer(item, 'employeeHeaderIndex', '$path.employeeHeaderIndex'),
+    dateHeaderIndices: _optionalIntegerList(item, 'dateHeaderIndices', '$path.dateHeaderIndices'),
+    employeeHeaderIndices: _optionalIntegerList(item, 'employeeHeaderIndices', '$path.employeeHeaderIndices'),
     reviewerId: _string(item, 'reviewerId', '$path.reviewerId'),
     reviewedAtUtc: _timestamp(item, 'reviewedAtUtc', '$path.reviewedAtUtc'),
     sourceObservationIds: _stringList(item, 'sourceObservationIds', '$path.sourceObservationIds'),

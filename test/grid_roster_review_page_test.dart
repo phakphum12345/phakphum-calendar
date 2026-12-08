@@ -110,6 +110,8 @@ void main() {
     expect(orientationLabel, findsOneWidget);
     expect(find.text('แถวที่มีหัววันที่'), findsOneWidget);
     expect(find.text('แนวคอลัมน์ที่มีชื่อบุคลากร'), findsOneWidget);
+    expect(find.text('ระดับหัววันที่ 1'), findsOneWidget);
+    expect(find.text('ระดับหัวบุคลากร 1'), findsOneWidget);
     expect(
       find.textContaining('ยังไม่สร้างรายการเวร'),
       findsOneWidget,

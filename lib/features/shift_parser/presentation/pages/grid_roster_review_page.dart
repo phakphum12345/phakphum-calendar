@@ -52,8 +52,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   bool _confirmOcrLayout = false;
   GridRosterOcrLayoutOrientation _ocrOrientation =
       GridRosterOcrLayoutOrientation.datesAcrossColumns;
-  int _ocrDateHeaderIndex = 0;
-  int _ocrEmployeeHeaderIndex = 0;
+  List<int> _ocrDateHeaderIndices = [0];
+  List<int> _ocrEmployeeHeaderIndices = [0];
   String? _error;
 
   @override
@@ -258,67 +258,71 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                                         if (value == null) return;
                                         setState(() {
                                           _ocrOrientation = value;
-                                          _ocrDateHeaderIndex = 0;
-                                          _ocrEmployeeHeaderIndex = 0;
+                                          _ocrDateHeaderIndices = [0];
+                                          _ocrEmployeeHeaderIndices = [0];
                                         });
                                       },
                               ),
                               const SizedBox(height: 8),
-                              DropdownButtonFormField<int>(
-                                initialValue: _ocrDateHeaderIndex,
-                                decoration: InputDecoration(
-                                  labelText: _ocrOrientation ==
-                                          GridRosterOcrLayoutOrientation.datesAcrossColumns
-                                      ? 'แถวที่มีหัววันที่'
-                                      : 'แนวคอลัมน์ที่มีหัววันที่',
-                                  border: const OutlineInputBorder(),
-                                ),
-                                items: [
-                                  for (var index = 0;
-                                      index < (_ocrOrientation ==
-                                              GridRosterOcrLayoutOrientation.datesAcrossColumns
-                                          ? (ocrLayoutCandidate?.rows.length ?? 0)
-                                          : (ocrLayoutCandidate?.columns.length ?? 0));
-                                      index++)
-                                    DropdownMenuItem(
-                                      value: index,
-                                      child: Text('ตำแหน่ง ${index + 1}'),
-                                    ),
-                                ],
-                                onChanged: _saving
-                                    ? null
-                                    : (value) => setState(
-                                          () => _ocrDateHeaderIndex = value ?? 0,
-                                        ),
+                              Text(
+                                _ocrOrientation == GridRosterOcrLayoutOrientation.datesAcrossColumns
+                                    ? 'แถวที่มีหัววันที่'
+                                    : 'แนวคอลัมน์ที่มีหัววันที่',
+                                style: const TextStyle(fontWeight: FontWeight.w600),
                               ),
+                              for (var index = 0;
+                                  index < (_ocrOrientation ==
+                                          GridRosterOcrLayoutOrientation.datesAcrossColumns
+                                      ? (ocrLayoutCandidate?.rows.length ?? 0)
+                                      : (ocrLayoutCandidate?.columns.length ?? 0));
+                                  index++)
+                                CheckboxListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  value: _ocrDateHeaderIndices.contains(index),
+                                  title: Text('ระดับหัววันที่ ${index + 1}'),
+                                  onChanged: _saving
+                                      ? null
+                                      : (checked) => setState(() {
+                                          final next = [..._ocrDateHeaderIndices];
+                                          if (checked == true) {
+                                            if (!next.contains(index)) next.add(index);
+                                          } else {
+                                            next.remove(index);
+                                          }
+                                          _ocrDateHeaderIndices = next;
+                                        }),
+                                ),
                               const SizedBox(height: 8),
-                              DropdownButtonFormField<int>(
-                                initialValue: _ocrEmployeeHeaderIndex,
-                                decoration: InputDecoration(
-                                  labelText: _ocrOrientation ==
-                                          GridRosterOcrLayoutOrientation.datesAcrossColumns
-                                      ? 'แนวคอลัมน์ที่มีชื่อบุคลากร'
-                                      : 'แถวที่มีชื่อบุคลากร',
-                                  border: const OutlineInputBorder(),
-                                ),
-                                items: [
-                                  for (var index = 0;
-                                      index < (_ocrOrientation ==
-                                              GridRosterOcrLayoutOrientation.datesAcrossColumns
-                                          ? (ocrLayoutCandidate?.columns.length ?? 0)
-                                          : (ocrLayoutCandidate?.rows.length ?? 0));
-                                      index++)
-                                    DropdownMenuItem(
-                                      value: index,
-                                      child: Text('ตำแหน่ง ${index + 1}'),
-                                    ),
-                                ],
-                                onChanged: _saving
-                                    ? null
-                                    : (value) => setState(
-                                          () => _ocrEmployeeHeaderIndex = value ?? 0,
-                                        ),
+                              Text(
+                                _ocrOrientation == GridRosterOcrLayoutOrientation.datesAcrossColumns
+                                    ? 'แนวคอลัมน์ที่มีชื่อบุคลากร'
+                                    : 'แถวที่มีชื่อบุคลากร',
+                                style: const TextStyle(fontWeight: FontWeight.w600),
                               ),
+                              for (var index = 0;
+                                  index < (_ocrOrientation ==
+                                          GridRosterOcrLayoutOrientation.datesAcrossColumns
+                                      ? (ocrLayoutCandidate?.columns.length ?? 0)
+                                      : (ocrLayoutCandidate?.rows.length ?? 0));
+                                  index++)
+                                CheckboxListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  value: _ocrEmployeeHeaderIndices.contains(index),
+                                  title: Text('ระดับหัวบุคลากร ${index + 1}'),
+                                  onChanged: _saving
+                                      ? null
+                                      : (checked) => setState(() {
+                                          final next = [..._ocrEmployeeHeaderIndices];
+                                          if (checked == true) {
+                                            if (!next.contains(index)) next.add(index);
+                                          } else {
+                                            next.remove(index);
+                                          }
+                                          _ocrEmployeeHeaderIndices = next;
+                                        }),
+                                ),
                               const Padding(
                                 padding: EdgeInsets.only(top: 8),
                                 child: Text(
@@ -1033,14 +1037,16 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       if (candidate == null ||
           !candidate.hasTwoDimensionalEvidence ||
           _reviewContext.session.sourceObservations.isEmpty ||
-          _ocrDateHeaderIndex >=
+          _ocrDateHeaderIndices.isEmpty ||
+          _ocrEmployeeHeaderIndices.isEmpty ||
+          _ocrDateHeaderIndices.any((index) => index >=
               (_ocrOrientation == GridRosterOcrLayoutOrientation.datesAcrossColumns
                   ? candidate.rows.length
-                  : candidate.columns.length) ||
-          _ocrEmployeeHeaderIndex >=
+                  : candidate.columns.length)) ||
+          _ocrEmployeeHeaderIndices.any((index) => index >=
               (_ocrOrientation == GridRosterOcrLayoutOrientation.datesAcrossColumns
                   ? candidate.columns.length
-                  : candidate.rows.length)) {
+                  : candidate.rows.length))) {
         setState(() => _error =
             'โครงสร้าง OCR ที่เลือกไม่ตรงกับหลักฐานต้นฉบับ กรุณาตรวจและเลือกใหม่');
         return;
@@ -1057,8 +1063,10 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sourceFingerprint: _reviewContext.session.sourceFingerprint,
         coordinateSpace: coordinateSpaces.single,
         orientation: _ocrOrientation,
-        dateHeaderIndex: _ocrDateHeaderIndex,
-        employeeHeaderIndex: _ocrEmployeeHeaderIndex,
+        dateHeaderIndex: _ocrDateHeaderIndices.first,
+        employeeHeaderIndex: _ocrEmployeeHeaderIndices.first,
+        dateHeaderIndices: _ocrDateHeaderIndices,
+        employeeHeaderIndices: _ocrEmployeeHeaderIndices,
         reviewerId: reviewerId,
         reviewedAtUtc: reviewedAt,
         sourceObservationIds: _reviewContext.session.sourceObservations

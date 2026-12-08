@@ -14,16 +14,31 @@ class GridRosterOcrLayoutReview {
     required this.orientation,
     required this.dateHeaderIndex,
     required this.employeeHeaderIndex,
+    List<int>? dateHeaderIndices,
+    List<int>? employeeHeaderIndices,
     required this.reviewerId,
     required DateTime reviewedAtUtc,
     required List<String> sourceObservationIds,
   }) : reviewedAtUtc = reviewedAtUtc.toUtc(),
+       dateHeaderIndices = List.unmodifiable(dateHeaderIndices ?? [dateHeaderIndex]),
+       employeeHeaderIndices = List.unmodifiable(employeeHeaderIndices ?? [employeeHeaderIndex]),
        sourceObservationIds = List.unmodifiable(sourceObservationIds) {
     _requireText(sourceFingerprint, 'sourceFingerprint');
     _requireText(coordinateSpace, 'coordinateSpace');
     _requireText(reviewerId, 'reviewerId');
-    if (dateHeaderIndex < 0 || employeeHeaderIndex < 0) {
-      throw ArgumentError('OCR header indices must be zero-based and non-negative.');
+    for (final entry in <String, List<int>>{
+      'dateHeaderIndices': this.dateHeaderIndices,
+      'employeeHeaderIndices': this.employeeHeaderIndices,
+    }.entries) {
+      if (entry.value.isEmpty ||
+          entry.value.any((index) => index < 0) ||
+          entry.value.toSet().length != entry.value.length) {
+        throw ArgumentError('${entry.key} must contain unique, non-negative header indices.');
+      }
+    }
+    if (this.dateHeaderIndices.first != dateHeaderIndex ||
+        this.employeeHeaderIndices.first != employeeHeaderIndex) {
+      throw ArgumentError('Legacy primary header indices must match the first selected level.');
     }
     if (this.sourceObservationIds.isEmpty ||
         this.sourceObservationIds.any((id) => id.trim().isEmpty) ||
@@ -39,6 +54,9 @@ class GridRosterOcrLayoutReview {
   final int dateHeaderIndex;
   /// Column index when datesAcrossColumns; row index when datesDownRows.
   final int employeeHeaderIndex;
+  /// All reviewer-selected header levels, ordered from primary to secondary.
+  final List<int> dateHeaderIndices;
+  final List<int> employeeHeaderIndices;
   final String reviewerId;
   final DateTime reviewedAtUtc;
   final List<String> sourceObservationIds;

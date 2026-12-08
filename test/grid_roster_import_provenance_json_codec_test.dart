@@ -197,6 +197,8 @@ void main() {
       orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
       dateHeaderIndex: 0,
       employeeHeaderIndex: 0,
+      dateHeaderIndices: const [0, 1],
+      employeeHeaderIndices: const [0, 1],
       reviewerId: 'reviewer-ocr',
       reviewedAtUtc: DateTime.utc(2026, 12, 7, 12),
       sourceObservationIds: const ['ocr-observation-0001'],
@@ -210,9 +212,33 @@ void main() {
         GridRosterOcrLayoutOrientation.datesAcrossColumns);
     expect(decoded.ocrLayoutReview!.dateHeaderIndex, 0);
     expect(decoded.ocrLayoutReview!.employeeHeaderIndex, 0);
+    expect(decoded.ocrLayoutReview!.dateHeaderIndices, [0, 1]);
+    expect(decoded.ocrLayoutReview!.employeeHeaderIndices, [0, 1]);
     expect(decoded.ocrLayoutReview!.reviewerId, 'reviewer-ocr');
     expect(decoded.ocrLayoutReview!.sourceObservationIds,
         ['ocr-observation-0001']);
+  });
+
+  test('decodes schema-one OCR layout reviews without multi-level index arrays', () {
+    final review = GridRosterOcrLayoutReview(
+      sourceFingerprint: 'sha256:source',
+      coordinateSpace: 'cropped_image_normalized_top_left',
+      orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+      dateHeaderIndex: 0,
+      employeeHeaderIndex: 0,
+      reviewerId: 'reviewer-ocr',
+      reviewedAtUtc: DateTime.utc(2026, 12, 7, 12),
+      sourceObservationIds: const ['ocr-observation-0001'],
+    );
+    final json = jsonDecode(codec.encode(fixture(ocrLayoutReview: review)))
+        as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final layout = provenance['ocrLayoutReview']! as Map<String, Object?>;
+    layout.remove('dateHeaderIndices');
+    layout.remove('employeeHeaderIndices');
+    final decoded = codec.decode(jsonEncode(json));
+    expect(decoded.ocrLayoutReview!.dateHeaderIndices, [0]);
+    expect(decoded.ocrLayoutReview!.employeeHeaderIndices, [0]);
   });
 
   test('serialized envelope does not contain workbook bytes or raw cell values', () {

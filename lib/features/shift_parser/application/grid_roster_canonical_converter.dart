@@ -461,22 +461,26 @@ class GridRosterCanonicalConverter {
           across ? candidate.rows.length : candidate.columns.length;
       final employeeAxisCount =
           across ? candidate.columns.length : candidate.rows.length;
-      final hasDateAxisEvidence = candidate.slots.any(
-        (slot) => across
-            ? slot.rowIndex == ocrLayoutReview.dateHeaderIndex
-            : slot.alignmentBandIndex == ocrLayoutReview.dateHeaderIndex,
+      final hasDateAxisEvidence = ocrLayoutReview.dateHeaderIndices.every(
+        (headerIndex) => candidate.slots.any(
+          (slot) => across
+              ? slot.rowIndex == headerIndex
+              : slot.alignmentBandIndex == headerIndex,
+        ),
       );
-      final hasEmployeeAxisEvidence = candidate.slots.any(
-        (slot) => across
-            ? slot.alignmentBandIndex == ocrLayoutReview.employeeHeaderIndex
-            : slot.rowIndex == ocrLayoutReview.employeeHeaderIndex,
+      final hasEmployeeAxisEvidence = ocrLayoutReview.employeeHeaderIndices.every(
+        (headerIndex) => candidate.slots.any(
+          (slot) => across
+              ? slot.alignmentBandIndex == headerIndex
+              : slot.rowIndex == headerIndex,
+        ),
       );
       if (ocrLayoutReview.sourceFingerprint != session.sourceFingerprint ||
           ocrLayoutReview.sourceObservationIds.toSet().difference(sourceIds).isNotEmpty ||
           ocrLayoutReview.sourceObservationIds.length != sourceIds.length ||
           ocrLayoutReview.coordinateSpace != session.sourceObservations.first.coordinateSpace ||
-          ocrLayoutReview.dateHeaderIndex >= dateAxisCount ||
-          ocrLayoutReview.employeeHeaderIndex >= employeeAxisCount ||
+          ocrLayoutReview.dateHeaderIndices.any((index) => index >= dateAxisCount) ||
+          ocrLayoutReview.employeeHeaderIndices.any((index) => index >= employeeAxisCount) ||
           !hasDateAxisEvidence ||
           !hasEmployeeAxisEvidence ||
           !candidate.hasTwoDimensionalEvidence) {
