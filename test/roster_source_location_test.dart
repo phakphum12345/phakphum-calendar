@@ -65,9 +65,12 @@ void main() {
     );
 
     expect(mapped.left, closeTo(0.3, 1e-12));
-    expect(mapped.top, closeTo(0.425, 1e-12));
+    // y = (cropTop + normalizedY * cropHeight) / originalHeight
+    // = (50 + 0.5 * 600) / 800 = 0.4375.
+    expect(mapped.top, closeTo(0.4375, 1e-12));
     expect(mapped.right, closeTo(0.7, 1e-12));
-    expect(mapped.bottom, closeTo(0.6125, 1e-12));
+    // y = (50 + 0.75 * 600) / 800 = 0.625.
+    expect(mapped.bottom, closeTo(0.625, 1e-12));
   });
 
   test('refuses to map cropped OCR bounds when crop geometry is unknown', () {
