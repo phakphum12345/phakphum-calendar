@@ -46,6 +46,24 @@ class GridRosterImportProvenanceJsonCodec {
               'reviewedAtUtc': value.ocrLayoutReview!.reviewedAtUtc.toIso8601String(),
               'sourceObservationIds': value.ocrLayoutReview!.sourceObservationIds,
             },
+      'sectionOcrLayoutReviews': [
+        for (final scoped in value.sectionOcrLayoutReviews)
+          {
+            'sectionId': scoped.sectionId,
+            'layoutReview': {
+              'sourceFingerprint': scoped.layoutReview.sourceFingerprint,
+              'coordinateSpace': scoped.layoutReview.coordinateSpace,
+              'orientation': scoped.layoutReview.orientation.name,
+              'dateHeaderIndex': scoped.layoutReview.dateHeaderIndex,
+              'employeeHeaderIndex': scoped.layoutReview.employeeHeaderIndex,
+              'dateHeaderIndices': scoped.layoutReview.dateHeaderIndices,
+              'employeeHeaderIndices': scoped.layoutReview.employeeHeaderIndices,
+              'reviewerId': scoped.layoutReview.reviewerId,
+              'reviewedAtUtc': scoped.layoutReview.reviewedAtUtc.toIso8601String(),
+              'sourceObservationIds': scoped.layoutReview.sourceObservationIds,
+            },
+          },
+      ],
       'sourceObservations': [
         for (final observation in value.sourceObservations)
           {
@@ -245,6 +263,10 @@ class GridRosterImportProvenanceJsonCodec {
       ocrLayoutReview: _optionalOcrLayoutReview(
         json['ocrLayoutReview'],
         r'$.provenance.ocrLayoutReview',
+      ),
+      sectionOcrLayoutReviews: _optionalSectionOcrLayoutReviews(
+        json['sectionOcrLayoutReviews'],
+        r'$.provenance.sectionOcrLayoutReviews',
       ),
       sections: sections,
       assignments: assignments,
@@ -483,6 +505,27 @@ GridRosterOcrLayoutReview? _optionalOcrLayoutReview(Object? value, String path) 
   );
 }
 
+
+List<GridRosterSectionOcrLayoutReview> _optionalSectionOcrLayoutReviews(
+  Object? value,
+  String path,
+) {
+  if (value == null) return const [];
+  if (value is! List) {
+    throw GridRosterProvenanceCodecException('$path must be a list.');
+  }
+  return value.map((entry) {
+    final item = _object(entry, '$path[]');
+    final review = _optionalOcrLayoutReview(item['layoutReview'], '$path[].layoutReview');
+    if (review == null) {
+      throw GridRosterProvenanceCodecException('$path[].layoutReview is required.');
+    }
+    return GridRosterSectionOcrLayoutReview(
+      sectionId: _string(item, 'sectionId', '$path[].sectionId'),
+      layoutReview: review,
+    );
+  }).toList(growable: false);
+}
 
 GridRosterOcrCellMapping? _optionalOcrCellMapping(Object? value, String path) {
   if (value == null) return null;

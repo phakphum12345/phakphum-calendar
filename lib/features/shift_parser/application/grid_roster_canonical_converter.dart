@@ -68,6 +68,7 @@ class GridRosterCanonicalConversionResult {
       sourceRevisionId: preparedProvenance.sourceRevisionId,
       imageProvenance: preparedProvenance.imageProvenance,
       ocrLayoutReview: preparedProvenance.ocrLayoutReview,
+      sectionOcrLayoutReviews: preparedProvenance.sectionOcrLayoutReviews,
       sourceObservations: preparedProvenance.sourceObservations,
       sections: preparedProvenance.sections,
       assignments: preparedProvenance.assignments,
@@ -103,6 +104,7 @@ class GridRosterCanonicalConverter {
     required DateTime createdAtUtc,
     String? sourceRevisionId,
     GridRosterOcrLayoutReview? ocrLayoutReview,
+    Map<String, GridRosterOcrLayoutReview> sectionOcrLayoutReviews = const {},
     Map<String, GridRosterOcrCellMapping> ocrCellMappings = const {},
   }) {
     _requireText(importRunId, 'importRunId');
@@ -402,11 +404,49 @@ class GridRosterCanonicalConverter {
         .where((item) => item.decision.include)
         .map((item) => item.sourceId)
         .toSet();
+    if (ocrLayoutReview != null && sectionOcrLayoutReviews.isNotEmpty) {
+      throw const GridRosterCanonicalConversionException(
+        'Global and section-scoped OCR layout reviews cannot be mixed.',
+      );
+    }
+    final observations = {
+      for (final item in session.sourceObservations) item.id: item,
+    };
+    if (ocrLayoutReview != null) {
+      _validateOcrLayoutReview(
+        review: ocrLayoutReview,
+        observations: session.sourceObservations,
+        sourceFingerprint: session.sourceFingerprint,
+      );
+    }
+    final knownSectionIds = provenanceSections.map((section) => section.sectionId).toSet();
+    for (final entry in sectionOcrLayoutReviews.entries) {
+      if (!knownSectionIds.contains(entry.key)) {
+        throw GridRosterCanonicalConversionException(
+          'OCR layout review references unknown section ${entry.key}.',
+        );
+      }
+      final scopedObservations = entry.value.sourceObservationIds
+          .map((id) => observations[id])
+          .whereType<RosterSourceObservation>()
+          .toList(growable: false);
+      if (scopedObservations.length != entry.value.sourceObservationIds.length) {
+        throw const GridRosterCanonicalConversionException(
+          'Section OCR layout review references unknown source observations.',
+        );
+      }
+      _validateOcrLayoutReview(
+        review: entry.value,
+        observations: scopedObservations,
+        sourceFingerprint: session.sourceFingerprint,
+      );
+    }
     if ((session.imageProvenance != null || session.sourceObservations.isNotEmpty) &&
         includedSourceIds.isNotEmpty) {
-      if (session.sourceObservations.isEmpty || ocrLayoutReview == null) {
+      if (session.sourceObservations.isEmpty ||
+          (ocrLayoutReview == null && sectionOcrLayoutReviews.isEmpty)) {
         throw const GridRosterCanonicalConversionException(
-          'Image-based assignments require retained OCR geometry and a confirmed layout before Schedule conversion.',
+          'Image-based assignments require retained OCR geometry and a confirmed context/section layout before Schedule conversion.',
         );
       }
       if (!ocrCellMappings.keys.toSet().containsAll(includedSourceIds) ||
@@ -415,23 +455,24 @@ class GridRosterCanonicalConverter {
           'Every included OCR assignment must have exactly one reviewer-confirmed date, employee and shift evidence mapping.',
         );
       }
-      final observations = {
-        for (final item in session.sourceObservations) item.id: item,
-      };
       for (final entry in ocrCellMappings.entries) {
         final mapping = entry.value;
+        final reviewed = assignmentReviews[entry.key]!;
+        final layout = sectionOcrLayoutReviews[reviewed.sectionId] ?? ocrLayoutReview;
         final selected = [
           ...mapping.dateObservationIds,
           ...mapping.employeeObservationIds,
           ...mapping.shiftObservationIds,
         ];
-        if (mapping.sourceAssignmentId != entry.key ||
+        if (layout == null ||
+            mapping.sourceAssignmentId != entry.key ||
             mapping.sourceFingerprint != session.sourceFingerprint ||
-            mapping.coordinateSpace != ocrLayoutReview.coordinateSpace ||
+            mapping.coordinateSpace != layout.coordinateSpace ||
             selected.any((id) => !observations.containsKey(id)) ||
+            selected.any((id) => !layout.sourceObservationIds.contains(id)) ||
             selected.any((id) => observations[id]!.coordinateSpace != mapping.coordinateSpace)) {
           throw const GridRosterCanonicalConversionException(
-            'OCR cell mapping is stale or references geometry from another coordinate space.',
+            'OCR cell mapping is stale or references evidence outside its confirmed section layout.',
           );
         }
       }
@@ -529,6 +570,13 @@ class GridRosterCanonicalConverter {
       sourceRevisionId: sourceRevisionId,
       imageProvenance: session.imageProvenance,
       ocrLayoutReview: ocrLayoutReview,
+      sectionOcrLayoutReviews: [
+        for (final entry in sectionOcrLayoutReviews.entries)
+          GridRosterSectionOcrLayoutReview(
+            sectionId: entry.key,
+            layoutReview: entry.value,
+          ),
+      ],
       sections: provenanceSections,
       assignments: provenanceAssignments,
       diagnostics: diagnostics,
@@ -541,6 +589,52 @@ class GridRosterCanonicalConverter {
       includedAssignmentCount: included,
       excludedAssignmentCount: excluded,
     );
+  }
+
+  void _validateOcrLayoutReview({
+    required GridRosterOcrLayoutReview review,
+    required List<RosterSourceObservation> observations,
+    required String sourceFingerprint,
+  }) {
+    if (observations.isEmpty) {
+      throw const GridRosterCanonicalConversionException(
+        'OCR layout review requires retained source observations.',
+      );
+    }
+    final sourceIds = observations.map((item) => item.id).toSet();
+    final candidate = RosterOcrLayoutCandidate.buildFromSourceObservations(
+      observations,
+    );
+    final across = review.orientation == GridRosterOcrLayoutOrientation.datesAcrossColumns;
+    final dateAxisCount = across ? candidate.rows.length : candidate.columns.length;
+    final employeeAxisCount = across ? candidate.columns.length : candidate.rows.length;
+    final hasDateAxisEvidence = review.dateHeaderIndices.every(
+      (headerIndex) => candidate.slots.any(
+        (slot) => across
+            ? slot.rowIndex == headerIndex
+            : slot.alignmentBandIndex == headerIndex,
+      ),
+    );
+    final hasEmployeeAxisEvidence = review.employeeHeaderIndices.every(
+      (headerIndex) => candidate.slots.any(
+        (slot) => across
+            ? slot.alignmentBandIndex == headerIndex
+            : slot.rowIndex == headerIndex,
+      ),
+    );
+    if (review.sourceFingerprint != sourceFingerprint ||
+        review.sourceObservationIds.toSet().difference(sourceIds).isNotEmpty ||
+        review.sourceObservationIds.length != sourceIds.length ||
+        observations.any((item) => item.coordinateSpace != review.coordinateSpace) ||
+        review.dateHeaderIndices.any((index) => index >= dateAxisCount) ||
+        review.employeeHeaderIndices.any((index) => index >= employeeAxisCount) ||
+        !hasDateAxisEvidence ||
+        !hasEmployeeAxisEvidence ||
+        !candidate.hasTwoDimensionalEvidence) {
+      throw const GridRosterCanonicalConversionException(
+        'OCR layout review does not match its current source region or selected axes.',
+      );
+    }
   }
 
   static String assignmentId(

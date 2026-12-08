@@ -62,6 +62,20 @@ class GridRosterOcrLayoutReview {
   final List<String> sourceObservationIds;
 }
 
+/// A reviewer-confirmed OCR layout scoped to one independently parsed section.
+/// The referenced observations must belong to this section's source region.
+class GridRosterSectionOcrLayoutReview {
+  GridRosterSectionOcrLayoutReview({
+    required this.sectionId,
+    required this.layoutReview,
+  }) {
+    _requireText(sectionId, 'sectionId');
+  }
+
+  final String sectionId;
+  final GridRosterOcrLayoutReview layoutReview;
+}
+
 /// Reviewer-attested binding from a parsed assignment to OCR evidence.
 /// No proximity-based or inferred mapping is accepted.
 class GridRosterOcrCellMapping {
@@ -300,8 +314,10 @@ class GridRosterImportProvenance {
     this.sourceRevisionId,
     this.imageProvenance,
     this.ocrLayoutReview,
+    List<GridRosterSectionOcrLayoutReview> sectionOcrLayoutReviews = const [],
     List<RosterSourceObservation> sourceObservations = const [],
   }) : createdAtUtc = _asUtc(createdAtUtc),
+       sectionOcrLayoutReviews = List.unmodifiable(sectionOcrLayoutReviews),
        sections = List.unmodifiable(sections),
        assignments = List.unmodifiable(assignments),
        diagnostics = List.unmodifiable(diagnostics),
@@ -352,6 +368,36 @@ class GridRosterImportProvenance {
     if (sectionIds.length != this.sections.length) {
       throw ArgumentError('Section ids must be unique.');
     }
+    if (ocrLayoutReview != null && this.sectionOcrLayoutReviews.isNotEmpty) {
+      throw ArgumentError('Global and section-scoped OCR layout reviews cannot be mixed.');
+    }
+    final layoutReviewBySection = <String, GridRosterOcrLayoutReview>{};
+    final layoutObservationOwners = <String, String>{};
+    for (final scoped in this.sectionOcrLayoutReviews) {
+      final review = scoped.layoutReview;
+      if (!sectionIds.contains(scoped.sectionId) ||
+          layoutReviewBySection.containsKey(scoped.sectionId)) {
+        throw ArgumentError('Section OCR layout reviews must reference unique known sections.');
+      }
+      if (review.sourceFingerprint != sourceFingerprint) {
+        throw ArgumentError('Section OCR layout review must match the source fingerprint.');
+      }
+      final ids = review.sourceObservationIds;
+      if (ids.any((id) => !observationIds.contains(id))) {
+        throw ArgumentError('Section OCR layout review references unknown observations.');
+      }
+      for (final id in ids) {
+        if (observationById[id]!.coordinateSpace != review.coordinateSpace) {
+          throw ArgumentError('Section OCR layout review coordinate space does not match its evidence.');
+        }
+        final previousOwner = layoutObservationOwners[id];
+        if (previousOwner != null && previousOwner != scoped.sectionId) {
+          throw ArgumentError('An OCR observation cannot belong to multiple section layout reviews.');
+        }
+        layoutObservationOwners[id] = scoped.sectionId;
+      }
+      layoutReviewBySection[scoped.sectionId] = review;
+    }
     final hasSectionScopedOcrEvidence =
         this.sections.any((section) => section.ocrObservationIds.isNotEmpty);
     final sectionObservationOwners = <String, String>{};
@@ -395,7 +441,7 @@ class GridRosterImportProvenance {
       if (ids.any((id) => observationById[id]!.coordinateSpace != mapping.coordinateSpace)) {
         throw ArgumentError('OCR cell mapping coordinate space does not match its observations.');
       }
-      final confirmedLayout = ocrLayoutReview;
+      final confirmedLayout = layoutReviewBySection[assignment.sectionId] ?? ocrLayoutReview;
       if (confirmedLayout == null ||
           ids.any((id) => !confirmedLayout.sourceObservationIds.contains(id))) {
         throw ArgumentError('OCR cell mapping references observations outside the confirmed layout review.');
@@ -408,9 +454,8 @@ class GridRosterImportProvenance {
           mapping.reviewedAtUtc != assignment.reviewedAtUtc?.toUtc()) {
         throw ArgumentError('OCR cell mapping reviewer evidence must match the assignment decision.');
       }
-      if (ocrLayoutReview == null ||
-          ocrLayoutReview!.sourceFingerprint != sourceFingerprint ||
-          ocrLayoutReview!.coordinateSpace != mapping.coordinateSpace) {
+      if (confirmedLayout.sourceFingerprint != sourceFingerprint ||
+          confirmedLayout.coordinateSpace != mapping.coordinateSpace) {
         throw ArgumentError('OCR cell mapping requires a matching confirmed OCR layout.');
       }
     }
@@ -449,6 +494,7 @@ class GridRosterImportProvenance {
   final String? sourceRevisionId;
   final RosterImageProvenance? imageProvenance;
   final GridRosterOcrLayoutReview? ocrLayoutReview;
+  final List<GridRosterSectionOcrLayoutReview> sectionOcrLayoutReviews;
   final List<GridRosterProvenanceSection> sections;
   final List<GridRosterAssignmentProvenance> assignments;
   final List<GridRosterProvenanceDiagnostic> diagnostics;
