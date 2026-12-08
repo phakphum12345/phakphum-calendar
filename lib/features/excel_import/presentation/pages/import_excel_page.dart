@@ -838,7 +838,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
         recognizedText: capture.text,
         sourceFingerprint: capture.sourceFingerprint,
         sourceFileName: capture.sourceFileName,
-        sourceObservations: capture.ocrResult.sourceObservations,
+        sourceObservations: capture.currentTextSourceObservations,
         imageProvenance: capture.imageProvenance,
       );
       if (report.assignments.isEmpty) {
