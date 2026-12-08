@@ -1,42 +1,110 @@
 # Master Work Index — live baseline 2026-12-08
 
-> **Current verified snapshot** anchored to production main SHA 4a5e91574f7d389bba7ca42d4d08b66cbff00f61 (PR #357 merge). The live execution branch is completion/full-e2e-2026; historical snapshots below are retained for audit and are not current status.
+> Current repository snapshot is bound to verified production `main` SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. Integration work remains on `completion/full-e2e-2026` through Draft PR #359. Historical snapshots below are retained unchanged.
 
-## Repository inventory (2026-12-08)
+## Repository inventory — verified 2026-12-08
 
-- Repository: phakphum12345/phakphum-calendar; production branch: main.
-- Production main: 4a5e91574f7d389bba7ca42d4d08b66cbff00f61; unchanged by the current integration effort.
-- Open pull requests: one — Draft PR #359, based on main, head branch completion/full-e2e-2026.
-- Master execution tracker: Issue #358. It contains the project acceptance protocol, workstream dependencies and external release blockers.
-- Integration branch comparison at this audit: 62 commits ahead of main, 0 behind. Exact branch head: 5ad4a77f2a91788846e7604267783253ce6dacfd.
-- Exact-head pull-request CI for 5ad4a77f2a91788846e7604267783253ce6dacfd: 14 workflows completed; 10 succeeded and 4 failed. The four failed workflows converge on one widget-test failure in test/grid_roster_review_page_test.dart: the image-provenance ExpansionTile title was left at the top edge under the fixed AppBar after ensureVisible, so the test tap missed. Windows, Auto Detect and Linux runtime suites report the same failing test; Pull Request Gate fails downstream on missing required platform evidence. This is not evidence of a production Schedule/import failure.
-- The next integration commit corrects the test viewport position and adds a 30-minute GitHub Actions project tracker. The scheduled tracker will begin recurring runs only after its workflow file is merged to the default main branch; workflow_dispatch remains available for manual verification on a branch.
-- The tracker reports the current main SHA, canonical documentation revisions, open Issues/PRs, PR #359 exact-head workflow states and failed job names, plus availability of the published app and official Flutter, Google Calendar/OAuth and Laravel documentation. It does not edit source code, merge PRs, deploy services or claim live provider acceptance.
-- GitHub Pages/frontend publication and shared Laravel backend remain separate acceptance surfaces. A successful frontend workflow is not proof of a production Laravel deployment or multi-user organization mode.
+- Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
+- Production main / PR #359 base: `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`; no merge into main has occurred in this integration effort.
+- Integration branch: `completion/full-e2e-2026`; PR #359 head: `4eec513cb2b337c332360ecaa7bd16923c143fea`.
+- PR #359 comparison against main: 66 commits ahead, 0 behind; 45 changed files. PR remains Open / Draft; mergeable is true. No review submissions or inline review threads were returned in the latest audit.
+- Exact PR-head CI for `4eec513cb2b337c332360ecaa7bd16923c143fea`: **14/14 workflows completed successfully** (Android, cross-platform runtime, dependency security, Laravel backend, Xcode retry helper, Dart format baseline, Web, Linux, Auto Detect, Windows, PR Gate, iOS advisory, iOS, macOS). This is CI evidence only, not full product acceptance.
+- GitHub search surfaced one open PR (#359) and the open master tracker Issue #358. Closed-PR search returned a bounded result set; exhaustive historical PR pagination and branch-tip ancestry/file-level classification remain incomplete. Do not claim all historical PRs have been individually audited.
+- Repository Issue search surfaced #358 as the active master tracker. Older documentation says GitHub Issues were disabled; this conflicts with the visible tracker record and must be reconciled against repository settings before stating a definitive Issues configuration.
+- The current PR includes OCR image lineage and structured word/line observations through review/provenance/journal, reviewer-selected OCR header axes, owner-scoped notification preference/history APIs and UI, and related tests. It does **not** yet provide a measured crop rectangle/rotation transform or semantic OCR observation-to-roster-cell assignment.
+- No live Google Calendar account write/read-back, non-owner OAuth acceptance, deployed shared Laravel backend/database, real notification delivery to a device, signed clean-device installation, or current public deployed-SHA verification is claimed.
+- Do not delete branches, force-update refs, change repository security settings, or deploy production as part of inventory reconciliation.
 
-## Current execution focus
+## Active execution record
 
-1. **CI recovery:** resolve the one underlying widget-test viewport failure, then wait for every workflow on the new exact PR head before making another code change.
-2. **IMP-03 / OCR Geometry → Grid Provenance:** finish reviewer-confirmed mapping from original OCR observations to semantic roster rows, columns and shift-value slots. Multi-level/merged headers, blank spacers and mixed layouts must remain evidence-driven; geometry bands are not cells.
-3. **IMP-01 / Universal import acceptance:** validate Excel, Sheets, images/OCR, PDF and supported URL paths against source-backed fixtures, including Thai Buddhist/Gregorian dates, partial/cross-year/6+ month ranges, multi-sheet layouts, blank labels and anomaly diagnostics.
-4. **SCH/CAL:** prove canonical Schedule persistence, journal recovery, explicit Calendar preview/confirmation, provider write/read-back, stable Event IDs/ETags and ambiguous-outcome recovery. HTTP mocks are not live Google-account acceptance.
-5. **TXN/PAY and API/SEC:** complete Give/Receive/Exchange lifecycle, recipient fulfillment evidence, Shift Pay parity and statements, route-by-route error/correlation, OAuth lifecycle, tenant/role/revocation and non-owner acceptance.
-6. **NOTIF/DOC/OPS/REL:** finish real device notification acceptance, documentation backup/restore, production Laravel database/concurrency, owner-controlled secrets, monitoring, rollback and deployed-SHA verification.
+### Completed on the current integration head
+- Original/cropped image fingerprints and dimensions are retained; crop transform remains explicitly unknown when the cropper does not return measured geometry.
+- Structured OCR word/line observations and their normalized bounds/confidence are carried through review and privacy-minimized durable provenance.
+- Geometry-only visual rows/alignment bands and reviewer-confirmed date/employee header axes are available as evidence; they do not create cell bounds or assignments.
+- Notification preference APIs and delivery-history API/UI have deterministic Laravel/client tests. Provider acceptance is not equivalent to device display.
+- Exact PR-head CI is 14/14 successful on `4eec513cb2b337c332360ecaa7bd16923c143fea`.
 
-## Evidence rules
+### Remaining work — dependency order
 
-- Every task must cite exact source paths, tests, migrations/API routes and acceptance evidence.
-- CI evidence must match the exact tested or merged SHA. Queued, pending, cancelled, skipped, missing or unknown checks are not PASS; report skipped separately.
-- A Calendar preview, sync ledger or HTTP mock does not prove Google Calendar provider writes. Require explicit confirmation, provider response, read-back, Event ID and ETag.
-- Roster parsing must preserve blank source columns, original source coordinates, ambiguous dates and anomaly diagnostics. Generated/inferred coordinates must be labeled as such; never invent missing shifts.
-- OCR word/line boxes are observations, not roster cells. Cell association requires layout evidence and reviewer confirmation.
-- Secrets and production credentials must never be committed. Production setup, destructive repository settings and external account changes require owner-controlled authorization.
+1. **GOV-01 — repository and documentation reconciliation**
+   - Reconcile every canonical live document against main SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`.
+   - Enumerate all open/closed PRs and available branches; classify merged, closed-unmerged, superseded, unique unmerged commits and unknown branch tips. Preserve refs.
+   - Reconcile Issue #358, the GitHub Issues setting, canonical work-package registry, traceability matrix, delivery status and acceptance evidence.
+   - Map each requirement to source paths, migrations/routes, tests, PR/head SHA and external acceptance.
 
-## Documentation freshness and authority
+2. **IMP-03 — crop geometry and image provenance**
+   - Replace the current file-only crop result with a measured crop rectangle and transform contract.
+   - Define orientation-normalized source dimensions, EXIF handling, quarter-turn rotation, mirroring, scale/zoom/pan, coordinate-space identity and normalized/pixel conversion.
+   - Validate crop-to-original mapping for non-square images and 0/90/180/270-degree rotations; do not derive geometry from output dimensions.
+   - Verify Web and iOS behavior and keep transform status unknown until the geometry is measured.
+
+3. **IMP-04 — OCR observations to semantic roster cells**
+   - Preserve provider observation IDs, text, confidence and geometry independently.
+   - Map evidence to rows/columns/cells only through validated layout geometry and reviewer confirmation.
+   - Support horizontal, vertical and mixed layouts; multi-level/merged headers; blank spacer rows/columns; multiple sections; Thai Buddhist/Gregorian dates; partial/cross-year/6+ month periods.
+   - Recompute or explicitly invalidate geometry when OCR text is edited; never pair stale positions with changed text.
+   - Do not generate shifts from alignment bands or ambiguous text.
+
+4. **IMP-01/02 — universal source-backed import acceptance**
+   - Validate XLSX, Google Sheets, image/OCR, PDF and supported URL/delimited paths through canonical review.
+   - Obtain permissioned/de-identified original X-OPD, PORTABLE and US Clinic workbooks for real-source acceptance; Markdown exports are not substitutes for workbook provenance.
+   - Preserve blank date columns, source coordinates, merged cells, sheet/section identity and anomaly diagnostics. Never infer missing dates or unlabeled shifts.
+
+5. **SCH-01/02 — Schedule persistence, sharing and recovery**
+   - Verify canonical Schedule approval, persistence, revision/CAS, offline drafts, conflict resolution, tombstones, cross-device recovery and Journal read-back.
+   - Preserve Given/Received/Cancelled/user overrides across reload and resync.
+   - Complete organization sharing and tenant isolation.
+
+6. **CAL-01 — Google Calendar provider lifecycle**
+   - Complete preview, explicit confirmation, idempotent write, per-event outcomes, Event ID/ETag read-back, ambiguous-outcome recovery, sync-token/410 handling, timezone and serialized operations.
+   - Keep deterministic HTTP mock tests separate from live Google-account acceptance.
+
+7. **TXN/PAY — duty transactions and compensation**
+   - Complete Give/Receive/Exchange lifecycle, authorization, revocation races, fulfillment evidence, Shift Pay parity, immutable statements and approved employer-rule acceptance.
+   - Do not invent compensation policy.
+
+8. **API/SEC/ORG — shared backend and identity**
+   - Complete route-by-route error/Request ID matrix, ordinary non-owner OAuth/session lifecycle, tenant/role/IDOR/revocation matrices and multi-user shared-backend acceptance.
+   - Verify Laravel migrations and operational database behavior in the deployed environment.
+
+9. **NOTIF/DOC/AI/UX — supporting product workflows**
+   - Verify actual Web Push/VAPID delivery and device receipt; notification preferences and history remain distinct from provider acceptance.
+   - Complete Documentation Library audit, managed folders, integrity-checked backup/restore and offline conflict recovery.
+   - Harden AI permissions, privacy, prompt-injection boundaries, safe actions and observability.
+   - Complete responsive, accessibility, localization, performance and clean-install journeys for every claimed platform.
+
+10. **OPS/REL — production and release**
+    - Owner-controlled HTTPS configuration, secrets, database, monitoring, backup/restore, rollback and deployment.
+    - Verify the public deployed SHA, production health and post-merge workflows.
+    - Keep production-only items BLOCKED/UNKNOWN until direct evidence is available.
+
+## Execution protocol
+
+- Keep one long-lived integration branch and Draft PR #359 until the full acceptance gate is met; do not merge isolated incomplete slices into main.
+- Before every change, re-fetch the current branch head and file blob SHA. Preserve source/API/schema/business behavior unless a compatible requirement requires change.
+- After each commit, wait until every workflow on that exact head reaches a terminal state. Do not edit during a running CI round.
+- If any workflow fails, collect logs for every failed job, identify root causes, fix them together, commit once, then wait for the next complete CI round.
+- CI green is not acceptance. Each work package needs source-linked tests and user-journey evidence.
+- Before final merge, verify exact base/head SHA, full diff, reviews, unresolved threads, mergeability and all required checks. After merge, verify merge SHA equals actual main SHA and inspect post-merge workflows.
+- Do not claim background work, live provider acceptance, production deployment or signed installation without direct evidence.
+
+## External acceptance blockers
+
+- Original permissioned X-OPD / PORTABLE / US Clinic workbooks.
+- Authorized live Google Calendar test account and ordinary non-owner OAuth account.
+- Owner-controlled production Laravel HTTPS origin, database and secrets.
+- VAPID configuration and real browser/device notification test.
+- Public deployment and exact deployed-SHA verification.
+- Signed clean-device installation evidence for platforms claimed as supported.
+
+## Canonical authority
 
 - This file is the live work index; historical snapshots below are retained for audit only.
-- Documentation Index identifies canonical documents. Project Work Breakdown and Dependency Map retains task IDs and dependency detail; E2E completion protocol defines closure evidence.
-- Source code/configuration establishes implementation; tests establish only the cases they execute; accepted ADRs establish decisions; exact-head CI/runtime evidence establishes delivery status.
+- `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md` owns detailed work-package IDs and dependencies but requires a fresh row-by-row reconciliation against current main.
+- `docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md` owns the execution and evidence rules.
+- `docs/DELIVERY_STATUS.md` owns CI/CD and release policy; its live snapshot requires refresh.
+- Source/configuration establishes implementation; tests establish only the cases they execute; accepted ADRs establish decisions; exact-head CI/runtime evidence establishes delivery status.
+
 ---
 
 ## Historical snapshots retained below
