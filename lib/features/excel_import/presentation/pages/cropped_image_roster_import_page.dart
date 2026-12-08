@@ -20,13 +20,18 @@ class CroppedImageRosterCapture {
     required this.sourceFingerprint,
     required this.sourceFileName,
     required this.ocrResult,
+    required this.ocrGeometryMatchesText,
     required this.imageProvenance,
   });
 
   final String text;
   final String sourceFingerprint;
   final String sourceFileName;
+
+  /// Original provider result is retained even when the reviewer edits text.
+  /// Consumers must not use its geometry unless [ocrGeometryMatchesText].
   final RosterOcrResult ocrResult;
+  final bool ocrGeometryMatchesText;
   final RosterImageProvenance imageProvenance;
 }
 
@@ -66,8 +71,7 @@ class _CroppedImageRosterImportPageState
   bool _working = false;
 
   bool get _ocrGeometryMatchesEditedText =>
-      _ocrResult != null &&
-      _textController.text.trim() == _ocrResult!.text.trim();
+      _ocrResult?.matchesRecognizedText(_textController.text) ?? false;
 
   int? get _normalizedWidth => _normalizedOriginalImage?.width;
   int? get _normalizedHeight => _normalizedOriginalImage?.height;
@@ -318,14 +322,9 @@ class _CroppedImageRosterImportPageState
         text: text,
         sourceFingerprint: fingerprint,
         sourceFileName: fileName,
-        ocrResult: _ocrResult == null
-            ? RosterOcrResult(text: text, observations: const [])
-            : _ocrGeometryMatchesEditedText
-            ? _ocrResult!
-            : RosterOcrResult(
-                text: _ocrResult!.text,
-                observations: const [],
-              ),
+        ocrResult: _ocrResult ??
+            RosterOcrResult(text: text, observations: const []),
+        ocrGeometryMatchesText: _ocrGeometryMatchesEditedText,
         imageProvenance: provenance,
       ),
     );
