@@ -43,9 +43,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, bool> _included = {};
   final Map<String, String?> _selectedEmployees = {};
   final Map<String, String?> _selectedTemplates = {};
-  final Map<String, String?> _ocrDateObservationByAssignment = {};
-  final Map<String, String?> _ocrEmployeeObservationByAssignment = {};
-  final Map<String, String?> _ocrShiftObservationByAssignment = {};
+  final Map<String, List<String>> _ocrDateObservationsByAssignment = {};
+  final Map<String, List<String>> _ocrEmployeeObservationsByAssignment = {};
+  final Map<String, List<String>> _ocrShiftObservationsByAssignment = {};
   final Map<String, String> _dateAnomalyChoices = {};
   late GridRosterImportReviewContext _reviewContext;
   bool _saving = false;
@@ -856,7 +856,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                     '(${_time(rule.startTime)}–${_time(rule.endTime)})'
                 : 'ยังไม่พบกฎกะที่ยืนยันได้',
           ),
-          if (included && !blocked && _reviewContext.session.imageProvenance != null)
+          if (included && !blocked &&
+              (_reviewContext.session.imageProvenance != null ||
+                  _reviewContext.session.sourceObservations.isNotEmpty))
             _buildOcrCellMappingControls(sourceId),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
@@ -930,32 +932,38 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     final observations = _reviewContext.session.sourceObservations;
     Widget selector({
       required String label,
-      required String? value,
-      required ValueChanged<String?> onChanged,
+      required List<String> selectedIds,
+      required ValueChanged<List<String>> onChanged,
     }) {
-      return DropdownButtonFormField<String>(
-        initialValue: value,
-        isExpanded: true,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-        ),
-        items: [
+      return ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: Text('$label (${selectedIds.length} ชิ้น)'),
+        subtitle: const Text('เลือกได้หลายชิ้นจากหลักฐานต้นฉบับ'),
+        children: [
           for (final observation in observations)
-            DropdownMenuItem(
-              value: observation.id,
-              child: Text(
-                '${observation.text} • ${observation.id} • '
-                '${observation.bounds.left.toStringAsFixed(3)},'
+            CheckboxListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              value: selectedIds.contains(observation.id),
+              title: Text(observation.text, maxLines: 2, overflow: TextOverflow.ellipsis),
+              subtitle: Text(
+                '${observation.id} • ${observation.bounds.left.toStringAsFixed(3)},'
                 '${observation.bounds.top.toStringAsFixed(3)}–'
                 '${observation.bounds.right.toStringAsFixed(3)},'
-                '${observation.bounds.bottom.toStringAsFixed(3)}',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                '${observation.bounds.bottom.toStringAsFixed(3)}'
+                '${observation.confidence == null ? '' : ' • confidence ${observation.confidence!.toStringAsFixed(1)}'}',
               ),
+              onChanged: _saving ? null : (checked) {
+                final next = [...selectedIds];
+                if (checked == true && !next.contains(observation.id)) {
+                  next.add(observation.id);
+                } else if (checked != true) {
+                  next.remove(observation.id);
+                }
+                onChanged(next);
+              },
             ),
         ],
-        onChanged: _saving ? null : onChanged,
       );
     }
 
@@ -964,36 +972,23 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'ยืนยันหลักฐาน OCR ของรายการนี้',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-          const Text(
-            'เลือก observation จากต้นฉบับด้วยตนเอง ระบบไม่จับคู่จากความใกล้หรือเดาตำแหน่ง',
-          ),
-          const SizedBox(height: 8),
+          const Text('ยืนยันหลักฐาน OCR ของรายการนี้',
+              style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('เลือก observation ด้วยตนเองได้หลายชิ้นต่อบทบาท ระบบไม่จับคู่จากความใกล้หรือเดาตำแหน่ง'),
           selector(
             label: 'หลักฐานวันที่',
-            value: _ocrDateObservationByAssignment[sourceId],
-            onChanged: (value) => setState(
-              () => _ocrDateObservationByAssignment[sourceId] = value,
-            ),
+            selectedIds: _ocrDateObservationsByAssignment[sourceId] ?? const [],
+            onChanged: (value) => setState(() => _ocrDateObservationsByAssignment[sourceId] = value),
           ),
-          const SizedBox(height: 8),
           selector(
             label: 'หลักฐานชื่อบุคลากร',
-            value: _ocrEmployeeObservationByAssignment[sourceId],
-            onChanged: (value) => setState(
-              () => _ocrEmployeeObservationByAssignment[sourceId] = value,
-            ),
+            selectedIds: _ocrEmployeeObservationsByAssignment[sourceId] ?? const [],
+            onChanged: (value) => setState(() => _ocrEmployeeObservationsByAssignment[sourceId] = value),
           ),
-          const SizedBox(height: 8),
           selector(
             label: 'หลักฐานรหัส/ประเภทเวร',
-            value: _ocrShiftObservationByAssignment[sourceId],
-            onChanged: (value) => setState(
-              () => _ocrShiftObservationByAssignment[sourceId] = value,
-            ),
+            selectedIds: _ocrShiftObservationsByAssignment[sourceId] ?? const [],
+            onChanged: (value) => setState(() => _ocrShiftObservationsByAssignment[sourceId] = value),
           ),
         ],
       ),
@@ -1093,20 +1088,21 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       }
       if (include) {
         includedCount++;
-        if (_reviewContext.session.imageProvenance != null) {
-          final dateId = _ocrDateObservationByAssignment[sourceId];
-          final employeeObservationId = _ocrEmployeeObservationByAssignment[sourceId];
-          final shiftId = _ocrShiftObservationByAssignment[sourceId];
-          if (dateId == null || employeeObservationId == null || shiftId == null) {
+        if (_reviewContext.session.imageProvenance != null ||
+            _reviewContext.session.sourceObservations.isNotEmpty) {
+          final dateIds = _ocrDateObservationsByAssignment[sourceId] ?? const <String>[];
+          final employeeIds = _ocrEmployeeObservationsByAssignment[sourceId] ?? const <String>[];
+          final shiftIds = _ocrShiftObservationsByAssignment[sourceId] ?? const <String>[];
+          if (dateIds.isEmpty || employeeIds.isEmpty || shiftIds.isEmpty) {
             setState(() => _error =
-                'กรุณายืนยันหลักฐาน OCR วันที่ บุคลากร และเวร ให้ครบสำหรับ ${review.source.sourceCell}');
+                'กรุณายืนยันหลักฐาน OCR วันที่ บุคลากร และเวรอย่างน้อยบทบาทละหนึ่งชิ้นสำหรับ ${review.source.sourceCell}');
             return;
           }
           final observations = {
             for (final item in _reviewContext.session.sourceObservations)
               item.id: item,
           };
-          final selected = [dateId, employeeObservationId, shiftId];
+          final selected = [...dateIds, ...employeeIds, ...shiftIds];
           if (selected.any((id) => !observations.containsKey(id))) {
             setState(() => _error =
                 'หลักฐาน OCR ของรายการ ${review.source.sourceCell} ไม่อยู่ในต้นฉบับชุดปัจจุบัน');
@@ -1124,9 +1120,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             sourceAssignmentId: sourceId,
             sourceFingerprint: _reviewContext.session.sourceFingerprint,
             coordinateSpace: coordinateSpaces.single,
-            dateObservationId: dateId,
-            employeeObservationId: employeeObservationId,
-            shiftObservationId: shiftId,
+            dateObservationIds: dateIds,
+            employeeObservationIds: employeeIds,
+            shiftObservationIds: shiftIds,
             reviewerId: reviewerId,
             reviewedAtUtc: reviewedAt,
           );

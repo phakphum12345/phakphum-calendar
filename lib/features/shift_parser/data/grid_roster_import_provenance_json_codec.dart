@@ -96,9 +96,9 @@ class GridRosterImportProvenanceJsonCodec {
               'sourceAssignmentId': assignment.ocrCellMapping!.sourceAssignmentId,
               'sourceFingerprint': assignment.ocrCellMapping!.sourceFingerprint,
               'coordinateSpace': assignment.ocrCellMapping!.coordinateSpace,
-              'dateObservationId': assignment.ocrCellMapping!.dateObservationId,
-              'employeeObservationId': assignment.ocrCellMapping!.employeeObservationId,
-              'shiftObservationId': assignment.ocrCellMapping!.shiftObservationId,
+              'dateObservationIds': assignment.ocrCellMapping!.dateObservationIds,
+              'employeeObservationIds': assignment.ocrCellMapping!.employeeObservationIds,
+              'shiftObservationIds': assignment.ocrCellMapping!.shiftObservationIds,
               'reviewerId': assignment.ocrCellMapping!.reviewerId,
               'reviewedAtUtc': assignment.ocrCellMapping!.reviewedAtUtc.toIso8601String(),
             },
@@ -341,6 +341,11 @@ List<String> _stringList(Map<String, Object?> json, String key, String path) {
   return values.cast<String>();
 }
 
+List<String>? _optionalStringList(Map<String, Object?> json, String key, String path) {
+  if (!json.containsKey(key)) return null;
+  return _stringList(json, key, path);
+}
+
 DateTime _timestamp(Map<String, Object?> json, String key, String path) {
   final value = _string(json, key, path);
   final parsed = DateTime.tryParse(value);
@@ -468,9 +473,12 @@ GridRosterOcrCellMapping? _optionalOcrCellMapping(Object? value, String path) {
       sourceAssignmentId: _string(item, 'sourceAssignmentId', '$path.sourceAssignmentId'),
       sourceFingerprint: _string(item, 'sourceFingerprint', '$path.sourceFingerprint'),
       coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
-      dateObservationId: _string(item, 'dateObservationId', '$path.dateObservationId'),
-      employeeObservationId: _string(item, 'employeeObservationId', '$path.employeeObservationId'),
-      shiftObservationId: _string(item, 'shiftObservationId', '$path.shiftObservationId'),
+      dateObservationIds: _optionalStringList(item, 'dateObservationIds', '$path.dateObservationIds') ??
+          [_string(item, 'dateObservationId', '$path.dateObservationId')],
+      employeeObservationIds: _optionalStringList(item, 'employeeObservationIds', '$path.employeeObservationIds') ??
+          [_string(item, 'employeeObservationId', '$path.employeeObservationId')],
+      shiftObservationIds: _optionalStringList(item, 'shiftObservationIds', '$path.shiftObservationIds') ??
+          [_string(item, 'shiftObservationId', '$path.shiftObservationId')],
       reviewerId: _string(item, 'reviewerId', '$path.reviewerId'),
       reviewedAtUtc: _timestamp(item, 'reviewedAtUtc', '$path.reviewedAtUtc'),
     );

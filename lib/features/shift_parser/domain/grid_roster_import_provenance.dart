@@ -51,31 +51,55 @@ class GridRosterOcrCellMapping {
     required this.sourceAssignmentId,
     required this.sourceFingerprint,
     required this.coordinateSpace,
-    required this.dateObservationId,
-    required this.employeeObservationId,
-    required this.shiftObservationId,
+    List<String>? dateObservationIds,
+    List<String>? employeeObservationIds,
+    List<String>? shiftObservationIds,
+    String? dateObservationId,
+    String? employeeObservationId,
+    String? shiftObservationId,
     required this.reviewerId,
     required DateTime reviewedAtUtc,
-  }) : reviewedAtUtc = reviewedAtUtc.toUtc() {
+  }) : reviewedAtUtc = reviewedAtUtc.toUtc(),
+       dateObservationIds = List.unmodifiable(
+         dateObservationIds ?? [if (dateObservationId != null) dateObservationId],
+       ),
+       employeeObservationIds = List.unmodifiable(
+         employeeObservationIds ?? [if (employeeObservationId != null) employeeObservationId],
+       ),
+       shiftObservationIds = List.unmodifiable(
+         shiftObservationIds ?? [if (shiftObservationId != null) shiftObservationId],
+       ) {
     for (final entry in <String, String>{
       'sourceAssignmentId': sourceAssignmentId,
       'sourceFingerprint': sourceFingerprint,
       'coordinateSpace': coordinateSpace,
-      'dateObservationId': dateObservationId,
-      'employeeObservationId': employeeObservationId,
-      'shiftObservationId': shiftObservationId,
       'reviewerId': reviewerId,
     }.entries) {
       _requireText(entry.value, entry.key);
+    }
+    for (final role in <String, List<String>>{
+      'dateObservationIds': this.dateObservationIds,
+      'employeeObservationIds': this.employeeObservationIds,
+      'shiftObservationIds': this.shiftObservationIds,
+    }.entries) {
+      if (role.value.isEmpty ||
+          role.value.any((id) => id.trim().isEmpty) ||
+          role.value.toSet().length != role.value.length) {
+        throw ArgumentError('${role.key} must contain unique, non-empty observation IDs.');
+      }
     }
   }
 
   final String sourceAssignmentId;
   final String sourceFingerprint;
   final String coordinateSpace;
-  final String dateObservationId;
-  final String employeeObservationId;
-  final String shiftObservationId;
+  final List<String> dateObservationIds;
+  final List<String> employeeObservationIds;
+  final List<String> shiftObservationIds;
+  // Compatibility accessors for older schema-one callers and fixtures.
+  String get dateObservationId => dateObservationIds.first;
+  String get employeeObservationId => employeeObservationIds.first;
+  String get shiftObservationId => shiftObservationIds.first;
   final String reviewerId;
   final DateTime reviewedAtUtc;
 }
@@ -319,15 +343,22 @@ class GridRosterImportProvenance {
         throw ArgumentError('OCR cell mapping must match the import source fingerprint.');
       }
       final ids = [
-        mapping.dateObservationId,
-        mapping.employeeObservationId,
-        mapping.shiftObservationId,
+        ...mapping.dateObservationIds,
+        ...mapping.employeeObservationIds,
+        ...mapping.shiftObservationIds,
       ];
       if (ids.any((id) => !observationById.containsKey(id))) {
         throw ArgumentError('OCR cell mapping references unknown source observations.');
       }
       if (ids.any((id) => observationById[id]!.coordinateSpace != mapping.coordinateSpace)) {
         throw ArgumentError('OCR cell mapping coordinate space does not match its observations.');
+      }
+      if (ids.any((id) => !ocrLayoutReview!.sourceObservationIds.contains(id))) {
+        throw ArgumentError('OCR cell mapping references observations outside the confirmed layout review.');
+      }
+      if (mapping.reviewerId != assignment.reviewerId ||
+          mapping.reviewedAtUtc != assignment.reviewedAtUtc?.toUtc()) {
+        throw ArgumentError('OCR cell mapping reviewer evidence must match the assignment decision.');
       }
       if (ocrLayoutReview == null ||
           ocrLayoutReview!.sourceFingerprint != sourceFingerprint ||

@@ -421,9 +421,9 @@ class GridRosterCanonicalConverter {
       for (final entry in ocrCellMappings.entries) {
         final mapping = entry.value;
         final selected = [
-          mapping.dateObservationId,
-          mapping.employeeObservationId,
-          mapping.shiftObservationId,
+          ...mapping.dateObservationIds,
+          ...mapping.employeeObservationIds,
+          ...mapping.shiftObservationIds,
         ];
         if (mapping.sourceAssignmentId != entry.key ||
             mapping.sourceFingerprint != session.sourceFingerprint ||
