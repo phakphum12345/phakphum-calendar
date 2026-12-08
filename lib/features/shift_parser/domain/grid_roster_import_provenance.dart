@@ -353,7 +353,8 @@ class GridRosterImportProvenance {
       if (ids.any((id) => observationById[id]!.coordinateSpace != mapping.coordinateSpace)) {
         throw ArgumentError('OCR cell mapping coordinate space does not match its observations.');
       }
-      if (ids.any((id) => !ocrLayoutReview!.sourceObservationIds.contains(id))) {
+      if (ocrLayoutReview == null ||
+          ids.any((id) => !ocrLayoutReview.sourceObservationIds.contains(id))) {
         throw ArgumentError('OCR cell mapping references observations outside the confirmed layout review.');
       }
       if (mapping.reviewerId != assignment.reviewerId ||
