@@ -32,6 +32,12 @@ class CroppedImageRosterCapture {
   /// Consumers must not use its geometry unless [ocrGeometryMatchesText].
   final RosterOcrResult ocrResult;
   final bool ocrGeometryMatchesText;
+
+  /// Exposes provider geometry to downstream consumers only while it still
+  /// describes the reviewed text. [ocrResult] always retains the raw evidence.
+  List<RosterSourceObservation> get currentTextSourceObservations =>
+      ocrGeometryMatchesText ? ocrResult.sourceObservations : const [];
+
   final RosterImageProvenance imageProvenance;
 }
 
