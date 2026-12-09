@@ -204,7 +204,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownedGoogleSheetsOnly =>
-      'Only spreadsheets owned by the signed-in Google account are shown.';
+      'Only Google Sheets the signed-in account can access are shown.';
 
   @override
   String get noOwnedGoogleSheets =>
