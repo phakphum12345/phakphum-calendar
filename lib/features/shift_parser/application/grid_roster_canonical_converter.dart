@@ -71,6 +71,7 @@ class GridRosterCanonicalConversionResult {
       imageProvenance: preparedProvenance.imageProvenance,
       ocrLayoutReview: preparedProvenance.ocrLayoutReview,
       sectionOcrLayoutReviews: preparedProvenance.sectionOcrLayoutReviews,
+      regionCandidates: preparedProvenance.regionCandidates,
       sourceObservations: preparedProvenance.sourceObservations,
       sections: preparedProvenance.sections,
       assignments: preparedProvenance.assignments,
@@ -632,6 +633,21 @@ class GridRosterCanonicalConverter {
           GridRosterSectionOcrLayoutReview(
             sectionId: entry.key,
             layoutReview: entry.value,
+          ),
+      ],
+      regionCandidates: [
+        for (final region in session.regionCandidates)
+          GridRosterProvenanceRegionCandidate(
+            regionId: region.id,
+            sheetId: region.sheetId,
+            sheetTitle: region.sheetTitle,
+            startRow: region.startRow,
+            endRow: region.endRow,
+            startColumn: region.startColumn,
+            endColumn: region.endColumn,
+            blankRowGaps: region.blankRowGaps,
+            blankColumnGaps: region.blankColumnGaps,
+            evidence: region.evidence,
           ),
       ],
       sections: provenanceSections,
