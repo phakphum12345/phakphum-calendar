@@ -163,6 +163,23 @@ void main() {
     expect(isolated.assignments.single.shiftRule.code, isNull);
   });
 
+  test('preserves explicit isolation when every section context is unconfigured', () {
+    final isolated = builder.build(
+      report: _report(),
+      employees: [_employee],
+      shiftTemplates: const [],
+      sourceFingerprint: 'source-empty-isolation',
+      targetScheduleId: 'schedule-1',
+      targetScheduleRevision: 'revision-7',
+      contextIsolationEnabled: true,
+    );
+
+    expect(isolated.contextIsolationEnabled, isTrue);
+    expect(isolated.sections.single.contextConfigured, isFalse);
+    expect(isolated.assignments.single.identity.candidates, isEmpty);
+    expect(isolated.assignments.single.shiftRule.code, isNull);
+  });
+
   test('rejects missing source or target revision evidence', () {
     expect(
       () => builder.build(
