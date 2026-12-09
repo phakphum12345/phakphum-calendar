@@ -638,7 +638,6 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         );
       }
 
-      _clearReviewStateForReplacedSections(currentSession, oldSections);
       final report = MonthlyRosterParseReport(
         sections: nextSections,
         warnings: {...currentSession.warnings, ...splitWarnings}.toList(),
@@ -658,6 +657,10 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sectionContexts: _sectionContextMap(nextSections),
         contextIsolationEnabled: true,
       );
+      // Clear the replaced sections' decisions only after every candidate has
+      // parsed and the replacement review session has been built successfully.
+      // A failed split must leave the reviewer's current decisions untouched.
+      _clearReviewStateForReplacedSections(currentSession, oldSections);
       if (!mounted) return;
       setState(() {
         _reviewContext = GridRosterImportReviewContext(
