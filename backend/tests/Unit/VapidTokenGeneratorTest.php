@@ -16,7 +16,12 @@ class VapidTokenGeneratorTest extends TestCase
         $this->assertNotFalse($privateKey);
         $details = openssl_pkey_get_details($privateKey);
         $ec = $details['ec'];
-        $publicKey = "\x04".$ec['x'].$ec['y'];
+        // OpenSSL may omit leading zero bytes from EC coordinates.
+        // VAPID requires the uncompressed P-256 point to be exactly 65 bytes.
+        $publicKey = "\x04"
+            .str_pad($ec['x'], 32, "\x00", STR_PAD_LEFT)
+            .str_pad($ec['y'], 32, "\x00", STR_PAD_LEFT);
+        $this->assertSame(65, strlen($publicKey));
         // OpenSSL may return an EC scalar without leading zero bytes. VAPID
         // stores the P-256 private scalar as a fixed-width 32-byte value.
         $privateScalar = str_pad($ec['d'], 32, "\x00", STR_PAD_LEFT);
