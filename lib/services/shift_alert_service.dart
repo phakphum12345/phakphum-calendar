@@ -194,6 +194,7 @@ class ShiftAlertService implements ShiftAlertPolicy {
             offShiftKey: offConflict ? shift.sourceKey : null,
             calendarEventId: period.id,
             calendarEventUrl: period.htmlLink,
+            calendarEventEtag: period.etag,
           ),
         );
       }
