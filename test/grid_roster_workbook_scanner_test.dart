@@ -49,6 +49,8 @@ void main() {
     expect(report.sections, hasLength(1));
     expect(report.sections.single.sourceSheetId, 0);
     expect(report.sections.single.sourceSheetTitle, 'GEN');
+    expect(report.regionCandidates, hasLength(1));
+    expect(report.regionCandidates.single.sheetId, 0);
     expect(report.assignments, hasLength(7));
     expect(report.sheetSummaries, hasLength(2));
     expect(report.sheetSummaries.first.assignmentCount, 7);
@@ -395,6 +397,7 @@ void main() {
     expect(report.sections, hasLength(1));
     expect(report.assignments, hasLength(7));
     expect(report.sourceFingerprint, fingerprint);
+    expect(report.regionCandidates, hasLength(1));
     expect(report.sheetSummaries.single.title, 'ไฟล์ในเครื่อง');
     expect(report.assignments.first.sourceCell, 'SEQUENCE:R3C2');
     expect(
