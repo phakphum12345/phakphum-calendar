@@ -33,6 +33,7 @@ class RosterTemplateCatalogService {
   Future<RosterTemplateCatalog> loadPersonalCatalog() async {
     final userNamespace = _requireUserNamespace();
     final catalog = await repositoryFactory(userNamespace).load();
+    _ensureUserNamespaceUnchanged(userNamespace);
     return RosterTemplateCatalog(
       catalog.visibleTo(_personalScope(userNamespace)),
     );
@@ -81,6 +82,7 @@ class RosterTemplateCatalogService {
   }) async {
     final userNamespace = _requireUserNamespace();
     return _withUserMutationLock(userNamespace, () async {
+      _ensureUserNamespaceUnchanged(userNamespace);
       final reviewedAt = clock().toUtc();
       final candidate = _candidate(
         section: section,
@@ -91,6 +93,7 @@ class RosterTemplateCatalogService {
       final scope = _personalScope(userNamespace);
       final catalogRepository = repositoryFactory(userNamespace);
       final catalog = await catalogRepository.load();
+      _ensureUserNamespaceUnchanged(userNamespace);
       final templateId =
           existingTemplateId ??
           'layout-${candidate.semanticFingerprint.substring(0, 24)}';
@@ -104,6 +107,7 @@ class RosterTemplateCatalogService {
         explicitlyApproved: explicitlyApproved,
       );
       await catalogRepository.save(catalog.apply(promotion));
+      _ensureUserNamespaceUnchanged(userNamespace);
       return promotion;
     });
   }
@@ -141,6 +145,14 @@ class RosterTemplateCatalogService {
       if (identical(_mutationTails[userNamespace], next)) {
         _mutationTails.remove(userNamespace);
       }
+    }
+  }
+
+  void _ensureUserNamespaceUnchanged(String expectedNamespace) {
+    if (authenticatedUserNamespace != expectedNamespace) {
+      throw StateError(
+        'The authenticated account changed during the roster template operation.',
+      );
     }
   }
 
