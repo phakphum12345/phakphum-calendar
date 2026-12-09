@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/result/result.dart';
@@ -13,6 +15,7 @@ import '../../domain/monthly_roster_section.dart';
 import '../../domain/grid_roster_import_provenance.dart';
 import '../../domain/grid_roster_section_context.dart';
 import '../../domain/roster_grid_axis_mapping.dart';
+import '../../domain/roster_template_catalog.dart';
 import '../../domain/shift_parser_input.dart';
 
 /// Human review screen for a parsed multi-sheet Grid workbook.
@@ -61,12 +64,18 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, List<String>> _ocrObservationIdsBySection = {};
   final Map<String, List<int>> _dateHeaderIndicesBySection = {};
   final Map<String, List<int>> _employeeHeaderIndicesBySection = {};
+  List<RosterTemplateRecord> _personalTemplates = const [];
+  bool _loadingPersonalTemplates = false;
+  String? _templateCatalogError;
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _reviewContext = widget.contextSnapshot;
+    if (widget.workflow.templateCatalogService?.isAvailable ?? false) {
+      unawaited(_loadPersonalTemplates());
+    }
   }
 
   @override
@@ -191,6 +200,52 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         ],
                       ),
                     ),
+                  if (widget.workflow.templateCatalogService != null)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Template ส่วนตัว (ใช้เป็นคำแนะนำเท่านั้น)',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'ระบบอ่านและวิเคราะห์ต้นฉบับก่อนเสมอ Template ไม่ล็อกแนวตาราง '
+                              'ไม่เติมข้อมูลที่ไม่พบ และไม่เปลี่ยนผลการอ่านโดยอัตโนมัติ',
+                            ),
+                            const SizedBox(height: 6),
+                            Text('พบ ${_personalTemplates.length} Template ส่วนตัว'),
+                            if (_templateCatalogError != null)
+                              Text(
+                                _templateCatalogError!,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                              ),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton.icon(
+                                onPressed: _loadingPersonalTemplates
+                                    ? null
+                                    : _loadPersonalTemplates,
+                                icon: _loadingPersonalTemplates
+                                    ? const SizedBox.square(
+                                        dimension: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.refresh),
+                                label: const Text('โหลด/รีเฟรช Template ส่วนตัว'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   if (session.imageProvenance != null)
                     Card(
                       child: ExpansionTile(
@@ -293,6 +348,10 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                             _buildSectionContextControls(
                               section.assessment.section,
                               section,
+                            ),
+                            _buildTemplateCatalogControls(
+                              section.assessment.section,
+                              session.sourceFingerprint,
                             ),
                             if (session.sourceObservations.isNotEmpty)
                               _buildSectionOcrLayoutControls(section.assessment.section),
@@ -499,6 +558,164 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       targetExisted: previous.targetExisted,
       sourceRevisionId: previous.sourceRevisionId,
     );
+  }
+
+  Future<void> _loadPersonalTemplates() async {
+    final service = widget.workflow.templateCatalogService;
+    if (service == null) return;
+    setState(() {
+      _loadingPersonalTemplates = true;
+      _templateCatalogError = null;
+    });
+    try {
+      final catalog = await service.loadPersonalCatalog();
+      if (!mounted) return;
+      setState(() => _personalTemplates = catalog.templates);
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _templateCatalogError = error.toString());
+    } finally {
+      if (mounted) setState(() => _loadingPersonalTemplates = false);
+    }
+  }
+
+  Widget _buildTemplateCatalogControls(
+    MonthlyRosterSection section,
+    String sourceFingerprint,
+  ) {
+    final service = widget.workflow.templateCatalogService;
+    if (service == null) return const SizedBox.shrink();
+    final matches = service.compatibleTemplatesForSection(
+      section: section,
+      sourceFingerprint: sourceFingerprint,
+      templates: _personalTemplates,
+    );
+    final canPromote =
+        section.dateAnomalies.isEmpty &&
+        section.dateColumns.isNotEmpty &&
+        section.rosterRows.isNotEmpty;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (matches.isNotEmpty)
+            Text(
+              'พบ Template ที่ตรงกับโครงสร้างต้นฉบับ: '
+              '${matches.map((template) => template.title).join(', ')} '
+              '(เป็นคำแนะนำ ไม่ได้นำมาแทนการอ่านต้นฉบับ)',
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          else if (_personalTemplates.isNotEmpty)
+            Text(
+              'ไม่พบ Template ที่ตรงกัน — ใช้ผลวิเคราะห์จากต้นฉบับต่อไป',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          if (canPromote)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: _saving
+                    ? null
+                    : () => _saveSectionAsPersonalTemplate(
+                        section,
+                        sourceFingerprint,
+                      ),
+                icon: const Icon(Icons.bookmark_add_outlined),
+                label: const Text('บันทึกโครงสร้างนี้เป็น Template ส่วนตัว'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _saveSectionAsPersonalTemplate(
+    MonthlyRosterSection section,
+    String sourceFingerprint,
+  ) async {
+    final service = widget.workflow.templateCatalogService;
+    if (service == null) return;
+    final titleController = TextEditingController(text: section.title);
+    var explicitlyApproved = false;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('บันทึก Layout เป็น Template ส่วนตัว'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'ชื่อ Template',
+                  helperText: 'บันทึกเฉพาะโครงสร้างแกนวันที่/รายการและป้ายกะ',
+                ),
+                onChanged: (_) => setDialogState(() {}),
+              ),
+              CheckboxListTile(
+                value: explicitlyApproved,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (value) => setDialogState(
+                  () => explicitlyApproved = value ?? false,
+                ),
+                title: const Text(
+                  'ยืนยันว่าตรวจโครงสร้างจากต้นฉบับนี้แล้ว '
+                  'และอนุญาตให้บันทึกเป็น Template ส่วนตัว',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('ยกเลิก'),
+            ),
+            FilledButton(
+              onPressed: explicitlyApproved &&
+                      titleController.text.trim().isNotEmpty
+                  ? () => Navigator.of(dialogContext).pop(true)
+                  : null,
+              child: const Text('บันทึก Template'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final title = titleController.text.trim();
+    titleController.dispose();
+    if (approved != true || !mounted) return;
+
+    try {
+      final promotion = await service.promoteReviewedSection(
+        section: section,
+        sourceFingerprint: sourceFingerprint,
+        title: title,
+        explicitlyApproved: true,
+      );
+      await _loadPersonalTemplates();
+      if (!mounted) return;
+      final message = switch (promotion.status) {
+        RosterTemplatePromotionStatus.promoted =>
+          'บันทึก Template ส่วนตัวแล้ว: ${promotion.template.title}',
+        RosterTemplatePromotionStatus.revised =>
+          'เพิ่ม Revision ของ Template แล้ว: ${promotion.template.title}',
+        RosterTemplatePromotionStatus.duplicate =>
+          'มี Template โครงสร้างนี้อยู่แล้ว: ${promotion.template.title}',
+      };
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('บันทึก Template ไม่สำเร็จ: $error')),
+      );
+    }
   }
 
   Widget _buildSectionContextControls(
