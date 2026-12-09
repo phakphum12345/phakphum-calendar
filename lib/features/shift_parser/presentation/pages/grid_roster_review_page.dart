@@ -1100,6 +1100,17 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     );
     final included = _included[sourceId] ?? false;
     final blocked = review.sectionBlocked;
+    final contextEnabled = _sectionContextEnabled[review.contextId] ?? false;
+    final sectionContext = review.context;
+    final contextBlocked = contextEnabled && sectionContext == null;
+    final availableEmployees = contextEnabled
+        ? widget.employees.where((employee) =>
+            sectionContext?.employeeIds.contains(employee.id) ?? false)
+        : widget.employees;
+    final availableTemplates = contextEnabled
+        ? widget.shiftTemplates.where((template) =>
+            sectionContext?.shiftTemplateIds.contains(template.id) ?? false)
+        : widget.shiftTemplates;
     final rule = review.shiftRule;
     final candidateNames = review.identity.candidates
         .map((candidate) => candidate.employee.displayName)
@@ -1143,9 +1154,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             title: const Text('นำรายการนี้เข้า Schedule'),
             subtitle: blocked
                 ? const Text('Section นี้ถูกบล็อกจากปัญหาวันที่')
-                : const Text('ไม่เลือก = บันทึกเป็นรายการยกเว้น'),
-            value: included && !blocked,
-            onChanged: blocked
+                : contextBlocked
+                    ? const Text('ต้องกำหนด Context ของ Section นี้ก่อน')
+                    : const Text('ไม่เลือก = บันทึกเป็นรายการยกเว้น'),
+            value: included && !blocked && !contextBlocked,
+            onChanged: blocked || contextBlocked
                 ? null
                 : (value) => setState(
                     () => _included[sourceId] = value ?? false,
@@ -1160,7 +1173,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 border: OutlineInputBorder(),
               ),
               items: [
-                for (final employee in widget.employees.where((e) => e.active))
+                for (final employee in availableEmployees.where((e) => e.active))
                   DropdownMenuItem(
                     value: employee.id,
                     child: Text(employee.displayName),
@@ -1191,7 +1204,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               ),
               items: [
                 for (final template
-                    in widget.shiftTemplates.where((item) => item.active))
+                    in availableTemplates.where((item) => item.active))
                   DropdownMenuItem(
                     value: template.id,
                     child: Text('${template.code} — ${template.name}'),
@@ -1280,6 +1293,21 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     if (reviewerId.isEmpty) {
       setState(() => _error = 'กรุณาระบุผู้ตรวจสอบก่อนบันทึก');
       return;
+    }
+
+    for (final section in _reviewContext.session.sections) {
+      final sourceSection = section.assessment.section;
+      if ((_sectionContextEnabled[GridRosterSectionContext.idFor(sourceSection)] ?? false)) {
+        final sectionContext = section.context;
+        if (sectionContext == null ||
+            !sectionContext.hasValidTimeZone ||
+            sectionContext.employeeIds.isEmpty ||
+            sectionContext.shiftTemplateIds.isEmpty) {
+          setState(() => _error =
+              'กรุณากำหนดบุคลากร Template และเขตเวลาให้ครบใน Context ของ Section "${sourceSection.title}"');
+          return;
+        }
+      }
     }
 
     for (final section in _reviewContext.session.sections) {
