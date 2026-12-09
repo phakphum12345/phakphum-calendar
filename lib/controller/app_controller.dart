@@ -1685,8 +1685,10 @@ class AppController extends ChangeNotifier implements ControllerState {
               .toList(growable: false);
           final gateway = _calendarService;
           if (gateway is ConditionalLegacyCalendarGateway) {
+            final conditionalGateway =
+                gateway as ConditionalLegacyCalendarGateway;
             snapshots.addAll(
-              await gateway.findManagedDuplicateEventSnapshots(
+              await conditionalGateway.findManagedDuplicateEventSnapshots(
                 client,
                 year: period.year,
                 month: period.month,
@@ -1749,6 +1751,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     if (gateway is! ConditionalLegacyCalendarGateway) {
       throw StateError('Calendar gateway นี้ไม่รองรับการลบแบบตรวจ ETag');
     }
+    final conditionalGateway = gateway as ConditionalLegacyCalendarGateway;
     await _run('ลบเวรซ้ำจาก Google Calendar', () async {
       final client = await auth.clientFor(GoogleScopes.calendarWrite);
       final deletedIds = <String>{};
@@ -1756,7 +1759,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       try {
         for (final snapshot in snapshots) {
           try {
-            await gateway.deleteEventConditionally(
+            await conditionalGateway.deleteEventConditionally(
               client,
               eventId: snapshot.eventId,
               expectedEtag: snapshot.etag!,
@@ -2462,7 +2465,8 @@ class AppController extends ChangeNotifier implements ControllerState {
         if (gateway is! ConditionalLegacyCalendarGateway) {
           throw StateError('Calendar gateway นี้ไม่รองรับการลบแบบตรวจ ETag');
         }
-        await gateway.deleteEventConditionally(
+        final conditionalGateway = gateway as ConditionalLegacyCalendarGateway;
+        await conditionalGateway.deleteEventConditionally(
           client,
           eventId: eventId,
           expectedEtag: etag,
@@ -2726,7 +2730,9 @@ class AppController extends ChangeNotifier implements ControllerState {
             sourceEventStatus =
                 'พบรายการเวรต้นฉบับ แต่ไม่มี ETag สำหรับแก้ไขอย่างปลอดภัย จึงไม่ได้แก้ไขรายการเดิม';
           } else {
-            await gateway.appendTimelineRecordConditionally(
+            final conditionalGateway =
+                gateway as ConditionalLegacyCalendarGateway;
+            await conditionalGateway.appendTimelineRecordConditionally(
               client,
               eventId: matchedEvent.id!,
               expectedEtag: etag,
