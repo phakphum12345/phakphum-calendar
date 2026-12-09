@@ -42,24 +42,38 @@ class RosterTemplateCatalogCodec {
 /// The catalog stores no staff names, assignments, or raw OCR text.
 class SharedPreferencesRosterTemplateCatalogRepository {
   factory SharedPreferencesRosterTemplateCatalogRepository({
+    required String userNamespace,
     SharedPreferencesAsync? preferences,
     RosterTemplateCatalogCodec codec = const RosterTemplateCatalogCodec(),
   }) {
+    if (userNamespace.trim().isEmpty) {
+      throw ArgumentError.value(
+        userNamespace,
+        'userNamespace',
+        'A stable authenticated user namespace is required.',
+      );
+    }
     return SharedPreferencesRosterTemplateCatalogRepository._(
+      userNamespace.trim(),
       preferences,
       codec,
     );
   }
 
   SharedPreferencesRosterTemplateCatalogRepository._(
+    this._userNamespace,
     this._preferences,
     this.codec,
   );
 
-  static const storageKey = 'shift_tools.roster_template_catalog.v1';
+  static const storageKeyPrefix = 'shift_tools.roster_template_catalog.v1';
 
+  final String _userNamespace;
   SharedPreferencesAsync? _preferences;
   final RosterTemplateCatalogCodec codec;
+
+  String get storageKey =>
+      '$storageKeyPrefix.${sha256.convert(utf8.encode(_userNamespace))}';
 
   SharedPreferencesAsync get _store =>
       _preferences ??= SharedPreferencesAsync();
