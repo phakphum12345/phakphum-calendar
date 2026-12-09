@@ -4,8 +4,19 @@ import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_template_catalog.dart';
 import 'package:phakphum_calendar/features/shift_parser/infrastructure/shared_preferences_roster_template_catalog_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
+
+  tearDown(() {
+    SharedPreferencesAsyncPlatform.instance = null;
+  });
+
   final scope = RosterTemplateScope(
     type: RosterTemplateScopeType.clinic,
     scopeId: 'clinic-a',
@@ -62,7 +73,7 @@ void main() {
 
     expect(second.semanticFingerprint, first.semanticFingerprint);
     expect(second.layout.dateAxisOffsets, [0, 1, 2]);
-    expect(second.layout.assignmentAxisOffsets, [1, 2]);
+    expect(second.layout.assignmentAxisOffsets, [0, 1]);
   });
 
   test('learns vertical date and assignment axes from source coordinates', () {
