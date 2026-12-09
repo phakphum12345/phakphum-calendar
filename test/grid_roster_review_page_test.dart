@@ -50,6 +50,158 @@ class _MemoryTemplateCatalogRepository
 }
 
 void main() {
+  testWidgets('failed region split preserves the existing review decisions', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final assignment = MonthlyRosterAssignment(
+      sectionTitle: 'Existing source section',
+      rowLabel: 'GEN',
+      rowIndex: 2,
+      workerName: 'Somchai',
+      date: DateTime(2026, 11, 1),
+      sourceCell: 'B3',
+      spreadsheetId: 'book-1',
+      sheetId: 7,
+      sheetTitle: 'Sheet A',
+      columnIndex: 1,
+    );
+    final invalidCells = [
+      NormalizedCell(
+        sheetId: 7,
+        sheetTitle: 'Sheet A',
+        a1: 'A1',
+        rowIndex: 0,
+        columnIndex: 0,
+        text: 'not a roster',
+        rawValue: 'not a roster',
+      ),
+    ];
+    final candidates = [
+      RosterRegionCandidate(
+        id: 'invalid-region-a',
+        spreadsheetId: 'book-1',
+        spreadsheetTitle: 'Roster',
+        sheetId: 7,
+        sheetTitle: 'Sheet A',
+        startRow: 0,
+        endRow: 0,
+        startColumn: 0,
+        endColumn: 0,
+        sourceCells: invalidCells,
+        evidence: const ['populated_source_cells'],
+        sourceLocationKind: RosterSourceLocationKind.originalGridCell,
+      ),
+      RosterRegionCandidate(
+        id: 'invalid-region-b',
+        spreadsheetId: 'book-1',
+        spreadsheetTitle: 'Roster',
+        sheetId: 7,
+        sheetTitle: 'Sheet A',
+        startRow: 0,
+        endRow: 0,
+        startColumn: 6,
+        endColumn: 6,
+        sourceCells: [
+          NormalizedCell(
+            sheetId: 7,
+            sheetTitle: 'Sheet A',
+            a1: 'G1',
+            rowIndex: 0,
+            columnIndex: 6,
+            text: 'also not a roster',
+            rawValue: 'also not a roster',
+          ),
+        ],
+        evidence: const ['populated_source_cells'],
+        sourceLocationKind: RosterSourceLocationKind.originalGridCell,
+      ),
+    ];
+    final report = MonthlyRosterParseReport(
+      sections: [
+        MonthlyRosterSection(
+          title: 'Existing source section',
+          headerRowIndex: 1,
+          startDate: DateTime(2026, 11, 1),
+          endDate: DateTime(2026, 11, 1),
+          dateColumns: [
+            MonthlyRosterDateColumn(
+              columnIndex: 1,
+              displayedDay: 1,
+              date: DateTime(2026, 11, 1),
+            ),
+          ],
+          sourceSpreadsheetId: 'book-1',
+          sourceSheetId: 7,
+          sourceSheetTitle: 'Sheet A',
+          assignments: [assignment],
+        ),
+      ],
+      warnings: const [],
+      sourceSheetCount: 1,
+      sourceFingerprint: 'sha256:failed-region-split',
+      regionCandidates: candidates,
+    );
+    final session = const GridRosterReviewSessionBuilder().build(
+      report: report,
+      employees: const [],
+      shiftTemplates: const [],
+      sourceFingerprint: 'sha256:failed-region-split',
+      targetScheduleId: 'schedule-failed-region-split',
+      targetScheduleRevision: 'absent:schedule-failed-region-split',
+    );
+    final workflow = GridRosterImportWorkflow(
+      scheduleRepository: _UnusedScheduleRepository(),
+      journal: GridRosterBundleJournal(store: _MemoryStore()),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GridRosterReviewPage(
+          workflow: workflow,
+          contextSnapshot: GridRosterImportReviewContext(
+            session: session,
+            targetSchedule: Schedule(
+              id: 'schedule-failed-region-split',
+              name: 'Failed region split review',
+            ),
+            targetExisted: false,
+          ),
+          employees: const [],
+          shiftTemplates: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final include = find.text('นำรายการนี้เข้า Schedule');
+    await tester.ensureVisible(include);
+    await tester.tap(include);
+    await tester.pumpAndSettle();
+
+    final regionHeading = find.text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)');
+    await tester.ensureVisible(regionHeading);
+    await tester.tap(regionHeading);
+    await tester.pumpAndSettle();
+
+    final splitAction = find.text('ยืนยันแยกเป็น Section อิสระ');
+    await tester.ensureVisible(splitAction);
+    await tester.tap(splitAction);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ยืนยันแยกพื้นที่'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('แยกพื้นที่ไม่สำเร็จ'), findsOneWidget);
+    final includeTile = tester.widget<CheckboxListTile>(
+      find.widgetWithText(CheckboxListTile, 'นำรายการนี้เข้า Schedule'),
+    );
+    expect(includeTile.value, isTrue);
+  });
+
   testWidgets('reviewer must confirm before splitting source regions into independent Sections', (
     tester,
   ) async {
