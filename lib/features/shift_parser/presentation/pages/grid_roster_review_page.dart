@@ -1397,7 +1397,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         final key = GridRosterCanonicalConverter.assignmentId(_reviewContext.session.sourceFingerprint, item.source);
         return (_included[key] ?? false) &&
             !item.sectionBlocked &&
-            (! _reviewContext.session.contextIsolationEnabled ||
+            (!_reviewContext.session.contextIsolationEnabled ||
                 sectionReview.contextConfigured);
       });
       if (!hasIncluded) continue;
