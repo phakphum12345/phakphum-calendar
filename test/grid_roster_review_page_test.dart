@@ -216,6 +216,135 @@ void main() {
   });
 
   testWidgets(
+    'changing a Section OCR layout clears assignment evidence mapped under the old axes',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final observations = [
+        RosterSourceObservation(
+          id: 'stale-date',
+          text: '01/12/2569',
+          bounds: RosterSourceBounds(left: .10, top: .10, right: .30, bottom: .16),
+        ),
+        RosterSourceObservation(
+          id: 'stale-date-2',
+          text: '02/12/2569',
+          bounds: RosterSourceBounds(left: .60, top: .10, right: .80, bottom: .16),
+        ),
+        RosterSourceObservation(
+          id: 'stale-person',
+          text: 'Somchai',
+          bounds: RosterSourceBounds(left: .10, top: .35, right: .30, bottom: .41),
+        ),
+        RosterSourceObservation(
+          id: 'stale-shift',
+          text: 'D',
+          bounds: RosterSourceBounds(left: .60, top: .35, right: .80, bottom: .41),
+        ),
+      ];
+      final section = MonthlyRosterSection(
+        title: 'OCR mapping invalidation',
+        headerRowIndex: 1,
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 2),
+        assignments: [
+          MonthlyRosterAssignment(
+            sectionTitle: 'OCR mapping invalidation',
+            rowLabel: 'GEN',
+            rowIndex: 2,
+            workerName: 'Somchai',
+            date: DateTime(2026, 12, 1),
+            sourceCell: 'B3',
+          ),
+        ],
+      );
+      final session = const GridRosterReviewSessionBuilder().build(
+        report: MonthlyRosterParseReport(
+          sections: [section],
+          warnings: const [],
+          sourceObservations: observations,
+        ),
+        employees: const [],
+        shiftTemplates: const [],
+        sourceFingerprint: 'sha256:ocr-mapping-invalidation',
+        targetScheduleId: 'schedule-ocr-mapping-invalidation',
+        targetScheduleRevision: 'absent:schedule-ocr-mapping-invalidation',
+      );
+      final workflow = GridRosterImportWorkflow(
+        scheduleRepository: _UnusedScheduleRepository(),
+        journal: GridRosterBundleJournal(store: _MemoryStore()),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GridRosterReviewPage(
+            workflow: workflow,
+            contextSnapshot: GridRosterImportReviewContext(
+              session: session,
+              targetSchedule: Schedule(
+                id: 'schedule-ocr-mapping-invalidation',
+                name: 'OCR mapping invalidation',
+              ),
+              targetExisted: false,
+            ),
+            employees: const [],
+            shiftTemplates: const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final sectionId = GridRosterCanonicalConverter.sectionIdFor(
+        session.sourceFingerprint,
+        section,
+      );
+      final layoutSelector = find.text('เลือก Observation ที่อยู่ในขอบเขตนี้');
+      await tester.ensureVisible(layoutSelector);
+      await tester.tap(layoutSelector);
+      await tester.pumpAndSettle();
+      for (final value in ['01/12/2569', '02/12/2569', 'Somchai', 'D']) {
+        final item = find.widgetWithText(CheckboxListTile, value).first;
+        await tester.ensureVisible(item);
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+      }
+
+      final confirm = find.text('ยืนยัน Layout ของ Section นี้');
+      await tester.ensureVisible(confirm);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+
+      final include = find.text('นำรายการนี้เข้า Schedule');
+      await tester.ensureVisible(include);
+      await tester.tap(include);
+      await tester.pumpAndSettle();
+
+      final dateEvidence = find.text('หลักฐานวันที่ (0 ชิ้น)');
+      await tester.ensureVisible(dateEvidence);
+      await tester.tap(dateEvidence);
+      await tester.pumpAndSettle();
+      final mappedDate = find.widgetWithText(CheckboxListTile, '01/12/2569').last;
+      await tester.ensureVisible(mappedDate);
+      await tester.tap(mappedDate);
+      await tester.pumpAndSettle();
+      expect(find.text('หลักฐานวันที่ (1 ชิ้น)'), findsOneWidget);
+
+      final orientation = find.byKey(
+        ValueKey('ocr-layout-orientation-$sectionId'),
+      );
+      await tester.ensureVisible(orientation);
+      await tester.tap(orientation);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('วันที่ตามแถว').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('หลักฐานวันที่ (0 ชิ้น)'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'OCR observations and orientation remain isolated between Sections',
     (tester) async {
       tester.view.physicalSize = const Size(800, 2400);
