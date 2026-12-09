@@ -1,14 +1,15 @@
 # Delivery Status
 
-## Current repository snapshot — 2026-12-08
+## Current repository snapshot — 2026-12-10
 
-- Verified production `main` SHA: `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`.
-- Integration branch: `completion/full-e2e-2026`; Draft PR #359 base SHA matches production main.
-- Current pre-documentation-refresh application integration head: `e0a0cb081a10521c8b7ff672a28cfb6fd06b8320`.
-- Exact-head PR workflows for `e0a0cb081a10521c8b7ff672a28cfb6fd06b8320`: **14/14 completed successfully**. This establishes CI status only; it does not establish full product acceptance, live provider acceptance, production deployment, signed installation or deployed-SHA verification.
-- PR #359 remains Open / Draft and has not been merged. No review submissions or inline review threads were returned in the latest review audit; re-fetch both before final merge.
-- Current implementation includes structured OCR observations and image lineage through canonical review/provenance/journal, plus reviewer-selected header axes. Crop-to-original transform remains unknown when cropper geometry is unavailable; semantic OCR-to-cell assignment remains incomplete.
-- No direct write to `main`, live Google Calendar account write/read-back, production Laravel runtime/database acceptance, real device notification receipt, signed clean-device installation, or public deployed-SHA verification is claimed.
+- Verified production `main` SHA: `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`; the integration PR base matches this SHA.
+- Integration branch: `completion/full-e2e-2026`; PR #359 remains Open / Draft and is not merged. The exact current head is recorded in PR #359 and master tracker Issue #358; do not use prior-head checks as current evidence.
+- Exact-head CI is running on the latest integration commits. The latest observed round has active/queued checks and no failure at the last poll; it is not a completed pass. A fresh round is required after every branch update.
+- Roster import now carries image lineage and measured crop-to-original geometry where the cropper supplies verified measurements; missing geometry remains explicitly unknown. OCR word/line observations are preserved separately from cell geometry, with reviewer-selected date/person/shift observation mapping and stale-evidence invalidation.
+- Region candidates propagate across supported workbook adapters and canonical provenance. Grid Review has an explicit per-sheet split confirmation/cancellation flow that re-parses each candidate using original coordinates, preserves unaffected sheets and enables per-Section Context isolation. Single blank spacer/date columns remain inside a candidate.
+- Source-first personal templates are connected as post-parse suggestions only; promotion is explicit and storage is device-local, hashed per authenticated account. Shared clinic/unit/department/organization catalogs remain open pending Laravel authorization and durable shared persistence.
+- Notification preference APIs and delivery-history API/UI have deterministic Laravel/client tests. Provider acceptance is not equivalent to device display.
+- No live Google Calendar account write/read-back, non-owner OAuth acceptance, deployed Laravel runtime/database acceptance, real device notification receipt, signed clean-device installation, or public deployed-SHA verification is claimed.
 
 ## Current delivery contract
 
