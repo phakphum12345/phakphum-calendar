@@ -11,6 +11,7 @@ import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_review_session.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_parser.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/roster_template_catalog_service.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
@@ -19,6 +20,8 @@ import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_inpu
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_region_candidate.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_template_catalog.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_template_catalog_repository.dart';
 import 'package:phakphum_calendar/features/shift_parser/presentation/pages/grid_roster_review_page.dart';
 
 class _MemoryStore implements ScheduleKeyValueStore {
@@ -30,6 +33,20 @@ class _MemoryStore implements ScheduleKeyValueStore {
 
   @override
   Future<void> setString(String key, String value) async {}
+}
+
+class _MemoryTemplateCatalogRepository
+    implements RosterTemplateCatalogRepository {
+  RosterTemplateCatalog catalog = RosterTemplateCatalog(const []);
+
+  @override
+  Future<RosterTemplateCatalog> load() async => catalog;
+
+  @override
+  Future<RosterTemplateCatalog> save(RosterTemplateCatalog value) async {
+    catalog = value;
+    return catalog;
+  }
 }
 
 void main() {
@@ -1246,6 +1263,102 @@ void main() {
     expect(find.text('พบจุดผิดในหัวตารางวันที่'), findsNothing);
     expect(find.text('กำหนดวันที่แถวนี้'), findsNothing);
   });
+  testWidgets(
+    'personal layout templates are suggestions and require explicit approval',
+    (tester) async {
+      final repository = _MemoryTemplateCatalogRepository();
+      final service = RosterTemplateCatalogService(
+        userNamespaceProvider: () => 'authenticated-user-a',
+        repositoryFactory: (_) => repository,
+        clock: () => DateTime.utc(2026, 12, 9, 12),
+      );
+      final section = MonthlyRosterSection(
+        title: 'GEN layout',
+        headerRowIndex: 8,
+        assignments: const [],
+        dateColumns: [
+          MonthlyRosterDateColumn(
+            columnIndex: 4,
+            displayedDay: 1,
+            date: DateTime(2026, 12, 1),
+          ),
+          MonthlyRosterDateColumn(
+            columnIndex: 5,
+            displayedDay: 2,
+            date: DateTime(2026, 12, 2),
+          ),
+        ],
+        rosterRows: const [
+          MonthlyRosterRow(rowIndex: 10, columnIndex: 2, label: 'เวรเช้า'),
+          MonthlyRosterRow(rowIndex: 11, columnIndex: 2, label: 'เวรดึก'),
+        ],
+      );
+      final session = const GridRosterReviewSessionBuilder().build(
+        report: MonthlyRosterParseReport(
+          sections: [section],
+          warnings: const [],
+        ),
+        employees: const [],
+        shiftTemplates: const [],
+        sourceFingerprint: 'sha256:personal-template-ui',
+        targetScheduleId: 'schedule-template-ui',
+        targetScheduleRevision: 'absent:schedule-template-ui',
+      );
+      final workflow = GridRosterImportWorkflow(
+        scheduleRepository: _UnusedScheduleRepository(),
+        journal: GridRosterBundleJournal(store: _MemoryStore()),
+        templateCatalogService: service,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GridRosterReviewPage(
+            workflow: workflow,
+            contextSnapshot: GridRosterImportReviewContext(
+              session: session,
+              targetSchedule: Schedule(
+                id: 'schedule-template-ui',
+                name: 'Template UI',
+              ),
+              targetExisted: false,
+            ),
+            employees: const [],
+            shiftTemplates: const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Template ส่วนตัว (ใช้เป็นคำแนะนำเท่านั้น)'),
+        findsOneWidget,
+      );
+      final saveLayout = find.text('บันทึกโครงสร้างนี้เป็น Template ส่วนตัว');
+      await tester.scrollUntilVisible(
+        saveLayout,
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(saveLayout);
+      await tester.pumpAndSettle();
+
+      expect(find.text('บันทึก Layout เป็น Template ส่วนตัว'), findsOneWidget);
+      final approval = find.text(
+        'ยืนยันว่าตรวจโครงสร้างจากต้นฉบับนี้แล้ว '
+        'และอนุญาตให้บันทึกเป็น Template ส่วนตัว',
+      );
+      await tester.tap(approval);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('บันทึก Template'));
+      await tester.pumpAndSettle();
+
+      expect(repository.catalog.templates, hasLength(1));
+      expect(
+        find.text('บันทึก Template ส่วนตัวแล้ว: GEN layout'),
+        findsOneWidget,
+      );
+    },
+  );
 }
 
 Future<void> _dragListUntilTextExists(
