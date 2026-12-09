@@ -10,11 +10,15 @@ class _MemoryCatalogRepository implements RosterTemplateCatalogRepository {
   RosterTemplateCatalog catalog = RosterTemplateCatalog(const []);
   int saveCount = 0;
   Completer<RosterTemplateCatalog>? loadCompleter;
+  Completer<void>? loadStarted;
 
   @override
   Future<RosterTemplateCatalog> load() async {
     final pending = loadCompleter;
-    if (pending != null) return pending.future;
+    if (pending != null) {
+      loadStarted?.complete();
+      return pending.future;
+    }
     return catalog;
   }
 
@@ -210,6 +214,7 @@ void main() {
     final repository = _MemoryCatalogRepository();
     final pendingLoad = Completer<RosterTemplateCatalog>();
     repository.loadCompleter = pendingLoad;
+    repository.loadStarted = Completer<void>();
     service = RosterTemplateCatalogService(
       userNamespaceProvider: () => activeUser,
       repositoryFactory: (_) => repository,
@@ -222,6 +227,7 @@ void main() {
       title: 'GEN layout',
       explicitlyApproved: true,
     );
+    await repository.loadStarted!.future;
     activeUser = 'authenticated-user-b';
     pendingLoad.complete(RosterTemplateCatalog(const []));
 
