@@ -102,6 +102,11 @@ class GridRosterImportProvenanceJsonCodec {
             'readinessCode': section.readinessCode,
             'startDate': _dateOnly(section.startDate),
             'endDate': _dateOnly(section.endDate),
+            'sourceRegionId': section.sourceRegionId,
+            'sourceRegionStartRow': section.sourceRegionStartRow,
+            'sourceRegionEndRow': section.sourceRegionEndRow,
+            'sourceRegionStartColumn': section.sourceRegionStartColumn,
+            'sourceRegionEndColumn': section.sourceRegionEndColumn,
             'reasonCodes': section.reasonCodes,
             'ocrObservationIds': section.ocrObservationIds,
           },
@@ -186,6 +191,11 @@ class GridRosterImportProvenanceJsonCodec {
             readinessCode: _string(item, 'readinessCode', '$path.readinessCode'),
             startDate: start,
             endDate: end,
+            sourceRegionId: _optionalString(item, 'sourceRegionId', path),
+            sourceRegionStartRow: _optionalInteger(item, 'sourceRegionStartRow', '$path.sourceRegionStartRow'),
+            sourceRegionEndRow: _optionalInteger(item, 'sourceRegionEndRow', '$path.sourceRegionEndRow'),
+            sourceRegionStartColumn: _optionalInteger(item, 'sourceRegionStartColumn', '$path.sourceRegionStartColumn'),
+            sourceRegionEndColumn: _optionalInteger(item, 'sourceRegionEndColumn', '$path.sourceRegionEndColumn'),
             reasonCodes: _stringList(item, 'reasonCodes', '$path.reasonCodes'),
             ocrObservationIds: _optionalStringList(
               item,
@@ -409,6 +419,15 @@ String? _optionalString(Map<String, Object?> json, String key, String path) {
 int _integer(Map<String, Object?> json, String key, String path) {
   final value = json[key];
   if (value is! int) throw GridRosterProvenanceCodecException('$path must be an integer.');
+  return value;
+}
+
+int? _optionalInteger(Map<String, Object?> json, String key, String path) {
+  final value = json[key];
+  if (value == null) return null;
+  if (value is! int) {
+    throw GridRosterProvenanceCodecException('$path must be an integer or null.');
+  }
   return value;
 }
 
