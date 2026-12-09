@@ -846,25 +846,21 @@ void main() {
     await tester.tap(find.text('กลับไปแก้ไฟล์ต้นฉบับและนำเข้าใหม่'));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('X-OPD A'),
-      250,
-      scrollable: find.descendant(
-        of: find.byKey(const ValueKey('grid-roster-review-list')),
-        matching: find.byType(Scrollable),
-      ).first,
+    await _dragListUntilTextExists(
+      tester,
+      list: find.byKey(const ValueKey('grid-roster-review-list')),
+      target: find.text('X-OPD A'),
+      dragOffset: const Offset(0, 500),
     );
     expect(
       find.textContaining('ข้าม Section นี้ทั้งส่วน จะไม่นำรายการเวร'),
       findsOneWidget,
     );
-    await tester.scrollUntilVisible(
-      find.text('X-OPD B'),
-      250,
-      scrollable: find.descendant(
-        of: find.byKey(const ValueKey('grid-roster-review-list')),
-        matching: find.byType(Scrollable),
-      ).first,
+    await _dragListUntilTextExists(
+      tester,
+      list: find.byKey(const ValueKey('grid-roster-review-list')),
+      target: find.text('X-OPD B'),
+      dragOffset: const Offset(0, -500),
     );
     expect(
       find.textContaining('กลับไปแก้ไฟล์ต้นฉบับและนำเข้าใหม่ — ยังบันทึก'),
@@ -1097,6 +1093,24 @@ void main() {
     expect(find.text('พบจุดผิดในหัวตารางวันที่'), findsNothing);
     expect(find.text('กำหนดวันที่แถวนี้'), findsNothing);
   });
+}
+
+Future<void> _dragListUntilTextExists(
+  WidgetTester tester, {
+  required Finder list,
+  required Finder target,
+  required Offset dragOffset,
+  int maxAttempts = 20,
+}) async {
+  for (var attempt = 0;
+      attempt < maxAttempts && target.evaluate().isEmpty;
+      attempt++) {
+    await tester.drag(list, dragOffset);
+    await tester.pumpAndSettle();
+  }
+  expect(target, findsOneWidget);
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
 }
 
 class _UnusedScheduleRepository implements ScheduleRepository {
