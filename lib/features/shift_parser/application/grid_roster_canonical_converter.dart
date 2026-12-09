@@ -421,11 +421,21 @@ class GridRosterCanonicalConverter {
       );
     }
     final knownSectionIds = provenanceSections.map((section) => section.sectionId).toSet();
+    final observationSectionOwners = <String, String>{};
     for (final entry in sectionOcrLayoutReviews.entries) {
       if (!knownSectionIds.contains(entry.key)) {
         throw GridRosterCanonicalConversionException(
           'OCR layout review references unknown section ${entry.key}.',
         );
+      }
+      for (final observationId in entry.value.sourceObservationIds) {
+        final existingOwner = observationSectionOwners[observationId];
+        if (existingOwner != null && existingOwner != entry.key) {
+          throw const GridRosterCanonicalConversionException(
+            'An OCR observation cannot be owned by more than one Section layout.',
+          );
+        }
+        observationSectionOwners[observationId] = entry.key;
       }
       final scopedObservations = entry.value.sourceObservationIds
           .map((id) => observations[id])

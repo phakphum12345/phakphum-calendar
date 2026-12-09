@@ -207,20 +207,21 @@ void main() {
       await tester.pumpAndSettle();
 
       final selectors = find.text('เลือก Observation ที่อยู่ในขอบเขตนี้');
-      await tester.ensureVisible(selectors.at(0));
+      await tester.scrollUntilVisible(selectors.at(0), 180, scrollable: find.byType(Scrollable).first);
       await tester.tap(selectors.at(0));
       await tester.pumpAndSettle();
       for (final value in ['A date 1', 'A date 2', 'A person', 'A shift']) {
         final item = find.widgetWithText(CheckboxListTile, value);
-        await tester.ensureVisible(item);
+        await tester.scrollUntilVisible(item, 180, scrollable: find.byType(Scrollable).first);
         await tester.tap(item);
         await tester.pumpAndSettle();
       }
 
-      await tester.ensureVisible(selectors.at(1));
+      await tester.scrollUntilVisible(selectors.at(1), 180, scrollable: find.byType(Scrollable).first);
       await tester.tap(selectors.at(1));
       await tester.pumpAndSettle();
       final crossSectionObservation = find.widgetWithText(CheckboxListTile, 'A date 1').last;
+      await tester.scrollUntilVisible(crossSectionObservation, 180, scrollable: find.byType(Scrollable).first);
       expect(tester.widget<CheckboxListTile>(crossSectionObservation).onChanged, isNull);
 
       for (final value in ['B date 1', 'B date 2', 'B person', 'B shift']) {
@@ -231,10 +232,10 @@ void main() {
       }
 
       final confirmations = find.text('ยืนยัน Layout ของ Section นี้');
-      await tester.ensureVisible(confirmations.at(0));
+      await tester.scrollUntilVisible(confirmations.at(0), 180, scrollable: find.byType(Scrollable).first);
       await tester.tap(confirmations.at(0));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(confirmations.at(1));
+      await tester.scrollUntilVisible(confirmations.at(1), 180, scrollable: find.byType(Scrollable).first);
       await tester.tap(confirmations.at(1));
       await tester.pumpAndSettle();
 
@@ -248,16 +249,19 @@ void main() {
       );
       final alphaOrientation = find.byKey(ValueKey('ocr-layout-orientation-$alphaId'));
       final betaOrientation = find.byKey(ValueKey('ocr-layout-orientation-$betaId'));
+      await tester.scrollUntilVisible(alphaOrientation, 180, scrollable: find.byType(Scrollable).first);
       expect(tester.widget<DropdownButtonFormField<GridRosterOcrLayoutOrientation>>(alphaOrientation).initialValue,
           GridRosterOcrLayoutOrientation.datesAcrossColumns);
-      await tester.ensureVisible(betaOrientation);
+      await tester.scrollUntilVisible(betaOrientation, 180, scrollable: find.byType(Scrollable).first);
       await tester.tap(betaOrientation);
       await tester.pumpAndSettle();
       await tester.tap(find.text('วันที่ตามแถว').last);
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(alphaOrientation, 180, scrollable: find.byType(Scrollable).first);
       expect(tester.widget<DropdownButtonFormField<GridRosterOcrLayoutOrientation>>(alphaOrientation).initialValue,
           GridRosterOcrLayoutOrientation.datesAcrossColumns);
+      await tester.scrollUntilVisible(betaOrientation, 180, scrollable: find.byType(Scrollable).first);
       expect(tester.widget<DropdownButtonFormField<GridRosterOcrLayoutOrientation>>(betaOrientation).initialValue,
           GridRosterOcrLayoutOrientation.datesDownRows);
     },
@@ -387,7 +391,7 @@ void main() {
     expect(find.text('OCR Layout / Region ของ Section นี้'), findsOneWidget);
     expect(find.text('เลือก Observation ที่อยู่ในขอบเขตนี้'), findsOneWidget);
     final imageEvidenceHeading = find.text('หลักฐานแหล่งที่มาของภาพ');
-    await tester.ensureVisible(imageEvidenceHeading);
+    await tester.scrollUntilVisible(imageEvidenceHeading, 180, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     // A reverse scroll can leave the title at the very top edge, behind
     // the fixed AppBar. Move it into the unobstructed viewport before tap.

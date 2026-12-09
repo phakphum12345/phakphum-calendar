@@ -240,6 +240,103 @@ void main() {
     );
   });
 
+  test('rejects OCR observations owned by more than one Section layout', () {
+    final observations = [
+      RosterSourceObservation(
+        id: 'shared-date',
+        text: '01/12/2569',
+        bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
+      ),
+      RosterSourceObservation(
+        id: 'shared-person',
+        text: 'Somchai',
+        bounds: RosterSourceBounds(left: 0.10, top: 0.35, right: 0.30, bottom: 0.41),
+      ),
+    ];
+    final report = MonthlyRosterParseReport(
+      sections: [
+        for (final item in [('Alpha', 0, 'B2'), ('Beta', 4, 'G6')])
+          MonthlyRosterSection(
+            title: item.$1,
+            headerRowIndex: item.$2,
+            startDate: DateTime(2026, 12, 1),
+            endDate: DateTime(2026, 12, 2),
+            sourceSpreadsheetId: '',
+            sourceSheetId: 0,
+            sourceSheetTitle: 'One sheet',
+            assignments: [
+              MonthlyRosterAssignment(
+                sectionTitle: item.$1,
+                rowLabel: 'GEN',
+                rowIndex: item.$2 + 1,
+                workerName: 'Somchai Example',
+                date: DateTime(2026, 12, 1),
+                sourceCell: item.$3,
+                spreadsheetId: '',
+                sheetId: 0,
+                sheetTitle: 'One sheet',
+              ),
+            ],
+          ),
+      ],
+      warnings: const [],
+      sourceObservations: observations,
+    );
+    final session = builder.build(
+      report: report,
+      employees: [_employee],
+      shiftTemplates: const [],
+      sourceFingerprint: 'sha256:shared-observation',
+      targetScheduleId: 'schedule-1',
+      targetScheduleRevision: 'revision-1',
+    );
+    final sectionIds = session.sections.map((item) =>
+      GridRosterCanonicalConverter.sectionIdFor(
+        session.sourceFingerprint,
+        item.assessment.section,
+      ),
+    ).toList(growable: false);
+    final layout = (String reviewer) => GridRosterOcrLayoutReview(
+      sourceFingerprint: session.sourceFingerprint,
+      coordinateSpace: observations.first.coordinateSpace,
+      orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+      dateHeaderIndex: 0,
+      employeeHeaderIndex: 0,
+      reviewerId: reviewer,
+      reviewedAtUtc: createdAt,
+      sourceObservationIds: const ['shared-date', 'shared-person'],
+    );
+    final decisions = {
+      for (final review in session.assignments)
+        GridRosterCanonicalConverter.assignmentId(
+          session.sourceFingerprint,
+          review.source,
+        ): GridRosterAssignmentDecision(
+          include: false,
+          reviewerId: 'reviewer-1',
+          reviewedAtUtc: createdAt,
+        ),
+    };
+
+    expect(
+      () => converter.convert(
+        session: session,
+        targetSchedule: Schedule(id: 'schedule-1', name: 'December 2026'),
+        employees: [_employee],
+        shiftTemplates: const [],
+        decisions: decisions,
+        importRunId: 'run-shared-observation',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: createdAt,
+        sectionOcrLayoutReviews: {
+          sectionIds[0]: layout('reviewer-alpha'),
+          sectionIds[1]: layout('reviewer-beta'),
+        },
+      ),
+      throwsA(isA<GridRosterCanonicalConversionException>()),
+    );
+  });
+
   test('rejects OCR layout mapping that references a different source geometry', () {
     final observations = [
       RosterSourceObservation(
