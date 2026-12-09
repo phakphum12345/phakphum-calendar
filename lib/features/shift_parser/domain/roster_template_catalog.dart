@@ -109,9 +109,11 @@ class RosterTemplateCandidate {
 
   bool get isValid =>
       sourceFingerprint.trim().isNotEmpty &&
+      reviewedBy.trim().isNotEmpty &&
       layout.dateAxisOffsets.isNotEmpty &&
       layout.assignmentAxisOffsets.isNotEmpty &&
-      layout.shiftLabels.isNotEmpty;
+      layout.shiftLabels.isNotEmpty &&
+      semanticFingerprint == _rosterTemplateSemanticFingerprint(layout);
 
   factory RosterTemplateCandidate.fromReviewedSection({
     required MonthlyRosterSection section,
@@ -161,11 +163,10 @@ class RosterTemplateCandidate {
       ),
       shiftLabels: section.rosterRows.map((row) => row.label),
     );
-    final canonical = jsonEncode(layout.toJson());
     return RosterTemplateCandidate(
       sourceFingerprint: sourceFingerprint,
       layout: layout,
-      semanticFingerprint: sha256.convert(utf8.encode(canonical)).toString(),
+      semanticFingerprint: _rosterTemplateSemanticFingerprint(layout),
       reviewedBy: reviewerId.trim(),
       reviewedAt: reviewedAt.toUtc(),
     );
@@ -343,10 +344,49 @@ class RosterTemplateCatalog {
           item.id == promotion.template.id,
     );
     final values = List<RosterTemplateRecord>.of(templates);
-    if (index == -1) {
-      values.add(promotion.template);
-    } else if (promotion.status != RosterTemplatePromotionStatus.duplicate) {
-      values[index] = promotion.template;
+    switch (promotion.status) {
+      case RosterTemplatePromotionStatus.promoted:
+        if (index != -1 ||
+            promotion.template.revisions.length != 1 ||
+            promotion.template.current.revision != 1) {
+          throw ArgumentError(
+            'A promoted template must be a new identity with revision 1.',
+          );
+        }
+        values.add(promotion.template);
+      case RosterTemplatePromotionStatus.revised:
+        if (index == -1) {
+          throw ArgumentError('A revised template must already exist in this catalog.');
+        }
+        final existing = templates[index];
+        final next = promotion.template;
+        if (next.title != existing.title ||
+            next.revisions.length != existing.revisions.length + 1 ||
+            next.current.revision != existing.current.revision + 1 ||
+            next.current.semanticFingerprint ==
+                existing.current.semanticFingerprint) {
+          throw ArgumentError(
+            'A revision must append one changed version to the existing template.',
+          );
+        }
+        for (var revisionIndex = 0;
+            revisionIndex < existing.revisions.length;
+            revisionIndex++) {
+          if (jsonEncode(existing.revisions[revisionIndex].toJson()) !=
+              jsonEncode(next.revisions[revisionIndex].toJson())) {
+            throw ArgumentError('Existing template revisions are immutable.');
+          }
+        }
+        values[index] = next;
+      case RosterTemplatePromotionStatus.duplicate:
+        if (index == -1 ||
+            templates[index].current.semanticFingerprint !=
+                promotion.template.current.semanticFingerprint) {
+          throw ArgumentError(
+            'A duplicate promotion must resolve to an existing semantic match.',
+          );
+        }
+        return this;
     }
     return RosterTemplateCatalog(values);
   }
@@ -410,6 +450,9 @@ class RosterTemplateCatalog {
     );
   }
 }
+
+String _rosterTemplateSemanticFingerprint(RosterTemplateLayout layout) =>
+    sha256.convert(utf8.encode(jsonEncode(layout.toJson()))).toString();
 
 String _normalizeLabel(String value) =>
     value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
