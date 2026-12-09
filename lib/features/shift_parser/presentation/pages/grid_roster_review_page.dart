@@ -1003,6 +1003,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sheetTitle: section.sourceSheetTitle ?? firstCell.sheetTitle,
         timeZone: null,
         cells: List.unmodifiable(section.sourceCells),
+        sourceRegionId: section.sourceRegionId,
+        sourceRegionStartRow: section.sourceRegionStartRow,
+        sourceRegionEndRow: section.sourceRegionEndRow,
+        sourceRegionStartColumn: section.sourceRegionStartColumn,
+        sourceRegionEndColumn: section.sourceRegionEndColumn,
       );
       final parsed = const MonthlyRosterSectionParser().parseWithOrientation(
         input,
