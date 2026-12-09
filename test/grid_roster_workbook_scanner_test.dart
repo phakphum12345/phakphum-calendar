@@ -64,6 +64,32 @@ void main() {
     );
   });
 
+  test('aggregates source regions from every successfully read XLSX worksheet', () {
+    final workbook = WorkbookInfo(
+      file: ImportFile(
+        name: 'multi-sheet.xlsx',
+        bytes: Uint8List.fromList([4, 3, 2, 1]),
+      ),
+      worksheets: const [
+        WorksheetInfo(name: 'GEN', rowCount: 3, columnCount: 8),
+        WorksheetInfo(name: 'Clinic', rowCount: 3, columnCount: 8),
+      ],
+    );
+
+    final report = scanner.scan(
+      workbook: workbook,
+      readWorksheet: (_) => _validRows(),
+    );
+
+    expect(report.sections, hasLength(2));
+    expect(report.assignments, hasLength(14));
+    expect(report.regionCandidates, hasLength(2));
+    expect(report.regionCandidates.map((region) => region.sheetId).toSet(), {
+      0,
+      1,
+    });
+  });
+
   test('scans vertical date axes through the Grid XLSX import path', () {
     final workbook = WorkbookInfo(
       file: ImportFile(
