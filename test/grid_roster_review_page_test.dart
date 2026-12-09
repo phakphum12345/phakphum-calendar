@@ -182,6 +182,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final regionHeading = find.text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)');
+    await tester.ensureVisible(regionHeading);
+    await tester.tap(regionHeading);
+    await tester.pumpAndSettle();
+
     final splitAction = find.text('ยืนยันแยกเป็น Section อิสระ');
     await tester.ensureVisible(splitAction);
     await tester.tap(splitAction);
