@@ -344,51 +344,50 @@ class RosterTemplateCatalog {
           item.id == promotion.template.id,
     );
     final values = List<RosterTemplateRecord>.of(templates);
-    switch (promotion.status) {
-      case RosterTemplatePromotionStatus.promoted:
-        if (index != -1 ||
-            promotion.template.revisions.length != 1 ||
-            promotion.template.current.revision != 1) {
-          throw ArgumentError(
-            'A promoted template must be a new identity with revision 1.',
-          );
+    if (promotion.status == RosterTemplatePromotionStatus.promoted) {
+      if (index != -1 ||
+          promotion.template.revisions.length != 1 ||
+          promotion.template.current.revision != 1) {
+        throw ArgumentError(
+          'A promoted template must be a new identity with revision 1.',
+        );
+      }
+      values.add(promotion.template);
+    } else if (promotion.status == RosterTemplatePromotionStatus.revised) {
+      if (index == -1) {
+        throw ArgumentError(
+          'A revised template must already exist in this catalog.',
+        );
+      }
+      final existing = templates[index];
+      final next = promotion.template;
+      if (next.title != existing.title ||
+          next.revisions.length != existing.revisions.length + 1 ||
+          next.current.revision != existing.current.revision + 1 ||
+          next.current.semanticFingerprint ==
+              existing.current.semanticFingerprint) {
+        throw ArgumentError(
+          'A revision must append one changed version to the existing template.',
+        );
+      }
+      for (var revisionIndex = 0;
+          revisionIndex < existing.revisions.length;
+          revisionIndex++) {
+        if (jsonEncode(existing.revisions[revisionIndex].toJson()) !=
+            jsonEncode(next.revisions[revisionIndex].toJson())) {
+          throw ArgumentError('Existing template revisions are immutable.');
         }
-        values.add(promotion.template);
-        break;
-      case RosterTemplatePromotionStatus.revised:
-        if (index == -1) {
-          throw ArgumentError('A revised template must already exist in this catalog.');
-        }
-        final existing = templates[index];
-        final next = promotion.template;
-        if (next.title != existing.title ||
-            next.revisions.length != existing.revisions.length + 1 ||
-            next.current.revision != existing.current.revision + 1 ||
-            next.current.semanticFingerprint ==
-                existing.current.semanticFingerprint) {
-          throw ArgumentError(
-            'A revision must append one changed version to the existing template.',
-          );
-        }
-        for (var revisionIndex = 0;
-            revisionIndex < existing.revisions.length;
-            revisionIndex++) {
-          if (jsonEncode(existing.revisions[revisionIndex].toJson()) !=
-              jsonEncode(next.revisions[revisionIndex].toJson())) {
-            throw ArgumentError('Existing template revisions are immutable.');
-          }
-        }
-        values[index] = next;
-        break;
-      case RosterTemplatePromotionStatus.duplicate:
-        if (index == -1 ||
-            templates[index].current.semanticFingerprint !=
-                promotion.template.current.semanticFingerprint) {
-          throw ArgumentError(
-            'A duplicate promotion must resolve to an existing semantic match.',
-          );
-        }
-        return this;
+      }
+      values[index] = next;
+    } else {
+      if (index == -1 ||
+          templates[index].current.semanticFingerprint !=
+              promotion.template.current.semanticFingerprint) {
+        throw ArgumentError(
+          'A duplicate promotion must resolve to an existing semantic match.',
+        );
+      }
+      return this;
     }
     return RosterTemplateCatalog(values);
   }
