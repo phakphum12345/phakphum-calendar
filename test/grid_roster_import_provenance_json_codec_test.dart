@@ -35,6 +35,19 @@ void main() {
         croppedHeight: 600,
         cropRectInOriginalImage: null,
       ),
+      regionCandidates: [
+        GridRosterProvenanceRegionCandidate(
+          regionId: 'sheet-10:r0-2:c0-7',
+          sheetId: 10,
+          sheetTitle: 'X-OPD',
+          startRow: 0,
+          endRow: 2,
+          startColumn: 0,
+          endColumn: 7,
+          blankColumnGaps: const [3],
+          evidence: const ['blank_column_boundary_evidence'],
+        ),
+      ],
       sourceObservations: [
         RosterSourceObservation(
           id: 'ocr-observation-0001',
@@ -97,7 +110,8 @@ void main() {
 
   test('round-trips section, assignment, review and diagnostic evidence', () {
     final original = fixture();
-    final decoded = codec.decode(codec.encode(original));
+    final encoded = codec.encode(original);
+    final decoded = codec.decode(encoded);
 
     expect(decoded.importRunId, original.importRunId);
     expect(decoded.sourceRevisionId, original.sourceRevisionId);
@@ -108,6 +122,11 @@ void main() {
     expect(decoded.imageProvenance?.hasOriginalImageTransform, isFalse);
     expect(decoded.createdAtUtc, original.createdAtUtc);
     expect(decoded.sections.single.startDate, DateTime.utc(2026, 11, 16));
+    expect(decoded.regionCandidates, hasLength(1));
+    expect(decoded.regionCandidates.single.regionId, 'sheet-10:r0-2:c0-7');
+    expect(decoded.regionCandidates.single.blankColumnGaps, [3]);
+    expect(encoded, isNot(contains('sourceCells')));
+    expect(encoded, isNot(contains('สมชาย')));
     expect(decoded.assignments.map((item) => item.reviewDecision), [
       GridRosterReviewDecision.include,
       GridRosterReviewDecision.exclude,
@@ -136,6 +155,7 @@ void main() {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     final provenance = json['provenance']! as Map<String, Object?>;
     provenance.remove('sourceRevisionId');
+    provenance.remove('regionCandidates');
     provenance.remove('imageProvenance');
     provenance.remove('sourceObservations');
     final assignments = provenance['assignments']! as List<Object?>;
@@ -144,6 +164,7 @@ void main() {
     final decoded = codec.decode(jsonEncode(json));
 
     expect(decoded.sourceRevisionId, isNull);
+    expect(decoded.regionCandidates, isEmpty);
     expect(decoded.imageProvenance, isNull);
     expect(decoded.sourceObservations, isEmpty);
     expect(decoded.assignments.first.sourceLocationKind, isNull);
