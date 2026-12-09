@@ -208,7 +208,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noOwnedGoogleSheets =>
-      'No Google Sheets owned by this account were found.';
+      'No accessible Google Sheets were found for this account.';
 
   @override
   String get columnMapping => 'Column Mapping';
