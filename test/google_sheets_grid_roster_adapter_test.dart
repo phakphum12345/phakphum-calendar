@@ -14,6 +14,8 @@ void main() {
     expect(report.sourceSheetCount, 2);
     expect(report.sourceFingerprint, startsWith('sha256:'));
     expect(report.sections, hasLength(2));
+    expect(report.regionCandidates, hasLength(2));
+    expect(report.regionCandidates.map((region) => region.sheetId).toSet(), {41, 73});
     expect(report.assignments, hasLength(2));
     expect(report.sheetSummaries.map((item) => item.sheetId), [41, 73]);
     expect(report.assignments.map((item) => item.spreadsheetId).toSet(),
