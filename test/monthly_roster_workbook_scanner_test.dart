@@ -63,6 +63,31 @@ void main() {
     expect(report.dateRanges.map((range) => range.start.month).toSet(), {11, 12});
   });
 
+  test('retains blank spacer-column coordinates in workbook region evidence', () {
+    final report = const MonthlyRosterWorkbookScanner().scan(
+      snapshots: [
+        SheetSnapshot(
+          title: 'X-OPD',
+          spreadsheetId: 'book-xopd',
+          sheetId: 42,
+          rows: [
+            ['X-OPD ประจำเดือน พฤศจิกายน พ.ศ. 2569'],
+            ['วันที่', 1, null, 3],
+            ['เวรเช้า', 'นาย ก', null, 'นาย ข'],
+          ],
+        ),
+      ],
+      spreadsheetId: 'book-xopd',
+      spreadsheetTitle: 'X-OPD',
+    );
+
+    expect(report.regionCandidates, hasLength(1));
+    expect(report.regionCandidates.single.sheetId, 42);
+    expect(report.regionCandidates.single.startColumn, 0);
+    expect(report.regionCandidates.single.endColumn, 3);
+    expect(report.regionCandidates.single.blankColumnGaps, [2]);
+  });
+
   test('reports an empty workbook without inventing sheets or blocks', () {
     final report = const MonthlyRosterWorkbookScanner().scan(
       snapshots: const [],
