@@ -395,11 +395,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   String _sectionContextKey(MonthlyRosterSection section) =>
       GridRosterSectionContext.idFor(section);
 
-  void _refreshSectionContexts() {
-    final previous = _reviewContext;
+  Map<String, GridRosterSectionContext> _sectionContextMap(
+    Iterable<MonthlyRosterSection> sections,
+  ) {
     final contexts = <String, GridRosterSectionContext>{};
-    for (final section in previous.session.sections) {
-      final source = section.assessment.section;
+    for (final source in sections) {
       final id = _sectionContextKey(source);
       if (!(_sectionContextEnabled[id] ?? false)) continue;
       contexts[id] = GridRosterSectionContext(
@@ -413,6 +413,14 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             : _sectionCalendarIds[id]?.trim(),
       );
     }
+    return contexts;
+  }
+
+  void _refreshSectionContexts() {
+    final previous = _reviewContext;
+    final contexts = _sectionContextMap(
+      previous.session.sections.map((item) => item.assessment.section),
+    );
     final session = widget.workflow.reviewSessionBuilder.build(
       report: MonthlyRosterParseReport(
         sections: previous.session.sections
@@ -731,6 +739,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         ]),
         sourceSheetCount: currentSession.sourceSheetCount,
         sourceFingerprint: currentSession.sourceFingerprint,
+        sourceObservations: currentSession.sourceObservations,
+        imageProvenance: currentSession.imageProvenance,
       );
       final nextSession = widget.workflow.reviewSessionBuilder.build(
         report: report,
@@ -739,6 +749,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sourceFingerprint: currentSession.sourceFingerprint,
         targetScheduleId: currentSession.targetScheduleId,
         targetScheduleRevision: currentSession.targetScheduleRevision,
+        sectionContexts: _sectionContextMap(nextSections),
       );
       final sectionId = GridRosterCanonicalConverter.sectionIdFor(
         currentSession.sourceFingerprint,
@@ -826,6 +837,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         warnings: _reviewContext.session.warnings,
         sourceSheetCount: _reviewContext.session.sourceSheetCount,
         sourceFingerprint: _reviewContext.session.sourceFingerprint,
+        sourceObservations: _reviewContext.session.sourceObservations,
+        imageProvenance: _reviewContext.session.imageProvenance,
       );
       final nextSession = widget.workflow.reviewSessionBuilder.build(
         report: report,
@@ -834,6 +847,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sourceFingerprint: _reviewContext.session.sourceFingerprint,
         targetScheduleId: _reviewContext.session.targetScheduleId,
         targetScheduleRevision: _reviewContext.targetScheduleRevision,
+        sectionContexts: _sectionContextMap(sections),
       );
       setState(() {
         _reviewContext = GridRosterImportReviewContext(
