@@ -116,6 +116,13 @@ class GridRosterReviewSessionBuilder {
       final assessment = sectionClassifier.assess(section);
       final contextId = GridRosterSectionContext.idFor(section);
       final context = sectionContexts[contextId];
+      if (context != null && context.id != contextId) {
+        throw ArgumentError.value(
+          context.id,
+          'sectionContexts[$contextId].id',
+          'Context id must match the source section identity.',
+        );
+      }
       // When context isolation is enabled, an unconfigured section fails
       // closed: no staff or shift definitions leak in from another context.
       final scopedEmployees = sectionContexts.isEmpty
