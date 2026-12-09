@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../core/utils/calendar_event_matcher.dart';
 import '../models/calendar_busy_period.dart';
+import '../models/shift_alert.dart';
 import '../models/shift.dart';
 
 /// Calendar operations required by the legacy application workflow.
@@ -30,7 +31,36 @@ abstract interface class LegacyCalendarGateway {
   Future<void> deleteEvent(http.Client client, {required String eventId});
 }
 
-class CalendarService implements LegacyCalendarGateway {
+/// Conditional write capability for legacy conflict actions. Implementations
+/// must compare the preview ETag and, for managed duplicates, re-check ownership
+/// before sending an If-Match mutation.
+abstract interface class ConditionalLegacyCalendarGateway {
+  Future<List<ManagedCalendarDuplicateEvent>> findManagedDuplicateEventSnapshots(
+    http.Client client, {
+    required int year,
+    required int month,
+    required List<Shift> desiredShifts,
+  });
+
+  Future<void> deleteEventConditionally(
+    http.Client client, {
+    required String eventId,
+    required String expectedEtag,
+    String? expectedManagedKey,
+  });
+
+  Future<void> appendTimelineRecordConditionally(
+    http.Client client, {
+    required String eventId,
+    required String expectedEtag,
+    required String expectedSummary,
+    required DateTime expectedStart,
+    required String record,
+  });
+}
+
+class CalendarService
+    implements LegacyCalendarGateway, ConditionalLegacyCalendarGateway {
   const CalendarService();
 
   static const sourceApp = 'phakphum_shift_calendar';
