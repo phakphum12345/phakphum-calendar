@@ -187,6 +187,48 @@ void main() {
     expect(decoded.assignments.first.sourceLocationKind, isNull);
   });
 
+  test('rejects accepted section bounds that do not match a source candidate', () {
+    final original = fixture();
+    final section = original.sections.single;
+    final mismatchedSection = GridRosterProvenanceSection(
+      sectionId: section.sectionId,
+      title: section.title,
+      readinessCode: section.readinessCode,
+      startDate: section.startDate,
+      endDate: section.endDate,
+      sourceRegionId: section.sourceRegionId,
+      sourceRegionStartRow: section.sourceRegionStartRow,
+      sourceRegionEndRow: section.sourceRegionEndRow,
+      sourceRegionStartColumn: section.sourceRegionStartColumn,
+      sourceRegionEndColumn: 6,
+      reasonCodes: section.reasonCodes,
+      ocrObservationIds: section.ocrObservationIds,
+    );
+
+    expect(
+      () => GridRosterImportProvenance(
+        importRunId: original.importRunId,
+        sourceFingerprint: original.sourceFingerprint,
+        parserVersion: original.parserVersion,
+        createdAtUtc: original.createdAtUtc,
+        targetScheduleId: original.targetScheduleId,
+        targetScheduleRevision: original.targetScheduleRevision,
+        lifecycle: original.lifecycle,
+        acceptedScheduleFingerprint: original.acceptedScheduleFingerprint,
+        sourceRevisionId: original.sourceRevisionId,
+        imageProvenance: original.imageProvenance,
+        ocrLayoutReview: original.ocrLayoutReview,
+        sectionOcrLayoutReviews: original.sectionOcrLayoutReviews,
+        regionCandidates: original.regionCandidates,
+        sourceObservations: original.sourceObservations,
+        sections: [mismatchedSection],
+        assignments: original.assignments,
+        diagnostics: original.diagnostics,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('unsupported schema versions fail explicitly', () {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     json['version'] = 2;
