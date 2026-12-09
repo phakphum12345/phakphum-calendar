@@ -327,6 +327,21 @@ class RosterTemplateCatalog {
   List<RosterTemplateRecord> visibleTo(RosterTemplateScope scope) =>
       List.unmodifiable(templates.where((item) => item.scope == scope));
 
+  RosterTemplateCatalog apply(RosterTemplatePromotion promotion) {
+    final index = templates.indexWhere(
+      (item) =>
+          item.scope == promotion.template.scope &&
+          item.id == promotion.template.id,
+    );
+    final values = List<RosterTemplateRecord>.of(templates);
+    if (index == -1) {
+      values.add(promotion.template);
+    } else if (promotion.status != RosterTemplatePromotionStatus.duplicate) {
+      values[index] = promotion.template;
+    }
+    return RosterTemplateCatalog(values);
+  }
+
   RosterTemplatePromotion promote({
     required String templateId,
     required String title,
