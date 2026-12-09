@@ -8,6 +8,7 @@ import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_section_context.dart';
 
 void main() {
   const builder = GridRosterReviewSessionBuilder();
@@ -60,6 +61,51 @@ void main() {
     expect(committed.acceptedScheduleFingerprint, 'sha256:accepted-1');
   });
 
+
+  test('rejects employee selections outside an isolated section context', () {
+    final session = _session(
+      builder,
+      contextIsolation: true,
+      shiftTemplates: const [
+        ShiftTemplate(
+          id: 'template-gen',
+          code: 'GEN',
+          name: 'GEN clinic',
+          shortName: 'GEN',
+          startTime: Duration(hours: 7, minutes: 30),
+          endTime: Duration(hours: 12),
+          color: 0xff123456,
+          workingHours: 4.5,
+        ),
+      ],
+    );
+    final source = session.assignments.single.source;
+    final sourceId = GridRosterCanonicalConverter.assignmentId(
+      session.sourceFingerprint,
+      source,
+    );
+
+    expect(
+      () => converter.convert(
+        session: session,
+        targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
+        employees: [_employee],
+        shiftTemplates: const [],
+        decisions: {
+          sourceId: GridRosterAssignmentDecision(
+            include: true,
+            employeeId: _employee.id,
+            reviewerId: 'reviewer-1',
+            reviewedAtUtc: createdAt,
+          ),
+        },
+        importRunId: 'run-context-rejected',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: createdAt,
+      ),
+      throwsA(isA<GridRosterCanonicalConversionException>()),
+    );
+  });
 
   test('persists a reviewer-confirmed OCR layout mapping with its source', () {
     final observations = [
@@ -764,6 +810,7 @@ GridRosterReviewSession _session(
   String rowLabel = 'GEN',
   List<ShiftTemplate> shiftTemplates = const [],
   List<RosterSourceObservation> sourceObservations = const [],
+  bool contextIsolation = false,
 }) {
   final report = MonthlyRosterParseReport(
     sections: [
@@ -797,6 +844,7 @@ GridRosterReviewSession _session(
     warnings: const [],
     sourceObservations: sourceObservations,
   );
+  final contextId = GridRosterSectionContext.idFor(report.sections.single);
   return builder.build(
     report: report,
     employees: [_employee],
@@ -804,6 +852,17 @@ GridRosterReviewSession _session(
     sourceFingerprint: 'sha256:source-1',
     targetScheduleId: 'schedule-1',
     targetScheduleRevision: 'revision-1',
+    sectionContexts: contextIsolation
+        ? {
+            contextId: GridRosterSectionContext(
+              id: contextId,
+              employeeIds: const {'another-employee'},
+              shiftTemplateIds: const {'template-gen'},
+              calendarSystem: GridRosterCalendarSystem.gregorian,
+              timeZone: 'Asia/Bangkok',
+            ),
+          }
+        : const {},
   );
 }
 
