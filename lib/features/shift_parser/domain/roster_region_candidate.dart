@@ -1,4 +1,5 @@
 import 'normalized_cell.dart';
+import 'roster_source_location.dart';
 
 /// A source-coordinate region proposed for independent roster interpretation.
 ///
@@ -16,6 +17,10 @@ class RosterRegionCandidate {
     required this.evidence,
     this.blankRowGaps = const [],
     this.blankColumnGaps = const [],
+    this.spreadsheetId = '',
+    this.spreadsheetTitle = '',
+    this.timeZone,
+    this.sourceLocationKind = RosterSourceLocationKind.unknown,
   });
 
   final String id;
@@ -33,6 +38,10 @@ class RosterRegionCandidate {
 
   /// Original zero-based coordinates of blank columns retained as boundary evidence.
   final List<int> blankColumnGaps;
+  final String spreadsheetId;
+  final String spreadsheetTitle;
+  final String? timeZone;
+  final RosterSourceLocationKind sourceLocationKind;
 
   bool get requiresReview => true;
   bool get isAcceptedContext => false;
