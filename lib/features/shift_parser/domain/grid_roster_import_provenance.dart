@@ -157,6 +157,11 @@ class GridRosterProvenanceSection {
     required List<String> reasonCodes,
     this.startDate,
     this.endDate,
+    this.sourceRegionId,
+    this.sourceRegionStartRow,
+    this.sourceRegionEndRow,
+    this.sourceRegionStartColumn,
+    this.sourceRegionEndColumn,
     List<String> ocrObservationIds = const [],
   }) : reasonCodes = List.unmodifiable(reasonCodes),
        ocrObservationIds = List.unmodifiable(ocrObservationIds) {
@@ -169,6 +174,24 @@ class GridRosterProvenanceSection {
     if (startDate != null && endDate!.isBefore(startDate!)) {
       throw ArgumentError('Section endDate must not precede startDate.');
     }
+    final regionBounds = [
+      sourceRegionStartRow,
+      sourceRegionEndRow,
+      sourceRegionStartColumn,
+      sourceRegionEndColumn,
+    ];
+    if (sourceRegionId == null) {
+      if (regionBounds.any((value) => value != null)) {
+        throw ArgumentError('Section region bounds require a sourceRegionId.');
+      }
+    } else {
+      _requireText(sourceRegionId!, 'sourceRegionId');
+      if (regionBounds.any((value) => value == null || value < 0) ||
+          sourceRegionEndRow! < sourceRegionStartRow! ||
+          sourceRegionEndColumn! < sourceRegionStartColumn!) {
+        throw ArgumentError('Section source-region bounds must be complete, non-negative and ordered.');
+      }
+    }
     if (this.ocrObservationIds.any((id) => id.trim().isEmpty) ||
         this.ocrObservationIds.toSet().length != this.ocrObservationIds.length) {
       throw ArgumentError('Section OCR observation IDs must be unique and non-empty.');
@@ -180,6 +203,12 @@ class GridRosterProvenanceSection {
   final String readinessCode;
   final DateTime? startDate;
   final DateTime? endDate;
+  /// Accepted source-region identity and original worksheet bounds, if split.
+  final String? sourceRegionId;
+  final int? sourceRegionStartRow;
+  final int? sourceRegionEndRow;
+  final int? sourceRegionStartColumn;
+  final int? sourceRegionEndColumn;
   final List<String> reasonCodes;
   /// OCR evidence explicitly attached to assignments in this source section.
   /// Unselected observations, including blank spacers, remain unassigned.
