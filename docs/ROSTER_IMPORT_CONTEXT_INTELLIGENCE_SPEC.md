@@ -304,7 +304,26 @@ Migration requirements:
 5. Reject mismatched source fingerprints, coordinate spaces, context ownership, reviewer attestations and unknown observation IDs.
 6. Test rollback/recovery across interrupted writes and CAS conflicts.
 
-## 16. Acceptance matrix
+## 16. Source-first reusable template catalog
+
+Templates are optional learned aids. They MUST NEVER be prerequisites for importing a source, define the source's truth, or force a source to conform to a previously seen layout.
+
+Normative requirements:
+
+1. **Source is authoritative.** Every import begins by inspecting the current source. Extracted values, dates, labels, blanks, merged-cell relationships, worksheet/page identity and coordinates come from that source. A template may propose interpretations, but every proposal must be checked against current-source evidence.
+2. **No template selection gate.** The normal import flow MUST NOT require users to choose, name, configure or pre-register a template before the system reads a source. The system discovers the structure first and may reuse a compatible template internally.
+3. **Unbounded logical catalog.** The product MUST NOT hard-code a finite list or arbitrary application-level maximum for template count, clinic names, departments, headers, shift labels, date periods or layout families. Storage, rate and resource protections may impose configurable operational quotas, but quotas must be explicit, observable and recoverable; they must not silently discard or merge user templates.
+4. **Create, reuse or revise from evidence.** After source analysis and reviewer validation, the system may create a new reusable template, reuse a semantically compatible existing template, or create a new revision of the matching template. A new clinic, worksheet name, column index, month or shift label alone is not sufficient reason to create a duplicate template.
+5. **Semantic duplicate detection.** Compare normalized structure and meaning rather than display names alone: header roles and hierarchy, axis/orientation, date encoding, staff/shift dimensions, context boundaries, shift dictionary semantics, source-format traits and relevant validation rules. Preserve distinct templates when meaning or scope differs, even if titles look alike. Surface ambiguous matches instead of silently merging them.
+6. **Versioned, scoped ownership.** Templates have stable identity, immutable revisions, provenance and explicit scope (personal, clinic/unit, department or organization). Scope inheritance is explicit and permission-checked. A revision records what changed, its evidence, validation status and compatibility.
+7. **Context is not a template.** Each import creates source-specific Roster Contexts with their own period, source locations, staff/shift interpretation, diagnostics and review decisions. Reusing a template MUST NOT share mutable context state or leak dates, people, aliases, shift meanings, overrides or reviewer decisions between imports.
+8. **No retroactive mutation.** Updating a template never silently changes an already reviewed or committed import. Reprocessing requires an explicit source/template revision comparison and reviewer-visible preview; prior decisions and provenance remain auditable.
+9. **Safe learning.** Unreviewed or ambiguous parser guesses MUST NOT become trusted reusable rules. Only evidence-backed, validated interpretations can be promoted, with reviewer authority and source/parser/template revision recorded. Corrections may inform a candidate revision but must not rewrite historical evidence.
+10. **Explainability and recovery.** For each reused or proposed template, show the matched features, confidence, scope and revision. Users can inspect, reject or correct the proposal. Catalog operations must support audit, export/backup, restore and duplicate resolution without losing provenance.
+
+Minimum acceptance tests include: arbitrary unseen header labels; new clinic and shift names; unlimited logical catalog growth under configured operational quotas; exact and near-duplicate templates; same title with different semantics; same semantics with different worksheet names/positions/months; scope and permission isolation; template revision after correction; source change after template update; replay of historical imports; and proof that the source is still parsed when no template matches.
+
+## 17. Acceptance matrix
 
 All rows start **OPEN / NOT ACCEPTED** until linked to current source, tests and exact runtime evidence. A related existing implementation is not proof that the full row passes.
 
@@ -335,8 +354,14 @@ All rows start **OPEN / NOT ACCEPTED** until linked to current source, tests and
 | RCI-023 | Accessibility and usability | Keyboard, screen reader, responsive review and localized diagnostics |
 | RCI-024 | Regression and migration | Legacy journals, schema compatibility and full regression suite |
 | RCI-025 | End-to-end channel parity | XLSX, Sheets, OCR image, PDF and supported delimited/URL paths converge on same review/commit contract |
+| RCI-026 | Source-first import without template gate | A never-seen source is parsed without selecting or pre-registering a template |
+| RCI-027 | Dynamic reusable template catalog | No hard-coded catalog size or finite list; configurable operational quotas are explicit and non-destructive |
+| RCI-028 | Semantic duplicate detection | Exact/near duplicates are distinguished from same-title/different-meaning templates |
+| RCI-029 | Template identity, scope and revisions | Immutable revisions, explicit scope, permission checks and auditable promotion |
+| RCI-030 | Template/context isolation | Reuse does not leak mutable dates, staff, shifts, decisions or overrides across imports |
+| RCI-031 | Safe template learning and replay | Only validated evidence promotes rules; historical imports remain unchanged and replayable |
 
-## 17. Required adversarial and real-source test corpus
+## 18. Required adversarial and real-source test corpus
 
 The test corpus MUST include synthetic and permissioned/de-identified real sources. Synthetic fixtures validate deterministic edge cases; they do not replace original-workbook acceptance.
 
@@ -362,11 +387,11 @@ Minimum cases:
 
 Every failure fixture must assert both the expected diagnostic and that no incorrect Schedule assignment is produced.
 
-## 18. Definition of Done
+## 19. Definition of Done
 
 The roster import workstream is complete only when:
 
-- All RCI-001–RCI-025 rows have an explicit status and linked source/test/evidence.
+- All RCI-001–RCI-031 rows have an explicit status and linked source/test/evidence.
 - No critical row is marked complete from documentation or unit tests alone.
 - Every supported import channel reaches the same canonical context/review/commit contract.
 - Context isolation and source fidelity pass adversarial tests.
@@ -376,7 +401,7 @@ The roster import workstream is complete only when:
 - Production-only requirements are either verified with owner-controlled evidence or explicitly remain BLOCKED and prevent an unconditional full-production completion claim.
 - The final diff, review state, base/head SHAs and post-merge verification are recorded.
 
-## 19. Known gaps at specification creation
+## 20. Known gaps at specification creation
 
 The integration branch already contains useful foundations: multi-section XLSX parsing, date anomaly handling, Google Sheets import, OCR word/line observations, image lineage/crop work, reviewer-selected OCR header axes, assignment-to-observation mapping, section-scoped OCR observation ownership and journal round-trip tests.
 
