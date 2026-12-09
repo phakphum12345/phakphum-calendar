@@ -141,6 +141,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(orientationLabel, findsOneWidget);
     expect(find.text('วันที่ตามคอลัมน์'), findsOneWidget);
+    expect(find.text('เลือกหัววันที่หลายระดับ'), findsOneWidget);
+    expect(find.text('เลือกหัวบุคลากรหลายระดับ'), findsOneWidget);
   });
 
   testWidgets(
@@ -268,6 +270,30 @@ void main() {
       await tester.scrollUntilVisible(betaOrientation, 180, scrollable: find.byType(Scrollable).first);
       expect(tester.widget<DropdownButtonFormField<GridRosterOcrLayoutOrientation>>(betaOrientation).initialValue,
           GridRosterOcrLayoutOrientation.datesDownRows);
+
+      // Header axes are independently selected and persisted per Section.
+      final alphaDateHeader = find.byKey(ValueKey('ocr-date-header-$alphaId-0'));
+      await tester.scrollUntilVisible(alphaDateHeader, 180, scrollable: find.byType(Scrollable).first);
+      await tester.tap(alphaDateHeader);
+      await tester.pumpAndSettle();
+      final alphaEmployeeHeader = find.byKey(ValueKey('ocr-employee-header-$alphaId-0'));
+      await tester.scrollUntilVisible(alphaEmployeeHeader, 180, scrollable: find.byType(Scrollable).first);
+      await tester.tap(alphaEmployeeHeader);
+      await tester.pumpAndSettle();
+
+      final betaDateHeader = find.byKey(ValueKey('ocr-date-header-$betaId-0'));
+      await tester.scrollUntilVisible(betaDateHeader, 180, scrollable: find.byType(Scrollable).first);
+      await tester.tap(betaDateHeader);
+      await tester.pumpAndSettle();
+      final betaEmployeeHeader = find.byKey(ValueKey('ocr-employee-header-$betaId-0'));
+      await tester.scrollUntilVisible(betaEmployeeHeader, 180, scrollable: find.byType(Scrollable).first);
+      await tester.tap(betaEmployeeHeader);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<CheckboxListTile>(alphaDateHeader).value, isTrue);
+      expect(tester.widget<CheckboxListTile>(alphaEmployeeHeader).value, isTrue);
+      expect(tester.widget<CheckboxListTile>(betaDateHeader).value, isTrue);
+      expect(tester.widget<CheckboxListTile>(betaEmployeeHeader).value, isTrue);
     },
   );
 
