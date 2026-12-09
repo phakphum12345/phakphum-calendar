@@ -615,7 +615,12 @@ void main() {
       find.text('คำแนะนำพนักงาน: ${aliasEmployee.displayName}'),
       findsOneWidget,
     );
-    final checkboxFinder = find.byType(CheckboxListTile).first;
+    final checkboxFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is CheckboxListTile &&
+          widget.title is Text &&
+          (widget.title as Text).data == 'นำรายการนี้เข้า Schedule',
+    );
     // The fixed commit bar occupies the bottom of the test viewport. Bring
     // the assignment control fully into the ListView's visible area before
     // tapping; otherwise the tap can land on the commit bar underneath it.
@@ -809,7 +814,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final scrollable = find.byType(Scrollable).first;
+    final scrollable = find.ancestor(
+        of: find.byKey(const ValueKey('grid-roster-review-list')),
+        matching: find.byType(Scrollable),
+      ).first;
     final choices = find.text('เลือกวิธีจัดการ');
     expect(choices, findsOneWidget);
     await tester.scrollUntilVisible(
@@ -841,7 +849,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('X-OPD A'),
       250,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.ancestor(
+        of: find.byKey(const ValueKey('grid-roster-review-list')),
+        matching: find.byType(Scrollable),
+      ).first,
     );
     expect(
       find.textContaining('ข้าม Section นี้ทั้งส่วน จะไม่นำรายการเวร'),
@@ -850,7 +861,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('X-OPD B'),
       250,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.ancestor(
+        of: find.byKey(const ValueKey('grid-roster-review-list')),
+        matching: find.byType(Scrollable),
+      ).first,
     );
     expect(
       find.textContaining('กลับไปแก้ไฟล์ต้นฉบับและนำเข้าใหม่ — ยังบันทึก'),
