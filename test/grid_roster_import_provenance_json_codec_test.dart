@@ -63,6 +63,11 @@ void main() {
           readinessCode: 'ready',
           startDate: DateTime.utc(2026, 11, 16),
           endDate: DateTime.utc(2026, 12, 15),
+          sourceRegionId: 'sheet-10:r0-2:c0-7',
+          sourceRegionStartRow: 0,
+          sourceRegionEndRow: 2,
+          sourceRegionStartColumn: 0,
+          sourceRegionEndColumn: 7,
           reasonCodes: const [],
         ),
       ],
@@ -122,6 +127,11 @@ void main() {
     expect(decoded.imageProvenance?.hasOriginalImageTransform, isFalse);
     expect(decoded.createdAtUtc, original.createdAtUtc);
     expect(decoded.sections.single.startDate, DateTime.utc(2026, 11, 16));
+    expect(decoded.sections.single.sourceRegionId, 'sheet-10:r0-2:c0-7');
+    expect(decoded.sections.single.sourceRegionStartRow, 0);
+    expect(decoded.sections.single.sourceRegionEndRow, 2);
+    expect(decoded.sections.single.sourceRegionStartColumn, 0);
+    expect(decoded.sections.single.sourceRegionEndColumn, 7);
     expect(decoded.regionCandidates, hasLength(1));
     expect(decoded.regionCandidates.single.regionId, 'sheet-10:r0-2:c0-7');
     expect(decoded.regionCandidates.single.blankColumnGaps, [3]);
@@ -156,6 +166,13 @@ void main() {
     final provenance = json['provenance']! as Map<String, Object?>;
     provenance.remove('sourceRevisionId');
     provenance.remove('regionCandidates');
+    final sections = provenance['sections']! as List<Object?>;
+    final section = sections.single! as Map<String, Object?>;
+    section.remove('sourceRegionId');
+    section.remove('sourceRegionStartRow');
+    section.remove('sourceRegionEndRow');
+    section.remove('sourceRegionStartColumn');
+    section.remove('sourceRegionEndColumn');
     provenance.remove('imageProvenance');
     provenance.remove('sourceObservations');
     final assignments = provenance['assignments']! as List<Object?>;
