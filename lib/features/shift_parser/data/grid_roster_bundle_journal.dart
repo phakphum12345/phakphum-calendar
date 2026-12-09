@@ -181,6 +181,7 @@ class GridRosterBundleJournal {
       ocrLayoutReview: preparedProvenance.ocrLayoutReview,
       sectionOcrLayoutReviews: preparedProvenance.sectionOcrLayoutReviews,
       sourceObservations: preparedProvenance.sourceObservations,
+      regionCandidates: preparedProvenance.regionCandidates,
       sections: preparedProvenance.sections,
       assignments: preparedProvenance.assignments,
       diagnostics: preparedProvenance.diagnostics,
