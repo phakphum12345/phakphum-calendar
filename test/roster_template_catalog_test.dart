@@ -65,6 +65,45 @@ void main() {
     expect(second.layout.assignmentAxisOffsets, [1, 2]);
   });
 
+  test('learns vertical date and assignment axes from source coordinates', () {
+    final section = MonthlyRosterSection(
+      title: 'Vertical source',
+      headerRowIndex: 0,
+      assignments: const [],
+      orientation: RosterGridOrientation.datesDownRows,
+      dateColumns: [
+        MonthlyRosterDateColumn(
+          columnIndex: 5,
+          rowIndex: 8,
+          displayedDay: 1,
+          date: DateTime(2026, 8, 1),
+        ),
+        MonthlyRosterDateColumn(
+          columnIndex: 5,
+          rowIndex: 9,
+          displayedDay: 2,
+          date: DateTime(2026, 8, 2),
+        ),
+      ],
+      rosterRows: const [
+        MonthlyRosterRow(rowIndex: 8, columnIndex: 3, label: 'เวรเช้า'),
+        MonthlyRosterRow(rowIndex: 9, columnIndex: 5, label: 'เวรดึก'),
+      ],
+    );
+
+    final learned = RosterTemplateCandidate.fromReviewedSection(
+      section: section,
+      sourceFingerprint: 'vertical-source',
+      reviewerId: 'reviewer-vertical',
+      reviewedAt: DateTime.utc(2026, 12, 11),
+    );
+
+    expect(learned.layout.orientation, RosterGridOrientation.datesDownRows);
+    expect(learned.layout.dateAxisOffsets, [0, 1]);
+    expect(learned.layout.assignmentAxisOffsets, [0, 2]);
+    expect(learned.layout.shiftLabels, ['เวรเช้า', 'เวรดึก']);
+  });
+
   test('same title with different layout semantics is not a duplicate', () {
     final first = candidate();
     final changed = candidate(
@@ -194,7 +233,7 @@ void main() {
 
   test('catalog codec and repository preserve revisions and scope', () async {
     SharedPreferences.setMockInitialValues({});
-    final repository = SharedPreferencesRosterTemplateCatalogRepository();
+    final repository = SharedPreferencesRosterTemplateCatalogRepository(\n      preferences: SharedPreferencesAsync(),\n    );
     final catalog = RosterTemplateCatalog(const []);
     final promotion = catalog.promote(
       templateId: 'layout-a',
