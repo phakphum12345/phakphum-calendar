@@ -34,6 +34,15 @@ void main() {
     expect(changed.sourceFingerprint, isNot(first.sourceFingerprint));
   });
 
+  test('preserves hidden worksheet state and fingerprints visibility', () {
+    final visible = adapter.scan(_snapshot());
+    final hidden = adapter.scan(_snapshot(firstSheetHidden: true));
+
+    expect(visible.sheetSummaries.first.hidden, isFalse);
+    expect(hidden.sheetSummaries.first.hidden, isTrue);
+    expect(hidden.sourceFingerprint, isNot(visible.sourceFingerprint));
+  });
+
   test('preserves merged-cell coordinates and blank spacer cells', () {
     final report = adapter.scan(_snapshot());
     final section = report.sections.first;
@@ -57,7 +66,10 @@ void main() {
   });
 }
 
-SpreadsheetSnapshot _snapshot({String firstWorker = 'นาย ก'}) {
+SpreadsheetSnapshot _snapshot({
+  String firstWorker = 'นาย ก',
+  bool firstSheetHidden = false,
+}) {
   return SpreadsheetSnapshot(
     spreadsheetId: 'google-sheet-123',
     title: 'ตารางเวรทดสอบ',
@@ -70,6 +82,7 @@ SpreadsheetSnapshot _snapshot({String firstWorker = 'นาย ก'}) {
         shiftLabel: 'GEN',
         worker: firstWorker,
         merged: true,
+        hidden: firstSheetHidden,
         includeFormula: true,
       ),
       _sheet(
@@ -89,12 +102,14 @@ SpreadsheetSheetSnapshot _sheet({
   required String worker,
   bool merged = false,
   bool includeFormula = false,
+  bool hidden = false,
 }) {
   return SpreadsheetSheetSnapshot(
     sheetId: id,
     title: title,
     rowCount: 3,
     columnCount: 8,
+    hidden: hidden,
     mergedRanges: merged
         ? [
             SheetGridRange(
