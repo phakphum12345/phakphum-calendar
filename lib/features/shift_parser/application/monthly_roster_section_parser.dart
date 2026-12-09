@@ -141,6 +141,11 @@ class MonthlyRosterSectionParser {
       timeZone: null,
       cells: List.unmodifiable(cells),
       sourceLocationKind: section.sourceLocationKind,
+      sourceRegionId: section.sourceRegionId,
+      sourceRegionStartRow: section.sourceRegionStartRow,
+      sourceRegionEndRow: section.sourceRegionEndRow,
+      sourceRegionStartColumn: section.sourceRegionStartColumn,
+      sourceRegionEndColumn: section.sourceRegionEndColumn,
     );
     final rebuilt = parse(input).sections.where(
       (candidate) =>
@@ -245,6 +250,11 @@ class MonthlyRosterSectionParser {
       timeZone: null,
       cells: List.unmodifiable(cells),
       sourceLocationKind: section.sourceLocationKind,
+      sourceRegionId: section.sourceRegionId,
+      sourceRegionStartRow: section.sourceRegionStartRow,
+      sourceRegionEndRow: section.sourceRegionEndRow,
+      sourceRegionStartColumn: section.sourceRegionStartColumn,
+      sourceRegionEndColumn: section.sourceRegionEndColumn,
     );
     final rebuilt = parse(input).sections.where(
       (candidate) =>
