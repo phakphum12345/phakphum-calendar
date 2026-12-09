@@ -113,11 +113,13 @@ class GridRosterReviewSessionBuilder {
     required String targetScheduleId,
     required String targetScheduleRevision,
     Map<String, GridRosterSectionContext> sectionContexts = const {},
+    bool? contextIsolationEnabled,
   }) {
     _requireValue(sourceFingerprint, 'sourceFingerprint');
     _requireValue(targetScheduleId, 'targetScheduleId');
     _requireValue(targetScheduleRevision, 'targetScheduleRevision');
 
+    final isolateSections = contextIsolationEnabled ?? sectionContexts.isNotEmpty;
     final employeeSnapshot = employees.toList(growable: false);
     final templateSnapshot = shiftTemplates.toList(growable: false);
     final sections = <GridRosterSectionReview>[];
@@ -135,14 +137,14 @@ class GridRosterReviewSessionBuilder {
       }
       // When context isolation is enabled, an unconfigured section fails
       // closed: no staff or shift definitions leak in from another context.
-      final scopedEmployees = sectionContexts.isEmpty
+      final scopedEmployees = !isolateSections
           ? employeeSnapshot
           : context == null
               ? const <Employee>[]
               : employeeSnapshot
                   .where((employee) => context.employeeIds.contains(employee.id))
                   .toList(growable: false);
-      final scopedTemplates = sectionContexts.isEmpty
+      final scopedTemplates = !isolateSections
           ? templateSnapshot
           : context == null
               ? const <ShiftTemplate>[]
@@ -162,7 +164,7 @@ class GridRosterReviewSessionBuilder {
           shiftRule: shiftAdapter.resolveRuleForLabel(
             assignment.rowLabel,
             shiftTemplates: scopedTemplates,
-            allowBuiltInRules: sectionContexts.isEmpty,
+            allowBuiltInRules: !isolateSections,
           ),
           sectionBlocked: blocked,
           contextId: contextId,
@@ -175,7 +177,7 @@ class GridRosterReviewSessionBuilder {
           assessment: assessment,
           assignments: assignments,
           context: context,
-          contextConfigured: sectionContexts.isEmpty || context != null,
+          contextConfigured: !isolateSections || context != null,
         ),
       );
     }
@@ -190,7 +192,7 @@ class GridRosterReviewSessionBuilder {
       sourceObservations: report.sourceObservations,
       regionCandidates: report.regionCandidates,
       imageProvenance: report.imageProvenance,
-      contextIsolationEnabled: sectionContexts.isNotEmpty,
+      contextIsolationEnabled: isolateSections,
     );
   }
 
