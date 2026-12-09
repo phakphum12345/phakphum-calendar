@@ -40,7 +40,7 @@ MonthlyRosterSection _section({
         date: DateTime(2026, 12, 2),
       ),
     ],
-    rosterRows: const [
+    rosterRows: [
       MonthlyRosterRow(rowIndex: 10, columnIndex: 2, label: firstShiftLabel),
       MonthlyRosterRow(rowIndex: 11, columnIndex: 2, label: secondShiftLabel),
     ],
