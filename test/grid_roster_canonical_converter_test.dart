@@ -107,6 +107,53 @@ void main() {
     );
   });
 
+  test('rejects shift template selections outside an isolated section context', () {
+    const template = ShiftTemplate(
+      id: 'template-gen',
+      code: 'GEN',
+      name: 'GEN clinic',
+      shortName: 'GEN',
+      startTime: Duration(hours: 7, minutes: 30),
+      endTime: Duration(hours: 12),
+      color: 0xff123456,
+      workingHours: 4.5,
+    );
+    final session = _session(
+      builder,
+      contextIsolation: true,
+      contextEmployeeIds: const {'employee-1'},
+      contextShiftTemplateIds: const {'another-template'},
+      shiftTemplates: const [template],
+    );
+    final source = session.assignments.single.source;
+    final sourceId = GridRosterCanonicalConverter.assignmentId(
+      session.sourceFingerprint,
+      source,
+    );
+
+    expect(
+      () => converter.convert(
+        session: session,
+        targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
+        employees: [_employee],
+        shiftTemplates: const [template],
+        decisions: {
+          sourceId: GridRosterAssignmentDecision(
+            include: true,
+            employeeId: _employee.id,
+            shiftTemplateId: template.id,
+            reviewerId: 'reviewer-1',
+            reviewedAtUtc: createdAt,
+          ),
+        },
+        importRunId: 'run-template-context-rejected',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: createdAt,
+      ),
+      throwsA(isA<GridRosterCanonicalConversionException>()),
+    );
+  });
+
   test('persists a reviewer-confirmed OCR layout mapping with its source', () {
     final observations = [
       RosterSourceObservation(
@@ -811,6 +858,8 @@ GridRosterReviewSession _session(
   List<ShiftTemplate> shiftTemplates = const [],
   List<RosterSourceObservation> sourceObservations = const [],
   bool contextIsolation = false,
+  Set<String> contextEmployeeIds = const {'another-employee'},
+  Set<String> contextShiftTemplateIds = const {'template-gen'},
 }) {
   final report = MonthlyRosterParseReport(
     sections: [
@@ -856,8 +905,8 @@ GridRosterReviewSession _session(
         ? {
             contextId: GridRosterSectionContext(
               id: contextId,
-              employeeIds: const {'another-employee'},
-              shiftTemplateIds: const {'template-gen'},
+              employeeIds: contextEmployeeIds,
+              shiftTemplateIds: contextShiftTemplateIds,
               calendarSystem: GridRosterCalendarSystem.gregorian,
               timeZone: 'Asia/Bangkok',
             ),
