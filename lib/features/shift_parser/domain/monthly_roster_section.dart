@@ -3,6 +3,7 @@ import 'normalized_cell.dart';
 import 'roster_source_location.dart';
 import 'roster_grid_axis_mapping.dart';
 import 'shift_code_registry.dart';
+import 'roster_region_candidate.dart';
 
 /// A resolved calendar date attached to its original spreadsheet column.
 class MonthlyRosterDateColumn {
@@ -166,6 +167,7 @@ class MonthlyRosterParseReport {
     this.sourceFingerprint,
     this.sourceObservations = const [],
     this.imageProvenance,
+    this.regionCandidates = const [],
   });
 
   final List<MonthlyRosterSection> sections;
@@ -177,6 +179,8 @@ class MonthlyRosterParseReport {
   final List<RosterSourceObservation> sourceObservations;
   /// Original/cropped image lineage, independent of cropped-space OCR bounds.
   final RosterImageProvenance? imageProvenance;
+  /// Conservative source-coordinate regions; candidates are never auto-accepted.
+  final List<RosterRegionCandidate> regionCandidates;
 
   List<MonthlyRosterDateAnomaly> get blockingDateAnomalies => [
     for (final section in sections) ...section.dateAnomalies,
@@ -257,6 +261,7 @@ class MonthlyRosterParseReport {
       sourceFingerprint: sourceFingerprint,
       sourceObservations: sourceObservations,
       imageProvenance: imageProvenance,
+      regionCandidates: regionCandidates,
     );
   }
 
@@ -364,6 +369,7 @@ class MonthlyRosterParseReport {
       sourceFingerprint: sourceFingerprint,
       sourceObservations: sourceObservations,
       imageProvenance: imageProvenance,
+      regionCandidates: regionCandidates,
     );
   }
 }

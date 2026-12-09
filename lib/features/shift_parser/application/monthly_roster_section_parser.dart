@@ -11,6 +11,7 @@ import '../domain/roster_source_location.dart';
 import '../domain/thai_roster_period_parser.dart';
 import '../domain/shift_code_registry.dart';
 import 'vertical_monthly_roster_section_parser.dart';
+import 'roster_region_discovery.dart';
 
 /// Parses repeated monthly roster blocks without requiring known section or
 /// row labels. A block is discovered from its numeric date-header row.
@@ -266,6 +267,7 @@ class MonthlyRosterSectionParser {
     ShiftParserInput input, {
     bool includeVertical = true,
   }) {
+    final regionCandidates = const RosterRegionDiscovery().discover(input);
     final cellsByRow = <int, List<dynamic>>{};
     for (final cell in input.cells) {
       cellsByRow.putIfAbsent(cell.rowIndex, () => []).add(cell);
@@ -513,6 +515,7 @@ class MonthlyRosterSectionParser {
     return MonthlyRosterParseReport(
       sections: List.unmodifiable(sections),
       warnings: List.unmodifiable(warnings),
+      regionCandidates: regionCandidates,
     );
   }
 
@@ -670,6 +673,7 @@ class MonthlyRosterSectionParser {
     return MonthlyRosterParseReport(
       sections: List.unmodifiable(populatedSections),
       warnings: List.unmodifiable(warnings),
+      regionCandidates: structure.regionCandidates,
     );
   }
 
