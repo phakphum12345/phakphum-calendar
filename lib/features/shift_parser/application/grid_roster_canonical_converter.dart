@@ -6,6 +6,7 @@ import '../../../domain/entities/shift_template.dart';
 import '../../../domain/entities/shift_type.dart';
 import '../../../models/shift.dart' show ShiftCategory, ShiftCategoryInfo;
 import '../domain/grid_roster_import_provenance.dart';
+import '../domain/grid_roster_section_context.dart';
 import '../../excel_import/application/roster_ocr_layout_candidate.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/roster_source_location.dart';
@@ -186,6 +187,7 @@ class GridRosterCanonicalConverter {
           );
         }
         _requireText(decision.reviewerId, 'reviewerId');
+        final rule = review.shiftRule;
         if (session.contextIsolationEnabled) {
           final context = sectionReview.context;
           if (!sectionReview.contextConfigured || context == null) {
@@ -197,6 +199,18 @@ class GridRosterCanonicalConverter {
               );
             }
           } else {
+            if (context.id != GridRosterSectionContext.idFor(section)) {
+              throw GridRosterCanonicalConversionException(
+                'Section Context identity does not match its source section.',
+              );
+            }
+            if (rule.status == MonthlyRosterShiftRuleStatus.builtInRule ||
+                (rule.templateId != null &&
+                    !context.shiftTemplateIds.contains(rule.templateId))) {
+              throw GridRosterCanonicalConversionException(
+                'A global or out-of-context shift rule cannot be used in $sectionId.',
+              );
+            }
             if (decision.employeeId != null &&
                 !context.employeeIds.contains(decision.employeeId)) {
               throw GridRosterCanonicalConversionException(
@@ -236,7 +250,6 @@ class GridRosterCanonicalConverter {
         Employee? employee;
         ShiftType? shift;
         String? templateId;
-        final rule = review.shiftRule;
         var ruleKind = switch (rule.status) {
           MonthlyRosterShiftRuleStatus.configuredTemplate =>
             GridRosterShiftRuleKind.configuredTemplate,
