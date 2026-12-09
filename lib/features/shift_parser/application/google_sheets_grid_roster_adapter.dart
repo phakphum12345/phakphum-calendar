@@ -77,7 +77,7 @@ class GoogleSheetsGridRosterAdapter {
           MonthlyRosterSheetScanSummary(
             sheetId: sheet.sheetId,
             title: sheet.title,
-            hidden: false,
+            hidden: sheet.hidden,
             blockCount: report.sections.length,
             assignmentCount: report.assignments.length,
             warningCount: report.warnings.length,
@@ -121,6 +121,7 @@ class GoogleSheetsGridRosterAdapter {
             'title': sheet.title,
             'rowCount': sheet.rowCount,
             'columnCount': sheet.columnCount,
+            'hidden': sheet.hidden,
             'mergedRanges': [
               for (final range in sheet.mergedRanges)
                 [
