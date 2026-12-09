@@ -354,6 +354,7 @@ class RosterTemplateCatalog {
           );
         }
         values.add(promotion.template);
+        break;
       case RosterTemplatePromotionStatus.revised:
         if (index == -1) {
           throw ArgumentError('A revised template must already exist in this catalog.');
@@ -378,6 +379,7 @@ class RosterTemplateCatalog {
           }
         }
         values[index] = next;
+        break;
       case RosterTemplatePromotionStatus.duplicate:
         if (index == -1 ||
             templates[index].current.semanticFingerprint !=
