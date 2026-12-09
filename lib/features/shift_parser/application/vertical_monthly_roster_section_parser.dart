@@ -3,6 +3,7 @@ import '../domain/monthly_roster_section.dart';
 import '../domain/normalized_cell.dart';
 import '../domain/roster_grid_axis_mapping.dart';
 import '../domain/roster_source_location.dart';
+import 'roster_region_discovery.dart';
 import '../domain/shift_parser_input.dart';
 import '../domain/thai_roster_period_parser.dart';
 import '../domain/shift_code_registry.dart';
@@ -22,6 +23,7 @@ class VerticalMonthlyRosterSectionParser {
     ShiftParserInput input, {
     bool populateAssignments = true,
   }) {
+    final regionCandidates = const RosterRegionDiscovery().discover(input);
     final byColumn = <int, List<NormalizedCell>>{};
     final byCoordinate = <(int, int), NormalizedCell>{};
     final byA1 = <String, NormalizedCell>{};
@@ -475,6 +477,7 @@ class VerticalMonthlyRosterSectionParser {
     return MonthlyRosterParseReport(
       sections: List.unmodifiable(sections),
       warnings: List.unmodifiable(warnings),
+      regionCandidates: regionCandidates,
     );
   }
 
