@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import 'monthly_roster_section.dart';
+import 'roster_grid_axis_mapping.dart';
 
 /// Access boundary for a reusable layout. A template is never globally visible
 /// merely because two rosters happen to share labels or a worksheet name.
