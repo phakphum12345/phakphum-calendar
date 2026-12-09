@@ -9,8 +9,9 @@
 - Integration branch: `completion/full-e2e-2026`; PR #359 remains Open / Draft, with base `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. Re-fetch the PR head, review submissions, inline review threads and exact-head checks before every merge decision.
 - The latest exact-head check inventory and outcomes are maintained in master tracker Issue #358. Historical green checks from earlier SHAs are not current evidence.
 - `main` was re-read from GitHub and remains exactly `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`; no merge or direct main write has occurred.
-- GitHub search surfaced one open PR (#359) and the open master tracker Issue #358. Closed-PR search returned a bounded result set; exhaustive historical PR pagination and branch-tip ancestry/file-level classification remain incomplete. Do not claim all historical PRs have been individually audited.
-- Repository Issue search surfaced #358 as the active master tracker. Older documentation says GitHub Issues were disabled; this conflicts with the visible tracker record and must be reconciled against repository settings before stating a definitive Issues configuration.
+- Exhaustive GitHub REST pagination on 2026-12-10 returned 358 PR records: 314 merged, 43 closed-unmerged and one open Draft PR (#359). All 378 branch refs and all 259 Issues-endpoint records were paged; the repository has `has_issues=true` and #358 is the only non-PR issue record.
+- All 43 closed-unmerged PR heads were compared with current main. PR #19 is already an ancestor of main; #163 has no tree diff; the remaining heads diverge by ancestry, so they are not automatically safe to merge. Selected feature-level checks confirm that the major roster, Calendar, Shift Pay, notifications, history, request-correlation and governance changes are superseded by later main commits. See [Branch and Pull Request Reference Inventory](governance/BRANCH_REFERENCE_INVENTORY_2026-12-10.md).
+- The 26 branch refs not matching a current PR head were classified in the inventory. Key request-correlation, X-OPD, skipped-revision and Calendar-verification work is already present on main; experimental Research OS, stale devcontainer and historical automation branches remain preserved and are not adopted.
 - The current PR includes measured crop-to-original geometry for the cropper path, structured OCR word/line observations through review/provenance/journal, reviewer-selected OCR header axes and assignment-level observation mapping, region evidence propagation and reviewer-confirmed per-sheet region splitting, a source-first device-local personal template catalog, and owner-scoped notification preference/history APIs and UI. OCR word/line observations are not yet full source-derived cell rectangles; clinic/unit/department/organization template scopes remain backend work.
 - No live Google Calendar account write/read-back, non-owner OAuth acceptance, deployed shared Laravel backend/database, real notification delivery to a device, signed clean-device installation, or current public deployed-SHA verification is claimed.
 - Do not delete branches, force-update refs, change repository security settings, or deploy production as part of inventory reconciliation.
@@ -24,13 +25,14 @@
 - Source-first personal templates are connected after source parsing as suggestions only, with explicit promotion, hashed per-user device-local storage, account-switch revalidation and serialized saves. Shared organizational catalogs remain open.
 - Notification preference APIs and delivery-history API/UI have deterministic Laravel/client tests. Provider acceptance is not equivalent to device display.
 - Exact-head CI status is tracked in Issue #358 and must be re-fetched after every branch update; do not attribute prior green checks to a newer head.
+- The integration branch now also fixes PREPARED→COMMITTED journal validation to retain region candidates, preserves accepted region identity/bounds when OCR section provenance is rebuilt, and explicitly casts optional conditional Calendar gateway capabilities only after runtime guards. These changes remain Draft-PR work until merged and externally accepted.
 
 ### Remaining work — dependency order
 
-1. **GOV-01 — repository and documentation reconciliation**
-   - Reconcile every canonical live document against main SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`.
-   - Enumerate all open/closed PRs and available branches; classify merged, closed-unmerged, superseded, unique unmerged commits and unknown branch tips. Preserve refs.
-   - Reconcile Issue #358, the GitHub Issues setting, canonical work-package registry, traceability matrix, delivery status and acceptance evidence.
+1. **GOV-01 — repository and documentation reconciliation (inventory pagination complete; content reconciliation remains open)**
+   - Verified all 358 PR records, 378 branch refs and 259 Issues-endpoint records; repository Issues are enabled and #358 is the sole non-PR issue.
+   - Compared every closed-unmerged PR head with current main and classified all 26 unlinked branch refs; see the 2026-12-10 inventory. Preserve every ref and do not merge divergent historical commits without a current requirement.
+   - Remaining: row-by-row canonical document/body review, closed-PR unique-content verification where no later source evidence is conclusive, and reconciliation of work-package IDs, traceability, delivery status and acceptance evidence.
    - Map each requirement to source paths, migrations/routes, tests, PR/head SHA and external acceptance.
 
 2. **IMP-03 — crop geometry and image provenance (implementation present; acceptance partial)**
