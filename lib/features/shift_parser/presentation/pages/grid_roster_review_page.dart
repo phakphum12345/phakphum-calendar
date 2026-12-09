@@ -724,8 +724,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         padding: const EdgeInsets.all(8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('OCR Layout / Region ของ Section นี้', style: TextStyle(fontWeight: FontWeight.bold)),
-          Text('Section ID: ' + id, style: Theme.of(context).textTheme.bodySmall),
-          Text('เลือก Observation: ' + selected.length.toString()),
+          Text('Section ID: $id', style: Theme.of(context).textTheme.bodySmall),
+          Text('เลือก Observation: ${selected.length}'),
           const Text('เลือกเฉพาะหลักฐานในตารางนี้ ระบบไม่ย้าย Observation ข้าม Section ให้อัตโนมัติ'),
           ExpansionTile(
             title: const Text('เลือก Observation ที่อยู่ในขอบเขตนี้'),
@@ -1000,18 +1000,18 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       final candidate = evidence.length < 2 ? null : RosterOcrLayoutCandidate.buildFromSourceObservations(evidence);
       final orientation = _ocrOrientationBySection[sectionId] ?? GridRosterOcrLayoutOrientation.datesAcrossColumns;
       if (!(_confirmOcrLayoutBySection[sectionId] ?? false) || candidate == null || !candidate.hasTwoDimensionalEvidence) {
-        setState(() => _error = 'กรุณากำหนด Observation และยืนยัน Layout ของ Section: ' + section.title);
+        setState(() => _error = 'กรุณากำหนด Observation และยืนยัน Layout ของ Section: ${section.title}');
         return;
       }
       final spaces = evidence.map((item) => item.coordinateSpace).toSet();
       if (spaces.length != 1) {
-        setState(() => _error = 'Coordinate space ของ Section ไม่ตรงกัน: ' + section.title);
+        setState(() => _error = 'Coordinate space ของ Section ไม่ตรงกัน: ${section.title}');
         return;
       }
       final dateAxis = orientation == GridRosterOcrLayoutOrientation.datesAcrossColumns ? candidate.rows.length : candidate.columns.length;
       final employeeAxis = orientation == GridRosterOcrLayoutOrientation.datesAcrossColumns ? candidate.columns.length : candidate.rows.length;
       if (dateAxis == 0 || employeeAxis == 0) {
-        setState(() => _error = 'ไม่พบแกนหัววันที่/บุคลากรใน Section: ' + section.title);
+        setState(() => _error = 'ไม่พบแกนหัววันที่/บุคลากรใน Section: ${section.title}');
         return;
       }
       sectionOcrLayoutReviews[sectionId] = GridRosterOcrLayoutReview(
