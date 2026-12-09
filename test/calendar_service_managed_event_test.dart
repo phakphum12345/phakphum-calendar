@@ -93,7 +93,7 @@ void main() {
     final requests = <http.Request>[];
     final client = MockClient((request) async {
       requests.add(request);
-      if (request.method == 'GET') {
+      if (request.method == 'GET' && requests.length == 1) {
         return http.Response(
           jsonEncode({
             'id': 'managed-duplicate',
@@ -109,9 +109,12 @@ void main() {
           headers: {'content-type': 'application/json'},
         );
       }
-      expect(request.method, 'DELETE');
-      expect(request.headers['If-Match'], 'etag-v1');
-      return http.Response('', 204);
+      if (request.method == 'DELETE') {
+        expect(request.headers['If-Match'], 'etag-v1');
+        return http.Response('', 204);
+      }
+      expect(request.method, 'GET');
+      return http.Response('', 404);
     });
     addTearDown(client.close);
 
@@ -122,7 +125,7 @@ void main() {
       expectedManagedKey: 'source:source-1',
     );
 
-    expect(requests.map((request) => request.method), ['GET', 'DELETE']);
+    expect(requests.map((request) => request.method), ['GET', 'DELETE', 'GET']);
   });
 
   test('conditional delete refuses stale ETag and changed managed identity', () async {
@@ -188,9 +191,10 @@ void main() {
 
   test('timeline update uses If-Match and preserves the original event', () async {
     final requests = <http.Request>[];
+    var updateDescription = '';
     final client = MockClient((request) async {
       requests.add(request);
-      if (request.method == 'GET') {
+      if (request.method == 'GET' && requests.length == 1) {
         return http.Response(
           jsonEncode({
             'id': 'source-event',
@@ -204,13 +208,26 @@ void main() {
           headers: {'content-type': 'application/json'},
         );
       }
-      expect(request.method, 'PUT');
-      expect(request.headers['If-Match'], 'etag-v1');
-      final body = jsonDecode(request.body) as Map<String, Object?>;
-      expect(body['description'], contains('--- Timeline ---'));
-      expect(body['description'], contains('updated by test'));
+      if (request.method == 'PUT') {
+        expect(request.headers['If-Match'], 'etag-v1');
+        final body = jsonDecode(request.body) as Map<String, Object?>;
+        updateDescription = body['description']?.toString() ?? '';
+        expect(updateDescription, contains('--- Timeline ---'));
+        expect(updateDescription, contains('updated by test'));
+        return http.Response(
+          jsonEncode({'id': 'source-event', 'etag': 'etag-v2'}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      expect(request.method, 'GET');
       return http.Response(
-        jsonEncode({'id': 'source-event', 'etag': 'etag-v2'}),
+        jsonEncode({
+          'id': 'source-event',
+          'etag': 'etag-v2',
+          'summary': 'ER ดึก',
+          'description': updateDescription,
+        }),
         200,
         headers: {'content-type': 'application/json'},
       );
@@ -226,7 +243,7 @@ void main() {
       record: 'updated by test',
     );
 
-    expect(requests.map((request) => request.method), ['GET', 'PUT']);
+    expect(requests.map((request) => request.method), ['GET', 'PUT', 'GET']);
   });
 
   test('finds only duplicate events managed by Shift Tools', () async {
