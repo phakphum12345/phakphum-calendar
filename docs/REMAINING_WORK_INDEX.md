@@ -1,13 +1,13 @@
 # Master Work Index — live baseline 2026-12-10
 
-> Current repository snapshot is bound to verified production `main` SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. Integration work remains on `completion/full-e2e-2026` through Draft PR #359. Current integration head at this refresh: `bfd8521c04dfd2c9423c7cd7ee78e0d2f0821585`. Historical snapshots below are retained unchanged.
+> Current repository snapshot is bound to verified production `main` SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. Integration work remains on `completion/full-e2e-2026` through Draft PR #359. The exact integration head is always read from PR #359 and recorded in master tracker Issue #358. Historical snapshots below are retained unchanged.
 
 ## Repository inventory — verified 2026-12-10
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
 - Production main / PR #359 base: `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`; no merge into main has occurred in this integration effort.
-- Integration branch: `completion/full-e2e-2026`; current PR #359 head `bfd8521c04dfd2c9423c7cd7ee78e0d2f0821585`, base `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. PR #359 remains Open / Draft and mergeable at this audit. Review submissions and inline review threads were empty at the latest review audit; re-fetch before merge.
-- Exact-head checks for `bfd8521c04dfd2c9423c7cd7ee78e0d2f0821585`: 9 check runs observed; 8 in progress and 1 skipped at this snapshot. No terminal failure was reported; this is not a pass. Results from earlier SHAs are historical only.
+- Integration branch: `completion/full-e2e-2026`; PR #359 remains Open / Draft, with base `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. Re-fetch the PR head, review submissions, inline review threads and exact-head checks before every merge decision.
+- The latest exact-head check inventory and outcomes are maintained in master tracker Issue #358. Historical green checks from earlier SHAs are not current evidence.
 - `main` was re-read from GitHub and remains exactly `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`; no merge or direct main write has occurred.
 - GitHub search surfaced one open PR (#359) and the open master tracker Issue #358. Closed-PR search returned a bounded result set; exhaustive historical PR pagination and branch-tip ancestry/file-level classification remain incomplete. Do not claim all historical PRs have been individually audited.
 - Repository Issue search surfaced #358 as the active master tracker. Older documentation says GitHub Issues were disabled; this conflicts with the visible tracker record and must be reconciled against repository settings before stating a definitive Issues configuration.
@@ -23,7 +23,7 @@
 - Region candidates propagate through source adapters, review and canonical provenance. Grid Review supports explicit per-sheet splitting, cancellation and independent reparse with source coordinates; one blank spacer/date column remains within a candidate.
 - Source-first personal templates are connected after source parsing as suggestions only, with explicit promotion, hashed per-user device-local storage, account-switch revalidation and serialized saves. Shared organizational catalogs remain open.
 - Notification preference APIs and delivery-history API/UI have deterministic Laravel/client tests. Provider acceptance is not equivalent to device display.
-- Exact-head CI is currently running on `bfd8521c04dfd2c9423c7cd7ee78e0d2f0821585`; do not attribute prior green checks to this head.
+- Exact-head CI status is tracked in Issue #358 and must be re-fetched after every branch update; do not attribute prior green checks to a newer head.
 
 ### Remaining work — dependency order
 
