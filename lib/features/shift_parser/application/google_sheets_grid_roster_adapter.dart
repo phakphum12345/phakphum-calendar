@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import '../../google_sheets/domain/spreadsheet_snapshot.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/normalized_cell.dart';
+import '../domain/roster_region_candidate.dart';
 import '../domain/shift_parser_input.dart';
 import '../domain/roster_source_location.dart';
 import 'monthly_roster_section_parser.dart';
@@ -26,6 +27,7 @@ class GoogleSheetsGridRosterAdapter {
     final sections = <MonthlyRosterSection>[];
     final warnings = <String>[];
     final summaries = <MonthlyRosterSheetScanSummary>[];
+    final regionCandidates = <RosterRegionCandidate>[];
 
     for (final sheet in snapshot.sheets) {
       try {
@@ -67,6 +69,7 @@ class GoogleSheetsGridRosterAdapter {
         );
         final report = sectionParser.parse(input);
         sections.addAll(report.sections);
+        regionCandidates.addAll(report.regionCandidates);
         warnings.addAll(
           report.warnings.map((warning) => '${sheet.title}: $warning'),
         );
@@ -101,6 +104,7 @@ class GoogleSheetsGridRosterAdapter {
       sourceSheetCount: snapshot.sheets.length,
       sheetSummaries: List.unmodifiable(summaries),
       sourceFingerprint: fingerprint,
+      regionCandidates: List.unmodifiable(regionCandidates),
     );
   }
 
