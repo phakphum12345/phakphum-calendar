@@ -66,6 +66,11 @@ class MonthlyRosterSection {
     this.sourceSpreadsheetId,
     this.sourceSheetId,
     this.sourceSheetTitle,
+    this.sourceRegionId,
+    this.sourceRegionStartRow,
+    this.sourceRegionEndRow,
+    this.sourceRegionStartColumn,
+    this.sourceRegionEndColumn,
     this.sourceCells = const [],
     this.orientation = RosterGridOrientation.datesAcrossColumns,
     this.sourceLocationKind = RosterSourceLocationKind.unknown,
@@ -83,6 +88,12 @@ class MonthlyRosterSection {
   final String? sourceSpreadsheetId;
   final int? sourceSheetId;
   final String? sourceSheetTitle;
+  /// Region identity is set only after a reviewer accepts a discovered boundary.
+  final String? sourceRegionId;
+  final int? sourceRegionStartRow;
+  final int? sourceRegionEndRow;
+  final int? sourceRegionStartColumn;
+  final int? sourceRegionEndColumn;
   /// Original normalized worksheet cells retained for source-bound correction.
   final List<NormalizedCell> sourceCells;
   final RosterGridOrientation orientation;
@@ -356,6 +367,11 @@ class MonthlyRosterParseReport {
           sourceSpreadsheetId: section.sourceSpreadsheetId,
           sourceSheetId: section.sourceSheetId,
           sourceSheetTitle: section.sourceSheetTitle,
+          sourceRegionId: section.sourceRegionId,
+          sourceRegionStartRow: section.sourceRegionStartRow,
+          sourceRegionEndRow: section.sourceRegionEndRow,
+          sourceRegionStartColumn: section.sourceRegionStartColumn,
+          sourceRegionEndColumn: section.sourceRegionEndColumn,
           sourceCells: section.sourceCells,
         ),
       );
