@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../domain/monthly_roster_section.dart';
 import '../domain/roster_template_catalog.dart';
 import '../domain/roster_template_catalog_repository.dart';
@@ -18,6 +20,8 @@ class RosterTemplateCatalogService {
   final RosterTemplateCatalogRepository Function(String userNamespace)
   repositoryFactory;
   final DateTime Function() clock;
+
+  static final Map<String, Future<void>> _mutationTails = {};
 
   String? get authenticatedUserNamespace {
     final value = userNamespaceProvider()?.trim();
@@ -76,30 +80,32 @@ class RosterTemplateCatalogService {
     String? existingTemplateId,
   }) async {
     final userNamespace = _requireUserNamespace();
-    final reviewedAt = clock().toUtc();
-    final candidate = _candidate(
-      section: section,
-      sourceFingerprint: sourceFingerprint,
-      userNamespace: userNamespace,
-      reviewedAt: reviewedAt,
-    );
-    final scope = _personalScope(userNamespace);
-    final catalogRepository = repositoryFactory(userNamespace);
-    final catalog = await catalogRepository.load();
-    final templateId =
-        existingTemplateId ??
-        'layout-${candidate.semanticFingerprint.substring(0, 24)}';
-    final promotion = catalog.promote(
-      templateId: templateId,
-      title: title,
-      scope: scope,
-      candidate: candidate,
-      reviewedBy: userNamespace,
-      reviewedAt: reviewedAt,
-      explicitlyApproved: explicitlyApproved,
-    );
-    await catalogRepository.save(catalog.apply(promotion));
-    return promotion;
+    return _withUserMutationLock(userNamespace, () async {
+      final reviewedAt = clock().toUtc();
+      final candidate = _candidate(
+        section: section,
+        sourceFingerprint: sourceFingerprint,
+        userNamespace: userNamespace,
+        reviewedAt: reviewedAt,
+      );
+      final scope = _personalScope(userNamespace);
+      final catalogRepository = repositoryFactory(userNamespace);
+      final catalog = await catalogRepository.load();
+      final templateId =
+          existingTemplateId ??
+          'layout-${candidate.semanticFingerprint.substring(0, 24)}';
+      final promotion = catalog.promote(
+        templateId: templateId,
+        title: title,
+        scope: scope,
+        candidate: candidate,
+        reviewedBy: userNamespace,
+        reviewedAt: reviewedAt,
+        explicitlyApproved: explicitlyApproved,
+      );
+      await catalogRepository.save(catalog.apply(promotion));
+      return promotion;
+    });
   }
 
   RosterTemplateCandidate _candidate({
@@ -117,6 +123,25 @@ class RosterTemplateCatalogService {
       reviewerId: userNamespace,
       reviewedAt: reviewedAt,
     );
+  }
+
+  Future<T> _withUserMutationLock<T>(
+    String userNamespace,
+    Future<T> Function() action,
+  ) async {
+    final previous = _mutationTails[userNamespace] ?? Future<void>.value();
+    final completer = Completer<void>();
+    final next = completer.future;
+    _mutationTails[userNamespace] = next;
+    await previous;
+    try {
+      return await action();
+    } finally {
+      completer.complete();
+      if (identical(_mutationTails[userNamespace], next)) {
+        _mutationTails.remove(userNamespace);
+      }
+    }
   }
 
   String _requireUserNamespace() {
