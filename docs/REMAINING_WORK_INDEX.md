@@ -53,9 +53,12 @@
    - Preserve Given/Received/Cancelled/user overrides across reload and resync.
    - Complete organization sharing and tenant isolation.
 
-6. **CAL-01 — Google Calendar provider lifecycle**
-   - Complete preview, explicit confirmation, idempotent write, per-event outcomes, Event ID/ETag read-back, ambiguous-outcome recovery, sync-token/410 handling, timezone and serialized operations.
-   - Keep deterministic HTTP mock tests separate from live Google-account acceptance.
+6. **CAL-01 — Google Calendar provider lifecycle (production engine implemented; live acceptance pending)**
+   - The production composition in `AppDependencies` wires `calendar_engine`: deterministic provider event IDs, ETag-bound conditional PUT/DELETE with provider-identity checks, 412 stale-precondition handling, insert/update/delete ambiguous-outcome reconciliation, bounded provider timeouts, per-event results, and a server lease plus durable operation ledger with recovery.
+   - Focused gateway, resilient-executor, ledger, workflow and roster-to-calendar E2E tests cover ETag races, deterministic insert adoption, interrupted-operation recovery, lease rejection and provider event IDs.
+   - Current listing uses paginated bounded time windows; incremental `syncToken` / 410 recovery is not implemented or claimed. Decide whether incremental sync is required before adding it.
+   - `lib/features/calendar_sync` is a separate generic adapter and is not wired by the production `AppDependencies` composition. Its Google repository currently has unguarded update/delete methods; keep this alternate path out of production and harden or retire it before wiring.
+   - Remaining: authorized live Google Calendar account write/read-back and ordinary non-owner OAuth acceptance, including post-write provider verification. Keep deterministic HTTP mock tests separate from live-account acceptance.
 
 7. **TXN/PAY — duty transactions and compensation**
    - Complete Give/Receive/Exchange lifecycle, authorization, revocation races, fulfillment evidence, Shift Pay parity, immutable statements and approved employer-rule acceptance.
