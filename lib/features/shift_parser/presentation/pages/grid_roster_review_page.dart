@@ -164,6 +164,33 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         ),
                       ),
                     ),
+                  if (session.regionCandidates.isNotEmpty)
+                    Card(
+                      child: ExpansionTile(
+                        title: const Text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)'),
+                        subtitle: Text(
+                          '${session.regionCandidates.length} candidate regions • '
+                          'เป็นหลักฐานแบ่งพื้นที่ ไม่ใช่ Context ที่อนุมัติแล้ว',
+                        ),
+                        children: [
+                          for (final region in session.regionCandidates)
+                            ListTile(
+                              dense: true,
+                              title: Text(
+                                '${region.sheetTitle.isEmpty ? 'Sheet ${region.sheetId}' : region.sheetTitle} • ${region.id}',
+                              ),
+                              subtitle: Text(
+                                'แถว ${region.startRow + 1}–${region.endRow + 1} • '
+                                'คอลัมน์ ${region.startColumn + 1}–${region.endColumn + 1} • '
+                                '${region.sourceCells.length} source cells\n'
+                                'แถวว่างคั่น: ${region.blankRowGaps.map((value) => value + 1).join(', ')} • '
+                                'คอลัมน์ว่างคั่น: ${region.blankColumnGaps.map((value) => value + 1).join(', ')}\n'
+                                'หลักฐาน: ${region.evidence.join(', ')}',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   if (session.imageProvenance != null)
                     Card(
                       child: ExpansionTile(
@@ -456,6 +483,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sourceSheetCount: previous.session.sourceSheetCount,
         sourceObservations: previous.session.sourceObservations,
         imageProvenance: previous.session.imageProvenance,
+        regionCandidates: previous.session.regionCandidates,
         sourceFingerprint: previous.session.sourceFingerprint,
       ),
       employees: widget.employees,
@@ -767,6 +795,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sourceFingerprint: currentSession.sourceFingerprint,
         sourceObservations: currentSession.sourceObservations,
         imageProvenance: currentSession.imageProvenance,
+        regionCandidates: currentSession.regionCandidates,
       );
       final nextSession = widget.workflow.reviewSessionBuilder.build(
         report: report,
@@ -867,6 +896,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sourceFingerprint: _reviewContext.session.sourceFingerprint,
         sourceObservations: _reviewContext.session.sourceObservations,
         imageProvenance: _reviewContext.session.imageProvenance,
+        regionCandidates: _reviewContext.session.regionCandidates,
       );
       final nextSession = widget.workflow.reviewSessionBuilder.build(
         report: report,
