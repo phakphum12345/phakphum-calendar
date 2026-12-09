@@ -89,7 +89,7 @@ class GoogleSheetsGridRosterAdapter {
           MonthlyRosterSheetScanSummary(
             sheetId: sheet.sheetId,
             title: sheet.title,
-            hidden: false,
+            hidden: sheet.hidden,
             blockCount: 0,
             assignmentCount: 0,
             warningCount: 1,
