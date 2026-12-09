@@ -207,6 +207,68 @@ void main() {
     expect(withFirst.apply(revised).templates.single.current.revision, 2);
   });
 
+  test('catalog apply rejects forged promotions and preserves append-only history', () {
+    final empty = RosterTemplateCatalog(const []);
+    final first = empty.promote(
+      templateId: 'layout-a',
+      title: 'Layout A',
+      scope: scope,
+      candidate: candidate(),
+      reviewedBy: 'reviewer-1',
+      reviewedAt: DateTime.utc(2026, 12, 9),
+      explicitlyApproved: true,
+    );
+    final saved = empty.apply(first);
+
+    expect(() => saved.apply(first), throwsArgumentError);
+
+    final revision = saved.promote(
+      templateId: 'layout-a',
+      title: 'Layout A',
+      scope: scope,
+      candidate: candidate(
+        labels: const ['เวรเช้า', 'เวรดึก'],
+        reviewedAt: DateTime.utc(2026, 12, 10),
+      ),
+      reviewedBy: 'reviewer-1',
+      reviewedAt: DateTime.utc(2026, 12, 10),
+      explicitlyApproved: true,
+    );
+    expect(
+      () => RosterTemplateCatalog(const []).apply(revision),
+      throwsArgumentError,
+    );
+
+    final updated = saved.apply(revision);
+    expect(updated.templates.single.revisions, hasLength(2));
+    expect(saved.templates.single.revisions, hasLength(1));
+  });
+
+  test('promotion rejects a candidate with a forged semantic fingerprint', () {
+    final valid = candidate();
+    final forged = RosterTemplateCandidate(
+      sourceFingerprint: valid.sourceFingerprint,
+      layout: valid.layout,
+      semanticFingerprint: 'not-the-layout-fingerprint',
+      reviewedBy: valid.reviewedBy,
+      reviewedAt: valid.reviewedAt,
+    );
+
+    expect(forged.isValid, isFalse);
+    expect(
+      () => RosterTemplateCatalog(const []).promote(
+        templateId: 'layout-forged',
+        title: 'Forged Layout',
+        scope: scope,
+        candidate: forged,
+        reviewedBy: forged.reviewedBy,
+        reviewedAt: forged.reviewedAt,
+        explicitlyApproved: true,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('unresolved source date anomalies cannot teach a template', () {
     final section = MonthlyRosterSection(
       title: 'Blocked',
