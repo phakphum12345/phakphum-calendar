@@ -209,16 +209,16 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Template ส่วนตัว (ใช้เป็นคำแนะนำเท่านั้น)',
+                              'Template ส่วนตัวในอุปกรณ์นี้ (ใช้เป็นคำแนะนำเท่านั้น)',
                               style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 4),
                             const Text(
-                              'ระบบอ่านและวิเคราะห์ต้นฉบับก่อนเสมอ Template ไม่ล็อกแนวตาราง '
+                              'เก็บแยกตามบัญชี Google ในอุปกรณ์นี้ ระบบอ่านและวิเคราะห์ต้นฉบับก่อนเสมอ Template ไม่ล็อกแนวตาราง '
                               'ไม่เติมข้อมูลที่ไม่พบ และไม่เปลี่ยนผลการอ่านโดยอัตโนมัติ',
                             ),
                             const SizedBox(height: 6),
-                            Text('พบ ${_visiblePersonalTemplates.length} Template ส่วนตัว'),
+                            Text('พบ ${_visiblePersonalTemplates.length} Template ส่วนตัวในอุปกรณ์นี้'),
                             if (_templateCatalogError != null)
                               Text(
                                 _templateCatalogError!,
@@ -240,7 +240,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                                         ),
                                       )
                                     : const Icon(Icons.refresh),
-                                label: const Text('โหลด/รีเฟรช Template ส่วนตัว'),
+                                label: const Text('โหลด/รีเฟรช Template ในอุปกรณ์นี้'),
                               ),
                             ),
                           ],
@@ -652,7 +652,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         sourceFingerprint,
                       ),
                 icon: const Icon(Icons.bookmark_add_outlined),
-                label: const Text('บันทึกโครงสร้างนี้เป็น Template ส่วนตัว'),
+                label: const Text('บันทึกโครงสร้างนี้เป็น Template ส่วนตัวในอุปกรณ์นี้'),
               ),
             ),
         ],
@@ -672,7 +672,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('บันทึก Layout เป็น Template ส่วนตัว'),
+          title: const Text('บันทึก Layout เป็น Template ส่วนตัวในอุปกรณ์นี้'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -694,7 +694,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 ),
                 title: const Text(
                   'ยืนยันว่าตรวจโครงสร้างจากต้นฉบับนี้แล้ว '
-                  'และอนุญาตให้บันทึกเป็น Template ส่วนตัว',
+                  'และอนุญาตให้บันทึกไว้เป็น Template ส่วนตัวในอุปกรณ์นี้',
                 ),
               ),
             ],
