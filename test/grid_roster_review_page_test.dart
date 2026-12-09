@@ -32,6 +32,76 @@ class _MemoryStore implements ScheduleKeyValueStore {
 }
 
 void main() {
+  testWidgets('reviewer can configure a separate Context for each Section', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final report = MonthlyRosterParseReport(
+      sections: [
+        MonthlyRosterSection(
+          title: 'Context section',
+          headerRowIndex: 1,
+          assignments: [
+            MonthlyRosterAssignment(
+              sectionTitle: 'Context section',
+              rowLabel: 'GEN',
+              rowIndex: 2,
+              workerName: 'Somchai',
+              date: DateTime(2026, 12, 1),
+              sourceCell: 'B3',
+            ),
+          ],
+        ),
+      ],
+      warnings: const [],
+      sourceFingerprint: 'sha256:context-ui',
+    );
+    final session = const GridRosterReviewSessionBuilder().build(
+      report: report,
+      employees: const [],
+      shiftTemplates: const [],
+      sourceFingerprint: 'sha256:context-ui',
+      targetScheduleId: 'schedule-context-ui',
+      targetScheduleRevision: 'absent:schedule-context-ui',
+    );
+    final workflow = GridRosterImportWorkflow(
+      scheduleRepository: _UnusedScheduleRepository(),
+      journal: GridRosterBundleJournal(store: _MemoryStore()),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GridRosterReviewPage(
+          workflow: workflow,
+          contextSnapshot: GridRosterImportReviewContext(
+            session: session,
+            targetSchedule: Schedule(
+              id: 'schedule-context-ui',
+              name: 'Context review',
+            ),
+            targetExisted: false,
+          ),
+          employees: const [],
+          shiftTemplates: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final toggle = find.text('แยก Context ของ Section นี้');
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+
+    expect(find.text('ระบบปฏิทินของ Section'), findsOneWidget);
+    expect(find.text('เขตเวลา'), findsOneWidget);
+    expect(find.text('บุคลากรที่อนุญาตใน Section นี้'), findsOneWidget);
+    expect(find.text('กะ/Template ที่อนุญาตใน Section นี้'), findsOneWidget);
+  });
+
   testWidgets('reviewer can explicitly confirm OCR header axes', (
     tester,
   ) async {
