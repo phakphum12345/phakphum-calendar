@@ -449,7 +449,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     final templateIds = _sectionShiftTemplateIds[id] ?? const <String>{};
     return Card(
       margin: EdgeInsets.zero,
-      color: Theme.of(this.context).colorScheme.surfaceContainerLow,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       child: Padding(
         padding: const EdgeInsets.all(10),
         child: Column(
@@ -513,7 +513,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         }),
               ),
               const SizedBox(height: 8),
-              Text('บุคลากรที่อนุญาตใน Section นี้', style: Theme.of(this.context).textTheme.titleSmall),
+              Text('บุคลากรที่อนุญาตใน Section นี้', style: Theme.of(context).textTheme.titleSmall),
               for (final employee in widget.employees.where((item) => item.active))
                 CheckboxListTile(
                   dense: true, contentPadding: EdgeInsets.zero,
@@ -527,7 +527,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                   }),
                 ),
               const Divider(),
-              Text('กะ/Template ที่อนุญาตใน Section นี้', style: Theme.of(this.context).textTheme.titleSmall),
+              Text('กะ/Template ที่อนุญาตใน Section นี้', style: Theme.of(context).textTheme.titleSmall),
               for (final template in widget.shiftTemplates.where((item) => item.active))
                 CheckboxListTile(
                   dense: true, contentPadding: EdgeInsets.zero,
@@ -540,7 +540,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                     _refreshSectionContexts();
                   }),
                 ),
-              Text('เลือกพนักงานแล้ว ${employeeIds.length} คน • Template แล้ว ${templateIds.length} รายการ', style: Theme.of(this.context).textTheme.bodySmall),
+              Text('เลือกพนักงานแล้ว ${employeeIds.length} คน • Template แล้ว ${templateIds.length} รายการ', style: Theme.of(context).textTheme.bodySmall),
               if (!review.contextConfigured) const Text('ยังไม่ผูก Context กับ Section นี้'),
             ],
           ],
