@@ -1100,14 +1100,15 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     );
     final included = _included[sourceId] ?? false;
     final blocked = review.sectionBlocked;
-    final contextEnabled = _sectionContextEnabled[review.contextId] ?? false;
+    final contextIsolationActive =
+        _reviewContext.session.contextIsolationEnabled;
     final sectionContext = review.context;
-    final contextBlocked = contextEnabled && sectionContext == null;
-    final availableEmployees = contextEnabled
+    final contextBlocked = contextIsolationActive && sectionContext == null;
+    final availableEmployees = contextIsolationActive
         ? widget.employees.where((employee) =>
             sectionContext?.employeeIds.contains(employee.id) ?? false)
         : widget.employees;
-    final availableTemplates = contextEnabled
+    final availableTemplates = contextIsolationActive
         ? widget.shiftTemplates.where((template) =>
             sectionContext?.shiftTemplateIds.contains(template.id) ?? false)
         : widget.shiftTemplates;
@@ -1297,7 +1298,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
 
     for (final section in _reviewContext.session.sections) {
       final sourceSection = section.assessment.section;
-      if ((_sectionContextEnabled[GridRosterSectionContext.idFor(sourceSection)] ?? false)) {
+      if (sourceSection.assignments.isNotEmpty &&
+          (_sectionContextEnabled[GridRosterSectionContext.idFor(sourceSection)] ?? false)) {
         final sectionContext = section.context;
         if (sectionContext == null ||
             !sectionContext.hasValidTimeZone ||
