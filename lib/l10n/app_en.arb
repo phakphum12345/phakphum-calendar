@@ -64,7 +64,7 @@
   "chooseFromGoogleDrive": "Choose from Google Drive",
   "chooseGoogleSheet": "Choose a Google Sheet",
   "ownedGoogleSheetsOnly": "Only Google Sheets the signed-in account can access are shown.",
-  "noOwnedGoogleSheets": "No Google Sheets owned by this account were found.",
+  "noOwnedGoogleSheets": "No accessible Google Sheets were found for this account.",
   "columnMapping": "Column Mapping",
   "mapExcelColumns": "Map Excel columns",
   "requiredMappingHelp": "Required fields must be mapped before continuing.",
