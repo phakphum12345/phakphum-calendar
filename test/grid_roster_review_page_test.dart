@@ -272,25 +272,41 @@ void main() {
           GridRosterOcrLayoutOrientation.datesDownRows);
 
       // Header axes are independently selected and persisted per Section.
-      final alphaDateHeader = find.byKey(ValueKey('ocr-date-header-$alphaId-0'));
-      await tester.scrollUntilVisible(alphaDateHeader, 180, scrollable: find.byType(Scrollable).first);
-      await tester.tap(alphaDateHeader);
+      final dateGroups = find.text('เลือกหัววันที่หลายระดับ');
+      await tester.scrollUntilVisible(dateGroups.at(0), 180, scrollable: find.byType(Scrollable).first);
+      await tester.tap(dateGroups.at(0));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(dateGroups.at(1), 180, scrollable: find.byType(Scrollable).first);
+      await tester.tap(dateGroups.at(1));
+      await tester.pumpAndSettle();
+
+      final employeeGroups = find.text('เลือกหัวบุคลากรหลายระดับ');
+      await tester.scrollUntilVisible(employeeGroups.at(0), 180, scrollable: find.byType(Scrollable).first);
+      await tester.tap(employeeGroups.at(0));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(employeeGroups.at(1), 180, scrollable: find.byType(Scrollable).first);
+      await tester.tap(employeeGroups.at(1));
+      await tester.pumpAndSettle();
+
+      final alphaDateHeader0 = find.byKey(ValueKey('ocr-date-header-$alphaId-0'));
+      final alphaDateHeader1 = find.byKey(ValueKey('ocr-date-header-$alphaId-1'));
       final alphaEmployeeHeader = find.byKey(ValueKey('ocr-employee-header-$alphaId-0'));
-      await tester.scrollUntilVisible(alphaEmployeeHeader, 180, scrollable: find.byType(Scrollable).first);
-      await tester.tap(alphaEmployeeHeader);
-      await tester.pumpAndSettle();
-
       final betaDateHeader = find.byKey(ValueKey('ocr-date-header-$betaId-0'));
-      await tester.scrollUntilVisible(betaDateHeader, 180, scrollable: find.byType(Scrollable).first);
-      await tester.tap(betaDateHeader);
-      await tester.pumpAndSettle();
       final betaEmployeeHeader = find.byKey(ValueKey('ocr-employee-header-$betaId-0'));
-      await tester.scrollUntilVisible(betaEmployeeHeader, 180, scrollable: find.byType(Scrollable).first);
-      await tester.tap(betaEmployeeHeader);
-      await tester.pumpAndSettle();
+      for (final header in [
+        alphaDateHeader0,
+        alphaDateHeader1,
+        alphaEmployeeHeader,
+        betaDateHeader,
+        betaEmployeeHeader,
+      ]) {
+        await tester.scrollUntilVisible(header, 180, scrollable: find.byType(Scrollable).first);
+        await tester.tap(header);
+        await tester.pumpAndSettle();
+      }
 
-      expect(tester.widget<CheckboxListTile>(alphaDateHeader).value, isTrue);
+      expect(tester.widget<CheckboxListTile>(alphaDateHeader0).value, isTrue);
+      expect(tester.widget<CheckboxListTile>(alphaDateHeader1).value, isTrue);
       expect(tester.widget<CheckboxListTile>(alphaEmployeeHeader).value, isTrue);
       expect(tester.widget<CheckboxListTile>(betaDateHeader).value, isTrue);
       expect(tester.widget<CheckboxListTile>(betaEmployeeHeader).value, isTrue);
