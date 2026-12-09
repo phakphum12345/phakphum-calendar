@@ -5,6 +5,7 @@ import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_
 import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_safety.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_section_context.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_region_candidate.dart';
 
 void main() {
   const builder = GridRosterReviewSessionBuilder();
@@ -37,6 +38,41 @@ void main() {
     expect(session.requiresHumanReview, isTrue);
     expect(session.canCommit, isFalse);
     expect(session.assignments.single.canCommit, isFalse);
+  });
+
+  test('preserves unaccepted source region candidates in the review snapshot', () {
+    const region = RosterRegionCandidate(
+      id: 'sheet-10:r0-2:c0-7',
+      sheetId: 10,
+      sheetTitle: 'GEN',
+      startRow: 0,
+      endRow: 2,
+      startColumn: 0,
+      endColumn: 7,
+      sourceCells: [],
+      evidence: ['blank_column_boundary_evidence'],
+      blankColumnGaps: [2],
+    );
+    final base = _report();
+    final report = MonthlyRosterParseReport(
+      sections: base.sections,
+      warnings: base.warnings,
+      regionCandidates: const [region],
+    );
+
+    final session = builder.build(
+      report: report,
+      employees: [_employee],
+      shiftTemplates: const [],
+      sourceFingerprint: 'source-region',
+      targetScheduleId: 'schedule-region',
+      targetScheduleRevision: 'revision-region',
+    );
+
+    expect(session.regionCandidates, hasLength(1));
+    expect(session.regionCandidates.single.id, region.id);
+    expect(session.regionCandidates.single.blankColumnGaps, [2]);
+    expect(session.regionCandidates.single.isAcceptedContext, isFalse);
   });
 
   test('preserves blocked-section assignments but marks them non-committable', () {
