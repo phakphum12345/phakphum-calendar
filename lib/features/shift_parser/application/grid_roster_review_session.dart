@@ -56,6 +56,7 @@ class GridRosterReviewSession {
     List<String> warnings = const [],
     List<RosterSourceObservation> sourceObservations = const [],
     this.imageProvenance,
+    this.contextIsolationEnabled = false,
   }) : sections = List.unmodifiable(sections),
        warnings = List.unmodifiable(warnings),
        sourceObservations = List.unmodifiable(sourceObservations);
@@ -69,6 +70,8 @@ class GridRosterReviewSession {
   /// Provider geometry retained as evidence, not promoted to assignment cells.
   final List<RosterSourceObservation> sourceObservations;
   final RosterImageProvenance? imageProvenance;
+  /// True when at least one section context activates strict isolation.
+  final bool contextIsolationEnabled;
 
   List<GridRosterAssignmentReview> get assignments => [
     for (final section in sections) ...section.assignments,
@@ -178,6 +181,7 @@ class GridRosterReviewSessionBuilder {
       warnings: report.warnings,
       sourceObservations: report.sourceObservations,
       imageProvenance: report.imageProvenance,
+      contextIsolationEnabled: sectionContexts.isNotEmpty,
     );
   }
 
