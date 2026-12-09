@@ -63,7 +63,7 @@
   "googleSheetsInputLabel": "Google Sheets URL or spreadsheet ID",
   "chooseFromGoogleDrive": "Choose from Google Drive",
   "chooseGoogleSheet": "Choose a Google Sheet",
-  "ownedGoogleSheetsOnly": "Only spreadsheets owned by the signed-in Google account are shown.",
+  "ownedGoogleSheetsOnly": "Only Google Sheets the signed-in account can access are shown.",
   "noOwnedGoogleSheets": "No Google Sheets owned by this account were found.",
   "columnMapping": "Column Mapping",
   "mapExcelColumns": "Map Excel columns",
