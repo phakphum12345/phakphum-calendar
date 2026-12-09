@@ -29,7 +29,11 @@ void main() {
       evidence: const ['blank_column_boundary_evidence'],
       blankColumnGaps: const [3],
     );
-    final session = _session(builder, regionCandidates: [regionCandidate]);
+    final session = _session(
+      builder,
+      regionCandidates: [regionCandidate],
+      acceptedRegion: regionCandidate,
+    );
     final source = session.assignments.single.source;
     final sourceId = GridRosterCanonicalConverter.assignmentId(
       session.sourceFingerprint,
@@ -67,6 +71,9 @@ void main() {
       result.preparedProvenance.regionCandidates.single.regionId,
       'sheet-10:r0-2:c0-7',
     );
+    expect(result.preparedProvenance.sections.single.sourceRegionId, regionCandidate.id);
+    expect(result.preparedProvenance.sections.single.sourceRegionStartRow, 0);
+    expect(result.preparedProvenance.sections.single.sourceRegionEndColumn, 7);
     expect(
       result.preparedProvenance.assignments.single.reviewDecision.name,
       'include',
@@ -79,6 +86,9 @@ void main() {
     expect(committed.acceptedScheduleFingerprint, 'sha256:accepted-1');
     expect(committed.regionCandidates, hasLength(1));
     expect(committed.regionCandidates.single.blankColumnGaps, [3]);
+    expect(committed.sections.single.sourceRegionId, regionCandidate.id);
+    expect(committed.sections.single.sourceRegionStartColumn, 0);
+    expect(committed.sections.single.sourceRegionEndRow, 2);
   });
 
 
@@ -878,6 +888,7 @@ GridRosterReviewSession _session(
   List<ShiftTemplate> shiftTemplates = const [],
   List<RosterSourceObservation> sourceObservations = const [],
   List<RosterRegionCandidate> regionCandidates = const [],
+  RosterRegionCandidate? acceptedRegion,
   bool contextIsolation = false,
   Set<String> contextEmployeeIds = const {'another-employee'},
   Set<String> contextShiftTemplateIds = const {'template-gen'},
@@ -889,6 +900,11 @@ GridRosterReviewSession _session(
         headerRowIndex: 1,
         startDate: DateTime(2026, 11, 1),
         endDate: DateTime(2026, 11, 30),
+        sourceRegionId: acceptedRegion?.id,
+        sourceRegionStartRow: acceptedRegion?.startRow,
+        sourceRegionEndRow: acceptedRegion?.endRow,
+        sourceRegionStartColumn: acceptedRegion?.startColumn,
+        sourceRegionEndColumn: acceptedRegion?.endColumn,
         dateAnomalies: blocked
             ? const [
                 MonthlyRosterDateAnomaly(
