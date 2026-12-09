@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 
 import '../core/utils/calendar_event_matcher.dart';
 import '../models/calendar_busy_period.dart';
-import '../models/shift_alert.dart';
 import '../models/shift.dart';
 
 /// Calendar operations required by the legacy application workflow.
@@ -144,6 +143,7 @@ class CalendarService
             end: wallEnd,
             legacyKey: _legacyKey(summary ?? '', wallStart),
             htmlLink: event.htmlLink,
+            etag: event.etag,
           ),
         );
       }
@@ -196,6 +196,22 @@ class CalendarService
     required int month,
     required List<Shift> desiredShifts,
   }) async {
+    final snapshots = await findManagedDuplicateEventSnapshots(
+      client,
+      year: year,
+      month: month,
+      desiredShifts: desiredShifts,
+    );
+    return List.unmodifiable(snapshots.map((item) => item.eventId));
+  }
+
+  @override
+  Future<List<ManagedCalendarDuplicateEvent>> findManagedDuplicateEventSnapshots(
+    http.Client client, {
+    required int year,
+    required int month,
+    required List<Shift> desiredShifts,
+  }) async {
     final api = calendar.CalendarApi(client);
     final start = DateTime.utc(
       year,
@@ -242,8 +258,9 @@ class CalendarService
       pageToken = page.nextPageToken;
     } while (pageToken != null && pageToken.isNotEmpty);
 
-    final duplicates = <String>[];
-    for (final eventsById in byManagedKey.values) {
+    final duplicates = <ManagedCalendarDuplicateEvent>[];
+    for (final entry in byManagedKey.entries) {
+      final eventsById = entry.value;
       if (eventsById.length < 2) continue;
       final events = eventsById.values.toList()
         ..sort((left, right) => left.id!.compareTo(right.id!));
@@ -252,10 +269,18 @@ class CalendarService
       );
       final retainedIndex = exactIndex < 0 ? 0 : exactIndex;
       for (var index = 0; index < events.length; index++) {
-        if (index != retainedIndex) duplicates.add(events[index].id!);
+        if (index == retainedIndex) continue;
+        final event = events[index];
+        duplicates.add(
+          ManagedCalendarDuplicateEvent(
+            eventId: event.id!,
+            managedKey: entry.key,
+            etag: event.etag,
+          ),
+        );
       }
     }
-    duplicates.sort();
+    duplicates.sort((left, right) => left.eventId.compareTo(right.eventId));
     return List.unmodifiable(duplicates);
   }
 
@@ -281,9 +306,127 @@ class CalendarService
     http.Client client, {
     required String eventId,
   }) async {
-    await calendar.CalendarApi(
+    throw UnsupportedError(
+      'Unconditional Calendar deletes are disabled; use deleteEventConditionally.',
+    );
+  }
+
+  @override
+  Future<void> deleteEventConditionally(
+    http.Client client, {
+    required String eventId,
+    required String expectedEtag,
+    String? expectedManagedKey,
+  }) async {
+    if (expectedEtag.trim().isEmpty) {
+      throw ArgumentError.value(expectedEtag, 'expectedEtag', 'Required');
+    }
+    final current = await calendar.CalendarApi(client).events.get(
+      'primary',
+      eventId,
+    );
+    if (current.etag != expectedEtag) {
+      throw StateError(
+        'Google Calendar event changed after preview; refresh before deleting.',
+      );
+    }
+    if (expectedManagedKey != null &&
+        _managedKeyForEvent(current) != expectedManagedKey) {
+      throw StateError(
+        'Google Calendar event no longer matches the managed duplicate preview.',
+      );
+    }
+    await _sendConditionalEventRequest(
       client,
-    ).events.delete('primary', eventId, sendUpdates: 'none');
+      method: 'DELETE',
+      eventId: eventId,
+      expectedEtag: expectedEtag,
+    );
+  }
+
+  @override
+  Future<void> appendTimelineRecordConditionally(
+    http.Client client, {
+    required String eventId,
+    required String expectedEtag,
+    required String expectedSummary,
+    required DateTime expectedStart,
+    required String record,
+  }) async {
+    if (expectedEtag.trim().isEmpty) {
+      throw ArgumentError.value(expectedEtag, 'expectedEtag', 'Required');
+    }
+    final event = await calendar.CalendarApi(client).events.get(
+      'primary',
+      eventId,
+    );
+    if (event.etag != expectedEtag ||
+        (event.summary ?? '').trim() != expectedSummary.trim()) {
+      throw StateError(
+        'Google Calendar event changed after Timeline preview; refresh before updating.',
+      );
+    }
+    final start = event.start?.dateTime;
+    if (start == null ||
+        start.toUtc().difference(expectedStart.toUtc()).inMinutes.abs() > 1) {
+      throw StateError(
+        'Google Calendar event no longer matches the Timeline target.',
+      );
+    }
+    event.description = withTimelineRecord(
+      event.description?.trim() ?? '',
+      record,
+    );
+    await _sendConditionalEventRequest(
+      client,
+      method: 'PUT',
+      eventId: eventId,
+      expectedEtag: expectedEtag,
+      body: event.toJson(),
+    );
+  }
+
+  Future<void> _sendConditionalEventRequest(
+    http.Client client, {
+    required String method,
+    required String eventId,
+    required String expectedEtag,
+    Map<String, Object?>? body,
+  }) async {
+    final request = http.Request(
+      method,
+      Uri.https(
+        'www.googleapis.com',
+        '/calendar/v3/calendars/primary/events/${Uri.encodeComponent(eventId)}',
+      ),
+    )..headers['If-Match'] = expectedEtag;
+    if (body != null) {
+      request.headers['content-type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
+    final response = await http.Response.fromStream(await client.send(request));
+    if (response.statusCode == 412) {
+      throw StateError(
+        'Google Calendar rejected a stale ETag precondition; refresh and review again.',
+      );
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError(
+        'Conditional Google Calendar $method failed with HTTP ${response.statusCode}.',
+      );
+    }
+  }
+
+  String? _managedKeyForEvent(calendar.Event event) {
+    final properties = event.extendedProperties?.private;
+    final syncId = properties?['sceSyncId']?.trim() ?? '';
+    final sourceAppValue = properties?['sourceApp']?.trim() ?? '';
+    final sourceKey = properties?['sourceKey']?.trim() ?? '';
+    if (syncId.isNotEmpty) return 'sync:$syncId';
+    if (sourceAppValue == sourceApp && sourceKey.isNotEmpty) {
+      return 'source:$sourceKey';
+    }
+    return null;
   }
 
   static String keyFor(Shift shift) =>
