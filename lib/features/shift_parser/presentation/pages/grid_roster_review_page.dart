@@ -498,6 +498,21 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 }),
               ),
               const SizedBox(height: 8),
+              TextFormField(
+                key: ValueKey('context-calendar-id-$id'),
+                initialValue: _sectionCalendarIds[id] ?? '',
+                decoration: const InputDecoration(
+                  labelText: 'Calendar ID (ถ้าต้องการระบุปฏิทินปลายทาง)',
+                  border: OutlineInputBorder(),
+                ),
+                onFieldSubmitted: _saving
+                    ? null
+                    : (value) => setState(() {
+                          _sectionCalendarIds[id] = value.trim();
+                          _refreshSectionContexts();
+                        }),
+              ),
+              const SizedBox(height: 8),
               Text('บุคลากรที่อนุญาตใน Section นี้', style: Theme.of(this.context).textTheme.titleSmall),
               for (final employee in widget.employees.where((item) => item.active))
                 CheckboxListTile(
@@ -1166,7 +1181,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                   ),
             controlAffinity: ListTileControlAffinity.leading,
           ),
-          if (included && !blocked) ...[
+          if (included && !blocked && !contextBlocked) ...[
             DropdownButtonFormField<String>(
               initialValue: _selectedEmployees[sourceId],
               decoration: const InputDecoration(
