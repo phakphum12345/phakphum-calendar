@@ -22,6 +22,20 @@ class CalendarBusyPeriod {
 }
 
 
+class ManagedCalendarDuplicateEvent {
+  const ManagedCalendarDuplicateEvent({
+    required this.eventId,
+    required this.managedKey,
+    required this.etag,
+  });
+
+  final String eventId;
+  final String managedKey;
+  final String? etag;
+
+  bool get canDeleteConditionally => etag?.trim().isNotEmpty == true;
+}
+
 class CalendarReadResult {
   const CalendarReadResult({
     required this.sourceKeys,
