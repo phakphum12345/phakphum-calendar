@@ -456,6 +456,23 @@ class GridRosterImportProvenance {
     if (regionIds.length != this.regionCandidates.length) {
       throw ArgumentError('Region candidate ids must be unique.');
     }
+    final regionById = {
+      for (final region in this.regionCandidates) region.regionId: region,
+    };
+    for (final section in this.sections) {
+      final acceptedRegionId = section.sourceRegionId;
+      if (acceptedRegionId == null) continue;
+      final candidate = regionById[acceptedRegionId];
+      if (candidate == null ||
+          section.sourceRegionStartRow != candidate.startRow ||
+          section.sourceRegionEndRow != candidate.endRow ||
+          section.sourceRegionStartColumn != candidate.startColumn ||
+          section.sourceRegionEndColumn != candidate.endColumn) {
+        throw ArgumentError(
+          'Accepted section region identity and bounds must match a discovered source candidate.',
+        );
+      }
+    }
     final sectionIds = this.sections.map((section) => section.sectionId).toSet();
     if (sectionIds.length != this.sections.length) {
       throw ArgumentError('Section ids must be unique.');
