@@ -99,6 +99,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           children: [
             Expanded(
               child: ListView(
+                key: const ValueKey('grid-roster-review-list'),
                 padding: const EdgeInsets.all(16),
                 children: [
                   Card(
