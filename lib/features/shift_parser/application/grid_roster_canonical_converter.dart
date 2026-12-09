@@ -132,7 +132,7 @@ class GridRosterCanonicalConverter {
 
     for (final sectionReview in session.sections) {
       final section = sectionReview.assessment.section;
-      final sectionId = _sectionId(session.sourceFingerprint, section);
+      final sectionId = sectionIdFor(session.sourceFingerprint, section);
       if (sectionIds.containsKey(sectionId)) {
         throw const GridRosterCanonicalConversionException(
           'Duplicate source section identity.',
@@ -651,10 +651,12 @@ class GridRosterCanonicalConverter {
         '${sheetId ?? ''}|${sourceCell.toUpperCase()}';
   }
 
-  static String _sectionId(String fingerprint, MonthlyRosterSection section) =>
-      '$fingerprint|section|${section.sourceSpreadsheetId ?? ''}|'
-      '${section.sourceSheetId ?? ''}|${section.sourceSheetTitle ?? ''}|'
-      '${section.headerRowIndex}|${section.title}';
+  static String sectionIdFor(String fingerprint, MonthlyRosterSection section) {
+    _requireText(fingerprint, 'sourceFingerprint');
+    return '$fingerprint|section|${section.sourceSpreadsheetId ?? ''}|'
+        '${section.sourceSheetId ?? ''}|${section.sourceSheetTitle ?? ''}|'
+        '${section.headerRowIndex}|${section.title}';
+  }
 
   static String _builtInShiftId(String code, Duration start, Duration end) =>
       'grid_builtin_${code}_${start.inMinutes}_${end.inMinutes}';
