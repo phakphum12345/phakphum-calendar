@@ -342,6 +342,18 @@ class CalendarService
       eventId: eventId,
       expectedEtag: expectedEtag,
     );
+    final readBack = await client.get(_eventUri(eventId));
+    if (readBack.statusCode == 404 || readBack.statusCode == 410) return;
+    if (readBack.statusCode == 200) {
+      throw StateError(
+        'Google Calendar event still exists after conditional delete.',
+      );
+    }
+    if (readBack.statusCode >= 400) {
+      throw StateError(
+        'Google Calendar delete read-back failed with HTTP ${readBack.statusCode}.',
+      );
+    }
   }
 
   @override
@@ -384,6 +396,23 @@ class CalendarService
       expectedEtag: expectedEtag,
       body: event.toJson(),
     );
+    final readBackResponse = await client.get(_eventUri(eventId));
+    if (readBackResponse.statusCode != 200) {
+      throw StateError(
+        'Google Calendar Timeline read-back failed with HTTP ${readBackResponse.statusCode}.',
+      );
+    }
+    final readBack = jsonDecode(readBackResponse.body) as Map<String, Object?>;
+    final readBackDescription = readBack['description']?.toString() ?? '';
+    final readBackEtag = readBack['etag']?.toString() ?? '';
+    if (readBack['id'] != eventId ||
+        readBackEtag.isEmpty ||
+        !readBackDescription.contains(record) ||
+        (readBack['summary']?.toString() ?? '').trim() != expectedSummary.trim()) {
+      throw StateError(
+        'Google Calendar Timeline update did not match its read-back.',
+      );
+    }
   }
 
   Future<void> _sendConditionalEventRequest(
@@ -395,10 +424,7 @@ class CalendarService
   }) async {
     final request = http.Request(
       method,
-      Uri.https(
-        'www.googleapis.com',
-        '/calendar/v3/calendars/primary/events/${Uri.encodeComponent(eventId)}',
-      ),
+      _eventUri(eventId, sendUpdatesNone: true),
     )..headers['If-Match'] = expectedEtag;
     if (body != null) {
       request.headers['content-type'] = 'application/json';
@@ -415,6 +441,14 @@ class CalendarService
         'Conditional Google Calendar $method failed with HTTP ${response.statusCode}.',
       );
     }
+  }
+
+  Uri _eventUri(String eventId, {bool sendUpdatesNone = false}) {
+    return Uri.https(
+      'www.googleapis.com',
+      '/calendar/v3/calendars/primary/events/${Uri.encodeComponent(eventId)}',
+      sendUpdatesNone ? {'sendUpdates': 'none'} : null,
+    );
   }
 
   String? _managedKeyForEvent(calendar.Event event) {
