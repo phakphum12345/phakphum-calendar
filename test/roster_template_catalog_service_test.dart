@@ -19,7 +19,11 @@ class _MemoryCatalogRepository implements RosterTemplateCatalogRepository {
   }
 }
 
-MonthlyRosterSection _section({bool withAnomaly = false}) {
+MonthlyRosterSection _section({
+  bool withAnomaly = false,
+  String firstShiftLabel = 'เวรเช้า',
+  String secondShiftLabel = 'เวรดึก',
+}) {
   return MonthlyRosterSection(
     title: 'GEN',
     headerRowIndex: 8,
@@ -37,8 +41,8 @@ MonthlyRosterSection _section({bool withAnomaly = false}) {
       ),
     ],
     rosterRows: const [
-      MonthlyRosterRow(rowIndex: 10, columnIndex: 2, label: 'เวรเช้า'),
-      MonthlyRosterRow(rowIndex: 11, columnIndex: 2, label: 'เวรดึก'),
+      MonthlyRosterRow(rowIndex: 10, columnIndex: 2, label: firstShiftLabel),
+      MonthlyRosterRow(rowIndex: 11, columnIndex: 2, label: secondShiftLabel),
     ],
     dateAnomalies: withAnomaly
         ? const [
@@ -147,6 +151,30 @@ void main() {
     expect(first.status, RosterTemplatePromotionStatus.promoted);
     expect(duplicate.status, RosterTemplatePromotionStatus.duplicate);
     expect((await service.loadPersonalCatalog()).templates, hasLength(1));
+  });
+
+  test('serializes concurrent promotions so neither user template is lost', () async {
+    await Future.wait([
+      service.promoteReviewedSection(
+        section: _section(),
+        sourceFingerprint: 'source-a',
+        title: 'GEN layout',
+        explicitlyApproved: true,
+      ),
+      service.promoteReviewedSection(
+        section: _section(firstShiftLabel: 'คลินิกเช้า'),
+        sourceFingerprint: 'source-b',
+        title: 'Clinic layout',
+        explicitlyApproved: true,
+      ),
+    ]);
+
+    final catalog = await service.loadPersonalCatalog();
+    expect(catalog.templates, hasLength(2));
+    expect(
+      catalog.templates.map((template) => template.title).toSet(),
+      {'GEN layout', 'Clinic layout'},
+    );
   });
 
   test('does not suggest or learn templates from unresolved date anomalies', () async {
