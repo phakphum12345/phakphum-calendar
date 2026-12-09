@@ -17,6 +17,7 @@ import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_impor
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_region_candidate.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 import 'package:phakphum_calendar/features/shift_parser/presentation/pages/grid_roster_review_page.dart';
 
@@ -148,6 +149,20 @@ void main() {
       ],
       warnings: const [],
       sourceObservations: observations,
+      regionCandidates: const [
+        RosterRegionCandidate(
+          id: 'sheet-0:r0-2:c0-3',
+          sheetId: 0,
+          sheetTitle: 'OCR section',
+          startRow: 0,
+          endRow: 2,
+          startColumn: 0,
+          endColumn: 3,
+          sourceCells: [],
+          evidence: ['date_header_like_evidence'],
+          blankColumnGaps: [2],
+        ),
+      ],
     );
     final session = const GridRosterReviewSessionBuilder().build(
       report: report,
@@ -180,6 +195,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+
+    final sourceRegionHeading =
+        find.text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)');
+    await tester.ensureVisible(sourceRegionHeading);
+    expect(sourceRegionHeading, findsOneWidget);
 
     final sectionLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
     await tester.ensureVisible(sectionLayoutHeading);
