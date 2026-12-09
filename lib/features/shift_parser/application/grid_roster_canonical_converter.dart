@@ -149,6 +149,11 @@ class GridRosterCanonicalConverter {
           readinessCode: assessment.readiness.name,
           startDate: section.startDate,
           endDate: section.endDate,
+          sourceRegionId: section.sourceRegionId,
+          sourceRegionStartRow: section.sourceRegionStartRow,
+          sourceRegionEndRow: section.sourceRegionEndRow,
+          sourceRegionStartColumn: section.sourceRegionStartColumn,
+          sourceRegionEndColumn: section.sourceRegionEndColumn,
           reasonCodes: assessment.reasonCodes,
         ),
       );
