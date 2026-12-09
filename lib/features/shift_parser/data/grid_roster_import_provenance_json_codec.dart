@@ -79,6 +79,21 @@ class GridRosterImportProvenanceJsonCodec {
             'coordinateSpace': observation.coordinateSpace,
           },
       ],
+      'regionCandidates': [
+        for (final region in value.regionCandidates)
+          {
+            'regionId': region.regionId,
+            'sheetId': region.sheetId,
+            'sheetTitle': region.sheetTitle,
+            'startRow': region.startRow,
+            'endRow': region.endRow,
+            'startColumn': region.startColumn,
+            'endColumn': region.endColumn,
+            'blankRowGaps': region.blankRowGaps,
+            'blankColumnGaps': region.blankColumnGaps,
+            'evidence': region.evidence,
+          },
+      ],
       'sections': [
         for (final section in value.sections)
           {
@@ -180,6 +195,39 @@ class GridRosterImportProvenanceJsonCodec {
           );
         })
         .toList(growable: false);
+    final regionCandidates = json['regionCandidates'] == null
+        ? const <GridRosterProvenanceRegionCandidate>[]
+        : _array(
+            json,
+            'regionCandidates',
+            r'$.provenance.regionCandidates',
+          ).map((entry) {
+            const path = r'$.provenance.regionCandidates[]';
+            final item = _object(entry, path);
+            return GridRosterProvenanceRegionCandidate(
+              regionId: _string(item, 'regionId', '$path.regionId'),
+              sheetId: _integer(item, 'sheetId', '$path.sheetId'),
+              sheetTitle: _string(item, 'sheetTitle', '$path.sheetTitle'),
+              startRow: _integer(item, 'startRow', '$path.startRow'),
+              endRow: _integer(item, 'endRow', '$path.endRow'),
+              startColumn: _integer(item, 'startColumn', '$path.startColumn'),
+              endColumn: _integer(item, 'endColumn', '$path.endColumn'),
+              blankRowGaps: _optionalIntegerList(
+                    item,
+                    'blankRowGaps',
+                    '$path.blankRowGaps',
+                  ) ??
+                  const [],
+              blankColumnGaps: _optionalIntegerList(
+                    item,
+                    'blankColumnGaps',
+                    '$path.blankColumnGaps',
+                  ) ??
+                  const [],
+              evidence:
+                  _optionalStringList(item, 'evidence', path) ?? const [],
+            );
+          }).toList(growable: false);
     final assignments = _array(
       json,
       'assignments',
@@ -268,6 +316,7 @@ class GridRosterImportProvenanceJsonCodec {
         json['sectionOcrLayoutReviews'],
         r'$.provenance.sectionOcrLayoutReviews',
       ),
+      regionCandidates: regionCandidates,
       sections: sections,
       assignments: assignments,
       diagnostics: diagnostics,
