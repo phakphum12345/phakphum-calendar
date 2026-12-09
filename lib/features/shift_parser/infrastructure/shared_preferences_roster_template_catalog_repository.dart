@@ -82,6 +82,7 @@ class SharedPreferencesRosterTemplateCatalogRepository
   SharedPreferencesAsync get _store =>
       _preferences ??= SharedPreferencesAsync();
 
+  @override
   Future<RosterTemplateCatalog> load() async {
     final payload = await _store.getString(storageKey);
     return payload == null
@@ -89,6 +90,7 @@ class SharedPreferencesRosterTemplateCatalogRepository
         : codec.decode(payload);
   }
 
+  @override
   Future<RosterTemplateCatalog> save(RosterTemplateCatalog catalog) async {
     await _store.setString(storageKey, codec.encode(catalog));
     final payload = await _store.getString(storageKey);
