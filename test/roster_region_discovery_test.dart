@@ -45,7 +45,7 @@ void main() {
     expect(regions, hasLength(2));
     expect(regions.first.endRow, 2);
     expect(regions.last.startRow, 5);
-    expect(regions.last.blankRowGaps, [3, 4]);
+    expect(regions.first.blankRowGaps, [3, 4]);
     expect(regions.last.sourceCells.first.rowIndex, 5);
   });
 
