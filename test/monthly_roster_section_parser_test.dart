@@ -180,6 +180,11 @@ void main() {
       sheetId: 1,
       sheetTitle: 'November 2026',
       timeZone: 'Asia/Bangkok',
+      sourceRegionId: 'region-horizontal',
+      sourceRegionStartRow: 0,
+      sourceRegionEndRow: 2,
+      sourceRegionStartColumn: 0,
+      sourceRegionEndColumn: 7,
       cells: [
         ..._row(0, ['GEN 1 พฤศจิกายน 2569 - 7 พฤศจิกายน 2569']),
         ..._row(1, ['วันที่', 1, 2, 3, 4, 5, 5, 7]),
@@ -201,6 +206,9 @@ void main() {
       reason: 'Positional alignment is review-only while the section is blocked.',
     );
     expect(original.sourceCells, isNotEmpty);
+    expect(original.sourceRegionId, 'region-horizontal');
+    expect(original.sourceRegionStartRow, 0);
+    expect(original.sourceRegionEndColumn, 7);
     expect(original.startDate, DateTime(2026, 11, 1));
     expect(original.endDate, DateTime(2026, 11, 7));
     expect(
@@ -214,6 +222,9 @@ void main() {
     );
 
     expect(corrected.dateAnomalies, isEmpty);
+    expect(corrected.sourceRegionId, 'region-horizontal');
+    expect(corrected.sourceRegionStartRow, 0);
+    expect(corrected.sourceRegionEndColumn, 7);
     expect(corrected.dateColumns, hasLength(7));
     expect(corrected.assignments, hasLength(3));
     expect(
@@ -1094,6 +1105,11 @@ void main() {
       sheetId: 86,
       sheetTitle: 'Roster tab',
       timeZone: 'Asia/Bangkok',
+      sourceRegionId: 'region-vertical',
+      sourceRegionStartRow: 0,
+      sourceRegionEndRow: 8,
+      sourceRegionStartColumn: 0,
+      sourceRegionEndColumn: 1,
       cells: [
         ..._row(0, [null, 'เวรเช้า']),
         ..._row(1, ['ประจำเดือน พฤศจิกายน พ.ศ. 2569']),
@@ -1607,6 +1623,9 @@ void main() {
     );
 
     expect(corrected.dateAnomalies, isEmpty);
+    expect(corrected.sourceRegionId, 'region-vertical');
+    expect(corrected.sourceRegionStartRow, 0);
+    expect(corrected.sourceRegionEndColumn, 1);
     expect(corrected.assignments, hasLength(7));
     expect(
       corrected.assignments.singleWhere((item) => item.workerName == 'นาย ค').date,
