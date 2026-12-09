@@ -21,6 +21,37 @@ void main() {
     expect(document.snapshots.single.rows[1], ['ภาคภูมิ, ทดสอบ', 'P1 เช้า']);
   });
 
+  test('preserves blank spacer rows and blank date columns in CSV', () {
+    final document = service.readBytes(
+      name: 'roster.csv',
+      bytes: Uint8List.fromList(
+        utf8.encode('วันที่,,ชื่อ\\n1,,ภาคภูมิ\\n,,\\n2,,ทดสอบ\\n'),
+      ),
+    );
+
+    final rows = document.snapshots.single.rows;
+    expect(rows, [
+      ['วันที่', '', 'ชื่อ'],
+      ['1', '', 'ภาคภูมิ'],
+      ['', '', ''],
+      ['2', '', 'ทดสอบ'],
+    ]);
+    expect(rows[3][0], '2', reason: 'Blank spacer rows must not shift source row positions');
+    expect(rows[3][1], '', reason: 'Blank date columns must remain in the source grid');
+  });
+
+  test('does not add a phantom row after a trailing newline', () {
+    final document = service.readBytes(
+      name: 'roster.csv',
+      bytes: Uint8List.fromList(utf8.encode('วันที่,ชื่อ\\n1,ภาคภูมิ\\n')),
+    );
+
+    expect(document.snapshots.single.rows, [
+      ['วันที่', 'ชื่อ'],
+      ['1', 'ภาคภูมิ'],
+    ]);
+  });
+
   test('reads multiple XLSX worksheets and their background colors', () {
     final workbook = Excel.createExcel();
     final sheet = workbook['ตารางเวร'];
