@@ -8,6 +8,7 @@ import '../../../models/shift.dart' show SheetSnapshot;
 import '../domain/a1_notation.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/normalized_cell.dart';
+import '../domain/roster_region_candidate.dart';
 import '../domain/shift_parser_input.dart';
 import '../domain/roster_source_location.dart';
 import '../../google_sheets/domain/sheet_color.dart';
@@ -177,6 +178,7 @@ class GridRosterWorkbookScanner {
     final sections = <MonthlyRosterSection>[];
     final warnings = <String>[];
     final summaries = <MonthlyRosterSheetScanSummary>[];
+    final regionCandidates = <RosterRegionCandidate>[];
     for (var index = 0; index < snapshots.length; index++) {
       final snapshot = snapshots[index];
       try {
@@ -188,6 +190,7 @@ class GridRosterWorkbookScanner {
         );
         final report = sectionParser.parse(input);
         sections.addAll(report.sections);
+        regionCandidates.addAll(report.regionCandidates);
         warnings.addAll(
           report.warnings.map((warning) => '${snapshot.title}: $warning'),
         );
@@ -223,6 +226,7 @@ class GridRosterWorkbookScanner {
       sourceSheetCount: snapshots.length,
       sheetSummaries: List.unmodifiable(summaries),
       sourceFingerprint: sourceFingerprint,
+      regionCandidates: List.unmodifiable(regionCandidates),
     );
   }
 
@@ -234,6 +238,7 @@ class GridRosterWorkbookScanner {
     final sections = <MonthlyRosterSection>[];
     final warnings = <String>[];
     final summaries = <MonthlyRosterSheetScanSummary>[];
+    final regionCandidates = <RosterRegionCandidate>[];
 
     for (var index = 0; index < workbook.worksheets.length; index++) {
       final worksheet = workbook.worksheets[index];
@@ -282,6 +287,7 @@ class GridRosterWorkbookScanner {
       sourceSheetCount: workbook.worksheets.length,
       sheetSummaries: List.unmodifiable(summaries),
       sourceFingerprint: fingerprint,
+      regionCandidates: List.unmodifiable(regionCandidates),
     );
   }
 }
