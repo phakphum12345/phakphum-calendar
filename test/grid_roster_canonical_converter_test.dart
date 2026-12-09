@@ -294,15 +294,10 @@ void main() {
     ];
     final session = _session(builder, sourceObservations: observations);
     final section = session.sections.single.assessment.section;
-    final sectionId = [
+    final sectionId = GridRosterCanonicalConverter.sectionIdFor(
       session.sourceFingerprint,
-      'section',
-      section.sourceSpreadsheetId ?? '',
-      section.sourceSheetId?.toString() ?? '',
-      section.sourceSheetTitle ?? '',
-      section.headerRowIndex.toString(),
-      section.title,
-    ].join('|');
+      section,
+    );
     final source = session.assignments.single.source;
     final sourceId = GridRosterCanonicalConverter.assignmentId(
       session.sourceFingerprint,
