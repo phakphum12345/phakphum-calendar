@@ -1,10 +1,25 @@
 # Project Work Breakdown and Dependency Map
 
 **Repository:** `phakphum12345/phakphum-calendar`  
-**Historical baseline:** `main` @ `919a370c6242eeda6ac71bb83a610709a459b3c4` (2026-12-06; PR #342 application-code merge). **Latest verified repository baseline:** `main` @ `09dc3e9160978eed09b5cd9d615e4b90ea6eb325` (2026-12-07; PR #356 governance merge). GitHub Pages is published at `https://phakphum12345.github.io/phakphum-calendar/` on this exact SHA in local-only mode; the deployment job fetched `/` and `/deployment.json` and verified the SHA. `ORGANIZATION_API_BASE_URL` was empty, so no shared Laravel backend is deployed.
+**Historical application baseline:** `main` @ `919a370c6242eeda6ac71bb83a610709a459b3c4` (2026-12-06; PR #342 application-code merge).  
+**Latest verified production baseline:** `main` @ `4a5e91574f7d389bba7ca42d4d08b66cbff00f61` (2026-12-07; PR #357 merge). The 2026-12-07 Pages deployment evidence remains tied to `09dc3e9160978eed09b5cd9d615e4b90ea6eb325` and local-only mode; it does not prove the current main SHA or a deployed shared Laravel backend. `ORGANIZATION_API_BASE_URL` was empty at that deployment.
+**Integration:** PR #359 remains Open / Draft on `completion/full-e2e-2026`; use the live PR head and Issue #358 for exact-head CI/review evidence.
 **Status:** planned / evidence-gated. This plan does not claim implementation or production acceptance.
 
-## Current reconciliation addendum — 2026-12-07 (main `09dc3e9160978eed09b5cd9d615e4b90ea6eb325`)
+## Current reconciliation addendum — 2026-12-10 (main `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`)
+
+- PR #357 is the latest production merge at this baseline. PR #359 is the sole open PR and remains Draft; no integration work has been merged to main.
+- Exhaustive GitHub API pagination returned 358 PR records (314 merged, 43 closed-unmerged, one open #359), 378 branch refs (26 not matching a current PR head), and 259 Issues-endpoint records. The repository reports `has_issues=true`; Issue #358 is the only non-PR issue. The older `has_issues=false` statement below is a historical observation and is superseded.
+- The 2026-12-10 [Branch and Pull Request Reference Inventory](governance/BRANCH_REFERENCE_INVENTORY_2026-12-10.md) records ancestry comparisons, selected source-level supersession checks and unlinked branch dispositions. Preserve every branch; do not merge divergent historical refs without a current requirement.
+- Crop geometry is now measured by the cropper path and mapped to EXIF-normalized original-image coordinates, including crop quantization, quarter-turn transforms and decoded-image scaling. The 2026-12-07 statement below that the cropper exposed no usable rectangle is historical and superseded by PRs #354/#355. Other capture paths and real-image acceptance remain partial.
+- OCR word/line observations with confidence and normalized bounds flow through review and privacy-minimized provenance/journal. Reviewer-selected date/person/shift observation mapping and explicit per-sheet region splitting exist. These are not source-derived cell rectangles; robust horizontal/vertical/mixed semantic cell geometry, merged/multi-level headers, text-edit geometry recomputation and real-image/PDF acceptance remain open.
+- Source-first personal templates are suggestions after parsing and are stored per authenticated account on the device. Shared clinic/unit/department/organization catalogs remain backend work; do not describe local templates as shared.
+- API request correlation and transport-failure preservation across the Schedule, Calendar coordination, roster journal and organization gateways are present on main. Shift Pay profile/calculation serialization and recipient evidence have subsequent merged foundations; production database concurrency acceptance remains open.
+- The production Calendar engine is wired through `AppDependencies` with ETag-bound conditional writes, deterministic provider IDs, ambiguous-outcome reconciliation, durable operation ledger and backend lease. Live authorized provider write/read-back and non-owner OAuth acceptance remain external blockers.
+- GitHub Pages deployment and shared-backend production are separate evidence: the deployed Pages SHA previously verified was `09dc3e9160978eed09b5cd9d615e4b90ea6eb325` in local-only mode; no live shared Laravel backend/database is claimed. Main branch protection remains disabled.
+- Current integration head and exact-head check outcomes are read from PR #359 and tracked in Issue #358; no historical SHA's checks are transferable to a newer head.
+
+## Historical reconciliation addendum — 2026-12-07 (superseded by 2026-12-10; main `09dc3e9160978eed09b5cd9d615e4b90ea6eb325`)
 
 - PR #347–#355 delivery evidence is recorded in `REMAINING_WORK_INDEX.md`; PR #356 merged the live index at this baseline. No open PRs were returned by the GitHub open-PR search at this audit point.
 - PR #356 post-merge push checks are not yet complete: Dependency Security and Auto Detect CI succeeded; Cross-platform Runtime is still running. Within that run, Linux/POSIX full quality and the Windows CMD/Linux PowerShell launcher smoke tests succeeded; Windows/PowerShell full quality is still running. No incomplete check is a pass.
