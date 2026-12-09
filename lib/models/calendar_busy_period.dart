@@ -6,6 +6,7 @@ class CalendarBusyPeriod {
     required this.end,
     required this.legacyKey,
     this.htmlLink,
+    this.etag,
   });
 
   final String id;
@@ -14,7 +15,12 @@ class CalendarBusyPeriod {
   final DateTime end;
   final String legacyKey;
   final String? htmlLink;
+  /// Provider version captured during the read-only conflict preview.
+  final String? etag;
+
+  bool get canDeleteConditionally => etag?.trim().isNotEmpty == true;
 }
+
 
 class CalendarReadResult {
   const CalendarReadResult({
