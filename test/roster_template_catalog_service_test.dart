@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/roster_template_catalog_service.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
@@ -7,9 +9,14 @@ import 'package:phakphum_calendar/features/shift_parser/domain/roster_template_c
 class _MemoryCatalogRepository implements RosterTemplateCatalogRepository {
   RosterTemplateCatalog catalog = RosterTemplateCatalog(const []);
   int saveCount = 0;
+  Completer<RosterTemplateCatalog>? loadCompleter;
 
   @override
-  Future<RosterTemplateCatalog> load() async => catalog;
+  Future<RosterTemplateCatalog> load() async {
+    final pending = loadCompleter;
+    if (pending != null) return pending.future;
+    return catalog;
+  }
 
   @override
   Future<RosterTemplateCatalog> save(RosterTemplateCatalog value) async {
@@ -197,6 +204,29 @@ void main() {
       ),
       throwsStateError,
     );
+  });
+
+  test('does not return or save a catalog if the account changes mid-operation', () async {
+    final repository = _MemoryCatalogRepository();
+    final pendingLoad = Completer<RosterTemplateCatalog>();
+    repository.loadCompleter = pendingLoad;
+    service = RosterTemplateCatalogService(
+      userNamespaceProvider: () => activeUser,
+      repositoryFactory: (_) => repository,
+      clock: () => DateTime.utc(2026, 12, 9, 12),
+    );
+
+    final promotion = service.promoteReviewedSection(
+      section: _section(),
+      sourceFingerprint: 'source-a',
+      title: 'GEN layout',
+      explicitlyApproved: true,
+    );
+    activeUser = 'authenticated-user-b';
+    pendingLoad.complete(RosterTemplateCatalog(const []));
+
+    await expectLater(promotion, throwsStateError);
+    expect(repository.saveCount, 0);
   });
 
   test('fails closed when no authenticated user namespace is available', () async {
