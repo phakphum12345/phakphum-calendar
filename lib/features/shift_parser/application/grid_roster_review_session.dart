@@ -1,6 +1,7 @@
 import '../../../domain/entities/employee.dart';
 import '../../../domain/entities/shift_template.dart';
 import '../domain/monthly_roster_section.dart';
+import '../domain/grid_roster_section_context.dart';
 import '../domain/roster_source_location.dart';
 import 'grid_roster_employee_identity_resolver.dart';
 import 'monthly_roster_section_parser.dart';
@@ -13,12 +14,14 @@ class GridRosterAssignmentReview {
     required this.identity,
     required this.shiftRule,
     required this.sectionBlocked,
+    this.contextId,
   });
 
   final MonthlyRosterAssignment source;
   final EmployeeIdentityResolution identity;
   final MonthlyRosterShiftRuleResolution shiftRule;
   final bool sectionBlocked;
+  final String? contextId;
 
   /// A review item is never directly committable.
   bool get canCommit => false;
@@ -29,10 +32,14 @@ class GridRosterSectionReview {
   GridRosterSectionReview({
     required this.assessment,
     required List<GridRosterAssignmentReview> assignments,
+    this.context,
+    this.contextConfigured = false,
   }) : assignments = List.unmodifiable(assignments);
 
   final MonthlyRosterSectionAssessment assessment;
   final List<GridRosterAssignmentReview> assignments;
+  final GridRosterSectionContext? context;
+  final bool contextConfigured;
 }
 
 /// Immutable, source- and target-bound Grid review snapshot.
@@ -95,6 +102,7 @@ class GridRosterReviewSessionBuilder {
     required String sourceFingerprint,
     required String targetScheduleId,
     required String targetScheduleRevision,
+    Map<String, GridRosterSectionContext> sectionContexts = const {},
   }) {
     _requireValue(sourceFingerprint, 'sourceFingerprint');
     _requireValue(targetScheduleId, 'targetScheduleId');
@@ -106,6 +114,24 @@ class GridRosterReviewSessionBuilder {
 
     for (final section in report.sections) {
       final assessment = sectionClassifier.assess(section);
+      final contextId = GridRosterSectionContext.idFor(section);
+      final context = sectionContexts[contextId];
+      // When context isolation is enabled, an unconfigured section fails
+      // closed: no staff or shift definitions leak in from another context.
+      final scopedEmployees = sectionContexts.isEmpty
+          ? employeeSnapshot
+          : context == null
+              ? const <Employee>[]
+              : employeeSnapshot
+                  .where((employee) => context.employeeIds.contains(employee.id))
+                  .toList(growable: false);
+      final scopedTemplates = sectionContexts.isEmpty
+          ? templateSnapshot
+          : context == null
+              ? const <ShiftTemplate>[]
+              : templateSnapshot
+                  .where((template) => context.shiftTemplateIds.contains(template.id))
+                  .toList(growable: false);
       final blocked =
           assessment.readiness == MonthlyRosterSectionReadiness.blockedDate ||
           assessment.readiness == MonthlyRosterSectionReadiness.unsupported;
@@ -114,13 +140,14 @@ class GridRosterReviewSessionBuilder {
           source: assignment,
           identity: identityResolver.resolve(
             sourceName: assignment.workerName,
-            employees: employeeSnapshot,
+            employees: scopedEmployees,
           ),
           shiftRule: shiftAdapter.resolveRuleForLabel(
             assignment.rowLabel,
-            shiftTemplates: templateSnapshot,
+            shiftTemplates: scopedTemplates,
           ),
           sectionBlocked: blocked,
+          contextId: contextId,
         );
       }).toList(growable: false);
 
@@ -128,6 +155,8 @@ class GridRosterReviewSessionBuilder {
         GridRosterSectionReview(
           assessment: assessment,
           assignments: assignments,
+          context: context,
+          contextConfigured: sectionContexts.isEmpty || context != null,
         ),
       );
     }

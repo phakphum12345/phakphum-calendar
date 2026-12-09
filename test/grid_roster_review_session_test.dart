@@ -4,6 +4,7 @@ import 'package:phakphum_calendar/domain/entities/employee.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_review_session.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_safety.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_section_context.dart';
 
 void main() {
   const builder = GridRosterReviewSessionBuilder();
@@ -66,6 +67,75 @@ void main() {
       MonthlyRosterSectionReadiness.blockedDate,
     );
     expect(session.canCommit, isFalse);
+  });
+
+
+  test('isolates staff and shift templates by section context', () {
+    final report = _report();
+    final section = report.sections.single;
+    final contextId = GridRosterSectionContext.idFor(section);
+    final scoped = builder.build(
+      report: report,
+      employees: [_employee],
+      shiftTemplates: const [],
+      sourceFingerprint: 'source-context',
+      targetScheduleId: 'schedule-1',
+      targetScheduleRevision: 'revision-7',
+      sectionContexts: {
+        contextId: const GridRosterSectionContext(
+          id: 'context-a',
+          employeeIds: {'someone-else'},
+          shiftTemplateIds: {},
+          calendarSystem: GridRosterCalendarSystem.thaiBuddhist,
+          timeZone: 'Asia/Bangkok',
+        ),
+      },
+    );
+
+    expect(scoped.sections.single.contextConfigured, isTrue);
+    expect(scoped.sections.single.context?.calendarSystem,
+        GridRosterCalendarSystem.thaiBuddhist);
+    expect(scoped.assignments.single.identity.candidates, isEmpty);
+    expect(scoped.assignments.single.shiftRule.code, isNull);
+    expect(scoped.assignments.single.contextId, contextId);
+  });
+
+  test('fails closed when context isolation is enabled but section is unmapped', () {
+    final scoped = builder.build(
+      report: _report(),
+      employees: [_employee],
+      shiftTemplates: const [],
+      sourceFingerprint: 'source-unmapped',
+      targetScheduleId: 'schedule-1',
+      targetScheduleRevision: 'revision-7',
+      sectionContexts: const {},
+    );
+
+    // An empty map means legacy/unscoped mode. Supplying a non-matching
+    // context enables isolation and must not fall back to global records.
+    final section = _report().sections.single;
+    final isolated = builder.build(
+      report: _report(),
+      employees: [_employee],
+      shiftTemplates: const [],
+      sourceFingerprint: 'source-unmapped',
+      targetScheduleId: 'schedule-1',
+      targetScheduleRevision: 'revision-7',
+      sectionContexts: {
+        '${GridRosterSectionContext.idFor(section)}|other': const GridRosterSectionContext(
+          id: 'other',
+          employeeIds: {'employee-1'},
+          shiftTemplateIds: {},
+          calendarSystem: GridRosterCalendarSystem.gregorian,
+          timeZone: 'UTC',
+        ),
+      },
+    );
+
+    expect(scoped.assignments.single.identity.candidates, hasLength(1));
+    expect(isolated.sections.single.contextConfigured, isFalse);
+    expect(isolated.assignments.single.identity.candidates, isEmpty);
+    expect(isolated.assignments.single.shiftRule.code, isNull);
   });
 
   test('rejects missing source or target revision evidence', () {
