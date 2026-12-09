@@ -552,6 +552,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       targetScheduleId: previous.session.targetScheduleId,
       targetScheduleRevision: previous.session.targetScheduleRevision,
       sectionContexts: contexts,
+      contextIsolationEnabled: previous.session.contextIsolationEnabled,
     );
     _reviewContext = GridRosterImportReviewContext(
       session: session,
@@ -1051,6 +1052,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         targetScheduleId: currentSession.targetScheduleId,
         targetScheduleRevision: currentSession.targetScheduleRevision,
         sectionContexts: _sectionContextMap(nextSections),
+        contextIsolationEnabled: currentSession.contextIsolationEnabled,
       );
       final sectionId = GridRosterCanonicalConverter.sectionIdFor(
         currentSession.sourceFingerprint,
@@ -1152,6 +1154,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         targetScheduleId: _reviewContext.session.targetScheduleId,
         targetScheduleRevision: _reviewContext.targetScheduleRevision,
         sectionContexts: _sectionContextMap(sections),
+        contextIsolationEnabled: _reviewContext.session.contextIsolationEnabled,
       );
       setState(() {
         _reviewContext = GridRosterImportReviewContext(
