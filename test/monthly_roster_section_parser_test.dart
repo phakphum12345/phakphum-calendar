@@ -1545,6 +1545,8 @@ void main() {
       vertical.sections.single.orientation,
       RosterGridOrientation.datesDownRows,
     );
+    expect(vertical.regionCandidates, hasLength(1));
+    expect(vertical.regionCandidates.single.sheetId, input.sheetId);
     expect(vertical.assignments, hasLength(14));
     expect(horizontal.sections, isEmpty);
     expect(horizontal.warnings, isNotEmpty);
