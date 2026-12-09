@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/roster_template_catalog.dart';
