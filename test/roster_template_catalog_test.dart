@@ -18,9 +18,14 @@ void main() {
     int firstDateColumn = 4,
     List<String> labels = const ['เวรเช้า', 'เวรบ่าย'],
     List<int> rowOffsets = const [1, 2],
+    String reviewer = 'reviewer-1',
+    DateTime? reviewedAt,
   }) {
+    final reviewTime = reviewedAt ?? DateTime.utc(2026, 12, 9);
     return RosterTemplateCandidate.fromReviewedSection(
       sourceFingerprint: source,
+      reviewerId: reviewer,
+      reviewedAt: reviewTime,
       section: MonthlyRosterSection(
         title: title,
         headerRowIndex: headerRow,
@@ -145,7 +150,10 @@ void main() {
       templateId: 'layout-a',
       title: 'Layout A',
       scope: scope,
-      candidate: candidate(labels: const ['เช้า', 'กลางคืน']),
+      candidate: candidate(
+        labels: const ['เช้า', 'กลางคืน'],
+        reviewedAt: DateTime.utc(2026, 12, 10),
+      ),
       reviewedBy: 'reviewer-1',
       reviewedAt: DateTime.utc(2026, 12, 10),
       explicitlyApproved: true,
@@ -173,6 +181,8 @@ void main() {
       () => RosterTemplateCandidate.fromReviewedSection(
         section: section,
         sourceFingerprint: 'source-a',
+        reviewerId: 'reviewer-1',
+        reviewedAt: DateTime.utc(2026, 12, 9),
       ),
       throwsStateError,
     );
