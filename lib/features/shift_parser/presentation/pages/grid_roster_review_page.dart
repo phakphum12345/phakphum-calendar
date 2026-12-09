@@ -65,6 +65,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, List<int>> _dateHeaderIndicesBySection = {};
   final Map<String, List<int>> _employeeHeaderIndicesBySection = {};
   List<RosterTemplateRecord> _personalTemplates = const [];
+  String? _loadedTemplateUserNamespace;
   bool _loadingPersonalTemplates = false;
   String? _templateCatalogError;
   String? _error;
@@ -217,7 +218,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                               'ไม่เติมข้อมูลที่ไม่พบ และไม่เปลี่ยนผลการอ่านโดยอัตโนมัติ',
                             ),
                             const SizedBox(height: 6),
-                            Text('พบ ${_personalTemplates.length} Template ส่วนตัว'),
+                            Text('พบ ${_visiblePersonalTemplates.length} Template ส่วนตัว'),
                             if (_templateCatalogError != null)
                               Text(
                                 _templateCatalogError!,
@@ -560,6 +561,16 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     );
   }
 
+  List<RosterTemplateRecord> get _visiblePersonalTemplates {
+    final activeNamespace =
+        widget.workflow.templateCatalogService?.authenticatedUserNamespace;
+    if (activeNamespace == null ||
+        activeNamespace != _loadedTemplateUserNamespace) {
+      return const [];
+    }
+    return _personalTemplates;
+  }
+
   Future<void> _loadPersonalTemplates() async {
     final service = widget.workflow.templateCatalogService;
     if (service == null) return;
@@ -568,12 +579,30 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       _templateCatalogError = null;
     });
     try {
+      final requestedNamespace = service.authenticatedUserNamespace;
+      if (requestedNamespace == null) {
+        throw StateError(
+          'กรุณาเข้าสู่ระบบด้วยบัญชีที่ยืนยันตัวตนก่อนใช้ Template ส่วนตัว',
+        );
+      }
       final catalog = await service.loadPersonalCatalog();
       if (!mounted) return;
-      setState(() => _personalTemplates = catalog.templates);
+      if (service.authenticatedUserNamespace != requestedNamespace) {
+        throw StateError(
+          'บัญชีผู้ใช้เปลี่ยนระหว่างโหลด Template กรุณาโหลดรายการอีกครั้ง',
+        );
+      }
+      setState(() {
+        _personalTemplates = catalog.templates;
+        _loadedTemplateUserNamespace = requestedNamespace;
+      });
     } on Object catch (error) {
       if (!mounted) return;
-      setState(() => _templateCatalogError = error.toString());
+      setState(() {
+        _personalTemplates = const [];
+        _loadedTemplateUserNamespace = null;
+        _templateCatalogError = error.toString();
+      });
     } finally {
       if (mounted) setState(() => _loadingPersonalTemplates = false);
     }
@@ -588,7 +617,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     final matches = service.compatibleTemplatesForSection(
       section: section,
       sourceFingerprint: sourceFingerprint,
-      templates: _personalTemplates,
+      templates: _visiblePersonalTemplates,
     );
     final canPromote =
         section.dateAnomalies.isEmpty &&
@@ -607,7 +636,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               '(เป็นคำแนะนำ ไม่ได้นำมาแทนการอ่านต้นฉบับ)',
               style: Theme.of(context).textTheme.bodySmall,
             )
-          else if (_personalTemplates.isNotEmpty)
+          else if (_visiblePersonalTemplates.isNotEmpty)
             Text(
               'ไม่พบ Template ที่ตรงกัน — ใช้ผลวิเคราะห์จากต้นฉบับต่อไป',
               style: Theme.of(context).textTheme.bodySmall,
