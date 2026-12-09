@@ -56,7 +56,24 @@ void main() {
       ),
     ];
     final report = MonthlyRosterParseReport(
-      sections: const [],
+      sections: [
+        MonthlyRosterSection(
+          title: 'OCR section',
+          headerRowIndex: 1,
+          startDate: DateTime(2026, 12, 1),
+          endDate: DateTime(2026, 12, 2),
+          assignments: [
+            MonthlyRosterAssignment(
+              sectionTitle: 'OCR section',
+              rowLabel: 'GEN',
+              rowIndex: 2,
+              workerName: 'Somchai',
+              date: DateTime(2026, 12, 1),
+              sourceCell: 'B3',
+            ),
+          ],
+        ),
+      ],
       warnings: const [],
       sourceObservations: observations,
     );
@@ -97,25 +114,36 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(ocrEvidenceHeading);
     await tester.pumpAndSettle();
-    final confirm = find.text('ยืนยันโครงสร้างตาราง OCR ด้วยตนเอง');
-    expect(confirm, findsOneWidget);
+    final sectionTitle = find.text('OCR section');
+    await tester.ensureVisible(sectionTitle);
+    await tester.pumpAndSettle();
+
+    final observationSelector = find.text('เลือก Observation ที่อยู่ในขอบเขตนี้');
+    await tester.ensureVisible(observationSelector);
+    await tester.pumpAndSettle();
+    await tester.tap(observationSelector);
+    await tester.pumpAndSettle();
+
+    for (final observationText in ['01/12/2569', '02/12/2569', 'Somchai', 'D']) {
+      final observation = find.widgetWithText(CheckboxListTile, observationText);
+      await tester.ensureVisible(observation);
+      await tester.pumpAndSettle();
+      await tester.tap(observation);
+      await tester.pumpAndSettle();
+    }
+
+    final confirm = find.text('ยืนยัน Layout ของ Section นี้');
     await tester.ensureVisible(confirm);
     await tester.pumpAndSettle();
+    expect(confirm, findsOneWidget);
     await tester.tap(confirm);
     await tester.pumpAndSettle();
 
-    final orientationLabel = find.text('ทิศทางวันที่ในตาราง OCR');
+    final orientationLabel = find.text('แนววันที่');
     await tester.ensureVisible(orientationLabel);
     await tester.pumpAndSettle();
     expect(orientationLabel, findsOneWidget);
-    expect(find.text('แถวที่มีหัววันที่'), findsOneWidget);
-    expect(find.text('แนวคอลัมน์ที่มีชื่อบุคลากร'), findsOneWidget);
-    expect(find.text('ระดับหัววันที่ 1'), findsOneWidget);
-    expect(find.text('ระดับหัวบุคลากร 1'), findsOneWidget);
-    expect(
-      find.textContaining('ยังไม่สร้างรายการเวร'),
-      findsOneWidget,
-    );
+    expect(find.text('วันที่ตามคอลัมน์'), findsOneWidget);
   });
 
   testWidgets('all Grid assignments start excluded until reviewer opts in', (
@@ -219,6 +247,10 @@ void main() {
     await tester.ensureVisible(warning);
     await tester.pumpAndSettle();
     expect(warning, findsOneWidget);
+    expect(
+      find.textContaining('พิกัดกลับสู่ภาพต้นฉบับ: ยังไม่ทราบ'),
+      findsOneWidget,
+    );
 
     // The OCR provenance and image-lineage cards add content before the
     // assignment list. Bring the assignment checkbox into the viewport
@@ -235,10 +267,6 @@ void main() {
     final checkbox = tester.widget<CheckboxListTile>(checkboxFinder);
     expect(checkbox.value, isFalse);
     expect(find.text('นำรายการนี้เข้า Schedule'), findsOneWidget);
-    expect(
-      find.textContaining('พิกัดกลับสู่ภาพต้นฉบับ: ยังไม่ทราบ'),
-      findsOneWidget,
-    );
     expect(
       find.textContaining('2 แถว / 2 แนวจัดวาง'),
       findsOneWidget,
