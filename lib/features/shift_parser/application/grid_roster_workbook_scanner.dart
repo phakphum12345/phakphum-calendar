@@ -252,6 +252,7 @@ class GridRosterWorkbookScanner {
         );
         final report = sectionParser.parse(input);
         sections.addAll(report.sections);
+        regionCandidates.addAll(report.regionCandidates);
         warnings.addAll(
           report.warnings.map((warning) => '${worksheet.name}: $warning'),
         );
