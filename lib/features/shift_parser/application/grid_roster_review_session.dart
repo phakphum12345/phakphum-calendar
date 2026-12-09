@@ -77,7 +77,7 @@ class GridRosterReviewSession {
   /// Source-coordinate region hypotheses; none is accepted as a context here.
   final List<RosterRegionCandidate> regionCandidates;
   final RosterImageProvenance? imageProvenance;
-  /// True when at least one section context activates strict isolation.
+  /// True when strict per-section isolation is active, even if none are configured yet.
   final bool contextIsolationEnabled;
 
   List<GridRosterAssignmentReview> get assignments => [
