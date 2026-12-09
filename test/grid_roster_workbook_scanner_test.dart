@@ -376,6 +376,39 @@ void main() {
     },
   );
 
+  test('aggregates source regions from every CSV snapshot sheet', () {
+    final report = scanner.scanSnapshots(
+      snapshots: [
+        SheetSnapshot(
+          title: 'GEN',
+          sheetId: 10,
+          rows: [
+            ['GEN ประจำเดือน พฤศจิกายน พ.ศ. 2569'],
+            ['วันที่', 1, 2, 3],
+            ['เวรเช้า', 'นาย ก', 'นาย ข', 'นาย ค'],
+          ],
+        ),
+        SheetSnapshot(
+          title: 'Clinic',
+          sheetId: 20,
+          rows: [
+            ['Clinic ประจำเดือน ธันวาคม พ.ศ. 2569'],
+            ['วันที่', 1, 2, 3],
+            ['คลินิก', 'นาง ง', 'นาง จ', 'นาง ฉ'],
+          ],
+        ),
+      ],
+      spreadsheetTitle: 'multi-sheet.csv',
+      sourceFingerprint: 'sha256:multi-sheet-snapshot',
+    );
+
+    expect(report.regionCandidates, hasLength(2));
+    expect(report.regionCandidates.map((region) => region.sheetId).toSet(), {
+      10,
+      20,
+    });
+  });
+
   test('scans CSV snapshots through the Grid parser with a byte fingerprint', () {
     const csv = '\uFEFFเวรประจำเดือน พฤศจิกายน พ.ศ. 2569\n'
         'วันที่,1,2,3,4,5,6,7\n'
