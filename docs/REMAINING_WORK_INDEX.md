@@ -1,28 +1,29 @@
-# Master Work Index — live baseline 2026-12-08
+# Master Work Index — live baseline 2026-12-10
 
-> Current repository snapshot is bound to verified production `main` SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. Integration work remains on `completion/full-e2e-2026` through Draft PR #359. Historical snapshots below are retained unchanged.
+> Current repository snapshot is bound to verified production `main` SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. Integration work remains on `completion/full-e2e-2026` through Draft PR #359. Current integration head at this refresh: `bfd8521c04dfd2c9423c7cd7ee78e0d2f0821585`. Historical snapshots below are retained unchanged.
 
-## Repository inventory — verified 2026-12-08
+## Repository inventory — verified 2026-12-10
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
 - Production main / PR #359 base: `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`; no merge into main has occurred in this integration effort.
-- Integration branch: `completion/full-e2e-2026`. The application-code baseline audited before the live-index refresh was `4eec513cb2b337c332360ecaa7bd16923c143fea` (66 commits ahead of main, 0 behind; 45 changed files). PR #359 remains Open / Draft; mergeable was true at that audit. No review submissions or inline review threads were returned.
-- Exact PR-head CI for application-code baseline `4eec513cb2b337c332360ecaa7bd16923c143fea`: **14/14 workflows completed successfully** (Android, cross-platform runtime, dependency security, Laravel backend, Xcode retry helper, Dart format baseline, Web, Linux, Auto Detect, Windows, PR Gate, iOS advisory, iOS, macOS). This is CI evidence only, not full product acceptance.
-- The live-index reconciliation itself is a documentation-only commit on the integration branch. Current PR head is the commit containing this version of the index; its exact SHA and the fact that no workflows were emitted for this docs-only update are recorded in Master Tracker #358. The 14/14 result above must not be attributed to the documentation commit.
+- Integration branch: `completion/full-e2e-2026`; current PR #359 head `bfd8521c04dfd2c9423c7cd7ee78e0d2f0821585`, base `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. PR #359 remains Open / Draft and mergeable at this audit. Review submissions and inline review threads were empty at the latest review audit; re-fetch before merge.
+- Exact-head checks for `bfd8521c04dfd2c9423c7cd7ee78e0d2f0821585`: 9 check runs observed; 8 in progress and 1 skipped at this snapshot. No terminal failure was reported; this is not a pass. Results from earlier SHAs are historical only.
+- `main` was re-read from GitHub and remains exactly `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`; no merge or direct main write has occurred.
 - GitHub search surfaced one open PR (#359) and the open master tracker Issue #358. Closed-PR search returned a bounded result set; exhaustive historical PR pagination and branch-tip ancestry/file-level classification remain incomplete. Do not claim all historical PRs have been individually audited.
 - Repository Issue search surfaced #358 as the active master tracker. Older documentation says GitHub Issues were disabled; this conflicts with the visible tracker record and must be reconciled against repository settings before stating a definitive Issues configuration.
-- The current PR includes OCR image lineage and structured word/line observations through review/provenance/journal, reviewer-selected OCR header axes, owner-scoped notification preference/history APIs and UI, and related tests. It does **not** yet provide a measured crop rectangle/rotation transform or semantic OCR observation-to-roster-cell assignment.
+- The current PR includes measured crop-to-original geometry for the cropper path, structured OCR word/line observations through review/provenance/journal, reviewer-selected OCR header axes and assignment-level observation mapping, region evidence propagation and reviewer-confirmed per-sheet region splitting, a source-first device-local personal template catalog, and owner-scoped notification preference/history APIs and UI. OCR word/line observations are not yet full source-derived cell rectangles; clinic/unit/department/organization template scopes remain backend work.
 - No live Google Calendar account write/read-back, non-owner OAuth acceptance, deployed shared Laravel backend/database, real notification delivery to a device, signed clean-device installation, or current public deployed-SHA verification is claimed.
 - Do not delete branches, force-update refs, change repository security settings, or deploy production as part of inventory reconciliation.
 
 ## Active execution record
 
 ### Completed on the current integration head
-- Original/cropped image fingerprints and dimensions are retained; crop transform remains explicitly unknown when the cropper does not return measured geometry.
-- Structured OCR word/line observations and their normalized bounds/confidence are carried through review and privacy-minimized durable provenance.
-- Geometry-only visual rows/alignment bands and reviewer-confirmed date/employee header axes are available as evidence; they do not create cell bounds or assignments.
+- Measured crop geometry maps cropper coordinates back to EXIF-normalized source-image pixels, including cropper quantization, quarter-turn transforms and decoded-image scaling; missing geometry remains explicitly unknown.
+- Structured OCR word/line observations and their normalized bounds/confidence are carried through review and privacy-minimized durable provenance. Reviewers can explicitly map observation IDs to date/person/shift roles; cell rectangles and assignments are not inferred from alignment bands.
+- Region candidates propagate through source adapters, review and canonical provenance. Grid Review supports explicit per-sheet splitting, cancellation and independent reparse with source coordinates; one blank spacer/date column remains within a candidate.
+- Source-first personal templates are connected after source parsing as suggestions only, with explicit promotion, hashed per-user device-local storage, account-switch revalidation and serialized saves. Shared organizational catalogs remain open.
 - Notification preference APIs and delivery-history API/UI have deterministic Laravel/client tests. Provider acceptance is not equivalent to device display.
-- Exact PR-head CI is 14/14 successful on `4eec513cb2b337c332360ecaa7bd16923c143fea`.
+- Exact-head CI is currently running on `bfd8521c04dfd2c9423c7cd7ee78e0d2f0821585`; do not attribute prior green checks to this head.
 
 ### Remaining work — dependency order
 
@@ -32,18 +33,15 @@
    - Reconcile Issue #358, the GitHub Issues setting, canonical work-package registry, traceability matrix, delivery status and acceptance evidence.
    - Map each requirement to source paths, migrations/routes, tests, PR/head SHA and external acceptance.
 
-2. **IMP-03 — crop geometry and image provenance**
-   - Replace the current file-only crop result with a measured crop rectangle and transform contract.
-   - Define orientation-normalized source dimensions, EXIF handling, quarter-turn rotation, mirroring, scale/zoom/pan, coordinate-space identity and normalized/pixel conversion.
-   - Validate crop-to-original mapping for non-square images and 0/90/180/270-degree rotations; do not derive geometry from output dimensions.
-   - Verify Web and iOS behavior and keep transform status unknown until the geometry is measured.
+2. **IMP-03 — crop geometry and image provenance (implementation present; acceptance partial)**
+   - The cropper path now captures its measured image-coordinate rectangle and converts it to EXIF-normalized original-image pixels, accounting for cropper integer quantization, user quarter-turns and decoded-image scaling.
+   - Adapter tests cover bounds, quantization, all four quarter-turns and scaling. Do not infer a rectangle from output dimensions.
+   - Remaining: verify every supported capture path/platform, keep geometry explicitly unknown when no measurement is supplied, and accept permissioned/de-identified real images.
 
-3. **IMP-04 — OCR observations to semantic roster cells**
-   - Preserve provider observation IDs, text, confidence and geometry independently.
-   - Map evidence to rows/columns/cells only through validated layout geometry and reviewer confirmation.
-   - Support horizontal, vertical and mixed layouts; multi-level/merged headers; blank spacer rows/columns; multiple sections; Thai Buddhist/Gregorian dates; partial/cross-year/6+ month periods.
-   - Recompute or explicitly invalidate geometry when OCR text is edited; never pair stale positions with changed text.
-   - Do not generate shifts from alignment bands or ambiguous text.
+3. **IMP-04 — OCR observations to semantic roster cells (partial)**
+   - Preserve provider observation IDs, text, confidence and geometry independently through review and redacted provenance/journal.
+   - Reviewer-selected date/person/shift observation IDs are bound to each assignment and invalidated when the selected observations or section layout changes.
+   - Remaining: robust source-derived cell geometry and semantic row/column mapping for horizontal, vertical and mixed layouts, multi-level/merged headers, blank spacers and multi-page sources; measured OCR text-edit geometry recomputation; real-image/PDF acceptance. Never generate shifts from alignment bands or ambiguous text.
 
 4. **IMP-01/02 — universal source-backed import acceptance**
    - Validate XLSX, Google Sheets, image/OCR, PDF and supported URL/delimited paths through canonical review.
@@ -82,8 +80,8 @@
 
 - Keep one long-lived integration branch and Draft PR #359 until the full acceptance gate is met; do not merge isolated incomplete slices into main.
 - Before every change, re-fetch the current branch head and file blob SHA. Preserve source/API/schema/business behavior unless a compatible requirement requires change.
-- After each commit, wait until every workflow on that exact head reaches a terminal state. Do not edit during a running CI round.
-- If any workflow fails, collect logs for every failed job, identify root causes, fix them together, commit once, then wait for the next complete CI round.
+- CI is a continuous diagnostic feedback loop, not a source-edit freeze. Keep every result tied to its exact SHA. As soon as a job fails, collect its logs, identify the first actionable/root failure and trace dependent files, callers, models, serializers, persistence, APIs, migrations, platform implementations, tests and workflows. Fix confirmed causes in dependency-aware batches while unrelated workflows continue; do not wait for every workflow in the round.
+- Continue observing newly arriving checks and rerun validation on each new exact head. Only the final merge/release decision waits for every required check to reach terminal success on the exact final SHA. Missing, pending, failed, skipped-required, cancelled, stale or unknown required evidence is not PASS.
 - CI green is not acceptance. Each work package needs source-linked tests and user-journey evidence.
 - Before final merge, verify exact base/head SHA, full diff, reviews, unresolved threads, mergeability and all required checks. After merge, verify merge SHA equals actual main SHA and inspect post-merge workflows.
 - Do not claim background work, live provider acceptance, production deployment or signed installation without direct evidence.
