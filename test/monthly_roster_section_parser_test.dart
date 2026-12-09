@@ -1600,6 +1600,11 @@ void main() {
       sheetId: 79,
       sheetTitle: 'พฤศจิกายน 2569',
       timeZone: 'Asia/Bangkok',
+      sourceRegionId: 'region-vertical',
+      sourceRegionStartRow: 0,
+      sourceRegionEndRow: 8,
+      sourceRegionStartColumn: 0,
+      sourceRegionEndColumn: 1,
       cells: [
         ..._row(0, [null, 'เวรเช้า']),
         ..._row(1, ['ประจำเดือน พฤศจิกายน พ.ศ. 2569']),
