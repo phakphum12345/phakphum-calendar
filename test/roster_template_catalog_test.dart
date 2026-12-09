@@ -13,9 +13,6 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
   });
 
-  tearDown(() {
-    SharedPreferencesAsyncPlatform.instance = null;
-  });
 
   final scope = RosterTemplateScope(
     type: RosterTemplateScopeType.clinic,
