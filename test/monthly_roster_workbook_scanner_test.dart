@@ -47,6 +47,8 @@ void main() {
     expect(report.sourceSheetCount, 3);
     expect(report.sheetSummaries, hasLength(3));
     expect(report.sections, hasLength(3));
+    expect(report.regionCandidates, hasLength(2));
+    expect(report.regionCandidates.map((region) => region.sheetId).toSet(), {10, 20});
     expect(report.assignments, hasLength(21));
     expect(report.sheetSummaries[0].blockCount, 2);
     expect(report.sheetSummaries[0].assignmentCount, 14);
@@ -107,6 +109,7 @@ void main() {
     expect(november.assignments, hasLength(7));
     expect(november.sourceSheetCount, 2);
     expect(november.sheetSummaries, hasLength(2));
+    expect(november.regionCandidates, hasLength(2));
     expect(november.sheetSummaries.map((sheet) => sheet.blockCount), [1, 1]);
   });
 }
