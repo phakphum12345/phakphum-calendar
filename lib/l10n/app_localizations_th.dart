@@ -206,7 +206,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get noOwnedGoogleSheets =>
-      'ไม่พบ Google Sheets ที่บัญชีนี้เป็นเจ้าของ';
+      'ไม่พบ Google Sheets ที่บัญชีนี้มีสิทธิ์เข้าถึง';
 
   @override
   String get columnMapping => 'จับคู่คอลัมน์';
