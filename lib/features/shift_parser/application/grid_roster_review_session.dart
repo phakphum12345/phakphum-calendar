@@ -15,6 +15,7 @@ class GridRosterAssignmentReview {
     required this.shiftRule,
     required this.sectionBlocked,
     this.contextId,
+    this.context,
   });
 
   final MonthlyRosterAssignment source;
@@ -22,6 +23,7 @@ class GridRosterAssignmentReview {
   final MonthlyRosterShiftRuleResolution shiftRule;
   final bool sectionBlocked;
   final String? contextId;
+  final GridRosterSectionContext? context;
 
   /// A review item is never directly committable.
   bool get canCommit => false;
@@ -159,6 +161,7 @@ class GridRosterReviewSessionBuilder {
           ),
           sectionBlocked: blocked,
           contextId: contextId,
+          context: context,
         );
       }).toList(growable: false);
 
