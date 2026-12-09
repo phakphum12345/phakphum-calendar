@@ -269,6 +269,34 @@ void main() {
     );
   });
 
+  test('local catalog storage is isolated by authenticated user namespace', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = SharedPreferencesAsync();
+    final firstUser = SharedPreferencesRosterTemplateCatalogRepository(
+      userNamespace: 'authenticated-user-a',
+      preferences: preferences,
+    );
+    final secondUser = SharedPreferencesRosterTemplateCatalogRepository(
+      userNamespace: 'authenticated-user-b',
+      preferences: preferences,
+    );
+    final promotion = RosterTemplateCatalog(const []).promote(
+      templateId: 'layout-a',
+      title: 'Layout A',
+      scope: scope,
+      candidate: candidate(),
+      reviewedBy: 'reviewer-1',
+      reviewedAt: DateTime.utc(2026, 12, 9),
+      explicitlyApproved: true,
+    );
+
+    await firstUser.save(RosterTemplateCatalog(const []).apply(promotion));
+
+    expect(firstUser.storageKey, isNot(secondUser.storageKey));
+    expect((await secondUser.load()).templates, isEmpty);
+    expect((await firstUser.load()).templates, hasLength(1));
+  });
+
   test('unresolved source date anomalies cannot teach a template', () {
     final section = MonthlyRosterSection(
       title: 'Blocked',
@@ -296,6 +324,7 @@ void main() {
   test('catalog codec and repository preserve revisions and scope', () async {
     SharedPreferences.setMockInitialValues({});
     final repository = SharedPreferencesRosterTemplateCatalogRepository(
+      userNamespace: 'authenticated-user-a',
       preferences: SharedPreferencesAsync(),
     );
     final catalog = RosterTemplateCatalog(const []);
