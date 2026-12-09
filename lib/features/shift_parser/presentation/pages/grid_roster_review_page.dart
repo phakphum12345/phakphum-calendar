@@ -792,6 +792,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         _selectedEmployees.clear();
         _selectedTemplates.clear();
         _dateAnomalyChoices.clear();
+        _clearOcrCellMappingsForSection(section);
         _ocrObservationIdsBySection.remove(sectionId);
         _ocrOrientationBySection.remove(sectionId);
         _confirmOcrLayoutBySection.remove(sectionId);
@@ -942,6 +943,19 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     );
   }
 
+  void _clearOcrCellMappingsForSection(MonthlyRosterSection section) {
+    final fingerprint = _reviewContext.session.sourceFingerprint;
+    for (final assignment in section.assignments) {
+      final sourceId = GridRosterCanonicalConverter.assignmentId(
+        fingerprint,
+        assignment,
+      );
+      _ocrDateObservationsByAssignment.remove(sourceId);
+      _ocrEmployeeObservationsByAssignment.remove(sourceId);
+      _ocrShiftObservationsByAssignment.remove(sourceId);
+    }
+  }
+
   Widget _buildSectionOcrLayoutControls(MonthlyRosterSection section) {
     final session = _reviewContext.session;
     final id = GridRosterCanonicalConverter.sectionIdFor(
@@ -1067,6 +1081,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                               if (value != true) next.remove(item.id);
                               _ocrObservationIdsBySection[id] = next;
                               _confirmOcrLayoutBySection[id] = false;
+                              _clearOcrCellMappingsForSection(section);
                               _dateHeaderIndicesBySection.remove(id);
                               _employeeHeaderIndicesBySection.remove(id);
                             }),
@@ -1107,6 +1122,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                           if (value == null) return;
                           setState(() {
                             _ocrOrientationBySection[id] = value;
+                            _clearOcrCellMappingsForSection(section);
                             _dateHeaderIndicesBySection.remove(id);
                             _employeeHeaderIndicesBySection.remove(id);
                           });
@@ -1118,18 +1134,20 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                   keyPrefix: 'ocr-date-header',
                   options: dateHeaderLabels,
                   chosen: dateHeaderIndices,
-                  onChanged: (next) => setState(
-                    () => _dateHeaderIndicesBySection[id] = next,
-                  ),
+                  onChanged: (next) => setState(() {
+                    _dateHeaderIndicesBySection[id] = next;
+                    _clearOcrCellMappingsForSection(section);
+                  }),
                 ),
                 buildHeaderChoices(
                   label: 'เลือกหัวบุคลากรหลายระดับ',
                   keyPrefix: 'ocr-employee-header',
                   options: employeeHeaderLabels,
                   chosen: employeeHeaderIndices,
-                  onChanged: (next) => setState(
-                    () => _employeeHeaderIndicesBySection[id] = next,
-                  ),
+                  onChanged: (next) => setState(() {
+                    _employeeHeaderIndicesBySection[id] = next;
+                    _clearOcrCellMappingsForSection(section);
+                  }),
                 ),
                 Text(
                   'หัววันที่เลือก: ${dateHeaderIndices.length} • '
