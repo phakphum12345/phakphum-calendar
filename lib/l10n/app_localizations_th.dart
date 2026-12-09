@@ -202,7 +202,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get ownedGoogleSheetsOnly =>
-      'แสดงเฉพาะสเปรดชีตที่บัญชี Google ซึ่งล็อกอินอยู่เป็นเจ้าของ';
+      'แสดงเฉพาะ Google Sheets ที่บัญชี Google ซึ่งเข้าสู่ระบบมีสิทธิ์เข้าถึง';
 
   @override
   String get noOwnedGoogleSheets =>
