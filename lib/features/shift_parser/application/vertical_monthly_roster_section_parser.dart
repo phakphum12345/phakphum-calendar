@@ -462,6 +462,11 @@ class VerticalMonthlyRosterSectionParser {
             sourceSpreadsheetId: input.spreadsheetId,
             sourceSheetId: input.sheetId,
             sourceSheetTitle: input.sheetTitle,
+            sourceRegionId: input.sourceRegionId,
+            sourceRegionStartRow: input.sourceRegionStartRow,
+            sourceRegionEndRow: input.sourceRegionEndRow,
+            sourceRegionStartColumn: input.sourceRegionStartColumn,
+            sourceRegionEndColumn: input.sourceRegionEndColumn,
             sourceCells: List.unmodifiable(
               input.cells.where(
                 (cell) =>
