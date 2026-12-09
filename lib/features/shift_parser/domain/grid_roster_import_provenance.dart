@@ -186,6 +186,58 @@ class GridRosterProvenanceSection {
   final List<String> ocrObservationIds;
 }
 
+/// Privacy-minimizing geometry for a discovered source region candidate.
+/// Raw cell values are intentionally excluded from durable provenance.
+class GridRosterProvenanceRegionCandidate {
+  GridRosterProvenanceRegionCandidate({
+    required this.regionId,
+    required this.sheetId,
+    required this.sheetTitle,
+    required this.startRow,
+    required this.endRow,
+    required this.startColumn,
+    required this.endColumn,
+    List<int> blankRowGaps = const [],
+    List<int> blankColumnGaps = const [],
+    List<String> evidence = const [],
+  }) : blankRowGaps = List.unmodifiable(blankRowGaps),
+       blankColumnGaps = List.unmodifiable(blankColumnGaps),
+       evidence = List.unmodifiable(evidence) {
+    _requireText(regionId, 'regionId');
+    if (sheetId < 0 ||
+        startRow < 0 ||
+        endRow < startRow ||
+        startColumn < 0 ||
+        endColumn < startColumn) {
+      throw ArgumentError('Region sheet and bounds must be non-negative and ordered.');
+    }
+    for (final entry in <String, List<int>>{
+      'blankRowGaps': this.blankRowGaps,
+      'blankColumnGaps': this.blankColumnGaps,
+    }.entries) {
+      if (entry.value.any((index) => index < 0) ||
+          entry.value.toSet().length != entry.value.length) {
+        throw ArgumentError('${entry.key} must contain unique, non-negative indices.');
+      }
+    }
+    if (this.evidence.any((item) => item.trim().isEmpty) ||
+        this.evidence.toSet().length != this.evidence.length) {
+      throw ArgumentError('Region evidence must contain unique, non-empty codes.');
+    }
+  }
+
+  final String regionId;
+  final int sheetId;
+  final String sheetTitle;
+  final int startRow;
+  final int endRow;
+  final int startColumn;
+  final int endColumn;
+  final List<int> blankRowGaps;
+  final List<int> blankColumnGaps;
+  final List<String> evidence;
+}
+
 /// Links one source location to canonical entities without retaining raw cells.
 class GridRosterAssignmentProvenance {
   GridRosterAssignmentProvenance({
@@ -315,9 +367,11 @@ class GridRosterImportProvenance {
     this.imageProvenance,
     this.ocrLayoutReview,
     List<GridRosterSectionOcrLayoutReview> sectionOcrLayoutReviews = const [],
+    List<GridRosterProvenanceRegionCandidate> regionCandidates = const [],
     List<RosterSourceObservation> sourceObservations = const [],
   }) : createdAtUtc = _asUtc(createdAtUtc),
        sectionOcrLayoutReviews = List.unmodifiable(sectionOcrLayoutReviews),
+       regionCandidates = List.unmodifiable(regionCandidates),
        sections = List.unmodifiable(sections),
        assignments = List.unmodifiable(assignments),
        diagnostics = List.unmodifiable(diagnostics),
@@ -367,6 +421,12 @@ class GridRosterImportProvenance {
     final observationById = {
       for (final item in this.sourceObservations) item.id: item,
     };
+    final regionIds = this.regionCandidates
+        .map((region) => region.regionId)
+        .toSet();
+    if (regionIds.length != this.regionCandidates.length) {
+      throw ArgumentError('Region candidate ids must be unique.');
+    }
     final sectionIds = this.sections.map((section) => section.sectionId).toSet();
     if (sectionIds.length != this.sections.length) {
       throw ArgumentError('Section ids must be unique.');
@@ -495,6 +555,8 @@ class GridRosterImportProvenance {
   final RosterImageProvenance? imageProvenance;
   final GridRosterOcrLayoutReview? ocrLayoutReview;
   final List<GridRosterSectionOcrLayoutReview> sectionOcrLayoutReviews;
+  /// Candidate boundaries retained without raw source-cell values.
+  final List<GridRosterProvenanceRegionCandidate> regionCandidates;
   final List<GridRosterProvenanceSection> sections;
   final List<GridRosterAssignmentProvenance> assignments;
   final List<GridRosterProvenanceDiagnostic> diagnostics;
