@@ -59,6 +59,20 @@ This document orchestrates completion; it does not replace domain specifications
 
 **Output:** tested PRs with traceable requirements and explicit boundaries.
 
+### Continuous CI feedback and failure-propagation protocol
+
+CI is a continuous diagnostic feedback loop, not a source-edit freeze and not a reason to stop implementation while unrelated workflows are still running.
+
+- Start investigation as soon as any job, step, test, analyzer, build, security scan, migration check, or runtime check reports a failure. Do not wait for every workflow in the round to finish before investigating or preparing/fixing a confirmed defect.
+- Retrieve the complete failed-job logs and identify the first actionable failure, exact command, environment, file/path, line, and underlying cause. Distinguish the root failure from downstream jobs that fail only because an upstream check failed.
+- Perform impact and dependency analysis beyond the reported file: search callers, implementers, imports, generated code, shared models, serialization, persistence, API contracts, migrations, platform-specific implementations, tests, and workflows that depend on the affected contract. Inspect adjacent code for likely latent failures even when CI has not reported them yet.
+- Group fixes by shared root cause and dependency boundary. Fix the cause and all confirmed or strongly evidenced related defects together; do not make narrow symptom-only changes, weaken tests, suppress meaningful diagnostics, or change unrelated behavior.
+- Work may continue while other workflows are queued or running. Keep every observation tied to its exact commit SHA and label checks from older SHAs as historical, never as validation of a newer edit.
+- After each commit, trigger/observe checks for the new exact head. Continue reading results as they arrive, investigate each new failure immediately, and iterate. A newly started run does not invalidate useful diagnosis from an older SHA, but only the latest exact-head results can satisfy merge gates.
+- A final merge/release decision still requires all required checks to reach terminal successful results on the exact final head, with no missing, skipped, cancelled, stale, or unknown required evidence. This merge gate must not be misread as a prohibition on concurrent diagnosis or implementation.
+
+**Required failure loop:** DETECT → COLLECT LOGS → FIND ROOT CAUSE → TRACE DEPENDENCIES / BLAST RADIUS → BATCH FIX → ADD / PRESERVE REGRESSION TESTS → COMMIT → VALIDATE NEW EXACT SHA → REPEAT.
+
 ### Phase 4 — Verification
 
 For each affected package, run applicable formatting, static analysis, unit, widget, backend, integration, E2E, security, migration, performance, and platform tests. Preserve existing tests. Record exact commands, environment, SHA, results, and limitations.
