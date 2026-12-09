@@ -145,6 +145,7 @@ class GridRosterImportWorkflow {
       sourceFingerprint: parsed.sourceFingerprint,
       sourceObservations: List.unmodifiable(sourceObservations),
       imageProvenance: imageProvenance,
+      regionCandidates: parsed.regionCandidates,
     );
   }
 
