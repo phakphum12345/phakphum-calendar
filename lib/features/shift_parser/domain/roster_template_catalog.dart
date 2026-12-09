@@ -96,11 +96,15 @@ class RosterTemplateCandidate {
     required this.sourceFingerprint,
     required this.layout,
     required this.semanticFingerprint,
+    required this.reviewedBy,
+    required this.reviewedAt,
   });
 
   final String sourceFingerprint;
   final RosterTemplateLayout layout;
   final String semanticFingerprint;
+  final String reviewedBy;
+  final DateTime reviewedAt;
 
   bool get isValid =>
       sourceFingerprint.trim().isNotEmpty &&
@@ -111,14 +115,16 @@ class RosterTemplateCandidate {
   factory RosterTemplateCandidate.fromReviewedSection({
     required MonthlyRosterSection section,
     required String sourceFingerprint,
+    required String reviewerId,
+    required DateTime reviewedAt,
   }) {
     if (section.dateAnomalies.isNotEmpty) {
       throw StateError(
         'A section with unresolved date anomalies cannot teach a reusable template.',
       );
     }
-    if (sourceFingerprint.trim().isEmpty) {
-      throw ArgumentError.value(sourceFingerprint, 'sourceFingerprint');
+    if (sourceFingerprint.trim().isEmpty || reviewerId.trim().isEmpty) {
+      throw ArgumentError('Source fingerprint and reviewer identity are required.');
     }
     if (section.dateColumns.isEmpty || section.rosterRows.isEmpty) {
       throw StateError(
@@ -159,6 +165,8 @@ class RosterTemplateCandidate {
       sourceFingerprint: sourceFingerprint,
       layout: layout,
       semanticFingerprint: sha256.convert(utf8.encode(canonical)).toString(),
+      reviewedBy: reviewerId.trim(),
+      reviewedAt: reviewedAt.toUtc(),
     );
   }
 }
@@ -358,7 +366,9 @@ class RosterTemplateCatalog {
         templateId.trim().isEmpty ||
         title.trim().isEmpty ||
         !scope.isValid ||
-        reviewedBy.trim().isEmpty) {
+        reviewedBy.trim().isEmpty ||
+        reviewedBy.trim() != candidate.reviewedBy ||
+        reviewedAt.toUtc() != candidate.reviewedAt) {
       throw ArgumentError('Reviewed template evidence is incomplete.');
     }
     final scoped = visibleTo(scope);
@@ -379,8 +389,8 @@ class RosterTemplateCatalog {
       semanticFingerprint: candidate.semanticFingerprint,
       layout: candidate.layout,
       sourceFingerprint: candidate.sourceFingerprint,
-      createdBy: reviewedBy.trim(),
-      createdAt: reviewedAt.toUtc(),
+      createdBy: candidate.reviewedBy,
+      createdAt: candidate.reviewedAt,
     );
     if (existing.isEmpty) {
       return RosterTemplatePromotion(
