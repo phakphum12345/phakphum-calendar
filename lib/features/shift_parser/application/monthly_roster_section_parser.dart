@@ -1445,6 +1445,7 @@ class MonthlyRosterShiftAdapter {
   MonthlyRosterShiftRuleResolution resolveRuleForLabel(
     String label, {
     Iterable<ShiftTemplate> shiftTemplates = const [],
+    bool allowBuiltInRules = true,
   }) {
     final normalizedLabel = _compact(label);
     if (normalizedLabel.isEmpty) {
@@ -1469,6 +1470,15 @@ class MonthlyRosterShiftAdapter {
     if (matchingTemplates.length > 1) {
       return const MonthlyRosterShiftRuleResolution(
         status: MonthlyRosterShiftRuleStatus.ambiguousTemplate,
+      );
+    }
+
+    // Context-isolated review may use only templates explicitly assigned
+    // to that source section. Built-in aliases are legacy global defaults
+    // and must not leak across independently configured roster contexts.
+    if (!allowBuiltInRules && matchingTemplates.isEmpty) {
+      return const MonthlyRosterShiftRuleResolution(
+        status: MonthlyRosterShiftRuleStatus.unsupportedLabel,
       );
     }
 
