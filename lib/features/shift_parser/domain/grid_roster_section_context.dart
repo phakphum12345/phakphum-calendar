@@ -31,6 +31,7 @@ class GridRosterSectionContext {
       section.sourceSpreadsheetId ?? '',
       section.sourceSheetId?.toString() ?? '',
       section.sourceSheetTitle ?? '',
+      section.sourceRegionId ?? '',
       section.headerRowIndex.toString(),
       section.title,
     ].join('|');
