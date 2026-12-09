@@ -41,10 +41,20 @@ class RosterTemplateCatalogCodec {
 /// Local persistence boundary for reviewer-approved reusable layout templates.
 /// The catalog stores no staff names, assignments, or raw OCR text.
 class SharedPreferencesRosterTemplateCatalogRepository {
-  SharedPreferencesRosterTemplateCatalogRepository({
+  factory SharedPreferencesRosterTemplateCatalogRepository({
     SharedPreferencesAsync? preferences,
-    this.codec = const RosterTemplateCatalogCodec(),
-  }) : _preferences = preferences;
+    RosterTemplateCatalogCodec codec = const RosterTemplateCatalogCodec(),
+  }) {
+    return SharedPreferencesRosterTemplateCatalogRepository._(
+      preferences,
+      codec,
+    );
+  }
+
+  SharedPreferencesRosterTemplateCatalogRepository._(
+    this._preferences,
+    this.codec,
+  );
 
   static const storageKey = 'shift_tools.roster_template_catalog.v1';
 
