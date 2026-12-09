@@ -202,7 +202,11 @@ void main() {
     expect(sourceRegionHeading, findsOneWidget);
 
     final sectionLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
-    await tester.ensureVisible(sectionLayoutHeading);
+    await tester.scrollUntilVisible(
+      sectionLayoutHeading,
+      320,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
 
     final observationSelector = find.text('เลือก Observation ที่อยู่ในขอบเขตนี้');
