@@ -16,6 +16,7 @@ import 'package:phakphum_calendar/features/shift_parser/domain/a1_notation.dart'
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
 import 'package:phakphum_calendar/services/local_roster_file_service.dart';
+import 'package:phakphum_calendar/models/shift.dart' show SheetSnapshot;
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
