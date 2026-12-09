@@ -42,7 +42,7 @@ jobs:
           ruby -ryaml -e '
             workflow = YAML.load_file(".github/workflows/final-gate.yml")
             steps = workflow.fetch("jobs").fetch("final-gate").fetch("steps")
-            collector = steps.find { |item| item["name"] == "Collect required and optional evidence for this commit" }
+            collector = steps.find { |item| item["run"].is_a?(String) && item["run"].include?("Final Gate collector SHA:") }
             abort "Final Gate evidence collector step is missing" unless collector && collector["run"].is_a?(String)
             File.write(File.join(ENV.fetch("RUNNER_TEMP"), "final-gate-evidence.sh"), collector["run"])
           '
