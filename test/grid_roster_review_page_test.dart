@@ -50,6 +50,157 @@ class _MemoryTemplateCatalogRepository
 }
 
 void main() {
+  testWidgets('reviewer must confirm before splitting source regions into independent Sections', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    List<NormalizedCell> cellsFor({
+      required int firstColumn,
+      required String title,
+      required String shiftLabel,
+    }) {
+      NormalizedCell cell(int row, int column, Object value) {
+        final absoluteColumn = firstColumn + column;
+        return NormalizedCell(
+          sheetId: 7,
+          sheetTitle: 'Sheet A',
+          a1: '${String.fromCharCode(65 + absoluteColumn)}${row + 1}',
+          rowIndex: row,
+          columnIndex: absoluteColumn,
+          text: value.toString(),
+          rawValue: value,
+        );
+      }
+
+      return [
+        cell(0, 0, title),
+        cell(1, 0, 'เวร'),
+        cell(1, 1, 'จ'),
+        cell(1, 2, 'อ'),
+        cell(1, 3, 'พ'),
+        cell(2, 0, 'วันที่'),
+        cell(2, 1, '1'),
+        cell(2, 2, '2'),
+        cell(2, 3, '3'),
+        cell(3, 0, shiftLabel),
+        cell(3, 1, 'นาย ก'),
+        cell(3, 2, 'นาย ข'),
+        cell(3, 3, 'นาย ค'),
+      ];
+    }
+
+    final firstCells = cellsFor(
+      firstColumn: 0,
+      title: 'GEN ประจำเดือน พฤศจิกายน พ.ศ. 2569',
+      shiftLabel: 'GEN',
+    );
+    final secondCells = cellsFor(
+      firstColumn: 6,
+      title: 'คลินิก A ประจำเดือน พฤศจิกายน พ.ศ. 2569',
+      shiftLabel: 'คลินิก A',
+    );
+    final candidates = [
+      RosterRegionCandidate(
+        id: 'sheet-7:r0-3:c0-3',
+        spreadsheetId: 'book-1',
+        spreadsheetTitle: 'Roster',
+        sheetId: 7,
+        sheetTitle: 'Sheet A',
+        startRow: 0,
+        endRow: 3,
+        startColumn: 0,
+        endColumn: 3,
+        sourceCells: firstCells,
+        evidence: const ['date_header_like_evidence'],
+        sourceLocationKind: RosterSourceLocationKind.originalGridCell,
+      ),
+      RosterRegionCandidate(
+        id: 'sheet-7:r0-3:c6-9',
+        spreadsheetId: 'book-1',
+        spreadsheetTitle: 'Roster',
+        sheetId: 7,
+        sheetTitle: 'Sheet A',
+        startRow: 0,
+        endRow: 3,
+        startColumn: 6,
+        endColumn: 9,
+        sourceCells: secondCells,
+        evidence: const ['date_header_like_evidence'],
+        sourceLocationKind: RosterSourceLocationKind.originalGridCell,
+      ),
+    ];
+    final report = MonthlyRosterParseReport(
+      sections: [
+        MonthlyRosterSection(
+          title: 'Whole source sheet',
+          headerRowIndex: 2,
+          sourceSpreadsheetId: 'book-1',
+          sourceSheetId: 7,
+          sourceSheetTitle: 'Sheet A',
+          sourceCells: [...firstCells, ...secondCells],
+          assignments: const [],
+        ),
+      ],
+      warnings: const [],
+      sourceSheetCount: 1,
+      sourceFingerprint: 'sha256:region-split-ui',
+      regionCandidates: candidates,
+    );
+    final session = const GridRosterReviewSessionBuilder().build(
+      report: report,
+      employees: const [],
+      shiftTemplates: const [],
+      sourceFingerprint: 'sha256:region-split-ui',
+      targetScheduleId: 'schedule-region-split',
+      targetScheduleRevision: 'absent:schedule-region-split',
+    );
+    final workflow = GridRosterImportWorkflow(
+      scheduleRepository: _UnusedScheduleRepository(),
+      journal: GridRosterBundleJournal(store: _MemoryStore()),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GridRosterReviewPage(
+          workflow: workflow,
+          contextSnapshot: GridRosterImportReviewContext(
+            session: session,
+            targetSchedule: Schedule(
+              id: 'schedule-region-split',
+              name: 'Region split review',
+            ),
+            targetExisted: false,
+          ),
+          employees: const [],
+          shiftTemplates: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final splitAction = find.text('ยืนยันแยกเป็น Section อิสระ');
+    await tester.ensureVisible(splitAction);
+    await tester.tap(splitAction);
+    await tester.pumpAndSettle();
+
+    expect(find.text('ยืนยันแยกพื้นที่ตาราง'), findsOneWidget);
+    await tester.tap(find.text('ยืนยันแยกพื้นที่'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('แยกเป็น Section อิสระแล้ว — กรุณาตรวจ Context ของแต่ละส่วน'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('แยกพื้นที่เป็น 2 Section แล้ว'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('reviewer can configure a separate Context for each Section', (
     tester,
   ) async {
