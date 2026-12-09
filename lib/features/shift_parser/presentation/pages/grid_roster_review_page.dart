@@ -735,7 +735,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                   dense: true,
                   value: selected.contains(item.id),
                   title: Text(item.text, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(item.id + ' • ' + item.coordinateSpace),
+                  subtitle: Text('${item.id} • ${item.coordinateSpace}'),
                   onChanged: _saving ? null : (value) => setState(() {
                     final next = [...selected];
                     if (value == true && !next.contains(item.id)) next.add(item.id);
