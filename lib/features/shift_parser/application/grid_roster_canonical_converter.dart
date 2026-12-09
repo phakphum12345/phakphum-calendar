@@ -727,7 +727,7 @@ class GridRosterCanonicalConverter {
     _requireText(fingerprint, 'sourceFingerprint');
     return '$fingerprint|section|${section.sourceSpreadsheetId ?? ''}|'
         '${section.sourceSheetId ?? ''}|${section.sourceSheetTitle ?? ''}|'
-        '${section.headerRowIndex}|${section.title}';
+        '${section.sourceRegionId ?? ''}|${section.headerRowIndex}|${section.title}';
   }
 
   static String _builtInShiftId(String code, Duration start, Duration end) =>
