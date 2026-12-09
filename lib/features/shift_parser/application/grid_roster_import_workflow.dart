@@ -21,6 +21,7 @@ import '../domain/grid_roster_import_provenance.dart';
 import '../domain/roster_source_location.dart';
 import 'grid_roster_canonical_converter.dart';
 import 'grid_roster_review_session.dart';
+import 'roster_template_catalog_service.dart';
 import 'image_roster_grid_parser.dart';
 import 'google_sheets_grid_roster_adapter.dart';
 
@@ -90,6 +91,7 @@ class GridRosterImportWorkflow {
     this.reviewSessionBuilder = const GridRosterReviewSessionBuilder(),
     this.canonicalConverter = const GridRosterCanonicalConverter(),
     this.scheduleCodec = const ScheduleJsonCodec(),
+    this.templateCatalogService,
   });
 
   final ScheduleRepository scheduleRepository;
@@ -101,6 +103,9 @@ class GridRosterImportWorkflow {
   final GridRosterReviewSessionBuilder reviewSessionBuilder;
   final GridRosterCanonicalConverter canonicalConverter;
   final ScheduleJsonCodec scheduleCodec;
+  /// Optional, authenticated personal layout-template catalog. Templates are
+  /// suggestions only and never participate in source parsing or auto-approval.
+  final RosterTemplateCatalogService? templateCatalogService;
 
   /// Converts corrected OCR text from a cropped image into the same
   /// source-bound Grid report consumed by [prepareReview], [convert] and
