@@ -355,6 +355,11 @@ class MonthlyRosterSectionParser {
               sourceSpreadsheetId: input.spreadsheetId,
               sourceSheetId: input.sheetId,
               sourceSheetTitle: input.sheetTitle,
+              sourceRegionId: input.sourceRegionId,
+              sourceRegionStartRow: input.sourceRegionStartRow,
+              sourceRegionEndRow: input.sourceRegionEndRow,
+              sourceRegionStartColumn: input.sourceRegionStartColumn,
+              sourceRegionEndColumn: input.sourceRegionEndColumn,
               sourceCells: sectionSourceCells,
               dateAnomalies: const [
                 MonthlyRosterDateAnomaly(
@@ -675,6 +680,11 @@ class MonthlyRosterSectionParser {
           sourceSpreadsheetId: section.sourceSpreadsheetId,
           sourceSheetId: section.sourceSheetId,
           sourceSheetTitle: section.sourceSheetTitle,
+          sourceRegionId: section.sourceRegionId,
+          sourceRegionStartRow: section.sourceRegionStartRow,
+          sourceRegionEndRow: section.sourceRegionEndRow,
+          sourceRegionStartColumn: section.sourceRegionStartColumn,
+          sourceRegionEndColumn: section.sourceRegionEndColumn,
           sourceCells: section.sourceCells,
         ),
       );
