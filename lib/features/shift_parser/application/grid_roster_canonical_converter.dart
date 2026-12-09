@@ -186,6 +186,39 @@ class GridRosterCanonicalConverter {
           );
         }
         _requireText(decision.reviewerId, 'reviewerId');
+        if (session.contextIsolationEnabled) {
+          final context = sectionReview.context;
+          if (!sectionReview.contextConfigured || context == null) {
+            if (decision.include ||
+                decision.employeeId != null ||
+                decision.shiftTemplateId != null) {
+              throw GridRosterCanonicalConversionException(
+                'Section $sectionId has no configured Context; global staff and shift rules are blocked.',
+              );
+            }
+          } else {
+            if (decision.employeeId != null &&
+                !context.employeeIds.contains(decision.employeeId)) {
+              throw GridRosterCanonicalConversionException(
+                'Selected employee is outside the configured Context for $sectionId.',
+              );
+            }
+            if (decision.shiftTemplateId != null &&
+                !context.shiftTemplateIds.contains(decision.shiftTemplateId)) {
+              throw GridRosterCanonicalConversionException(
+                'Selected shift template is outside the configured Context for $sectionId.',
+              );
+            }
+            if (decision.include &&
+                (!context.hasValidTimeZone ||
+                    context.employeeIds.isEmpty ||
+                    context.shiftTemplateIds.isEmpty)) {
+              throw GridRosterCanonicalConversionException(
+                'Section $sectionId has an incomplete Context configuration.',
+              );
+            }
+          }
+        }
         if (review.sectionBlocked && decision.include) {
           throw GridRosterCanonicalConversionException(
             'Assignment $sourceId belongs to a blocked section and cannot be included.',
