@@ -504,7 +504,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final checkboxFinder = find.byType(CheckboxListTile).first;
+    final checkboxFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is CheckboxListTile &&
+          widget.title is Text &&
+          (widget.title as Text).data == 'นำรายการนี้เข้า Schedule',
+    );
     final checkbox = tester.widget<CheckboxListTile>(checkboxFinder);
     expect(checkbox.value, isFalse);
     expect(find.text('นำรายการนี้เข้า Schedule'), findsOneWidget);
@@ -522,7 +527,12 @@ void main() {
     expect(find.text('Original image fingerprint'), findsOneWidget);
     expect(find.text('Cropped image fingerprint'), findsOneWidget);
 
-    final includeAssignment = find.byType(CheckboxListTile).first;
+    final includeAssignment = find.byWidgetPredicate(
+      (widget) =>
+          widget is CheckboxListTile &&
+          widget.title is Text &&
+          (widget.title as Text).data == 'นำรายการนี้เข้า Schedule',
+    );
     await tester.ensureVisible(includeAssignment);
     await tester.pumpAndSettle();
     await tester.tap(includeAssignment);
@@ -722,6 +732,8 @@ void main() {
     final orientationField =
         find.byType(DropdownButtonFormField<RosterGridOrientation>);
     expect(orientationField, findsOneWidget);
+    await tester.ensureVisible(orientationField);
+    await tester.pumpAndSettle();
     await tester.tap(orientationField);
     await tester.pumpAndSettle();
     await tester.tap(find.text('วันที่เรียงตามแถว').last);
@@ -829,7 +841,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('X-OPD A'),
       250,
-      scrollable: scrollable,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(
       find.textContaining('ข้าม Section นี้ทั้งส่วน จะไม่นำรายการเวร'),
@@ -838,7 +850,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('X-OPD B'),
       250,
-      scrollable: scrollable,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(
       find.textContaining('กลับไปแก้ไฟล์ต้นฉบับและนำเข้าใหม่ — ยังบันทึก'),
