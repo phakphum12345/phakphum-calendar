@@ -1,6 +1,7 @@
 import '../../../domain/entities/employee.dart';
 import '../../../domain/entities/shift_template.dart';
 import '../domain/monthly_roster_section.dart';
+import '../domain/roster_region_candidate.dart';
 import '../domain/grid_roster_section_context.dart';
 import '../domain/roster_source_location.dart';
 import 'grid_roster_employee_identity_resolver.dart';
@@ -57,11 +58,13 @@ class GridRosterReviewSession {
     this.sourceSheetCount = 0,
     List<String> warnings = const [],
     List<RosterSourceObservation> sourceObservations = const [],
+    List<RosterRegionCandidate> regionCandidates = const [],
     this.imageProvenance,
     this.contextIsolationEnabled = false,
   }) : sections = List.unmodifiable(sections),
        warnings = List.unmodifiable(warnings),
-       sourceObservations = List.unmodifiable(sourceObservations);
+       sourceObservations = List.unmodifiable(sourceObservations),
+       regionCandidates = List.unmodifiable(regionCandidates);
 
   final String sourceFingerprint;
   final String targetScheduleId;
@@ -71,6 +74,8 @@ class GridRosterReviewSession {
   final List<String> warnings;
   /// Provider geometry retained as evidence, not promoted to assignment cells.
   final List<RosterSourceObservation> sourceObservations;
+  /// Source-coordinate region hypotheses; none is accepted as a context here.
+  final List<RosterRegionCandidate> regionCandidates;
   final RosterImageProvenance? imageProvenance;
   /// True when at least one section context activates strict isolation.
   final bool contextIsolationEnabled;
@@ -183,6 +188,7 @@ class GridRosterReviewSessionBuilder {
       sourceSheetCount: report.sourceSheetCount,
       warnings: report.warnings,
       sourceObservations: report.sourceObservations,
+      regionCandidates: report.regionCandidates,
       imageProvenance: report.imageProvenance,
       contextIsolationEnabled: sectionContexts.isNotEmpty,
     );
