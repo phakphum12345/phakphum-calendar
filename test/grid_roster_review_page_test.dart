@@ -128,12 +128,16 @@ void main() {
           headerRowIndex: 1,
           startDate: DateTime(2026, 11, 1),
           endDate: DateTime(2026, 11, 1),
+          rowLabels: const ['GEN'],
           dateColumns: [
             MonthlyRosterDateColumn(
               columnIndex: 1,
               displayedDay: 1,
               date: DateTime(2026, 11, 1),
             ),
+          ],
+          rosterRows: const [
+            MonthlyRosterRow(rowIndex: 2, label: 'GEN'),
           ],
           sourceSpreadsheetId: 'book-1',
           sourceSheetId: 7,
