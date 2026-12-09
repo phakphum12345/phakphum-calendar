@@ -1657,11 +1657,8 @@ void main() {
         findsOneWidget,
       );
       final saveLayout = find.text('บันทึกโครงสร้างนี้เป็น Template ส่วนตัวในอุปกรณ์นี้');
-      await tester.scrollUntilVisible(
-        saveLayout,
-        240,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.ensureVisible(saveLayout);
+      await tester.pumpAndSettle();
       await tester.tap(saveLayout);
       await tester.pumpAndSettle();
 
