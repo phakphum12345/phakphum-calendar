@@ -321,6 +321,8 @@ Normative requirements:
 9. **Safe learning.** Unreviewed or ambiguous parser guesses MUST NOT become trusted reusable rules. Only evidence-backed, validated interpretations can be promoted, with reviewer authority and source/parser/template revision recorded. Corrections may inform a candidate revision but must not rewrite historical evidence.
 10. **Explainability and recovery.** For each reused or proposed template, show the matched features, confidence, scope and revision. Users can inspect, reject or correct the proposal. Catalog operations must support audit, export/backup, restore and duplicate resolution without losing provenance.
 
+Implementation checkpoint (2026-12-09): the integration branch now has an initial domain/persistence foundation in `roster_template_catalog.dart` and `shared_preferences_roster_template_catalog_repository.dart`. It derives relative layout fingerprints from parser section evidence, binds promotion to an explicit reviewer identity/time, supports scoped identities, append-only revisions, exact semantic deduplication and local persistence read-back. Focused unit tests cover these domain behaviors. This is **not** acceptance of RCI-026–RCI-031: the catalog is not yet connected to import discovery/review UI, authorization-backed scope inheritance, compatible-template matching/near-duplicate review, export/backup/restore, or historical replay. No template is required to parse a source.
+
 Minimum acceptance tests include: arbitrary unseen header labels; new clinic and shift names; unlimited logical catalog growth under configured operational quotas; exact and near-duplicate templates; same title with different semantics; same semantics with different worksheet names/positions/months; scope and permission isolation; template revision after correction; source change after template update; replay of historical imports; and proof that the source is still parsed when no template matches.
 
 ## 17. Acceptance matrix
@@ -406,6 +408,9 @@ The roster import workstream is complete only when:
 The integration branch already contains useful foundations: multi-section XLSX parsing, date anomaly handling, Google Sheets import, OCR word/line observations, image lineage/crop work, reviewer-selected OCR header axes, assignment-to-observation mapping, section-scoped OCR observation ownership and journal round-trip tests.
 
 Those foundations do **not** yet prove:
+- end-to-end use of the new source-derived reusable template catalog from source discovery through reviewer UI and re-import;
+- permission-checked personal/clinic/unit/department/organization scope inheritance, near-duplicate candidate review, catalog export/backup/restore and historical replay;
+
 - independent context discovery and context-scoped layout/calendar/staff/shift rule reviews;
 - arbitrary mixed-orientation region segmentation in one page or sheet;
 - fully measured OCR cell geometry and robust text-edit invalidation;
