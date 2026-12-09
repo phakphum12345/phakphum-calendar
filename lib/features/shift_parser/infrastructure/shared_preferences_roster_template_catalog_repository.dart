@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/roster_template_catalog.dart';
+import '../domain/roster_template_catalog_repository.dart';
 
 class RosterTemplateCatalogCodec {
   const RosterTemplateCatalogCodec();
@@ -42,7 +43,8 @@ class RosterTemplateCatalogCodec {
 
 /// Local persistence boundary for reviewer-approved reusable layout templates.
 /// The catalog stores no staff names, assignments, or raw OCR text.
-class SharedPreferencesRosterTemplateCatalogRepository {
+class SharedPreferencesRosterTemplateCatalogRepository
+    implements RosterTemplateCatalogRepository {
   factory SharedPreferencesRosterTemplateCatalogRepository({
     required String userNamespace,
     SharedPreferencesAsync? preferences,
