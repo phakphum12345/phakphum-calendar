@@ -421,6 +421,31 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     final contexts = _sectionContextMap(
       previous.session.sections.map((item) => item.assessment.section),
     );
+    if (contexts.isNotEmpty) {
+      for (final review in previous.session.assignments) {
+        final sourceId = GridRosterCanonicalConverter.assignmentId(
+          previous.session.sourceFingerprint,
+          review.source,
+        );
+        final context = review.contextId == null
+            ? null
+            : contexts[review.contextId];
+        if (context == null) {
+          _included[sourceId] = false;
+          _selectedEmployees.remove(sourceId);
+          _selectedTemplates.remove(sourceId);
+          continue;
+        }
+        final employeeId = _selectedEmployees[sourceId];
+        if (employeeId != null && !context.employeeIds.contains(employeeId)) {
+          _selectedEmployees.remove(sourceId);
+        }
+        final templateId = _selectedTemplates[sourceId];
+        if (templateId != null && !context.shiftTemplateIds.contains(templateId)) {
+          _selectedTemplates.remove(sourceId);
+        }
+      }
+    }
     final session = widget.workflow.reviewSessionBuilder.build(
       report: MonthlyRosterParseReport(
         sections: previous.session.sections
@@ -1370,7 +1395,10 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       final sectionId = GridRosterCanonicalConverter.sectionIdFor(_reviewContext.session.sourceFingerprint, section);
       final hasIncluded = sectionReview.assignments.any((item) {
         final key = GridRosterCanonicalConverter.assignmentId(_reviewContext.session.sourceFingerprint, item.source);
-        return (_included[key] ?? false) && !item.sectionBlocked;
+        return (_included[key] ?? false) &&
+            !item.sectionBlocked &&
+            (! _reviewContext.session.contextIsolationEnabled ||
+                sectionReview.contextConfigured);
       });
       if (!hasIncluded) continue;
       final ids = _ocrObservationIdsBySection[sectionId] ?? const <String>[];
@@ -1430,7 +1458,10 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         _reviewContext.session.sourceFingerprint,
         review.source,
       );
-      final include = (_included[sourceId] ?? false) && !review.sectionBlocked;
+      final include = (_included[sourceId] ?? false) &&
+          !review.sectionBlocked &&
+          (!_reviewContext.session.contextIsolationEnabled ||
+              review.context != null);
       final employeeId = _selectedEmployees[sourceId];
       final templateId = _selectedTemplates[sourceId];
       if (include && (employeeId == null || employeeId.isEmpty)) {
