@@ -146,6 +146,10 @@ void main() {
   testWidgets(
     'OCR observations and orientation remain isolated between Sections',
     (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final observations = [
         RosterSourceObservation(id: 'a-date-1', text: 'A date 1', bounds: RosterSourceBounds(left: .10, top: .10, right: .30, bottom: .16)),
         RosterSourceObservation(id: 'a-date-2', text: 'A date 2', bounds: RosterSourceBounds(left: .60, top: .10, right: .80, bottom: .16)),
@@ -270,6 +274,10 @@ void main() {
   testWidgets('all Grid assignments start excluded until reviewer opts in', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final report = MonthlyRosterParseReport(
       sections: [
         MonthlyRosterSection(
