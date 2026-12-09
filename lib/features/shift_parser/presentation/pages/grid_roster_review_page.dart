@@ -15,6 +15,7 @@ import '../../domain/monthly_roster_section.dart';
 import '../../domain/grid_roster_import_provenance.dart';
 import '../../domain/grid_roster_section_context.dart';
 import '../../domain/roster_grid_axis_mapping.dart';
+import '../../domain/roster_region_candidate.dart';
 import '../../domain/roster_template_catalog.dart';
 import '../../domain/shift_parser_input.dart';
 
@@ -59,6 +60,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, String> _sectionCalendarIds = {};
   late GridRosterImportReviewContext _reviewContext;
   bool _saving = false;
+  bool _splittingRegions = false;
+  bool _forceContextIsolation = false;
+  final Set<String> _segmentedRegionSourceKeys = {};
   final Map<String, bool> _confirmOcrLayoutBySection = {};
   final Map<String, GridRosterOcrLayoutOrientation> _ocrOrientationBySection = {};
   final Map<String, List<String>> _ocrObservationIdsBySection = {};
@@ -198,6 +202,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                                 'หลักฐาน: ${region.evidence.join(', ')}',
                               ),
                             ),
+                          ..._buildRegionSplitActions(session.regionCandidates),
                         ],
                       ),
                     ),
@@ -480,6 +485,260 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     );
   }
 
+  String _regionSourceKey(RosterRegionCandidate region) {
+    final sourceKey = region.spreadsheetId.isNotEmpty
+        ? region.spreadsheetId
+        : region.spreadsheetTitle;
+    return '$sourceKey|${region.sheetId}';
+  }
+
+  Map<String, List<RosterRegionCandidate>> _groupRegionCandidates(
+    Iterable<RosterRegionCandidate> candidates,
+  ) {
+    final groups = <String, List<RosterRegionCandidate>>{};
+    for (final candidate in candidates) {
+      groups.putIfAbsent(_regionSourceKey(candidate), () => []).add(candidate);
+    }
+    return groups;
+  }
+
+  List<Widget> _buildRegionSplitActions(
+    List<RosterRegionCandidate> candidates,
+  ) {
+    final groups = _groupRegionCandidates(candidates);
+    return [
+      for (final entry in groups.entries)
+        if (entry.value.length > 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'พบ ${entry.value.length} พื้นที่ใน '
+                  '${entry.value.first.sheetTitle.isEmpty ? 'Sheet ${entry.value.first.sheetId}' : entry.value.first.sheetTitle}',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 6),
+                if (_segmentedRegionSourceKeys.contains(entry.key))
+                  const Text('แยกเป็น Section อิสระแล้ว — กรุณาตรวจ Context ของแต่ละส่วน')
+                else
+                  OutlinedButton.icon(
+                    onPressed: _splittingRegions || _saving
+                        ? null
+                        : () => _splitSheetIntoCandidateRegions(entry.key),
+                    icon: _splittingRegions
+                        ? const SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.call_split),
+                    label: const Text('ยืนยันแยกเป็น Section อิสระ'),
+                  ),
+              ],
+            ),
+          ),
+    ];
+  }
+
+  Future<void> _splitSheetIntoCandidateRegions(String sourceKey) async {
+    final currentContext = _reviewContext;
+    final currentSession = currentContext.session;
+    final candidates =
+        _groupRegionCandidates(currentSession.regionCandidates)[sourceKey] ??
+        const <RosterRegionCandidate>[];
+    if (candidates.length < 2 || _segmentedRegionSourceKeys.contains(sourceKey)) {
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ยืนยันแยกพื้นที่ตาราง'),
+        content: Text(
+          'ระบบจะอ่าน ${candidates.length} พื้นที่ในชีตนี้แยกกันตามพิกัดต้นฉบับ '
+          'เพื่อสร้าง Section และ Context อิสระ โดยไม่ย้ายหรือเติมข้อมูลข้ามพื้นที่\\n\\n'
+          'การตัดสินใจตรวจเวรในชีตนี้จะถูกล้างและต้องตรวจใหม่ ส่วนชีตอื่นจะคงเดิม '
+          'หากพื้นที่เหล่านี้เป็นเพียงส่วนหนึ่งของตารางเดียวกัน ให้ยกเลิก',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('ยกเลิก'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('ยืนยันแยกพื้นที่'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _splittingRegions = true);
+    try {
+      final splitSections = <MonthlyRosterSection>[];
+      final splitWarnings = <String>[];
+      const parser = MonthlyRosterSectionParser();
+      for (final region in candidates) {
+        final parsed = parser.parse(
+          ShiftParserInput(
+            spreadsheetId: region.spreadsheetId,
+            spreadsheetTitle: region.spreadsheetTitle,
+            sheetId: region.sheetId,
+            sheetTitle: region.sheetTitle,
+            timeZone: region.timeZone,
+            cells: region.sourceCells,
+            sourceLocationKind: region.sourceLocationKind,
+            sourceRegionId: region.id,
+            sourceRegionStartRow: region.startRow,
+            sourceRegionEndRow: region.endRow,
+            sourceRegionStartColumn: region.startColumn,
+            sourceRegionEndColumn: region.endColumn,
+          ),
+        );
+        if (parsed.sections.isEmpty) {
+          final details = parsed.warnings.isEmpty
+              ? 'ไม่พบ Section ที่อ่านได้'
+              : parsed.warnings.join('\\n');
+          throw StateError('พื้นที่ ${region.id}: $details');
+        }
+        splitSections.addAll(parsed.sections);
+        splitWarnings.addAll(parsed.warnings);
+      }
+
+      final firstRegion = candidates.first;
+      bool belongsToSourceSheet(MonthlyRosterSection section) =>
+          (section.sourceSpreadsheetId ?? '') == firstRegion.spreadsheetId &&
+          section.sourceSheetId == firstRegion.sheetId;
+
+      final oldSections = currentSession.sections
+          .map((review) => review.assessment.section)
+          .where(belongsToSourceSheet)
+          .toList(growable: false);
+      if (oldSections.isEmpty) {
+        throw StateError('ไม่พบ Section เดิมของชีตที่เลือก');
+      }
+      final unaffectedSections = currentSession.sections
+          .map((review) => review.assessment.section)
+          .where((section) => !belongsToSourceSheet(section))
+          .toList(growable: false);
+      final nextSections = [...unaffectedSections, ...splitSections];
+      final nextAssignmentIds = [
+        for (final section in nextSections)
+          for (final assignment in section.assignments)
+            GridRosterCanonicalConverter.assignmentId(
+              currentSession.sourceFingerprint,
+              assignment,
+            ),
+      ];
+      if (nextAssignmentIds.toSet().length != nextAssignmentIds.length) {
+        throw StateError(
+          'พื้นที่ที่เลือกมีพิกัดรายการซ้ำกัน จึงไม่สามารถแยกโดยไม่เสี่ยงนำเข้าซ้ำได้',
+        );
+      }
+
+      _clearReviewStateForReplacedSections(currentSession, oldSections);
+      final report = MonthlyRosterParseReport(
+        sections: nextSections,
+        warnings: {...currentSession.warnings, ...splitWarnings}.toList(),
+        sourceSheetCount: currentSession.sourceSheetCount,
+        sourceFingerprint: currentSession.sourceFingerprint,
+        sourceObservations: currentSession.sourceObservations,
+        imageProvenance: currentSession.imageProvenance,
+        regionCandidates: currentSession.regionCandidates,
+      );
+      final nextSession = widget.workflow.reviewSessionBuilder.build(
+        report: report,
+        employees: widget.employees,
+        shiftTemplates: widget.shiftTemplates,
+        sourceFingerprint: currentSession.sourceFingerprint,
+        targetScheduleId: currentSession.targetScheduleId,
+        targetScheduleRevision: currentSession.targetScheduleRevision,
+        sectionContexts: _sectionContextMap(nextSections),
+        contextIsolationEnabled: true,
+      );
+      if (!mounted) return;
+      setState(() {
+        _reviewContext = GridRosterImportReviewContext(
+          session: nextSession,
+          targetSchedule: currentContext.targetSchedule,
+          targetExisted: currentContext.targetExisted,
+          sourceRevisionId: currentContext.sourceRevisionId,
+        );
+        _segmentedRegionSourceKeys.add(sourceKey);
+        _forceContextIsolation = true;
+        _splittingRegions = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'แยกพื้นที่เป็น ${splitSections.length} Section แล้ว — ต้องตรวจ Context ของแต่ละส่วนก่อนบันทึก',
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _splittingRegions = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('แยกพื้นที่ไม่สำเร็จ: $error')),
+      );
+    }
+  }
+
+  void _clearReviewStateForReplacedSections(
+    GridRosterReviewSession session,
+    List<MonthlyRosterSection> sections,
+  ) {
+    final assignmentIds = <String>{};
+    final sectionIds = <String>{};
+    final contextIds = <String>{};
+    for (final section in sections) {
+      sectionIds.add(
+        GridRosterCanonicalConverter.sectionIdFor(
+          session.sourceFingerprint,
+          section,
+        ),
+      );
+      contextIds.add(GridRosterSectionContext.idFor(section));
+      for (final assignment in section.assignments) {
+        assignmentIds.add(
+          GridRosterCanonicalConverter.assignmentId(
+            session.sourceFingerprint,
+            assignment,
+          ),
+        );
+      }
+    }
+
+    _included.removeWhere((key, _) => assignmentIds.contains(key));
+    _selectedEmployees.removeWhere((key, _) => assignmentIds.contains(key));
+    _selectedTemplates.removeWhere((key, _) => assignmentIds.contains(key));
+    _ocrDateObservationsByAssignment.removeWhere(
+      (key, _) => assignmentIds.contains(key),
+    );
+    _ocrEmployeeObservationsByAssignment.removeWhere(
+      (key, _) => assignmentIds.contains(key),
+    );
+    _ocrShiftObservationsByAssignment.removeWhere(
+      (key, _) => assignmentIds.contains(key),
+    );
+    _dateAnomalyChoices.removeWhere((key, _) => assignmentIds.contains(key));
+
+    _sectionContextEnabled.removeWhere((key, _) => contextIds.contains(key));
+    _sectionEmployeeIds.removeWhere((key, _) => contextIds.contains(key));
+    _sectionShiftTemplateIds.removeWhere((key, _) => contextIds.contains(key));
+    _sectionCalendarSystems.removeWhere((key, _) => contextIds.contains(key));
+    _sectionTimeZones.removeWhere((key, _) => contextIds.contains(key));
+    _sectionCalendarIds.removeWhere((key, _) => contextIds.contains(key));
+
+    _confirmOcrLayoutBySection.removeWhere((key, _) => sectionIds.contains(key));
+    _ocrOrientationBySection.removeWhere((key, _) => sectionIds.contains(key));
+    _ocrObservationIdsBySection.removeWhere((key, _) => sectionIds.contains(key));
+    _dateHeaderIndicesBySection.removeWhere((key, _) => sectionIds.contains(key));
+    _employeeHeaderIndicesBySection.removeWhere((key, _) => sectionIds.contains(key));
+  }
+
   String _sectionContextKey(MonthlyRosterSection section) =>
       GridRosterSectionContext.idFor(section);
 
@@ -552,7 +811,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       targetScheduleId: previous.session.targetScheduleId,
       targetScheduleRevision: previous.session.targetScheduleRevision,
       sectionContexts: contexts,
-      contextIsolationEnabled: contexts.isNotEmpty,
+      contextIsolationEnabled: contexts.isNotEmpty || _forceContextIsolation,
     );
     _reviewContext = GridRosterImportReviewContext(
       session: session,
