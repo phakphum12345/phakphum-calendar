@@ -233,7 +233,9 @@ void main() {
 
   test('catalog codec and repository preserve revisions and scope', () async {
     SharedPreferences.setMockInitialValues({});
-    final repository = SharedPreferencesRosterTemplateCatalogRepository(\n      preferences: SharedPreferencesAsync(),\n    );
+    final repository = SharedPreferencesRosterTemplateCatalogRepository(
+      preferences: SharedPreferencesAsync(),
+    );
     final catalog = RosterTemplateCatalog(const []);
     final promotion = catalog.promote(
       templateId: 'layout-a',
