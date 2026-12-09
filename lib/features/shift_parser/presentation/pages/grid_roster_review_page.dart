@@ -11,6 +11,7 @@ import '../../../excel_import/application/roster_ocr_layout_candidate.dart';
 import '../../application/monthly_roster_section_parser.dart';
 import '../../domain/monthly_roster_section.dart';
 import '../../domain/grid_roster_import_provenance.dart';
+import '../../domain/grid_roster_section_context.dart';
 import '../../domain/roster_grid_axis_mapping.dart';
 import '../../domain/shift_parser_input.dart';
 
@@ -47,6 +48,12 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, List<String>> _ocrEmployeeObservationsByAssignment = {};
   final Map<String, List<String>> _ocrShiftObservationsByAssignment = {};
   final Map<String, String> _dateAnomalyChoices = {};
+  final Map<String, bool> _sectionContextEnabled = {};
+  final Map<String, Set<String>> _sectionEmployeeIds = {};
+  final Map<String, Set<String>> _sectionShiftTemplateIds = {};
+  final Map<String, GridRosterCalendarSystem> _sectionCalendarSystems = {};
+  final Map<String, String> _sectionTimeZones = {};
+  final Map<String, String> _sectionCalendarIds = {};
   late GridRosterImportReviewContext _reviewContext;
   bool _saving = false;
   final Map<String, bool> _confirmOcrLayoutBySection = {};
@@ -254,6 +261,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                             Text(
                               'สถานะ: ${section.assessment.readiness.name}',
                             ),
+                            const SizedBox(height: 10),
+                            _buildSectionContextControls(
+                              section.assessment.section,
+                              section,
+                            ),
                             if (session.sourceObservations.isNotEmpty)
                               _buildSectionOcrLayoutControls(section.assessment.section),
                             if (section.assessment.section.sourceCells.isNotEmpty) ...[
@@ -374,6 +386,148 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _sectionContextKey(MonthlyRosterSection section) =>
+      GridRosterSectionContext.idFor(section);
+
+  void _refreshSectionContexts() {
+    final previous = _reviewContext;
+    final contexts = <String, GridRosterSectionContext>{};
+    for (final section in previous.session.sections) {
+      final source = section.assessment.section;
+      final id = _sectionContextKey(source);
+      if (!(_sectionContextEnabled[id] ?? false)) continue;
+      contexts[id] = GridRosterSectionContext(
+        id: id,
+        employeeIds: Set.unmodifiable(_sectionEmployeeIds[id] ?? const <String>{}),
+        shiftTemplateIds: Set.unmodifiable(_sectionShiftTemplateIds[id] ?? const <String>{}),
+        calendarSystem: _sectionCalendarSystems[id] ?? GridRosterCalendarSystem.gregorian,
+        timeZone: (_sectionTimeZones[id] ?? 'Asia/Bangkok').trim(),
+        calendarId: _sectionCalendarIds[id]?.trim().isEmpty == true
+            ? null
+            : _sectionCalendarIds[id]?.trim(),
+      );
+    }
+    final session = widget.workflow.reviewSessionBuilder.build(
+      report: MonthlyRosterParseReport(
+        sections: previous.session.sections
+            .map((item) => item.assessment.section)
+            .toList(growable: false),
+        warnings: previous.session.warnings,
+        sourceSheetCount: previous.session.sourceSheetCount,
+        sourceObservations: previous.session.sourceObservations,
+        imageProvenance: previous.session.imageProvenance,
+        sourceFingerprint: previous.session.sourceFingerprint,
+      ),
+      employees: widget.employees,
+      shiftTemplates: widget.shiftTemplates,
+      sourceFingerprint: previous.session.sourceFingerprint,
+      targetScheduleId: previous.session.targetScheduleId,
+      targetScheduleRevision: previous.session.targetScheduleRevision,
+      sectionContexts: contexts,
+    );
+    _reviewContext = GridRosterImportReviewContext(
+      session: session,
+      targetSchedule: previous.targetSchedule,
+      targetExisted: previous.targetExisted,
+      sourceRevisionId: previous.sourceRevisionId,
+    );
+  }
+
+  Widget _buildSectionContextControls(
+    MonthlyRosterSection source,
+    GridRosterSectionReview review,
+  ) {
+    final id = _sectionContextKey(source);
+    final enabled = _sectionContextEnabled[id] ?? false;
+    final employeeIds = _sectionEmployeeIds[id] ?? const <String>{};
+    final templateIds = _sectionShiftTemplateIds[id] ?? const <String>{};
+    return Card(
+      margin: EdgeInsets.zero,
+      color: Theme.of(this.context).colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: enabled,
+              title: const Text('แยก Context ของ Section นี้'),
+              subtitle: Text(enabled
+                  ? 'เปิดการแยกพนักงานและกฎเวร ไม่ใช้ค่าเริ่มต้นร่วมจาก Section อื่น'
+                  : 'ยังใช้โหมดเดิมร่วมกัน จนกว่าจะเปิดการแยก Context'),
+              onChanged: _saving ? null : (value) => setState(() {
+                _sectionContextEnabled[id] = value ?? false;
+                _refreshSectionContexts();
+              }),
+            ),
+            if (enabled) ...[
+              DropdownButtonFormField<GridRosterCalendarSystem>(
+                key: ValueKey('context-calendar-$id'),
+                initialValue: _sectionCalendarSystems[id] ?? GridRosterCalendarSystem.gregorian,
+                decoration: const InputDecoration(labelText: 'ระบบปฏิทินของ Section', border: OutlineInputBorder()),
+                items: const [
+                  DropdownMenuItem(value: GridRosterCalendarSystem.gregorian, child: Text('คริสต์ศักราช (ค.ศ.)')),
+                  DropdownMenuItem(value: GridRosterCalendarSystem.thaiBuddhist, child: Text('พุทธศักราช (พ.ศ.)')),
+                ],
+                onChanged: _saving ? null : (value) => setState(() {
+                  if (value != null) _sectionCalendarSystems[id] = value;
+                  _refreshSectionContexts();
+                }),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                key: ValueKey('context-timezone-$id'),
+                initialValue: _sectionTimeZones[id] ?? 'Asia/Bangkok',
+                decoration: const InputDecoration(labelText: 'เขตเวลา', border: OutlineInputBorder()),
+                items: const [
+                  DropdownMenuItem(value: 'Asia/Bangkok', child: Text('Asia/Bangkok')),
+                  DropdownMenuItem(value: 'UTC', child: Text('UTC')),
+                  DropdownMenuItem(value: 'Asia/Singapore', child: Text('Asia/Singapore')),
+                  DropdownMenuItem(value: 'Asia/Tokyo', child: Text('Asia/Tokyo')),
+                ],
+                onChanged: _saving ? null : (value) => setState(() {
+                  if (value != null) _sectionTimeZones[id] = value;
+                  _refreshSectionContexts();
+                }),
+              ),
+              const SizedBox(height: 8),
+              Text('บุคลากรที่อนุญาตใน Section นี้', style: Theme.of(this.context).textTheme.titleSmall),
+              for (final employee in widget.employees.where((item) => item.active))
+                CheckboxListTile(
+                  dense: true, contentPadding: EdgeInsets.zero,
+                  value: employeeIds.contains(employee.id),
+                  title: Text(employee.displayName),
+                  onChanged: _saving ? null : (checked) => setState(() {
+                    final next = {...employeeIds};
+                    if (checked == true) { next.add(employee.id); } else { next.remove(employee.id); }
+                    _sectionEmployeeIds[id] = next;
+                    _refreshSectionContexts();
+                  }),
+                ),
+              const Divider(),
+              Text('กะ/Template ที่อนุญาตใน Section นี้', style: Theme.of(this.context).textTheme.titleSmall),
+              for (final template in widget.shiftTemplates.where((item) => item.active))
+                CheckboxListTile(
+                  dense: true, contentPadding: EdgeInsets.zero,
+                  value: templateIds.contains(template.id),
+                  title: Text('${template.code} — ${template.name}'),
+                  onChanged: _saving ? null : (checked) => setState(() {
+                    final next = {...templateIds};
+                    if (checked == true) { next.add(template.id); } else { next.remove(template.id); }
+                    _sectionShiftTemplateIds[id] = next;
+                    _refreshSectionContexts();
+                  }),
+                ),
+              Text('เลือกพนักงานแล้ว ${employeeIds.length} คน • Template แล้ว ${templateIds.length} รายการ', style: Theme.of(this.context).textTheme.bodySmall),
+              if (!review.contextConfigured) const Text('ยังไม่ผูก Context กับ Section นี้'),
+            ],
           ],
         ),
       ),
