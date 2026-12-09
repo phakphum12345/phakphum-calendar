@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/roster_region_discovery.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_parser.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
 
@@ -63,6 +64,54 @@ void main() {
     final regions = discovery.discover(input);
     expect(regions, hasLength(1));
     expect(regions.single.sourceCells, hasLength(2));
+  });
+
+  test('explicit region parsing preserves original coordinates and region identity', () {
+    final source = _input([
+      _cell(0, 0, 'GEN ประจำเดือน พฤศจิกายน พ.ศ. 2569'),
+      _cell(1, 0, 'เวร'),
+      _cell(1, 1, 'จ'),
+      _cell(1, 2, 'อ'),
+      _cell(1, 3, 'พ'),
+      _cell(2, 0, 'วันที่'),
+      _cell(2, 1, '1'),
+      _cell(2, 2, '2'),
+      _cell(2, 3, '3'),
+      _cell(3, 0, 'GEN'),
+      _cell(3, 1, 'นาย ก'),
+      _cell(3, 2, 'นาย ข'),
+      _cell(3, 3, 'นาย ค'),
+    ]);
+    final candidate = discovery.discover(source).single;
+
+    final parsed = const MonthlyRosterSectionParser().parse(
+      ShiftParserInput(
+        spreadsheetId: candidate.spreadsheetId,
+        spreadsheetTitle: candidate.spreadsheetTitle,
+        sheetId: candidate.sheetId,
+        sheetTitle: candidate.sheetTitle,
+        timeZone: candidate.timeZone,
+        cells: candidate.sourceCells,
+        sourceLocationKind: candidate.sourceLocationKind,
+        sourceRegionId: candidate.id,
+        sourceRegionStartRow: candidate.startRow,
+        sourceRegionEndRow: candidate.endRow,
+        sourceRegionStartColumn: candidate.startColumn,
+        sourceRegionEndColumn: candidate.endColumn,
+      ),
+    );
+
+    expect(parsed.sections, hasLength(1));
+    final section = parsed.sections.single;
+    expect(section.sourceRegionId, candidate.id);
+    expect(section.sourceRegionStartRow, candidate.startRow);
+    expect(section.sourceRegionEndRow, candidate.endRow);
+    expect(section.sourceRegionStartColumn, candidate.startColumn);
+    expect(section.sourceRegionEndColumn, candidate.endColumn);
+    expect(
+      section.sourceCells.map((cell) => (cell.rowIndex, cell.columnIndex)),
+      containsAll(candidate.sourceCells.map((cell) => (cell.rowIndex, cell.columnIndex))),
+    );
   });
 
   test('returns no candidate for a source with no evidence', () {
