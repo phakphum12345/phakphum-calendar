@@ -59,6 +59,10 @@ class RosterRegionDiscovery {
           evidence: List.unmodifiable(evidence),
           blankRowGaps: List.unmodifiable(rowGaps),
           blankColumnGaps: List.unmodifiable(columnGaps),
+          spreadsheetId: input.spreadsheetId,
+          spreadsheetTitle: input.spreadsheetTitle,
+          timeZone: input.timeZone,
+          sourceLocationKind: input.sourceLocationKind,
         ));
       }
     }
