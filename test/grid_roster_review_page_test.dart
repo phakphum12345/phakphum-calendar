@@ -8,10 +8,12 @@ import 'package:phakphum_calendar/domain/entities/schedule_month.dart';
 import 'package:phakphum_calendar/domain/repositories/schedule_repository.dart';
 import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_import_workflow.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_review_session.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_parser.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
@@ -109,13 +111,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final ocrEvidenceHeading = find.text('หลักฐานตำแหน่งจาก OCR');
-    await tester.ensureVisible(ocrEvidenceHeading);
-    await tester.pumpAndSettle();
-    await tester.tap(ocrEvidenceHeading);
-    await tester.pumpAndSettle();
-    final sectionTitle = find.text('OCR section');
-    await tester.ensureVisible(sectionTitle);
+    final sectionLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
+    await tester.ensureVisible(sectionLayoutHeading);
     await tester.pumpAndSettle();
 
     final observationSelector = find.text('เลือก Observation ที่อยู่ในขอบเขตนี้');
@@ -145,6 +142,126 @@ void main() {
     expect(orientationLabel, findsOneWidget);
     expect(find.text('วันที่ตามคอลัมน์'), findsOneWidget);
   });
+
+  testWidgets(
+    'OCR observations and orientation remain isolated between Sections',
+    (tester) async {
+      final observations = [
+        RosterSourceObservation(id: 'a-date-1', text: 'A date 1', bounds: RosterSourceBounds(left: .10, top: .10, right: .30, bottom: .16)),
+        RosterSourceObservation(id: 'a-date-2', text: 'A date 2', bounds: RosterSourceBounds(left: .60, top: .10, right: .80, bottom: .16)),
+        RosterSourceObservation(id: 'a-person', text: 'A person', bounds: RosterSourceBounds(left: .10, top: .35, right: .30, bottom: .41)),
+        RosterSourceObservation(id: 'a-shift', text: 'A shift', bounds: RosterSourceBounds(left: .60, top: .35, right: .80, bottom: .41)),
+        RosterSourceObservation(id: 'b-date-1', text: 'B date 1', bounds: RosterSourceBounds(left: .10, top: .55, right: .16, bottom: .70)),
+        RosterSourceObservation(id: 'b-date-2', text: 'B date 2', bounds: RosterSourceBounds(left: .35, top: .55, right: .41, bottom: .70)),
+        RosterSourceObservation(id: 'b-person', text: 'B person', bounds: RosterSourceBounds(left: .10, top: .80, right: .16, bottom: .95)),
+        RosterSourceObservation(id: 'b-shift', text: 'B shift', bounds: RosterSourceBounds(left: .35, top: .80, right: .41, bottom: .95)),
+      ];
+      MonthlyRosterSection section(String title, String cell, int row) =>
+          MonthlyRosterSection(
+            title: title,
+            headerRowIndex: row - 1,
+            startDate: DateTime(2026, 12, 1),
+            endDate: DateTime(2026, 12, 2),
+            assignments: [
+              MonthlyRosterAssignment(
+                sectionTitle: title,
+                rowLabel: title,
+                rowIndex: row,
+                workerName: title,
+                date: DateTime(2026, 12, 1),
+                sourceCell: cell,
+              ),
+            ],
+          );
+      final report = MonthlyRosterParseReport(
+        sections: [section('Alpha context', 'B3', 2), section('Beta context', 'G8', 7)],
+        warnings: const [],
+        sourceObservations: observations,
+      );
+      final session = const GridRosterReviewSessionBuilder().build(
+        report: report,
+        employees: const [],
+        shiftTemplates: const [],
+        sourceFingerprint: 'sha256:section-isolation',
+        targetScheduleId: 'schedule-section-isolation',
+        targetScheduleRevision: 'absent:schedule-section-isolation',
+      );
+      final workflow = GridRosterImportWorkflow(
+        scheduleRepository: _UnusedScheduleRepository(),
+        journal: GridRosterBundleJournal(store: _MemoryStore()),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GridRosterReviewPage(
+            workflow: workflow,
+            contextSnapshot: GridRosterImportReviewContext(
+              session: session,
+              targetSchedule: Schedule(id: 'schedule-section-isolation', name: 'Section isolation'),
+              targetExisted: false,
+            ),
+            employees: const [],
+            shiftTemplates: const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final selectors = find.text('เลือก Observation ที่อยู่ในขอบเขตนี้');
+      await tester.ensureVisible(selectors.at(0));
+      await tester.tap(selectors.at(0));
+      await tester.pumpAndSettle();
+      for (final value in ['A date 1', 'A date 2', 'A person', 'A shift']) {
+        final item = find.widgetWithText(CheckboxListTile, value);
+        await tester.ensureVisible(item);
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.ensureVisible(selectors.at(1));
+      await tester.tap(selectors.at(1));
+      await tester.pumpAndSettle();
+      final crossSectionObservation = find.widgetWithText(CheckboxListTile, 'A date 1').last;
+      expect(tester.widget<CheckboxListTile>(crossSectionObservation).onChanged, isNull);
+
+      for (final value in ['B date 1', 'B date 2', 'B person', 'B shift']) {
+        final item = find.widgetWithText(CheckboxListTile, value).last;
+        await tester.ensureVisible(item);
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+      }
+
+      final confirmations = find.text('ยืนยัน Layout ของ Section นี้');
+      await tester.ensureVisible(confirmations.at(0));
+      await tester.tap(confirmations.at(0));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(confirmations.at(1));
+      await tester.tap(confirmations.at(1));
+      await tester.pumpAndSettle();
+
+      final alphaId = GridRosterCanonicalConverter.sectionIdFor(
+        session.sourceFingerprint,
+        session.sections[0].assessment.section,
+      );
+      final betaId = GridRosterCanonicalConverter.sectionIdFor(
+        session.sourceFingerprint,
+        session.sections[1].assessment.section,
+      );
+      final alphaOrientation = find.byKey(ValueKey('ocr-layout-orientation-$alphaId'));
+      final betaOrientation = find.byKey(ValueKey('ocr-layout-orientation-$betaId'));
+      expect(tester.widget<DropdownButtonFormField<GridRosterOcrLayoutOrientation>>(alphaOrientation).initialValue,
+          GridRosterOcrLayoutOrientation.datesAcrossColumns);
+      await tester.ensureVisible(betaOrientation);
+      await tester.tap(betaOrientation);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('วันที่ตามแถว').last);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<DropdownButtonFormField<GridRosterOcrLayoutOrientation>>(alphaOrientation).initialValue,
+          GridRosterOcrLayoutOrientation.datesAcrossColumns);
+      expect(tester.widget<DropdownButtonFormField<GridRosterOcrLayoutOrientation>>(betaOrientation).initialValue,
+          GridRosterOcrLayoutOrientation.datesDownRows);
+    },
+  );
 
   testWidgets('all Grid assignments start excluded until reviewer opts in', (
     tester,
@@ -267,14 +384,8 @@ void main() {
     final checkbox = tester.widget<CheckboxListTile>(checkboxFinder);
     expect(checkbox.value, isFalse);
     expect(find.text('นำรายการนี้เข้า Schedule'), findsOneWidget);
-    expect(
-      find.textContaining('2 แถว / 2 แนวจัดวาง'),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining('4 ตำแหน่งแถว×แนวที่พบ OCR'),
-      findsOneWidget,
-    );
+    expect(find.text('OCR Layout / Region ของ Section นี้'), findsOneWidget);
+    expect(find.text('เลือก Observation ที่อยู่ในขอบเขตนี้'), findsOneWidget);
     final imageEvidenceHeading = find.text('หลักฐานแหล่งที่มาของภาพ');
     await tester.ensureVisible(imageEvidenceHeading);
     await tester.pumpAndSettle();

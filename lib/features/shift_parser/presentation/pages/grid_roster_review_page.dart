@@ -710,6 +710,16 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     setState(() => _dateAnomalyChoices[key] = selected);
   }
 
+  bool _isObservationOwnedByAnotherSection(
+    String observationId,
+    String currentSectionId,
+  ) {
+    return _ocrObservationIdsBySection.entries.any(
+      (entry) =>
+          entry.key != currentSectionId && entry.value.contains(observationId),
+    );
+  }
+
   Widget _buildSectionOcrLayoutControls(MonthlyRosterSection section) {
     final session = _reviewContext.session;
     final id = GridRosterCanonicalConverter.sectionIdFor(session.sourceFingerprint, section);
@@ -735,14 +745,20 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                   dense: true,
                   value: selected.contains(item.id),
                   title: Text(item.text, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  subtitle: Text('${item.id} • ${item.coordinateSpace}'),
-                  onChanged: _saving ? null : (value) => setState(() {
-                    final next = [...selected];
-                    if (value == true && !next.contains(item.id)) next.add(item.id);
-                    if (value != true) next.remove(item.id);
-                    _ocrObservationIdsBySection[id] = next;
-                    _confirmOcrLayoutBySection[id] = false;
-                  }),
+                  subtitle: Text(
+                    _isObservationOwnedByAnotherSection(item.id, id)
+                        ? '${item.id} • ${item.coordinateSpace} • ถูกใช้ใน Section อื่นแล้ว'
+                        : '${item.id} • ${item.coordinateSpace}',
+                  ),
+                  onChanged: _saving || _isObservationOwnedByAnotherSection(item.id, id)
+                      ? null
+                      : (value) => setState(() {
+                          final next = [...selected];
+                          if (value == true && !next.contains(item.id)) next.add(item.id);
+                          if (value != true) next.remove(item.id);
+                          _ocrObservationIdsBySection[id] = next;
+                          _confirmOcrLayoutBySection[id] = false;
+                        }),
                 ),
             ],
           ),
@@ -754,6 +770,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             ),
             if (confirmed)
               DropdownButtonFormField<GridRosterOcrLayoutOrientation>(
+                key: ValueKey('ocr-layout-orientation-$id'),
                 initialValue: orientation,
                 decoration: const InputDecoration(labelText: 'แนววันที่', border: OutlineInputBorder()),
                 items: const [
