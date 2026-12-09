@@ -25,7 +25,7 @@ void main() {
     final document = service.readBytes(
       name: 'roster.csv',
       bytes: Uint8List.fromList(
-        utf8.encode('วันที่,,ชื่อ\\n1,,ภาคภูมิ\\n,,\\n2,,ทดสอบ\\n'),
+        utf8.encode('วันที่,,ชื่อ\n1,,ภาคภูมิ\n,,\n2,,ทดสอบ\n'),
       ),
     );
 
@@ -43,7 +43,7 @@ void main() {
   test('does not add a phantom row after a trailing newline', () {
     final document = service.readBytes(
       name: 'roster.csv',
-      bytes: Uint8List.fromList(utf8.encode('วันที่,ชื่อ\\n1,ภาคภูมิ\\n')),
+      bytes: Uint8List.fromList(utf8.encode('วันที่,ชื่อ\n1,ภาคภูมิ\n')),
     );
 
     expect(document.snapshots.single.rows, [
