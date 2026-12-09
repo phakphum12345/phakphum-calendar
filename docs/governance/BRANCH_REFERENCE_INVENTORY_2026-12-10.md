@@ -57,7 +57,7 @@ The following 26 branch refs do not match any current PR head branch:
 |---|---|
 | `Feat/rebase-line-merge` | One-commit experimental Research OS/Calendar bridge; not part of the approved product scope. Preserve; do not merge without a specific requirement and security review. |
 | `api01/preserve-request-ids-across-remaining-gateways-20261206` | Its transport-failure correlation behavior and regression tests are present on current main; superseded. |
-| `automation/composer-security-refresh-20261120` | Historical Composer refresh workflow/artifact branch; current main has Composer audit and dependency-security checks. Preserve; do not import generated audit artifacts. |
+| `automation/composer-security-refresh-20261120` | Historical Composer refresh workflow/artifact branch. Its post-update audit reported zero advisories, but its lockfile is now older than main for eight packages (including Laravel and Symfony); current main has newer package versions plus Composer audit/dependency-security checks. Preserve; do not import stale lockfile or generated audit artifacts. |
 | `chore/dart-format-baseline` | Historical formatting/DISKPATH workflow branch; current main has an exact-head format audit. No direct merge. |
 | `chore/dart-format-batch-01` | Formatting-only batch branch; current main has evolved source files and current format audit. No functional work identified for direct adoption. |
 | `chore/diskpath-canonical-manifest-1` | Duplicate historical generator-workflow attempt; superseded. |
@@ -66,7 +66,7 @@ The following 26 branch refs do not match any current PR head branch:
 | `docs/current-main-documentation-tree-20261125` | Historical documentation tree snapshot; superseded. |
 | `docs/reconcile-current-status-2026-11-27` | Historical documentation reconciliation; superseded by current main documentation. |
 | `docs/universal-roster-intelligence-masterplan-2026-11-24` | Historical masterplan implementation branch; current main contains later roster import/provenance implementation. Preserve as history. |
-| `feat/devcontainer-quickstart` | Stale development-container/agent configuration and downloaded build artifacts; not approved for adoption. |
+| `feat/devcontainer-quickstart` | Stale development-container/agent configuration, downloaded web/Windows build artifacts, duplicate Composer setup scripts and a legacy `SwapWorkflowPage` using demo/local request state. Current main's `shift_exchange` service/API/page supersedes the old swap implementation; do not import the branch bundle. |
 | `feat/import-staging-review-ui-20261118` | Behind main with no file diff; no unique tree content. |
 | `feat/roster-universal-layout-acceptance` | Behind main with no file diff; no unique tree content. |
 | `fix/calendar-verification-history-panel-20261129` | Historical implementation branch; current main contains Calendar event verification and transaction-history UI. |
