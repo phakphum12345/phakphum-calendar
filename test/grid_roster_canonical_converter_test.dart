@@ -243,14 +243,24 @@ void main() {
   test('rejects OCR observations owned by more than one Section layout', () {
     final observations = [
       RosterSourceObservation(
-        id: 'shared-date',
+        id: 'shared-date-1',
         text: '01/12/2569',
         bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
+      ),
+      RosterSourceObservation(
+        id: 'shared-date-2',
+        text: '02/12/2569',
+        bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
       ),
       RosterSourceObservation(
         id: 'shared-person',
         text: 'Somchai',
         bounds: RosterSourceBounds(left: 0.10, top: 0.35, right: 0.30, bottom: 0.41),
+      ),
+      RosterSourceObservation(
+        id: 'shared-shift',
+        text: 'D',
+        bounds: RosterSourceBounds(left: 0.60, top: 0.35, right: 0.80, bottom: 0.41),
       ),
     ];
     final report = MonthlyRosterParseReport(
@@ -304,7 +314,7 @@ void main() {
       employeeHeaderIndex: 0,
       reviewerId: reviewer,
       reviewedAtUtc: createdAt,
-      sourceObservationIds: const ['shared-date', 'shared-person'],
+      sourceObservationIds: const ['shared-date-1', 'shared-date-2', 'shared-person', 'shared-shift'],
     );
     final decisions = {
       for (final review in session.assignments)
