@@ -37,6 +37,7 @@ GridRosterImportProvenance _provenance({
   String scheduleId = 'schedule-1',
   GridRosterOcrLayoutReview? ocrLayoutReview,
   List<RosterSourceObservation> sourceObservations = const [],
+  List<GridRosterProvenanceRegionCandidate> regionCandidates = const [],
 }) {
   return GridRosterImportProvenance(
     importRunId: runId,
@@ -48,6 +49,7 @@ GridRosterImportProvenance _provenance({
     lifecycle: lifecycle,
     ocrLayoutReview: ocrLayoutReview,
     sourceObservations: sourceObservations,
+    regionCandidates: regionCandidates,
     acceptedScheduleFingerprint:
         lifecycle == GridRosterImportLifecycle.committed
             ? 'sha256:accepted-$runId'
@@ -92,6 +94,42 @@ void main() {
       recovered?.provenance.lifecycle,
       GridRosterImportLifecycle.committed,
     );
+  });
+
+  test('commits and recovers discovered region candidate evidence', () async {
+    final candidate = GridRosterProvenanceRegionCandidate(
+      regionId: 'sheet-10:r0-2:c0-7',
+      sheetId: 10,
+      sheetTitle: 'X-OPD',
+      startRow: 0,
+      endRow: 2,
+      startColumn: 0,
+      endColumn: 7,
+      blankColumnGaps: const [3],
+      evidence: const ['blank_column_boundary_evidence'],
+    );
+    await journal.commit(
+      schedule: schedule,
+      preparedProvenance: _provenance(
+        runId: 'region-run',
+        lifecycle: GridRosterImportLifecycle.prepared,
+        regionCandidates: [candidate],
+      ),
+      committedProvenance: _provenance(
+        runId: 'region-run',
+        lifecycle: GridRosterImportLifecycle.committed,
+        regionCandidates: [candidate],
+      ),
+      currentTargetRevision: 'revision-1',
+    );
+
+    final recovered = await journal.recover('schedule-1');
+    expect(recovered?.provenance.regionCandidates, hasLength(1));
+    expect(
+      recovered?.provenance.regionCandidates.single.regionId,
+      'sheet-10:r0-2:c0-7',
+    );
+    expect(recovered?.provenance.regionCandidates.single.blankColumnGaps, [3]);
   });
 
   test('commits and recovers reviewer-confirmed OCR layout evidence', () async {
