@@ -81,7 +81,7 @@ void main() {
       targetScheduleId: 'schedule-1',
       targetScheduleRevision: 'revision-7',
       sectionContexts: {
-        contextId: const GridRosterSectionContext(
+        contextId: GridRosterSectionContext(
           id: contextId,
           employeeIds: {'someone-else'},
           shiftTemplateIds: {},
