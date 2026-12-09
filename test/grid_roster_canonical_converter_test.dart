@@ -9,6 +9,7 @@ import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_se
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_section_context.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_region_candidate.dart';
 
 void main() {
   const builder = GridRosterReviewSessionBuilder();
@@ -16,7 +17,19 @@ void main() {
   final createdAt = DateTime.utc(2026, 11, 24, 12);
 
   test('converts an explicitly reviewed assignment into canonical Schedule', () {
-    final session = _session(builder);
+    final regionCandidate = RosterRegionCandidate(
+      id: 'sheet-10:r0-2:c0-7',
+      sheetId: 10,
+      sheetTitle: 'X-OPD',
+      startRow: 0,
+      endRow: 2,
+      startColumn: 0,
+      endColumn: 7,
+      sourceCells: const [],
+      evidence: const ['blank_column_boundary_evidence'],
+      blankColumnGaps: const [3],
+    );
+    final session = _session(builder, regionCandidates: [regionCandidate]);
     final source = session.assignments.single.source;
     final sourceId = GridRosterCanonicalConverter.assignmentId(
       session.sourceFingerprint,
@@ -49,6 +62,11 @@ void main() {
     expect(day.assignments.single.employee.id, _employee.id);
     expect(day.assignments.single.shift.code, 'UG');
     expect(result.preparedProvenance.lifecycle.name, 'prepared');
+    expect(result.preparedProvenance.regionCandidates, hasLength(1));
+    expect(
+      result.preparedProvenance.regionCandidates.single.regionId,
+      'sheet-10:r0-2:c0-7',
+    );
     expect(
       result.preparedProvenance.assignments.single.reviewDecision.name,
       'include',
@@ -59,6 +77,8 @@ void main() {
     );
     expect(committed.lifecycle.name, 'committed');
     expect(committed.acceptedScheduleFingerprint, 'sha256:accepted-1');
+    expect(committed.regionCandidates, hasLength(1));
+    expect(committed.regionCandidates.single.blankColumnGaps, [3]);
   });
 
 
@@ -857,6 +877,7 @@ GridRosterReviewSession _session(
   String rowLabel = 'GEN',
   List<ShiftTemplate> shiftTemplates = const [],
   List<RosterSourceObservation> sourceObservations = const [],
+  List<RosterRegionCandidate> regionCandidates = const [],
   bool contextIsolation = false,
   Set<String> contextEmployeeIds = const {'another-employee'},
   Set<String> contextShiftTemplateIds = const {'template-gen'},
@@ -892,6 +913,7 @@ GridRosterReviewSession _session(
     ],
     warnings: const [],
     sourceObservations: sourceObservations,
+    regionCandidates: regionCandidates,
   );
   final contextId = GridRosterSectionContext.idFor(report.sections.single);
   return builder.build(
