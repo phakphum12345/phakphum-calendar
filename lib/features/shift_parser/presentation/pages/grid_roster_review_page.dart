@@ -552,7 +552,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       targetScheduleId: previous.session.targetScheduleId,
       targetScheduleRevision: previous.session.targetScheduleRevision,
       sectionContexts: contexts,
-      contextIsolationEnabled: previous.session.contextIsolationEnabled,
+      contextIsolationEnabled: contexts.isNotEmpty,
     );
     _reviewContext = GridRosterImportReviewContext(
       session: session,
