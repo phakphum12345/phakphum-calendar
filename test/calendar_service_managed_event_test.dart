@@ -239,7 +239,7 @@ void main() {
       eventId: 'source-event',
       expectedEtag: 'etag-v1',
       expectedSummary: 'ER ดึก',
-      expectedStart: DateTime(2026, 8, 16),
+      expectedStart: DateTime.parse('2026-08-16T00:00:00+07:00'),
       record: 'updated by test',
     );
 
