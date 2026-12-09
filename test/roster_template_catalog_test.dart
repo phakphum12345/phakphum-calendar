@@ -108,7 +108,11 @@ void main() {
       templateId: 'layout-b',
       title: 'Same layout under another name',
       scope: scope,
-      candidate: candidate(source: 'source-b'),
+      candidate: candidate(
+        source: 'source-b',
+        reviewer: 'reviewer-2',
+        reviewedAt: DateTime.utc(2026, 12, 10),
+      ),
       reviewedBy: 'reviewer-2',
       reviewedAt: DateTime.utc(2026, 12, 10),
       explicitlyApproved: true,
