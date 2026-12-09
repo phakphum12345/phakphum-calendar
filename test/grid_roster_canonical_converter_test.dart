@@ -306,16 +306,22 @@ void main() {
         item.assessment.section,
       ),
     ).toList(growable: false);
-    final layout = (String reviewer) => GridRosterOcrLayoutReview(
-      sourceFingerprint: session.sourceFingerprint,
-      coordinateSpace: observations.first.coordinateSpace,
-      orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
-      dateHeaderIndex: 0,
-      employeeHeaderIndex: 0,
-      reviewerId: reviewer,
-      reviewedAtUtc: createdAt,
-      sourceObservationIds: const ['shared-date-1', 'shared-date-2', 'shared-person', 'shared-shift'],
-    );
+    GridRosterOcrLayoutReview layoutForReviewer(String reviewer) =>
+        GridRosterOcrLayoutReview(
+          sourceFingerprint: session.sourceFingerprint,
+          coordinateSpace: observations.first.coordinateSpace,
+          orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+          dateHeaderIndex: 0,
+          employeeHeaderIndex: 0,
+          reviewerId: reviewer,
+          reviewedAtUtc: createdAt,
+          sourceObservationIds: const [
+            'shared-date-1',
+            'shared-date-2',
+            'shared-person',
+            'shared-shift',
+          ],
+        );
     final decisions = {
       for (final review in session.assignments)
         GridRosterCanonicalConverter.assignmentId(
@@ -339,8 +345,8 @@ void main() {
         parserVersion: 'grid-parser/1',
         createdAtUtc: createdAt,
         sectionOcrLayoutReviews: {
-          sectionIds[0]: layout('reviewer-alpha'),
-          sectionIds[1]: layout('reviewer-beta'),
+          sectionIds[0]: layoutForReviewer('reviewer-alpha'),
+          sectionIds[1]: layoutForReviewer('reviewer-beta'),
         },
       ),
       throwsA(isA<GridRosterCanonicalConversionException>()),
