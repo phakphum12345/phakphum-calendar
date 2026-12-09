@@ -65,8 +65,10 @@ import '../../features/schedule/presentation/controllers/schedule_controller.dar
 import '../../features/shift_exchange/presentation/controllers/shift_exchange_controller.dart';
 import '../../features/shift_templates/application/shift_template_controller.dart';
 import '../../features/shift_parser/application/grid_roster_import_workflow.dart';
+import '../../features/shift_parser/application/roster_template_catalog_service.dart';
 import '../../features/shift_parser/data/backend_grid_roster_import_journal_gateway.dart';
 import '../../features/shift_parser/data/grid_roster_bundle_journal.dart';
+import '../../features/shift_parser/infrastructure/shared_preferences_roster_template_catalog_repository.dart';
 import '../../features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
 import '../../features/workflow/application/calendar_sync_coordinator.dart';
 import '../../features/workflow/application/shift_calendar_workflow_controller.dart';
@@ -359,6 +361,16 @@ class AppDependencies {
         store: SharedPreferencesScheduleKeyValueStore(),
       ),
       remoteJournalGateway: gridRosterImportJournalGateway,
+      templateCatalogService: RosterTemplateCatalogService(
+        // The workflow is created before sign-in at app startup. Resolve the
+        // account lazily at each catalog operation so sign-in/account changes
+        // never reuse another user's local template namespace.
+        userNamespaceProvider: () => googleAuthService.account?.id,
+        repositoryFactory: (userNamespace) =>
+            SharedPreferencesRosterTemplateCatalogRepository(
+              userNamespace: userNamespace,
+            ),
+      ),
     );
   }
 
