@@ -814,7 +814,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final scrollable = find.ancestor(
+    final scrollable = find.descendant(
         of: find.byKey(const ValueKey('grid-roster-review-list')),
         matching: find.byType(Scrollable),
       ).first;
@@ -849,7 +849,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('X-OPD A'),
       250,
-      scrollable: find.ancestor(
+      scrollable: find.descendant(
         of: find.byKey(const ValueKey('grid-roster-review-list')),
         matching: find.byType(Scrollable),
       ).first,
@@ -861,7 +861,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('X-OPD B'),
       250,
-      scrollable: find.ancestor(
+      scrollable: find.descendant(
         of: find.byKey(const ValueKey('grid-roster-review-list')),
         matching: find.byType(Scrollable),
       ).first,
