@@ -1657,7 +1657,18 @@ void main() {
         findsOneWidget,
       );
       final saveLayout = find.text('บันทึกโครงสร้างนี้เป็น Template ส่วนตัวในอุปกรณ์นี้');
-      await tester.ensureVisible(saveLayout);
+      final reviewList = find.byKey(
+        const ValueKey('grid-roster-review-list'),
+      );
+      final reviewScrollable = find.descendant(
+        of: reviewList,
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        saveLayout,
+        240,
+        scrollable: reviewScrollable,
+      );
       await tester.pumpAndSettle();
       await tester.tap(saveLayout);
       await tester.pumpAndSettle();
