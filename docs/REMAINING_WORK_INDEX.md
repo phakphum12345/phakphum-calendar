@@ -20,12 +20,12 @@
 
 ### Completed on the current integration head
 - Measured crop geometry maps cropper coordinates back to EXIF-normalized source-image pixels, including cropper quantization, quarter-turn transforms and decoded-image scaling; missing geometry remains explicitly unknown.
-- Structured OCR word/line observations and their normalized bounds/confidence are carried through review and privacy-minimized durable provenance. Reviewers can explicitly map observation IDs to date/person/shift roles; cell rectangles and assignments are not inferred from alignment bands.
+- Structured OCR word/line observations and their normalized bounds/confidence are carried through review and privacy-minimized durable provenance. The integration head now passes the exact OCR crop bitmap in memory to a reviewer-drawn three-role cell editor (date/person/shift); each role rectangle is fingerprint/coordinate-space bound, must contain its selected observations, and the shift rectangle becomes the assignment source bounds. No rectangle is inferred from word boxes or alignment bands. Exact-head CI and permissioned real-image acceptance remain pending.
 - Region candidates propagate through source adapters, review and canonical provenance. Grid Review supports explicit per-sheet splitting, cancellation and independent reparse with source coordinates; one blank spacer/date column remains within a candidate.
 - Source-first personal templates are connected after source parsing as suggestions only, with explicit promotion, hashed per-user device-local storage, account-switch revalidation and serialized saves. Shared organizational catalogs remain open.
 - Notification preference APIs and delivery-history API/UI have deterministic Laravel/client tests. Provider acceptance is not equivalent to device display.
 - Exact-head CI status is tracked in Issue #358 and must be re-fetched after every branch update; do not attribute prior green checks to a newer head.
-- The integration branch now also fixes PREPARED→COMMITTED journal validation to retain region candidates, preserves accepted region identity/bounds when OCR section provenance is rebuilt, and explicitly casts optional conditional Calendar gateway capabilities only after runtime guards. These changes remain Draft-PR work until merged and externally accepted.
+- The integration branch now also fixes PREPARED→COMMITTED journal validation to retain region candidates, preserves accepted region identity/bounds when OCR section provenance is rebuilt, explicitly casts optional conditional Calendar gateway capabilities only after runtime guards, serializes Grid import commit/recovery per Schedule across workflow instances in one Dart isolate, and deterministically orders backend journal ties by record ID. These changes remain Draft-PR work until merged and externally accepted.
 
 ### Remaining work — dependency order
 
@@ -43,7 +43,7 @@
 3. **IMP-04 — OCR observations to semantic roster cells (partial)**
    - Preserve provider observation IDs, text, confidence and geometry independently through review and redacted provenance/journal.
    - Reviewer-selected date/person/shift observation IDs are bound to each assignment and invalidated when the selected observations or section layout changes.
-   - Remaining: robust source-derived cell geometry and semantic row/column mapping for horizontal, vertical and mixed layouts, multi-level/merged headers, blank spacers and multi-page sources; measured OCR text-edit geometry recomputation; real-image/PDF acceptance. Never generate shifts from alignment bands or ambiguous text.
+   - Implemented on the integration head: reviewer-drawn date/person/shift cell regions over the exact OCR crop, normalized geometry validation against role-specific observations, shift-cell source-location persistence, tolerant journal decoding and tests for vertical, mixed, merged-header and blank-spacer candidate layouts. Remaining: exact-head test acceptance, full multi-page image/PDF region review, measured OCR text-edit geometry recomputation, original-source transform verification for every capture path, and permissioned/de-identified X-OPD/PORTABLE/US Clinic real-image acceptance. Never generate shifts from alignment bands or ambiguous text.
 
 4. **IMP-01/02 — universal source-backed import acceptance**
    - Validate XLSX, Google Sheets, image/OCR, PDF and supported URL/delimited paths through canonical review.
@@ -51,7 +51,7 @@
    - Preserve blank date columns, source coordinates, merged cells, sheet/section identity and anomaly diagnostics. Never infer missing dates or unlabeled shifts.
 
 5. **SCH-01/02 — Schedule persistence, sharing and recovery**
-   - Verify canonical Schedule approval, persistence, revision/CAS, offline drafts, conflict resolution, tombstones, cross-device recovery and Journal read-back.
+   - Verify canonical Schedule approval, persistence, revision/CAS, offline drafts, conflict resolution, tombstones, cross-device recovery and Journal read-back. The integration head now serializes commit/recovery per Schedule in one Dart isolate and orders equal-timestamp backend journal records deterministically; cross-device competing committed candidates and applied-revision selection still require adversarial acceptance.
    - Preserve Given/Received/Cancelled/user overrides across reload and resync.
    - Complete organization sharing and tenant isolation.
 
