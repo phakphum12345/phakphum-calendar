@@ -116,8 +116,8 @@ class CalendarSyncCoordinator {
       existingEvents: adopted,
       calendarId: calendarId,
       scheduleId: schedule.id,
-      timeMin: range.start,
-      timeMax: range.end,
+      timeMin: range.$1,
+      timeMax: range.$2,
     );
     return CalendarSyncPreparation(
       diff: diff,
