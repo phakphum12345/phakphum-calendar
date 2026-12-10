@@ -779,10 +779,29 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     for (final source in sections) {
       final id = _sectionContextKey(source);
       if (!(_sectionContextEnabled[id] ?? false)) continue;
+      final sourceLabels = <String>{
+        ...source.rosterRows.map((row) => _normalizeShiftLabel(row.label)),
+        ...source.assignments.map((assignment) =>
+            _normalizeShiftLabel(assignment.rowLabel)),
+      }..removeWhere((label) => label.isEmpty);
+      final compatibleTemplateIds = widget.shiftTemplates
+          .where((template) => template.active)
+          .where((template) => [
+                template.code,
+                template.name,
+                template.shortName,
+              ].any((alias) =>
+                  alias.trim().isNotEmpty &&
+                  sourceLabels.contains(_normalizeShiftLabel(alias))))
+          .map((template) => template.id)
+          .toSet();
+      final selectedTemplateIds =
+          (_sectionShiftTemplateIds[id] ?? const <String>{})
+              .intersection(compatibleTemplateIds);
       contexts[id] = GridRosterSectionContext(
         id: id,
         employeeIds: Set.unmodifiable(_sectionEmployeeIds[id] ?? const <String>{}),
-        shiftTemplateIds: Set.unmodifiable(_sectionShiftTemplateIds[id] ?? const <String>{}),
+        shiftTemplateIds: Set.unmodifiable(selectedTemplateIds),
         calendarSystem: _sectionCalendarSystems[id] ?? GridRosterCalendarSystem.gregorian,
         timeZone: (_sectionTimeZones[id] ?? 'Asia/Bangkok').trim(),
         calendarId: _sectionCalendarIds[id]?.trim().isEmpty == true
@@ -1047,7 +1066,23 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     final id = _sectionContextKey(source);
     final enabled = _sectionContextEnabled[id] ?? false;
     final employeeIds = _sectionEmployeeIds[id] ?? const <String>{};
-    final templateIds = _sectionShiftTemplateIds[id] ?? const <String>{};
+    final sourceLabels = <String>{
+      ...source.rosterRows.map((row) => _normalizeShiftLabel(row.label)),
+      ...source.assignments.map((assignment) =>
+          _normalizeShiftLabel(assignment.rowLabel)),
+    }..removeWhere((label) => label.isEmpty);
+    final compatibleTemplates = widget.shiftTemplates
+        .where((template) => template.active)
+        .where((template) => [
+              template.code,
+              template.name,
+              template.shortName,
+            ].any((alias) =>
+                alias.trim().isNotEmpty &&
+                sourceLabels.contains(_normalizeShiftLabel(alias))))
+        .toList(growable: false);
+    final templateIds = (_sectionShiftTemplateIds[id] ?? const <String>{})
+        .intersection(compatibleTemplates.map((template) => template.id).toSet());
     return Card(
       margin: EdgeInsets.zero,
       color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -1129,7 +1164,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 ),
               const Divider(),
               Text('Template เวลาแบบตรงชื่อเวรต้นฉบับ (ไม่บังคับ)', style: Theme.of(context).textTheme.titleSmall),
-              for (final template in widget.shiftTemplates.where((item) => item.active))
+              for (final template in compatibleTemplates)
                 CheckboxListTile(
                   dense: true, contentPadding: EdgeInsets.zero,
                   value: templateIds.contains(template.id),
