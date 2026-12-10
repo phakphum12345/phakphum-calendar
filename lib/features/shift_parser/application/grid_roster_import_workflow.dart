@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -93,6 +94,8 @@ class GridRosterImportWorkflow {
     this.scheduleCodec = const ScheduleJsonCodec(),
     this.templateCatalogService,
   });
+
+  static final Map<String, Future<void>> _scheduleMutationTails = {};
 
   final ScheduleRepository scheduleRepository;
   final GridRosterBundleJournal journal;
@@ -342,6 +345,15 @@ class GridRosterImportWorkflow {
   Future<Result<Schedule>> commit({
     required GridRosterImportReviewContext context,
     required GridRosterCanonicalConversionResult conversion,
+  }) =>
+      _withScheduleMutationLock(
+        context.session.targetScheduleId,
+        () => _commitUnlocked(context: context, conversion: conversion),
+      );
+
+  Future<Result<Schedule>> _commitUnlocked({
+    required GridRosterImportReviewContext context,
+    required GridRosterCanonicalConversionResult conversion,
   }) async {
     if (conversion.schedule.id != context.session.targetScheduleId ||
         conversion.preparedProvenance.targetScheduleId !=
@@ -553,6 +565,14 @@ class GridRosterImportWorkflow {
   /// different preview.
   Future<Result<Schedule?>> recoverAssessment(
     GridRosterRecoveryAssessment assessment,
+  ) =>
+      _withScheduleMutationLock(
+        assessment.scheduleId,
+        () => _recoverAssessmentUnlocked(assessment),
+      );
+
+  Future<Result<Schedule?>> _recoverAssessmentUnlocked(
+    GridRosterRecoveryAssessment assessment,
   ) async {
     if (!assessment.canRecover) {
       return const ValidationFailure(
@@ -643,6 +663,27 @@ class GridRosterImportWorkflow {
           'Recovery is ready but requires explicit review and confirmation. '
           'Pass the reviewed assessment to recoverAssessment.',
         );
+    }
+  }
+
+  /// Serializes the complete journal + canonical Schedule mutation for one
+  /// Schedule ID across workflow instances in this Dart isolate.
+  Future<T> _withScheduleMutationLock<T>(
+    String scheduleId,
+    Future<T> Function() action,
+  ) async {
+    final previous = _scheduleMutationTails[scheduleId] ?? Future<void>.value();
+    final release = Completer<void>();
+    final tail = release.future;
+    _scheduleMutationTails[scheduleId] = tail;
+    await previous;
+    try {
+      return await action();
+    } finally {
+      release.complete();
+      if (identical(_scheduleMutationTails[scheduleId], tail)) {
+        _scheduleMutationTails.remove(scheduleId);
+      }
     }
   }
 
