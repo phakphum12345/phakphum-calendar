@@ -977,26 +977,29 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   ) async {
     final service = widget.workflow.templateCatalogService;
     if (service == null) return;
-    var templateTitle = section.title;
+
+    final titleController = TextEditingController(text: section.title);
     var explicitlyApproved = false;
-    final approved = await showDialog<bool>(
+    final navigator = Navigator.of(context);
+    final route = DialogRoute<bool>(
       context: context,
+      themes: InheritedTheme.capture(
+        from: context,
+        to: navigator.context,
+      ),
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
           title: const Text('บันทึก Layout เป็น Template ส่วนตัวในอุปกรณ์นี้'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextFormField(
-                initialValue: section.title,
-                autofocus: true,
+              TextField(
+                controller: titleController,
+                autofocus: false,
                 decoration: const InputDecoration(
                   labelText: 'ชื่อ Template',
                   helperText: 'บันทึกเฉพาะโครงสร้างแกนวันที่/รายการและป้ายกะ',
                 ),
-                onChanged: (value) => setDialogState(() {
-                  templateTitle = value;
-                }),
               ),
               CheckboxListTile(
                 value: explicitlyApproved,
@@ -1017,19 +1020,31 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: const Text('ยกเลิก'),
             ),
-            FilledButton(
-              onPressed: explicitlyApproved &&
-                      templateTitle.trim().isNotEmpty
-                  ? () => Navigator.of(dialogContext).pop(true)
-                  : null,
-              child: const Text('บันทึก Template'),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: titleController,
+              builder: (context, value, child) => FilledButton(
+                onPressed: explicitlyApproved && value.text.trim().isNotEmpty
+                    ? () => Navigator.of(dialogContext).pop(true)
+                    : null,
+                child: const Text('บันทึก Template'),
+              ),
             ),
           ],
         ),
       ),
     );
-    final title = templateTitle.trim();
-    if (approved != true || !mounted) return;
+
+    final bool? approved;
+    try {
+      approved = await navigator.push(route);
+    } finally {
+      // Navigator.push completes when pop starts; keep the controller alive
+      // until the reverse transition has removed the dialog's TextField.
+      await route.completed;
+      titleController.dispose();
+    }
+    final title = titleController.text.trim();
+    if (approved != true || !mounted || title.isEmpty) return;
 
     try {
       final promotion = await service.promoteReviewedSection(
