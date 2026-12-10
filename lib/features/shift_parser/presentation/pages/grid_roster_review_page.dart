@@ -1865,10 +1865,18 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         ? widget.employees.where((employee) =>
             sectionContext?.employeeIds.contains(employee.id) ?? false)
         : widget.employees;
-    final availableTemplates = contextIsolationActive
-        ? widget.shiftTemplates.where((template) =>
-            sectionContext?.shiftTemplateIds.contains(template.id) ?? false)
-        : widget.shiftTemplates;
+    final normalizedSourceLabel = _normalizeShiftLabel(source.rowLabel);
+    final availableTemplates = (contextIsolationActive
+            ? widget.shiftTemplates.where((template) =>
+                sectionContext?.shiftTemplateIds.contains(template.id) ?? false)
+            : widget.shiftTemplates)
+        .where((template) => [
+              template.code,
+              template.name,
+              template.shortName,
+            ].any((alias) =>
+                alias.trim().isNotEmpty &&
+                _normalizeShiftLabel(alias) == normalizedSourceLabel));
     final rule = review.shiftRule;
     final candidateNames = review.identity.candidates
         .map((candidate) => candidate.employee.displayName)
@@ -2321,6 +2329,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
 
     Navigator.of(context).pop(true);
   }
+
+  String _normalizeShiftLabel(String value) =>
+      value.trim().replaceAll(RegExp(r'\\s+'), '').toLowerCase();
 
   String _date(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-'
