@@ -37,6 +37,9 @@ class CalendarSyncPlan {
     required this.deletes,
     this.scheduleId = 'unknown',
     this.calendarId = 'primary',
+    this.timeMin,
+    this.timeMax,
+    this.expectedCommandsBySyncId = const {},
   });
 
   final List<CalendarSyncCommand> inserts;
@@ -44,6 +47,9 @@ class CalendarSyncPlan {
   final List<CalendarDeleteOperation> deletes;
   final String scheduleId;
   final String calendarId;
+  final DateTime? timeMin;
+  final DateTime? timeMax;
+  final Map<String, CalendarSyncCommand> expectedCommandsBySyncId;
 
   int get operationCount => inserts.length + updates.length + deletes.length;
 }
