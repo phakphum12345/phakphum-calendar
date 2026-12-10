@@ -621,7 +621,19 @@ void main() {
       );
       expect(
         committedJournal.provenance.assignments.single.sourceLocationKind,
-        RosterSourceLocationKind.ocrTextSequence,
+        RosterSourceLocationKind.imageBoundingBox,
+      );
+      expect(
+        committedJournal.provenance.assignments.single.sourceBounds,
+        isNotNull,
+      );
+      expect(
+        committedJournal.provenance.assignments.single.sourceBounds!.left,
+        0.55,
+      );
+      expect(
+        committedJournal.provenance.assignments.single.ocrCellMapping!.shiftCellBounds,
+        committedJournal.provenance.assignments.single.sourceBounds,
       );
       expect(
         committedJournal.provenance.assignments.single.reviewerId,
