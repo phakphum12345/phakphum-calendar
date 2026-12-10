@@ -932,7 +932,7 @@ void main() {
       results.whereType<Failure<Schedule>>(),
       hasLength(1),
     );
-    final recovered = await journal.recover('schedule-1');
+    final recovered = await GridRosterBundleJournal(store: store).recover('schedule-1');
     expect(recovered, isNotNull);
     expect(
       const ScheduleJsonCodec().encode(recovered!.schedule),
