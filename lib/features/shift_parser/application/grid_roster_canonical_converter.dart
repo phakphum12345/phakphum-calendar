@@ -474,7 +474,10 @@ class GridRosterCanonicalConverter {
           sourceCellReference: source.sourceLocation?.reference ?? source.sourceCell,
           sourceLocationKind: originalImageBounds != null
               ? RosterSourceLocationKind.imageBoundingBox
-              : source.sourceLocation?.kind,
+              : source.sourceLocation?.kind ??
+                    (ocrMapping == null
+                        ? null
+                        : RosterSourceLocationKind.ocrTextSequence),
           // Assignment-level sourceBounds always uses original-image
           // coordinates. The detailed OCR mapping retains crop coordinates
           // and its coordinateSpace for exact reviewer evidence.
