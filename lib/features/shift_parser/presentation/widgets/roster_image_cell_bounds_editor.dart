@@ -91,7 +91,7 @@ class _RosterImageCellBoundsEditorState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'ลากกรอบครอบเซลล์เวรจริงจากภาพต้นฉบับ',
+          'ลากกรอบครอบเซลล์ของบทบาทที่เลือกจากภาพต้นฉบับ',
           style: TextStyle(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 6),
