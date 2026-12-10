@@ -9,7 +9,7 @@ import 'package:phakphum_calendar/features/calendar_engine/infrastructure/google
 
 void main() {
   test(
-    'filters managed and legacy events locally without an invalid query',
+    'filters managed, source-marked legacy and personal events locally',
     () async {
       final requests = <http.Request>[];
       final client = MockClient((request) async {
@@ -40,6 +40,18 @@ void main() {
               },
               {
                 'id': 'legacy-event',
+                'summary': 'ER ดึก',
+                'start': {'dateTime': '2026-08-16T00:00:00+07:00'},
+                'end': {'dateTime': '2026-08-16T08:00:00+07:00'},
+                'extendedProperties': {
+                  'private': {
+                    'sourceApp': 'phakphum_shift_calendar',
+                    'sourceKey': 'legacy-shift-2026-08-16',
+                  },
+                },
+              },
+              {
+                'id': 'personal-event',
                 'summary': 'ER ดึก',
                 'start': {'dateTime': '2026-08-16T00:00:00+07:00'},
                 'end': {'dateTime': '2026-08-16T08:00:00+07:00'},
