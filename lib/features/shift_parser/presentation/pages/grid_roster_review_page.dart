@@ -1124,7 +1124,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                   }),
                 ),
               const Divider(),
-              Text('กะ/Template ที่อนุญาตใน Section นี้', style: Theme.of(context).textTheme.titleSmall),
+              Text('Template เวลาแบบตรงชื่อเวรต้นฉบับ (ไม่บังคับ)', style: Theme.of(context).textTheme.titleSmall),
               for (final template in widget.shiftTemplates.where((item) => item.active))
                 CheckboxListTile(
                   dense: true, contentPadding: EdgeInsets.zero,
@@ -1137,7 +1137,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                     _refreshSectionContexts();
                   }),
                 ),
-              Text('เลือกพนักงานแล้ว ${employeeIds.length} คน • Template แล้ว ${templateIds.length} รายการ', style: Theme.of(context).textTheme.bodySmall),
+              Text('เลือกพนักงานแล้ว ${employeeIds.length} คน • Template เวลาเสริมแล้ว ${templateIds.length} รายการ (ไม่บังคับ)', style: Theme.of(context).textTheme.bodySmall),
               if (!review.contextConfigured) const Text('ยังไม่ผูก Context กับ Section นี้'),
             ],
           ],
@@ -2088,7 +2088,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             !sectionContext.hasValidTimeZone ||
             sectionContext.employeeIds.isEmpty) {
           setState(() => _error =
-              'กรุณากำหนดบุคลากร Template และเขตเวลาให้ครบใน Context ของ Section "${sourceSection.title}"');
+              'กรุณากำหนดบุคลากรและเขตเวลาให้ครบใน Context ของ Section "${sourceSection.title}"');
           return;
         }
       }
@@ -2215,7 +2215,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           (templateId == null || templateId.isEmpty) &&
           !hasManualTime) {
         setState(() => _error =
-            'ชื่อเวร "${review.source.rowLabel}" ไม่มีเวลาที่ยืนยันได้ กรุณาระบุเวลาเริ่ม–สิ้นสุด หรือเลือก Template เวลาเป็นคำแนะนำ');
+            'ชื่อเวร "${review.source.rowLabel}" ยังไม่มีเวลาที่ยืนยันได้ กรุณาระบุเวลาเริ่มและสิ้นสุด หรือเลือก Template ที่มีชื่อเวรตรงกัน');
         return;
       }
       if (include) {
