@@ -434,12 +434,14 @@ void main() {
     final assignments = provenance['assignments']! as List<Object?>;
     final assignment = assignments.first! as Map<String, Object?>;
     final mapping = assignment['ocrCellMapping']! as Map<String, Object?>;
-    mapping['shiftCellBounds'] = {
+    final invalidBounds = {
       'left': 0.1,
       'top': 0.1,
       'right': 0.2,
       'bottom': 0.2,
     };
+    mapping['shiftCellBounds'] = invalidBounds;
+    assignment['sourceBounds'] = invalidBounds;
 
     expect(
       () => codec.decode(jsonEncode(json)),
