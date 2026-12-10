@@ -536,13 +536,6 @@ class GridRosterImportProvenance {
     }
     for (final assignment in this.assignments) {
       final mapping = assignment.ocrCellMapping;
-      if (imageProvenance != null &&
-          assignment.reviewDecision == GridRosterReviewDecision.include &&
-          (mapping == null || mapping.cellBounds == null)) {
-        throw ArgumentError(
-          'Included image assignments require reviewer-confirmed cell bounds.',
-        );
-      }
       if (mapping == null) continue;
       if (mapping.cellBounds != null && imageProvenance == null) {
         throw ArgumentError('OCR cell bounds require image provenance.');
