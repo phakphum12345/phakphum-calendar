@@ -83,10 +83,7 @@ class CalendarSyncExecutor {
     for (final operation in plan.deletes.where(
       (operation) => !operation.beforeWrites,
     )) {
-      await _gateway.delete(
-        eventId: operation.eventId,
-        calendarId: operation.calendarId,
-      );
+      await _deleteConditionally(operation);
       deleted++;
     }
 
