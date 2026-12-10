@@ -24,7 +24,20 @@ void main() {
       acceptedScheduleFingerprint:
           lifecycle == GridRosterImportLifecycle.committed ? 'sha256:accepted' : null,
       sourceRevisionId: sourceRevisionId,
-      ocrLayoutReview: ocrLayoutReview,
+      ocrLayoutReview: ocrLayoutReview ?? GridRosterOcrLayoutReview(
+        sourceFingerprint: 'sha256:source',
+        coordinateSpace: 'cropped_image_normalized_top_left',
+        orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+        dateHeaderIndex: 0,
+        employeeHeaderIndex: 0,
+        reviewerId: 'reviewer-layout',
+        reviewedAtUtc: DateTime.utc(2026, 11, 24, 10, 5),
+        sourceObservationIds: const [
+          'ocr-observation-0001',
+          'ocr-observation-0002',
+          'ocr-observation-0003',
+        ],
+      ),
       imageProvenance: RosterImageProvenance(
         sourceFileName: 'roster.png',
         originalFingerprint: 'sha256:original',
@@ -317,7 +330,11 @@ void main() {
       employeeHeaderIndices: const [0, 1],
       reviewerId: 'reviewer-ocr',
       reviewedAtUtc: DateTime.utc(2026, 12, 7, 12),
-      sourceObservationIds: const ['ocr-observation-0001'],
+      sourceObservationIds: const [
+        'ocr-observation-0001',
+        'ocr-observation-0002',
+        'ocr-observation-0003',
+      ],
     );
     final original = fixture(ocrLayoutReview: review);
     final decoded = codec.decode(codec.encode(original));
@@ -332,7 +349,7 @@ void main() {
     expect(decoded.ocrLayoutReview!.employeeHeaderIndices, [0, 1]);
     expect(decoded.ocrLayoutReview!.reviewerId, 'reviewer-ocr');
     expect(decoded.ocrLayoutReview!.sourceObservationIds,
-        ['ocr-observation-0001']);
+        ['ocr-observation-0001', 'ocr-observation-0002', 'ocr-observation-0003']);
   });
 
   test('decodes schema-one OCR layout reviews without multi-level index arrays', () {
