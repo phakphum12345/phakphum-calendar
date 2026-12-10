@@ -36,15 +36,15 @@ void main() {
     expect(result.canCommit, isFalse);
   });
 
-  test('identifies legacy built-in mapping without calling it a template', () {
-    final result = adapter.resolveRuleForLabel('P1 เช้า');
-
-    expect(result.status, MonthlyRosterShiftRuleStatus.builtInRule);
-    expect(result.isResolved, isTrue);
-    expect(result.templateId, isNull);
-    expect(result.code, 'UP1');
-    expect(result.startTime, const Duration(hours: 8));
-    expect(result.endTime, const Duration(hours: 16));
+  test('does not translate source labels through hard-coded global aliases', () {
+    for (final sourceLabel in ['P1 เช้า', 'GEN', 'ER', 'CTIPDบ่าย']) {
+      final result = adapter.resolveRuleForLabel(sourceLabel);
+      expect(result.status, MonthlyRosterShiftRuleStatus.unsupportedLabel);
+      expect(result.isResolved, isFalse);
+      expect(result.code, isNull);
+      expect(result.startTime, isNull);
+      expect(result.endTime, isNull);
+    }
   });
 
   test('keeps unsupported labels visible', () {
