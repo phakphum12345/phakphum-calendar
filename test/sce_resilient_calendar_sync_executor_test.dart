@@ -177,6 +177,97 @@ class ReadBackCalendarGateway implements CalendarSyncGateway {
 }
 
 void main() {
+  test('blocks updates when the provider cannot enforce ETag preconditions', () async {
+    final gateway = ReadBackCalendarGateway();
+    final start = DateTime(2026, 12, 9, 8);
+    final end = DateTime(2026, 12, 9, 16);
+    gateway.events.add(
+      ManagedCalendarEvent(
+        eventId: 'event-1',
+        syncId: 'sync-1',
+        title: 'Original title',
+        start: start,
+        end: end,
+        etag: 'etag-v1',
+        providerSyncId: 'sync-1',
+      ),
+    );
+    final command = CalendarSyncCommand(
+      syncId: 'sync-1',
+      title: 'Changed title',
+      start: start,
+      end: end,
+    );
+    final executor = ResilientCalendarSyncExecutor(
+      gateway: gateway,
+      historyRepository: InMemorySyncHistoryRepository(),
+    );
+
+    final result = await executor.execute(
+      CalendarSyncPlan(
+        inserts: const [],
+        updates: [
+          CalendarUpdateOperation(
+            eventId: 'event-1',
+            command: command,
+            expectedEtag: 'etag-v1',
+            expectedSyncId: 'sync-1',
+          ),
+        ],
+        deletes: const [],
+        timeMin: start.subtract(const Duration(days: 1)),
+        timeMax: end.add(const Duration(days: 1)),
+        expectedCommandsBySyncId: {'sync-1': command},
+      ),
+    );
+
+    expect(result.hasFailures, isTrue);
+    expect(gateway.events.single.title, 'Original title');
+    expect(result.operations.any((item) => item.success), isFalse);
+  });
+
+  test('blocks deletes when the provider cannot enforce ETag preconditions', () async {
+    final gateway = ReadBackCalendarGateway();
+    final start = DateTime(2026, 12, 9, 8);
+    final end = DateTime(2026, 12, 9, 16);
+    gateway.events.add(
+      ManagedCalendarEvent(
+        eventId: 'event-1',
+        syncId: 'sync-1',
+        title: 'Original title',
+        start: start,
+        end: end,
+        etag: 'etag-v1',
+        providerSyncId: 'sync-1',
+      ),
+    );
+    final executor = ResilientCalendarSyncExecutor(
+      gateway: gateway,
+      historyRepository: InMemorySyncHistoryRepository(),
+    );
+
+    final result = await executor.execute(
+      CalendarSyncPlan(
+        inserts: const [],
+        updates: const [],
+        deletes: [
+          CalendarDeleteOperation(
+            eventId: 'event-1',
+            calendarId: 'primary',
+            expectedEtag: 'etag-v1',
+            expectedSyncId: 'sync-1',
+          ),
+        ],
+        timeMin: start.subtract(const Duration(days: 1)),
+        timeMax: end.add(const Duration(days: 1)),
+      ),
+    );
+
+    expect(result.hasFailures, isTrue);
+    expect(gateway.events.single.eventId, 'event-1');
+    expect(result.operations.any((item) => item.success), isFalse);
+  });
+
   test('reads back every inserted event and persists its provider Event ID', () async {
     final gateway = ReadBackCalendarGateway();
     final historyRepository = InMemorySyncHistoryRepository();
