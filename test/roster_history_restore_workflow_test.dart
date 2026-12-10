@@ -146,7 +146,7 @@ void main() {
     final conversionResult = workflow.convert(
       context: context,
       employees: [employee],
-      shiftTemplates: const [morningTemplate],
+      shiftTemplates: const [],
       decisions: decisions,
       importRunId: 'restore-drive-revision-17',
       parserVersion: 'history-restore/1',
