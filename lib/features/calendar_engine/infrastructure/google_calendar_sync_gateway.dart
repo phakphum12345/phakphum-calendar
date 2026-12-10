@@ -23,6 +23,9 @@ class GoogleCalendarSyncGateway
   static const String legacySyncIdKey = 'syncId';
   static const String legacyManagedByKey = 'managedBy';
   static const String legacyManagedByValue = 'phakphum-calendar';
+  static const String legacySourceAppKey = 'sourceApp';
+  static const String legacySourceAppValue = 'phakphum_shift_calendar';
+  static const String legacySourceKeyKey = 'sourceKey';
   static const String timeZone = 'Asia/Bangkok';
   static const Duration _bangkokOffset = Duration(hours: 7);
 
@@ -88,8 +91,16 @@ class GoogleCalendarSyncGateway
     return items
         .where((event) {
           final managedSyncId = _managedSyncId(event);
+          final privateProperties = event.extendedProperties?.private;
+          final isLegacyAppEvent =
+              privateProperties?[legacySourceAppKey]?.trim() ==
+                  legacySourceAppValue &&
+              (privateProperties?[legacySourceKeyKey]?.trim().isNotEmpty ??
+                  false);
           return event.id != null &&
-              (managedOnly ? managedSyncId != null : managedSyncId == null) &&
+              (managedOnly
+                  ? managedSyncId != null
+                  : managedSyncId == null && isLegacyAppEvent) &&
               event.start?.dateTime != null &&
               event.end?.dateTime != null;
         })
