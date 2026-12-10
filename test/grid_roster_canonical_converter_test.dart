@@ -587,7 +587,13 @@ void main() {
 
   test('accepts an arbitrary source shift label with reviewer-confirmed times and no template', () {
     const sourceLabel = 'เวรเฉพาะกิจ / Night-X';
-    final session = _session(builder, rowLabel: sourceLabel);
+    final session = _session(
+      builder,
+      rowLabel: sourceLabel,
+      contextIsolation: true,
+      contextEmployeeIds: {_employee.id},
+      contextShiftTemplateIds: const {},
+    );
     expect(session.assignments.single.shiftRule.isResolved, isFalse);
     final source = session.assignments.single.source;
     final sourceId = GridRosterCanonicalConverter.assignmentId(
@@ -628,6 +634,36 @@ void main() {
     expect(
       result.preparedProvenance.assignments.single.shiftRuleKind,
       GridRosterShiftRuleKind.reviewerConfirmedTime,
+    );
+  });
+
+  test('does not guess times for an unknown source shift label', () {
+    final session = _session(builder, rowLabel: 'Unlisted source label');
+    final source = session.assignments.single.source;
+    final sourceId = GridRosterCanonicalConverter.assignmentId(
+      session.sourceFingerprint,
+      source,
+    );
+
+    expect(
+      () => converter.convert(
+        session: session,
+        targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
+        employees: [_employee],
+        shiftTemplates: const [],
+        decisions: {
+          sourceId: GridRosterAssignmentDecision(
+            include: true,
+            employeeId: _employee.id,
+            reviewerId: 'reviewer-1',
+            reviewedAtUtc: createdAt,
+          ),
+        },
+        importRunId: 'run-unknown-label-no-time',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: createdAt,
+      ),
+      throwsA(isA<GridRosterCanonicalConversionException>()),
     );
   });
 
