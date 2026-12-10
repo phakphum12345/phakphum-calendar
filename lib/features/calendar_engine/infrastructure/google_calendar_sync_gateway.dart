@@ -9,7 +9,11 @@ import '../domain/calendar_sync_gateway.dart';
 import '../domain/managed_calendar_event.dart';
 
 class GoogleCalendarSyncGateway
-    implements CalendarSyncGateway, ComparableCalendarEventGateway, ConditionalCalendarSyncGateway {
+    implements
+        CalendarSyncGateway,
+        ComparableCalendarEventGateway,
+        ConditionalCalendarSyncGateway,
+        CalendarEventReadBackGateway {
   GoogleCalendarSyncGateway(
     this._client, {
     this.requestTimeout = defaultRequestTimeout,
