@@ -260,6 +260,20 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         ),
                       ),
                     ),
+                  if (session.imageProvenance != null &&
+                      (widget.sourceImageBytes == null ||
+                          session.sourceObservations.isEmpty))
+                    Card(
+                      color: Theme.of(context).colorScheme.errorContainer,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          widget.sourceImageBytes == null
+                              ? 'ไม่พบภาพคร็อปต้นฉบับในหน่วยความจำ กรุณานำเข้าภาพใหม่เพื่อยืนยันกรอบเซลล์ก่อนบันทึก'
+                              : 'ข้อความ OCR ถูกแก้ไขหรือไม่มีพิกัดที่ตรงกับข้อความปัจจุบัน กรุณาอ่าน OCR ใหม่ก่อนยืนยันกรอบเซลล์',
+                        ),
+                      ),
+                    ),
                   if (session.imageProvenance != null)
                     Card(
                       child: ExpansionTile(
