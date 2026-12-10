@@ -631,10 +631,15 @@ void main() {
         committedJournal.provenance.assignments.single.sourceBounds!.left,
         0.55,
       );
-      expect(
-        committedJournal.provenance.assignments.single.ocrCellMapping!.shiftCellBounds,
-        committedJournal.provenance.assignments.single.sourceBounds,
-      );
+      final committedAssignment =
+          committedJournal.provenance.assignments.single;
+      final shiftCellBounds =
+          committedAssignment.ocrCellMapping!.shiftCellBounds!;
+      final assignmentBounds = committedAssignment.sourceBounds!;
+      expect(assignmentBounds.left, shiftCellBounds.left);
+      expect(assignmentBounds.top, shiftCellBounds.top);
+      expect(assignmentBounds.right, shiftCellBounds.right);
+      expect(assignmentBounds.bottom, shiftCellBounds.bottom);
       expect(
         committedJournal.provenance.assignments.single.reviewerId,
         'image-reviewer',
