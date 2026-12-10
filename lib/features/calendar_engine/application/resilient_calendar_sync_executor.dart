@@ -58,6 +58,10 @@ class ResilientCalendarSyncExecutor {
 
     await _historyRepository.save(history);
 
+    final readBackRequested =
+        plan.timeMin != null &&
+        plan.timeMax != null &&
+        (plan.expectedCommandsBySyncId.isNotEmpty || plan.deletes.isNotEmpty);
     final operations = <CalendarSyncOperationResult>[];
     final failedOperations = <FailedSyncOperation>[];
     var inserted = 0;
@@ -293,7 +297,7 @@ class ResilientCalendarSyncExecutor {
       await _updateOperationLedgerAfterReadBack(
         lease,
         operations,
-        readBackAttempted: plan.timeMin != null && plan.timeMax != null,
+        readBackAttempted: readBackRequested,
       );
       inserted = operations
           .where((operation) =>
@@ -326,7 +330,7 @@ class ResilientCalendarSyncExecutor {
         deleted: deleted,
         failed: failed,
         message: failed == 0
-            ? plan.timeMin != null && plan.timeMax != null
+            ? readBackRequested
                 ? 'Synchronization completed and provider read-back verified every planned event.'
                 : 'Synchronization completed successfully; provider read-back was not requested.'
             : 'Synchronization completed with $failed failed write/read-back operation(s).',
