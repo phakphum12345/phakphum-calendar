@@ -3,6 +3,7 @@ import 'package:phakphum_calendar/features/calendar_engine/application/calendar_
 import 'package:phakphum_calendar/features/calendar_engine/application/resilient_calendar_sync_executor.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_command.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_gateway.dart';
+import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_operation_result.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/managed_calendar_event.dart';
 import 'package:phakphum_calendar/features/history/domain/sync_history_entry.dart';
 import 'package:phakphum_calendar/features/history/infrastructure/in_memory_sync_history_repository.dart';
