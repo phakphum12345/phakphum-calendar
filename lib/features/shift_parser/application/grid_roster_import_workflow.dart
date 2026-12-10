@@ -517,6 +517,11 @@ class GridRosterImportWorkflow {
           'Committed journal is missing its accepted Schedule fingerprint.',
         );
       }
+      if (scheduleFingerprint(snapshot.schedule) != acceptedFingerprint) {
+        return const ValidationFailure(
+          'Committed journal fingerprint does not match its canonical Schedule payload.',
+        );
+      }
       if (live != null && scheduleFingerprint(live) == acceptedFingerprint) {
         return Success(
           GridRosterRecoveryAssessment(
@@ -628,6 +633,7 @@ class GridRosterImportWorkflow {
           snapshot.provenance.targetScheduleRevision != expectedRevision ||
           snapshot.provenance.acceptedScheduleFingerprint !=
               acceptedFingerprint ||
+          scheduleFingerprint(snapshot.schedule) != acceptedFingerprint ||
           scheduleCodec.encode(snapshot.schedule) !=
               scheduleCodec.encode(candidate)) {
         return const ValidationFailure(
