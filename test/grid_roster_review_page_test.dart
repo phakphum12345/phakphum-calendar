@@ -1044,15 +1044,15 @@ void main() {
     await tester.tap(includeAssignment);
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('คำแนะนำกะจากชื่อแถว: UG'),
+      find.textContaining('ยังไม่มี Template กำหนดเวลาให้ชื่อเวรจากต้นฉบับ: GEN'),
       findsOneWidget,
     );
     expect(
-      find.textContaining('โปรดตรวจสอบ'),
+      find.textContaining('เลือก Template เพื่อกำหนดเวลาให้เวรต้นฉบับ'),
       findsOneWidget,
     );
     expect(
-      find.textContaining('เว้นว่างเพื่อใช้คำแนะนำกะนี้หลังจากยืนยัน'),
+      find.textContaining('ชื่อเวรจะไม่ถูกเปลี่ยน'),
       findsOneWidget,
     );
   });
