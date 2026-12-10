@@ -141,6 +141,71 @@ void main() {
     expect(recovered.provenance.acceptedScheduleFingerprint,
         acceptedFingerprint);
   });
+  test('breaks equal journal timestamps by monotonically increasing backend record id', () async {
+    final newerSchedule = Schedule(id: schedule.id, name: 'December roster');
+    final newerFingerprint =
+        'sha256:${sha256.convert(utf8.encode(scheduleCodec.encode(newerSchedule)))}';
+    final newerProvenance = _provenance(
+      lifecycle: GridRosterImportLifecycle.committed,
+      acceptedScheduleFingerprint: newerFingerprint,
+      runId: 'grid-1795520000000001',
+    );
+    final scheduleEnvelope = jsonDecode(scheduleCodec.encode(schedule));
+    final newerScheduleEnvelope = jsonDecode(
+      scheduleCodec.encode(newerSchedule),
+    );
+    final olderProvenance = jsonDecode(
+      provenanceCodec.encode(committed),
+    ) as Map;
+    final newerProvenanceEnvelope = jsonDecode(
+      provenanceCodec.encode(newerProvenance),
+    ) as Map;
+    final client = MockClient((_) async => http.Response(
+          jsonEncode({
+            'data': [
+              {
+                'id': 10,
+                'schedule_id': schedule.id,
+                'import_run_id': committed.importRunId,
+                'lifecycle': 'committed',
+                'base_revision': committed.targetScheduleRevision,
+                'source_fingerprint': _sourceHash,
+                'accepted_schedule_fingerprint':
+                    acceptedFingerprint.substring('sha256:'.length),
+                'schedule': scheduleEnvelope,
+                'provenance': olderProvenance['provenance'],
+                'created_at': '2026-11-25T10:00:00Z',
+              },
+              {
+                'id': 11,
+                'schedule_id': newerSchedule.id,
+                'import_run_id': newerProvenance.importRunId,
+                'lifecycle': 'committed',
+                'base_revision': newerProvenance.targetScheduleRevision,
+                'source_fingerprint': _sourceHash,
+                'accepted_schedule_fingerprint':
+                    newerFingerprint.substring('sha256:'.length),
+                'schedule': newerScheduleEnvelope,
+                'provenance': newerProvenanceEnvelope['provenance'],
+                'created_at': '2026-11-25T10:00:00Z',
+              },
+            ],
+          }),
+          200,
+        ));
+    final gateway = BackendGridRosterImportJournalGateway(
+      baseUrl: 'https://api.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: client,
+    );
+
+    final recovered = await gateway.recover(schedule.id);
+
+    expect(recovered, isNotNull);
+    expect(recovered!.schedule.name, 'December roster');
+    expect(recovered.provenance.importRunId, newerProvenance.importRunId);
+  });
+
   test('sends a request ID and preserves structured journal API errors', () async {
     final gateway = BackendGridRosterImportJournalGateway(
       baseUrl: 'https://api.example.test/',
@@ -220,9 +285,10 @@ void main() {
 GridRosterImportProvenance _provenance({
   required GridRosterImportLifecycle lifecycle,
   String? acceptedScheduleFingerprint,
+  String runId = 'grid-1795520000000000',
 }) {
   return GridRosterImportProvenance(
-    importRunId: 'grid-1795520000000000',
+    importRunId: runId,
     sourceFingerprint: 'sha256:$_sourceHash',
     parserVersion: 'grid-roster/1',
     createdAtUtc: DateTime.utc(2026, 11, 25, 10),
