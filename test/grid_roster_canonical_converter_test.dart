@@ -1000,10 +1000,10 @@ void main() {
       reviewerId: 'reviewer-1',
       reviewedAtUtc: createdAt,
       dateCellBounds: RosterSourceBounds(
-        left: 0.1,
-        top: 0.1,
-        right: 0.3,
-        bottom: 0.2,
+        left: 0.15,
+        top: 0.12,
+        right: 0.20,
+        bottom: 0.14,
       ),
       employeeCellBounds: RosterSourceBounds(
         left: 0.08,
