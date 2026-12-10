@@ -620,7 +620,7 @@ class GridRosterImportWorkflow {
       final localSnapshot = await journal.recover(assessment.scheduleId);
       final remoteSnapshots = await _remoteSnapshots(assessment.scheduleId);
       final candidates = <GridRosterBundleJournalSnapshot>[
-        if (localSnapshot != null) localSnapshot,
+        ?localSnapshot,
         ...remoteSnapshots,
       ];
       final snapshot = _newestJournalSnapshot(
