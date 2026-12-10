@@ -357,7 +357,7 @@ class GridRosterCanonicalConverter {
               // rules and existing schedule references remain stable.
               id: template.id,
               code: template.code,
-              name: sourceShiftName,
+              name: source.rowLabel,
               color: template.color,
               startTime: template.startTime,
               endTime: template.endTime,
@@ -382,7 +382,7 @@ class GridRosterCanonicalConverter {
             shift = ShiftType(
               id: shiftId,
               code: code,
-              name: sourceShiftName,
+              name: source.rowLabel,
               color: category.colorValue,
               startTime: start,
               endTime: end,
