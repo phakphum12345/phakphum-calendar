@@ -510,40 +510,40 @@ void main() {
   test(
     'fails closed when Calendar repeats an events page token',
     () async {
-    final requests = <http.Request>[];
-    final client = MockClient((request) async {
-      requests.add(request);
-      return http.Response(
-        jsonEncode({
-          'items': [],
-          'nextPageToken': 'repeated-page-token',
-        }),
-        200,
-        headers: {'content-type': 'application/json'},
-      );
-    });
-    final gateway = GoogleCalendarSyncGateway(client);
+      final requests = <http.Request>[];
+      final client = MockClient((request) async {
+        requests.add(request);
+        return http.Response(
+          jsonEncode({
+            'items': [],
+            'nextPageToken': 'repeated-page-token',
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      final gateway = GoogleCalendarSyncGateway(client);
 
-    await expectLater(
-      gateway.listManagedEvents(
-        timeMin: DateTime(2026, 12),
-        timeMax: DateTime(2027, 1),
-      ),
-      throwsA(
-        isA<StateError>().having(
-          (error) => error.message,
-          'message',
-          contains('repeated events page token'),
+      await expectLater(
+        gateway.listManagedEvents(
+          timeMin: DateTime(2026, 12),
+          timeMax: DateTime(2027, 1),
         ),
-      ),
-    );
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('repeated events page token'),
+          ),
+        ),
+      );
 
-    expect(requests, hasLength(2));
-    expect(requests.first.url.queryParameters, isNot(contains('pageToken')));
-    expect(
-      requests.last.url.queryParameters['pageToken'],
-      'repeated-page-token',
-    );
+      expect(requests, hasLength(2));
+      expect(requests.first.url.queryParameters, isNot(contains('pageToken')));
+      expect(
+        requests.last.url.queryParameters['pageToken'],
+        'repeated-page-token',
+      );
     },
   );
 
