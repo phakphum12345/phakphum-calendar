@@ -586,7 +586,7 @@ void main() {
 
 
   test('accepts an arbitrary source shift label with reviewer-confirmed times and no template', () {
-    const sourceLabel = 'เวรเฉพาะกิจ / Night-X';
+    const sourceLabel = '  เวรเฉพาะกิจ / Night-X  ';
     final session = _session(
       builder,
       rowLabel: sourceLabel,
@@ -626,7 +626,7 @@ void main() {
         .day(DateTime(2026, 11, 1))!
         .assignments.single;
     expect(assignment.shift.name, sourceLabel);
-    expect(assignment.shift.code, sourceLabel);
+    expect(assignment.shift.code, sourceLabel.trim());
     expect(assignment.shift.startTime, const Duration(hours: 19, minutes: 30));
     expect(assignment.shift.endTime, const Duration(hours: 7, minutes: 30));
     expect(assignment.shift.workingHours, 12);
