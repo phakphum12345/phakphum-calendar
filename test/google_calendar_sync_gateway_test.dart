@@ -238,6 +238,12 @@ void main() {
               'summary': 'ER เช้า',
               'start': {'dateTime': '2026-08-20T01:00:00Z'},
               'end': {'dateTime': '2026-08-20T09:00:00Z'},
+              'extendedProperties': {
+                'private': {
+                  'sourceApp': 'phakphum_shift_calendar',
+                  'sourceKey': 'legacy-shift-2026-08-20',
+                },
+              },
             },
           ],
         }),
