@@ -55,6 +55,18 @@ void main() {
           bounds: RosterSourceBounds(left: 0.1, top: 0.2, right: 0.3, bottom: 0.25),
           confidence: 96,
         ),
+        RosterSourceObservation(
+          id: 'ocr-observation-0002',
+          text: 'เวรเช้า',
+          bounds: RosterSourceBounds(left: 0.62, top: 0.22, right: 0.68, bottom: 0.28),
+          confidence: 94,
+        ),
+        RosterSourceObservation(
+          id: 'ocr-observation-0003',
+          text: '01/12/2569',
+          bounds: RosterSourceBounds(left: 0.1, top: 0.1, right: 0.3, bottom: 0.15),
+          confidence: 98,
+        ),
       ],
       sections: [
         GridRosterProvenanceSection(
@@ -84,6 +96,22 @@ void main() {
           reviewDecision: GridRosterReviewDecision.include,
           reviewerId: 'reviewer-1',
           reviewedAtUtc: DateTime.utc(2026, 11, 24, 10, 5),
+          ocrCellMapping: GridRosterOcrCellMapping(
+            sourceAssignmentId: 'section-portable:B12',
+            sourceFingerprint: 'sha256:source',
+            coordinateSpace: 'cropped_image_normalized_top_left',
+            dateObservationId: 'ocr-observation-0003',
+            employeeObservationId: 'ocr-observation-0001',
+            shiftObservationId: 'ocr-observation-0002',
+            reviewerId: 'reviewer-1',
+            reviewedAtUtc: DateTime.utc(2026, 11, 24, 10, 5),
+            cellBounds: RosterSourceBounds(
+              left: 0.6,
+              top: 0.2,
+              right: 0.7,
+              bottom: 0.3,
+            ),
+          ),
         ),
         GridRosterAssignmentProvenance(
           sourceAssignmentId: 'section-portable:C12',
@@ -143,6 +171,14 @@ void main() {
     ]);
     expect(decoded.assignments.first.canonicalEmployeeId, 'employee-42');
     expect(decoded.assignments.first.shiftTemplateId, 'template-day');
+    expect(
+      decoded.assignments.first.ocrCellMapping!.cellBounds!.left,
+      0.6,
+    );
+    expect(
+      decoded.assignments.first.ocrCellMapping!.shiftObservationId,
+      'ocr-observation-0002',
+    );
     expect(decoded.assignments.first.sourceLocationKind, RosterSourceLocationKind.originalGridCell);
     expect(decoded.assignments.last.sourceLocationKind, RosterSourceLocationKind.imageBoundingBox);
     expect(decoded.assignments.last.sourceBounds?.right, 0.4);
