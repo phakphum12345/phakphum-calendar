@@ -259,8 +259,6 @@ class GridRosterCanonicalConverter {
         var ruleKind = switch (rule.status) {
           MonthlyRosterShiftRuleStatus.configuredTemplate =>
             GridRosterShiftRuleKind.configuredTemplate,
-          MonthlyRosterShiftRuleStatus.builtInRule =>
-            GridRosterShiftRuleKind.builtInRule,
           MonthlyRosterShiftRuleStatus.ambiguousTemplate =>
             GridRosterShiftRuleKind.ambiguousTemplate,
           MonthlyRosterShiftRuleStatus.unsupportedLabel =>
