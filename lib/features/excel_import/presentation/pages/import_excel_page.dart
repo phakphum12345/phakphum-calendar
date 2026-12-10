@@ -903,6 +903,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             employees: employees,
             shiftTemplates: templates,
             sourceLabel: 'OCR: ${capture.sourceFileName}',
+            sourceImageBytes: capture.croppedImageBytes,
           ),
         ),
       );
