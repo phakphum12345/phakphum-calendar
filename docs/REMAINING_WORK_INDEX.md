@@ -51,7 +51,7 @@
    - Preserve blank date columns, source coordinates, merged cells, sheet/section identity and anomaly diagnostics. Never infer missing dates or unlabeled shifts.
 
 5. **SCH-01/02 — Schedule persistence, sharing and recovery**
-   - Verify canonical Schedule approval, persistence, revision/CAS, offline drafts, conflict resolution, tombstones, cross-device recovery and Journal read-back. The integration head now serializes commit/recovery per Schedule in one Dart isolate and orders equal-timestamp backend journal records deterministically; cross-device competing committed candidates and applied-revision selection still require adversarial acceptance.
+   - Verify canonical Schedule approval, persistence, revision/CAS, offline drafts, conflict resolution, tombstones, cross-device recovery and Journal read-back. The integration head serializes commit/recovery per Schedule in one Dart isolate, returns all committed remote candidates, breaks equal-timestamp ties by backend record ID, prefers the candidate whose accepted fingerprint matches the live Schedule, and revalidates the exact importRunId at confirmation. Workflow/gateway tests cover concurrent commits, newer losing candidates, exact-run recovery and mismatched fingerprints. Remaining: real multi-device/MySQL concurrency acceptance, journal pagination/retention and cross-process behavior.
    - Preserve Given/Received/Cancelled/user overrides across reload and resync.
    - Complete organization sharing and tenant isolation.
 
