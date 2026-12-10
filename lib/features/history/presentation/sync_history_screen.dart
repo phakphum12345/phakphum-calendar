@@ -143,13 +143,13 @@ class _SyncHistoryEntryTile extends StatelessWidget {
       leading: Icon(_iconFor(entry.status)),
       title: Text(_labelFor(entry.status)),
       subtitle: Text(
-        'เริ่ม: ${entry.startedAt.toLocal()}\\n'
+        'เริ่ม: ${entry.startedAt.toLocal()}\n'
         'เพิ่ม ${entry.inserted} · '
         'แก้ไข ${entry.updated} · '
         'ลบ ${entry.deleted} · '
         'ล้มเหลว ${entry.failed} · '
         'รอดำเนินการ ${entry.pending}'
-        '${entry.serverRunId != null ? '\\nServer run: ${entry.serverRunId}' : entry.status == SyncHistoryStatus.success ? '' : '\\nไม่มี Server Run ID: กู้คืนข้ามอุปกรณ์ไม่ได้'}',
+        '${entry.serverRunId != null ? '\nServer run: ${entry.serverRunId}' : entry.status == SyncHistoryStatus.success ? '' : '\nไม่มี Server Run ID: กู้คืนข้ามอุปกรณ์ไม่ได้'}',
       ),
       isThreeLine: true,
       trailing: canRecover
@@ -175,7 +175,7 @@ class _SyncHistoryEntryTile extends StatelessWidget {
       leading: Icon(_iconFor(entry.status)),
       title: Text(_labelFor(entry.status)),
       subtitle: Text(
-        'เริ่ม: ${entry.startedAt.toLocal()}\\n'
+        'เริ่ม: ${entry.startedAt.toLocal()}\n'
         'เพิ่ม ${entry.inserted} · แก้ไข ${entry.updated} · '
         'ลบ ${entry.deleted} · ล้มเหลว ${entry.failed} · '
         'รอดำเนินการ ${entry.pending}',
@@ -225,7 +225,7 @@ class _SyncHistoryEntryTile extends StatelessWidget {
                   'Read-back: ยังไม่มีหลักฐานยืนยัน',
                 if (operation.message != null) operation.message!,
                 'Attempts: ${operation.attempts}',
-              ].join('\\n'),
+              ].join('\n'),
             ),
             isThreeLine: true,
           ),
