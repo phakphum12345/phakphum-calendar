@@ -3,6 +3,7 @@ import 'package:phakphum_calendar/features/shift_parser/application/monthly_rost
 import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_parser.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
+import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 
 void main() {
   test('blocks duplicate, missing, and out-of-order days in a complete month', () {
@@ -151,6 +152,18 @@ void main() {
       const MonthlyRosterShiftAdapter().parseForWorkers(
         report,
         targetNames: ['นายสมชาย'],
+        shiftTemplates: const [
+          ShiftTemplate(
+            id: 'template-p1',
+            code: 'UP1',
+            name: 'P1 เช้า',
+            shortName: 'P1 เช้า',
+            startTime: Duration(hours: 8),
+            endTime: Duration(hours: 16),
+            color: 0xff123456,
+            workingHours: 8,
+          ),
+        ],
       ),
       isNotEmpty,
     );
