@@ -625,6 +625,10 @@ void main() {
     expect(assignment.shift.endTime, const Duration(hours: 7, minutes: 30));
     expect(assignment.shift.workingHours, 12);
     expect(result.preparedProvenance.assignments.single.shiftTemplateId, isNull);
+    expect(
+      result.preparedProvenance.assignments.single.shiftRuleKind,
+      GridRosterShiftRuleKind.reviewerConfirmedTime,
+    );
   });
 
   test('rejects partial reviewer-confirmed shift times', () {
