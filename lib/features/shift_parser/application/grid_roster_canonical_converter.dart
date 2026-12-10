@@ -310,7 +310,29 @@ class GridRosterCanonicalConverter {
                 'Configured shift template changed after the review snapshot.',
               );
             }
-            shift = template.toShiftType();
+            final sourceShiftName = source.rowLabel.trim();
+            if (sourceShiftName.isEmpty) {
+              throw GridRosterCanonicalConversionException(
+                'Included assignment $sourceId has no source shift label.',
+              );
+            }
+            // The template supplies confirmed time/pay metadata only. The
+            // canonical shift name remains the exact label read from source.
+            // Include that label in the ID so two source labels mapped to the
+            // same time template cannot overwrite each other's identity.
+            shift = ShiftType(
+              id: _builtInShiftId(
+                '${template.id}_${sourceShiftName}',
+                template.startTime,
+                template.endTime,
+              ),
+              code: template.code,
+              name: sourceShiftName,
+              color: template.color,
+              startTime: template.startTime,
+              endTime: template.endTime,
+              workingHours: template.workingHours,
+            );
           } else {
             if (!rule.isResolved ||
                 rule.startTime == null ||
