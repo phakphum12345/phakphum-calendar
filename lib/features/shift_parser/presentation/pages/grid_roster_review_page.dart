@@ -929,7 +929,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   ) async {
     final service = widget.workflow.templateCatalogService;
     if (service == null) return;
-    final titleController = TextEditingController(text: section.title);
+    var templateTitle = section.title;
     var explicitlyApproved = false;
     final approved = await showDialog<bool>(
       context: context,
@@ -940,13 +940,14 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
-                controller: titleController,
                 autofocus: true,
                 decoration: const InputDecoration(
                   labelText: 'ชื่อ Template',
                   helperText: 'บันทึกเฉพาะโครงสร้างแกนวันที่/รายการและป้ายกะ',
                 ),
-                onChanged: (_) => setDialogState(() {}),
+                onChanged: (value) => setDialogState(() {
+                  templateTitle = value;
+                }),
               ),
               CheckboxListTile(
                 value: explicitlyApproved,
@@ -969,7 +970,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             ),
             FilledButton(
               onPressed: explicitlyApproved &&
-                      titleController.text.trim().isNotEmpty
+                      templateTitle.trim().isNotEmpty
                   ? () => Navigator.of(dialogContext).pop(true)
                   : null,
               child: const Text('บันทึก Template'),
@@ -978,8 +979,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         ),
       ),
     );
-    final title = titleController.text.trim();
-    titleController.dispose();
+    final title = templateTitle.trim();
     if (approved != true || !mounted) return;
 
     try {
