@@ -31,9 +31,18 @@ abstract interface class GridRosterImportJournalGateway {
   Future<GridRosterBundleJournalSnapshot?> recover(String scheduleId);
 }
 
+abstract interface class GridRosterImportJournalCandidateGateway {
+  /// Returns every validated committed candidate, oldest first.
+  Future<List<GridRosterBundleJournalSnapshot>> recoverCandidates(
+    String scheduleId,
+  );
+}
+
 /// Authenticated Laravel gateway for cross-device Grid import recovery.
 class BackendGridRosterImportJournalGateway
-    implements GridRosterImportJournalGateway {
+    implements
+        GridRosterImportJournalGateway,
+        GridRosterImportJournalCandidateGateway {
   BackendGridRosterImportJournalGateway({
     required String baseUrl,
     required this.idTokenProvider,
@@ -131,6 +140,14 @@ class BackendGridRosterImportJournalGateway
 
   @override
   Future<GridRosterBundleJournalSnapshot?> recover(String scheduleId) async {
+    final candidates = await recoverCandidates(scheduleId);
+    return candidates.isEmpty ? null : candidates.last;
+  }
+
+  @override
+  Future<List<GridRosterBundleJournalSnapshot>> recoverCandidates(
+    String scheduleId,
+  ) async {
     final response = await _request('GET', _journalPath(scheduleId));
     final records = response['data'];
     if (records is! List) {
@@ -207,13 +224,12 @@ class BackendGridRosterImportJournalGateway
       );
     }
 
-    if (candidates.isEmpty) return null;
     candidates.sort(
       (left, right) => left.journaledAtUtc!.compareTo(
         right.journaledAtUtc!,
       ),
     );
-    return candidates.last;
+    return List.unmodifiable(candidates);
   }
 
   Map<String, Object?> _stagePayload(GridRosterImportProvenance provenance) {
