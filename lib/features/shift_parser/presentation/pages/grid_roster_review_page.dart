@@ -2281,6 +2281,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 'หลักฐาน OCR ของรายการ ${review.source.sourceCell} ไม่อยู่ในต้นฉบับชุดปัจจุบัน');
             return;
           }
+          if (selected.toSet().length != selected.length) {
+            setState(() => _error =
+                'กรุณาใช้หลักฐาน OCR คนละชิ้นสำหรับวันที่ บุคลากร และเวรของรายการ ${review.source.sourceCell}');
+            return;
+          }
           final cellBounds = _ocrCellBoundsByAssignment[sourceId] ?? const <String, RosterSourceBounds>{};
           if (_reviewContext.session.imageProvenance != null &&
               (cellBounds['date'] == null ||
