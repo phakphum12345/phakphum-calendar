@@ -1724,16 +1724,30 @@ void main() {
         of: reviewList,
         matching: find.byType(Scrollable),
       ).first;
-      await tester.scrollUntilVisible(
-        saveLayout,
-        240,
-        scrollable: reviewScrollable,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(saveLayout);
-      await tester.pumpAndSettle();
 
-      expect(find.text('บันทึก Layout เป็น Template ส่วนตัวในอุปกรณ์นี้'), findsOneWidget);
+      Future<void> openTemplateDialog() async {
+        await tester.scrollUntilVisible(
+          saveLayout,
+          240,
+          scrollable: reviewScrollable,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(saveLayout);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('บันทึก Layout เป็น Template ส่วนตัวในอุปกรณ์นี้'),
+          findsOneWidget,
+        );
+      }
+
+      // Exercise the reverse route transition and controller disposal before
+      // reopening the dialog and completing the explicitly approved save.
+      await openTemplateDialog();
+      await tester.tap(find.text('ยกเลิก'));
+      await tester.pumpAndSettle();
+      expect(repository.catalog.templates, isEmpty);
+
+      await openTemplateDialog();
       final approval = find.text(
         'ยืนยันว่าตรวจโครงสร้างจากต้นฉบับนี้แล้ว '
         'และอนุญาตให้บันทึกไว้เป็น Template ส่วนตัวในอุปกรณ์นี้',
