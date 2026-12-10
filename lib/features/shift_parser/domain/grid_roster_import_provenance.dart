@@ -579,15 +579,30 @@ class GridRosterImportProvenance {
       }
       final shiftCellBounds = mapping.shiftCellBounds;
       if (shiftCellBounds != null) {
+        final originalImageBounds =
+            imageProvenance?.hasOriginalImageTransform == true
+                ? imageProvenance!.mapCroppedBoundsToOriginalImage(
+                    shiftCellBounds,
+                  )
+                : null;
         final assignmentBounds = assignment.sourceBounds;
-        if (assignment.sourceLocationKind != RosterSourceLocationKind.imageBoundingBox ||
-            assignmentBounds == null ||
-            assignmentBounds.left != shiftCellBounds.left ||
-            assignmentBounds.top != shiftCellBounds.top ||
-            assignmentBounds.right != shiftCellBounds.right ||
-            assignmentBounds.bottom != shiftCellBounds.bottom) {
+        if (originalImageBounds != null) {
+          if (assignment.sourceLocationKind !=
+                  RosterSourceLocationKind.imageBoundingBox ||
+              assignmentBounds == null ||
+              assignmentBounds.left != originalImageBounds.left ||
+              assignmentBounds.top != originalImageBounds.top ||
+              assignmentBounds.right != originalImageBounds.right ||
+              assignmentBounds.bottom != originalImageBounds.bottom) {
+            throw ArgumentError(
+              'Assignment source geometry must match the reviewer-confirmed shift cell in original-image coordinates.',
+            );
+          }
+        } else if (assignment.sourceLocationKind ==
+                RosterSourceLocationKind.imageBoundingBox ||
+            assignmentBounds != null) {
           throw ArgumentError(
-            'Assignment source geometry must match the reviewer-confirmed shift cell.',
+            'Unknown crop transforms cannot be represented as original-image assignment geometry.',
           );
         }
       }
