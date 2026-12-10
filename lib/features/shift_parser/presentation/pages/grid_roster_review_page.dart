@@ -939,7 +939,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(
+              TextFormField(
+                initialValue: section.title,
                 autofocus: true,
                 decoration: const InputDecoration(
                   labelText: 'ชื่อ Template',
