@@ -296,6 +296,20 @@ class GridRosterCanonicalConverter {
               'Selected shift template ${decision.shiftTemplateId} is missing or inactive.',
             );
           }
+          final normalizedSourceLabel = _normalizeShiftLabel(source.rowLabel);
+          final templateAcceptsSourceLabel = [
+            selectedTemplate.code,
+            selectedTemplate.name,
+            selectedTemplate.shortName,
+          ].any((alias) =>
+              alias.trim().isNotEmpty &&
+              _normalizeShiftLabel(alias) == normalizedSourceLabel);
+          if (!templateAcceptsSourceLabel) {
+            throw GridRosterCanonicalConversionException(
+              'Selected shift template does not accept the original source label for $sourceId. '
+              'Choose a matching template or enter confirmed start/end times.',
+            );
+          }
           templateId = selectedTemplate.id;
           ruleKind = GridRosterShiftRuleKind.configuredTemplate;
         }
@@ -824,6 +838,9 @@ class GridRosterCanonicalConverter {
         '${section.sourceSheetId ?? ''}|${section.sourceSheetTitle ?? ''}|'
         '${section.sourceRegionId ?? ''}|${section.headerRowIndex}|${section.title}';
   }
+
+  static String _normalizeShiftLabel(String value) =>
+      value.trim().replaceAll(RegExp(r'\\s+'), '').toLowerCase();
 
   static String _builtInShiftId(String code, Duration start, Duration end) =>
       'grid_builtin_${code}_${start.inMinutes}_${end.inMinutes}';
