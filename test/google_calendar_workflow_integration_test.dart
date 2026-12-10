@@ -588,7 +588,7 @@ class _CalendarGateway
       end: command.end,
       description: command.description,
       colorId: command.colorId,
-      etag: 'etag-${eventId}-${updateCount}',
+      etag: 'etag-$eventId-$updateCount',
       providerSyncId: command.syncId,
     );
     final index = events.indexWhere((item) => item.eventId == eventId);
