@@ -15,9 +15,8 @@ class FakeCalendarSyncGateway implements CalendarSyncGateway {
   Future<void> delete({
     required String eventId,
     String calendarId = 'primary',
-  }) async {
-    deleted++;
-    calls.add('delete:$eventId');
+  }) {
+    throw UnsupportedError('Unconditional Calendar deletes are disabled.');
   }
 
   @override
@@ -30,6 +29,8 @@ class FakeCalendarSyncGateway implements CalendarSyncGateway {
       title: command.title,
       start: command.start,
       end: command.end,
+      etag: 'etag-${command.syncId}',
+      providerSyncId: command.syncId,
     );
   }
 
@@ -46,7 +47,37 @@ class FakeCalendarSyncGateway implements CalendarSyncGateway {
   Future<ManagedCalendarEvent> update({
     required String eventId,
     required CalendarSyncCommand command,
+  }) {
+    throw UnsupportedError('Unconditional Calendar updates are disabled.');
+  }
+}
+
+class ConditionalFakeCalendarSyncGateway extends FakeCalendarSyncGateway
+    implements ConditionalCalendarSyncGateway {
+  @override
+  Future<void> deleteConditionally({
+    required String eventId,
+    required String calendarId,
+    required String expectedEtag,
+    required String? expectedSyncId,
   }) async {
+    if (expectedEtag.isEmpty) {
+      throw StateError('A provider ETag is required.');
+    }
+    deleted++;
+    calls.add('delete:$eventId');
+  }
+
+  @override
+  Future<ManagedCalendarEvent> updateConditionally({
+    required String eventId,
+    required String expectedEtag,
+    required String? expectedSyncId,
+    required CalendarSyncCommand command,
+  }) async {
+    if (expectedEtag.isEmpty) {
+      throw StateError('A provider ETag is required.');
+    }
     updated++;
     calls.add('update:${command.syncId}');
     return ManagedCalendarEvent(
@@ -55,13 +86,15 @@ class FakeCalendarSyncGateway implements CalendarSyncGateway {
       title: command.title,
       start: command.start,
       end: command.end,
+      etag: 'etag-${command.syncId}',
+      providerSyncId: command.syncId,
     );
   }
 }
 
 void main() {
   test('executes inserts, updates, and deletes', () async {
-    final gateway = FakeCalendarSyncGateway();
+    final gateway = ConditionalFakeCalendarSyncGateway();
     final executor = CalendarSyncExecutor(gateway);
     final start = DateTime(2026, 8, 4, 8);
     final end = DateTime(2026, 8, 4, 16);
@@ -77,10 +110,20 @@ void main() {
       CalendarSyncPlan(
         inserts: [command],
         updates: [
-          CalendarUpdateOperation(eventId: 'event-1', command: command),
+          CalendarUpdateOperation(
+            eventId: 'event-1',
+            command: command,
+            expectedEtag: 'etag-event-1',
+            expectedSyncId: 'sync',
+          ),
         ],
         deletes: const [
-          CalendarDeleteOperation(eventId: 'event-2', calendarId: 'primary'),
+          CalendarDeleteOperation(
+            eventId: 'event-2',
+            calendarId: 'primary',
+            expectedEtag: 'etag-event-2',
+            expectedSyncId: 'sync-delete',
+          ),
         ],
       ),
     );
@@ -93,8 +136,57 @@ void main() {
     expect(gateway.deleted, 1);
   });
 
-  test('executes duplicate cleanup before inserts', () async {
+  test('blocks update and delete when conditional ETag support is absent', () async {
     final gateway = FakeCalendarSyncGateway();
+    final executor = CalendarSyncExecutor(gateway);
+    final command = CalendarSyncCommand(
+      syncId: 'sync',
+      title: 'ER เช้า',
+      start: DateTime(2026, 8, 4, 8),
+      end: DateTime(2026, 8, 4, 16),
+    );
+
+    await expectLater(
+      executor.execute(
+        CalendarSyncPlan(
+          inserts: const [],
+          updates: [
+            CalendarUpdateOperation(
+              eventId: 'event-1',
+              command: command,
+              expectedEtag: 'etag-event-1',
+              expectedSyncId: 'sync',
+            ),
+          ],
+          deletes: const [],
+        ),
+      ),
+      throwsStateError,
+    );
+    await expectLater(
+      executor.execute(
+        CalendarSyncPlan(
+          inserts: const [],
+          updates: const [],
+          deletes: const [
+            CalendarDeleteOperation(
+              eventId: 'event-2',
+              calendarId: 'primary',
+              expectedEtag: 'etag-event-2',
+              expectedSyncId: 'sync',
+            ),
+          ],
+        ),
+      ),
+      throwsStateError,
+    );
+
+    expect(gateway.updated, 0);
+    expect(gateway.deleted, 0);
+  });
+
+  test('executes duplicate cleanup before inserts', () async {
+    final gateway = ConditionalFakeCalendarSyncGateway();
     final executor = CalendarSyncExecutor(gateway);
     final command = CalendarSyncCommand(
       syncId: 'sync-new',
@@ -112,6 +204,8 @@ void main() {
             eventId: 'legacy-event',
             calendarId: 'primary',
             beforeWrites: true,
+            expectedEtag: 'legacy-etag',
+            expectedSyncId: null,
           ),
         ],
       ),
