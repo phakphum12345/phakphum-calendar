@@ -941,7 +941,7 @@ void main() {
     final context = await prepareContext();
     final conversion = convertContext(context, runId: 'tampered-fingerprint');
     final invalidProvenance = conversion.committedProvenance(
-      acceptedScheduleFingerprint: 'sha256:${'0' * 64}',
+      acceptedScheduleFingerprint: "sha256:${List.filled(64, '0').join()}",
     );
     final invalidSnapshot = GridRosterBundleJournalSnapshot(
       schedule: conversion.schedule,
