@@ -189,6 +189,25 @@ class _MemoryRemoteJournalGateway
               : [recoverySnapshot!];
 }
 
+GridRosterBundleJournalSnapshot _committedSnapshot({
+  required GridRosterCanonicalConversionResult conversion,
+  required GridRosterImportWorkflow workflow,
+  required int generation,
+  required DateTime journaledAtUtc,
+  Schedule? scheduleOverride,
+}) {
+  final schedule = scheduleOverride ?? conversion.schedule;
+  final provenance = conversion.committedProvenance(
+    acceptedScheduleFingerprint: workflow.scheduleFingerprint(schedule),
+  );
+  return GridRosterBundleJournalSnapshot(
+    schedule: schedule,
+    provenance: provenance,
+    generation: generation,
+    journaledAtUtc: journaledAtUtc,
+  );
+}
+
 void main() {
   late _MemoryStore store;
   late _MemoryScheduleRepository repository;
@@ -916,6 +935,130 @@ void main() {
 
     expect(result, isA<PersistenceFailure<GridRosterImportReviewContext>>());
     expect(unversioned.saveCount, 0);
+  });
+
+  test('selects the remote journal candidate matching the live Schedule over a newer loser', () async {
+    final context = await prepareContext();
+    final conversion = convertContext(context, runId: 'applied-winner');
+    final committed = await workflow.commit(
+      context: context,
+      conversion: conversion,
+    );
+    expect(committed, isA<Success<Schedule>>());
+
+    final localSnapshot = await GridRosterBundleJournal(
+      store: store,
+    ).recover('schedule-1');
+    expect(localSnapshot, isNotNull);
+    final losingSchedule = Schedule(
+      id: 'schedule-1',
+      name: 'Later losing candidate',
+    );
+    final losingProvenance = conversion.committedProvenance(
+      acceptedScheduleFingerprint: workflow.scheduleFingerprint(losingSchedule),
+    );
+    final losingSnapshot = GridRosterBundleJournalSnapshot(
+      schedule: losingSchedule,
+      provenance: GridRosterImportProvenance(
+        importRunId: 'later-losing-run',
+        sourceFingerprint: losingProvenance.sourceFingerprint,
+        parserVersion: losingProvenance.parserVersion,
+        createdAtUtc: losingProvenance.createdAtUtc.add(
+          const Duration(seconds: 1),
+        ),
+        targetScheduleId: losingProvenance.targetScheduleId,
+        targetScheduleRevision: losingProvenance.targetScheduleRevision,
+        lifecycle: GridRosterImportLifecycle.committed,
+        acceptedScheduleFingerprint:
+            losingProvenance.acceptedScheduleFingerprint,
+        sourceRevisionId: losingProvenance.sourceRevisionId,
+        imageProvenance: losingProvenance.imageProvenance,
+        ocrLayoutReview: losingProvenance.ocrLayoutReview,
+        sectionOcrLayoutReviews: losingProvenance.sectionOcrLayoutReviews,
+        regionCandidates: losingProvenance.regionCandidates,
+        sourceObservations: losingProvenance.sourceObservations,
+        sections: losingProvenance.sections,
+        assignments: losingProvenance.assignments,
+        diagnostics: losingProvenance.diagnostics,
+      ),
+      generation: localSnapshot!.generation + 1,
+      journaledAtUtc: localSnapshot.journaledAtUtc!.add(
+        const Duration(seconds: 1),
+      ),
+    );
+    final remote = _MemoryRemoteJournalGateway()
+      ..recoverySnapshots = [localSnapshot, losingSnapshot];
+    final reader = GridRosterImportWorkflow(
+      scheduleRepository: repository,
+      journal: GridRosterBundleJournal(store: store),
+      remoteJournalGateway: remote,
+    );
+
+    final result = await reader.inspectRecovery('schedule-1');
+
+    expect(result, isA<Success<GridRosterRecoveryAssessment>>());
+    final assessment = (result as Success<GridRosterRecoveryAssessment>).value;
+    expect(
+      assessment.disposition,
+      GridRosterRecoveryDisposition.alreadyApplied,
+    );
+    expect(assessment.importRunId, localSnapshot.provenance.importRunId);
+  });
+
+  test('recovery confirmation selects its exact run among remote candidates', () async {
+    final context = await prepareContext();
+    final winnerConversion = convertContext(
+      context,
+      runId: 'recovery-winner',
+    );
+    final loserConversion = convertContext(
+      context,
+      runId: 'recovery-loser',
+    );
+    final winnerSnapshot = _committedSnapshot(
+      conversion: winnerConversion,
+      workflow: workflow,
+      generation: 1,
+      journaledAtUtc: createdAt,
+    );
+    final losingSchedule = Schedule(
+      id: 'schedule-1',
+      name: 'Newer unselected candidate',
+    );
+    final losingSnapshot = _committedSnapshot(
+      conversion: loserConversion,
+      workflow: workflow,
+      generation: 2,
+      journaledAtUtc: createdAt.add(const Duration(seconds: 1)),
+      scheduleOverride: losingSchedule,
+    );
+    final remote = _MemoryRemoteJournalGateway()
+      ..recoverySnapshots = [winnerSnapshot, losingSnapshot];
+    final recoveryWorkflow = GridRosterImportWorkflow(
+      scheduleRepository: repository,
+      journal: GridRosterBundleJournal(store: store),
+      remoteJournalGateway: remote,
+    );
+    final assessment = GridRosterRecoveryAssessment(
+      scheduleId: 'schedule-1',
+      disposition: GridRosterRecoveryDisposition.ready,
+      currentSchedule: null,
+      candidateSchedule: winnerSnapshot.schedule,
+      expectedRevision: context.targetScheduleRevision,
+      importRunId: winnerSnapshot.provenance.importRunId,
+      acceptedScheduleFingerprint:
+          winnerSnapshot.provenance.acceptedScheduleFingerprint,
+      message: 'Reviewed candidate selected before confirmation.',
+    );
+
+    final result = await recoveryWorkflow.recoverAssessment(assessment);
+
+    expect(result, isA<Success<Schedule?>>());
+    expect(repository.value, winnerSnapshot.schedule);
+    expect(
+      (result as Success<Schedule?>).value,
+      winnerSnapshot.schedule,
+    );
   });
 
   test('serializes concurrent commits across workflow instances for one Schedule', () async {
