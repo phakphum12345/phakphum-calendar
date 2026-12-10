@@ -200,6 +200,17 @@ class GridRosterCanonicalConverter {
         }
         _requireText(decision.reviewerId, 'reviewerId');
         final rule = review.shiftRule;
+        final hasManualTime = decision.startTime != null || decision.endTime != null;
+        if ((decision.startTime == null) != (decision.endTime == null)) {
+          throw GridRosterCanonicalConversionException(
+            'Manual shift time for $sourceId must include both start and end.',
+          );
+        }
+        if (hasManualTime && decision.shiftTemplateId != null) {
+          throw GridRosterCanonicalConversionException(
+            'Choose either a shift template or manually confirmed times for $sourceId, not both.',
+          );
+        }
         if (session.contextIsolationEnabled) {
           final context = sectionReview.context;
           if (!sectionReview.contextConfigured || context == null) {
@@ -216,7 +227,8 @@ class GridRosterCanonicalConverter {
                 'Section Context identity does not match its source section.',
               );
             }
-            if (rule.templateId != null &&
+            if (!hasManualTime &&
+                rule.templateId != null &&
                 !context.shiftTemplateIds.contains(rule.templateId)) {
               throw GridRosterCanonicalConversionException(
                 'A global or out-of-context shift rule cannot be used in $sectionId.',
@@ -272,17 +284,6 @@ class GridRosterCanonicalConverter {
         };
         if (rule.status == MonthlyRosterShiftRuleStatus.configuredTemplate) {
           templateId = rule.templateId;
-        }
-        final hasManualTime = decision.startTime != null || decision.endTime != null;
-        if ((decision.startTime == null) != (decision.endTime == null)) {
-          throw GridRosterCanonicalConversionException(
-            'Manual shift time for $sourceId must include both start and end.',
-          );
-        }
-        if (hasManualTime && decision.shiftTemplateId != null) {
-          throw GridRosterCanonicalConversionException(
-            'Choose either a shift template or manually confirmed times for $sourceId, not both.',
-          );
         }
         if (hasManualTime) {
           templateId = null;
