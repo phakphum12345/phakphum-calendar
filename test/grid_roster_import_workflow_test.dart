@@ -982,7 +982,7 @@ void main() {
         diagnostics: losingProvenance.diagnostics,
       ),
       generation: localSnapshot!.generation + 1,
-      journaledAtUtc: localSnapshot.journaledAtUtc!.add(
+      journaledAtUtc: localSnapshot.provenance.createdAtUtc.add(
         const Duration(seconds: 1),
       ),
     );
