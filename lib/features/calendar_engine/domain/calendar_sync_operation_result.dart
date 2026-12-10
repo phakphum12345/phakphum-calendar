@@ -1,4 +1,4 @@
-enum CalendarSyncOperationType { insert, update, delete }
+enum CalendarSyncOperationType { insert, update, delete, verify }
 
 class CalendarSyncOperationResult {
   const CalendarSyncOperationResult({
@@ -8,6 +8,8 @@ class CalendarSyncOperationResult {
     this.message,
     this.providerEventId,
     this.attempts = 0,
+    this.readBackVerified = false,
+    this.readBackEventId,
   });
 
   final CalendarSyncOperationType type;
@@ -16,4 +18,25 @@ class CalendarSyncOperationResult {
   final String? message;
   final String? providerEventId;
   final int attempts;
+  final bool readBackVerified;
+  final String? readBackEventId;
+
+  CalendarSyncOperationResult copyWith({
+    bool? success,
+    String? message,
+    String? providerEventId,
+    int? attempts,
+    bool? readBackVerified,
+    String? readBackEventId,
+  }) =>
+      CalendarSyncOperationResult(
+        type: type,
+        referenceId: referenceId,
+        success: success ?? this.success,
+        message: message ?? this.message,
+        providerEventId: providerEventId ?? this.providerEventId,
+        attempts: attempts ?? this.attempts,
+        readBackVerified: readBackVerified ?? this.readBackVerified,
+        readBackEventId: readBackEventId ?? this.readBackEventId,
+      );
 }
