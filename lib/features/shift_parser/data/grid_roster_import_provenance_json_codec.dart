@@ -327,14 +327,22 @@ class GridRosterImportProvenanceJsonCodec {
         json['imageProvenance'],
         r'$.provenance.imageProvenance',
       ),
-      ocrLayoutReview: _optionalOcrLayoutReview(
-        json['ocrLayoutReview'],
-        r'$.provenance.ocrLayoutReview',
-      ),
-      sectionOcrLayoutReviews: _optionalSectionOcrLayoutReviews(
-        json['sectionOcrLayoutReviews'],
-        r'$.provenance.sectionOcrLayoutReviews',
-      ),
+      // Layout decisions are only actionable when their source observations
+      // are present. Older schema-one envelopes may omit observations; discard
+      // these unverifiable review references rather than retaining dangling IDs
+      // or weakening validation for envelopes that do include evidence.
+      ocrLayoutReview: sourceObservations.isEmpty
+          ? null
+          : _optionalOcrLayoutReview(
+              json['ocrLayoutReview'],
+              r'$.provenance.ocrLayoutReview',
+            ),
+      sectionOcrLayoutReviews: sourceObservations.isEmpty
+          ? const []
+          : _optionalSectionOcrLayoutReviews(
+              json['sectionOcrLayoutReviews'],
+              r'$.provenance.sectionOcrLayoutReviews',
+            ),
       regionCandidates: regionCandidates,
       sections: sections,
       assignments: assignments,
