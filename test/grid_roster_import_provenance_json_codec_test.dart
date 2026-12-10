@@ -404,6 +404,24 @@ void main() {
     expect(decoded.assignments.first.reviewDecision, GridRosterReviewDecision.include);
   });
 
+  test('decodes legacy OCR mappings without semantic cell-bound fields', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final assignments = provenance['assignments']! as List<Object?>;
+    final assignment = assignments.first! as Map<String, Object?>;
+    final mapping = assignment['ocrCellMapping']! as Map<String, Object?>;
+    mapping.remove('dateCellBounds');
+    mapping.remove('employeeCellBounds');
+    mapping.remove('shiftCellBounds');
+
+    final decoded = codec.decode(jsonEncode(json));
+
+    expect(decoded.assignments.first.ocrCellMapping, isNotNull);
+    expect(decoded.assignments.first.ocrCellMapping!.dateCellBounds, isNull);
+    expect(decoded.assignments.first.ocrCellMapping!.employeeCellBounds, isNull);
+    expect(decoded.assignments.first.ocrCellMapping!.shiftCellBounds, isNull);
+  });
+
   test('rejects journal cell bounds that do not contain selected shift evidence', () {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     final provenance = json['provenance']! as Map<String, Object?>;
