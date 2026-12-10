@@ -71,6 +71,22 @@ void main() {
     );
   });
 
+  test('rejects reusing one OCR observation across semantic roles', () {
+    expect(
+      () => GridRosterOcrCellMapping(
+        sourceAssignmentId: 'source-assignment-5',
+        sourceFingerprint: 'sha256:source',
+        coordinateSpace: 'cropped_image_normalized_top_left',
+        dateObservationId: 'obs-shared',
+        employeeObservationId: 'obs-shared',
+        shiftObservationId: 'obs-shift',
+        reviewerId: 'reviewer-5',
+        reviewedAtUtc: DateTime.utc(2026, 12, 8),
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('rejects empty evidence references rather than guessing', () {
     expect(
       () => GridRosterOcrCellMapping(
