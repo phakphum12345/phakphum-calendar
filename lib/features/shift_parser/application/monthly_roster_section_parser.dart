@@ -1607,7 +1607,6 @@ class _MonthlyShiftRule {
 
 enum MonthlyRosterShiftRuleStatus {
   configuredTemplate,
-  builtInRule,
   ambiguousTemplate,
   unsupportedLabel,
   emptyLabel,
@@ -1632,8 +1631,7 @@ class MonthlyRosterShiftRuleResolution {
   final String? templateId;
 
   bool get isResolved =>
-      status == MonthlyRosterShiftRuleStatus.configuredTemplate ||
-      status == MonthlyRosterShiftRuleStatus.builtInRule;
+      status == MonthlyRosterShiftRuleStatus.configuredTemplate;
 
   bool get requiresHumanConfirmation => true;
 
