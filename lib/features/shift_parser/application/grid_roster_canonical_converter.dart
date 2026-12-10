@@ -546,7 +546,7 @@ class GridRosterCanonicalConverter {
             selected.any((id) => observations[id]!.coordinateSpace != mapping.coordinateSpace) ||
             (session.imageProvenance != null && !shiftEvidenceContained)) {
           throw const GridRosterCanonicalConversionException(
-            'OCR cell mapping is stale or references evidence outside its confirmed section layout.',
+            'OCR cell mapping is stale, outside its confirmed section layout, or its drawn cell does not contain selected shift evidence.',
           );
         }
       }
