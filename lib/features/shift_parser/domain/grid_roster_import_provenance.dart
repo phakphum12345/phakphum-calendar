@@ -536,7 +536,17 @@ class GridRosterImportProvenance {
     }
     for (final assignment in this.assignments) {
       final mapping = assignment.ocrCellMapping;
+      if (imageProvenance != null &&
+          assignment.reviewDecision == GridRosterReviewDecision.include &&
+          (mapping == null || mapping.cellBounds == null)) {
+        throw ArgumentError(
+          'Included image assignments require reviewer-confirmed cell bounds.',
+        );
+      }
       if (mapping == null) continue;
+      if (mapping.cellBounds != null && imageProvenance == null) {
+        throw ArgumentError('OCR cell bounds require image provenance.');
+      }
       if (mapping.sourceFingerprint != sourceFingerprint) {
         throw ArgumentError('OCR cell mapping must match the import source fingerprint.');
       }
@@ -550,6 +560,16 @@ class GridRosterImportProvenance {
       }
       if (ids.any((id) => observationById[id]!.coordinateSpace != mapping.coordinateSpace)) {
         throw ArgumentError('OCR cell mapping coordinate space does not match its observations.');
+      }
+      final cellBounds = mapping.cellBounds;
+      if (cellBounds != null && mapping.shiftObservationIds.any((id) {
+        final bounds = observationById[id]!.bounds;
+        return bounds.left < cellBounds.left ||
+            bounds.top < cellBounds.top ||
+            bounds.right > cellBounds.right ||
+            bounds.bottom > cellBounds.bottom;
+      })) {
+        throw ArgumentError('Reviewer-confirmed cell bounds must contain every selected shift observation.');
       }
       final confirmedLayout = layoutReviewBySection[assignment.sectionId] ?? ocrLayoutReview;
       if (confirmedLayout == null ||
