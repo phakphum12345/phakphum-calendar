@@ -541,9 +541,6 @@ class GridRosterImportProvenance {
     for (final assignment in this.assignments) {
       final mapping = assignment.ocrCellMapping;
       if (mapping == null) continue;
-      if (mapping.cellBounds != null && imageProvenance == null) {
-        throw ArgumentError('OCR cell bounds require image provenance.');
-      }
       if (mapping.sourceFingerprint != sourceFingerprint) {
         throw ArgumentError('OCR cell mapping must match the import source fingerprint.');
       }
