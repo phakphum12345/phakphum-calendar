@@ -426,13 +426,17 @@ class GridRosterCanonicalConverter {
         excluded++;
       }
 
+      final ocrMapping = ocrCellMappings[reviewed.sourceId];
+      final shiftCellBounds = ocrMapping?.shiftCellBounds;
       provenanceAssignments.add(
         GridRosterAssignmentProvenance(
           sourceAssignmentId: reviewed.sourceId,
           sectionId: reviewed.sectionId,
           sourceCellReference: source.sourceLocation?.reference ?? source.sourceCell,
-          sourceLocationKind: source.sourceLocation?.kind,
-          sourceBounds: source.sourceLocation?.bounds,
+          sourceLocationKind: shiftCellBounds != null
+              ? RosterSourceLocationKind.imageBoundingBox
+              : source.sourceLocation?.kind,
+          sourceBounds: shiftCellBounds ?? source.sourceLocation?.bounds,
           assignmentDate: DateTime(
             source.date.year,
             source.date.month,
@@ -448,7 +452,7 @@ class GridRosterCanonicalConverter {
           shiftRuleKind: reviewed.shiftRuleKind,
           reviewerId: decision.reviewerId,
           reviewedAtUtc: decision.reviewedAtUtc.toUtc(),
-          ocrCellMapping: ocrCellMappings[reviewed.sourceId],
+          ocrCellMapping: ocrMapping,
         ),
       );
     }
