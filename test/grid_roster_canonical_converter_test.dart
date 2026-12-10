@@ -1053,11 +1053,12 @@ void main() {
     );
     expect(
       converted.preparedProvenance.assignments.single.sourceLocationKind,
-      RosterSourceLocationKind.imageBoundingBox,
+      RosterSourceLocationKind.ocrTextSequence,
     );
     expect(
-      converted.preparedProvenance.assignments.single.sourceBounds!.left,
-      0.58,
+      converted.preparedProvenance.assignments.single.sourceBounds,
+      isNull,
+      reason: 'Unknown crop transforms must not relabel cropped coordinates as original-image geometry.',
     );
   });
 }
