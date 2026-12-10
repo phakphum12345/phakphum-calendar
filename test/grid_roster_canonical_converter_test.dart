@@ -44,10 +44,11 @@ void main() {
       session: session,
       targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
       decisions: {
         sourceId: GridRosterAssignmentDecision(
           include: true,
+          shiftTemplateId: _genTemplate.id,
           employeeId: _employee.id,
           reviewerId: 'reviewer-1',
           reviewedAtUtc: createdAt,
@@ -120,10 +121,11 @@ void main() {
         session: session,
         targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
         employees: [_employee],
-        shiftTemplates: const [],
+        shiftTemplates: const [_genTemplate],
         decisions: {
           sourceId: GridRosterAssignmentDecision(
             include: true,
+            shiftTemplateId: _genTemplate.id,
             employeeId: _employee.id,
             reviewerId: 'reviewer-1',
             reviewedAtUtc: createdAt,
@@ -228,10 +230,11 @@ void main() {
       session: session,
       targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
       decisions: {
         sourceId: GridRosterAssignmentDecision(
           include: true,
+          shiftTemplateId: _genTemplate.id,
           employeeId: _employee.id,
           reviewerId: 'reviewer-1',
           reviewedAtUtc: createdAt,
@@ -317,10 +320,11 @@ void main() {
       session: session,
       targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
       decisions: {
         sourceId: GridRosterAssignmentDecision(
           include: true,
+          shiftTemplateId: _genTemplate.id,
           employeeId: _employee.id,
           reviewerId: 'reviewer-1',
           reviewedAtUtc: createdAt,
@@ -721,7 +725,7 @@ void main() {
     final session = builder.build(
       report: report,
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
       sourceFingerprint: 'sha256:two-sheets',
       targetScheduleId: 'schedule-1',
       targetScheduleRevision: 'revision-1',
@@ -739,10 +743,11 @@ void main() {
       session: session,
       targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
       decisions: {
         firstId: GridRosterAssignmentDecision(
           include: true,
+          shiftTemplateId: _genTemplate.id,
           employeeId: _employee.id,
           reviewerId: 'reviewer-1',
           reviewedAtUtc: createdAt,
@@ -792,10 +797,11 @@ void main() {
       session: session,
       targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
       decisions: {
         sourceId: GridRosterAssignmentDecision(
           include: true,
+          shiftTemplateId: _genTemplate.id,
           employeeId: _employee.id,
           reviewerId: 'reviewer-1',
           reviewedAtUtc: createdAt,
@@ -811,10 +817,11 @@ void main() {
         session: session,
         targetSchedule: first.schedule,
         employees: [_employee],
-        shiftTemplates: const [],
+        shiftTemplates: const [_genTemplate],
         decisions: {
           sourceId: GridRosterAssignmentDecision(
             include: true,
+            shiftTemplateId: _genTemplate.id,
             employeeId: _employee.id,
             reviewerId: 'reviewer-1',
             reviewedAtUtc: createdAt,
@@ -841,10 +848,11 @@ void main() {
         session: session,
         targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
         employees: [_employee],
-        shiftTemplates: const [],
+        shiftTemplates: const [_genTemplate],
         decisions: {
           sourceId: GridRosterAssignmentDecision(
             include: true,
+            shiftTemplateId: _genTemplate.id,
             employeeId: _employee.id,
             reviewerId: 'reviewer-1',
             reviewedAtUtc: createdAt,
@@ -861,7 +869,7 @@ void main() {
       session: session,
       targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
       decisions: {
         sourceId: GridRosterAssignmentDecision(
           include: false,
@@ -933,6 +941,7 @@ void main() {
     final decisions = {
       sourceId: GridRosterAssignmentDecision(
         include: true,
+        shiftTemplateId: _genTemplate.id,
         employeeId: _employee.id,
         reviewerId: 'reviewer-1',
         reviewedAtUtc: createdAt,
@@ -954,7 +963,7 @@ void main() {
         session: session,
         targetSchedule: Schedule(id: 'schedule-1', name: 'Image OCR'),
         employees: [_employee],
-        shiftTemplates: const [],
+        shiftTemplates: const [_genTemplate],
         decisions: decisions,
         importRunId: 'run-image-without-cell',
         parserVersion: 'grid-parser/1',
@@ -1026,7 +1035,7 @@ void main() {
         session: session,
         targetSchedule: Schedule(id: 'schedule-1', name: 'Image OCR'),
         employees: [_employee],
-        shiftTemplates: const [],
+        shiftTemplates: const [_genTemplate],
         decisions: decisions,
         importRunId: 'run-image-wrong-cell',
         parserVersion: 'grid-parser/1',
@@ -1041,7 +1050,7 @@ void main() {
       session: session,
       targetSchedule: Schedule(id: 'schedule-1', name: 'Image OCR'),
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
       decisions: decisions,
       importRunId: 'run-image-with-cell',
       parserVersion: 'grid-parser/1',
@@ -1140,6 +1149,16 @@ GridRosterReviewSession _session(
   );
 }
 
+const _genTemplate = ShiftTemplate(
+  id: 'template-gen',
+  code: 'GEN',
+  name: 'GEN clinic',
+  shortName: 'GEN',
+  startTime: Duration(hours: 7, minutes: 30),
+  endTime: Duration(hours: 12),
+  color: 0xff123456,
+  workingHours: 4.5,
+);
 const _department = Department(id: 'd1', code: 'D1', name: 'Department');
 const _employee = Employee(
   id: 'employee-1',
