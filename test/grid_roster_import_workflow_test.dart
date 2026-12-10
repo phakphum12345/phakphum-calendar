@@ -431,7 +431,12 @@ void main() {
           originalHeight: 1200,
           croppedWidth: 800,
           croppedHeight: 600,
-          cropRectInOriginalImage: null,
+          cropRectInOriginalImage: const RosterImagePixelRect(
+            left: 200,
+            top: 100,
+            right: 1000,
+            bottom: 700,
+          ),
         ),
         sourceObservations: [
           RosterSourceObservation(
@@ -467,7 +472,7 @@ void main() {
         report.imageProvenance?.originalFingerprint,
         'sha256:original-image-fixture',
       );
-      expect(report.imageProvenance?.cropRectInOriginalImage, isNull);
+      expect(report.imageProvenance?.cropRectInOriginalImage?.left, 200);
       expect(report.sections.single.title, 'roster-photo.png');
       expect(report.assignments.single.sourceCell, 'OCR-TEXT:R2C2');
       expect(report.assignments.single.sourceLocation?.kind, RosterSourceLocationKind.ocrTextSequence);
@@ -501,7 +506,7 @@ void main() {
         context.session.imageProvenance?.croppedFingerprint,
         'sha256:cropped-image-fixture',
       );
-      expect(context.session.imageProvenance?.hasOriginalImageTransform, isFalse);
+      expect(context.session.imageProvenance?.hasOriginalImageTransform, isTrue);
       expect(context.session.sourceObservations.map((item) => item.id), ['ocr-date-1', 'ocr-date-2', 'ocr-employee', 'ocr-shift']);
 
       final source = context.session.assignments.single.source;
@@ -603,10 +608,10 @@ void main() {
         committedJournal.provenance.imageProvenance?.croppedFingerprint,
         'sha256:cropped-image-fixture',
       );
-      expect(committedJournal.provenance.imageProvenance?.cropRectInOriginalImage, isNull);
+      expect(committedJournal.provenance.imageProvenance?.cropRectInOriginalImage?.left, 200);
       expect(
         committedJournal.provenance.imageProvenance?.toMap()['cropTransformStatus'],
-        'unknown',
+        'known',
       );
       expect(
         committedJournal.provenance.sourceObservations.first.coordinateSpace,
@@ -629,17 +634,19 @@ void main() {
       );
       expect(
         committedJournal.provenance.assignments.single.sourceBounds!.left,
-        0.55,
+        closeTo(0.4, 0.000001),
       );
       final committedAssignment =
           committedJournal.provenance.assignments.single;
       final shiftCellBounds =
           committedAssignment.ocrCellMapping!.shiftCellBounds!;
       final assignmentBounds = committedAssignment.sourceBounds!;
-      expect(assignmentBounds.left, shiftCellBounds.left);
-      expect(assignmentBounds.top, shiftCellBounds.top);
-      expect(assignmentBounds.right, shiftCellBounds.right);
-      expect(assignmentBounds.bottom, shiftCellBounds.bottom);
+      final originalBounds = committedJournal.provenance.imageProvenance!
+          .mapCroppedBoundsToOriginalImage(shiftCellBounds);
+      expect(assignmentBounds.left, closeTo(originalBounds.left, 0.000001));
+      expect(assignmentBounds.top, closeTo(originalBounds.top, 0.000001));
+      expect(assignmentBounds.right, closeTo(originalBounds.right, 0.000001));
+      expect(assignmentBounds.bottom, closeTo(originalBounds.bottom, 0.000001));
       expect(
         committedJournal.provenance.assignments.single.reviewerId,
         'image-reviewer',
