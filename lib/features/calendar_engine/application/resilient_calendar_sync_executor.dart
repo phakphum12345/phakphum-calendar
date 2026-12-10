@@ -547,7 +547,7 @@ class ResilientCalendarSyncExecutor {
             message: readBackVerified
                 ? _appendMessage(
                     operation.message,
-                    'Provider read-back verified Event ID ${event!.eventId}.',
+                    'Provider read-back verified Event ID ${event.eventId}.',
                   )
                 : _appendMessage(
                     operation.message,
@@ -571,9 +571,12 @@ class ResilientCalendarSyncExecutor {
             legacyEvents.any(
               (event) => event.eventId == operation.referenceId,
             );
-        final canVerifyLegacyDelete =
-            operation.expectedSyncId != null ||
-            _gateway is ComparableCalendarEventGateway;
+        final matchingDeletes = plan.deletes
+            .where((deletion) => deletion.eventId == operation.referenceId)
+            .toList(growable: false);
+        final canVerifyLegacyDelete = matchingDeletes.length == 1 &&
+            (matchingDeletes.single.expectedSyncId != null ||
+                _gateway is ComparableCalendarEventGateway);
         final readBackVerified = !stillPresent && canVerifyLegacyDelete;
         handledDeleteIds.add(operation.referenceId);
         verified.add(
