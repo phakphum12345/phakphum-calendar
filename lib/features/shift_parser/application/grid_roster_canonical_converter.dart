@@ -321,11 +321,9 @@ class GridRosterCanonicalConverter {
             // Include that label in the ID so two source labels mapped to the
             // same time template cannot overwrite each other's identity.
             shift = ShiftType(
-              id: _builtInShiftId(
-                '${template.id}_' + sourceShiftName,
-                template.startTime,
-                template.endTime,
-              ),
+              // Keep the configured canonical template ID so Shift Pay
+              // rules and existing schedule references remain stable.
+              id: template.id,
               code: template.code,
               name: sourceShiftName,
               color: template.color,
