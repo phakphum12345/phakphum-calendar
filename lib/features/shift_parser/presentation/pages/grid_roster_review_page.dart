@@ -1035,15 +1035,16 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     );
 
     final bool? approved;
+    var title = '';
     try {
       approved = await navigator.push(route);
+      title = titleController.text.trim();
     } finally {
       // Navigator.push completes when pop starts; keep the controller alive
       // until the reverse transition has removed the dialog's TextField.
       await route.completed;
       titleController.dispose();
     }
-    final title = titleController.text.trim();
     if (approved != true || !mounted || title.isEmpty) return;
 
     try {
