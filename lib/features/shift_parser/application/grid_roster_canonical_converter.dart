@@ -128,6 +128,7 @@ class GridRosterCanonicalConverter {
         if (template.active) template.id: template,
     };
     final assignmentReviews = <String, _ReviewedAssignment>{};
+    final shiftTypesById = <String, ShiftType>{};
     final sectionIds = <String, String>{};
     final provenanceSections = <GridRosterProvenanceSection>[];
     final diagnostics = <GridRosterProvenanceDiagnostic>[];
@@ -210,9 +211,8 @@ class GridRosterCanonicalConverter {
                 'Section Context identity does not match its source section.',
               );
             }
-            if (rule.status == MonthlyRosterShiftRuleStatus.builtInRule ||
-                (rule.templateId != null &&
-                    !context.shiftTemplateIds.contains(rule.templateId))) {
+            if (rule.templateId != null &&
+                !context.shiftTemplateIds.contains(rule.templateId)) {
               throw GridRosterCanonicalConversionException(
                 'A global or out-of-context shift rule cannot be used in $sectionId.',
               );
@@ -316,8 +316,8 @@ class GridRosterCanonicalConverter {
             }
             // The template supplies confirmed time/pay metadata only. The
             // canonical shift name remains the exact label read from source.
-            // Include that label in the ID so two source labels mapped to the
-            // same time template cannot overwrite each other's identity.
+            // One template ID represents one source shift label so existing
+            // Shift Pay rules remain linked to the canonical template.
             shift = ShiftType(
               // Keep the configured canonical template ID so Shift Pay
               // rules and existing schedule references remain stable.
@@ -359,6 +359,21 @@ class GridRosterCanonicalConverter {
             );
           }
           _ensureCompatibleShiftType(targetSchedule, shift);
+          final priorShiftType = shiftTypesById.putIfAbsent(
+            shift.id,
+            () => shift!,
+          );
+          if (priorShiftType.code != shift.code ||
+              priorShiftType.name != shift.name ||
+              priorShiftType.color != shift.color ||
+              priorShiftType.startTime != shift.startTime ||
+              priorShiftType.endTime != shift.endTime ||
+              priorShiftType.workingHours != shift.workingHours) {
+            throw GridRosterCanonicalConversionException(
+              'One shift template cannot represent multiple source labels in the same import. '
+              'Create a separate template for each distinct source shift name.',
+            );
+          }
         } else if (decision.employeeId != null &&
             decision.employeeId!.trim().isNotEmpty) {
           employee = employeeById[decision.employeeId!];
