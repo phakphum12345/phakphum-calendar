@@ -65,7 +65,7 @@ void main() {
     expect(result.excludedAssignmentCount, 0);
     expect(day.assignments, hasLength(1));
     expect(day.assignments.single.employee.id, _employee.id);
-    expect(day.assignments.single.shift.code, 'UG');
+    expect(day.assignments.single.shift.code, 'GEN');
     expect(result.preparedProvenance.lifecycle.name, 'prepared');
     expect(result.preparedProvenance.regionCandidates, hasLength(1));
     expect(
