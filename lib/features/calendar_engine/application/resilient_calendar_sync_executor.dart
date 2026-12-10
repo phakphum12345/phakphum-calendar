@@ -459,6 +459,7 @@ class ResilientCalendarSyncExecutor {
               success: false,
               readBackVerified: false,
               readBackEventId: null,
+              clearReadBackEventId: true,
               message: _appendMessage(
                 operation.message,
                 'Provider read-back failed: $error',
@@ -538,6 +539,7 @@ class ResilientCalendarSyncExecutor {
             providerEventId: event?.eventId ?? operation.providerEventId,
             readBackVerified: readBackVerified,
             readBackEventId: event?.eventId,
+            clearReadBackEventId: event == null,
             message: readBackVerified
                 ? _appendMessage(
                     operation.message,
@@ -576,6 +578,7 @@ class ResilientCalendarSyncExecutor {
             providerEventId: operation.referenceId,
             readBackVerified: readBackVerified,
             readBackEventId: null,
+            clearReadBackEventId: true,
             message: readBackVerified
                 ? _appendMessage(
                     operation.message,
