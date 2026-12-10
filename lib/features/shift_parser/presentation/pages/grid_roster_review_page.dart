@@ -2331,7 +2331,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   }
 
   String _normalizeShiftLabel(String value) =>
-      value.trim().replaceAll(RegExp(r'\\s+'), '').toLowerCase();
+      value.trim().replaceAll(RegExp(r'\s+'), '').toLowerCase();
 
   String _date(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-'
