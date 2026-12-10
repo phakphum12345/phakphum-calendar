@@ -60,6 +60,128 @@ void main() {
     );
   });
 
+  test('retains vertical roster geometry without assuming a date axis', () {
+    final result = RosterOcrResult(
+      text: 'Date Employee\\n01/12 Somchai\\n02/12 Anan',
+      observations: [
+        RosterOcrObservation(
+          text: 'Date',
+          bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.22, bottom: 0.16),
+        ),
+        RosterOcrObservation(
+          text: 'Employee',
+          bounds: RosterSourceBounds(left: 0.62, top: 0.10, right: 0.82, bottom: 0.16),
+        ),
+        RosterOcrObservation(
+          text: '01/12/2569',
+          bounds: RosterSourceBounds(left: 0.10, top: 0.30, right: 0.22, bottom: 0.36),
+        ),
+        RosterOcrObservation(
+          text: 'Somchai',
+          bounds: RosterSourceBounds(left: 0.62, top: 0.30, right: 0.82, bottom: 0.36),
+        ),
+        RosterOcrObservation(
+          text: '02/12/2569',
+          bounds: RosterSourceBounds(left: 0.10, top: 0.50, right: 0.22, bottom: 0.56),
+        ),
+        RosterOcrObservation(
+          text: 'Anan',
+          bounds: RosterSourceBounds(left: 0.62, top: 0.50, right: 0.82, bottom: 0.56),
+        ),
+      ],
+    );
+
+    final candidate = RosterOcrLayoutCandidate.build(
+      visualLines: result.visualLines,
+    );
+
+    expect(candidate.rows, hasLength(3));
+    expect(candidate.columns, hasLength(2));
+    expect(candidate.slots, hasLength(6));
+    expect(candidate.hasTwoDimensionalEvidence, isTrue);
+    expect(candidate.evidenceKind, 'heuristic_ocr_alignment_candidate');
+    expect(candidate.warnings.join(' '), contains('ยังไม่ระบุว่าแนวใดเป็นชื่อบุคลากร'));
+  });
+
+  test('keeps mixed and merged-header observations as untrusted layout hypotheses', () {
+    final result = RosterOcrResult(
+      text: 'November GEN\\n01 02 D\\nSomchai N',
+      observations: [
+        RosterOcrObservation(
+          text: 'November 2569',
+          bounds: RosterSourceBounds(left: 0.08, top: 0.08, right: 0.50, bottom: 0.15),
+        ),
+        RosterOcrObservation(
+          text: 'GEN',
+          bounds: RosterSourceBounds(left: 0.62, top: 0.08, right: 0.82, bottom: 0.15),
+        ),
+        RosterOcrObservation(
+          text: '01',
+          bounds: RosterSourceBounds(left: 0.08, top: 0.28, right: 0.18, bottom: 0.34),
+        ),
+        RosterOcrObservation(
+          text: '02',
+          bounds: RosterSourceBounds(left: 0.34, top: 0.28, right: 0.44, bottom: 0.34),
+        ),
+        RosterOcrObservation(
+          text: 'D',
+          bounds: RosterSourceBounds(left: 0.70, top: 0.28, right: 0.74, bottom: 0.34),
+        ),
+        RosterOcrObservation(
+          text: 'Somchai',
+          bounds: RosterSourceBounds(left: 0.08, top: 0.48, right: 0.28, bottom: 0.54),
+        ),
+        RosterOcrObservation(
+          text: 'N',
+          bounds: RosterSourceBounds(left: 0.70, top: 0.48, right: 0.74, bottom: 0.54),
+        ),
+      ],
+    );
+
+    final candidate = RosterOcrLayoutCandidate.build(
+      visualLines: result.visualLines,
+    );
+
+    expect(candidate.hasTwoDimensionalEvidence, isTrue);
+    expect(candidate.slots.length, lessThan(3 * candidate.columns.length));
+    expect(candidate.warnings.join(' '), contains('ไม่ใช่ขอบเขตเซลล์จริง'));
+    // Merged headers and missing intersections are not expanded into cells.
+    expect(candidate.slots.every((slot) => slot.observations.isNotEmpty), isTrue);
+  });
+
+  test('does not synthesize observations for blank spacer columns', () {
+    final result = RosterOcrResult(
+      text: 'Employee Date\\nSomchai D',
+      observations: [
+        RosterOcrObservation(
+          text: 'Employee',
+          bounds: RosterSourceBounds(left: 0.08, top: 0.10, right: 0.28, bottom: 0.16),
+        ),
+        RosterOcrObservation(
+          text: '01/12/2569',
+          bounds: RosterSourceBounds(left: 0.82, top: 0.10, right: 0.94, bottom: 0.16),
+        ),
+        RosterOcrObservation(
+          text: 'Somchai',
+          bounds: RosterSourceBounds(left: 0.08, top: 0.30, right: 0.28, bottom: 0.36),
+        ),
+        RosterOcrObservation(
+          text: 'D',
+          bounds: RosterSourceBounds(left: 0.82, top: 0.30, right: 0.86, bottom: 0.36),
+        ),
+      ],
+    );
+
+    final candidate = RosterOcrLayoutCandidate.build(
+      visualLines: result.visualLines,
+    );
+
+    expect(candidate.columns, hasLength(2));
+    expect(candidate.slots, hasLength(4));
+    expect(candidate.slots.every((slot) => slot.observations.isNotEmpty), isTrue);
+    expect(candidate.columns.map((band) => band.left), [0.08, 0.82]);
+  });
+
   test('keeps text-only and single-line OCR as insufficient geometry', () {
     final empty = RosterOcrLayoutCandidate.build(visualLines: const []);
     expect(empty.hasTwoDimensionalEvidence, isFalse);
