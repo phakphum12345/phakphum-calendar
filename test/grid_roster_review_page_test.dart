@@ -443,7 +443,7 @@ void main() {
     expect(find.text('ระบบปฏิทินของ Section'), findsOneWidget);
     expect(find.text('เขตเวลา'), findsOneWidget);
     expect(find.text('บุคลากรที่อนุญาตใน Section นี้'), findsOneWidget);
-    expect(find.text('กะ/Template ที่อนุญาตใน Section นี้'), findsOneWidget);
+    expect(find.text('Template เวลาแบบตรงชื่อเวรต้นฉบับ (ไม่บังคับ)'), findsOneWidget);
   });
 
   testWidgets('reviewer can explicitly confirm OCR header axes', (
@@ -1044,15 +1044,17 @@ void main() {
     await tester.tap(includeAssignment);
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('ยังไม่มี Template กำหนดเวลาให้ชื่อเวรจากต้นฉบับ: GEN'),
+      find.textContaining('ยังไม่มีเวลาที่ยืนยันได้สำหรับชื่อเวรต้นฉบับนี้: GEN'),
       findsOneWidget,
     );
     expect(
-      find.textContaining('เลือก Template เพื่อกำหนดเวลาให้เวรต้นฉบับ'),
+      find.text('Template เวลา (ไม่บังคับ)'),
       findsOneWidget,
     );
+    expect(find.text('เวลาเริ่ม (HH:mm)'), findsOneWidget);
+    expect(find.text('เวลาสิ้นสุด (HH:mm)'), findsOneWidget);
     expect(
-      find.textContaining('ชื่อเวรจะไม่ถูกเปลี่ยน'),
+      find.textContaining('ชื่อเวรใน Schedule จะคงตามต้นฉบับ'),
       findsOneWidget,
     );
   });
