@@ -478,8 +478,26 @@ class GridRosterImportWorkflow {
 
     try {
       final localSnapshot = await journal.recover(scheduleId);
-      final remoteSnapshot = await remoteJournalGateway?.recover(scheduleId);
-      final snapshot = _newerJournalSnapshot(localSnapshot, remoteSnapshot);
+      final candidates = <GridRosterBundleJournalSnapshot>[
+        if (localSnapshot != null) localSnapshot,
+        ...await _remoteSnapshots(scheduleId),
+      ];
+      final liveFingerprint =
+          live == null ? null : scheduleFingerprint(live);
+      final alreadyAppliedCandidates = liveFingerprint == null
+          ? const <GridRosterBundleJournalSnapshot>[]
+          : candidates
+              .where(
+                (candidate) =>
+                    candidate.provenance.acceptedScheduleFingerprint ==
+                    liveFingerprint,
+              )
+              .toList(growable: false);
+      final snapshot = _newestJournalSnapshot(
+        alreadyAppliedCandidates.isNotEmpty
+            ? alreadyAppliedCandidates
+            : candidates,
+      );
       if (snapshot == null) {
         return Success(
           GridRosterRecoveryAssessment(
@@ -594,9 +612,15 @@ class GridRosterImportWorkflow {
 
     try {
       final localSnapshot = await journal.recover(assessment.scheduleId);
-      final remoteSnapshot =
-          await remoteJournalGateway?.recover(assessment.scheduleId);
-      final snapshot = _newerJournalSnapshot(localSnapshot, remoteSnapshot);
+      final candidates = <GridRosterBundleJournalSnapshot>[
+        if (localSnapshot != null) localSnapshot,
+        ...await _remoteSnapshots(assessment.scheduleId),
+      ];
+      final snapshot = _newestJournalSnapshot(
+        candidates.where(
+          (candidate) => candidate.provenance.importRunId == importRunId,
+        ),
+      );
       if (snapshot == null ||
           snapshot.provenance.importRunId != importRunId ||
           snapshot.provenance.targetScheduleRevision != expectedRevision ||
@@ -664,6 +688,18 @@ class GridRosterImportWorkflow {
           'Pass the reviewed assessment to recoverAssessment.',
         );
     }
+  }
+
+  Future<List<GridRosterBundleJournalSnapshot>> _remoteSnapshots(
+    String scheduleId,
+  ) async {
+    final gateway = remoteJournalGateway;
+    if (gateway == null) return const [];
+    if (gateway is GridRosterImportJournalCandidateGateway) {
+      return gateway.recoverCandidates(scheduleId);
+    }
+    final snapshot = await gateway.recover(scheduleId);
+    return snapshot == null ? const [] : [snapshot];
   }
 
   /// Serializes the complete journal + canonical Schedule mutation for one
@@ -754,15 +790,23 @@ class GridRosterImportWorkflow {
 
 }
 
-GridRosterBundleJournalSnapshot? _newerJournalSnapshot(
-  GridRosterBundleJournalSnapshot? local,
-  GridRosterBundleJournalSnapshot? remote,
+GridRosterBundleJournalSnapshot? _newestJournalSnapshot(
+  Iterable<GridRosterBundleJournalSnapshot> candidates,
 ) {
-  if (local == null) return remote;
-  if (remote == null) return local;
-  final localTime = local.journaledAtUtc ?? local.provenance.createdAtUtc;
-  final remoteTime = remote.journaledAtUtc ?? remote.provenance.createdAtUtc;
-  return remoteTime.isAfter(localTime) ? remote : local;
+  GridRosterBundleJournalSnapshot? newest;
+  for (final candidate in candidates) {
+    final candidateTime =
+        candidate.journaledAtUtc ?? candidate.provenance.createdAtUtc;
+    final newestTime = newest == null
+        ? null
+        : newest.journaledAtUtc ?? newest.provenance.createdAtUtc;
+    // Later entries win timestamp ties. Remote candidates are supplied in
+    // backend record-ID order, so the highest committed record remains stable.
+    if (newestTime == null || !candidateTime.isBefore(newestTime)) {
+      newest = candidate;
+    }
+  }
+  return newest;
 }
 
 Result<TTarget> _copyFailure<TSource, TTarget>(Result<TSource> result) {
