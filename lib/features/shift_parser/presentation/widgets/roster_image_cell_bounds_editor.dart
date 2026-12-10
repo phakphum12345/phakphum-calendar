@@ -21,7 +21,7 @@ class RosterImageCellBoundsEditor extends StatefulWidget {
   final int imageWidth;
   final int imageHeight;
   final RosterSourceBounds? value;
-  final ValueChanged<RosterSourceBounds> onChanged;
+  final ValueChanged<RosterSourceBounds?> onChanged;
 
   @override
   State<RosterImageCellBoundsEditor> createState() =>
@@ -52,8 +52,8 @@ class _RosterImageCellBoundsEditorState
   }
 
   Offset _normalized(Offset local, Size size) => Offset(
-    (local.dx / size.width).clamp(0.0, 1.0),
-    (local.dy / size.height).clamp(0.0, 1.0),
+    (local.dx / size.width).clamp(0.0, 1.0).toDouble(),
+    (local.dy / size.height).clamp(0.0, 1.0).toDouble(),
   );
 
   void _start(DragStartDetails details, Size size) {
@@ -139,14 +139,7 @@ class _RosterImageCellBoundsEditorState
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              onPressed: () => widget.onChanged(
-                RosterSourceBounds(
-                  left: 0.001,
-                  top: 0.001,
-                  right: 0.002,
-                  bottom: 0.002,
-                ),
-              ),
+              onPressed: () => widget.onChanged(null),
               icon: const Icon(Icons.refresh),
               label: const Text('ล้างกรอบและวาดใหม่'),
             ),
