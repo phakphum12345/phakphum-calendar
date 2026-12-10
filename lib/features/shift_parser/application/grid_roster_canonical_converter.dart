@@ -527,16 +527,21 @@ class GridRosterCanonicalConverter {
           ...mapping.employeeObservationIds,
           ...mapping.shiftObservationIds,
         ];
-        final cellBounds = mapping.cellBounds;
-        final shiftEvidenceContained = cellBounds != null &&
-            mapping.shiftObservationIds.every((id) {
-              final bounds = observations[id]?.bounds;
-              return bounds != null &&
-                  bounds.left >= cellBounds.left &&
-                  bounds.top >= cellBounds.top &&
-                  bounds.right <= cellBounds.right &&
-                  bounds.bottom <= cellBounds.bottom;
-            });
+        bool containsEvidence(
+          RosterSourceBounds? cellBounds,
+          List<String> observationIds,
+        ) => cellBounds != null && observationIds.every((id) {
+          final bounds = observations[id]?.bounds;
+          return bounds != null &&
+              bounds.left >= cellBounds.left &&
+              bounds.top >= cellBounds.top &&
+              bounds.right <= cellBounds.right &&
+              bounds.bottom <= cellBounds.bottom;
+        });
+        final semanticCellsConfirmed =
+            containsEvidence(mapping.dateCellBounds, mapping.dateObservationIds) &&
+            containsEvidence(mapping.employeeCellBounds, mapping.employeeObservationIds) &&
+            containsEvidence(mapping.shiftCellBounds, mapping.shiftObservationIds);
         if (layout == null ||
             mapping.sourceAssignmentId != entry.key ||
             mapping.sourceFingerprint != session.sourceFingerprint ||
@@ -544,9 +549,9 @@ class GridRosterCanonicalConverter {
             selected.any((id) => !observations.containsKey(id)) ||
             selected.any((id) => !layout.sourceObservationIds.contains(id)) ||
             selected.any((id) => observations[id]!.coordinateSpace != mapping.coordinateSpace) ||
-            (session.imageProvenance != null && !shiftEvidenceContained)) {
+            (session.imageProvenance != null && !semanticCellsConfirmed)) {
           throw const GridRosterCanonicalConversionException(
-            'OCR cell mapping is stale, outside its confirmed section layout, or its drawn cell does not contain selected shift evidence.',
+            'OCR cell mapping is stale, outside its confirmed section layout, or its reviewer-drawn date/person/shift cell bounds do not contain the selected observations.',
           );
         }
       }
