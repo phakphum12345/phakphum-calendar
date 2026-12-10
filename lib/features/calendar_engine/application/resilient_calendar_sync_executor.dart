@@ -138,26 +138,24 @@ class ResilientCalendarSyncExecutor {
           type: CalendarSyncOperationType.delete,
           referenceId: operation.eventId,
           operation: () {
-            if (_gateway is ConditionalCalendarSyncGateway) {
-              final etag = operation.expectedEtag;
-              final syncId = operation.expectedSyncId;
-              if (etag == null) {
-                throw StateError(
-                  'Calendar delete is blocked because its preview has no provider ETag or managed identity.',
-                );
-              }
-              return (_gateway as ConditionalCalendarSyncGateway)
-                  .deleteConditionally(
-                    eventId: operation.eventId,
-                    calendarId: operation.calendarId,
-                    expectedEtag: etag,
-                    expectedSyncId: syncId,
-                  );
+            if (_gateway is! ConditionalCalendarSyncGateway) {
+              throw StateError(
+                'Calendar delete is blocked because the provider does not support conditional ETag writes.',
+              );
             }
-            return _gateway.delete(
-              eventId: operation.eventId,
-              calendarId: operation.calendarId,
-            );
+            final etag = operation.expectedEtag;
+            if (etag == null) {
+              throw StateError(
+                'Calendar delete is blocked because its preview has no provider ETag.',
+              );
+            }
+            return (_gateway as ConditionalCalendarSyncGateway)
+                .deleteConditionally(
+                  eventId: operation.eventId,
+                  calendarId: operation.calendarId,
+                  expectedEtag: etag,
+                  expectedSyncId: operation.expectedSyncId,
+                );
           },
         ),
       );
@@ -241,26 +239,24 @@ class ResilientCalendarSyncExecutor {
             type: CalendarSyncOperationType.update,
             referenceId: operation.command.syncId,
             operation: () {
-              if (_gateway is ConditionalCalendarSyncGateway) {
-                final etag = operation.expectedEtag;
-                final syncId = operation.expectedSyncId;
-                if (etag == null) {
-                  throw StateError(
-                    'Calendar update is blocked because its preview has no provider ETag or managed identity.',
-                  );
-                }
-                return (_gateway as ConditionalCalendarSyncGateway)
-                    .updateConditionally(
-                      eventId: operation.eventId,
-                      expectedEtag: etag,
-                      expectedSyncId: syncId,
-                      command: operation.command,
-                    );
+              if (_gateway is! ConditionalCalendarSyncGateway) {
+                throw StateError(
+                  'Calendar update is blocked because the provider does not support conditional ETag writes.',
+                );
               }
-              return _gateway.update(
-                eventId: operation.eventId,
-                command: operation.command,
-              );
+              final etag = operation.expectedEtag;
+              if (etag == null) {
+                throw StateError(
+                  'Calendar update is blocked because its preview has no provider ETag.',
+                );
+              }
+              return (_gateway as ConditionalCalendarSyncGateway)
+                  .updateConditionally(
+                    eventId: operation.eventId,
+                    expectedEtag: etag,
+                    expectedSyncId: operation.expectedSyncId,
+                    command: operation.command,
+                  );
             },
           ),
         );
