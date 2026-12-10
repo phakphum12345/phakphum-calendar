@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -18,6 +19,7 @@ import '../../domain/roster_grid_axis_mapping.dart';
 import '../../domain/roster_region_candidate.dart';
 import '../../domain/roster_template_catalog.dart';
 import '../../domain/shift_parser_input.dart';
+import '../widgets/roster_image_cell_bounds_editor.dart';
 
 /// Human review screen for a parsed multi-sheet Grid workbook.
 ///
@@ -30,6 +32,7 @@ class GridRosterReviewPage extends StatefulWidget {
     required this.employees,
     required this.shiftTemplates,
     this.sourceLabel,
+    this.sourceImageBytes,
     super.key,
   });
 
@@ -38,6 +41,8 @@ class GridRosterReviewPage extends StatefulWidget {
   final List<Employee> employees;
   final List<ShiftTemplate> shiftTemplates;
   final String? sourceLabel;
+  /// Exact cropped image used by OCR; kept in memory and never journaled.
+  final Uint8List? sourceImageBytes;
 
   @override
   State<GridRosterReviewPage> createState() => _GridRosterReviewPageState();
@@ -68,6 +73,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, List<String>> _ocrObservationIdsBySection = {};
   final Map<String, List<int>> _dateHeaderIndicesBySection = {};
   final Map<String, List<int>> _employeeHeaderIndicesBySection = {};
+  final Map<String, String> _selectedOcrGeometryAssignmentBySection = {};
+  final Map<String, RosterSourceBounds> _ocrCellBoundsByAssignment = {};
   List<RosterTemplateRecord> _personalTemplates = const [];
   String? _loadedTemplateUserNamespace;
   bool _loadingPersonalTemplates = false;
@@ -1500,6 +1507,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       _ocrDateObservationsByAssignment.remove(sourceId);
       _ocrEmployeeObservationsByAssignment.remove(sourceId);
       _ocrShiftObservationsByAssignment.remove(sourceId);
+      _ocrCellBoundsByAssignment.remove(sourceId);
     }
   }
 
@@ -1542,6 +1550,21 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             : candidate.rows
                 .map((row) => row.observations.map((item) => item.text).join(' '))
                 .toList(growable: false);
+    final geometryAssignmentIds = section.assignments
+        .map((assignment) => GridRosterCanonicalConverter.assignmentId(
+              session.sourceFingerprint,
+              assignment,
+            ))
+        .toList(growable: false);
+    final requestedGeometryAssignment =
+        _selectedOcrGeometryAssignmentBySection[id];
+    final geometryAssignmentId = geometryAssignmentIds.contains(
+      requestedGeometryAssignment,
+    )
+        ? requestedGeometryAssignment!
+        : geometryAssignmentIds.isEmpty
+            ? null
+            : geometryAssignmentIds.first;
 
     Widget buildHeaderChoices({
       required String label,
@@ -1704,6 +1727,60 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               ],
             ] else
               const Text('ยังไม่มีหลักฐาน 2 มิติพอสำหรับยืนยัน Layout'),
+            if (widget.sourceImageBytes != null &&
+                session.imageProvenance != null &&
+                geometryAssignmentId != null) ...[
+              const Divider(),
+              const Text(
+                'ยืนยันกรอบเซลล์เวรจากภาพจริง',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const Text(
+                'เลือก Assignment แล้วลากกรอบให้ครอบเซลล์ข้อมูลเวรจริง '
+                'ไม่ใช่หัววันที่หรือชื่อบุคลากร กรอบนี้จะถูกผูกกับ Source Fingerprint และหลักฐาน OCR',
+              ),
+              DropdownButtonFormField<String>(
+                key: ValueKey('ocr-cell-geometry-assignment-$id'),
+                initialValue: geometryAssignmentId,
+                decoration: const InputDecoration(
+                  labelText: 'รายการเวรที่กำลังกำหนดกรอบเซลล์',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (var index = 0; index < section.assignments.length; index++)
+                    DropdownMenuItem(
+                      value: geometryAssignmentIds[index],
+                      child: Text(
+                        '${section.assignments[index].workerName} • '
+                        '${_date(section.assignments[index].date)} • '
+                        '${section.assignments[index].sourceCell}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() {
+                          if (value == null) return;
+                          _selectedOcrGeometryAssignmentBySection[id] = value;
+                        }),
+              ),
+              const SizedBox(height: 8),
+              RosterImageCellBoundsEditor(
+                imageBytes: widget.sourceImageBytes!,
+                imageWidth: session.imageProvenance!.croppedWidth,
+                imageHeight: session.imageProvenance!.croppedHeight,
+                value: _ocrCellBoundsByAssignment[geometryAssignmentId],
+                onChanged: (bounds) => setState(() {
+                  if (bounds == null) {
+                    _ocrCellBoundsByAssignment.remove(geometryAssignmentId);
+                  } else {
+                    _ocrCellBoundsByAssignment[geometryAssignmentId] = bounds;
+                  }
+                }),
+              ),
+            ],
           ],
         ),
       ),
@@ -2063,6 +2140,13 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 'หลักฐาน OCR ของรายการ ${review.source.sourceCell} ไม่อยู่ในต้นฉบับชุดปัจจุบัน');
             return;
           }
+          final cellBounds = _ocrCellBoundsByAssignment[sourceId];
+          if (_reviewContext.session.imageProvenance != null &&
+              cellBounds == null) {
+            setState(() => _error =
+                'กรุณาวาดและยืนยันกรอบเซลล์เวรจากภาพต้นฉบับสำหรับ ${review.source.sourceCell}');
+            return;
+          }
           final coordinateSpaces = selected
               .map((id) => observations[id]!.coordinateSpace)
               .toSet();
@@ -2080,6 +2164,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             shiftObservationIds: shiftIds,
             reviewerId: reviewerId,
             reviewedAtUtc: reviewedAt,
+            cellBounds: cellBounds,
           );
         }
       }
