@@ -118,7 +118,19 @@ void main() {
             shiftObservationId: 'ocr-observation-0002',
             reviewerId: 'reviewer-1',
             reviewedAtUtc: DateTime.utc(2026, 11, 24, 10, 5),
-            cellBounds: RosterSourceBounds(
+            dateCellBounds: RosterSourceBounds(
+              left: 0.08,
+              top: 0.08,
+              right: 0.32,
+              bottom: 0.17,
+            ),
+            employeeCellBounds: RosterSourceBounds(
+              left: 0.08,
+              top: 0.18,
+              right: 0.32,
+              bottom: 0.27,
+            ),
+            shiftCellBounds: RosterSourceBounds(
               left: 0.6,
               top: 0.2,
               right: 0.7,
@@ -185,7 +197,7 @@ void main() {
     expect(decoded.assignments.first.canonicalEmployeeId, 'employee-42');
     expect(decoded.assignments.first.shiftTemplateId, 'template-day');
     expect(
-      decoded.assignments.first.ocrCellMapping!.cellBounds!.left,
+      decoded.assignments.first.ocrCellMapping!.shiftCellBounds!.left,
       0.6,
     );
     expect(
@@ -398,7 +410,7 @@ void main() {
     final assignments = provenance['assignments']! as List<Object?>;
     final assignment = assignments.first! as Map<String, Object?>;
     final mapping = assignment['ocrCellMapping']! as Map<String, Object?>;
-    mapping['cellBounds'] = {
+    mapping['shiftCellBounds'] = {
       'left': 0.1,
       'top': 0.1,
       'right': 0.2,
