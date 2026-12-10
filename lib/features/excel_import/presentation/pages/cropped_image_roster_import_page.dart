@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:crop_your_image/crop_your_image.dart';
@@ -23,6 +24,7 @@ class CroppedImageRosterCapture {
     required this.ocrResult,
     required this.ocrGeometryMatchesText,
     required this.imageProvenance,
+    this.croppedImageBytes,
   });
 
   final String text;
@@ -40,6 +42,8 @@ class CroppedImageRosterCapture {
       ocrGeometryMatchesText ? ocrResult.sourceObservations : const [];
 
   final RosterImageProvenance imageProvenance;
+  /// Exact cropped bitmap supplied to the OCR provider; held in memory only.
+  final Uint8List? croppedImageBytes;
 }
 
 /// Selects, orientation-normalizes, crops and locally recognizes a roster image.
@@ -333,6 +337,9 @@ class _CroppedImageRosterImportPageState
             RosterOcrResult(text: text, observations: const []),
         ocrGeometryMatchesText: _ocrGeometryMatchesEditedText,
         imageProvenance: provenance,
+        croppedImageBytes: _croppedBytes == null
+            ? null
+            : Uint8List.fromList(_croppedBytes!),
       ),
     );
   }
