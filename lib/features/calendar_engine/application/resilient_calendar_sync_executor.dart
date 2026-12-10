@@ -452,6 +452,8 @@ class ResilientCalendarSyncExecutor {
       }
     } catch (error) {
       final failedResults = operations
+          .where((operation) =>
+              operation.type != CalendarSyncOperationType.verify)
           .map(
             (operation) => operation.copyWith(
               success: false,
@@ -512,6 +514,7 @@ class ResilientCalendarSyncExecutor {
     final plannedDeleteIds = plan.deletes.map((item) => item.eventId).toSet();
 
     for (final operation in operations) {
+      if (operation.type == CalendarSyncOperationType.verify) continue;
       if (operation.type == CalendarSyncOperationType.insert ||
           operation.type == CalendarSyncOperationType.update) {
         final command = plan.expectedCommandsBySyncId[operation.referenceId];
