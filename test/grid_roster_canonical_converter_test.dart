@@ -585,6 +585,79 @@ void main() {
 
 
 
+  test('accepts an arbitrary source shift label with reviewer-confirmed times and no template', () {
+    const sourceLabel = 'เวรเฉพาะกิจ / Night-X';
+    final session = _session(builder, rowLabel: sourceLabel);
+    expect(session.assignments.single.shiftRule.isResolved, isFalse);
+    final source = session.assignments.single.source;
+    final sourceId = GridRosterCanonicalConverter.assignmentId(
+      session.sourceFingerprint,
+      source,
+    );
+
+    final result = converter.convert(
+      session: session,
+      targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
+      employees: [_employee],
+      shiftTemplates: const [],
+      decisions: {
+        sourceId: GridRosterAssignmentDecision(
+          include: true,
+          employeeId: _employee.id,
+          startTime: const Duration(hours: 19, minutes: 30),
+          endTime: const Duration(hours: 7, minutes: 30),
+          reviewerId: 'reviewer-1',
+          reviewedAtUtc: createdAt,
+        ),
+      },
+      importRunId: 'run-source-label-manual-time',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: createdAt,
+    );
+
+    final assignment = result.schedule
+        .month(DateTime(2026, 11, 1))!
+        .day(DateTime(2026, 11, 1))!
+        .assignments.single;
+    expect(assignment.shift.name, sourceLabel);
+    expect(assignment.shift.code, sourceLabel);
+    expect(assignment.shift.startTime, const Duration(hours: 19, minutes: 30));
+    expect(assignment.shift.endTime, const Duration(hours: 7, minutes: 30));
+    expect(assignment.shift.workingHours, 12);
+    expect(result.preparedProvenance.assignments.single.shiftTemplateId, isNull);
+  });
+
+  test('rejects partial reviewer-confirmed shift times', () {
+    final session = _session(builder, rowLabel: 'Unlisted source label');
+    final source = session.assignments.single.source;
+    final sourceId = GridRosterCanonicalConverter.assignmentId(
+      session.sourceFingerprint,
+      source,
+    );
+
+    expect(
+      () => converter.convert(
+        session: session,
+        targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
+        employees: [_employee],
+        shiftTemplates: const [],
+        decisions: {
+          sourceId: GridRosterAssignmentDecision(
+            include: true,
+            employeeId: _employee.id,
+            startTime: const Duration(hours: 8),
+            reviewerId: 'reviewer-1',
+            reviewedAtUtc: createdAt,
+          ),
+        },
+        importRunId: 'run-partial-manual-time',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: createdAt,
+      ),
+      throwsA(isA<GridRosterCanonicalConversionException>()),
+    );
+  });
+
   test('accepts an explicit template choice for an unsupported source label', () {
     const template = ShiftTemplate(
       id: 'template-special',
