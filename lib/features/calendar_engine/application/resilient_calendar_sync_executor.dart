@@ -360,7 +360,7 @@ class ResilientCalendarSyncExecutor {
         await _updateOperationLedgerAfterReadBack(
           lease,
           operations,
-          readBackAttempted: plan.timeMin != null && plan.timeMax != null,
+          readBackAttempted: readBackRequested,
         );
         inserted = operations
             .where((operation) =>
