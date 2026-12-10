@@ -937,6 +937,32 @@ void main() {
     expect(unversioned.saveCount, 0);
   });
 
+  test('blocks a committed recovery candidate with a mismatched Schedule fingerprint', () async {
+    final context = await prepareContext();
+    final conversion = convertContext(context, runId: 'tampered-fingerprint');
+    final invalidProvenance = conversion.committedProvenance(
+      acceptedScheduleFingerprint: 'sha256:${'0' * 64}',
+    );
+    final invalidSnapshot = GridRosterBundleJournalSnapshot(
+      schedule: conversion.schedule,
+      provenance: invalidProvenance,
+      generation: 1,
+      journaledAtUtc: createdAt,
+    );
+    final remote = _MemoryRemoteJournalGateway()
+      ..recoverySnapshots = [invalidSnapshot];
+    final recoveryWorkflow = GridRosterImportWorkflow(
+      scheduleRepository: repository,
+      journal: GridRosterBundleJournal(store: store),
+      remoteJournalGateway: remote,
+    );
+
+    final result = await recoveryWorkflow.inspectRecovery('schedule-1');
+
+    expect(result, isA<ValidationFailure<GridRosterRecoveryAssessment>>());
+    expect(repository.value, isNull);
+  });
+
   test('selects the remote journal candidate matching the live Schedule over a newer loser', () async {
     final context = await prepareContext();
     final conversion = convertContext(context, runId: 'applied-winner');
