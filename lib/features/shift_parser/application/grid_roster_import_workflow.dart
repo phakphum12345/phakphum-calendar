@@ -341,7 +341,7 @@ class GridRosterImportWorkflow {
   /// ConditionalScheduleWriter receive that exact caller-owned revision at
   /// the write boundary. The built-in local repository serializes conditional
   /// writes within this process; custom repositories without the capability
-  /// retain a best-effort read/save fallback.
+  /// fail closed and cannot commit or recover a Schedule.
   Future<Result<Schedule>> commit({
     required GridRosterImportReviewContext context,
     required GridRosterCanonicalConversionResult conversion,
