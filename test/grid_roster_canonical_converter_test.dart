@@ -658,7 +658,7 @@ void main() {
     );
   });
 
-  test('accepts an explicit template choice for an unsupported source label', () {
+  test('rejects a template that does not accept the original source label', () {
     const template = ShiftTemplate(
       id: 'template-special',
       code: 'SPECIAL',
@@ -669,46 +669,33 @@ void main() {
       color: 0xff654321,
       workingHours: 4,
     );
-    final session = _session(
-      builder,
-      rowLabel: 'คลินิกพิเศษ',
-    );
-    expect(session.assignments.single.shiftRule.isResolved, isFalse);
+    final session = _session(builder, rowLabel: 'คลินิกพิเศษ');
     final source = session.assignments.single.source;
     final sourceId = GridRosterCanonicalConverter.assignmentId(
       session.sourceFingerprint,
       source,
     );
 
-    final result = converter.convert(
-      session: session,
-      targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
-      employees: [_employee],
-      shiftTemplates: const [template],
-      decisions: {
-        sourceId: GridRosterAssignmentDecision(
-          include: true,
-          employeeId: _employee.id,
-          shiftTemplateId: template.id,
-          reviewerId: 'reviewer-1',
-          reviewedAtUtc: createdAt,
-        ),
-      },
-      importRunId: 'run-explicit-template-override',
-      parserVersion: 'grid-parser/1',
-      createdAtUtc: createdAt,
-    );
-
-    final assignment = result.schedule
-        .month(DateTime(2026, 11, 1))!
-        .day(DateTime(2026, 11, 1))!
-        .assignments.single;
-    expect(assignment.shift.id, template.id);
-    expect(assignment.shift.name, source.rowLabel);
-    expect(assignment.shift.code, 'SPECIAL');
     expect(
-      result.preparedProvenance.assignments.single.shiftRuleKind.name,
-      'configuredTemplate',
+      () => converter.convert(
+        session: session,
+        targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
+        employees: [_employee],
+        shiftTemplates: const [template],
+        decisions: {
+          sourceId: GridRosterAssignmentDecision(
+            include: true,
+            employeeId: _employee.id,
+            shiftTemplateId: template.id,
+            reviewerId: 'reviewer-1',
+            reviewedAtUtc: createdAt,
+          ),
+        },
+        importRunId: 'run-reject-unmatched-template',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: createdAt,
+      ),
+      throwsA(isA<GridRosterCanonicalConversionException>()),
     );
   });
 
