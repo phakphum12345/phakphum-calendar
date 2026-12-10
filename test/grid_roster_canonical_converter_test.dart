@@ -874,6 +874,128 @@ void main() {
     expect(excluded.excludedAssignmentCount, 1);
     expect(excluded.schedule.months, isEmpty);
   });
+  test('image OCR conversion requires a reviewer-drawn cell containing shift evidence', () {
+    final observations = [
+      RosterSourceObservation(
+        id: 'image-date-1',
+        text: '01/12/2569',
+        bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
+      ),
+      RosterSourceObservation(
+        id: 'image-date-2',
+        text: '02/12/2569',
+        bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
+      ),
+      RosterSourceObservation(
+        id: 'image-person',
+        text: 'Somchai',
+        bounds: RosterSourceBounds(left: 0.10, top: 0.35, right: 0.30, bottom: 0.41),
+      ),
+      RosterSourceObservation(
+        id: 'image-shift',
+        text: 'D',
+        bounds: RosterSourceBounds(left: 0.60, top: 0.35, right: 0.65, bottom: 0.41),
+      ),
+    ];
+    final imageProvenance = RosterImageProvenance(
+      sourceFileName: 'roster.png',
+      originalFingerprint: 'sha256:original',
+      croppedFingerprint: 'sha256:source-1',
+      originalWidth: 1000,
+      originalHeight: 500,
+      croppedWidth: 500,
+      croppedHeight: 250,
+      cropRectInOriginalImage: null,
+    );
+    final session = _session(
+      builder,
+      sourceObservations: observations,
+      imageProvenance: imageProvenance,
+    );
+    final source = session.assignments.single.source;
+    final sourceId = GridRosterCanonicalConverter.assignmentId(
+      session.sourceFingerprint,
+      source,
+    );
+    final layout = GridRosterOcrLayoutReview(
+      sourceFingerprint: session.sourceFingerprint,
+      coordinateSpace: observations.first.coordinateSpace,
+      orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+      dateHeaderIndex: 0,
+      employeeHeaderIndex: 0,
+      reviewerId: 'reviewer-layout',
+      reviewedAtUtc: createdAt,
+      sourceObservationIds: observations.map((item) => item.id).toList(),
+    );
+    final decisions = {
+      sourceId: GridRosterAssignmentDecision(
+        include: true,
+        employeeId: _employee.id,
+        reviewerId: 'reviewer-1',
+        reviewedAtUtc: createdAt,
+      ),
+    };
+    final mapping = GridRosterOcrCellMapping(
+      sourceAssignmentId: sourceId,
+      sourceFingerprint: session.sourceFingerprint,
+      coordinateSpace: observations.first.coordinateSpace,
+      dateObservationId: 'image-date-1',
+      employeeObservationId: 'image-person',
+      shiftObservationId: 'image-shift',
+      reviewerId: 'reviewer-1',
+      reviewedAtUtc: createdAt,
+    );
+
+    expect(
+      () => converter.convert(
+        session: session,
+        targetSchedule: Schedule(id: 'schedule-1', name: 'Image OCR'),
+        employees: [_employee],
+        shiftTemplates: const [],
+        decisions: decisions,
+        importRunId: 'run-image-without-cell',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: createdAt,
+        ocrLayoutReview: layout,
+        ocrCellMappings: {sourceId: mapping},
+      ),
+      throwsA(isA<GridRosterCanonicalConversionException>()),
+    );
+
+    final confirmedMapping = GridRosterOcrCellMapping(
+      sourceAssignmentId: sourceId,
+      sourceFingerprint: session.sourceFingerprint,
+      coordinateSpace: observations.first.coordinateSpace,
+      dateObservationId: 'image-date-1',
+      employeeObservationId: 'image-person',
+      shiftObservationId: 'image-shift',
+      reviewerId: 'reviewer-1',
+      reviewedAtUtc: createdAt,
+      cellBounds: RosterSourceBounds(
+        left: 0.58,
+        top: 0.32,
+        right: 0.68,
+        bottom: 0.44,
+      ),
+    );
+    final converted = converter.convert(
+      session: session,
+      targetSchedule: Schedule(id: 'schedule-1', name: 'Image OCR'),
+      employees: [_employee],
+      shiftTemplates: const [],
+      decisions: decisions,
+      importRunId: 'run-image-with-cell',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: createdAt,
+      ocrLayoutReview: layout,
+      ocrCellMappings: {sourceId: confirmedMapping},
+    );
+
+    expect(
+      converted.preparedProvenance.assignments.single.ocrCellMapping!.cellBounds!.left,
+      0.58,
+    );
+  });
 }
 
 GridRosterReviewSession _session(
@@ -882,6 +1004,7 @@ GridRosterReviewSession _session(
   String rowLabel = 'GEN',
   List<ShiftTemplate> shiftTemplates = const [],
   List<RosterSourceObservation> sourceObservations = const [],
+  RosterImageProvenance? imageProvenance,
   List<RosterRegionCandidate> regionCandidates = const [],
   RosterRegionCandidate? acceptedRegion,
   bool contextIsolation = false,
@@ -924,6 +1047,7 @@ GridRosterReviewSession _session(
     ],
     warnings: const [],
     sourceObservations: sourceObservations,
+    imageProvenance: imageProvenance,
     regionCandidates: regionCandidates,
   );
   final contextId = GridRosterSectionContext.idFor(report.sections.single);
