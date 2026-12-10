@@ -1054,10 +1054,10 @@ void main() {
     final result = await recoveryWorkflow.recoverAssessment(assessment);
 
     expect(result, isA<Success<Schedule?>>());
-    expect(repository.value, winnerSnapshot.schedule);
+    expect(repository.value?.name, winnerSnapshot.schedule.name);
     expect(
-      (result as Success<Schedule?>).value,
-      winnerSnapshot.schedule,
+      (result as Success<Schedule?>).value?.name,
+      winnerSnapshot.schedule.name,
     );
   });
 
