@@ -1051,6 +1051,14 @@ void main() {
       converted.preparedProvenance.assignments.single.ocrCellMapping!.shiftCellBounds!.left,
       0.58,
     );
+    expect(
+      converted.preparedProvenance.assignments.single.sourceLocationKind,
+      RosterSourceLocationKind.imageBoundingBox,
+    );
+    expect(
+      converted.preparedProvenance.assignments.single.sourceBounds!.left,
+      0.58,
+    );
   });
 }
 
