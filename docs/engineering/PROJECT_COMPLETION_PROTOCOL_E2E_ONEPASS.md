@@ -73,6 +73,23 @@ CI is a continuous diagnostic feedback loop, not a source-edit freeze and not a 
 
 **Required failure loop:** DETECT → COLLECT LOGS → FIND ROOT CAUSE → TRACE DEPENDENCIES / BLAST RADIUS → BATCH FIX → ADD / PRESERVE REGRESSION TESTS → COMMIT → VALIDATE NEW EXACT SHA → REPEAT.
 
+### External technical research escalation when root cause is unresolved
+
+If repository-local evidence does not establish the root cause after the complete failed-job logs, source paths, dependency/blast-radius trace, and related tests have been examined, escalate the investigation to relevant authoritative external documentation and technical sources before proposing a fix.
+
+- Search official documentation first for the exact technology and version in use: Google Calendar API / Google Workspace, Google OAuth and identity, Flutter/Dart, the relevant Laravel/PHP version, database/queue/cache providers, and the exact packages or SDKs involved. Check release notes, migration guides, API references, platform-specific behavior, and documented error semantics.
+- Search the relevant package/SDK repositories and issue trackers (especially GitHub Issues, Discussions, changelogs, and release history) for the exact error text, stack trace, API response, version combination, platform, and reproduction conditions. Use maintainer-confirmed answers and reproducible reports where available.
+- Broaden to reputable engineering references only when official documentation and upstream project sources do not resolve the question. Treat forum posts, blogs, generated answers, and unverified workarounds as leads, not authoritative proof.
+- Verify that each source matches the actual dependency version, API version, runtime, operating system, and configuration in this repository. Do not apply advice for a different major/minor version without proving compatibility.
+- Record the searched terms, source URLs, relevant version/date, findings, and how each finding supports or rules out a hypothesis in the issue/PR checkpoint. Distinguish confirmed upstream defects, known limitations, configuration mistakes, and repository-specific defects.
+- Translate findings into a testable hypothesis. Reproduce locally or in a focused regression test where feasible, then fix the underlying cause and trace its repository-wide blast radius as required above. Do not blindly copy workarounds, suppress errors, weaken tests, or change production behavior solely because an online post suggests it.
+- If sources conflict or evidence remains inconclusive, keep the cause/status as UNKNOWN or BLOCKED, document competing hypotheses and the next evidence needed, and do not claim the issue is resolved. Continue investigating other independent failures/workstreams where safe.
+
+**Required escalation path:** LOCAL LOGS / SOURCE / TESTS → DEPENDENCY & BLAST-RADIUS TRACE → OFFICIAL DOCUMENTATION → UPSTREAM REPOSITORY / RELEASE NOTES / ISSUES → REPUTABLE SECONDARY SOURCES → VERSION-COMPATIBILITY CHECK → REPRODUCTION / REGRESSION TEST → ROOT-CAUSE FIX → EXACT-SHA VALIDATION.
+
+This escalation applies to every failure domain in this repository, including Calendar provider/API behavior, OAuth, Flutter/Dart, Laravel/backend, database, notifications, imports, platform builds, CI infrastructure, and integrations. It is mandatory when local evidence is insufficient; it does not replace repository-local diagnosis or authorize unverified changes.
+
+
 ### Phase 4 — Verification
 
 For each affected package, run applicable formatting, static analysis, unit, widget, backend, integration, E2E, security, migration, performance, and platform tests. Preserve existing tests. Record exact commands, environment, SHA, results, and limitations.
