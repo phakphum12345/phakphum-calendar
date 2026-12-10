@@ -168,7 +168,7 @@ class _CellBoundsPainter extends CustomPainter {
       canvas.drawRect(
         target,
         Paint()
-          ..color = color.withValues(alpha: fill ? 0.18 : 1)
+          ..color = color.withValues(alpha: fill ? 0.18 : 1.0)
           ..style = fill ? PaintingStyle.fill : PaintingStyle.stroke
           ..strokeWidth = 2,
       );
