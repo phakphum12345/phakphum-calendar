@@ -75,7 +75,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, List<int>> _dateHeaderIndicesBySection = {};
   final Map<String, List<int>> _employeeHeaderIndicesBySection = {};
   final Map<String, String> _selectedOcrGeometryAssignmentBySection = {};
-  final Map<String, RosterSourceBounds> _ocrCellBoundsByAssignment = {};
+  final Map<String, String> _selectedOcrGeometryRoleBySection = {};
+  final Map<String, Map<String, RosterSourceBounds>> _ocrCellBoundsByAssignment = {};
   List<RosterTemplateRecord> _personalTemplates = const [];
   String? _loadedTemplateUserNamespace;
   bool _loadingPersonalTemplates = false;
@@ -1580,6 +1581,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         : geometryAssignmentIds.isEmpty
             ? null
             : geometryAssignmentIds.first;
+    final geometryRole = _selectedOcrGeometryRoleBySection[id] ?? 'shift';
 
     Widget buildHeaderChoices({
       required String label,
@@ -1748,12 +1750,12 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 geometryAssignmentId != null) ...[
               const Divider(),
               const Text(
-                'ยืนยันกรอบเซลล์เวรจากภาพจริง',
+                'ยืนยันกรอบเซลล์เชิงความหมายจากภาพจริง',
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
               const Text(
-                'เลือก Assignment แล้วลากกรอบให้ครอบเซลล์ข้อมูลเวรจริง '
-                'ไม่ใช่หัววันที่หรือชื่อบุคลากร กรอบนี้จะถูกผูกกับ Source Fingerprint และหลักฐาน OCR',
+                'เลือก Assignment และบทบาท แล้วลากกรอบให้ครอบเซลล์จริงของวันที่ บุคลากร หรือข้อมูลเวร '
+                'แต่ละบทบาทต้องมีกรอบของตนเอง และกรอบต้องครอบ Observation ที่เลือกไว้',
               ),
               DropdownButtonFormField<String>(
                 key: ValueKey('ocr-cell-geometry-assignment-$id'),
@@ -1783,16 +1785,44 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         }),
               ),
               const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                key: ValueKey('ocr-cell-geometry-role-$id'),
+                initialValue: geometryRole,
+                decoration: const InputDecoration(
+                  labelText: 'บทบาทของเซลล์ที่กำลังกำหนดกรอบ',
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'date', child: Text('เซลล์วันที่')),
+                  DropdownMenuItem(value: 'employee', child: Text('เซลล์บุคลากร')),
+                  DropdownMenuItem(value: 'shift', child: Text('เซลล์ข้อมูลเวร')),
+                ],
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() {
+                          if (value != null) {
+                            _selectedOcrGeometryRoleBySection[id] = value;
+                          }
+                        }),
+              ),
+              const SizedBox(height: 8),
               RosterImageCellBoundsEditor(
                 imageBytes: widget.sourceImageBytes!,
                 imageWidth: session.imageProvenance!.croppedWidth,
                 imageHeight: session.imageProvenance!.croppedHeight,
-                value: _ocrCellBoundsByAssignment[geometryAssignmentId],
+                value: _ocrCellBoundsByAssignment[geometryAssignmentId]?[geometryRole],
                 onChanged: (bounds) => setState(() {
+                  final assignmentBounds = _ocrCellBoundsByAssignment.putIfAbsent(
+                    geometryAssignmentId,
+                    () => <String, RosterSourceBounds>{},
+                  );
                   if (bounds == null) {
-                    _ocrCellBoundsByAssignment.remove(geometryAssignmentId);
+                    assignmentBounds.remove(geometryRole);
+                    if (assignmentBounds.isEmpty) {
+                      _ocrCellBoundsByAssignment.remove(geometryAssignmentId);
+                    }
                   } else {
-                    _ocrCellBoundsByAssignment[geometryAssignmentId] = bounds;
+                    assignmentBounds[geometryRole] = bounds;
                   }
                 }),
               ),
@@ -2156,11 +2186,13 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 'หลักฐาน OCR ของรายการ ${review.source.sourceCell} ไม่อยู่ในต้นฉบับชุดปัจจุบัน');
             return;
           }
-          final cellBounds = _ocrCellBoundsByAssignment[sourceId];
+          final cellBounds = _ocrCellBoundsByAssignment[sourceId] ?? const <String, RosterSourceBounds>{};
           if (_reviewContext.session.imageProvenance != null &&
-              cellBounds == null) {
+              (cellBounds['date'] == null ||
+                  cellBounds['employee'] == null ||
+                  cellBounds['shift'] == null)) {
             setState(() => _error =
-                'กรุณาวาดและยืนยันกรอบเซลล์เวรจากภาพต้นฉบับสำหรับ ${review.source.sourceCell}');
+                'กรุณาวาดและยืนยันกรอบเซลล์วันที่ บุคลากร และข้อมูลเวรจากภาพต้นฉบับสำหรับ ${review.source.sourceCell}');
             return;
           }
           final coordinateSpaces = selected
@@ -2180,7 +2212,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             shiftObservationIds: shiftIds,
             reviewerId: reviewerId,
             reviewedAtUtc: reviewedAt,
-            cellBounds: cellBounds,
+            dateCellBounds: cellBounds['date'],
+            employeeCellBounds: cellBounds['employee'],
+            shiftCellBounds: cellBounds['shift'],
           );
         }
       }
