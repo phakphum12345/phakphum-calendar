@@ -290,7 +290,11 @@ class ResilientCalendarSyncExecutor {
         ..clear()
         ..addAll(readBackOperations);
       _reconcileFailedOperations(plan, historyId, operations, failedOperations);
-      await _updateOperationLedgerAfterReadBack(lease, operations);
+      await _updateOperationLedgerAfterReadBack(
+        lease,
+        operations,
+        readBackAttempted: plan.timeMin != null && plan.timeMax != null,
+      );
       inserted = operations
           .where((operation) =>
               operation.type == CalendarSyncOperationType.insert &&
@@ -322,7 +326,9 @@ class ResilientCalendarSyncExecutor {
         deleted: deleted,
         failed: failed,
         message: failed == 0
-            ? 'Synchronization completed and provider read-back verified every planned event.'
+            ? plan.timeMin != null && plan.timeMax != null
+                ? 'Synchronization completed and provider read-back verified every planned event.'
+                : 'Synchronization completed successfully; provider read-back was not requested.'
             : 'Synchronization completed with $failed failed write/read-back operation(s).',
         operations: _historyOperations(operations),
       );
@@ -347,7 +353,11 @@ class ResilientCalendarSyncExecutor {
           ..clear()
           ..addAll(readBackOperations);
         _reconcileFailedOperations(plan, historyId, operations, failedOperations);
-        await _updateOperationLedgerAfterReadBack(lease, operations);
+        await _updateOperationLedgerAfterReadBack(
+          lease,
+          operations,
+          readBackAttempted: plan.timeMin != null && plan.timeMax != null,
+        );
         inserted = operations
             .where((operation) =>
                 operation.type == CalendarSyncOperationType.insert &&
@@ -736,6 +746,7 @@ class ResilientCalendarSyncExecutor {
               message: operation.message,
             ),
           );
+          break;
         case CalendarSyncOperationType.update:
           final update = plan.updates.firstWhere(
             (item) => item.command.syncId == operation.referenceId,
@@ -753,6 +764,7 @@ class ResilientCalendarSyncExecutor {
               message: operation.message,
             ),
           );
+          break;
         case CalendarSyncOperationType.delete:
           final deletion = plan.deletes.firstWhere(
             (item) => item.eventId == operation.referenceId,
@@ -770,6 +782,7 @@ class ResilientCalendarSyncExecutor {
               message: operation.message,
             ),
           );
+          break;
         case CalendarSyncOperationType.verify:
           break;
       }
@@ -778,13 +791,13 @@ class ResilientCalendarSyncExecutor {
 
   Future<void> _updateOperationLedgerAfterReadBack(
     CalendarSyncLease? lease,
-    List<CalendarSyncOperationResult> operations,
-  ) async {
+    List<CalendarSyncOperationResult> operations, {
+    required bool readBackAttempted,
+  }) async {
     final gateway = coordinationGateway;
-    if (gateway == null || lease == null) return;
+    if (gateway == null || lease == null || !readBackAttempted) return;
     for (final operation in operations) {
-      if (operation.type == CalendarSyncOperationType.verify ||
-          !operation.readBackVerified) {
+      if (operation.type == CalendarSyncOperationType.verify) {
         continue;
       }
       try {
