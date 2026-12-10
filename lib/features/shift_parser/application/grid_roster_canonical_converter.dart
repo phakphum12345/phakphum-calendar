@@ -359,16 +359,17 @@ class GridRosterCanonicalConverter {
             );
           }
           _ensureCompatibleShiftType(targetSchedule, shift);
+          final resolvedShift = shift;
           final priorShiftType = shiftTypesById.putIfAbsent(
-            shift.id,
-            () => shift!,
+            resolvedShift.id,
+            () => resolvedShift,
           );
-          if (priorShiftType.code != shift.code ||
-              priorShiftType.name != shift.name ||
-              priorShiftType.color != shift.color ||
-              priorShiftType.startTime != shift.startTime ||
-              priorShiftType.endTime != shift.endTime ||
-              priorShiftType.workingHours != shift.workingHours) {
+          if (priorShiftType.code != resolvedShift.code ||
+              priorShiftType.name != resolvedShift.name ||
+              priorShiftType.color != resolvedShift.color ||
+              priorShiftType.startTime != resolvedShift.startTime ||
+              priorShiftType.endTime != resolvedShift.endTime ||
+              priorShiftType.workingHours != resolvedShift.workingHours) {
             throw GridRosterCanonicalConversionException(
               'One shift template cannot represent multiple source labels in the same import. '
               'Create a separate template for each distinct source shift name.',
