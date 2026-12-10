@@ -91,6 +91,7 @@ class GridRosterOcrCellMapping {
     String? shiftObservationId,
     required this.reviewerId,
     required DateTime reviewedAtUtc,
+    this.cellBounds,
   }) : reviewedAtUtc = reviewedAtUtc.toUtc(),
        dateObservationIds = List.unmodifiable(
          dateObservationIds ?? [?dateObservationId],
@@ -134,6 +135,9 @@ class GridRosterOcrCellMapping {
   String get shiftObservationId => shiftObservationIds.first;
   final String reviewerId;
   final DateTime reviewedAtUtc;
+  /// Reviewer-drawn cell rectangle in the same normalized coordinate space.
+  /// Null is retained for legacy/non-image mappings; image conversion requires it.
+  final RosterSourceBounds? cellBounds;
 }
 
 enum GridRosterReviewDecision { pending, include, exclude }
