@@ -72,6 +72,7 @@ class GoogleCalendarSyncGateway
   }) async {
     final api = calendar.CalendarApi(_client);
     final items = <calendar.Event>[];
+    final seenPageTokens = <String>{};
     String? pageToken;
     do {
       final events = await api.events
@@ -85,7 +86,16 @@ class GoogleCalendarSyncGateway
           )
           .timeout(requestTimeout);
       items.addAll(events.items ?? const <calendar.Event>[]);
-      pageToken = events.nextPageToken;
+      final nextPageToken = events.nextPageToken;
+      if (nextPageToken != null &&
+          nextPageToken.isNotEmpty &&
+          !seenPageTokens.add(nextPageToken)) {
+        throw StateError(
+          'Google Calendar returned a repeated events page token; '
+          'the managed-event snapshot is incomplete.',
+        );
+      }
+      pageToken = nextPageToken;
     } while (pageToken != null && pageToken.isNotEmpty);
 
     return items
