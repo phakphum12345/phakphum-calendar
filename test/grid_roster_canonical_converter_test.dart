@@ -569,7 +569,9 @@ void main() {
         .month(DateTime(2026, 11, 1))!
         .day(DateTime(2026, 11, 1))!
         .assignments.single;
-    expect(assignment.shift.id, 'template-gen');
+    expect(assignment.shift.id, isNot('template-gen'));
+    expect(assignment.shift.name, source.rowLabel);
+    expect(assignment.shift.code, 'GEN');
     expect(assignment.location, 'Clinic A');
     expect(
       result.preparedProvenance.assignments.single.shiftTemplateId,
@@ -624,7 +626,8 @@ void main() {
         .month(DateTime(2026, 11, 1))!
         .day(DateTime(2026, 11, 1))!
         .assignments.single;
-    expect(assignment.shift.id, template.id);
+    expect(assignment.shift.id, isNot(template.id));
+    expect(assignment.shift.name, source.rowLabel);
     expect(assignment.shift.code, 'SPECIAL');
     expect(
       result.preparedProvenance.assignments.single.shiftRuleKind.name,
