@@ -142,6 +142,14 @@ class GridRosterImportProvenanceJsonCodec {
               'shiftObservationIds': assignment.ocrCellMapping!.shiftObservationIds,
               'reviewerId': assignment.ocrCellMapping!.reviewerId,
               'reviewedAtUtc': assignment.ocrCellMapping!.reviewedAtUtc.toIso8601String(),
+              'cellBounds': assignment.ocrCellMapping!.cellBounds == null
+                  ? null
+                  : {
+                      'left': assignment.ocrCellMapping!.cellBounds!.left,
+                      'top': assignment.ocrCellMapping!.cellBounds!.top,
+                      'right': assignment.ocrCellMapping!.cellBounds!.right,
+                      'bottom': assignment.ocrCellMapping!.cellBounds!.bottom,
+                    },
             },
           },
       ],
@@ -611,6 +619,7 @@ GridRosterOcrCellMapping? _optionalOcrCellMapping(Object? value, String path) {
           [_string(item, 'shiftObservationId', '$path.shiftObservationId')],
       reviewerId: _string(item, 'reviewerId', '$path.reviewerId'),
       reviewedAtUtc: _timestamp(item, 'reviewedAtUtc', '$path.reviewedAtUtc'),
+      cellBounds: _optionalSourceBounds(item['cellBounds'], '$path.cellBounds'),
     );
   } on ArgumentError catch (error) {
     throw GridRosterProvenanceCodecException('$path is invalid: ${error.message}');
