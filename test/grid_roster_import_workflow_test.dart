@@ -143,10 +143,14 @@ class _UnversionedScheduleRepository implements ScheduleRepository {
   }
 }
 
-class _MemoryRemoteJournalGateway implements GridRosterImportJournalGateway {
+class _MemoryRemoteJournalGateway
+    implements
+        GridRosterImportJournalGateway,
+        GridRosterImportJournalCandidateGateway {
   final calls = <String>[];
   bool failCommitted = false;
   GridRosterBundleJournalSnapshot? recoverySnapshot;
+  List<GridRosterBundleJournalSnapshot> recoverySnapshots = [];
   List<String> discoveredIds = const [];
 
   @override
@@ -171,7 +175,18 @@ class _MemoryRemoteJournalGateway implements GridRosterImportJournalGateway {
 
   @override
   Future<GridRosterBundleJournalSnapshot?> recover(String scheduleId) async =>
-      recoverySnapshot;
+      recoverySnapshot ??
+      (recoverySnapshots.isEmpty ? null : recoverySnapshots.last);
+
+  @override
+  Future<List<GridRosterBundleJournalSnapshot>> recoverCandidates(
+    String scheduleId,
+  ) async =>
+      recoverySnapshots.isNotEmpty
+          ? List.unmodifiable(recoverySnapshots)
+          : recoverySnapshot == null
+              ? const []
+              : [recoverySnapshot!];
 }
 
 void main() {
