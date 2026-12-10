@@ -971,7 +971,19 @@ void main() {
       shiftObservationId: 'image-shift',
       reviewerId: 'reviewer-1',
       reviewedAtUtc: createdAt,
-      cellBounds: RosterSourceBounds(
+      dateCellBounds: RosterSourceBounds(
+        left: 0.08,
+        top: 0.08,
+        right: 0.32,
+        bottom: 0.18,
+      ),
+      employeeCellBounds: RosterSourceBounds(
+        left: 0.08,
+        top: 0.32,
+        right: 0.32,
+        bottom: 0.44,
+      ),
+      shiftCellBounds: RosterSourceBounds(
         left: 0.58,
         top: 0.32,
         right: 0.68,
@@ -987,11 +999,23 @@ void main() {
       shiftObservationId: 'image-shift',
       reviewerId: 'reviewer-1',
       reviewedAtUtc: createdAt,
-      cellBounds: RosterSourceBounds(
-        left: 0.10,
-        top: 0.10,
-        right: 0.30,
-        bottom: 0.20,
+      dateCellBounds: RosterSourceBounds(
+        left: 0.1,
+        top: 0.1,
+        right: 0.3,
+        bottom: 0.2,
+      ),
+      employeeCellBounds: RosterSourceBounds(
+        left: 0.08,
+        top: 0.32,
+        right: 0.32,
+        bottom: 0.44,
+      ),
+      shiftCellBounds: RosterSourceBounds(
+        left: 0.58,
+        top: 0.32,
+        right: 0.68,
+        bottom: 0.44,
       ),
     );
     expect(
@@ -1024,7 +1048,7 @@ void main() {
     );
 
     expect(
-      converted.preparedProvenance.assignments.single.ocrCellMapping!.cellBounds!.left,
+      converted.preparedProvenance.assignments.single.ocrCellMapping!.shiftCellBounds!.left,
       0.58,
     );
   });
