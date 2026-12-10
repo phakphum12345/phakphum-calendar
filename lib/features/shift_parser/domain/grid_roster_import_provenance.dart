@@ -123,6 +123,16 @@ class GridRosterOcrCellMapping {
         throw ArgumentError('${role.key} must contain unique, non-empty observation IDs.');
       }
     }
+    final allRoleObservationIds = [
+      ...this.dateObservationIds,
+      ...this.employeeObservationIds,
+      ...this.shiftObservationIds,
+    ];
+    if (allRoleObservationIds.toSet().length != allRoleObservationIds.length) {
+      throw ArgumentError(
+        'An OCR observation cannot be reused across date, employee and shift roles.',
+      );
+    }
   }
 
   final String sourceAssignmentId;
