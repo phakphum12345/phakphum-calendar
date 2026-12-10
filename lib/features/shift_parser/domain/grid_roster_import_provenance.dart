@@ -303,7 +303,11 @@ class GridRosterAssignmentProvenance {
     final geometryKind =
         sourceLocationKind == RosterSourceLocationKind.imageBoundingBox ||
         sourceLocationKind == RosterSourceLocationKind.pdfTextGeometry;
-    if (geometryKind != (sourceBounds != null)) {
+    // Older schema-one envelopes may contain bounds without the typed
+    // sourceLocationKind field. Preserve that untyped evidence during
+    // migration; once a kind is present, enforce its geometry contract.
+    if (sourceLocationKind != null &&
+        geometryKind != (sourceBounds != null)) {
       throw ArgumentError(
         'Image/PDF geometry kinds require bounds, and non-geometry kinds must not carry bounds.',
       );
