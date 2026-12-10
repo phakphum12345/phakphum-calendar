@@ -79,6 +79,20 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-4hy6-m98j-dz9f": {
+                        "on-audit": false,
+                        "reason": "False positive for Laravel 13.46.0: upstream GHSA-5wcm-3v2w-8362 marks 13.27.0 and later as patched."
+                    },
+                    "PKSA-8qx3-n5y5-vvnd": {
+                        "on-audit": false,
+                        "reason": "False positive for Laravel 13.46.0: upstream GHSA-78fx-h6xr-vch4 affects only versions below 11.44.1 and the 12.0.x line below 12.1.1; Laravel 13.x is outside the affected range."
+                    }
+                }
+            }
         }
     },
     "minimum-stability": "stable",
