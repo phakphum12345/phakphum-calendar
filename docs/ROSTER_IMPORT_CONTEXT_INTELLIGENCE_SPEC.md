@@ -160,6 +160,10 @@ Header indices are context-local and coordinate-space-bound. A global header rev
 
 Text editing that changes observation identity or meaning MUST invalidate dependent geometry/mappings unless the provider supplies a verified stable correspondence. Geometry-only alignment bands are candidate evidence, not cells. No cell rectangle or semantic role may be fabricated from alignment alone.
 
+For image/OCR assignments, a reviewer MUST confirm three distinct semantic source-cell regions for each included assignment: **date**, **person**, and **shift**. Each region MUST be drawn or corrected over the exact cropped bitmap supplied to the OCR provider, bound to the crop fingerprint and the same normalized coordinate space as its selected observations, and contain every selected observation for that role. The shift-cell region is also the assignment's source bounding box. Missing, stale, cross-coordinate-space, or non-containing regions MUST block conversion. Word boxes, alignment bands, row/column intersections, and neighboring text MUST NOT be promoted automatically to cell boundaries.
+
+The crop bitmap may be held in memory for review but MUST NOT be copied into the canonical Schedule or durable provenance by default. Persist only the reviewer-confirmed normalized regions, role-to-observation IDs, source/crop fingerprints, coordinate-space identifier and reviewer/timestamp. Map crop regions back to original-image coordinates only when the measured crop transform is known; otherwise retain crop-relative coordinates and declare the original transform unknown. Legacy journal records without role-specific cell regions remain readable, but new image imports MUST satisfy all three role-region checks.
+
 ## 8. Calendar and date resolution
 
 Each Context MUST independently record:
