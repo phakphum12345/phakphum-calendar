@@ -2276,8 +2276,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         include: include,
         employeeId: include ? employeeId : null,
         shiftTemplateId: templateId,
-        startTime: hasManualTime ? manualStart : null,
-        endTime: hasManualTime ? manualEnd : null,
+        startTime: include && hasManualTime ? manualStart : null,
+        endTime: include && hasManualTime ? manualEnd : null,
         reviewerId: reviewerId,
         reviewedAtUtc: reviewedAt,
       );
