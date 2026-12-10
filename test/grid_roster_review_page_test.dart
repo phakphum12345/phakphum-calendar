@@ -1663,7 +1663,7 @@ void main() {
       final reviewScrollable = find.descendant(
         of: reviewList,
         matching: find.byType(Scrollable),
-      );
+      ).first;
       await tester.scrollUntilVisible(
         saveLayout,
         240,
