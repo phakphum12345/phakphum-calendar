@@ -478,9 +478,10 @@ class GridRosterImportWorkflow {
 
     try {
       final localSnapshot = await journal.recover(scheduleId);
+      final remoteSnapshots = await _remoteSnapshots(scheduleId);
       final candidates = <GridRosterBundleJournalSnapshot>[
         if (localSnapshot != null) localSnapshot,
-        ...await _remoteSnapshots(scheduleId),
+        ...remoteSnapshots,
       ];
       final liveFingerprint =
           live == null ? null : scheduleFingerprint(live);
@@ -612,9 +613,10 @@ class GridRosterImportWorkflow {
 
     try {
       final localSnapshot = await journal.recover(assessment.scheduleId);
+      final remoteSnapshots = await _remoteSnapshots(assessment.scheduleId);
       final candidates = <GridRosterBundleJournalSnapshot>[
         if (localSnapshot != null) localSnapshot,
-        ...await _remoteSnapshots(assessment.scheduleId),
+        ...remoteSnapshots,
       ];
       final snapshot = _newestJournalSnapshot(
         candidates.where(
