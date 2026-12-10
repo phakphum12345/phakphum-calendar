@@ -2339,7 +2339,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
 
   String _time(Duration? value) {
     if (value == null) return '--:--';
-    return '\${value.inHours.remainder(24).toString().padLeft(2, '0')}:'
-        '\${value.inMinutes.remainder(60).toString().padLeft(2, '0')}';
+    return '${value.inHours.remainder(24).toString().padLeft(2, '0')}:'
+        '${value.inMinutes.remainder(60).toString().padLeft(2, '0')}';
   }
 }
