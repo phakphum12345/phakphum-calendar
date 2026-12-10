@@ -8,6 +8,7 @@ import 'package:phakphum_calendar/domain/entities/department.dart';
 import 'package:phakphum_calendar/domain/entities/employee.dart';
 import 'package:phakphum_calendar/domain/entities/schedule.dart';
 import 'package:phakphum_calendar/domain/entities/schedule_month.dart';
+import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/domain/repositories/schedule_repository.dart';
 import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_import_workflow.dart';
@@ -406,7 +407,28 @@ void main() {
     final session = const GridRosterReviewSessionBuilder().build(
       report: report,
       employees: const [],
-      shiftTemplates: const [],
+      shiftTemplates: const [
+        ShiftTemplate(
+          id: 'context-gen',
+          code: 'GEN',
+          name: 'GEN',
+          shortName: 'GEN',
+          startTime: Duration(hours: 8),
+          endTime: Duration(hours: 16),
+          color: 0xff123456,
+          workingHours: 8,
+        ),
+        ShiftTemplate(
+          id: 'context-unrelated',
+          code: 'XOPD',
+          name: 'X-OPD',
+          shortName: 'XOPD',
+          startTime: Duration(hours: 9),
+          endTime: Duration(hours: 17),
+          color: 0xff654321,
+          workingHours: 8,
+        ),
+      ],
       sourceFingerprint: 'sha256:context-ui',
       targetScheduleId: 'schedule-context-ui',
       targetScheduleRevision: 'absent:schedule-context-ui',
@@ -429,7 +451,28 @@ void main() {
             targetExisted: false,
           ),
           employees: const [],
-          shiftTemplates: const [],
+          shiftTemplates: const [
+            ShiftTemplate(
+              id: 'context-gen',
+              code: 'GEN',
+              name: 'GEN',
+              shortName: 'GEN',
+              startTime: Duration(hours: 8),
+              endTime: Duration(hours: 16),
+              color: 0xff123456,
+              workingHours: 8,
+            ),
+            ShiftTemplate(
+              id: 'context-unrelated',
+              code: 'XOPD',
+              name: 'X-OPD',
+              shortName: 'XOPD',
+              startTime: Duration(hours: 9),
+              endTime: Duration(hours: 17),
+              color: 0xff654321,
+              workingHours: 8,
+            ),
+          ],
         ),
       ),
     );
@@ -444,6 +487,8 @@ void main() {
     expect(find.text('เขตเวลา'), findsOneWidget);
     expect(find.text('บุคลากรที่อนุญาตใน Section นี้'), findsOneWidget);
     expect(find.text('Template เวลาแบบตรงชื่อเวรต้นฉบับ (ไม่บังคับ)'), findsOneWidget);
+    expect(find.text('GEN — GEN'), findsOneWidget);
+    expect(find.text('XOPD — X-OPD'), findsNothing);
   });
 
   testWidgets('reviewer can explicitly confirm OCR header axes', (
