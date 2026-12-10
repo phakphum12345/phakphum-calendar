@@ -361,7 +361,11 @@ void main() {
       employeeHeaderIndex: 0,
       reviewerId: 'reviewer-ocr',
       reviewedAtUtc: DateTime.utc(2026, 12, 7, 12),
-      sourceObservationIds: const ['ocr-observation-0001'],
+      sourceObservationIds: const [
+        'ocr-observation-0001',
+        'ocr-observation-0002',
+        'ocr-observation-0003',
+      ],
     );
     final json = jsonDecode(codec.encode(fixture(ocrLayoutReview: review)))
         as Map<String, Object?>;
