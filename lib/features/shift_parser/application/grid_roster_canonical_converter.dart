@@ -527,13 +527,24 @@ class GridRosterCanonicalConverter {
           ...mapping.employeeObservationIds,
           ...mapping.shiftObservationIds,
         ];
+        final cellBounds = mapping.cellBounds;
+        final shiftEvidenceContained = cellBounds != null &&
+            mapping.shiftObservationIds.every((id) {
+              final bounds = observations[id]?.bounds;
+              return bounds != null &&
+                  bounds.left >= cellBounds.left &&
+                  bounds.top >= cellBounds.top &&
+                  bounds.right <= cellBounds.right &&
+                  bounds.bottom <= cellBounds.bottom;
+            });
         if (layout == null ||
             mapping.sourceAssignmentId != entry.key ||
             mapping.sourceFingerprint != session.sourceFingerprint ||
             mapping.coordinateSpace != layout.coordinateSpace ||
             selected.any((id) => !observations.containsKey(id)) ||
             selected.any((id) => !layout.sourceObservationIds.contains(id)) ||
-            selected.any((id) => observations[id]!.coordinateSpace != mapping.coordinateSpace)) {
+            selected.any((id) => observations[id]!.coordinateSpace != mapping.coordinateSpace) ||
+            (session.imageProvenance != null && !shiftEvidenceContained)) {
           throw const GridRosterCanonicalConversionException(
             'OCR cell mapping is stale or references evidence outside its confirmed section layout.',
           );
