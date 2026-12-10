@@ -34,7 +34,11 @@ void main() {
       session.assignments.single.identity.candidates.single.employee.id,
       'employee-1',
     );
-    expect(session.assignments.single.shiftRule.code, 'UG');
+    expect(
+      session.assignments.single.shiftRule.status,
+      MonthlyRosterShiftRuleStatus.unsupportedLabel,
+    );
+    expect(session.assignments.single.shiftRule.code, isNull);
     expect(session.requiresHumanReview, isTrue);
     expect(session.canCommit, isFalse);
     expect(session.assignments.single.canCommit, isFalse);
