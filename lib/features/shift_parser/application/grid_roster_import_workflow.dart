@@ -480,7 +480,7 @@ class GridRosterImportWorkflow {
       final localSnapshot = await journal.recover(scheduleId);
       final remoteSnapshots = await _remoteSnapshots(scheduleId);
       final candidates = <GridRosterBundleJournalSnapshot>[
-        if (localSnapshot != null) localSnapshot,
+        ?localSnapshot,
         ...remoteSnapshots,
       ];
       final liveFingerprint =
@@ -704,7 +704,8 @@ class GridRosterImportWorkflow {
     final gateway = remoteJournalGateway;
     if (gateway == null) return const [];
     if (gateway is GridRosterImportJournalCandidateGateway) {
-      return gateway.recoverCandidates(scheduleId);
+      return (gateway as GridRosterImportJournalCandidateGateway)
+          .recoverCandidates(scheduleId);
     }
     final snapshot = await gateway.recover(scheduleId);
     return snapshot == null ? const [] : [snapshot];
