@@ -1523,9 +1523,7 @@ class MonthlyRosterShiftAdapter {
     }
 
     return MonthlyRosterShiftRuleResolution(
-      status: matchingTemplates.isEmpty
-          ? MonthlyRosterShiftRuleStatus.builtInRule
-          : MonthlyRosterShiftRuleStatus.configuredTemplate,
+      status: MonthlyRosterShiftRuleStatus.configuredTemplate,
       code: rule.code,
       startTime: Duration(
         hours: rule.startHour,
@@ -1571,109 +1569,9 @@ class MonthlyRosterShiftAdapter {
       );
     }
 
-    final value = label
-        .toUpperCase()
-        .replaceAll(RegExp(r'[\s.\-_]+'), '');
-    if (value == 'ER' || value == 'CT') {
-      return _MonthlyShiftRule(
-        code: 'U$value',
-        startHour: 8,
-        startMinute: 0,
-        endHour: 16,
-        endMinute: 0,
-      );
-    }
-    if (value == 'GEN') {
-      return const _MonthlyShiftRule(
-        code: 'UG',
-        startHour: 7,
-        startMinute: 30,
-        endHour: 12,
-        endMinute: 0,
-        category: ShiftCategory.clinic,
-      );
-    }
-    if (value == 'GENบ่าย' || value == 'AG') {
-      return const _MonthlyShiftRule(
-        code: 'AG',
-        startHour: 16,
-        startMinute: 30,
-        endHour: 20,
-        endMinute: 0,
-        category: ShiftCategory.clinic,
-      );
-    }
-    if (value.contains('14ชั้น')) {
-      return const _MonthlyShiftRule(
-        code: 'U14',
-        startHour: 7,
-        startMinute: 0,
-        endHour: 8,
-        endMinute: 0,
-      );
-    }
-
-    final p = RegExp(r'^P([1-4])(เช้า|บ่าย|ดึก)$').firstMatch(value);
-    if (p != null) {
-      final base = 'P${p.group(1)}';
-      return switch (p.group(2)) {
-        'เช้า' => _MonthlyShiftRule(
-          code: 'U$base',
-          startHour: 8,
-          startMinute: 0,
-          endHour: 16,
-          endMinute: 0,
-        ),
-        'บ่าย' => _MonthlyShiftRule(
-          code: 'A$base',
-          startHour: 16,
-          startMinute: 0,
-          endHour: 0,
-          endMinute: 0,
-        ),
-        'ดึก' => _MonthlyShiftRule(
-          code: 'N$base',
-          startHour: 0,
-          startMinute: 0,
-          endHour: 8,
-          endMinute: 0,
-        ),
-        _ => null,
-      };
-    }
-
-    for (final base in const ['CTIPD', 'CTER', 'IPD', 'ER']) {
-      if (!value.startsWith(base)) continue;
-      final period = value.substring(base.length);
-      if (period == 'เช้า') {
-        return _MonthlyShiftRule(
-          code: 'U$base',
-          startHour: 8,
-          startMinute: 0,
-          endHour: 16,
-          endMinute: 0,
-        );
-      }
-      if (period == 'บ่าย') {
-        final overnight = base != 'ER';
-        return _MonthlyShiftRule(
-          code: 'A$base',
-          startHour: 16,
-          startMinute: 0,
-          endHour: overnight ? 8 : 0,
-          endMinute: 0,
-        );
-      }
-      if (period == 'ดึก' && base == 'ER') {
-        return const _MonthlyShiftRule(
-          code: 'NER',
-          startHour: 0,
-          startMinute: 0,
-          endHour: 8,
-          endMinute: 0,
-        );
-      }
-    }
+    // Source labels are never translated by a global built-in dictionary.
+    // A configured, context-scoped ShiftTemplate supplies time semantics;
+    // otherwise the exact source label remains unresolved for reviewer mapping.
     return null;
   }
 
