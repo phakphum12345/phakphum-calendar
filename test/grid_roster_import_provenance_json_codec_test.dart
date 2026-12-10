@@ -210,7 +210,7 @@ void main() {
       decoded.assignments.first.ocrCellMapping!.shiftObservationId,
       'ocr-observation-0002',
     );
-    expect(decoded.assignments.first.sourceLocationKind, RosterSourceLocationKind.originalGridCell);
+    expect(decoded.assignments.first.sourceLocationKind, RosterSourceLocationKind.imageBoundingBox);
     expect(decoded.assignments.last.sourceLocationKind, RosterSourceLocationKind.imageBoundingBox);
     expect(decoded.assignments.last.sourceBounds?.right, 0.4);
     expect(decoded.diagnostics.single.code, 'identity_ambiguous');
