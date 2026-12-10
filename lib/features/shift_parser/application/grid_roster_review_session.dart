@@ -164,7 +164,6 @@ class GridRosterReviewSessionBuilder {
           shiftRule: shiftAdapter.resolveRuleForLabel(
             assignment.rowLabel,
             shiftTemplates: scopedTemplates,
-            allowBuiltInRules: !isolateSections,
           ),
           sectionBlocked: blocked,
           contextId: contextId,
