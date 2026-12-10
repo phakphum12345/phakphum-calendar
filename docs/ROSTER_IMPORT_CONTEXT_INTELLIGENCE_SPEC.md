@@ -204,6 +204,13 @@ Shift rules MUST be scoped to the owning context, organization policy and effect
 
 A rule may include code, display label, category, start time, end time, end-day offset, timezone, location, duration/pay metadata and source/approval. Missing values remain unresolved.
 
+**Source-label fidelity is mandatory:**
+
+- Preserve the shift label read from the source as the canonical Schedule display name. A configured shift template may provide the canonical template identity, time, category, color and compensation metadata, but MUST NOT rename the source label.
+- Do not use an application-wide hard-coded alias table to translate labels into codes or times. Public registries and historical examples are suggestions/evidence only, never a global time authority.
+- An unfamiliar label remains visible and unresolved until a reviewer selects or defines an explicitly scoped shift rule. Never discard it, silently substitute a familiar label, or invent its time.
+- One canonical shift-template identity MUST represent one source shift label in a given Schedule. Distinct source labels that share times require distinct template identities so existing Shift Pay rules remain unambiguous.
+
 - Do not infer a shift from color, row position or a code used by another context alone.
 - Support overnight and cross-midnight shifts, daylight-saving transitions where applicable, split shifts and nonstandard durations.
 - Distinguish shift identity from display label and compensation rule.
