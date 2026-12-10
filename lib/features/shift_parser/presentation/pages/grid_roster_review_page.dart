@@ -1730,6 +1730,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               const Text('ยังไม่มีหลักฐาน 2 มิติพอสำหรับยืนยัน Layout'),
             if (widget.sourceImageBytes != null &&
                 session.imageProvenance != null &&
+                session.sourceObservations.isNotEmpty &&
                 geometryAssignmentId != null) ...[
               const Divider(),
               const Text(
