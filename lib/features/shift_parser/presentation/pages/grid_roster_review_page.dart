@@ -2192,6 +2192,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       final hasManualTime = startText.isNotEmpty || endText.isNotEmpty;
       final manualStart = _parseTimeText(startText);
       final manualEnd = _parseTimeText(endText);
+      if (include && hasManualTime && templateId != null) {
+        setState(() => _error =
+            'กรุณาเลือกใช้ Template เวลา หรือกรอกเวลาเองอย่างใดอย่างหนึ่ง สำหรับ ${review.source.sourceCell}');
+        return;
+      }
       if (include && hasManualTime &&
           (manualStart == null || manualEnd == null)) {
         setState(() => _error =
@@ -2323,12 +2328,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       '${value.day.toString().padLeft(2, '0')}';
 
   Duration? _parseTimeText(String value) {
-    final match = RegExp(r'^([01]\\d|2[0-3]):([0-5]\\d)
-    return '${value.inHours.remainder(24).toString().padLeft(2, '0')}:'
-        '${value.inMinutes.remainder(60).toString().padLeft(2, '0')}';
-  }
-}
-)
+    final match = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$')
         .firstMatch(value.trim());
     if (match == null) return null;
     return Duration(
@@ -2339,7 +2339,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
 
   String _time(Duration? value) {
     if (value == null) return '--:--';
-    return '${value.inHours.remainder(24).toString().padLeft(2, '0')}:'
-        '${value.inMinutes.remainder(60).toString().padLeft(2, '0')}';
+    return '\${value.inHours.remainder(24).toString().padLeft(2, '0')}:'
+        '\${value.inMinutes.remainder(60).toString().padLeft(2, '0')}';
   }
 }
