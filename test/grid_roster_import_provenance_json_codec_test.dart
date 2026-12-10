@@ -374,6 +374,20 @@ void main() {
     expect(decoded.ocrLayoutReview!.employeeHeaderIndices, [0]);
   });
 
+  test('continues decoding legacy image assignments without OCR cell mappings', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final assignments = provenance['assignments']! as List<Object?>;
+    final assignment = assignments.first! as Map<String, Object?>;
+    assignment.remove('ocrCellMapping');
+
+    final decoded = codec.decode(jsonEncode(json));
+
+    expect(decoded.imageProvenance, isNotNull);
+    expect(decoded.assignments.first.ocrCellMapping, isNull);
+    expect(decoded.assignments.first.reviewDecision, GridRosterReviewDecision.include);
+  });
+
   test('rejects journal cell bounds that do not contain selected shift evidence', () {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     final provenance = json['provenance']! as Map<String, Object?>;
