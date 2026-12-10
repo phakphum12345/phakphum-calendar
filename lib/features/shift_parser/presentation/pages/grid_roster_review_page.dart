@@ -1582,6 +1582,10 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             ? null
             : geometryAssignmentIds.first;
     final geometryRole = _selectedOcrGeometryRoleBySection[id] ?? 'shift';
+    final selectedGeometryBounds = geometryAssignmentId == null
+        ? const <String, RosterSourceBounds>{}
+        : _ocrCellBoundsByAssignment[geometryAssignmentId] ??
+            const <String, RosterSourceBounds>{};
 
     Widget buildHeaderChoices({
       required String label,
@@ -1804,6 +1808,12 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                             _selectedOcrGeometryRoleBySection[id] = value;
                           }
                         }),
+              ),
+              Text(
+                'ยืนยันแล้ว: วันที่ ${selectedGeometryBounds.containsKey('date') ? '✓' : 'ยังไม่ครบ'} • '
+                'บุคลากร ${selectedGeometryBounds.containsKey('employee') ? '✓' : 'ยังไม่ครบ'} • '
+                'เวร ${selectedGeometryBounds.containsKey('shift') ? '✓' : 'ยังไม่ครบ'}',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 8),
               RosterImageCellBoundsEditor(
