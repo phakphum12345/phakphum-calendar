@@ -840,7 +840,7 @@ class GridRosterCanonicalConverter {
   }
 
   static String _normalizeShiftLabel(String value) =>
-      value.trim().replaceAll(RegExp(r'\\s+'), '').toLowerCase();
+      value.trim().replaceAll(RegExp(r'\s+'), '').toLowerCase();
 
   static String _builtInShiftId(String code, Duration start, Duration end) =>
       'grid_builtin_${code}_${start.inMinutes}_${end.inMinutes}';
