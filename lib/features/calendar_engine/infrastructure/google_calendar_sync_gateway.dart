@@ -263,6 +263,19 @@ class GoogleCalendarSyncGateway
     }
   }
 
+  @override
+  Future<ManagedCalendarEvent?> getEventById({
+    required String eventId,
+    required String calendarId,
+  }) async {
+    final event = await _readEvent(calendarId, eventId);
+    if (event == null) return null;
+    return _toManaged(
+      event,
+      _managedSyncId(event) ?? 'legacy:$eventId',
+    );
+  }
+
   Future<calendar.Event?> _readEvent(String calendarId, String eventId) async {
     final request = http.Request('GET', _eventUri(calendarId, eventId));
     final response = await _send(request);
