@@ -199,6 +199,12 @@ void main() {
       httpClient: client,
     );
 
+    final candidates = await gateway.recoverCandidates(schedule.id);
+    expect(candidates, hasLength(2));
+    expect(
+      candidates.map((candidate) => candidate.provenance.importRunId),
+      [committed.importRunId, newerProvenance.importRunId],
+    );
     final recovered = await gateway.recover(schedule.id);
 
     expect(recovered, isNotNull);
