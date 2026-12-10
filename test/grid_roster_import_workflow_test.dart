@@ -546,6 +546,24 @@ void main() {
             shiftObservationId: 'ocr-shift',
             reviewerId: 'image-reviewer',
             reviewedAtUtc: createdAt,
+            dateCellBounds: RosterSourceBounds(
+              left: 0.05,
+              top: 0.05,
+              right: 0.35,
+              bottom: 0.20,
+            ),
+            employeeCellBounds: RosterSourceBounds(
+              left: 0.05,
+              top: 0.30,
+              right: 0.35,
+              bottom: 0.45,
+            ),
+            shiftCellBounds: RosterSourceBounds(
+              left: 0.55,
+              top: 0.30,
+              right: 0.85,
+              bottom: 0.45,
+            ),
           ),
         },
       );
