@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/department.dart';
 import 'package:phakphum_calendar/domain/entities/employee.dart';
+import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/domain/entities/schedule.dart';
 import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/domain/entities/schedule_month.dart';
@@ -229,7 +230,7 @@ void main() {
       targetScheduleId: 'schedule-1',
       targetScheduleName: 'November roster',
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
     );
     expect(result, isA<Success<GridRosterImportReviewContext>>());
     return (result as Success<GridRosterImportReviewContext>).value;
@@ -248,10 +249,11 @@ void main() {
     final result = (usingWorkflow ?? workflow).convert(
       context: context,
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
       decisions: {
         sourceId: GridRosterAssignmentDecision(
           include: true,
+          shiftTemplateId: _genTemplate.id,
           employeeId: _employee.id,
           reviewerId: 'reviewer-1',
           reviewedAtUtc: createdAt,
@@ -1362,6 +1364,17 @@ MonthlyRosterParseReport _report() {
     sourceFingerprint: 'sha256:source-1',
   );
 }
+
+const _genTemplate = ShiftTemplate(
+  id: 'template-gen',
+  code: 'GEN',
+  name: 'GEN clinic',
+  shortName: 'GEN',
+  startTime: Duration(hours: 7, minutes: 30),
+  endTime: Duration(hours: 12),
+  color: 0xff123456,
+  workingHours: 4.5,
+);
 
 const _department = Department(id: 'd1', code: 'D1', name: 'Department');
 const _employee = Employee(
