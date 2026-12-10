@@ -935,8 +935,8 @@ void main() {
     final recovered = await journal.recover('schedule-1');
     expect(recovered, isNotNull);
     expect(
-      scheduleCodec.encode(recovered!.schedule),
-      scheduleCodec.encode(repository.value!),
+      const ScheduleJsonCodec().encode(recovered!.schedule),
+      const ScheduleJsonCodec().encode(repository.value!),
     );
     expect(
       recovered.provenance.acceptedScheduleFingerprint,
