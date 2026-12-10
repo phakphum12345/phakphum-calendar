@@ -22,11 +22,16 @@ class GridRosterAssignmentDecision {
     required this.reviewedAtUtc,
     this.employeeId,
     this.shiftTemplateId,
+    this.startTime,
+    this.endTime,
   });
 
   final bool include;
   final String? employeeId;
   final String? shiftTemplateId;
+  /// Reviewer-entered local shift times when no trusted time rule exists.
+  final Duration? startTime;
+  final Duration? endTime;
   final String reviewerId;
   final DateTime reviewedAtUtc;
 }
@@ -231,8 +236,7 @@ class GridRosterCanonicalConverter {
             }
             if (decision.include &&
                 (!context.hasValidTimeZone ||
-                    context.employeeIds.isEmpty ||
-                    context.shiftTemplateIds.isEmpty)) {
+                    context.employeeIds.isEmpty)) {
               throw GridRosterCanonicalConversionException(
                 'Section $sectionId has an incomplete Context configuration.',
               );
@@ -268,6 +272,21 @@ class GridRosterCanonicalConverter {
         };
         if (rule.status == MonthlyRosterShiftRuleStatus.configuredTemplate) {
           templateId = rule.templateId;
+        }
+        final hasManualTime = decision.startTime != null || decision.endTime != null;
+        if ((decision.startTime == null) != (decision.endTime == null)) {
+          throw GridRosterCanonicalConversionException(
+            'Manual shift time for $sourceId must include both start and end.',
+          );
+        }
+        if (hasManualTime && decision.shiftTemplateId != null) {
+          throw GridRosterCanonicalConversionException(
+            'Choose either a shift template or manually confirmed times for $sourceId, not both.',
+          );
+        }
+        if (hasManualTime) {
+          templateId = null;
+          ruleKind = GridRosterShiftRuleKind.unsupportedLabel;
         }
         if (decision.shiftTemplateId != null) {
           final selectedTemplate = templateById[decision.shiftTemplateId!];
@@ -330,25 +349,25 @@ class GridRosterCanonicalConverter {
               workingHours: template.workingHours,
             );
           } else {
-            if (!rule.isResolved ||
-                rule.startTime == null ||
-                rule.endTime == null ||
-                rule.code == null) {
+            final start = decision.startTime ?? rule.startTime;
+            final end = decision.endTime ?? rule.endTime;
+            final sourceShiftName = source.rowLabel.trim();
+            if (sourceShiftName.isEmpty || start == null || end == null) {
               throw GridRosterCanonicalConversionException(
-                'Included assignment $sourceId has no resolved shift rule or explicit template selection.',
+                'Included assignment $sourceId needs a source shift label and confirmed start/end times. '
+                'Enter both times or select an optional time template.',
               );
             }
-            final start = rule.startTime!;
-            final end = rule.endTime!;
             final endForDuration = end <= start
                 ? end + const Duration(days: 1)
                 : end;
             final category = rule.category ?? ShiftCategory.own;
-            final shiftId = _builtInShiftId(rule.code!, start, end);
+            final code = hasManualTime ? sourceShiftName : rule.code!;
+            final shiftId = _builtInShiftId(code, start, end);
             shift = ShiftType(
               id: shiftId,
-              code: rule.code!,
-              name: source.rowLabel,
+              code: code,
+              name: sourceShiftName,
               color: category.colorValue,
               startTime: start,
               endTime: end,
@@ -371,8 +390,8 @@ class GridRosterCanonicalConverter {
               priorShiftType.endTime != resolvedShift.endTime ||
               priorShiftType.workingHours != resolvedShift.workingHours) {
             throw GridRosterCanonicalConversionException(
-              'One shift template cannot represent multiple source labels in the same import. '
-              'Create a separate template for each distinct source shift name.',
+              'Conflicting shift definitions share one canonical ID in this import. '
+              'Review the source label and confirmed times.',
             );
           }
         } else if (decision.employeeId != null &&
