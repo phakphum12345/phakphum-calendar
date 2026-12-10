@@ -254,6 +254,8 @@ void main() {
     expect(decoded.regionCandidates, isEmpty);
     expect(decoded.imageProvenance, isNull);
     expect(decoded.sourceObservations, isEmpty);
+    expect(decoded.ocrLayoutReview, isNull);
+    expect(decoded.sectionOcrLayoutReviews, isEmpty);
     expect(decoded.assignments.first.sourceLocationKind, isNull);
   });
 
