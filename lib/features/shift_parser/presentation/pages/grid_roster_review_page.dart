@@ -2044,6 +2044,22 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     );
   }
 
+  void _updateOcrRoleObservations({
+    required String sourceId,
+    required String role,
+    required List<String> observationIds,
+    required Map<String, List<String>> selections,
+  }) {
+    setState(() {
+      selections[sourceId] = observationIds;
+      final bounds = _ocrCellBoundsByAssignment[sourceId];
+      bounds?.remove(role);
+      if (bounds != null && bounds.isEmpty) {
+        _ocrCellBoundsByAssignment.remove(sourceId);
+      }
+    });
+  }
+
   Widget _buildOcrCellMappingControls(String sourceId, String sectionId) {
     final allowed = _ocrObservationIdsBySection[sectionId] ?? const <String>[];
     final observations = _reviewContext.session.sourceObservations
@@ -2096,17 +2112,32 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           selector(
             label: 'หลักฐานวันที่',
             selectedIds: _ocrDateObservationsByAssignment[sourceId] ?? const [],
-            onChanged: (value) => setState(() => _ocrDateObservationsByAssignment[sourceId] = value),
+            onChanged: (value) => _updateOcrRoleObservations(
+              sourceId: sourceId,
+              role: 'date',
+              observationIds: value,
+              selections: _ocrDateObservationsByAssignment,
+            ),
           ),
           selector(
             label: 'หลักฐานชื่อบุคลากร',
             selectedIds: _ocrEmployeeObservationsByAssignment[sourceId] ?? const [],
-            onChanged: (value) => setState(() => _ocrEmployeeObservationsByAssignment[sourceId] = value),
+            onChanged: (value) => _updateOcrRoleObservations(
+              sourceId: sourceId,
+              role: 'employee',
+              observationIds: value,
+              selections: _ocrEmployeeObservationsByAssignment,
+            ),
           ),
           selector(
             label: 'หลักฐานรหัส/ประเภทเวร',
             selectedIds: _ocrShiftObservationsByAssignment[sourceId] ?? const [],
-            onChanged: (value) => setState(() => _ocrShiftObservationsByAssignment[sourceId] = value),
+            onChanged: (value) => _updateOcrRoleObservations(
+              sourceId: sourceId,
+              role: 'shift',
+              observationIds: value,
+              selections: _ocrShiftObservationsByAssignment,
+            ),
           ),
         ],
       ),
