@@ -287,7 +287,7 @@ class GridRosterCanonicalConverter {
         }
         if (hasManualTime) {
           templateId = null;
-          ruleKind = GridRosterShiftRuleKind.unsupportedLabel;
+          ruleKind = GridRosterShiftRuleKind.reviewerConfirmedTime;
         }
         if (decision.shiftTemplateId != null) {
           final selectedTemplate = templateById[decision.shiftTemplateId!];
