@@ -218,17 +218,20 @@ class BackendGridRosterImportJournalGateway
         GridRosterBundleJournalSnapshot(
           schedule: schedule,
           provenance: provenance,
-          generation: 0,
+          generation:
+              int.tryParse(record['id']?.toString() ?? '') ?? candidates.length + 1,
           journaledAtUtc: journaledAtUtc,
         ),
       );
     }
 
-    candidates.sort(
-      (left, right) => left.journaledAtUtc!.compareTo(
+    candidates.sort((left, right) {
+      final timeOrder = left.journaledAtUtc!.compareTo(
         right.journaledAtUtc!,
-      ),
-    );
+      );
+      if (timeOrder != 0) return timeOrder;
+      return left.generation.compareTo(right.generation);
+    });
     return List.unmodifiable(candidates);
   }
 
