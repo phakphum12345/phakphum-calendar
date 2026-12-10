@@ -4,6 +4,7 @@ import 'package:phakphum_calendar/features/shift_parser/application/monthly_rost
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_sync_period_filter.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
+import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/models/roster_period.dart';
 
 void main() {
@@ -14,6 +15,18 @@ void main() {
         .parseForWorkersWithDiagnostics(
           report,
           targetNames: const ['นาย ทดสอบ'],
+          shiftTemplates: const [
+            ShiftTemplate(
+              id: 'template-er',
+              code: 'ER',
+              name: 'ER',
+              shortName: 'ER',
+              startTime: Duration(hours: 8),
+              endTime: Duration(hours: 16),
+              color: 0xff123456,
+              workingHours: 8,
+            ),
+          ],
         );
 
     expect(report.sections, hasLength(1));
