@@ -202,14 +202,16 @@ void main() {
   }
 
   GridRosterCanonicalConversionResult convertContext(
-    GridRosterImportReviewContext context,
-  ) {
+    GridRosterImportReviewContext context, {
+    String runId = 'workflow-run-1',
+    GridRosterImportWorkflow? usingWorkflow,
+  }) {
     final source = context.session.assignments.single.source;
     final sourceId = GridRosterCanonicalConverter.assignmentId(
       context.session.sourceFingerprint,
       source,
     );
-    final result = workflow.convert(
+    final result = (usingWorkflow ?? workflow).convert(
       context: context,
       employees: [_employee],
       shiftTemplates: const [],
@@ -221,7 +223,7 @@ void main() {
           reviewedAtUtc: createdAt,
         ),
       },
-      importRunId: 'workflow-run-1',
+      importRunId: runId,
       parserVersion: 'grid-parser/1',
       createdAtUtc: createdAt,
     );
@@ -899,6 +901,47 @@ void main() {
 
     expect(result, isA<PersistenceFailure<GridRosterImportReviewContext>>());
     expect(unversioned.saveCount, 0);
+  });
+
+  test('serializes concurrent commits across workflow instances for one Schedule', () async {
+    final context = await prepareContext();
+    final secondWorkflow = GridRosterImportWorkflow(
+      scheduleRepository: repository,
+      journal: GridRosterBundleJournal(store: store),
+    );
+    final firstConversion = convertContext(
+      context,
+      runId: 'parallel-import-a',
+    );
+    final secondConversion = convertContext(
+      context,
+      runId: 'parallel-import-b',
+      usingWorkflow: secondWorkflow,
+    );
+
+    final results = await Future.wait([
+      workflow.commit(context: context, conversion: firstConversion),
+      secondWorkflow.commit(context: context, conversion: secondConversion),
+    ]);
+
+    expect(
+      results.whereType<Success<Schedule>>(),
+      hasLength(1),
+    );
+    expect(
+      results.whereType<Failure<Schedule>>(),
+      hasLength(1),
+    );
+    final recovered = await journal.recover('schedule-1');
+    expect(recovered, isNotNull);
+    expect(
+      scheduleCodec.encode(recovered!.schedule),
+      scheduleCodec.encode(repository.value!),
+    );
+    expect(
+      recovered.provenance.acceptedScheduleFingerprint,
+      workflow.scheduleFingerprint(repository.value!),
+    );
   });
 
   test('Grid commit fails closed when another writer wins after the final read', () async {
