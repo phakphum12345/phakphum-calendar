@@ -257,6 +257,7 @@ void main() {
     expect(decoded.ocrLayoutReview, isNull);
     expect(decoded.sectionOcrLayoutReviews, isEmpty);
     expect(decoded.assignments.first.sourceLocationKind, isNull);
+    expect(decoded.assignments.first.ocrCellMapping, isNull);
   });
 
   test('rejects accepted section bounds that do not match a source candidate', () {
