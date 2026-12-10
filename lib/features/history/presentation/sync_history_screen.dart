@@ -138,18 +138,18 @@ class _SyncHistoryEntryTile extends StatelessWidget {
         entry.status != SyncHistoryStatus.success &&
         entry.serverRunId != null;
 
-    return ListTile(
+    final tile = ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(_iconFor(entry.status)),
       title: Text(_labelFor(entry.status)),
       subtitle: Text(
-        'เริ่ม: ${entry.startedAt.toLocal()}\n'
+        'เริ่ม: ${entry.startedAt.toLocal()}\\n'
         'เพิ่ม ${entry.inserted} · '
         'แก้ไข ${entry.updated} · '
         'ลบ ${entry.deleted} · '
         'ล้มเหลว ${entry.failed} · '
         'รอดำเนินการ ${entry.pending}'
-        '${entry.serverRunId != null ? '\nServer run: ${entry.serverRunId}' : entry.status == SyncHistoryStatus.success ? '' : '\nไม่มี Server Run ID: กู้คืนข้ามอุปกรณ์ไม่ได้'}',
+        '${entry.serverRunId != null ? '\\nServer run: ${entry.serverRunId}' : entry.status == SyncHistoryStatus.success ? '' : '\\nไม่มี Server Run ID: กู้คืนข้ามอุปกรณ์ไม่ได้'}',
       ),
       isThreeLine: true,
       trailing: canRecover
@@ -167,6 +167,69 @@ class _SyncHistoryEntryTile extends StatelessWidget {
               label: const Text('กู้คืน'),
             )
           : null,
+    );
+    if (entry.operations.isEmpty) return tile;
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(left: 16),
+      leading: Icon(_iconFor(entry.status)),
+      title: Text(_labelFor(entry.status)),
+      subtitle: Text(
+        'เริ่ม: ${entry.startedAt.toLocal()}\\n'
+        'เพิ่ม ${entry.inserted} · แก้ไข ${entry.updated} · '
+        'ลบ ${entry.deleted} · ล้มเหลว ${entry.failed} · '
+        'รอดำเนินการ ${entry.pending}',
+      ),
+      trailing: canRecover
+          ? TextButton.icon(
+              onPressed: recovering || !controller.canRecover
+                  ? null
+                  : () => _confirmRecovery(context),
+              icon: recovering
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.replay),
+              label: const Text('กู้คืน'),
+            )
+          : null,
+      children: [
+        for (final operation in entry.operations)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              operation.success
+                  ? Icons.check_circle_outline
+                  : Icons.error_outline,
+              color: operation.success
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.error,
+            ),
+            title: Text(
+              '${_operationLabel(operation.type)} · ${operation.referenceId}',
+            ),
+            subtitle: Text(
+              [
+                if (operation.providerEventId != null)
+                  'Event ID: ${operation.providerEventId}',
+                if (operation.readBackVerified &&
+                    operation.readBackEventId != null)
+                  'Read-back Event ID: ${operation.readBackEventId}',
+                if (operation.readBackVerified &&
+                    operation.readBackEventId == null)
+                  'Read-back: ยืนยันว่า Event ถูกลบแล้ว',
+                if (!operation.readBackVerified)
+                  'Read-back: ยังไม่มีหลักฐานยืนยัน',
+                if (operation.message != null) operation.message!,
+                'Attempts: ${operation.attempts}',
+              ].join('\\n'),
+            ),
+            isThreeLine: true,
+          ),
+      ],
     );
   }
 
@@ -200,6 +263,14 @@ class _SyncHistoryEntryTile extends StatelessWidget {
       SnackBar(content: Text(message)),
     );
   }
+
+  String _operationLabel(String type) => switch (type) {
+    'insert' => 'สร้าง',
+    'update' => 'แก้ไข',
+    'delete' => 'ลบ',
+    'verify' => 'ตรวจสอบ',
+    _ => type,
+  };
 
   IconData _iconFor(SyncHistoryStatus status) {
     return switch (status) {
