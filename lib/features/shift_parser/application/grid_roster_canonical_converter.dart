@@ -322,7 +322,7 @@ class GridRosterCanonicalConverter {
             // same time template cannot overwrite each other's identity.
             shift = ShiftType(
               id: _builtInShiftId(
-                '${template.id}_${sourceShiftName}',
+                '${template.id}_' + sourceShiftName,
                 template.startTime,
                 template.endTime,
               ),
