@@ -166,11 +166,12 @@ void main() {
     expect(rowAssignments.first.sourceCell, 'B33');
     expect(rowAssignments.last.date, DateTime(2026, 12, 15));
     expect(rowAssignments.last.sourceCell, 'AE33');
-    expect(shifts, hasLength(8));
-    expect(shifts.every((shift) => shift.code == 'U14'), isTrue);
-    expect(shifts.first.start, DateTime(2026, 11, 16, 7));
-    expect(shifts.last.start, DateTime(2026, 12, 15, 7));
-    expect(shifts.last.end, DateTime(2026, 12, 15, 8));
+    expect(
+      report.sections.single.rosterRows.single.label,
+      'เวรเช้า14 ชั้น',
+      reason: 'The original shift label must remain available without a global alias.',
+    );
+    expect(shifts, isEmpty);
   });
 
   test('rebuilds assignments and revalidates an explicit date correction', () {
@@ -580,8 +581,14 @@ void main() {
       report,
       targetNames: ['นาย ก', 'นาย ข'],
     );
-    expect(shifts, hasLength(30));
-    expect(shifts.every((shift) => shift.assignedName == 'นาย ก'), isTrue);
+    expect(
+      shifts,
+      isEmpty,
+      reason: 'ER and X-OPD must not receive invented global shift times.',
+    );
+    expect(portable.assignments, hasLength(30));
+    expect(portable.assignments.every((item) => item.rowLabel == 'ER'), isTrue);
+    expect(xopd.assignments.every((item) => item.rowLabel == 'X-OPD'), isTrue);
   });
 
   test('preserves a blank weekday header column beside its numeric day cell', () {
@@ -1033,25 +1040,18 @@ void main() {
       targetNames: ['สมชาย', 'ใจดี'],
     );
 
-    expect(shifts, hasLength(7));
-    expect(shifts.map((shift) => shift.code), [
-      'UP1',
-      'NP2',
-      'UG',
-      'UER',
-      'UCT',
-      'U14',
-      'ACTIPD',
-    ]);
-    expect(shifts.first.start, DateTime(2026, 8, 1, 8));
-    expect(shifts[1].start, DateTime(2026, 8, 2));
-    expect(shifts[1].end, DateTime(2026, 8, 2, 8));
-    expect(shifts.last.start, DateTime(2026, 8, 7, 16));
-    expect(shifts.last.end, DateTime(2026, 8, 8, 8));
-    expect(shifts.every((shift) => shift.assignedName == 'นายสมชาย ใจดี'), isTrue);
-    expect(shifts.map((shift) => shift.cell), [
-      'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10',
-    ]);
+    expect(
+      shifts,
+      isEmpty,
+      reason: 'Source shift labels must not be translated into global aliases or times.',
+    );
+    expect(
+      report.assignments
+          .where((item) => item.workerName == 'นายสมชาย ใจดี')
+          .map((item) => item.rowLabel)
+          .toList(),
+      labels,
+    );
   });
 
 
