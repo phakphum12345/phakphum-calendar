@@ -742,6 +742,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     _included.removeWhere((key, _) => assignmentIds.contains(key));
     _selectedEmployees.removeWhere((key, _) => assignmentIds.contains(key));
     _selectedTemplates.removeWhere((key, _) => assignmentIds.contains(key));
+    _manualStartTimeText.removeWhere((key, _) => assignmentIds.contains(key));
+    _manualEndTimeText.removeWhere((key, _) => assignmentIds.contains(key));
     _ocrDateObservationsByAssignment.removeWhere(
       (key, _) => assignmentIds.contains(key),
     );
@@ -809,6 +811,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           _included[sourceId] = false;
           _selectedEmployees.remove(sourceId);
           _selectedTemplates.remove(sourceId);
+          _manualStartTimeText.remove(sourceId);
+          _manualEndTimeText.remove(sourceId);
           continue;
         }
         final employeeId = _selectedEmployees[sourceId];
@@ -1361,6 +1365,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         _included.clear();
         _selectedEmployees.clear();
         _selectedTemplates.clear();
+        _manualStartTimeText.clear();
+        _manualEndTimeText.clear();
         _dateAnomalyChoices.clear();
         _clearOcrCellMappingsForSection(section);
         _ocrObservationIdsBySection.remove(sectionId);
