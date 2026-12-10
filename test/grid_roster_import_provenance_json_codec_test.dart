@@ -389,7 +389,7 @@ void main() {
 
     expect(
       () => codec.decode(jsonEncode(json)),
-      throwsA(isA<GridRosterProvenanceCodecException>()),
+      throwsArgumentError,
     );
   });
 
