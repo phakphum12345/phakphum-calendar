@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/core/result/result.dart';
@@ -965,6 +968,11 @@ void main() {
           ),
           employees: const [_employee],
           shiftTemplates: const [],
+          sourceImageBytes: Uint8List.fromList(
+            base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+            ),
+          ),
         ),
       ),
     );
@@ -1008,6 +1016,11 @@ void main() {
     expect(find.text('นำรายการนี้เข้า Schedule'), findsOneWidget);
     expect(find.text('OCR Layout / Region ของ Section นี้'), findsOneWidget);
     expect(find.text('เลือก Observation ที่อยู่ในขอบเขตนี้'), findsOneWidget);
+    final cellRoleLabel = find.text('บทบาทของเซลล์ที่กำลังกำหนดกรอบ');
+    await tester.ensureVisible(cellRoleLabel);
+    await tester.pumpAndSettle();
+    expect(cellRoleLabel, findsOneWidget);
+    expect(find.byKey(const ValueKey('roster-image-cell-bounds-canvas')), findsOneWidget);
     final imageEvidenceHeading = find.text('หลักฐานแหล่งที่มาของภาพ');
     await tester.scrollUntilVisible(imageEvidenceHeading, 180, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
