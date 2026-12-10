@@ -682,7 +682,7 @@ void main() {
       targetScheduleId: 'schedule-1',
       targetScheduleName: 'November roster',
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
     );
     expect(reviewResult, isA<Success<GridRosterImportReviewContext>>());
     final context =
@@ -694,6 +694,7 @@ void main() {
           review.source,
         ): GridRosterAssignmentDecision(
           include: true,
+          shiftTemplateId: _genTemplate.id,
           employeeId: _employee.id,
           reviewerId: 'reviewer-1',
           reviewedAtUtc: createdAt,
@@ -702,7 +703,7 @@ void main() {
     final conversion = workflow.convert(
       context: context,
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
       decisions: decisions,
       importRunId: 'end-to-end-grid-run',
       parserVersion: 'grid-parser/1',
