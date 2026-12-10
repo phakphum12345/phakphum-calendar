@@ -74,12 +74,19 @@ jobs:
               -H 'Accept: application/vnd.github+json' \
               "/repos/${REPOSITORY}/actions/workflows/${workflow}/runs?head_sha=${EXPECTED_SHA}&per_page=100" \
               --jq '
-                [.workflow_runs[]
-                 | select(.event == "pull_request")
-                 | select(.head_sha == env.EXPECTED_SHA)
-                 | select(.head_branch == env.EXPECTED_BRANCH)]
-                | sort_by(.run_number, .run_attempt)
-                | last // {}
+                ([.workflow_runs[]
+                  | select(.event == "pull_request")
+                  | select(.head_sha == env.EXPECTED_SHA)
+                  | select(.head_branch == env.EXPECTED_BRANCH)]
+                 | sort_by(.run_number, .run_attempt)) as $runs
+                | ($runs | last // {}) as $latest
+                # A cancelled rerun for the same immutable SHA is not evidence
+                # of a code failure when an earlier exact-SHA run succeeded.
+                | (if $latest.status == "completed" and $latest.conclusion == "cancelled" then
+                     ($runs
+                      | map(select(.status == "completed" and .conclusion == "success"))
+                      | last // $latest)
+                   else $latest end)
                 | [(.status // "missing"), (.conclusion // ""), (.html_url // "")]
                 | @tsv
               ' 2>/dev/null
