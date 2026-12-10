@@ -279,7 +279,12 @@ class GridRosterImportProvenanceJsonCodec {
         ),
         reviewerId: _optionalString(item, 'reviewerId', path),
         reviewedAtUtc: _optionalTimestamp(item, 'reviewedAtUtc', path),
-        ocrCellMapping: _optionalOcrCellMapping(item['ocrCellMapping'], '$path.ocrCellMapping'),
+        // Older schema-one records may retain a semantic mapping after
+        // source observations were omitted. Such mappings cannot be
+        // independently verified, so do not restore dangling evidence.
+        ocrCellMapping: sourceObservations.isEmpty
+            ? null
+            : _optionalOcrCellMapping(item['ocrCellMapping'], '$path.ocrCellMapping'),
       );
     }).toList(growable: false);
     final diagnostics = _array(
