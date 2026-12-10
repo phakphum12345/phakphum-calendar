@@ -54,6 +54,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, bool> _included = {};
   final Map<String, String?> _selectedEmployees = {};
   final Map<String, String?> _selectedTemplates = {};
+  final Map<String, String> _manualStartTimeText = {};
+  final Map<String, String> _manualEndTimeText = {};
   final Map<String, List<String>> _ocrDateObservationsByAssignment = {};
   final Map<String, List<String>> _ocrEmployeeObservationsByAssignment = {};
   final Map<String, List<String>> _ocrShiftObservationsByAssignment = {};
@@ -1894,10 +1896,10 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             ),
           Text(
             rule.isResolved
-                ? 'เวลาอ้างอิงจาก Template: ${rule.code} '
+                ? 'เวลาอ้างอิงจากกฎที่ตั้งค่าไว้: ${rule.code} '
                     '(${_time(rule.startTime)}–${_time(rule.endTime)}) '
                     '— ชื่อเวรใน Schedule จะใช้ชื่อจากต้นฉบับ: ${source.rowLabel}'
-                : 'ยังไม่มี Template กำหนดเวลาให้ชื่อเวรจากต้นฉบับ: ${source.rowLabel}',
+                : 'ยังไม่มีเวลาที่ยืนยันได้สำหรับชื่อเวรต้นฉบับนี้: ${source.rowLabel}',
           ),
           if (included && !blocked &&
               (_reviewContext.session.imageProvenance != null ||
@@ -1937,15 +1939,43 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                   setState(() => _selectedEmployees[sourceId] = value),
             ),
             const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    key: ValueKey('shift-start-$sourceId'),
+                    initialValue: _manualStartTimeText[sourceId] ?? '',
+                    keyboardType: TextInputType.datetime,
+                    decoration: const InputDecoration(
+                      labelText: 'เวลาเริ่ม (HH:mm)',
+                      hintText: 'เช่น 08:00',
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (value) => _manualStartTimeText[sourceId] = value,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextFormField(
+                    key: ValueKey('shift-end-$sourceId'),
+                    initialValue: _manualEndTimeText[sourceId] ?? '',
+                    keyboardType: TextInputType.datetime,
+                    decoration: const InputDecoration(
+                      labelText: 'เวลาสิ้นสุด (HH:mm)',
+                      hintText: 'เช่น 16:00',
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (value) => _manualEndTimeText[sourceId] = value,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               initialValue: _selectedTemplates[sourceId],
               decoration: InputDecoration(
-                labelText: rule.isResolved
-                    ? 'เลือก Template กำหนดเวลาอื่น (ไม่บังคับ)'
-                    : 'เลือก Template เพื่อกำหนดเวลาให้เวรต้นฉบับ',
-                helperText: rule.isResolved
-                    ? 'Template ใช้กำหนดเวลาและชั่วโมงทำงานเท่านั้น ชื่อเวรใน Schedule จะคงตามต้นฉบับ'
-                    : 'เลือก Template ที่กำหนดเวลา/ชั่วโมงทำงานให้เวรนี้ ชื่อเวรจะไม่ถูกเปลี่ยน',
+                labelText: 'Template เวลา (ไม่บังคับ)',
+                helperText: 'ใช้เป็นทางเลือกช่วยกำหนดเวลาเท่านั้น ชื่อเวรใน Schedule จะคงตามต้นฉบับ หากไม่ใช้ Template ให้กรอกเวลาเริ่มและสิ้นสุดด้านบน',
                 border: const OutlineInputBorder(),
               ),
               items: [
@@ -2048,8 +2078,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         final sectionContext = section.context;
         if (sectionContext == null ||
             !sectionContext.hasValidTimeZone ||
-            sectionContext.employeeIds.isEmpty ||
-            sectionContext.shiftTemplateIds.isEmpty) {
+            sectionContext.employeeIds.isEmpty) {
           setState(() => _error =
               'กรุณากำหนดบุคลากร Template และเขตเวลาให้ครบใน Context ของ Section "${sourceSection.title}"');
           return;
@@ -2158,10 +2187,22 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             'กรุณาเลือกพนักงานสำหรับรายการ ${review.source.sourceCell}');
         return;
       }
-      if (include && !review.shiftRule.isResolved &&
-          (templateId == null || templateId.isEmpty)) {
+      final startText = _manualStartTimeText[sourceId]?.trim() ?? '';
+      final endText = _manualEndTimeText[sourceId]?.trim() ?? '';
+      final hasManualTime = startText.isNotEmpty || endText.isNotEmpty;
+      final manualStart = _parseTimeText(startText);
+      final manualEnd = _parseTimeText(endText);
+      if (include && hasManualTime &&
+          (manualStart == null || manualEnd == null)) {
         setState(() => _error =
-            'กรุณาเลือก Shift Template สำหรับรายการ ${review.source.sourceCell}');
+            'กรุณาระบุเวลาเริ่มและเวลาสิ้นสุดเป็น HH:mm ให้ถูกต้องทั้งคู่ สำหรับ ${review.source.sourceCell}');
+        return;
+      }
+      if (include && !review.shiftRule.isResolved &&
+          (templateId == null || templateId.isEmpty) &&
+          !hasManualTime) {
+        setState(() => _error =
+            'ชื่อเวร "${review.source.rowLabel}" ไม่มีเวลาที่ยืนยันได้ กรุณาระบุเวลาเริ่ม–สิ้นสุด หรือเลือก Template เวลาเป็นคำแนะนำ');
         return;
       }
       if (include) {
@@ -2222,6 +2263,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         include: include,
         employeeId: include ? employeeId : null,
         shiftTemplateId: templateId,
+        startTime: hasManualTime ? manualStart : null,
+        endTime: hasManualTime ? manualEnd : null,
         reviewerId: reviewerId,
         reviewedAtUtc: reviewedAt,
       );
@@ -2278,6 +2321,21 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       '${value.year.toString().padLeft(4, '0')}-'
       '${value.month.toString().padLeft(2, '0')}-'
       '${value.day.toString().padLeft(2, '0')}';
+
+  Duration? _parseTimeText(String value) {
+    final match = RegExp(r'^([01]\\d|2[0-3]):([0-5]\\d)
+    return '${value.inHours.remainder(24).toString().padLeft(2, '0')}:'
+        '${value.inMinutes.remainder(60).toString().padLeft(2, '0')}';
+  }
+}
+)
+        .firstMatch(value.trim());
+    if (match == null) return null;
+    return Duration(
+      hours: int.parse(match.group(1)!),
+      minutes: int.parse(match.group(2)!),
+    );
+  }
 
   String _time(Duration? value) {
     if (value == null) return '--:--';
