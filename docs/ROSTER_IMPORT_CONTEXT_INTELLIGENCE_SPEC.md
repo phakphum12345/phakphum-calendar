@@ -105,7 +105,7 @@ The logical pipeline is:
 11. **Review** — show source and interpreted values side-by-side; record explicit decisions and reasons.
 12. **Recompute** — any correction invalidates dependent mappings and findings, then reruns validation.
 13. **Preview and reconcile** — compare against the target Schedule revision without mutating it.
-14. **Commit** — require explicit confirmation and conditional revision/CAS; use a durable PREPARED → conditional Schedule write/read-back → COMMITTED journal protocol, and define recovery for every interruption point. Claim a single atomic transaction only when the Schedule and journal truly share one transactional store; otherwise document the two-store crash-consistency boundary.
+14. **Commit** — require explicit confirmation and conditional revision/CAS; persist and read back PREPARED, then a durable COMMITTED candidate with the accepted Schedule fingerprint, then conditionally write/read back the canonical Schedule. Define recovery for interruption before/after each stage and select a candidate by live accepted fingerprint and base revision. Claim a single atomic transaction only when the Schedule and journal truly share one transactional store; otherwise document the two-store crash-consistency boundary.
 15. **Recover and audit** — read back committed state and recover deterministically after interruption.
 
 Adapters may implement different extraction techniques, but MUST converge on the same context/evidence/review/commit contracts.
