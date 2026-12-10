@@ -254,7 +254,7 @@ void main() {
     final gateway = ReadBackCalendarGateway();
     final start = DateTime(2026, 12, 9, 8);
     final end = DateTime(2026, 12, 9, 16);
-    const command = CalendarSyncCommand(
+    final command = CalendarSyncCommand(
       syncId: 'sync-unchanged',
       title: 'ER เช้า',
       start: DateTime(2026, 12, 9, 8),
