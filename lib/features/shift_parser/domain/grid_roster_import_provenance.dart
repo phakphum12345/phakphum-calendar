@@ -573,6 +573,20 @@ class GridRosterImportProvenance {
               !containsAll(mapping.shiftCellBounds, mapping.shiftObservationIds))) {
         throw ArgumentError('Reviewer-confirmed semantic cell bounds must contain their selected OCR observations.');
       }
+      final shiftCellBounds = mapping.shiftCellBounds;
+      if (shiftCellBounds != null) {
+        final assignmentBounds = assignment.sourceBounds;
+        if (assignment.sourceLocationKind != RosterSourceLocationKind.imageBoundingBox ||
+            assignmentBounds == null ||
+            assignmentBounds.left != shiftCellBounds.left ||
+            assignmentBounds.top != shiftCellBounds.top ||
+            assignmentBounds.right != shiftCellBounds.right ||
+            assignmentBounds.bottom != shiftCellBounds.bottom) {
+          throw ArgumentError(
+            'Assignment source geometry must match the reviewer-confirmed shift cell.',
+          );
+        }
+      }
       if (imageProvenance == null &&
           (mapping.dateCellBounds != null ||
               mapping.employeeCellBounds != null ||
