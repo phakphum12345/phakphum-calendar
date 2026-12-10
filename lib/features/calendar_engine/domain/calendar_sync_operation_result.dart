@@ -28,6 +28,7 @@ class CalendarSyncOperationResult {
     int? attempts,
     bool? readBackVerified,
     String? readBackEventId,
+    bool clearReadBackEventId = false,
   }) =>
       CalendarSyncOperationResult(
         type: type,
@@ -37,6 +38,8 @@ class CalendarSyncOperationResult {
         providerEventId: providerEventId ?? this.providerEventId,
         attempts: attempts ?? this.attempts,
         readBackVerified: readBackVerified ?? this.readBackVerified,
-        readBackEventId: readBackEventId ?? this.readBackEventId,
+        readBackEventId: clearReadBackEventId
+            ? null
+            : readBackEventId ?? this.readBackEventId,
       );
 }
