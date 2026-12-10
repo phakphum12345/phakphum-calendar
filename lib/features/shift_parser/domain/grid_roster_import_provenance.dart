@@ -150,6 +150,7 @@ enum GridRosterShiftRuleKind {
   unresolved,
   configuredTemplate,
   builtInRule,
+  reviewerConfirmedTime,
   ambiguousTemplate,
   unsupportedLabel,
 }
@@ -339,7 +340,8 @@ class GridRosterAssignmentProvenance {
     }
     if (reviewDecision == GridRosterReviewDecision.include &&
         shiftRuleKind != GridRosterShiftRuleKind.configuredTemplate &&
-        shiftRuleKind != GridRosterShiftRuleKind.builtInRule) {
+        shiftRuleKind != GridRosterShiftRuleKind.builtInRule &&
+        shiftRuleKind != GridRosterShiftRuleKind.reviewerConfirmedTime) {
       throw ArgumentError('Included assignments require a resolved shift rule.');
     }
     if (shiftRuleKind == GridRosterShiftRuleKind.configuredTemplate &&
