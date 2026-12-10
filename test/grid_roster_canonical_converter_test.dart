@@ -978,6 +978,38 @@ void main() {
         bottom: 0.44,
       ),
     );
+    final outOfCellMapping = GridRosterOcrCellMapping(
+      sourceAssignmentId: sourceId,
+      sourceFingerprint: session.sourceFingerprint,
+      coordinateSpace: observations.first.coordinateSpace,
+      dateObservationId: 'image-date-1',
+      employeeObservationId: 'image-person',
+      shiftObservationId: 'image-shift',
+      reviewerId: 'reviewer-1',
+      reviewedAtUtc: createdAt,
+      cellBounds: RosterSourceBounds(
+        left: 0.10,
+        top: 0.10,
+        right: 0.30,
+        bottom: 0.20,
+      ),
+    );
+    expect(
+      () => converter.convert(
+        session: session,
+        targetSchedule: Schedule(id: 'schedule-1', name: 'Image OCR'),
+        employees: [_employee],
+        shiftTemplates: const [],
+        decisions: decisions,
+        importRunId: 'run-image-wrong-cell',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: createdAt,
+        ocrLayoutReview: layout,
+        ocrCellMappings: {sourceId: outOfCellMapping},
+      ),
+      throwsA(isA<GridRosterCanonicalConversionException>()),
+    );
+
     final converted = converter.convert(
       session: session,
       targetSchedule: Schedule(id: 'schedule-1', name: 'Image OCR'),
