@@ -142,14 +142,15 @@ class GridRosterImportProvenanceJsonCodec {
               'shiftObservationIds': assignment.ocrCellMapping!.shiftObservationIds,
               'reviewerId': assignment.ocrCellMapping!.reviewerId,
               'reviewedAtUtc': assignment.ocrCellMapping!.reviewedAtUtc.toIso8601String(),
-              'cellBounds': assignment.ocrCellMapping!.cellBounds == null
-                  ? null
-                  : {
-                      'left': assignment.ocrCellMapping!.cellBounds!.left,
-                      'top': assignment.ocrCellMapping!.cellBounds!.top,
-                      'right': assignment.ocrCellMapping!.cellBounds!.right,
-                      'bottom': assignment.ocrCellMapping!.cellBounds!.bottom,
-                    },
+              'dateCellBounds': _sourceBoundsMap(
+                assignment.ocrCellMapping!.dateCellBounds,
+              ),
+              'employeeCellBounds': _sourceBoundsMap(
+                assignment.ocrCellMapping!.employeeCellBounds,
+              ),
+              'shiftCellBounds': _sourceBoundsMap(
+                assignment.ocrCellMapping!.shiftCellBounds,
+              ),
             },
           },
       ],
@@ -603,6 +604,16 @@ List<GridRosterSectionOcrLayoutReview> _optionalSectionOcrLayoutReviews(
   }).toList(growable: false);
 }
 
+Map<String, double>? _sourceBoundsMap(RosterSourceBounds? bounds) =>
+    bounds == null
+        ? null
+        : {
+            'left': bounds.left,
+            'top': bounds.top,
+            'right': bounds.right,
+            'bottom': bounds.bottom,
+          };
+
 GridRosterOcrCellMapping? _optionalOcrCellMapping(Object? value, String path) {
   if (value == null) return null;
   final item = _object(value, path);
@@ -619,7 +630,9 @@ GridRosterOcrCellMapping? _optionalOcrCellMapping(Object? value, String path) {
           [_string(item, 'shiftObservationId', '$path.shiftObservationId')],
       reviewerId: _string(item, 'reviewerId', '$path.reviewerId'),
       reviewedAtUtc: _timestamp(item, 'reviewedAtUtc', '$path.reviewedAtUtc'),
-      cellBounds: _optionalSourceBounds(item['cellBounds'], '$path.cellBounds'),
+      dateCellBounds: _optionalSourceBounds(item['dateCellBounds'], '$path.dateCellBounds'),
+      employeeCellBounds: _optionalSourceBounds(item['employeeCellBounds'], '$path.employeeCellBounds'),
+      shiftCellBounds: _optionalSourceBounds(item['shiftCellBounds'], '$path.shiftCellBounds'),
     );
   } on ArgumentError catch (error) {
     throw GridRosterProvenanceCodecException('$path is invalid: ${error.message}');
