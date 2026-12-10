@@ -35,6 +35,7 @@ class ScheduleImportJournalController extends Controller
             ->where('owner_user_id', $request->user()->id)
             ->where('schedule_id', $scheduleId)
             ->orderBy('created_at')
+            ->orderBy('id')
             ->get()
             ->map(fn (object $record): array => $this->resource($record));
 
@@ -233,6 +234,7 @@ class ScheduleImportJournalController extends Controller
     private function resource(object $record): array
     {
         return [
+            'id' => (int) $record->id,
             'import_run_id' => $record->import_run_id,
             'schedule_id' => $record->schedule_id,
             'lifecycle' => $record->lifecycle,
