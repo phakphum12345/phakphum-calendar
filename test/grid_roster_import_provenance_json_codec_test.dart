@@ -374,6 +374,25 @@ void main() {
     expect(decoded.ocrLayoutReview!.employeeHeaderIndices, [0]);
   });
 
+  test('rejects journal cell bounds that do not contain selected shift evidence', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final assignments = provenance['assignments']! as List<Object?>;
+    final assignment = assignments.first! as Map<String, Object?>;
+    final mapping = assignment['ocrCellMapping']! as Map<String, Object?>;
+    mapping['cellBounds'] = {
+      'left': 0.1,
+      'top': 0.1,
+      'right': 0.2,
+      'bottom': 0.2,
+    };
+
+    expect(
+      () => codec.decode(jsonEncode(json)),
+      throwsA(isA<GridRosterProvenanceCodecException>()),
+    );
+  });
+
   test('serialized envelope does not contain workbook bytes or raw cell values', () {
     final encoded = codec.encode(fixture());
     expect(encoded, isNot(contains('workbookBytes')));
