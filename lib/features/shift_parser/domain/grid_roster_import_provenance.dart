@@ -91,7 +91,9 @@ class GridRosterOcrCellMapping {
     String? shiftObservationId,
     required this.reviewerId,
     required DateTime reviewedAtUtc,
-    this.cellBounds,
+    this.dateCellBounds,
+    this.employeeCellBounds,
+    this.shiftCellBounds,
   }) : reviewedAtUtc = reviewedAtUtc.toUtc(),
        dateObservationIds = List.unmodifiable(
          dateObservationIds ?? [?dateObservationId],
@@ -135,9 +137,11 @@ class GridRosterOcrCellMapping {
   String get shiftObservationId => shiftObservationIds.first;
   final String reviewerId;
   final DateTime reviewedAtUtc;
-  /// Reviewer-drawn cell rectangle in the same normalized coordinate space.
-  /// Null is retained for legacy/non-image mappings; image conversion requires it.
-  final RosterSourceBounds? cellBounds;
+  /// Reviewer-drawn semantic cell rectangles in the OCR image coordinate space.
+  /// Null is retained for legacy mappings; new image conversion requires all three.
+  final RosterSourceBounds? dateCellBounds;
+  final RosterSourceBounds? employeeCellBounds;
+  final RosterSourceBounds? shiftCellBounds;
 }
 
 enum GridRosterReviewDecision { pending, include, exclude }
@@ -554,15 +558,29 @@ class GridRosterImportProvenance {
       if (ids.any((id) => observationById[id]!.coordinateSpace != mapping.coordinateSpace)) {
         throw ArgumentError('OCR cell mapping coordinate space does not match its observations.');
       }
-      final cellBounds = mapping.cellBounds;
-      if (cellBounds != null && mapping.shiftObservationIds.any((id) {
+      bool containsAll(
+        RosterSourceBounds? cell,
+        List<String> observationIds,
+      ) => cell != null && observationIds.every((id) {
         final bounds = observationById[id]!.bounds;
-        return bounds.left < cellBounds.left ||
-            bounds.top < cellBounds.top ||
-            bounds.right > cellBounds.right ||
-            bounds.bottom > cellBounds.bottom;
-      })) {
-        throw ArgumentError('Reviewer-confirmed cell bounds must contain every selected shift observation.');
+        return bounds.left >= cell.left &&
+            bounds.top >= cell.top &&
+            bounds.right <= cell.right &&
+            bounds.bottom <= cell.bottom;
+      });
+      if ((mapping.dateCellBounds != null &&
+              !containsAll(mapping.dateCellBounds, mapping.dateObservationIds)) ||
+          (mapping.employeeCellBounds != null &&
+              !containsAll(mapping.employeeCellBounds, mapping.employeeObservationIds)) ||
+          (mapping.shiftCellBounds != null &&
+              !containsAll(mapping.shiftCellBounds, mapping.shiftObservationIds))) {
+        throw ArgumentError('Reviewer-confirmed semantic cell bounds must contain their selected OCR observations.');
+      }
+      if (imageProvenance == null &&
+          (mapping.dateCellBounds != null ||
+              mapping.employeeCellBounds != null ||
+              mapping.shiftCellBounds != null)) {
+        throw ArgumentError('OCR semantic cell bounds require image provenance.');
       }
       final confirmedLayout = layoutReviewBySection[assignment.sectionId] ?? ocrLayoutReview;
       if (confirmedLayout == null ||
