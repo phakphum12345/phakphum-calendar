@@ -46,7 +46,12 @@ void main() {
         originalHeight: 1200,
         croppedWidth: 800,
         croppedHeight: 600,
-        cropRectInOriginalImage: null,
+        cropRectInOriginalImage: const RosterImagePixelRect(
+          left: 0,
+          top: 0,
+          right: 1600,
+          bottom: 1200,
+        ),
       ),
       regionCandidates: [
         GridRosterProvenanceRegionCandidate(
@@ -182,8 +187,8 @@ void main() {
     expect(decoded.imageProvenance?.originalFingerprint, 'sha256:original');
     expect(decoded.imageProvenance?.croppedFingerprint, 'sha256:cropped');
     expect(decoded.imageProvenance?.originalWidth, 1600);
-    expect(decoded.imageProvenance?.cropRectInOriginalImage, isNull);
-    expect(decoded.imageProvenance?.hasOriginalImageTransform, isFalse);
+    expect(decoded.imageProvenance?.cropRectInOriginalImage?.right, 1600);
+    expect(decoded.imageProvenance?.hasOriginalImageTransform, isTrue);
     expect(decoded.createdAtUtc, original.createdAtUtc);
     expect(decoded.sections.single.startDate, DateTime.utc(2026, 11, 16));
     expect(decoded.sections.single.sourceRegionId, 'sheet-10:r0-2:c0-7');
