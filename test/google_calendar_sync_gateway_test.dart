@@ -506,7 +506,10 @@ void main() {
     );
     expect(requests.map((request) => request.method), ['GET', 'PUT']);
   });
-  test('fails closed when Calendar repeats an events page token', () async {
+
+  test(
+    'fails closed when Calendar repeats an events page token',
+    () async {
     final requests = <http.Request>[];
     final client = MockClient((request) async {
       requests.add(request);
@@ -541,6 +544,7 @@ void main() {
       requests.last.url.queryParameters['pageToken'],
       'repeated-page-token',
     );
-  });
+    },
+  );
 
 }
