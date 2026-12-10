@@ -390,6 +390,8 @@ void main() {
           end: duplicateCandidate.end,
           description: duplicateCandidate.description,
           colorId: duplicateCandidate.colorId,
+          etag: 'duplicate-etag',
+          providerSyncId: duplicateCandidate.syncId,
         ),
       ]);
       final dependencies = AppDependencies(
