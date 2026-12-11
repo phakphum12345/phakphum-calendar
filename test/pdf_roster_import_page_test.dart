@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:printing/printing.dart';
 import 'package:phakphum_calendar/features/excel_import/application/roster_ocr_result.dart';
 import 'package:phakphum_calendar/features/excel_import/data/pdf_roster_page_rasterizer.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/import_file.dart';
@@ -11,9 +10,17 @@ import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_loc
 
 void main() {
   testWidgets('keeps PDF pages separate and invalidates edited-page OCR geometry', (tester) async {
-    final backend = _FakePdfRasterBackend([
-      _pixel(1, 1, [255, 0, 0, 255]),
-      _pixel(1, 1, [0, 255, 0, 255]),
+    const sourceFingerprint = 'sha256:pdf-fixture';
+    final rasterizer = _FixedPdfPageRasterizer([
+      for (var index = 0; index < 2; index++)
+        RosterPdfPageImage(
+          pageIndex: index,
+          width: 1,
+          height: 1,
+          pngBytes: Uint8List(0),
+          sourceFingerprint: sourceFingerprint,
+          pageFingerprint: 'sha256:page-$index',
+        ),
     ]);
     final navigatorKey = GlobalKey<NavigatorState>();
     PdfRosterImportCapture? result;
@@ -28,7 +35,7 @@ void main() {
                 result = await Navigator.of(context).push<PdfRosterImportCapture>(
                   MaterialPageRoute(
                     builder: (_) => PdfRosterImportPage(
-                      rasterizer: PdfRosterPageRasterizer(backend: backend),
+                      rasterizer: rasterizer,
                       filePicker: () async => ImportFile(
                         name: 'roster.pdf',
                         bytes: Uint8List.fromList([37, 80, 68, 70]),
@@ -62,14 +69,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('เลือกไฟล์ PDF'));
-    await tester.pump();
-    // PdfRaster.toPng may use engine-backed asynchronous image encoding.
-    // Let real asynchronous work complete, then pump the resulting UI state;
-    // do not wait for the indeterminate loading animation to settle.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 250)),
-    );
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(
       find.text('หน้า 1 • 1 × 1'),
       findsOneWidget,
@@ -102,15 +102,14 @@ void main() {
   });
 }
 
-PdfRaster _pixel(int width, int height, List<int> rgba) =>
-    PdfRaster(width, height, Uint8List.fromList(rgba));
+class _FixedPdfPageRasterizer extends PdfRosterPageRasterizer {
+  _FixedPdfPageRasterizer(this.pages);
 
-class _FakePdfRasterBackend implements PdfRosterRasterBackend {
-  _FakePdfRasterBackend(this.pages);
-
-  final List<PdfRaster> pages;
+  final List<RosterPdfPageImage> pages;
 
   @override
-  Stream<PdfRaster> raster(Uint8List document, {required double dpi}) =>
-      Stream.fromIterable(pages);
+  Future<List<RosterPdfPageImage>> rasterize(
+    Uint8List document, {
+    double dpi = 144,
+  }) async => pages;
 }
