@@ -165,12 +165,14 @@ class RosterSourceLocation {
     reference: reference,
     rowIndex: rowIndex,
     columnIndex: columnIndex,
+    pageIndex: pageIndex,
   );
 
   factory RosterSourceLocation.ocrTextSequence({
     required String reference,
     required int rowIndex,
     required int columnIndex,
+    int? pageIndex,
   }) => _grid(
     kind: RosterSourceLocationKind.ocrTextSequence,
     reference: reference,
