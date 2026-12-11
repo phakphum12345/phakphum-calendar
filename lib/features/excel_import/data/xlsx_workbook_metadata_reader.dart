@@ -369,7 +369,7 @@ class XlsxWorkbookMetadataReader {
     );
     if (hasDrawingParts) {
       warnings.add(
-        'Workbook มี drawing parts; anchors, ภาพ และข้อความยังไม่ถูกแปลงเป็น source-cell evidence',
+        'Workbook มี drawings parts; anchors, ภาพ และข้อความยังไม่ถูกแปลงเป็น source-cell evidence',
       );
     }
     if (names.any((name) => name.startsWith('xl/media/'))) {
