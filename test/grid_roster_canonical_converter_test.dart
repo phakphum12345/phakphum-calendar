@@ -1173,6 +1173,204 @@ void main() {
       reason: 'Unknown crop transforms must not relabel cropped coordinates as original-image geometry.',
     );
   });
+
+  test('PDF OCR conversion requires and preserves reviewer-drawn page cells', () {
+    const coordinateSpace = 'pdf_page_0_normalized_top_left';
+    final pageObservations = [
+      RosterSourceObservation(
+        id: 'pdf-date',
+        text: '01/12/2569',
+        bounds: RosterSourceBounds(
+          left: 0.34,
+          top: 0.08,
+          right: 0.46,
+          bottom: 0.15,
+        ),
+        pageIndex: 0,
+        coordinateSpace: coordinateSpace,
+      ),
+      RosterSourceObservation(
+        id: 'pdf-employee',
+        text: 'Somchai Example',
+        bounds: RosterSourceBounds(
+          left: 0.10,
+          top: 0.30,
+          right: 0.28,
+          bottom: 0.37,
+        ),
+        pageIndex: 0,
+        coordinateSpace: coordinateSpace,
+      ),
+      RosterSourceObservation(
+        id: 'pdf-shift',
+        text: 'GEN',
+        bounds: RosterSourceBounds(
+          left: 0.56,
+          top: 0.30,
+          right: 0.65,
+          bottom: 0.37,
+        ),
+        pageIndex: 0,
+        coordinateSpace: coordinateSpace,
+      ),
+    ];
+    final report = MonthlyRosterParseReport(
+      sections: [
+        MonthlyRosterSection(
+          title: 'PDF page 1',
+          headerRowIndex: 0,
+          startDate: DateTime(2026, 12, 1),
+          endDate: DateTime(2026, 12, 1),
+          rowLabels: const ['GEN'],
+          dateColumns: [
+            MonthlyRosterDateColumn(
+              columnIndex: 1,
+              displayedDay: 1,
+              date: DateTime(2026, 12, 1),
+              rowIndex: 0,
+            ),
+          ],
+          rosterRows: const [
+            MonthlyRosterRow(rowIndex: 1, label: 'Somchai Example'),
+          ],
+          sourcePageIndex: 0,
+          sourcePageFingerprint: 'sha256:pdf-page-0',
+          assignments: [
+            MonthlyRosterAssignment(
+              sectionTitle: 'PDF page 1',
+              rowLabel: 'GEN',
+              rowIndex: 1,
+              columnIndex: 1,
+              workerName: 'Somchai Example',
+              date: DateTime(2026, 12, 1),
+              sourceCell: 'OCR-TEXT:R2C2',
+              sourceLocation: RosterSourceLocation.ocrTextSequence(
+                reference: 'OCR-TEXT:R2C2',
+                rowIndex: 1,
+                columnIndex: 1,
+                pageIndex: 0,
+              ),
+            ),
+          ],
+        ),
+      ],
+      warnings: const [],
+      sourceSheetCount: 1,
+      sourceFingerprint: 'sha256:pdf-source',
+      sourceObservations: pageObservations,
+    );
+    final session = builder.build(
+      report: report,
+      employees: [_employee],
+      shiftTemplates: const [_genTemplate],
+      sourceFingerprint: 'sha256:pdf-source',
+      targetScheduleId: 'schedule-pdf',
+      targetScheduleRevision: 'revision-1',
+    );
+    final section = session.sections.single.assessment.section;
+    final sectionId = GridRosterCanonicalConverter.sectionIdFor(
+      session.sourceFingerprint,
+      section,
+    );
+    final source = session.assignments.single.source;
+    final sourceId = GridRosterCanonicalConverter.assignmentId(
+      session.sourceFingerprint,
+      source,
+    );
+    final layout = GridRosterOcrLayoutReview(
+      sourceFingerprint: session.sourceFingerprint,
+      coordinateSpace: coordinateSpace,
+      orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+      dateHeaderIndex: 0,
+      employeeHeaderIndex: 0,
+      reviewerId: 'layout-reviewer',
+      reviewedAtUtc: createdAt,
+      sourceObservationIds: pageObservations.map((item) => item.id).toList(),
+    );
+    final decision = {
+      sourceId: GridRosterAssignmentDecision(
+        include: true,
+        shiftTemplateId: _genTemplate.id,
+        employeeId: _employee.id,
+        reviewerId: 'assignment-reviewer',
+        reviewedAtUtc: createdAt,
+      ),
+    };
+    final mappingWithoutBounds = GridRosterOcrCellMapping(
+      sourceAssignmentId: sourceId,
+      sourceFingerprint: session.sourceFingerprint,
+      coordinateSpace: coordinateSpace,
+      dateObservationId: 'pdf-date',
+      employeeObservationId: 'pdf-employee',
+      shiftObservationId: 'pdf-shift',
+      reviewerId: 'assignment-reviewer',
+      reviewedAtUtc: createdAt,
+    );
+
+    expect(
+      () => converter.convert(
+        session: session,
+        targetSchedule: Schedule(id: 'schedule-pdf', name: 'PDF roster'),
+        employees: [_employee],
+        shiftTemplates: const [_genTemplate],
+        decisions: decision,
+        importRunId: 'pdf-without-semantic-bounds',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: createdAt,
+        sectionOcrLayoutReviews: {sectionId: layout},
+        ocrCellMappings: {sourceId: mappingWithoutBounds},
+      ),
+      throwsA(isA<GridRosterCanonicalConversionException>()),
+    );
+
+    final mapping = GridRosterOcrCellMapping(
+      sourceAssignmentId: sourceId,
+      sourceFingerprint: session.sourceFingerprint,
+      coordinateSpace: coordinateSpace,
+      dateObservationId: 'pdf-date',
+      employeeObservationId: 'pdf-employee',
+      shiftObservationId: 'pdf-shift',
+      reviewerId: 'assignment-reviewer',
+      reviewedAtUtc: createdAt,
+      dateCellBounds: RosterSourceBounds(
+        left: 0.30,
+        top: 0.06,
+        right: 0.50,
+        bottom: 0.18,
+      ),
+      employeeCellBounds: RosterSourceBounds(
+        left: 0.08,
+        top: 0.27,
+        right: 0.32,
+        bottom: 0.40,
+      ),
+      shiftCellBounds: RosterSourceBounds(
+        left: 0.53,
+        top: 0.27,
+        right: 0.70,
+        bottom: 0.40,
+      ),
+    );
+    final converted = converter.convert(
+      session: session,
+      targetSchedule: Schedule(id: 'schedule-pdf', name: 'PDF roster'),
+      employees: [_employee],
+      shiftTemplates: const [_genTemplate],
+      decisions: decision,
+      importRunId: 'pdf-with-semantic-bounds',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: createdAt,
+      sectionOcrLayoutReviews: {sectionId: layout},
+      ocrCellMappings: {sourceId: mapping},
+    );
+
+    final assignment = converted.preparedProvenance.assignments.single;
+    expect(assignment.sourcePageIndex, 0);
+    expect(assignment.sourceLocationKind, RosterSourceLocationKind.pdfTextGeometry);
+    expect(assignment.sourceBounds!.left, mapping.shiftCellBounds!.left);
+    expect(assignment.sourceBounds!.top, mapping.shiftCellBounds!.top);
+    expect(assignment.ocrCellMapping!.dateCellBounds!.left, 0.30);
+  });
 }
 
 GridRosterReviewSession _session(
