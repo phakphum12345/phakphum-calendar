@@ -176,6 +176,9 @@ class GridRosterProvenanceSection {
     required List<String> reasonCodes,
     this.startDate,
     this.endDate,
+    this.sourceSpreadsheetId,
+    this.sourceSheetId,
+    this.sourceSheetTitle,
     this.sourcePageIndex,
     this.sourcePageFingerprint,
     this.sourceRegionId,
@@ -189,6 +192,15 @@ class GridRosterProvenanceSection {
     _requireText(sectionId, 'sectionId');
     _requireText(title, 'title');
     _requireText(readinessCode, 'readinessCode');
+    if (sourceSheetId != null && sourceSheetId! < 0) {
+      throw ArgumentError('sourceSheetId must be non-negative.');
+    }
+    if (sourceSheetTitle != null && sourceSheetTitle!.trim().isEmpty) {
+      throw ArgumentError('sourceSheetTitle must not be empty when supplied.');
+    }
+    if (sourceSpreadsheetId != null && sourceSpreadsheetId!.trim().isEmpty) {
+      throw ArgumentError('sourceSpreadsheetId must not be empty when supplied.');
+    }
     if (sourcePageIndex != null && sourcePageIndex! < 0) {
       throw ArgumentError('sourcePageIndex must be zero-based and non-negative.');
     }
@@ -231,6 +243,9 @@ class GridRosterProvenanceSection {
   final String readinessCode;
   final DateTime? startDate;
   final DateTime? endDate;
+  final String? sourceSpreadsheetId;
+  final int? sourceSheetId;
+  final String? sourceSheetTitle;
   final int? sourcePageIndex;
   final String? sourcePageFingerprint;
   /// Accepted source-region identity and original worksheet bounds, if split.
