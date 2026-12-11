@@ -606,7 +606,7 @@ class GridRosterCanonicalConverter {
       if (session.sourceObservations.isEmpty ||
           (ocrLayoutReview == null && sectionOcrLayoutReviews.isEmpty)) {
         throw const GridRosterCanonicalConversionException(
-          'Image-based assignments require retained OCR geometry and a confirmed context/section layout before Schedule conversion.',
+          'OCR assignments require retained source geometry and a confirmed context/section layout before Schedule conversion.',
         );
       }
       if (!ocrCellMappings.keys.toSet().containsAll(includedSourceIds) ||

@@ -28,17 +28,35 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_STATE: ${{ github.event.pull_request.state }}
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+
+          current_pr_json="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}")"
+          current_pr_state="$(jq -r '.state // empty' <<< "$current_pr_json")"
+          current_head_repo="$(jq -r '.head.repo.full_name // empty' <<< "$current_pr_json")"
+          current_pr_head_sha="$(jq -r '.head.sha // empty' <<< "$current_pr_json")"
+          if [[ "$current_head_repo" != "$GH_REPO" ]]; then
+            echo "PR head repository is ${current_head_repo:-unknown}; no privileged Xcode cancellation."
+            exit 0
+          fi
+          if [[ "$current_pr_state" != "open" && "$current_pr_state" != "closed" ]]; then
+            echo "PR #${PR_NUMBER} has an unknown state: ${current_pr_state:-empty}." >&2
+            exit 1
+          fi
+          if [[ -z "$current_pr_head_sha" ]]; then
+            echo "PR #${PR_NUMBER} has no readable current head SHA." >&2
+            exit 1
+          fi
+          echo "PR event head: ${EVENT_HEAD_SHA}; live PR head: ${current_pr_head_sha} (${current_pr_state})."
+
           mapfile -t stale_run_ids < <(
             gh api "repos/${GH_REPO}/actions/runs?per_page=100" --jq \
               ".workflow_runs[]
               | select(.name == \"Build iOS\" or .name == \"Build macOS (Xcode)\")
               | select(.status == \"queued\" or .status == \"in_progress\" or .status == \"pending\" or .status == \"waiting\" or .status == \"requested\")
               | select(any(.pull_requests[]?; (.number | tostring) == \"${PR_NUMBER}\"))
-              | select(\"${PR_STATE}\" == \"closed\" or .head_sha != \"${PR_HEAD_SHA}\")
+              | select(\"${current_pr_state}\" == \"closed\" or .head_sha != \"${current_pr_head_sha}\")
               | .id"
           )
 
@@ -48,8 +66,24 @@ jobs:
           fi
 
           for run_id in "${stale_run_ids[@]}"; do
-            # A run may finish after the list query but before cancellation.
-            # Re-read its state and treat an already-completed run as a benign race.
+            # A delayed helper event must never cancel the PR's live head.
+            # Re-read both the PR head and run immediately before cancellation.
+            latest_pr_json="$(gh api "repos/${GH_REPO}/pulls/${PR_NUMBER}")"
+            latest_pr_state="$(jq -r '.state // empty' <<< "$latest_pr_json")"
+            latest_head_repo="$(jq -r '.head.repo.full_name // empty' <<< "$latest_pr_json")"
+            latest_pr_head_sha="$(jq -r '.head.sha // empty' <<< "$latest_pr_json")"
+            if [[ "$latest_head_repo" != "$GH_REPO" ]]; then
+              echo "PR head repository changed to ${latest_head_repo:-unknown}; stopping privileged cleanup."
+              exit 0
+            fi
+            if [[ "$latest_pr_state" == "open" && -n "$latest_pr_head_sha" ]]; then
+              run_head_sha="$(gh api "repos/${GH_REPO}/actions/runs/${run_id}" --jq '.head_sha // empty')"
+              if [[ "$run_head_sha" == "$latest_pr_head_sha" ]]; then
+                echo "Xcode run ${run_id} now matches the live PR head ${latest_pr_head_sha}; keeping it."
+                continue
+              fi
+            fi
+
             run_status="$(gh api "repos/${GH_REPO}/actions/runs/${run_id}" --jq '.status')"
             if [[ "$run_status" == "completed" ]]; then
               echo "Xcode run ${run_id} completed before cancellation; skipping."
@@ -60,7 +94,7 @@ jobs:
             if ! cancel_output="$(gh api -X POST "repos/${GH_REPO}/actions/runs/${run_id}/cancel" 2>&1)"; then
               latest_status="$(gh api "repos/${GH_REPO}/actions/runs/${run_id}" --jq '.status')"
               if [[ "$latest_status" == "completed" ]]; then
-                echo "Xcode run ${run_id} completed during cancellation; treating as a benign race."
+                echo "Xcode run ${run_id} completed during cancellation; treating it as a benign race."
                 continue
               fi
               if [[ "$cancel_output" == *"Cannot cancel a workflow run that is not in progress."* ]]; then

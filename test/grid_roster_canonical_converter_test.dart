@@ -7,6 +7,7 @@ import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_review_session.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
+import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_import_provenance_json_codec.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_section_context.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_region_candidate.dart';
@@ -1231,7 +1232,7 @@ void main() {
             ),
           ],
           rosterRows: const [
-            MonthlyRosterRow(rowIndex: 1, label: 'Somchai Example'),
+            MonthlyRosterRow(rowIndex: 1, label: 'GEN'),
           ],
           sourcePageIndex: 0,
           sourcePageFingerprint: 'sha256:pdf-page-0',
@@ -1370,6 +1371,26 @@ void main() {
     expect(assignment.sourceBounds!.left, mapping.shiftCellBounds!.left);
     expect(assignment.sourceBounds!.top, mapping.shiftCellBounds!.top);
     expect(assignment.ocrCellMapping!.dateCellBounds!.left, 0.30);
+
+    const provenanceCodec = GridRosterImportProvenanceJsonCodec();
+    final recovered = provenanceCodec.decode(
+      provenanceCodec.encode(converted.preparedProvenance),
+    );
+    final recoveredAssignment = recovered.assignments.single;
+    expect(recoveredAssignment.sourcePageIndex, 0);
+    expect(
+      recoveredAssignment.sourceLocationKind,
+      RosterSourceLocationKind.pdfTextGeometry,
+    );
+    expect(
+      recoveredAssignment.sourceBounds!.left,
+      mapping.shiftCellBounds!.left,
+    );
+    expect(
+      recoveredAssignment.ocrCellMapping!.dateCellBounds!.left,
+      mapping.dateCellBounds!.left,
+    );
+    expect(recovered.sourceObservations.every((item) => item.textRedacted), isTrue);
   });
 }
 

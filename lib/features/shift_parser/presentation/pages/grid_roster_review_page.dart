@@ -2446,7 +2446,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                   cellBounds['employee'] == null ||
                   cellBounds['shift'] == null)) {
             setState(() => _error =
-                'กรุณาวาดและยืนยันกรอบเซลล์วันที่ บุคลากร และข้อมูลเวรจากภาพต้นฉบับสำหรับ ${review.source.sourceCell}');
+                'กรุณาวาดและยืนยันกรอบเซลล์วันที่ บุคลากร และข้อมูลเวรจากภาพหรือหน้า PDF ต้นฉบับสำหรับ ${review.source.sourceCell}');
             return;
           }
           final coordinateSpaces = selected
