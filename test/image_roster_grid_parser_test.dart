@@ -174,6 +174,25 @@ Date | A Person | B Person
     expect(report.warnings.single, contains('ทั้งแนวนอนและแนวตั้ง'));
   });
 
+
+  test('keeps PDF page index and page fingerprint on parsed assignments and sections', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:source-pdf',
+      sourceSheetTitle: 'Roster.pdf • Page 3',
+      sourcePageIndex: 2,
+      sourcePageFingerprint: 'sha256:page-3',
+      recognizedText: '''
+Employee | 01/12/2569 | 02/12/2569
+A Person | N | OFF
+''',
+    );
+
+    expect(report.sections.single.sourcePageIndex, 2);
+    expect(report.sections.single.sourcePageFingerprint, 'sha256:page-3');
+    expect(report.assignments.every((item) => item.sheetId == 2), isTrue);
+    expect(report.assignments.every((item) => item.sourceLocation?.pageIndex == 2), isTrue);
+  });
+
   test('rejects an empty source fingerprint', () {
     expect(
       () => parser.parse(
