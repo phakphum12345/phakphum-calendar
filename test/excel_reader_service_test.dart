@@ -412,6 +412,58 @@ void main() {
   });
 
 
+
+  test('retains legacy cell-note source coordinates without note text or authors', () {
+    final archive = Archive();
+    void addText(String name, String value) {
+      final bytes = utf8.encode(value);
+      archive.addFile(ArchiveFile(name, bytes.length, bytes));
+    }
+
+    addText(
+      'xl/workbook.xml',
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    );
+    addText(
+      'xl/_rels/workbook.xml.rels',
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+    );
+    addText(
+      'xl/worksheets/sheet1.xml',
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>',
+    );
+    addText(
+      'xl/worksheets/_rels/sheet1.xml.rels',
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="../comments1.xml"/>'
+          '</Relationships>',
+    );
+    addText(
+      'xl/comments1.xml',
+      '<comments xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<authors><author>Private Author</author></authors>'
+          '<commentList><comment ref="A1" authorId="0"><text>private note body</text></comment>'
+          '<comment ref="C3" authorId="0"><text>another private note</text></comment></commentList>'
+          '</comments>',
+    );
+
+    final result = const XlsxWorkbookMetadataReader().read(
+      ZipEncoder().encode(archive)!,
+    );
+
+    expect(result.cellNotes, hasLength(1));
+    expect(result.cellNotes.single.worksheetName, 'Roster');
+    expect(result.cellNotes.single.countsByA1, {'A1': 1, 'C3': 1});
+    expect(result.warnings, contains(contains('A1 (1 รายการ)')));
+    expect(result.warnings, contains(contains('C3 (1 รายการ)')));
+    expect(result.warnings, isNot(contains(contains('private note body'))));
+    expect(result.warnings, isNot(contains(contains('Private Author'))));
+  });
+
   test('retains threaded-comment source coordinates without importing comment text', () {
     final archive = Archive();
     void addText(String name, String value) {
