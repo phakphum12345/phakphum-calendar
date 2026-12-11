@@ -107,11 +107,19 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   @override
   Widget build(BuildContext context) {
     final session = _reviewContext.session;
-    final ocrLayoutCandidate = session.sourceObservations.isEmpty
-        ? null
-        : RosterOcrLayoutCandidate.buildFromSourceObservations(
-            session.sourceObservations,
-          );
+    final observationsByPage = <int?, List<RosterSourceObservation>>{};
+    for (final observation in session.sourceObservations) {
+      observationsByPage.putIfAbsent(observation.pageIndex, () => []).add(observation);
+    }
+    final pageLayoutCandidates = <int?, RosterOcrLayoutCandidate?>{
+      for (final entry in observationsByPage.entries)
+        entry.key: entry.value.length < 2
+            ? null
+            : RosterOcrLayoutCandidate.buildFromSourceObservations(entry.value),
+    };
+    final ocrLayoutCandidate = pageLayoutCandidates.length == 1
+        ? pageLayoutCandidates.values.single
+        : null;
     final assignmentCount = session.assignments.length;
     final includedCount = _included.values.where((value) => value).length;
 
@@ -328,12 +336,24 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                       child: ExpansionTile(
                         title: const Text('หลักฐานตำแหน่งจาก OCR'),
                         subtitle: Text(
-                          '${session.sourceObservations.length} word/line observations • '
-                          '${ocrLayoutCandidate?.rows.length ?? 0} แถว / '
-                          '${ocrLayoutCandidate?.columns.length ?? 0} แนวจัดวาง • '
-                          '${ocrLayoutCandidate?.slots.length ?? 0} ตำแหน่งแถว×แนวที่พบ OCR • ไม่ใช่กรอบเซลล์เวร',
+                          pageLayoutCandidates.length > 1
+                              ? '${pageLayoutCandidates.length} หน้า • แยกพิกัดและตรวจ Layout ต่อหน้า • ไม่รวม geometry ข้ามหน้า'
+                              : '${session.sourceObservations.length} word/line observations • '
+                                  '${ocrLayoutCandidate?.rows.length ?? 0} แถว / '
+                                  '${ocrLayoutCandidate?.columns.length ?? 0} แนวจัดวาง • '
+                                  '${ocrLayoutCandidate?.slots.length ?? 0} ตำแหน่งแถว×แนว • ไม่ใช่กรอบเซลล์เวร',
                         ),
                         children: [
+                          if (pageLayoutCandidates.length > 1)
+                            for (final entry in pageLayoutCandidates.entries)
+                              Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Text(
+                                  entry.key == null
+                                      ? 'Image: ${entry.value?.rows.length ?? 0} แถว / ${entry.value?.columns.length ?? 0} แนว'
+                                      : 'PDF หน้า ${entry.key! + 1}: ${entry.value?.rows.length ?? 0} แถว / ${entry.value?.columns.length ?? 0} แนว',
+                                ),
+                              ),
                           if (ocrLayoutCandidate != null)
                             Padding(
                               padding: const EdgeInsets.all(12),
@@ -351,7 +371,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                           for (final observation in session.sourceObservations)
                             ListTile(
                               dense: true,
-                              title: Text(observation.text),
+                              title: Text(
+                                observation.pageIndex == null
+                                    ? observation.text
+                                    : 'หน้า ${observation.pageIndex! + 1} • ${observation.text}',
+                              ),
                               subtitle: Text(
                                 'bounds: ${observation.bounds.left.toStringAsFixed(3)}, '
                                 '${observation.bounds.top.toStringAsFixed(3)} → '
@@ -2351,6 +2375,16 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           if (selected.any((id) => !observations.containsKey(id))) {
             setState(() => _error =
                 'หลักฐาน OCR ของรายการ ${review.source.sourceCell} ไม่อยู่ในต้นฉบับชุดปัจจุบัน');
+            return;
+          }
+          final selectedPageIndexes = selected
+              .map((id) => observations[id]!.pageIndex)
+              .toSet();
+          if (selectedPageIndexes.length > 1 ||
+              (selectedPageIndexes.isNotEmpty &&
+                  selectedPageIndexes.single != review.source.sourceLocation?.pageIndex)) {
+            setState(() => _error =
+                'หลักฐาน OCR ของรายการ ${review.source.sourceCell} ต้องมาจากหน้า PDF เดียวกับรายการเวร');
             return;
           }
           if (selected.toSet().length != selected.length) {
