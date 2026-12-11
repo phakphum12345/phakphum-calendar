@@ -413,11 +413,13 @@ class XlsxWorkbookMetadataReader {
     };
     try {
       final document = XmlDocument.parse(xml);
-      final customFormats = <int, String>{
-        for (final format in _elements(document, 'numFmt'))
-          if (int.tryParse(format.getAttribute('numFmtId') ?? '') case final id?)
-            id: format.getAttribute('formatCode') ?? '',
-      };
+      final customFormats = <int, String>{};
+      for (final format in _elements(document, 'numFmt')) {
+        final id = int.tryParse(format.getAttribute('numFmtId') ?? '');
+        if (id != null) {
+          customFormats[id] = format.getAttribute('formatCode') ?? '';
+        }
+      }
       final cellXfs = _elements(document, 'cellXfs').toList();
       if (cellXfs.isEmpty) {
         warnings.add('xl/styles.xml ไม่มี cellXfs; formula number formats จะคงเป็น unknown');
@@ -513,7 +515,7 @@ class XlsxWorkbookMetadataReader {
                 final epoch = date1904
                     ? DateTime.utc(1904, 1, 1)
                     : DateTime.utc(1899, 12, 30);
-                final serialDays = (cachedValue as num).toDouble();
+                final serialDays = cachedValue.toDouble();
                 cachedValue = epoch.add(
                   Duration(microseconds: (serialDays * Duration.microsecondsPerDay).round()),
                 );
