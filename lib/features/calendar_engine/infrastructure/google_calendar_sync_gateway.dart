@@ -98,7 +98,7 @@ class GoogleCalendarSyncGateway
       pageToken = nextPageToken;
     } while (pageToken != null && pageToken.isNotEmpty);
 
-    return items
+    final snapshot = items
         .where((event) {
           final managedSyncId = _managedSyncId(event);
           final privateProperties = event.extendedProperties?.private;
@@ -128,6 +128,24 @@ class GoogleCalendarSyncGateway
           ),
         )
         .toList(growable: false);
+
+    final eventIds = <String>{};
+    final syncIds = <String>{};
+    for (final event in snapshot) {
+      if (!eventIds.add(event.eventId)) {
+        throw StateError(
+          'Google Calendar returned duplicate provider event IDs; '
+          'the managed-event snapshot is ambiguous.',
+        );
+      }
+      if (!syncIds.add(event.syncId)) {
+        throw StateError(
+          'Google Calendar returned multiple events for managed sync ID '
+          '${event.syncId}; the managed-event snapshot is ambiguous.',
+        );
+      }
+    }
+    return snapshot;
   }
 
   String? _managedSyncId(calendar.Event event) {
