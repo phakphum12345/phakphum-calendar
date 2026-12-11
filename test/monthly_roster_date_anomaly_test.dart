@@ -218,7 +218,7 @@ void main() {
       final section = report.sections.single;
       expect(section.startDate, DateTime(2026, 7, 16));
       expect(section.endDate, DateTime(2026, 8, 15));
-      expect(report.warnings.any((warning) => warning.contains('ไม่ทับซ้อน')), isTrue);
+      expect(report.warnings, isEmpty);
       expect(report.hasBlockingDateAnomalies, isFalse);
     },
   );

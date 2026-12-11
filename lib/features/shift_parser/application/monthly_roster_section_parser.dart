@@ -420,7 +420,8 @@ class MonthlyRosterSectionParser {
           sectionTitle: title,
         ),
       ];
-      if (_periodsAreDisjoint(explicitPeriod, tabPeriod)) {
+      if (_periodsAreDisjoint(explicitPeriod, tabPeriod) &&
+          dateAnomalies.isNotEmpty) {
         warnings.add(
           'ช่วงวันที่ของส่วน "$title" '
           '${_formatDate(start)} - ${_formatDate(end)} '
