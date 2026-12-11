@@ -202,6 +202,9 @@ class GridRosterWorkbookScanner {
             blockCount: report.sections.length,
             assignmentCount: report.assignments.length,
             warningCount: report.warnings.length,
+            visibility: snapshot.hidden
+                ? WorksheetVisibility.hidden
+                : WorksheetVisibility.visible,
           ),
         );
       } on Object catch (error) {
@@ -236,12 +239,36 @@ class GridRosterWorkbookScanner {
   }) {
     final fingerprint = inputAdapter.sourceFingerprint(workbook.file);
     final sections = <MonthlyRosterSection>[];
-    final warnings = <String>[];
+    final warnings = <String>[...workbook.metadataWarnings];
     final summaries = <MonthlyRosterSheetScanSummary>[];
     final regionCandidates = <RosterRegionCandidate>[];
 
     for (var index = 0; index < workbook.worksheets.length; index++) {
       final worksheet = workbook.worksheets[index];
+      final metadataWarnings = <String>[];
+      if (worksheet.visibility == WorksheetVisibility.unknown) {
+        metadataWarnings.add(
+          'Worksheet "${worksheet.name}" ไม่สามารถยืนยันสถานะการซ่อนจากต้นฉบับได้',
+        );
+      } else if (worksheet.isHidden) {
+        metadataWarnings.add(
+          'Worksheet "${worksheet.name}" ถูกซ่อนใน Workbook; '
+          'ระบบยังคงอ่านข้อมูลและแสดงให้ตรวจสอบ',
+        );
+      }
+      if (worksheet.hiddenRowIndexes.isNotEmpty) {
+        metadataWarnings.add(
+          'Worksheet "${worksheet.name}" มีแถวซ่อนอยู่: '
+          '${worksheet.hiddenRowIndexes.map((index) => index + 1).join(', ')}',
+        );
+      }
+      if (worksheet.hiddenColumnIndexes.isNotEmpty) {
+        metadataWarnings.add(
+          'Worksheet "${worksheet.name}" มีคอลัมน์ซ่อนอยู่: '
+          '${worksheet.hiddenColumnIndexes.map((index) => index + 1).join(', ')}',
+        );
+      }
+      warnings.addAll(metadataWarnings);
       try {
         final rows = readWorksheet(worksheet);
         final input = inputAdapter.toParserInput(
@@ -260,10 +287,13 @@ class GridRosterWorkbookScanner {
           MonthlyRosterSheetScanSummary(
             sheetId: index,
             title: worksheet.name,
-            hidden: false,
+            hidden: worksheet.isHidden,
             blockCount: report.sections.length,
             assignmentCount: report.assignments.length,
-            warningCount: report.warnings.length,
+            warningCount: report.warnings.length + metadataWarnings.length,
+            visibility: worksheet.visibility,
+            hiddenRowIndexes: worksheet.hiddenRowIndexes,
+            hiddenColumnIndexes: worksheet.hiddenColumnIndexes,
           ),
         );
       } on Object catch (error) {
@@ -273,10 +303,13 @@ class GridRosterWorkbookScanner {
           MonthlyRosterSheetScanSummary(
             sheetId: index,
             title: worksheet.name,
-            hidden: false,
+            hidden: worksheet.isHidden,
             blockCount: 0,
             assignmentCount: 0,
-            warningCount: 1,
+            warningCount: 1 + metadataWarnings.length,
+            visibility: worksheet.visibility,
+            hiddenRowIndexes: worksheet.hiddenRowIndexes,
+            hiddenColumnIndexes: worksheet.hiddenColumnIndexes,
           ),
         );
       }
