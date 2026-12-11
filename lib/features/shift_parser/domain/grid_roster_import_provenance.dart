@@ -317,7 +317,7 @@ class GridRosterAssignmentProvenance {
   }) {
     _requireText(sourceAssignmentId, 'sourceAssignmentId');
     _requireText(sectionId, 'sectionId');
-    if (sourcePageIndex != null && sourcePageIndex < 0) {
+    if (sourcePageIndex != null && sourcePageIndex! < 0) {
       throw ArgumentError('sourcePageIndex must be zero-based and non-negative.');
     }
     if (sourceCellReference != null) {
