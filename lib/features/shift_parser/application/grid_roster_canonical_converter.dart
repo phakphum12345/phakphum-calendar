@@ -635,10 +635,20 @@ class GridRosterCanonicalConverter {
               bounds.right <= cellBounds.right &&
               bounds.bottom <= cellBounds.bottom;
         });
+        final requiresSemanticCellBounds =
+            session.imageProvenance != null ||
+            reviewed.source.sourceLocation?.pageIndex != null;
         final semanticCellsConfirmed =
-            containsEvidence(mapping.dateCellBounds, mapping.dateObservationIds) &&
-            containsEvidence(mapping.employeeCellBounds, mapping.employeeObservationIds) &&
-            containsEvidence(mapping.shiftCellBounds, mapping.shiftObservationIds);
+            !requiresSemanticCellBounds ||
+            (containsEvidence(mapping.dateCellBounds, mapping.dateObservationIds) &&
+                containsEvidence(
+                  mapping.employeeCellBounds,
+                  mapping.employeeObservationIds,
+                ) &&
+                containsEvidence(
+                  mapping.shiftCellBounds,
+                  mapping.shiftObservationIds,
+                ));
         if (layout == null ||
             mapping.sourceAssignmentId != entry.key ||
             mapping.sourceFingerprint != session.sourceFingerprint ||
