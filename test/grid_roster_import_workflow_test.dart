@@ -415,6 +415,92 @@ void main() {
     },
   );
 
+
+  test('scans PDF OCR pages independently and keeps page identities separate', () {
+    final report = workflow.scanRecognizedPdfPages(
+      recognizedTextSourceFileName: 'multi-page-roster.pdf',
+      sourceFingerprint: 'sha256:pdf-source',
+      pages: [
+        PdfRosterPageOcrInput(
+          pageIndex: 0,
+          width: 1200,
+          height: 1600,
+          pageFingerprint: 'sha256:pdf-page-0',
+          recognizedText: 'Employee | 01/12/2569 | 02/12/2569\nA Person | N | OFF',
+          sourceObservations: [
+            RosterSourceObservation(
+              id: 'word-1',
+              text: '01/12/2569',
+              bounds: RosterSourceBounds(
+                left: 0.1,
+                top: 0.1,
+                right: 0.3,
+                bottom: 0.2,
+              ),
+            ),
+          ],
+        ),
+        PdfRosterPageOcrInput(
+          pageIndex: 1,
+          width: 1200,
+          height: 1600,
+          pageFingerprint: 'sha256:pdf-page-1',
+          recognizedText: 'Employee | 03/12/2569 | 04/12/2569\nB Person | D | E',
+          sourceObservations: [
+            RosterSourceObservation(
+              id: 'word-1',
+              text: '03/12/2569',
+              bounds: RosterSourceBounds(
+                left: 0.1,
+                top: 0.1,
+                right: 0.3,
+                bottom: 0.2,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    expect(report.sourceFingerprint, 'sha256:pdf-source');
+    expect(report.sourceSheetCount, 2);
+    expect(report.sections, hasLength(2));
+    expect(report.sections.map((item) => item.sourcePageIndex), [0, 1]);
+    expect(
+      report.sections.map((item) => item.sourcePageFingerprint),
+      ['sha256:pdf-page-0', 'sha256:pdf-page-1'],
+    );
+    expect(report.assignments, hasLength(4));
+    expect(report.assignments.map((item) => item.sourceLocation?.pageIndex), [
+      0, 0, 1, 1,
+    ]);
+    expect(report.assignments.map((item) => item.sheetId), [0, 0, 1, 1]);
+    expect(report.sourceObservations.map((item) => item.pageIndex), [0, 1]);
+    expect(report.sourceObservations.map((item) => item.id), [
+      'pdf-page-1:word-1',
+      'pdf-page-2:word-1',
+    ]);
+  });
+
+  test('rejects missing or non-contiguous PDF page indexes', () {
+    expect(
+      () => workflow.scanRecognizedPdfPages(
+        recognizedTextSourceFileName: 'multi-page-roster.pdf',
+        sourceFingerprint: 'sha256:pdf-source',
+        pages: [
+          const PdfRosterPageOcrInput(
+            pageIndex: 1,
+            width: 1200,
+            height: 1600,
+            pageFingerprint: 'sha256:pdf-page-1',
+            recognizedText: 'empty',
+          ),
+        ],
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test(
     'routes corrected image OCR through human review and canonical journal commit',
     () async {
