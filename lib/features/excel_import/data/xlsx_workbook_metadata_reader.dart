@@ -522,15 +522,47 @@ class XlsxWorkbookMetadataReader {
     if (names.any((name) => name.startsWith('xl/comments'))) {
       warnings.add('Workbook มี comments/notes; ตำแหน่งและเนื้อหายังไม่ถูกนำเข้าเป็น roster evidence');
     }
-    // A drawing package part is itself unsupported source evidence. Do not
-    // require a successfully parsed anchor: empty, malformed, or partially
-    // extracted drawing XML must not silently disappear from the warning set.
-    final hasDrawingParts = names.any(
-      (name) => name.startsWith('xl/drawings/') && name.endsWith('.xml'),
-    );
-    if (hasDrawingParts) {
+    // Empty drawing containers are common in generated workbooks and do not
+    // represent source content. Warn only when a drawing contains an anchor or
+    // drawable object, or when its XML is unavailable/malformed (unknown).
+    final drawingParts = names
+        .where(
+          (name) => name.startsWith('xl/drawings/') && name.endsWith('.xml'),
+        )
+        .toList();
+    var hasDrawingEvidence = false;
+    for (final partName in drawingParts) {
+      final xml = entries[partName];
+      if (xml == null) {
+        hasDrawingEvidence = true;
+        continue;
+      }
+      try {
+        final document = XmlDocument.parse(xml);
+        const evidenceElements = {
+          'twoCellAnchor',
+          'oneCellAnchor',
+          'absoluteAnchor',
+          'pic',
+          'graphicFrame',
+          'sp',
+          'cxnSp',
+          'grpSp',
+          'contentPart',
+        };
+        if (document.descendants.whereType<XmlElement>().any(
+          (element) => evidenceElements.contains(element.name.local),
+        )) {
+          hasDrawingEvidence = true;
+        }
+      } on Object {
+        hasDrawingEvidence = true;
+      }
+    }
+    if (hasDrawingEvidence) {
       warnings.add(
-        'Workbook มี drawings parts; anchors, ภาพ และข้อความยังไม่ถูกแปลงเป็น source-cell evidence',
+        'Workbook มี drawing anchors/objects หรือ drawing metadata ที่อ่านไม่ได้; '
+        'ยังไม่ถูกแปลงเป็น source-cell evidence',
       );
     }
     if (names.any((name) => name.startsWith('xl/media/'))) {
