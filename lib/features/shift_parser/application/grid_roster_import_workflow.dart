@@ -25,6 +25,7 @@ import 'grid_roster_canonical_converter.dart';
 import 'grid_roster_review_session.dart';
 import 'roster_template_catalog_service.dart';
 import 'image_roster_grid_parser.dart';
+import 'roster_revision_diff_service.dart';
 import 'google_sheets_grid_roster_adapter.dart';
 
 /// Outcome of inspecting a committed Grid import journal.
@@ -110,6 +111,7 @@ class GridRosterImportWorkflow {
     this.remoteJournalGateway,
     this.workbookScanner = const GridRosterWorkbookScanner(),
     this.imageRosterGridParser = const ImageRosterGridParser(),
+    this.revisionDiffService = const RosterRevisionDiffService(),
     this.googleSheetsGridRosterAdapter = const GoogleSheetsGridRosterAdapter(),
     this.reviewSessionBuilder = const GridRosterReviewSessionBuilder(),
     this.canonicalConverter = const GridRosterCanonicalConverter(),
@@ -124,6 +126,7 @@ class GridRosterImportWorkflow {
   final GridRosterImportJournalGateway? remoteJournalGateway;
   final GridRosterWorkbookScanner workbookScanner;
   final ImageRosterGridParser imageRosterGridParser;
+  final RosterRevisionDiffService revisionDiffService;
   final GoogleSheetsGridRosterAdapter googleSheetsGridRosterAdapter;
   final GridRosterReviewSessionBuilder reviewSessionBuilder;
   final GridRosterCanonicalConverter canonicalConverter;
@@ -179,6 +182,14 @@ class GridRosterImportWorkflow {
     );
   }
 
+
+
+  /// Compares a prior parse with a newly imported source revision. Results are
+  /// reviewer guidance only; unchanged cells are not silently re-approved.
+  RosterRevisionDiff compareSourceRevisions({
+    required MonthlyRosterParseReport previous,
+    required MonthlyRosterParseReport current,
+  }) => revisionDiffService.compare(previous: previous, current: current);
 
   /// Parses each PDF page independently and then aggregates the reports while
   /// retaining the original PDF fingerprint, page index and page raster hash.
