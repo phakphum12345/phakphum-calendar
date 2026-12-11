@@ -436,6 +436,12 @@ void main() {
       '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>',
     );
     addText(
+      'xl/worksheets/_rels/sheet1.xml.rels',
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId2" Type="http://schemas.microsoft.com/office/2017/10/relationships/threadedComment" Target="../threadedComments/threadedComment1.xml"/>'
+          '</Relationships>',
+    );
+    addText(
       'xl/threadedComments/threadedComment1.xml',
       '<ThreadedComments xmlns="http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments">'
           '<threadedComment ref="A1" personId="private-person-id"><text>private note</text></threadedComment>'
@@ -454,6 +460,8 @@ void main() {
 
     expect(result.threadedComments, hasLength(1));
     expect(result.threadedComments.single.countsByA1, {'A1': 2, 'C3': 1});
+    expect(result.threadedComments.single.worksheetName, 'Roster');
+    expect(result.warnings, contains(contains('Worksheet "Roster"')));
     expect(result.warnings, contains(contains('A1 (2 รายการ)')));
     expect(result.warnings, contains(contains('C3 (1 รายการ)')));
     expect(result.warnings, isNot(contains(contains('private note'))));
