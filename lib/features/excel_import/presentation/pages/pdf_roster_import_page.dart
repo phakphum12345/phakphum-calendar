@@ -19,11 +19,13 @@ class PdfRosterImportCapture {
     required this.sourceFileName,
     required this.sourceFingerprint,
     required this.pages,
+    required this.pageImages,
   });
 
   final String sourceFileName;
   final String sourceFingerprint;
   final List<PdfRosterPageOcrInput> pages;
+  final List<RosterPdfPageImage> pageImages;
 }
 
 /// Imports every PDF page as an independent OCR source unit. Text edits
@@ -165,6 +167,7 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
         sourceFileName: file.name,
         sourceFingerprint: _pages.first.sourceFingerprint,
         pages: List.unmodifiable(pages),
+        pageImages: List.unmodifiable(_pages),
       ),
     );
   }
