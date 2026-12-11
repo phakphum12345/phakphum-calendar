@@ -151,6 +151,7 @@ class RosterSourceLocation {
     required this.reference,
     this.rowIndex,
     this.columnIndex,
+    this.pageIndex,
     this.bounds,
   });
 
@@ -158,6 +159,7 @@ class RosterSourceLocation {
     required String reference,
     required int rowIndex,
     required int columnIndex,
+    int? pageIndex,
   }) => _grid(
     kind: RosterSourceLocationKind.originalGridCell,
     reference: reference,
@@ -174,23 +176,28 @@ class RosterSourceLocation {
     reference: reference,
     rowIndex: rowIndex,
     columnIndex: columnIndex,
+    pageIndex: pageIndex,
   );
 
   factory RosterSourceLocation.imageBoundingBox({
     required String reference,
     required RosterSourceBounds bounds,
+    int? pageIndex,
   }) => RosterSourceLocation._(
     kind: RosterSourceLocationKind.imageBoundingBox,
     reference: _requireReference(reference),
+    pageIndex: pageIndex,
     bounds: bounds,
   );
 
   factory RosterSourceLocation.pdfTextGeometry({
     required String reference,
     required RosterSourceBounds bounds,
+    int? pageIndex,
   }) => RosterSourceLocation._(
     kind: RosterSourceLocationKind.pdfTextGeometry,
     reference: _requireReference(reference),
+    pageIndex: pageIndex,
     bounds: bounds,
   );
 
@@ -198,11 +205,13 @@ class RosterSourceLocation {
     required String reference,
     required int rowIndex,
     required int columnIndex,
+    int? pageIndex,
   }) => _grid(
     kind: RosterSourceLocationKind.generatedSequence,
     reference: reference,
     rowIndex: rowIndex,
     columnIndex: columnIndex,
+    pageIndex: pageIndex,
   );
 
   factory RosterSourceLocation.unknown({String reference = 'unknown'}) =>
@@ -216,8 +225,9 @@ class RosterSourceLocation {
     required String reference,
     required int rowIndex,
     required int columnIndex,
+    int? pageIndex,
   }) {
-    if (rowIndex < 0 || columnIndex < 0) {
+    if (rowIndex < 0 || columnIndex < 0 || (pageIndex != null && pageIndex < 0)) {
       throw ArgumentError('Source sequence indices must be zero-based and non-negative.');
     }
     return RosterSourceLocation._(
@@ -225,6 +235,7 @@ class RosterSourceLocation {
       reference: _requireReference(reference),
       rowIndex: rowIndex,
       columnIndex: columnIndex,
+      pageIndex: pageIndex,
     );
   }
 
@@ -241,6 +252,8 @@ class RosterSourceLocation {
   final int? rowIndex;
   /// Zero-based source-grid or recognized-text sequence column, when applicable.
   final int? columnIndex;
+  /// Zero-based PDF page index when this locator belongs to a PDF source.
+  final int? pageIndex;
   /// Present only when the OCR/PDF provider supplied geometric evidence.
   final RosterSourceBounds? bounds;
 }
@@ -253,12 +266,14 @@ class RosterSourceObservation {
     required this.text,
     required this.bounds,
     this.confidence,
+    this.pageIndex,
     this.coordinateSpace = 'cropped_image_normalized_top_left',
     this.textRedacted = false,
   }) {
     if (id.trim().isEmpty ||
         (!textRedacted && text.trim().isEmpty) ||
-        coordinateSpace.trim().isEmpty) {
+        coordinateSpace.trim().isEmpty ||
+        (pageIndex != null && pageIndex < 0)) {
       throw ArgumentError('OCR observation identity, text and coordinate space must not be empty.');
     }
     if (confidence != null &&
@@ -271,6 +286,8 @@ class RosterSourceObservation {
   final String text;
   final RosterSourceBounds bounds;
   final double? confidence;
+  /// Zero-based PDF page index; null for single-image/non-PDF sources.
+  final int? pageIndex;
   final String coordinateSpace;
   /// True when durable provenance intentionally omits OCR text for privacy.
   final bool textRedacted;
