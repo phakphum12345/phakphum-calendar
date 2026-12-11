@@ -178,11 +178,17 @@ void main() {
       'xl/workbook.xml':
           '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
           'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<workbookPr date1904="1"/>'
           '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
       'xl/_rels/workbook.xml.rels':
           '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
           '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
           '</Relationships>',
+      'xl/styles.xml':
+          '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts>'
+          '<cellXfs count="3"><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="164"/></cellXfs>'
+          '</styleSheet>',
       'xl/sharedStrings.xml':
           '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
           '<si><t>Morning</t></si></sst>',
@@ -196,6 +202,8 @@ void main() {
           '<c r="D1" t="b"><f>1=1</f><v>1</v></c>'
           '<c r="E1" t="e"><f>NA()</f><v>#N/A</v></c>'
           '<c r="F1"><f>SUM(A1:A1)</f></c>'
+          '<c r="G1" s="1"><f>DATE(1904,1,2)</f><v>1</v></c>'
+          '<c r="H1" s="2"><f>DATE(1904,1,2)</f><v>1</v></c>'
           '</row></sheetData></worksheet>',
     };
     final result = const XlsxWorkbookMetadataReader().readEntries(entries);
@@ -214,6 +222,10 @@ void main() {
     expect(formulas['E1']!.cachedValue, '#N/A');
     expect(formulas['F1']!.formula, 'SUM(A1:A1)');
     expect(formulas['F1']!.cachedValue, isNull);
+    expect(formulas['G1']!.isDateFormatted, isTrue);
+    expect(formulas['G1']!.cachedValue, DateTime.utc(1904, 1, 2));
+    expect(formulas['H1']!.isDateFormatted, isTrue);
+    expect(formulas['H1']!.cachedValue, DateTime.utc(1904, 1, 2));
     expect(
       result.warnings,
       contains(contains('ไม่มี cached result')),
