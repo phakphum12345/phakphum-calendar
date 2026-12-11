@@ -412,17 +412,6 @@ class MonthlyRosterSectionParser {
           start: start,
           end: end,
         ),
-        if (_periodsAreDisjoint(explicitPeriod, tabPeriod))
-          MonthlyRosterDateAnomaly(
-            code: 'section_period_outside_worksheet_period',
-            rowIndex: headerRow,
-            message:
-                'ช่วงวันที่ของส่วน "$title" '
-                '${_formatDate(start)} - ${_formatDate(end)} '
-                'ไม่ทับซ้อนกับช่วงวันที่ของชีต "${input.sheetTitle}" '
-                '${_formatDate(tabPeriod!.start)} - ${_formatDate(tabPeriod.end)}; '
-                'ยึดช่วงจากหัวข้อส่วนต้นฉบับและต้องให้ผู้ตรวจยืนยัน',
-          ),
         ..._unmappedAssignmentColumnAnomalies(
           daysByColumn: daysByColumn,
           cellsByRow: cellsByRow,
@@ -431,6 +420,15 @@ class MonthlyRosterSectionParser {
           sectionTitle: title,
         ),
       ];
+      if (_periodsAreDisjoint(explicitPeriod, tabPeriod)) {
+        warnings.add(
+          'ช่วงวันที่ของส่วน "$title" '
+          '${_formatDate(start)} - ${_formatDate(end)} '
+          'ไม่ทับซ้อนกับช่วงวันที่ของชีต "${input.sheetTitle}" '
+          '${_formatDate(tabPeriod!.start)} - ${_formatDate(tabPeriod.end)}; '
+          'ใช้ช่วงวันที่จากหัวข้อส่วนต้นฉบับโดยไม่แทนที่ด้วยชื่อชีต',
+        );
+      }
       warnings.addAll(
         dateAnomalies
             .where((anomaly) => anomaly.code != 'unresolved_date')

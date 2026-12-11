@@ -171,7 +171,10 @@ void main() {
 
       expect(codes, contains('missing_dates'));
       expect(codes, contains('unmapped_assignment_column'));
-      expect(codes, contains('section_period_outside_worksheet_period'));
+      expect(
+        report.warnings.any((warning) => warning.contains('ไม่ทับซ้อน')),
+        isTrue,
+      );
       expect(
         section.dateAnomalies.any(
           (item) => item.columnIndex == 8 && item.rowIndex == 2,
@@ -196,7 +199,7 @@ void main() {
   );
 
   test(
-    'keeps section period evidence but blocks a range disjoint from its worksheet',
+    'keeps section period evidence and warns when it differs from the worksheet title',
     () {
       final report = const MonthlyRosterSectionParser().parse(
         _input(
@@ -214,11 +217,8 @@ void main() {
       final section = report.sections.single;
       expect(section.startDate, DateTime(2026, 7, 16));
       expect(section.endDate, DateTime(2026, 8, 15));
-      expect(
-        section.dateAnomalies.map((item) => item.code),
-        contains('section_period_outside_worksheet_period'),
-      );
-      expect(report.hasBlockingDateAnomalies, isTrue);
+      expect(report.warnings.any((warning) => warning.contains('ไม่ทับซ้อน')), isTrue);
+      expect(report.hasBlockingDateAnomalies, isFalse);
     },
   );
 
