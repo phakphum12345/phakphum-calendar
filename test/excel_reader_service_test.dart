@@ -234,6 +234,7 @@ void main() {
     final cell = service.readWorksheetForImport(worksheet).single.cells.single;
 
     expect(cell.formula, '1+2');
+    expect(cell.sourceCellType, 'n');
     expect(cell.value, isNull);
     expect(cell.displayValue, isEmpty);
   });
