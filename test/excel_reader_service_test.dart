@@ -184,7 +184,7 @@ Uint8List _rewriteWorkbookMetadata(
   Map<String, List<int>> hiddenRowsByWorksheet = const {},
   Map<String, List<int>> hiddenColumnsByWorksheet = const {},
 }) {
-  final archive = ZipDecoder().decodeBytes(source, verify: true);
+  final archive = ZipDecoder().decodeBytes(source);
   ArchiveFile entryFor(String path) =>
       archive.files.singleWhere((entry) => entry.name == path);
 
