@@ -945,10 +945,6 @@ class XlsxWorkbookMetadataReader {
     null => false,
     _ => null,
   };
-}
-
-).hasMatch(name)) ||
-      name == 'xl/persons/person.xml';
 
   /// Parses the small OOXML metadata entries after package extraction. Keeping
   /// this boundary separate makes relationship and coordinate logic testable
