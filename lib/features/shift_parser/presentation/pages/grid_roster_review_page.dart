@@ -2024,6 +2024,10 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     final candidateNames = review.identity.candidates
         .map((candidate) => candidate.employee.displayName)
         .join(', ');
+    final assignmentHasOcrObservations =
+        _reviewContext.session.sourceObservations.any(
+      (item) => item.pageIndex == source.sourceLocation?.pageIndex,
+    );
 
     return Container(
       margin: const EdgeInsets.only(top: 12),
@@ -2052,10 +2056,6 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                     '— ชื่อเวรใน Schedule จะใช้ชื่อจากต้นฉบับ: ${source.rowLabel}'
                 : 'ยังไม่มีเวลาที่ยืนยันได้สำหรับชื่อเวรต้นฉบับนี้: ${source.rowLabel}',
           ),
-          final assignmentHasOcrObservations =
-              _reviewContext.session.sourceObservations.any(
-            (item) => item.pageIndex == source.sourceLocation?.pageIndex,
-          );
           if (included && !blocked &&
               (_reviewContext.session.imageProvenance != null ||
                   assignmentHasOcrObservations))
