@@ -721,6 +721,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           targetSchedule: currentContext.targetSchedule,
           targetExisted: currentContext.targetExisted,
           sourceRevisionId: currentContext.sourceRevisionId,
+          revisionDiff: currentContext.revisionDiff,
         );
         _segmentedRegionSourceKeys.add(sourceKey);
         _forceContextIsolation = true;
@@ -897,6 +898,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       targetSchedule: previous.targetSchedule,
       targetExisted: previous.targetExisted,
       sourceRevisionId: previous.sourceRevisionId,
+      revisionDiff: previous.revisionDiff,
     );
   }
 
@@ -1440,6 +1442,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           targetSchedule: _reviewContext.targetSchedule,
           targetExisted: _reviewContext.targetExisted,
           sourceRevisionId: _reviewContext.sourceRevisionId,
+          revisionDiff: _reviewContext.revisionDiff,
         );
         _included.clear();
         _selectedEmployees.clear();
