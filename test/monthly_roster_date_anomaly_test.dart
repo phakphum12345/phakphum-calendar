@@ -131,6 +131,85 @@ void main() {
     expect(report.hasBlockingDateAnomalies, isFalse);
   });
 
+  test(
+    'blocks data under a missing date column without shifting it to a neighbor',
+    () {
+      final days = <Object?>[
+        'วันที่',
+        ...List<int>.generate(7, (index) => index + 16),
+        null,
+        ...List<int>.generate(8, (index) => index + 24),
+        ...List<int>.generate(15, (index) => index + 1),
+      ];
+      final workers = <Object?>[
+        'U.S.',
+        ...List<Object?>.filled(31, 'STAFF'),
+      ];
+      workers[8] = 'STAFF_WITHOUT_DATE';
+
+      final report = const MonthlyRosterSectionParser().parse(
+        _input(
+          title:
+              'US คลินิคพิเศษ 16 กรกฎาคม พ.ศ. 2569 - 15 สิงหาคม พ.ศ. 2569',
+          sheetTitle: '16 ธันวาคม พ.ศ. 2569 - 15 มกราคม พ.ศ. 2570',
+          days: days,
+          workers: workers,
+        ),
+      );
+
+      final section = report.sections.single;
+      final codes = section.dateAnomalies.map((item) => item.code).toSet();
+
+      expect(codes, contains('missing_dates'));
+      expect(codes, contains('unmapped_assignment_column'));
+      expect(codes, contains('section_period_outside_worksheet_period'));
+      expect(
+        section.dateAnomalies.any(
+          (item) => item.columnIndex == 8 && item.rowIndex == 2,
+        ),
+        isTrue,
+      );
+      expect(section.dateColumns.any((column) => column.columnIndex == 8), isFalse);
+      expect(section.assignments.any((item) => item.sourceCell == 'I3'), isFalse);
+      expect(report.hasBlockingDateAnomalies, isTrue);
+
+      final converted = const MonthlyRosterShiftAdapter()
+          .parseForWorkersWithDiagnostics(
+            report,
+            targetNames: ['STAFF', 'STAFF_WITHOUT_DATE'],
+          );
+      expect(converted.shifts, isEmpty);
+      expect(converted.hasBlockingDateAnomalies, isTrue);
+    },
+  );
+
+  test(
+    'keeps section period evidence but blocks a range disjoint from its worksheet',
+    () {
+      final report = const MonthlyRosterSectionParser().parse(
+        _input(
+          title:
+              'US คลินิคพิเศษ 16 กรกฎาคม พ.ศ. 2569 - 15 สิงหาคม พ.ศ. 2569',
+          sheetTitle: '16 ธันวาคม พ.ศ. 2569 - 15 มกราคม พ.ศ. 2570',
+          days: [
+            'วันที่',
+            ...List<int>.generate(31, (index) => index + 1),
+          ],
+          workers: ['U.S.', ...List<String>.filled(31, 'STAFF')],
+        ),
+      );
+
+      final section = report.sections.single;
+      expect(section.startDate, DateTime(2026, 7, 16));
+      expect(section.endDate, DateTime(2026, 8, 15));
+      expect(
+        section.dateAnomalies.map((item) => item.code),
+        contains('section_period_outside_worksheet_period'),
+      );
+      expect(report.hasBlockingDateAnomalies, isTrue);
+    },
+  );
+
   test('allows repeated day numbers when a two-month period contains both dates', () {
     final days = <Object?>[
       'วันที่',
@@ -174,12 +253,13 @@ ShiftParserInput _input({
   required String title,
   required List<Object?> days,
   required List<Object?> workers,
+  String sheetTitle = 'ตารางเวร',
 }) {
   return ShiftParserInput(
     spreadsheetId: 'test-book',
     spreadsheetTitle: 'Roster',
     sheetId: 10,
-    sheetTitle: 'ตารางเวร',
+    sheetTitle: sheetTitle,
     timeZone: 'Asia/Bangkok',
     cells: [
       ..._row(0, [title]),

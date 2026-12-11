@@ -405,12 +405,32 @@ class MonthlyRosterSectionParser {
         useExpectedSequence: useExpectedSequence,
       );
 
-      final dateAnomalies = _validateDateColumns(
-        daysByColumn: daysByColumn,
-        datesByColumn: datesByColumn,
-        start: start,
-        end: end,
-      );
+      final dateAnomalies = <MonthlyRosterDateAnomaly>[
+        ..._validateDateColumns(
+          daysByColumn: daysByColumn,
+          datesByColumn: datesByColumn,
+          start: start,
+          end: end,
+        ),
+        if (_periodsAreDisjoint(explicitPeriod, tabPeriod))
+          MonthlyRosterDateAnomaly(
+            code: 'section_period_outside_worksheet_period',
+            rowIndex: headerRow,
+            message:
+                'ช่วงวันที่ของส่วน "$title" '
+                '${_formatDate(start)} - ${_formatDate(end)} '
+                'ไม่ทับซ้อนกับช่วงวันที่ของชีต "${input.sheetTitle}" '
+                '${_formatDate(tabPeriod!.start)} - ${_formatDate(tabPeriod!.end)}; '
+                'ยึดช่วงจากหัวข้อส่วนต้นฉบับและต้องให้ผู้ตรวจยืนยัน',
+          ),
+        ..._unmappedAssignmentColumnAnomalies(
+          daysByColumn: daysByColumn,
+          cellsByRow: cellsByRow,
+          headerRow: headerRow,
+          nextHeader: nextHeader,
+          sectionTitle: title,
+        ),
+      ];
       warnings.addAll(
         dateAnomalies
             .where((anomaly) => anomaly.code != 'unresolved_date')
@@ -794,6 +814,82 @@ class MonthlyRosterSectionParser {
       previousDay = day;
     }
     return true;
+  }
+
+  bool _periodsAreDisjoint(
+    ThaiRosterPeriod? sectionPeriod,
+    ThaiRosterPeriod? worksheetPeriod,
+  ) {
+    if (sectionPeriod == null || worksheetPeriod == null) return false;
+    final sectionStart = DateTime(
+      sectionPeriod.start.year,
+      sectionPeriod.start.month,
+      sectionPeriod.start.day,
+    );
+    final sectionEnd = DateTime(
+      sectionPeriod.end.year,
+      sectionPeriod.end.month,
+      sectionPeriod.end.day,
+    );
+    final worksheetStart = DateTime(
+      worksheetPeriod.start.year,
+      worksheetPeriod.start.month,
+      worksheetPeriod.start.day,
+    );
+    final worksheetEnd = DateTime(
+      worksheetPeriod.end.year,
+      worksheetPeriod.end.month,
+      worksheetPeriod.end.day,
+    );
+    return sectionEnd.isBefore(worksheetStart) ||
+        sectionStart.isAfter(worksheetEnd);
+  }
+
+  List<MonthlyRosterDateAnomaly> _unmappedAssignmentColumnAnomalies({
+    required Map<int, int> daysByColumn,
+    required Map<int, List<dynamic>> cellsByRow,
+    required int headerRow,
+    required int nextHeader,
+    required String sectionTitle,
+  }) {
+    if (daysByColumn.length < 2) return const [];
+    final orderedColumns = daysByColumn.keys.toList()..sort();
+    final firstDateColumn = orderedColumns.first;
+    final lastDateColumn = orderedColumns.last;
+    final mappedColumns = daysByColumn.keys.toSet();
+    final anomalies = <MonthlyRosterDateAnomaly>[];
+
+    for (var rowIndex = headerRow + 1; rowIndex < nextHeader; rowIndex++) {
+      final rowCells = cellsByRow[rowIndex] ?? const [];
+      final isHeadingRow = rowCells.any((cell) {
+        final text = cell.text?.toString().trim() ?? '';
+        return text.isNotEmpty && _looksLikeHeading(text);
+      });
+      if (isHeadingRow) continue;
+
+      for (final cell in rowCells) {
+        final column = cell.columnIndex as int;
+        final text = cell.text?.toString().trim() ?? '';
+        if (text.isEmpty ||
+            column < firstDateColumn ||
+            column > lastDateColumn ||
+            mappedColumns.contains(column)) {
+          continue;
+        }
+        anomalies.add(
+          MonthlyRosterDateAnomaly(
+            code: 'unmapped_assignment_column',
+            columnIndex: column,
+            rowIndex: rowIndex,
+            message:
+                'พบข้อมูลในคอลัมน์ ${column + 1} แถว ${rowIndex + 1} '
+                'ของส่วน "$sectionTitle" แต่ไม่มีวันที่ในหัวตาราง; '
+                'ไม่นำข้อมูลนี้ไปจับคู่กับวันข้างเคียง',
+          ),
+        );
+      }
+    }
+    return anomalies;
   }
 
   bool _isDateHeaderRow(List<dynamic> cells) {
