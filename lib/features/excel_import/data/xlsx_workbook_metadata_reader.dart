@@ -10,11 +10,25 @@ class XlsxWorksheetMetadata {
     this.visibility = WorksheetVisibility.unknown,
     this.hiddenRowIndexes = const [],
     this.hiddenColumnIndexes = const [],
+    this.formulaCellsByA1 = const {},
   });
 
   final WorksheetVisibility visibility;
   final List<int> hiddenRowIndexes;
   final List<int> hiddenColumnIndexes;
+  final Map<String, XlsxFormulaCellMetadata> formulaCellsByA1;
+}
+
+class XlsxFormulaCellMetadata {
+  const XlsxFormulaCellMetadata({
+    required this.formula,
+    required this.cachedValue,
+    required this.cellType,
+  });
+
+  final String formula;
+  final Object? cachedValue;
+  final String? cellType;
 }
 
 class XlsxWorkbookMetadataReadResult {
@@ -88,6 +102,7 @@ class XlsxWorkbookMetadataReader {
       }
 
       final warnings = <String>[];
+      final sharedStrings = _readSharedStrings(entries, warnings);
       final relationships = _readWorksheetRelationships(entries, warnings);
       final worksheets = <String, XlsxWorksheetMetadata>{};
 
@@ -135,6 +150,12 @@ class XlsxWorkbookMetadataReader {
           final document = XmlDocument.parse(worksheetXml);
           final hiddenRows = <int>[];
           final hiddenColumns = <int>[];
+          final formulaCells = _readFormulaCells(
+            document,
+            sharedStrings,
+            warnings,
+            name,
+          );
           for (final row in _elements(document, 'row')) {
             if (!_isTrue(row.getAttribute('hidden'))) continue;
             final rowNumber = int.tryParse(row.getAttribute('r') ?? '');
@@ -172,6 +193,7 @@ class XlsxWorkbookMetadataReader {
             hiddenColumnIndexes: List.unmodifiable(
               hiddenColumns.toSet().toList()..sort(),
             ),
+            formulaCellsByA1: Map.unmodifiable(formulaCells),
           );
         } on Object {
           worksheets[name] = XlsxWorksheetMetadata(visibility: visibility);
@@ -199,6 +221,90 @@ class XlsxWorkbookMetadataReader {
           'สถานะที่อ่านไม่ได้จะคงเป็น unknown',
         ],
       );
+
+
+  Map<String, String> _readSharedStrings(
+    Map<String, String> entries,
+    List<String> warnings,
+  ) {
+    final xml = entries['xl/sharedStrings.xml'];
+    if (xml == null) return const {};
+    try {
+      final document = XmlDocument.parse(xml);
+      final values = <String, String>{};
+      final items = _elements(document, 'si').toList();
+      for (var index = 0; index < items.length; index++) {
+        values['$index'] = _elements(items[index], 't')
+            .map((element) => element.innerText)
+            .join();
+      }
+      return values;
+    } on Object {
+      warnings.add('sharedStrings.xml อ่านไม่ได้; formula cached shared-string values จะคงเป็น unknown');
+      return const {};
+    }
+  }
+
+  Map<String, XlsxFormulaCellMetadata> _readFormulaCells(
+    XmlDocument document,
+    Map<String, String> sharedStrings,
+    List<String> warnings,
+    String worksheetName,
+  ) {
+    final result = <String, XlsxFormulaCellMetadata>{};
+    for (final cell in _elements(document, 'c')) {
+      final address = cell.getAttribute('r')?.toUpperCase();
+      final formula = _directChildText(cell, 'f');
+      if (address == null || address.isEmpty || formula == null) continue;
+      final rawCache = _directChildText(cell, 'v');
+      final cellType = cell.getAttribute('t');
+      Object? cachedValue;
+      if (rawCache != null && rawCache.isNotEmpty) {
+        switch (cellType) {
+          case 'str':
+          case 'inlineStr':
+            cachedValue = rawCache;
+          case 's':
+            cachedValue = sharedStrings[rawCache];
+            if (cachedValue == null) {
+              warnings.add('Worksheet "$worksheetName" formula $address อ้าง shared string ที่อ่านไม่ได้');
+            }
+          case 'b':
+            if (rawCache == '1' || rawCache.toLowerCase() == 'true') {
+              cachedValue = true;
+            } else if (rawCache == '0' || rawCache.toLowerCase() == 'false') {
+              cachedValue = false;
+            } else {
+              warnings.add('Worksheet "$worksheetName" formula $address มี boolean cache ที่ไม่ถูกต้อง');
+            }
+          case 'e':
+            cachedValue = rawCache;
+          default:
+            cachedValue = int.tryParse(rawCache) ?? double.tryParse(rawCache);
+            if (cachedValue == null) {
+              warnings.add('Worksheet "$worksheetName" formula $address มี cached value ที่ไม่รู้จัก');
+            }
+        }
+      } else {
+        warnings.add('Worksheet "$worksheetName" formula $address ไม่มี cached result; จะไม่ใช้สูตรแทนค่าผลลัพธ์');
+      }
+      result[address] = XlsxFormulaCellMetadata(
+        formula: formula,
+        cachedValue: cachedValue,
+        cellType: cellType,
+      );
+    }
+    return result;
+  }
+
+  String? _directChildText(XmlElement parent, String localName) {
+    for (final child in parent.children) {
+      if (child is XmlElement && child.name.local == localName) {
+        return child.innerText;
+      }
+    }
+    return null;
+  }
 
   Map<String, String> _readWorksheetRelationships(
     Map<String, String> entries,
