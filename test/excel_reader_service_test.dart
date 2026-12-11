@@ -328,6 +328,41 @@ void main() {
     expect(result.warnings, contains(contains('date1904')));
   });
 
+
+  test('retains workbook defined names and warns about unsupported OOXML parts', () {
+    const entries = {
+      'xl/workbook.xml':
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<definedNames>'
+          '<definedName name="RosterDates">Roster!$A$1:$G$1</definedName>'
+          '<definedName name="LocalShiftCodes" localSheetId="0" hidden="1">Roster!$B$2:$G$20</definedName>'
+          '</definedNames>'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+      'xl/worksheets/sheet1.xml':
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>',
+      'xl/comments1.xml': '<comments/>',
+      'xl/drawings/drawing1.xml': '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"/>',
+      'xl/tables/table1.xml': '<table/>',
+      'xl/externalLinks/externalLink1.xml': '<externalLink/>',
+    };
+    final result = const XlsxWorkbookMetadataReader().readEntries(entries);
+
+    expect(result.definedNames, hasLength(2));
+    expect(result.definedNames.first.name, 'RosterDates');
+    expect(result.definedNames.first.formula, 'Roster!$A$1:$G$1');
+    expect(result.definedNames.last.localSheetId, 0);
+    expect(result.definedNames.last.hidden, isTrue);
+    expect(result.warnings, contains(contains('comments/notes')));
+    expect(result.warnings, contains(contains('drawings')));
+    expect(result.warnings, contains(contains('Excel tables')));
+    expect(result.warnings, contains(contains('external links')));
+  });
+
   test('keeps unparseable OOXML metadata explicitly unknown', () {
     final result = const XlsxWorkbookMetadataReader().read([1, 2, 3]);
 
