@@ -18,6 +18,14 @@
 
 ## Active execution record
 
+### 2026-12-11 — source-first workbook variation / Roster Import expansion
+- Issue #358 now carries the expanded no-fixed-structure acceptance scope and dependency-ordered work packages RI-01 through RI-08. The normative spec adds Section 21 for workbook variability, OOXML metadata and variation-based acceptance.
+- RI-01a implementation on the integration branch adds an OOXML metadata reader for worksheet visibility (visible/hidden/veryHidden/unknown), hidden row indexes and hidden column indexes; WorksheetInfo/WorkbookInfo retain this evidence and scanner summaries/warnings keep hidden worksheets in the inventory rather than dropping them.
+- Regression fixtures cover hidden/veryHidden sheets, hidden rows/columns, unknown metadata and scanner retention. Exact-head validation is required before this slice can be marked accepted; the preceding code head had dependency resolution, static analysis and formatting baseline successful, while unit tests and platform workflows were still running. Re-fetch the PR's current head and checks before assigning status.
+- RI-01a remains **implementation present / acceptance pending**. The review UI currently surfaces scanner warnings; explicit reviewer policy for including/excluding hidden rows/columns is still required. Formula cached values, named ranges, comments/notes, drawings/images and full OOXML fidelity are not claimed.
+- Next dependency order: RI-01b arbitrary mixed-region selection/group/merge; RI-02 remaining native-source fidelity; RI-03 context-scoped semantics; RI-04 review UX/accessibility; RI-05 page-scoped image/PDF provenance; RI-06 source revision reconciliation; RI-07 template catalog governance; RI-08 cross-channel E2E/security/recovery. Do not mark any package complete from documentation alone.
+
+
 ### Completed on the current integration head
 - Measured crop geometry maps cropper coordinates back to EXIF-normalized source-image pixels, including cropper quantization, quarter-turn transforms and decoded-image scaling; missing geometry remains explicitly unknown.
 - Structured OCR word/line observations and their normalized bounds/confidence are carried through review and privacy-minimized durable provenance. The integration head now passes the exact OCR crop bitmap in memory to a reviewer-drawn three-role cell editor (date/person/shift); each role rectangle is fingerprint/coordinate-space bound, must contain its selected observations, and the shift rectangle becomes the assignment source bounds. No rectangle is inferred from word boxes or alignment bands. Exact-head CI passed all 14 returned workflows on `650a46f55e87accb71c926407e0afcb0a25f0e78` (2026-12-11); permissioned real-image acceptance remains blocked on source material and approval.
