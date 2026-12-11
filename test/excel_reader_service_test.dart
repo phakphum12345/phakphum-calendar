@@ -406,7 +406,7 @@ void main() {
     expect(result.definedNames.last.localSheetId, 0);
     expect(result.definedNames.last.hidden, isTrue);
     expect(result.warnings, contains(contains('comments/notes')));
-    expect(result.warnings, contains(contains('drawings')));
+    expect(result.warnings, isNot(contains(contains('drawing anchors'))));
     expect(result.warnings, contains(contains('Excel tables')));
     expect(result.warnings, contains(contains('external links')));
   });
@@ -466,6 +466,41 @@ void main() {
     expect(result.warnings, contains(contains('C3 (1 รายการ)')));
     expect(result.warnings, isNot(contains(contains('private note'))));
     expect(result.warnings, isNot(contains(contains('Private Person'))));
+  });
+
+
+  test('warns for populated drawing anchors but ignores empty drawing containers', () {
+    const emptyEntries = {
+      'xl/workbook.xml':
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+      'xl/worksheets/sheet1.xml':
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>',
+      'xl/drawings/drawing1.xml':
+          '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"/>',
+    };
+    final emptyResult = const XlsxWorkbookMetadataReader().readEntries(
+      emptyEntries,
+    );
+    expect(emptyResult.warnings, isNot(contains(contains('drawing anchors'))));
+
+    final populatedResult = const XlsxWorkbookMetadataReader().readEntries({
+      ...emptyEntries,
+      'xl/drawings/drawing1.xml':
+          '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing">'
+          '<xdr:twoCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:row>2</xdr:row></xdr:from>'
+          '<xdr:to><xdr:col>2</xdr:col><xdr:row>3</xdr:row></xdr:to><xdr:pic/></xdr:twoCellAnchor>'
+          '</xdr:wsDr>',
+    });
+    expect(
+      populatedResult.warnings,
+      contains(contains('drawing anchors/objects')),
+    );
   });
 
   test('bounds OOXML metadata extraction and reports skipped embedded parts', () {
