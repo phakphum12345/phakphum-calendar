@@ -10,6 +10,7 @@ class NormalizedCell {
     this.text,
     this.rawValue,
     this.formula,
+    this.sourceCellType,
     this.backgroundColor,
     this.isMerged = false,
     this.mergedAnchorA1,
