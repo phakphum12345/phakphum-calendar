@@ -1601,8 +1601,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       session.sourceFingerprint,
       section,
     );
+    final sectionObservations = session.sourceObservations
+        .where((item) => item.pageIndex == section.sourcePageIndex)
+        .toList(growable: false);
     final selected = _ocrObservationIdsBySection[id] ?? const <String>[];
-    final evidence = session.sourceObservations
+    final evidence = sectionObservations
         .where((item) => selected.contains(item.id))
         .toList(growable: false);
     final candidate = evidence.length < 2
@@ -1723,7 +1726,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             ExpansionTile(
               title: const Text('เลือก Observation ที่อยู่ในขอบเขตนี้'),
               children: [
-                for (final item in session.sourceObservations)
+                for (final item in sectionObservations)
                   CheckboxListTile(
                     dense: true,
                     value: selected.contains(item.id),
