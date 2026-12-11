@@ -187,9 +187,22 @@ class ExcelReaderService {
                 ExcelCell(
                   rowIndex: rowIndex,
                   columnIndex: columnIndex,
-                  value: columnIndex < rowCells.length
-                      ? _cellValue(rowCells[columnIndex]?.value)
-                      : null,
+                  value: _cellValueWithFormulaCache(
+                    rowIndex: rowIndex,
+                    columnIndex: columnIndex,
+                    cellValue: columnIndex < rowCells.length
+                        ? rowCells[columnIndex]?.value
+                        : null,
+                    worksheetMetadata: _worksheetMetadata[worksheet.name],
+                  ),
+                  formula: _formulaForCell(
+                    rowIndex: rowIndex,
+                    columnIndex: columnIndex,
+                    cellValue: columnIndex < rowCells.length
+                        ? rowCells[columnIndex]?.value
+                        : null,
+                    worksheetMetadata: _worksheetMetadata[worksheet.name],
+                  ),
                   backgroundColorValue: columnIndex < rowCells.length
                       ? _backgroundColor(rowCells[columnIndex])
                       : null,
@@ -278,6 +291,63 @@ class ExcelReaderService {
     return 0xFF000000 | (color.colorInt & 0xFFFFFF);
   }
 
+  String _a1Address(int rowIndex, int columnIndex) {
+    var value = columnIndex + 1;
+    var letters = '';
+    while (value > 0) {
+      final remainder = (value - 1) % 26;
+      letters = String.fromCharCode(65 + remainder) + letters;
+      value = (value - 1) ~/ 26;
+    }
+    return '$letters${rowIndex + 1}';
+  }
+
+  XlsxFormulaCellMetadata? _formulaMetadataForCell({
+    required int rowIndex,
+    required int columnIndex,
+    required XlsxWorksheetMetadata? worksheetMetadata,
+    required excel.CellValue? cellValue,
+  }) {
+    final metadata = worksheetMetadata?.formulaCellsByA1[_a1Address(rowIndex, columnIndex)];
+    if (metadata != null) return metadata;
+    if (cellValue case excel.FormulaCellValue()) {
+      return XlsxFormulaCellMetadata(
+        formula: cellValue.formula,
+        cachedValue: null,
+        cellType: null,
+      );
+    }
+    return null;
+  }
+
+  String? _formulaForCell({
+    required int rowIndex,
+    required int columnIndex,
+    required excel.CellValue? cellValue,
+    required XlsxWorksheetMetadata? worksheetMetadata,
+  }) => _formulaMetadataForCell(
+    rowIndex: rowIndex,
+    columnIndex: columnIndex,
+    cellValue: cellValue,
+    worksheetMetadata: worksheetMetadata,
+  )?.formula;
+
+  Object? _cellValueWithFormulaCache({
+    required int rowIndex,
+    required int columnIndex,
+    required excel.CellValue? cellValue,
+    required XlsxWorksheetMetadata? worksheetMetadata,
+  }) {
+    final formula = _formulaMetadataForCell(
+      rowIndex: rowIndex,
+      columnIndex: columnIndex,
+      cellValue: cellValue,
+      worksheetMetadata: worksheetMetadata,
+    );
+    if (formula != null) return formula.cachedValue;
+    return _cellValue(cellValue);
+  }
+
   Object? _cellValue(excel.CellValue? value) => switch (value) {
     null => null,
     excel.TextCellValue() => value.value.text,
@@ -287,7 +357,9 @@ class ExcelReaderService {
     excel.DateCellValue() => value.asDateTimeLocal(),
     excel.DateTimeCellValue() => value.asDateTimeLocal(),
     excel.TimeCellValue() => value.asDuration(),
-    excel.FormulaCellValue() => value.formula,
+    // Formula text is provenance, not a shift assignment. If OOXML has no
+    // cached result, retain null rather than parsing the expression as data.
+    excel.FormulaCellValue() => null,
   };
 }
 
