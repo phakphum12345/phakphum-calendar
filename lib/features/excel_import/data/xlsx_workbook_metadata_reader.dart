@@ -43,7 +43,30 @@ class XlsxWorkbookMetadataReader {
   XlsxWorkbookMetadataReadResult read(List<int> bytes) {
     try {
       final archive = ZipDecoder().decodeBytes(bytes);
-      final workbookXml = _readXmlEntry(archive, 'xl/workbook.xml');
+      final entries = <String, String>{};
+      for (final entry in archive.files) {
+        if (!entry.isFile || !entry.name.startsWith('xl/')) continue;
+        if (entry.size > _maxMetadataEntryBytes) continue;
+        final content = entry.content;
+        if (content is! List<int>) continue;
+        try {
+          entries[entry.name] = utf8.decode(content, allowMalformed: false);
+        } on FormatException {
+          // Keep the affected entry unknown; do not discard other metadata.
+        }
+      }
+      return readEntries(entries);
+    } on Object {
+      return _unknownMetadataResult();
+    }
+  }
+
+  /// Parses the small OOXML metadata entries after package extraction. Keeping
+  /// this boundary separate makes relationship and coordinate logic testable
+  /// without synthesizing or mutating complete XLSX workbooks.
+  XlsxWorkbookMetadataReadResult readEntries(Map<String, String> entries) {
+    try {
+      final workbookXml = entries['xl/workbook.xml'];
       if (workbookXml == null) {
         return XlsxWorkbookMetadataReadResult(
           worksheets: const {},
@@ -65,7 +88,7 @@ class XlsxWorkbookMetadataReader {
       }
 
       final warnings = <String>[];
-      final relationships = _readWorksheetRelationships(archive, warnings);
+      final relationships = _readWorksheetRelationships(entries, warnings);
       final worksheets = <String, XlsxWorksheetMetadata>{};
 
       for (final sheet in sheetElements) {
@@ -99,7 +122,7 @@ class XlsxWorkbookMetadataReader {
         }
 
         final worksheetPath = _resolveWorksheetTarget(target);
-        final worksheetXml = _readXmlEntry(archive, worksheetPath);
+        final worksheetXml = entries[worksheetPath];
         if (worksheetXml == null) {
           worksheets[name] = XlsxWorksheetMetadata(visibility: visibility);
           warnings.add(
@@ -164,21 +187,24 @@ class XlsxWorkbookMetadataReader {
         warnings: warnings,
       );
     } on Object {
-      return XlsxWorkbookMetadataReadResult(
+      return _unknownMetadataResult();
+    }
+  }
+
+  XlsxWorkbookMetadataReadResult _unknownMetadataResult() =>
+      XlsxWorkbookMetadataReadResult(
         worksheets: const {},
         warnings: const [
           'ไม่สามารถตรวจสอบ OOXML worksheet metadata ได้; '
           'สถานะที่อ่านไม่ได้จะคงเป็น unknown',
         ],
       );
-    }
-  }
 
   Map<String, String> _readWorksheetRelationships(
-    Archive archive,
+    Map<String, String> entries,
     List<String> warnings,
   ) {
-    final xml = _readXmlEntry(archive, 'xl/_rels/workbook.xml.rels');
+    final xml = entries['xl/_rels/workbook.xml.rels'];
     if (xml == null) {
       warnings.add(
         'ไม่พบ workbook relationships; ไม่สามารถยืนยัน hidden row/column ได้',
@@ -228,20 +254,6 @@ class XlsxWorkbookMetadataReader {
       }
     }
     return parts.join('/');
-  }
-
-  String? _readXmlEntry(Archive archive, String path) {
-    ArchiveFile? entry;
-    for (final candidate in archive.files) {
-      if (candidate.isFile && candidate.name == path) {
-        entry = candidate;
-        break;
-      }
-    }
-    if (entry == null || entry.size > _maxMetadataEntryBytes) return null;
-    final content = entry.content;
-    if (content is! List<int>) return null;
-    return utf8.decode(content, allowMalformed: false);
   }
 
   Iterable<XmlElement> _elements(XmlNode root, String localName) sync* {
