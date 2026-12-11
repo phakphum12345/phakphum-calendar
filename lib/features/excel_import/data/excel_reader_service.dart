@@ -27,6 +27,7 @@ class ExcelReaderService {
   excel.Excel? _workbook;
   Map<String, XlsxWorksheetMetadata> _worksheetMetadata = const {};
   List<String> _metadataWarnings = const [];
+  bool? _date1904;
 
   Future<ImportFile?> pickFile() async {
     if (filePicker != null) return filePicker!();
@@ -62,7 +63,14 @@ class ExcelReaderService {
     try {
       final metadata = _metadataReader.read(file.bytes);
       _worksheetMetadata = metadata.worksheets;
-      _metadataWarnings = metadata.warnings;
+      _metadataWarnings = [...metadata.warnings];
+      _date1904 = metadata.date1904;
+      if (_date1904 == null) {
+        _metadataWarnings.add(
+          'ไม่สามารถยืนยันระบบวันที่ 1900/1904 จาก Workbook ได้; '
+          'เซลล์วันที่จะไม่ถูกนำไปตีความเป็นวันปฏิบัติงาน',
+        );
+      }
       _workbook = excel.Excel.decodeBytes(file.bytes);
       final worksheets = getWorksheets();
       if (worksheets.isEmpty) {
@@ -84,6 +92,7 @@ class ExcelReaderService {
       _workbook = null;
       _worksheetMetadata = const {};
       _metadataWarnings = const [];
+      _date1904 = null;
       throw const ExcelReaderException(
         ImportError(
           code: ImportErrorCode.invalidWorkbook,
@@ -348,14 +357,26 @@ class ExcelReaderService {
     return _cellValue(cellValue);
   }
 
+  DateTime _adjustDateSystem(DateTime value) => _date1904 == true
+      ? value.add(const Duration(days: 1462))
+      : value;
+
   Object? _cellValue(excel.CellValue? value) => switch (value) {
     null => null,
     excel.TextCellValue() => value.value.text,
     excel.IntCellValue() => value.value,
     excel.DoubleCellValue() => value.value,
     excel.BoolCellValue() => value.value,
-    excel.DateCellValue() => value.asDateTimeLocal(),
-    excel.DateTimeCellValue() => value.asDateTimeLocal(),
+    excel.DateCellValue() => _date1904 == null
+        ? null
+        : excel.DateCellValue.fromDateTime(
+            _adjustDateSystem(value.asDateTimeUtc()),
+          ),
+    excel.DateTimeCellValue() => _date1904 == null
+        ? null
+        : excel.DateTimeCellValue.fromDateTime(
+            _adjustDateSystem(value.asDateTimeUtc()),
+          ),
     excel.TimeCellValue() => value.asDuration(),
     // Formula text is provenance, not a shift assignment. If OOXML has no
     // cached result, retain null rather than parsing the expression as data.
