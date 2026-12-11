@@ -192,7 +192,7 @@ Uint8List _rewriteWorkbookMetadata(
   var workbookXml = utf8.decode(workbookEntry.content as List<int>);
   for (final state in worksheetStates.entries) {
     final pattern = RegExp(
-      '(<sheet\\\\b(?=[^>]*\\\\bname="${RegExp.escape(state.key)}")[^>]*)(/?>)',
+      '(<sheet\\b(?=[^>]*\\bname="${RegExp.escape(state.key)}")[^>]*)(/?>)',
     );
     if (!pattern.hasMatch(workbookXml)) {
       throw StateError('Worksheet ${state.key} was not found in workbook.xml');
@@ -209,14 +209,14 @@ Uint8List _rewriteWorkbookMetadata(
   );
   for (final name in {...hiddenRowsByWorksheet.keys, ...hiddenColumnsByWorksheet.keys}) {
     final sheetPattern = RegExp(
-      '<sheet\\\\b(?=[^>]*\\\\bname="${RegExp.escape(name)}")[^>]*\\\\br:id="([^"]+)"',
+      '<sheet\\b(?=[^>]*\\bname="${RegExp.escape(name)}")[^>]*\\br:id="([^"]+)"',
     );
     final relationshipId = sheetPattern.firstMatch(workbookXml)?.group(1);
     if (relationshipId == null) {
       throw StateError('Missing relationship for worksheet $name');
     }
     final relationshipPattern = RegExp(
-      '<Relationship\\\\b(?=[^>]*\\\\bId="$relationshipId")[^>]*\\\\bTarget="([^"]+)"',
+      '<Relationship\\b(?=[^>]*\\bId="$relationshipId")[^>]*\\bTarget="([^"]+)"',
     );
     final target = relationshipPattern.firstMatch(relationshipXml)?.group(1);
     if (target == null) throw StateError('Missing XML target for worksheet $name');
@@ -225,7 +225,7 @@ Uint8List _rewriteWorkbookMetadata(
     final sheetEntry = entryFor(normalized);
     var sheetXml = utf8.decode(sheetEntry.content as List<int>);
     for (final row in hiddenRowsByWorksheet[name] ?? const <int>[]) {
-      final pattern = RegExp('(<row\\\\b(?=[^>]*\\\\br="$row")[^>]*)(>)');
+      final pattern = RegExp('(<row\\b(?=[^>]*\\br="$row")[^>]*)(>)');
       if (!pattern.hasMatch(sheetXml)) throw StateError('Missing source row $row in $name');
       sheetXml = sheetXml.replaceFirstMapped(
         pattern,
