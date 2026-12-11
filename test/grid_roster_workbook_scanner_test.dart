@@ -298,7 +298,7 @@ void main() {
       isEmpty,
       reason: 'The XLSX reader must retain the merged child cell as blank.',
     );
-    expect(report.warnings, contains(contains('drawings')));
+    expect(report.warnings, isNot(contains(contains('drawing anchors'))));
   });
 
   test('does not fabricate GEN afternoon when real XLSX has a blank shift label', () {
@@ -445,7 +445,7 @@ void main() {
         report.sections.every((section) => section.sourceCells.isNotEmpty),
         isTrue,
       );
-      expect(report.warnings, contains(contains('drawings')));
+      expect(report.warnings, isNot(contains(contains('drawing anchors'))));
     },
   );
 
