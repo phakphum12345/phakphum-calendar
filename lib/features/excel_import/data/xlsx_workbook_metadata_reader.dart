@@ -403,10 +403,7 @@ class XlsxWorkbookMetadataReader {
     List<String> warnings,
   ) {
     final xml = entries['xl/styles.xml'];
-    if (xml == null) {
-      warnings.add('ไม่พบ xl/styles.xml; การจำแนก formula cached numeric ว่าเป็นวันที่จะคงเป็น unknown');
-      return null;
-    }
+    if (xml == null) return null;
     const builtInDateFormatIds = {
       14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
       50, 51, 52, 53, 54, 55, 56, 57, 58,
@@ -421,10 +418,7 @@ class XlsxWorkbookMetadataReader {
         }
       }
       final cellXfs = _elements(document, 'cellXfs').toList();
-      if (cellXfs.isEmpty) {
-        warnings.add('xl/styles.xml ไม่มี cellXfs; formula number formats จะคงเป็น unknown');
-        return null;
-      }
+      if (cellXfs.isEmpty) return null;
       final dateStyles = <int>{};
       final formats = _elements(cellXfs.first, 'xf').toList();
       for (var index = 0; index < formats.length; index++) {
@@ -437,7 +431,6 @@ class XlsxWorkbookMetadataReader {
       }
       return Set.unmodifiable(dateStyles);
     } on Object {
-      warnings.add('xl/styles.xml อ่านไม่ได้; formula number formats จะคงเป็น unknown');
       return null;
     }
   }
