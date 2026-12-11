@@ -248,6 +248,7 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
                                 const SizedBox(height: 8),
                                 TextField(
                                   controller: _textControllers[index],
+                                  onChanged: (_) => setState(() {}),
                                   minLines: 3,
                                   maxLines: 8,
                                   decoration: const InputDecoration(
