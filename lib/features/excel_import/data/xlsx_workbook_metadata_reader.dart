@@ -11,12 +11,14 @@ class XlsxWorksheetMetadata {
     this.hiddenRowIndexes = const [],
     this.hiddenColumnIndexes = const [],
     this.formulaCellsByA1 = const {},
+    this.cellTypesByA1 = const {},
   });
 
   final WorksheetVisibility visibility;
   final List<int> hiddenRowIndexes;
   final List<int> hiddenColumnIndexes;
   final Map<String, XlsxFormulaCellMetadata> formulaCellsByA1;
+  final Map<String, String> cellTypesByA1;
 }
 
 class XlsxFormulaCellMetadata {
@@ -191,6 +193,7 @@ class XlsxWorkbookMetadataReader {
           final document = XmlDocument.parse(worksheetXml);
           final hiddenRows = <int>[];
           final hiddenColumns = <int>[];
+          final cellTypes = _readCellTypes(document);
           final formulaCells = _readFormulaCells(
             document,
             sharedStrings,
@@ -235,6 +238,7 @@ class XlsxWorkbookMetadataReader {
               hiddenColumns.toSet().toList()..sort(),
             ),
             formulaCellsByA1: Map.unmodifiable(formulaCells),
+            cellTypesByA1: Map.unmodifiable(cellTypes),
           );
         } on Object {
           worksheets[name] = XlsxWorksheetMetadata(visibility: visibility);
@@ -334,6 +338,17 @@ class XlsxWorkbookMetadataReader {
       warnings.add('sharedStrings.xml อ่านไม่ได้; formula cached shared-string values จะคงเป็น unknown');
       return const {};
     }
+  }
+
+
+  Map<String, String> _readCellTypes(XmlDocument document) {
+    final result = <String, String>{};
+    for (final cell in _elements(document, 'c')) {
+      final address = cell.getAttribute('r')?.toUpperCase();
+      if (address == null || address.isEmpty) continue;
+      result[address] = cell.getAttribute('t') ?? 'n';
+    }
+    return result;
   }
 
   Map<String, XlsxFormulaCellMetadata> _readFormulaCells(
