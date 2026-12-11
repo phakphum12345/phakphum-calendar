@@ -148,13 +148,13 @@ class ScheduleImportJournalController extends Controller
         }
 
         try {
-            $id = DB::transaction(function () use (
-                $attributes,
-                $validated,
-                $ownerId,
-                $scheduleId,
-            ): ?int {
-                if ($validated['lifecycle'] === 'committed') {
+            if ($validated['lifecycle'] === 'committed') {
+                $id = DB::transaction(function () use (
+                    $attributes,
+                    $validated,
+                    $ownerId,
+                    $scheduleId,
+                ): ?int {
                     $scheduleRecord = DB::table('schedule_records')
                         ->where('owner_user_id', $ownerId)
                         ->where('schedule_id', $scheduleId)
@@ -168,10 +168,12 @@ class ScheduleImportJournalController extends Controller
                     )) {
                         return null;
                     }
-                }
 
-                return DB::table('schedule_import_journals')->insertGetId($attributes);
-            });
+                    return DB::table('schedule_import_journals')->insertGetId($attributes);
+                });
+            } else {
+                $id = DB::table('schedule_import_journals')->insertGetId($attributes);
+            }
         } catch (QueryException $exception) {
             if (! $this->isUniqueConstraintViolation($exception)) {
                 throw $exception;
