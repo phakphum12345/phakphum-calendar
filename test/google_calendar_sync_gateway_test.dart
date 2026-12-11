@@ -508,6 +508,61 @@ void main() {
   });
 
   test(
+    'fails closed when pages contain duplicate managed sync IDs',
+    () async {
+      final requests = <http.Request>[];
+      final client = MockClient((request) async {
+        requests.add(request);
+        final pageToken = request.url.queryParameters['pageToken'];
+        final event = {
+          'id': pageToken == null ? 'managed-event-one' : 'managed-event-two',
+          'summary': 'GEN เช้า',
+          'start': {'dateTime': '2026-12-01T01:00:00Z'},
+          'end': {'dateTime': '2026-12-01T09:00:00Z'},
+          'extendedProperties': {
+            'private': {'sceSyncId': 'duplicate-sync-id'},
+          },
+        };
+        return http.Response(
+          jsonEncode(
+            pageToken == null
+                ? {
+                    'items': [event],
+                    'nextPageToken': 'second-page',
+                  }
+                : {
+                    'items': [event],
+                  },
+          ),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      final gateway = GoogleCalendarSyncGateway(client);
+
+      await expectLater(
+        gateway.listManagedEvents(
+          timeMin: DateTime(2026, 12),
+          timeMax: DateTime(2027, 1),
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('multiple events for managed sync ID'),
+          ),
+        ),
+      );
+
+      expect(requests, hasLength(2));
+      expect(
+        requests.last.url.queryParameters['pageToken'],
+        'second-page',
+      );
+    },
+  );
+
+  test(
     'fails closed when Calendar repeats an events page token',
     () async {
       final requests = <http.Request>[];
