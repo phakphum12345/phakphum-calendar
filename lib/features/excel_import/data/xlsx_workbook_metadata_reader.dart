@@ -105,10 +105,20 @@ class XlsxWorkbookMetadataReader {
       }
 
       final warnings = <String>[];
-      final workbookProperties = _elements(workbook, 'workbookPr').firstOrNull;
-      final date1904 = workbookProperties == null
-          ? false
-          : _parseBoolean(workbookProperties.getAttribute('date1904')) ?? false;
+      final workbookProperties = _elements(workbook, 'workbookPr').toList();
+      bool? date1904 = false;
+      if (workbookProperties.length > 1) {
+        warnings.add('พบ workbookPr ซ้ำหลายรายการ; ไม่สามารถยืนยัน date1904 ได้');
+        date1904 = null;
+      } else if (workbookProperties.isNotEmpty) {
+        final rawDate1904 = workbookProperties.single.getAttribute('date1904');
+        if (rawDate1904 != null) {
+          date1904 = _parseBoolean(rawDate1904);
+          if (date1904 == null) {
+            warnings.add('workbookPr/@date1904 มีค่าที่ไม่ถูกต้อง; date system คงเป็น unknown');
+          }
+        }
+      }
       final sharedStrings = _readSharedStrings(entries, warnings);
       final relationships = _readWorksheetRelationships(entries, warnings);
       final worksheets = <String, XlsxWorksheetMetadata>{};
