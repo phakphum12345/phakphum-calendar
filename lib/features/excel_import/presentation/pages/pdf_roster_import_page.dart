@@ -87,7 +87,7 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
     try {
       final file = await (widget.filePicker ?? _pickPdfFile)();
       if (file == null || !mounted) return;
-      if (file.extension != 'pdf') {
+      if (file.extension.toLowerCase() != 'pdf') {
         throw const FormatException('กรุณาเลือกไฟล์ PDF');
       }
       final pages = await widget.rasterizer.rasterize(file.bytes);
