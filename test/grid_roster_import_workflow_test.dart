@@ -882,14 +882,9 @@ void main() {
           firstContext.session.sourceFingerprint,
           firstContext.session.assignments.single.source,
         ): GridRosterAssignmentDecision(
-          sourceAssignmentId: GridRosterCanonicalConverter.assignmentId(
-            firstContext.session.sourceFingerprint,
-            firstContext.session.assignments.single.source,
-          ),
-          reviewDecision: GridRosterReviewDecision.include,
-          canonicalEmployeeId: _employee.id,
+          include: true,
+          employeeId: _employee.id,
           shiftTemplateId: _genTemplate.id,
-          shiftRuleKind: GridRosterShiftRuleKind.configuredTemplate,
           reviewerId: 'reviewer',
           reviewedAtUtc: createdAt,
         ),
