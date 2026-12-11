@@ -241,16 +241,20 @@ void main() {
       sections: [
         GridRosterProvenanceSection(
           sectionId: 'pdf-page-0',
-          title: 'Roster.pdf • Page 1',
+          title: 'US Clinic',
           readinessCode: 'ready',
+          sourceSheetId: 0,
+          sourceSheetTitle: 'Roster.pdf • Page 1',
           sourcePageIndex: 0,
           sourcePageFingerprint: 'sha256:page-0',
           reasonCodes: const [],
         ),
         GridRosterProvenanceSection(
           sectionId: 'pdf-page-1',
-          title: 'Roster.pdf • Page 2',
+          title: 'US Clinic',
           readinessCode: 'ready',
+          sourceSheetId: 1,
+          sourceSheetTitle: 'Roster.pdf • Page 2',
           sourcePageIndex: 1,
           sourcePageFingerprint: 'sha256:page-1',
           reasonCodes: const [],
@@ -300,6 +304,11 @@ void main() {
     final decoded = codec.decode(codec.encode(original));
 
     expect(decoded.sections.map((item) => item.sourcePageIndex), [0, 1]);
+    expect(decoded.sections.map((item) => item.sourceSheetId), [0, 1]);
+    expect(
+      decoded.sections.map((item) => item.sourceSheetTitle),
+      ['Roster.pdf • Page 1', 'Roster.pdf • Page 2'],
+    );
     expect(
       decoded.sections.map((item) => item.sourcePageFingerprint),
       ['sha256:page-0', 'sha256:page-1'],
