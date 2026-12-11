@@ -833,6 +833,103 @@ void main() {
     expect(await workflow.recover('schedule-1'), isA<Success<Schedule?>>());
   });
 
+
+  test('prepares a durable source revision diff against the last committed import', () async {
+    MonthlyRosterParseReport revisionReport(String fingerprint) {
+      final assignment = MonthlyRosterAssignment(
+        sectionTitle: 'GEN November 2026',
+        rowLabel: 'GEN',
+        rowIndex: 2,
+        workerName: 'Somchai Example',
+        date: DateTime(2026, 11, 1),
+        sourceCell: 'B3',
+        sheetId: 0,
+        sheetTitle: 'November',
+      );
+      return MonthlyRosterParseReport(
+        sections: [
+          MonthlyRosterSection(
+            title: 'GEN November 2026',
+            headerRowIndex: 1,
+            startDate: DateTime(2026, 11, 1),
+            endDate: DateTime(2026, 11, 30),
+            assignments: [assignment],
+            sourceSheetId: 0,
+            sourceSheetTitle: 'November',
+          ),
+        ],
+        warnings: const [],
+        sourceFingerprint: fingerprint,
+      );
+    }
+
+    final firstContextResult = await workflow.prepareReview(
+      report: revisionReport('sha256:revision-one'),
+      targetScheduleId: 'revision-schedule',
+      targetScheduleName: 'Revision roster',
+      employees: [_employee],
+      shiftTemplates: const [_genTemplate],
+    );
+    expect(firstContextResult, isA<Success<GridRosterImportReviewContext>>());
+    final firstContext =
+        (firstContextResult as Success<GridRosterImportReviewContext>).value;
+    final firstConversion = workflow.convert(
+      context: firstContext,
+      employees: [_employee],
+      shiftTemplates: const [_genTemplate],
+      decisions: {
+        GridRosterCanonicalConverter.assignmentId(
+          firstContext.session.sourceFingerprint,
+          firstContext.session.assignments.single.source,
+        ): GridRosterAssignmentDecision(
+          sourceAssignmentId: GridRosterCanonicalConverter.assignmentId(
+            firstContext.session.sourceFingerprint,
+            firstContext.session.assignments.single.source,
+          ),
+          reviewDecision: GridRosterReviewDecision.include,
+          canonicalEmployeeId: _employee.id,
+          shiftTemplateId: _genTemplate.id,
+          shiftRuleKind: GridRosterShiftRuleKind.configuredTemplate,
+          reviewerId: 'reviewer',
+          reviewedAtUtc: createdAt,
+        ),
+      },
+      importRunId: 'revision-run-one',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: createdAt,
+    );
+    expect(firstConversion, isA<Success<GridRosterCanonicalConversionResult>>());
+    final committed = await workflow.commit(
+      context: firstContext,
+      conversion:
+          (firstConversion as Success<GridRosterCanonicalConversionResult>).value,
+    );
+    expect(committed, isA<Success<Schedule>>());
+
+    final secondContextResult = await workflow.prepareReview(
+      report: revisionReport('sha256:revision-two'),
+      targetScheduleId: 'revision-schedule',
+      targetScheduleName: 'Revision roster',
+      employees: [_employee],
+      shiftTemplates: const [_genTemplate],
+    );
+    expect(secondContextResult, isA<Success<GridRosterImportReviewContext>>());
+    final secondContext =
+        (secondContextResult as Success<GridRosterImportReviewContext>).value;
+
+    expect(secondContext.revisionDiff, isNotNull);
+    expect(secondContext.revisionDiff!.previousImportRunId, 'revision-run-one');
+    expect(secondContext.revisionDiff!.matchedNeedsReviewCount, 1);
+    expect(secondContext.revisionDiff!.addedCount, 0);
+    expect(secondContext.revisionDiff!.removedCount, 0);
+    expect(secondContext.revisionDiff!.ambiguousCount, 0);
+    expect(secondContext.revisionDiff!.canCommit, isFalse);
+    expect(
+      secondContext.revisionDiff!.changes.single.canOfferPriorDecision,
+      isFalse,
+    );
+  });
+
   test('commit verifies the exact persisted Schedule before reporting success', () async {
     final context = await prepareContext();
     final conversion = convertContext(context);
