@@ -72,6 +72,9 @@ class XlsxWorkbookMetadataReader {
   const XlsxWorkbookMetadataReader();
 
   static const _maxMetadataEntryBytes = 2 * 1024 * 1024;
+  static const _maxTotalMetadataBytes = 16 * 1024 * 1024;
+  static const _maxMetadataEntries = 512;
+  static const _maxArchiveEntries = 2048;
   static const _relationshipNamespace =
       'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   static const _packageRelationshipNamespace =
@@ -81,26 +84,73 @@ class XlsxWorkbookMetadataReader {
     try {
       final archive = ZipDecoder().decodeBytes(bytes);
       final entries = <String, String>{};
+      final extractionWarnings = <String>[];
+      var inspectedEntries = 0;
+      var decodedMetadataEntries = 0;
+      var totalMetadataBytes = 0;
       for (final entry in archive.files) {
         if (!entry.isFile) continue;
+        if (inspectedEntries >= _maxArchiveEntries) {
+          extractionWarnings.add(
+            'Workbook มี package entries เกินขีดจำกัด $_maxArchiveEntries; '
+            'metadata ที่เหลือจะไม่ถูกอ่าน',
+          );
+          break;
+        }
+        inspectedEntries++;
         // Keep package-part names even when the content is binary or exceeds
         // the metadata budget, so unsupported embedded evidence is surfaced.
         entries['__part__/${entry.name}'] = '';
-        if (!entry.name.startsWith('xl/')) continue;
-        if (entry.size > _maxMetadataEntryBytes) continue;
+        if (!_isMetadataXmlPart(entry.name)) continue;
+        if (decodedMetadataEntries >= _maxMetadataEntries) {
+          extractionWarnings.add(
+            'Workbook มี metadata XML เกินขีดจำกัด $_maxMetadataEntries entries',
+          );
+          continue;
+        }
+        if (entry.size > _maxMetadataEntryBytes) {
+          extractionWarnings.add(
+            'ข้าม metadata part ${entry.name} เพราะมีขนาดเกิน $_maxMetadataEntryBytes bytes',
+          );
+          continue;
+        }
+        if (totalMetadataBytes + entry.size > _maxTotalMetadataBytes) {
+          extractionWarnings.add(
+            'หยุดอ่าน metadata XML เมื่อเกินงบรวม $_maxTotalMetadataBytes bytes',
+          );
+          continue;
+        }
         final content = entry.content;
         if (content is! List<int>) continue;
         try {
           entries[entry.name] = utf8.decode(content, allowMalformed: false);
+          decodedMetadataEntries++;
+          totalMetadataBytes += content.length;
         } on FormatException {
-          // Keep the affected entry unknown; do not discard other metadata.
+          extractionWarnings.add(
+            'metadata part ${entry.name} ไม่ใช่ UTF-8 ที่อ่านได้; คงค่าเป็น unknown',
+          );
         }
       }
-      return readEntries(entries);
+      final result = readEntries(entries);
+      return XlsxWorkbookMetadataReadResult(
+        worksheets: result.worksheets,
+        date1904: result.date1904,
+        definedNames: result.definedNames,
+        warnings: [...extractionWarnings, ...result.warnings],
+      );
     } on Object {
       return _unknownMetadataResult();
     }
   }
+
+
+  bool _isMetadataXmlPart(String name) =>
+      name == 'xl/workbook.xml' ||
+      name == 'xl/_rels/workbook.xml.rels' ||
+      name == 'xl/sharedStrings.xml' ||
+      name == 'xl/styles.xml' ||
+      (name.startsWith('xl/worksheets/') && name.endsWith('.xml'));
 
   /// Parses the small OOXML metadata entries after package extraction. Keeping
   /// this boundary separate makes relationship and coordinate logic testable
