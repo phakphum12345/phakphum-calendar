@@ -15,7 +15,11 @@ class ImageRosterGridParser {
     required String sourceFingerprint,
     required String sourceSheetTitle,
     int? sourcePageIndex,
+    String? sourcePageFingerprint,
   }) {
+    if (sourcePageFingerprint != null && sourcePageFingerprint.trim().isEmpty) {
+      throw ArgumentError.value(sourcePageFingerprint, 'sourcePageFingerprint');
+    }
     if (sourceFingerprint.trim().isEmpty) {
       throw ArgumentError.value(sourceFingerprint, 'sourceFingerprint');
     }
@@ -86,6 +90,7 @@ class ImageRosterGridParser {
         sourceFingerprint: sourceFingerprint,
         sourceSheetTitle: sourceSheetTitle,
         sourcePageIndex: sourcePageIndex,
+        sourcePageFingerprint: sourcePageFingerprint,
       );
     }
 
@@ -103,6 +108,7 @@ class ImageRosterGridParser {
       sourceFingerprint: sourceFingerprint,
       sourceSheetTitle: sourceSheetTitle,
       sourcePageIndex: sourcePageIndex,
+      sourcePageFingerprint: sourcePageFingerprint,
     );
   }
 
@@ -113,6 +119,7 @@ class ImageRosterGridParser {
     required String sourceFingerprint,
     required String sourceSheetTitle,
     int? sourcePageIndex,
+    String? sourcePageFingerprint,
   }) {
     final dateColumns = [
       for (final item in dateValues)
@@ -187,6 +194,7 @@ class ImageRosterGridParser {
       sourceFingerprint: sourceFingerprint,
       sourceSheetTitle: sourceSheetTitle,
       sourcePageIndex: sourcePageIndex,
+      sourcePageFingerprint: sourcePageFingerprint,
       orientation: RosterGridOrientation.datesAcrossColumns,
     );
   }
@@ -198,6 +206,7 @@ class ImageRosterGridParser {
     required String sourceFingerprint,
     required String sourceSheetTitle,
     int? sourcePageIndex,
+    String? sourcePageFingerprint,
   }) {
     final duplicateWarning = _duplicateDateWarning(dateValues);
     if (duplicateWarning != null) {
@@ -307,6 +316,7 @@ class ImageRosterGridParser {
       sourceFingerprint: sourceFingerprint,
       sourceSheetTitle: sourceSheetTitle,
       sourcePageIndex: sourcePageIndex,
+      sourcePageFingerprint: sourcePageFingerprint,
       orientation: RosterGridOrientation.datesDownRows,
     );
   }
@@ -320,6 +330,7 @@ class ImageRosterGridParser {
     required String sourceFingerprint,
     required String sourceSheetTitle,
     int? sourcePageIndex,
+    String? sourcePageFingerprint,
     required RosterGridOrientation orientation,
   }) {
     final warnings = <String>[
