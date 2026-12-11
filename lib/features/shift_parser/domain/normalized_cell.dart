@@ -24,6 +24,7 @@ class NormalizedCell {
   final String? text;
   final Object? rawValue;
   final String? formula;
+  final String? sourceCellType;
   final SheetColor? backgroundColor;
   final bool isMerged;
   final String? mergedAnchorA1;
