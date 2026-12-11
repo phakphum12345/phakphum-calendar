@@ -194,7 +194,8 @@ class XlsxWorkbookMetadataReader {
       (name.startsWith('xl/worksheets/_rels/') && name.endsWith('.rels')) ||
       (name.startsWith('xl/drawings/') && name.endsWith('.xml')) ||
       (name.startsWith('xl/threadedComments/') && name.endsWith('.xml')) ||
-      (RegExp(r'^xl/comments[^/]*\\.xml
+      (name.startsWith('xl/comments') && name.endsWith('.xml')) ||
+      name == 'xl/persons/person.xml';
 
   /// Parses the small OOXML metadata entries after package extraction. Keeping
   /// this boundary separate makes relationship and coordinate logic testable
