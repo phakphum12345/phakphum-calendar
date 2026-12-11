@@ -23,6 +23,52 @@ import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_loc
 void main() {
   const scanner = GridRosterWorkbookScanner();
 
+
+  test('reports hidden and unknown worksheet metadata without dropping sheets', () {
+    final workbook = WorkbookInfo(
+      file: ImportFile(
+        name: 'visibility.xlsx',
+        bytes: Uint8List.fromList([1, 2, 3]),
+      ),
+      worksheets: const [
+        WorksheetInfo(
+          name: 'HiddenRoster',
+          rowCount: 2,
+          columnCount: 2,
+          visibility: WorksheetVisibility.veryHidden,
+          hiddenRowIndexes: [1],
+          hiddenColumnIndexes: [0],
+        ),
+        WorksheetInfo(
+          name: 'UnknownMetadata',
+          rowCount: 0,
+          columnCount: 0,
+          visibility: WorksheetVisibility.unknown,
+        ),
+      ],
+    );
+
+    final report = scanner.scan(
+      workbook: workbook,
+      readWorksheet: (_) => const [],
+    );
+
+    expect(report.sourceSheetCount, 2);
+    expect(report.sheetSummaries, hasLength(2));
+    expect(
+      report.sheetSummaries.first.visibility,
+      WorksheetVisibility.veryHidden,
+    );
+    expect(report.sheetSummaries.first.hidden, isTrue);
+    expect(report.sheetSummaries.first.hiddenRowIndexes, [1]);
+    expect(report.sheetSummaries.first.hiddenColumnIndexes, [0]);
+    expect(report.sheetSummaries.last.visibility, WorksheetVisibility.unknown);
+    expect(report.warnings, contains(contains('ถูกซ่อน')));
+    expect(report.warnings, contains(contains('ไม่สามารถยืนยันสถานะการซ่อน')));
+    expect(report.warnings, contains(contains('แถวซ่อนอยู่')));
+    expect(report.warnings, contains(contains('คอลัมน์ซ่อนอยู่')));
+  });
+
   test('scans worksheets independently and preserves per-sheet evidence', () {
     final workbook = WorkbookInfo(
       file: ImportFile(
