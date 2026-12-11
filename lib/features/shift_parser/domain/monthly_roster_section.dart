@@ -68,6 +68,7 @@ class MonthlyRosterSection {
     this.sourceSheetId,
     this.sourceSheetTitle,
     this.sourcePageIndex,
+    this.sourcePageFingerprint,
     this.sourceRegionId,
     this.sourceRegionStartRow,
     this.sourceRegionEndRow,
@@ -92,6 +93,8 @@ class MonthlyRosterSection {
   final String? sourceSheetTitle;
   /// Zero-based page index for a PDF-derived source unit.
   final int? sourcePageIndex;
+  /// Fingerprint of the rasterized page image, not the whole PDF.
+  final String? sourcePageFingerprint;
   /// Region identity is set only after a reviewer accepts a discovered boundary.
   final String? sourceRegionId;
   final int? sourceRegionStartRow;
