@@ -288,6 +288,46 @@ void main() {
     );
   });
 
+
+  test('reads OOXML workbook date1904 property', () {
+    const entries = {
+      'xl/workbook.xml':
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<workbookPr date1904="1"/>'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+      'xl/worksheets/sheet1.xml':
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>',
+    };
+    final result = const XlsxWorkbookMetadataReader().readEntries(entries);
+
+    expect(result.date1904, isTrue);
+  });
+
+  test('keeps invalid OOXML workbook date1904 property unknown', () {
+    const entries = {
+      'xl/workbook.xml':
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<workbookPr date1904="sometimes"/>'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+      'xl/worksheets/sheet1.xml':
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>',
+    };
+    final result = const XlsxWorkbookMetadataReader().readEntries(entries);
+
+    expect(result.date1904, isNull);
+    expect(result.warnings, contains(contains('date1904')));
+  });
+
   test('keeps unparseable OOXML metadata explicitly unknown', () {
     final result = const XlsxWorkbookMetadataReader().read([1, 2, 3]);
 
