@@ -342,7 +342,7 @@ void main() {
           'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
           '<definedNames>'
           '<definedName name="RosterDates">Roster!\$A\$1:\$G\$1</definedName>'
-          '<definedName name="LocalShiftCodes" localSheetId="0" hidden="1">Roster!$B$2:$G$20</definedName>'
+          '<definedName name="LocalShiftCodes" localSheetId="0" hidden="1">Roster!\$B\$2:\$G\$20</definedName>'
           '</definedNames>'
           '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
       'xl/_rels/workbook.xml.rels':
