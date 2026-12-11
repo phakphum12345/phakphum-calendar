@@ -155,6 +155,8 @@ class GridRosterCanonicalConverter {
           readinessCode: assessment.readiness.name,
           startDate: section.startDate,
           endDate: section.endDate,
+          sourcePageIndex: section.sourcePageIndex,
+          sourcePageFingerprint: section.sourcePageFingerprint,
           sourceRegionId: section.sourceRegionId,
           sourceRegionStartRow: section.sourceRegionStartRow,
           sourceRegionEndRow: section.sourceRegionEndRow,
@@ -506,6 +508,7 @@ class GridRosterCanonicalConverter {
           sourceAssignmentId: reviewed.sourceId,
           sectionId: reviewed.sectionId,
           sourceCellReference: source.sourceLocation?.reference ?? source.sourceCell,
+          sourcePageIndex: source.sourceLocation?.pageIndex,
           sourceLocationKind: originalImageBounds != null
               ? RosterSourceLocationKind.imageBoundingBox
               : source.sourceLocation?.kind ??
@@ -668,6 +671,8 @@ class GridRosterCanonicalConverter {
         readinessCode: section.readinessCode,
         startDate: section.startDate,
         endDate: section.endDate,
+        sourcePageIndex: section.sourcePageIndex,
+        sourcePageFingerprint: section.sourcePageFingerprint,
         sourceRegionId: section.sourceRegionId,
         sourceRegionStartRow: section.sourceRegionStartRow,
         sourceRegionEndRow: section.sourceRegionEndRow,
