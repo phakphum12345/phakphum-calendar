@@ -67,6 +67,7 @@ class ImageRosterGridParser {
       return _emptyReport(
         sourceFingerprint: sourceFingerprint,
         sourceSheetTitle: sourceSheetTitle,
+        sourcePageIndex: sourcePageIndex,
         warning:
             'ไม่พบแกนวันที่ที่มีวันที่เต็มอย่างน้อย 2 วัน กรุณาแก้ข้อความ OCR ให้มีวันที่เต็ม เช่น 01/12/2569',
       );
