@@ -77,6 +77,27 @@ class GridRosterImportReviewContext {
   String get targetScheduleRevision => session.targetScheduleRevision;
 }
 
+
+/// OCR output for one rasterized PDF page. Page coordinates and observations
+/// are intentionally not merged with any other page.
+class PdfRosterPageOcrInput {
+  const PdfRosterPageOcrInput({
+    required this.pageIndex,
+    required this.width,
+    required this.height,
+    required this.pageFingerprint,
+    required this.recognizedText,
+    this.sourceObservations = const [],
+  });
+
+  final int pageIndex;
+  final int width;
+  final int height;
+  final String pageFingerprint;
+  final String recognizedText;
+  final List<RosterSourceObservation> sourceObservations;
+}
+
 /// Coordinates the local XLSX scan → review → canonical conversion →
 /// journal commit → canonical repository save flow.
 ///
@@ -154,6 +175,95 @@ class GridRosterImportWorkflow {
       sourceObservations: List.unmodifiable(sourceObservations),
       imageProvenance: imageProvenance,
       regionCandidates: parsed.regionCandidates,
+    );
+  }
+
+
+  /// Parses each PDF page independently and then aggregates the reports while
+  /// retaining the original PDF fingerprint, page index and page raster hash.
+  /// OCR text is never concatenated across page boundaries.
+  MonthlyRosterParseReport scanRecognizedPdfPages({
+    required String recognizedTextSourceFileName,
+    required String sourceFingerprint,
+    required List<PdfRosterPageOcrInput> pages,
+  }) {
+    if (recognizedTextSourceFileName.trim().isEmpty ||
+        sourceFingerprint.trim().isEmpty ||
+        pages.isEmpty) {
+      throw ArgumentError('PDF source identity and at least one page are required.');
+    }
+    final orderedPages = pages.toList()
+      ..sort((left, right) => left.pageIndex.compareTo(right.pageIndex));
+    final seenPages = <int>{};
+    for (var index = 0; index < orderedPages.length; index++) {
+      final page = orderedPages[index];
+      if (page.pageIndex < 0 ||
+          !seenPages.add(page.pageIndex) ||
+          page.pageIndex != index ||
+          page.width <= 0 ||
+          page.height <= 0 ||
+          page.pageFingerprint.trim().isEmpty) {
+        throw ArgumentError(
+          'PDF pages must have unique, contiguous zero-based indexes, '
+          'positive dimensions and a page fingerprint.',
+        );
+      }
+    }
+
+    final sections = <MonthlyRosterSection>[];
+    final warnings = <String>[];
+    final summaries = <MonthlyRosterSheetScanSummary>[];
+    final observations = <RosterSourceObservation>[];
+    final regionCandidates = <RosterRegionCandidate>[];
+
+    for (final page in orderedPages) {
+      final pageTitle =
+          '${recognizedTextSourceFileName.trim()} • Page ${page.pageIndex + 1}';
+      final report = imageRosterGridParser.parse(
+        recognizedText: page.recognizedText,
+        sourceFingerprint: sourceFingerprint,
+        sourceSheetTitle: pageTitle,
+        sourcePageIndex: page.pageIndex,
+        sourcePageFingerprint: page.pageFingerprint,
+      );
+      sections.addAll(report.sections);
+      warnings.addAll(
+        report.warnings.map(
+          (warning) => 'หน้า ${page.pageIndex + 1}: $warning',
+        ),
+      );
+      summaries.addAll(report.sheetSummaries);
+      regionCandidates.addAll(report.regionCandidates);
+
+      for (final observation in page.sourceObservations) {
+        if (observation.pageIndex != null &&
+            observation.pageIndex != page.pageIndex) {
+          throw ArgumentError(
+            'OCR observation page index does not match its PDF page.',
+          );
+        }
+        observations.add(
+          RosterSourceObservation(
+            id: 'pdf-page-${page.pageIndex + 1}:${observation.id}',
+            text: observation.text,
+            bounds: observation.bounds,
+            confidence: observation.confidence,
+            pageIndex: page.pageIndex,
+            coordinateSpace: observation.coordinateSpace,
+            textRedacted: observation.textRedacted,
+          ),
+        );
+      }
+    }
+
+    return MonthlyRosterParseReport(
+      sections: List.unmodifiable(sections),
+      warnings: List.unmodifiable(warnings),
+      sourceSheetCount: orderedPages.length,
+      sheetSummaries: List.unmodifiable(summaries),
+      sourceFingerprint: sourceFingerprint,
+      sourceObservations: List.unmodifiable(observations),
+      regionCandidates: List.unmodifiable(regionCandidates),
     );
   }
 
