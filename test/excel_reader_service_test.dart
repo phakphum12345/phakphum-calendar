@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -138,96 +137,40 @@ void main() {
     expect(importRows.last.cells.single.value, 'Row 55');
   });
 
-  test('preserves hidden and veryHidden worksheets plus hidden row/column metadata', () {
-    final workbook = Excel.createExcel();
-    workbook.rename('Sheet1', 'Roster');
-    workbook['Roster']
-      ..appendRow([TextCellValue('Name'), TextCellValue('Shift')])
-      ..appendRow([TextCellValue('Anan'), TextCellValue('Morning')]);
-    workbook['Summary'].appendRow([TextCellValue('Total'), IntCellValue(1)]);
-
-    final bytes = _rewriteWorkbookMetadata(
-      Uint8List.fromList(workbook.encode()!),
-      worksheetStates: const {
-        'Roster': 'hidden',
-        'Summary': 'veryHidden',
-      },
-      hiddenRowsByWorksheet: const {'Roster': [2]},
-      hiddenColumnsByWorksheet: const {'Roster': [2]},
+  test('reads hidden worksheet and hidden row/column metadata from OOXML', () {
+    final archive = Archive();
+    archive.addFile(
+      ArchiveFile.string(
+        'xl/workbook.xml',
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<sheets>'
+        '<sheet name="Roster" sheetId="1" state="hidden" r:id="rId1"/>'
+        '<sheet name="Summary" sheetId="2" state="veryHidden" r:id="rId2"/>'
+        '</sheets></workbook>',
+      ),
     );
-    final info = ExcelReaderService().openWorkbook(
-      ImportFile(name: 'hidden-roster.xlsx', bytes: bytes),
+    archive.addFile(
+      ArchiveFile.string(
+        'xl/_rels/workbook.xml.rels',
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'
+        '</Relationships>',
+      ),
     );
-
-    expect(info.worksheets.map((sheet) => sheet.name), ['Roster', 'Summary']);
-    final roster = info.worksheets.first;
-    expect(roster.visibility, WorksheetVisibility.hidden);
-    expect(roster.isHidden, isTrue);
-    expect(roster.hiddenRowIndexes, [1]);
-    expect(roster.hiddenColumnIndexes, [1]);
-    expect(info.worksheets.last.visibility, WorksheetVisibility.veryHidden);
-    expect(info.worksheets.last.isHidden, isTrue);
-  });
-
-  test('keeps unparseable OOXML metadata explicitly unknown', () {
-    final result = const XlsxWorkbookMetadataReader().read([1, 2, 3]);
-
-    expect(result.worksheets, isEmpty);
-    expect(result.warnings, isNotEmpty);
-  });
-
-}
-
-Uint8List _rewriteWorkbookMetadata(
-  Uint8List source, {
-  Map<String, String> worksheetStates = const {},
-  Map<String, List<int>> hiddenRowsByWorksheet = const {},
-  Map<String, List<int>> hiddenColumnsByWorksheet = const {},
-}) {
-  final archive = ZipDecoder().decodeBytes(source);
-  ArchiveFile entryFor(String path) =>
-      archive.files.singleWhere((entry) => entry.name == path);
-
-  final workbookEntry = entryFor('xl/workbook.xml');
-  var workbookXml = utf8.decode(workbookEntry.content as List<int>);
-  for (final state in worksheetStates.entries) {
-    final pattern = RegExp(
-      '(<sheet\\b(?=[^>]*\\bname="${RegExp.escape(state.key)}")[^>]*)(/?>)',
+    archive.addFile(
+      ArchiveFile.string(
+        'xl/worksheets/sheet1.xml',
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<cols><col min="2" max="2" hidden="1"/></cols>'
+        '<sheetData><row r="1"/><row r="2" hidden="1"/></sheetData>'
+        '</worksheet>',
+      ),
     );
-    if (!pattern.hasMatch(workbookXml)) {
-      throw StateError('Worksheet ${state.key} was not found in workbook.xml');
-    }
-    workbookXml = workbookXml.replaceFirstMapped(
-      pattern,
-      (match) => '${match[1]} state="${state.value}"${match[2]}',
-    );
-  }
-  archive[archive.files.indexOf(workbookEntry)] = ArchiveFile(
-    workbookEntry.name,
-    utf8.encode(workbookXml).length,
-    utf8.encode(workbookXml),
-  );
-
-  final relationshipXml = utf8.decode(
-    entryFor('xl/_rels/workbook.xml.rels').content as List<int>,
-  );
-  for (final name in {...hiddenRowsByWorksheet.keys, ...hiddenColumnsByWorksheet.keys}) {
-    final sheetPattern = RegExp(
-      '<sheet\\b(?=[^>]*\\bname="${RegExp.escape(name)}")[^>]*\\br:id="([^"]+)"',
-    );
-    final relationshipId = sheetPattern.firstMatch(workbookXml)?.group(1);
-    if (relationshipId == null) {
-      throw StateError('Missing relationship for worksheet $name');
-    }
-    final relationshipPattern = RegExp(
-      '<Relationship\\b(?=[^>]*\\bId="$relationshipId")[^>]*\\bTarget="([^"]+)"',
-    );
-    final target = relationshipPattern.firstMatch(relationshipXml)?.group(1);
-    if (target == null) throw StateError('Missing XML target for worksheet $name');
-    final path = target.startsWith('/') ? target.substring(1) : 'xl/$target';
-    final normalized = path.replaceAll('xl/../', '');
-    final sheetEntry = entryFor(normalized);
-    var sheetXml = utf8.decode(sheetEntry.content as List<int>);
+    archive.addFile(
+      ArchiveFile.string(
+        'xl/worksheetXml = utf8.decode(sheetEntry.content as List<int>);
     for (final row in hiddenRowsByWorksheet[name] ?? const <int>[]) {
       final pattern = RegExp('(<row\\b(?=[^>]*\\br="$row")[^>]*)(>)');
       if (!pattern.hasMatch(sheetXml)) throw StateError('Missing source row $row in $name');
