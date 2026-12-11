@@ -420,7 +420,7 @@ class MonthlyRosterSectionParser {
                 'ช่วงวันที่ของส่วน "$title" '
                 '${_formatDate(start)} - ${_formatDate(end)} '
                 'ไม่ทับซ้อนกับช่วงวันที่ของชีต "${input.sheetTitle}" '
-                '${_formatDate(tabPeriod!.start)} - ${_formatDate(tabPeriod!.end)}; '
+                '${_formatDate(tabPeriod!.start)} - ${_formatDate(tabPeriod.end)}; '
                 'ยึดช่วงจากหัวข้อส่วนต้นฉบับและต้องให้ผู้ตรวจยืนยัน',
           ),
         ..._unmappedAssignmentColumnAnomalies(
