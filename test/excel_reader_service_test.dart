@@ -233,6 +233,61 @@ void main() {
     expect(cell.displayValue, isEmpty);
   });
 
+
+  test('applies the workbook 1904 date epoch to date-formatted cells', () {
+    final workbook = Excel.createExcel();
+    workbook.rename('Sheet1', 'Roster');
+    workbook['Roster'].cell(CellIndex.indexByString('A1')).value =
+        DateCellValue(year: 1899, month: 12, day: 31);
+    final service = ExcelReaderService(
+      metadataReader: const _FixedDateSystemMetadataReader(date1904: true),
+    );
+    final file = ImportFile(
+      name: 'date1904-roster.xlsx',
+      bytes: Uint8List.fromList(workbook.encode()!),
+    );
+
+    final workbookInfo = service.openWorkbook(file);
+    final cell = service
+        .readWorksheetForImport(workbookInfo.worksheets.single)
+        .single
+        .cells
+        .single;
+
+    expect(cell.value, isA<DateCellValue>());
+    expect(
+      (cell.value! as DateCellValue).asDateTimeLocal(),
+      DateTime(1904, 1, 2),
+    );
+  });
+
+  test('does not interpret date-formatted cells when workbook date system is unknown', () {
+    final workbook = Excel.createExcel();
+    workbook.rename('Sheet1', 'Roster');
+    workbook['Roster'].cell(CellIndex.indexByString('A1')).value =
+        DateCellValue(year: 2026, month: 12, day: 11);
+    final service = ExcelReaderService(
+      metadataReader: const _FixedDateSystemMetadataReader(date1904: null),
+    );
+    final file = ImportFile(
+      name: 'unknown-date-system.xlsx',
+      bytes: Uint8List.fromList(workbook.encode()!),
+    );
+
+    final workbookInfo = service.openWorkbook(file);
+    final cell = service
+        .readWorksheetForImport(workbookInfo.worksheets.single)
+        .single
+        .cells
+        .single;
+
+    expect(cell.value, isNull);
+    expect(
+      workbookInfo.metadataWarnings,
+      contains(contains('ระบบวันที่ 1900/1904')),
+    );
+  });
+
   test('keeps unparseable OOXML metadata explicitly unknown', () {
     final result = const XlsxWorkbookMetadataReader().read([1, 2, 3]);
 
@@ -253,4 +308,21 @@ ImportFile _workbookFile() {
     name: 'roster.xlsx',
     bytes: Uint8List.fromList(workbook.encode()!),
   );
+}
+
+class _FixedDateSystemMetadataReader extends XlsxWorkbookMetadataReader {
+  const _FixedDateSystemMetadataReader({required this.date1904});
+
+  final bool? date1904;
+
+  @override
+  XlsxWorkbookMetadataReadResult read(List<int> bytes) =>
+      XlsxWorkbookMetadataReadResult(
+        worksheets: const {
+          'Roster': XlsxWorksheetMetadata(
+            visibility: WorksheetVisibility.visible,
+          ),
+        },
+        date1904: date1904,
+      );
 }
