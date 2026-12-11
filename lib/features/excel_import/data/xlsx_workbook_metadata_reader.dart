@@ -361,43 +361,15 @@ class XlsxWorkbookMetadataReader {
     if (names.any((name) => name.startsWith('xl/comments'))) {
       warnings.add('Workbook มี comments/notes; ตำแหน่งและเนื้อหายังไม่ถูกนำเข้าเป็น roster evidence');
     }
-    final drawingParts = entries.entries.where(
-      (entry) =>
-          entry.key.startsWith('xl/drawings/') &&
-          entry.key.endsWith('.xml'),
+    // A drawing package part is itself unsupported source evidence. Do not
+    // require a successfully parsed anchor: empty, malformed, or partially
+    // extracted drawing XML must not silently disappear from the warning set.
+    final hasDrawingParts = names.any(
+      (name) => name.startsWith('xl/drawings/') && name.endsWith('.xml'),
     );
-    final hasUnmappedDrawingEvidence = drawingParts.any((entry) {
-      try {
-        final document = XmlDocument.parse(entry.value);
-        final anchors = [
-          ..._elements(document, 'oneCellAnchor'),
-          ..._elements(document, 'twoCellAnchor'),
-          ..._elements(document, 'absoluteAnchor'),
-        ];
-        return anchors.any((anchor) {
-          for (final node in anchor.descendants.whereType<XmlElement>()) {
-            if (node.name.local == 'pic' ||
-                node.name.local == 'graphicFrame') {
-              return true;
-            }
-            if (node.name.local == 'sp' &&
-                _elements(node, 't').any(
-                  (text) => text.innerText.trim().isNotEmpty,
-                )) {
-              return true;
-            }
-          }
-          return false;
-        });
-      } on Object {
-        // An unreadable drawing part is still unsupported evidence.
-        return true;
-      }
-    });
-    if (hasUnmappedDrawingEvidence) {
+    if (hasDrawingParts) {
       warnings.add(
-        'Workbook มี drawing anchors ที่มีภาพหรือข้อความ; '
-        'ตำแหน่งดังกล่าวยังไม่ถูกแปลงเป็น source-cell evidence',
+        'Workbook มี drawing parts; anchors, ภาพ และข้อความยังไม่ถูกแปลงเป็น source-cell evidence',
       );
     }
     if (names.any((name) => name.startsWith('xl/media/'))) {
