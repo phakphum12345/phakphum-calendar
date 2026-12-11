@@ -31,17 +31,35 @@ class XlsxFormulaCellMetadata {
   final String? cellType;
 }
 
+
+class XlsxDefinedNameMetadata {
+  const XlsxDefinedNameMetadata({
+    required this.name,
+    required this.formula,
+    this.localSheetId,
+    this.hidden = false,
+  });
+
+  final String name;
+  final String formula;
+  final int? localSheetId;
+  final bool hidden;
+}
+
 class XlsxWorkbookMetadataReadResult {
   XlsxWorkbookMetadataReadResult({
     required Map<String, XlsxWorksheetMetadata> worksheets,
     this.date1904,
+    List<XlsxDefinedNameMetadata> definedNames = const [],
     List<String> warnings = const [],
   }) : worksheets = Map.unmodifiable(worksheets),
+       definedNames = List.unmodifiable(definedNames),
        warnings = List.unmodifiable(warnings);
 
   final Map<String, XlsxWorksheetMetadata> worksheets;
   /// Null means the workbook properties could not be established.
   final bool? date1904;
+  final List<XlsxDefinedNameMetadata> definedNames;
   final List<String> warnings;
 }
 
@@ -119,6 +137,8 @@ class XlsxWorkbookMetadataReader {
           }
         }
       }
+      final definedNames = _readDefinedNames(workbook, warnings);
+      _addUnsupportedPartWarnings(entries, warnings);
       final sharedStrings = _readSharedStrings(entries, warnings);
       final relationships = _readWorksheetRelationships(entries, warnings);
       final worksheets = <String, XlsxWorksheetMetadata>{};
@@ -224,6 +244,7 @@ class XlsxWorkbookMetadataReader {
       return XlsxWorkbookMetadataReadResult(
         worksheets: worksheets,
         date1904: date1904,
+        definedNames: definedNames,
         warnings: warnings,
       );
     } on Object {
@@ -240,6 +261,52 @@ class XlsxWorkbookMetadataReader {
         ],
       );
 
+
+
+  List<XlsxDefinedNameMetadata> _readDefinedNames(
+    XmlDocument workbook,
+    List<String> warnings,
+  ) {
+    final result = <XlsxDefinedNameMetadata>[];
+    for (final element in _elements(workbook, 'definedName')) {
+      final name = element.getAttribute('name')?.trim() ?? '';
+      if (name.isEmpty) {
+        warnings.add('พบ definedName ที่ไม่มีชื่อ; เก็บรายการนี้เป็น unknown');
+        continue;
+      }
+      result.add(
+        XlsxDefinedNameMetadata(
+          name: name,
+          formula: element.innerText,
+          localSheetId: int.tryParse(element.getAttribute('localSheetId') ?? ''),
+          hidden: _isTrue(element.getAttribute('hidden')),
+        ),
+      );
+    }
+    return List.unmodifiable(result);
+  }
+
+  void _addUnsupportedPartWarnings(
+    Map<String, String> entries,
+    List<String> warnings,
+  ) {
+    final names = entries.keys.toList();
+    if (names.any((name) => name.startsWith('xl/comments'))) {
+      warnings.add('Workbook มี comments/notes; ตำแหน่งและเนื้อหายังไม่ถูกนำเข้าเป็น roster evidence');
+    }
+    if (names.any((name) => name.startsWith('xl/drawings/'))) {
+      warnings.add('Workbook มี drawings; drawing anchors ยังไม่ถูกแปลงเป็น source-cell evidence');
+    }
+    if (names.any((name) => name.startsWith('xl/media/'))) {
+      warnings.add('Workbook มี embedded media; ภาพภายใน Worksheet ยังไม่ถูก OCR อัตโนมัติ');
+    }
+    if (names.any((name) => name.startsWith('xl/tables/'))) {
+      warnings.add('Workbook มี Excel tables; table definitions ยังไม่ถูกใช้เป็น roster semantics');
+    }
+    if (names.any((name) => name.startsWith('xl/externalLinks/'))) {
+      warnings.add('Workbook มี external links; ไม่ดึงข้อมูลจากแหล่งภายนอก');
+    }
+  }
 
   Map<String, String> _readSharedStrings(
     Map<String, String> entries,
