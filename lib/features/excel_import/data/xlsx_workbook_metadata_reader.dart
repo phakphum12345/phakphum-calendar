@@ -173,6 +173,7 @@ class XlsxWorkbookMetadataReader {
       name == 'xl/sharedStrings.xml' ||
       name == 'xl/styles.xml' ||
       (name.startsWith('xl/worksheets/') && name.endsWith('.xml')) ||
+      (name.startsWith('xl/worksheets/_rels/') && name.endsWith('.rels')) ||
       (name.startsWith('xl/drawings/') && name.endsWith('.xml')) ||
       (name.startsWith('xl/threadedComments/') && name.endsWith('.xml')) ||
       name == 'xl/persons/person.xml';
