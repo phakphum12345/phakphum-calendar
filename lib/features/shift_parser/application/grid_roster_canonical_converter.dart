@@ -155,6 +155,9 @@ class GridRosterCanonicalConverter {
           readinessCode: assessment.readiness.name,
           startDate: section.startDate,
           endDate: section.endDate,
+          sourceSpreadsheetId: _sourceSpreadsheetIdForSection(section),
+          sourceSheetId: section.sourceSheetId,
+          sourceSheetTitle: section.sourceSheetTitle,
           sourcePageIndex: section.sourcePageIndex,
           sourcePageFingerprint: section.sourcePageFingerprint,
           sourceRegionId: section.sourceRegionId,
@@ -679,6 +682,9 @@ class GridRosterCanonicalConverter {
         readinessCode: section.readinessCode,
         startDate: section.startDate,
         endDate: section.endDate,
+        sourceSpreadsheetId: section.sourceSpreadsheetId,
+        sourceSheetId: section.sourceSheetId,
+        sourceSheetTitle: section.sourceSheetTitle,
         sourcePageIndex: section.sourcePageIndex,
         sourcePageFingerprint: section.sourcePageFingerprint,
         sourceRegionId: section.sourceRegionId,
@@ -843,6 +849,21 @@ class GridRosterCanonicalConverter {
     final sheetId = sourceAssignment.sheetId;
     return '$sourceFingerprint|$sectionTitle|${spreadsheetId ?? ''}|'
         '${sheetId ?? ''}|${sourceCell.toUpperCase()}';
+  }
+
+
+  String? _sourceSpreadsheetIdForSection(MonthlyRosterSection section) {
+    final spreadsheetIds = section.assignments
+        .map((assignment) => assignment.spreadsheetId?.trim())
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    if (spreadsheetIds.length > 1) {
+      throw ArgumentError(
+        'A source section cannot contain assignments from multiple spreadsheets.',
+      );
+    }
+    return spreadsheetIds.isEmpty ? null : spreadsheetIds.single;
   }
 
   static String sectionIdFor(String fingerprint, MonthlyRosterSection section) {
