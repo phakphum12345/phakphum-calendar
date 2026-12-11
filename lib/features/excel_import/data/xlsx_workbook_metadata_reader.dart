@@ -26,11 +26,13 @@ class XlsxFormulaCellMetadata {
     required this.formula,
     required this.cachedValue,
     required this.cellType,
+    this.isDateFormatted = false,
   });
 
   final String formula;
   final Object? cachedValue;
   final String? cellType;
+  final bool isDateFormatted;
 }
 
 
@@ -194,6 +196,7 @@ class XlsxWorkbookMetadataReader {
         }
       }
       final definedNames = _readDefinedNames(workbook, warnings);
+      final dateStyleIndexes = _readDateStyleIndexes(entries, warnings);
       _addUnsupportedPartWarnings(entries, warnings);
       final sharedStrings = _readSharedStrings(entries, warnings);
       final relationships = _readWorksheetRelationships(entries, warnings);
@@ -247,6 +250,8 @@ class XlsxWorkbookMetadataReader {
           final formulaCells = _readFormulaCells(
             document,
             sharedStrings,
+            dateStyleIndexes,
+            date1904,
             warnings,
             name,
           );
@@ -391,6 +396,55 @@ class XlsxWorkbookMetadataReader {
   }
 
 
+
+  Set<int> _readDateStyleIndexes(
+    Map<String, String> entries,
+    List<String> warnings,
+  ) {
+    final xml = entries['xl/styles.xml'];
+    if (xml == null) return const {};
+    const builtInDateFormatIds = {
+      14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
+      50, 51, 52, 53, 54, 55, 56, 57, 58,
+    };
+    try {
+      final document = XmlDocument.parse(xml);
+      final customFormats = <int, String>{
+        for (final format in _elements(document, 'numFmt'))
+          if (int.tryParse(format.getAttribute('numFmtId') ?? '') case final id?)
+            id: format.getAttribute('formatCode') ?? '',
+      };
+      final cellXfs = _elements(document, 'cellXfs').toList();
+      if (cellXfs.isEmpty) return const {};
+      final dateStyles = <int>{};
+      final formats = _elements(cellXfs.first, 'xf').toList();
+      for (var index = 0; index < formats.length; index++) {
+        final id = int.tryParse(formats[index].getAttribute('numFmtId') ?? '0') ?? 0;
+        final customCode = customFormats[id];
+        if (builtInDateFormatIds.contains(id) ||
+            (customCode != null && _looksLikeDateFormat(customCode))) {
+          dateStyles.add(index);
+        }
+      }
+      return Set.unmodifiable(dateStyles);
+    } on Object {
+      warnings.add('xl/styles.xml อ่านไม่ได้; formula date cache จะคงเป็น numeric/unknown');
+      return const {};
+    }
+  }
+
+  bool _looksLikeDateFormat(String formatCode) {
+    final normalized = formatCode
+        .replaceAll(RegExp(r'"[^"]*"'), '')
+        .replaceAll(RegExp(r'\\.'), '')
+        .replaceAll(RegExp(r'\[[^\]]*\]'), '');
+    final hasYearOrDay = RegExp(r'[yd]', caseSensitive: false).hasMatch(normalized);
+    final hasMonth = RegExp(r'm{1,4}', caseSensitive: false).hasMatch(normalized);
+    final hasDateSeparator = RegExp(r'[/.-]').hasMatch(normalized);
+    final hasTimeToken = RegExp(r'[hs]', caseSensitive: false).hasMatch(normalized);
+    return hasYearOrDay || (hasMonth && hasDateSeparator && !hasTimeToken);
+  }
+
   Map<String, String> _readCellTypes(XmlDocument document) {
     final result = <String, String>{};
     for (final cell in _elements(document, 'c')) {
@@ -404,6 +458,8 @@ class XlsxWorkbookMetadataReader {
   Map<String, XlsxFormulaCellMetadata> _readFormulaCells(
     XmlDocument document,
     Map<String, String> sharedStrings,
+    Set<int> dateStyleIndexes,
+    bool? date1904,
     List<String> warnings,
     String worksheetName,
   ) {
@@ -414,6 +470,8 @@ class XlsxWorkbookMetadataReader {
       if (address == null || address.isEmpty || formula == null) continue;
       final rawCache = _directChildText(cell, 'v');
       final cellType = cell.getAttribute('t');
+      final styleIndex = int.tryParse(cell.getAttribute('s') ?? '0') ?? 0;
+      final isDateFormatted = dateStyleIndexes.contains(styleIndex);
       Object? cachedValue;
       if (rawCache != null && rawCache.isNotEmpty) {
         switch (cellType) {
@@ -437,6 +495,20 @@ class XlsxWorkbookMetadataReader {
             cachedValue = rawCache;
           default:
             cachedValue = int.tryParse(rawCache) ?? double.tryParse(rawCache);
+            if (cachedValue is num && isDateFormatted) {
+              if (date1904 == null) {
+                warnings.add('Worksheet "$worksheetName" formula $address เป็นวันที่แต่ไม่ทราบ date system');
+                cachedValue = null;
+              } else {
+                final epoch = date1904
+                    ? DateTime.utc(1904, 1, 1)
+                    : DateTime.utc(1899, 12, 30);
+                final serialDays = (cachedValue as num).toDouble();
+                cachedValue = epoch.add(
+                  Duration(microseconds: (serialDays * Duration.microsecondsPerDay).round()),
+                );
+              }
+            }
             if (cachedValue == null) {
               warnings.add('Worksheet "$worksheetName" formula $address มี cached value ที่ไม่รู้จัก');
             }
@@ -448,6 +520,7 @@ class XlsxWorkbookMetadataReader {
         formula: formula,
         cachedValue: cachedValue,
         cellType: cellType,
+        isDateFormatted: isDateFormatted,
       );
     }
     return result;
