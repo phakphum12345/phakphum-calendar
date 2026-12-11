@@ -59,6 +59,7 @@ class GridRosterExcelInputAdapter {
             columnIndex: cell.columnIndex,
             text: cell.displayValue,
             rawValue: cell.value,
+            formula: cell.formula,
             backgroundColor: _sheetColor(cell.backgroundColorValue),
             isMerged: cell.isMerged,
             mergedAnchorA1: cell.mergedAnchorRowIndex == null ||
@@ -155,9 +156,10 @@ class GridRosterSnapshotInputAdapter {
 /// prevent successfully read worksheets from being parsed. Local XLSX input
 /// retains background colors and merged-cell anchor coordinates. Vertical
 /// section parsing composes contiguous nested merged header levels from top
-/// to bottom for interpretation, without rewriting source cells. Hidden-row,
-/// hidden-column and hidden-sheet metadata, formula cached values, and
-/// horizontal date-group semantics remain separate capabilities.
+/// to bottom for interpretation, without rewriting source cells. Hidden
+/// workbook metadata and formula text/cached values are retained as source
+/// evidence; formulas without cached results never become assignment values.
+/// Horizontal date-group semantics remain separately reviewed.
 class GridRosterWorkbookScanner {
   const GridRosterWorkbookScanner({
     this.inputAdapter = const GridRosterExcelInputAdapter(),
