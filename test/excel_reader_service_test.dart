@@ -335,7 +335,7 @@ void main() {
           '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
           'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
           '<definedNames>'
-          '<definedName name="RosterDates">Roster!$A$1:$G$1</definedName>'
+          '<definedName name="RosterDates">Roster!\$A\$1:\$G\$1</definedName>'
           '<definedName name="LocalShiftCodes" localSheetId="0" hidden="1">Roster!$B$2:$G$20</definedName>'
           '</definedNames>'
           '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
@@ -354,7 +354,7 @@ void main() {
 
     expect(result.definedNames, hasLength(2));
     expect(result.definedNames.first.name, 'RosterDates');
-    expect(result.definedNames.first.formula, 'Roster!$A$1:$G$1');
+    expect(result.definedNames.first.formula, 'Roster!\$A\$1:\$G\$1');
     expect(result.definedNames.last.localSheetId, 0);
     expect(result.definedNames.last.hidden, isTrue);
     expect(result.warnings, contains(contains('comments/notes')));
