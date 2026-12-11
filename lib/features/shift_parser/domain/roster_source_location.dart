@@ -229,7 +229,7 @@ class RosterSourceLocation {
     required int columnIndex,
     int? pageIndex,
   }) {
-    if (rowIndex < 0 || columnIndex < 0 || (pageIndex != null && pageIndex! < 0)) {
+    if (rowIndex < 0 || columnIndex < 0 || (pageIndex != null && pageIndex < 0)) {
       throw ArgumentError('Source sequence indices must be zero-based and non-negative.');
     }
     return RosterSourceLocation._(
