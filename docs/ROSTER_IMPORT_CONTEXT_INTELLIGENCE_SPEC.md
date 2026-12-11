@@ -433,3 +433,49 @@ Those foundations do **not** yet prove:
 - full production and live-provider acceptance.
 
 These are implementation gaps, not optional future enhancements. Track them through the live work index and requirement-to-source/test traceability; do not duplicate work-package registries in this document.
+
+
+## 21. Workbook structure independence and implementation evidence
+
+The workbook is a source container, not a monthly schema. Every import MUST discover the actual worksheet inventory and each worksheet's regions independently. The following are explicitly variable data, not parser configuration constants:
+
+- worksheet count, names, order, visibility, dimensions and whether a worksheet is empty or non-roster;
+- number, position, orientation and boundaries of tables within a worksheet;
+- header rows/columns, merged ranges, date axes, employee axes and repeated header bands;
+- department, clinic, service, staff group, person and shift labels;
+- period boundaries, month/year, calendar convention and time semantics.
+
+A parser MUST NOT require a previous month's sheet list, a named worksheet, a fixed A-column label, a fixed header row, a fixed date column, a known clinic/shift allowlist or a worksheet-wide orientation. A blank spacer is boundary evidence only; it is not proof by itself. Hidden worksheets, rows and columns remain part of the source inventory and MUST be surfaced for review rather than silently omitted.
+
+### 21.1 XLSX worksheet metadata
+
+The XLSX adapter SHOULD read OOXML workbook and worksheet metadata in addition to cell values. It MUST distinguish:
+
+- visible, hidden, veryHidden and unknown worksheet visibility;
+- hidden row and column coordinates from ordinary empty cells;
+- source metadata that is unsupported, missing, malformed or too large to inspect.
+
+Unknown metadata MUST remain unknown. It MUST NOT be coerced to visible, absent, empty or false. Hidden content MUST retain original coordinates and be surfaced to the reviewer. Whether hidden rows/columns should contribute assignments is a reviewer-policy decision; the adapter MUST NOT silently drop them or treat hidden status as proof of irrelevance.
+
+The initial implementation of this requirement is tracked as RI-01a in Issue #358. It reads `xl/workbook.xml` visibility and follows workbook relationships to hidden row/column metadata in worksheet XML. This implementation is branch work only until exact-head tests and review pass. It does not claim formula cached-value fidelity, named-range support, comments/notes, drawings/images, or full OOXML feature coverage.
+
+### 21.2 Required variation and regression fixtures
+
+Acceptance MUST include independently authored source fixtures whose worksheet inventory and table layout differ from preceding fixtures. At minimum:
+
+1. Different sheet names, count and order between consecutive workbooks.
+2. Empty, non-roster, hidden and veryHidden sheets mixed with populated sheets.
+3. Multiple regions in one sheet, including horizontal and vertical tables with different periods.
+4. Hidden rows and columns with source-coordinate warnings and no silent loss.
+5. Merged ranges extending beyond the actual date grid.
+6. Unknown clinic, staff group, person and shift labels with no automatic rename.
+7. Formula-empty, truly blank, merged continuation, unassigned and hidden values kept distinct where source metadata exposes them.
+8. Re-import after sheet inventory and assignment changes, including stale reviewer decisions and local overrides.
+9. Multi-page OCR/PDF with page-scoped coordinates, repeated headers and page-break boundaries.
+10. Malformed, oversized and untrusted input with bounded resource use and zero incorrect canonical assignments.
+
+Every negative fixture MUST assert the finding code/severity/context/source coordinates and zero incorrect canonical Schedule assignments. A test generated from the same fixed template as its implementation is not sufficient evidence of structural independence.
+
+### 21.3 Status and evidence discipline
+
+A requirement is not complete because it appears in this document, an Issue, a mock test or a green unrelated workflow. Each capability MUST be mapped to implementation paths, regression tests, exact-head workflow results and, where required, real-source or provider acceptance. Statuses are tracked in Issue #358 and the Master Work Index. Draft PR #359 MUST remain unmerged while a required gate is failing, pending, unknown or unverified.
