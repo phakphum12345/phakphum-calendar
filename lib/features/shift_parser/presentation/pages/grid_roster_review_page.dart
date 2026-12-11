@@ -2438,7 +2438,10 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             return;
           }
           final cellBounds = _ocrCellBoundsByAssignment[sourceId] ?? const <String, RosterSourceBounds>{};
-          if (_reviewContext.session.imageProvenance != null &&
+          final requiresSemanticCellBounds =
+              _reviewContext.session.imageProvenance != null ||
+              review.source.sourceLocation?.pageIndex != null;
+          if (requiresSemanticCellBounds &&
               (cellBounds['date'] == null ||
                   cellBounds['employee'] == null ||
                   cellBounds['shift'] == null)) {
