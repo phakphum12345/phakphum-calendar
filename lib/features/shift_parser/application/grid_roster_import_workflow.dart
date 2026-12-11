@@ -69,12 +69,14 @@ class GridRosterImportReviewContext {
     required this.targetSchedule,
     required this.targetExisted,
     this.sourceRevisionId,
+    this.revisionDiff,
   });
 
   final GridRosterReviewSession session;
   final Schedule targetSchedule;
   final bool targetExisted;
   final String? sourceRevisionId;
+  final RosterRevisionProvenanceDiff? revisionDiff;
 
   String get targetScheduleRevision => session.targetScheduleRevision;
 }
@@ -390,6 +392,13 @@ class GridRosterImportWorkflow {
       );
     }
     try {
+      final previousBundle = await journal.recover(targetScheduleId);
+      final revisionDiff = previousBundle == null
+          ? null
+          : revisionDiffService.compareWithProvenance(
+              previous: previousBundle.provenance,
+              current: report,
+            );
       final session = reviewSessionBuilder.build(
         report: report,
         employees: employees,
@@ -404,6 +413,7 @@ class GridRosterImportWorkflow {
           targetSchedule: target,
           targetExisted: existing != null,
           sourceRevisionId: sourceRevisionId,
+          revisionDiff: revisionDiff,
         ),
       );
     } on Object catch (error, stackTrace) {
