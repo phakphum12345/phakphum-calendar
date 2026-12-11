@@ -233,6 +233,33 @@ void main() {
   });
 
 
+
+  test('does not use numeric formula cache when number-format metadata is missing', () {
+    const entries = {
+      'xl/workbook.xml':
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+      'xl/worksheets/sheet1.xml':
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<sheetData><row r="1"><c r="A1"><f>DATE(2026,12,1)</f><v>46357</v></c></row></sheetData>'
+          '</worksheet>',
+    };
+    final result = const XlsxWorkbookMetadataReader().readEntries(entries);
+    final formula = result.worksheets['Roster']!.formulaCellsByA1['A1']!;
+
+    expect(formula.isDateFormatted, isNull);
+    expect(formula.cachedValue, isNull);
+    expect(
+      result.warnings,
+      contains(contains('ไม่ทราบ number format')),
+    );
+  });
+
   test('keeps formula text separate from cell value through workbook reading', () {
     final workbook = Excel.createExcel();
     workbook.rename('Sheet1', 'Roster');
