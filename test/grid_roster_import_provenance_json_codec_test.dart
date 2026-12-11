@@ -309,6 +309,76 @@ void main() {
     expect(decoded.sourceObservations.first.text, '[redacted]');
   });
 
+
+  test('rejects an OCR assignment mapping that mixes observations from PDF pages', () {
+    expect(
+      () => GridRosterImportProvenance(
+        importRunId: 'pdf-run-cross-page',
+        sourceFingerprint: 'sha256:pdf',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: DateTime.utc(2026, 12, 11),
+        targetScheduleId: 'schedule-pdf',
+        targetScheduleRevision: 'revision-1',
+        lifecycle: GridRosterImportLifecycle.prepared,
+        sections: [
+          GridRosterProvenanceSection(
+            sectionId: 'pdf-page-0',
+            title: 'Roster.pdf • Page 1',
+            readinessCode: 'ready',
+            sourcePageIndex: 0,
+            sourcePageFingerprint: 'sha256:page-0',
+            reasonCodes: const [],
+          ),
+        ],
+        assignments: [
+          GridRosterAssignmentProvenance(
+            sourceAssignmentId: 'page-0:A1',
+            sectionId: 'pdf-page-0',
+            sourceCellReference: 'A1',
+            sourcePageIndex: 0,
+            sourceLocationKind: RosterSourceLocationKind.pdfTextGeometry,
+            reviewDecision: GridRosterReviewDecision.include,
+            shiftRuleKind: GridRosterShiftRuleKind.builtInRule,
+            reviewerId: 'reviewer',
+            reviewedAtUtc: DateTime.utc(2026, 12, 11),
+            ocrCellMapping: GridRosterOcrCellMapping(
+              sourceAssignmentId: 'page-0:A1',
+              sourceFingerprint: 'sha256:pdf',
+              coordinateSpace: 'cropped_image_normalized_top_left',
+              dateObservationId: 'page-0:date',
+              employeeObservationId: 'page-1:employee',
+              shiftObservationId: 'page-0:shift',
+              reviewerId: 'reviewer',
+              reviewedAtUtc: DateTime.utc(2026, 12, 11),
+            ),
+          ),
+        ],
+        diagnostics: const [],
+        sourceObservations: [
+          RosterSourceObservation(
+            id: 'page-0:date',
+            text: '01/12/2569',
+            bounds: RosterSourceBounds(left: 0.1, top: 0.1, right: 0.2, bottom: 0.2),
+            pageIndex: 0,
+          ),
+          RosterSourceObservation(
+            id: 'page-1:employee',
+            text: 'A Person',
+            bounds: RosterSourceBounds(left: 0.2, top: 0.1, right: 0.3, bottom: 0.2),
+            pageIndex: 1,
+          ),
+          RosterSourceObservation(
+            id: 'page-0:shift',
+            text: 'GEN',
+            bounds: RosterSourceBounds(left: 0.3, top: 0.1, right: 0.4, bottom: 0.2),
+            pageIndex: 0,
+          ),
+        ],
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('rejects assignment provenance attached to a different PDF page than its section', () {
     expect(
       () => GridRosterImportProvenance(
