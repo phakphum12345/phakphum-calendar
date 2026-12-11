@@ -169,6 +169,49 @@ void main() {
     expect(result.warnings, isEmpty);
   });
 
+
+  test('preserves formula provenance and typed cached values without using formula text as data', () {
+    const entries = {
+      'xl/workbook.xml':
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+      'xl/sharedStrings.xml':
+          '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<si><t>Morning</t></si></sst>',
+      'xl/worksheets/sheet1.xml':
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<sheetData>'
+          '<row r="1">'
+          '<c r="A1"><f>1+2</f><v>3</v></c>'
+          '<c r="B1" t="str"><f>IF(1=1,"Morning","")</f><v>Morning</v></c>'
+          '<c r="C1" t="s"><f>INDEX(A1:A1,1)</f><v>0</v></c>'
+          '<c r="D1" t="b"><f>1=1</f><v>1</v></c>'
+          '<c r="E1" t="e"><f>NA()</f><v>#N/A</v></c>'
+          '<c r="F1"><f>SUM(A1:A1)</f></c>'
+          '</row></sheetData></worksheet>',
+    };
+    final result = const XlsxWorkbookMetadataReader().readEntries(entries);
+    final formulas = result.worksheets['Roster']!.formulaCellsByA1;
+
+    expect(formulas['A1']!.formula, '1+2');
+    expect(formulas['A1']!.cachedValue, 3);
+    expect(formulas['B1']!.cachedValue, 'Morning');
+    expect(formulas['C1']!.cachedValue, 'Morning');
+    expect(formulas['D1']!.cachedValue, isTrue);
+    expect(formulas['E1']!.cachedValue, '#N/A');
+    expect(formulas['F1']!.formula, 'SUM(A1:A1)');
+    expect(formulas['F1']!.cachedValue, isNull);
+    expect(
+      result.warnings,
+      contains(contains('ไม่มี cached result')),
+    );
+  });
+
   test('keeps unparseable OOXML metadata explicitly unknown', () {
     final result = const XlsxWorkbookMetadataReader().read([1, 2, 3]);
 
