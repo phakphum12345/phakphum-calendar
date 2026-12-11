@@ -20,6 +20,7 @@ import 'grid_roster_workbook_scanner.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/grid_roster_import_provenance.dart';
 import '../domain/roster_source_location.dart';
+import '../domain/roster_region_candidate.dart';
 import 'grid_roster_canonical_converter.dart';
 import 'grid_roster_review_session.dart';
 import 'roster_template_catalog_service.dart';
