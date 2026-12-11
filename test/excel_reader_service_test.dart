@@ -170,30 +170,29 @@ void main() {
     );
     archive.addFile(
       ArchiveFile.string(
-        'xl/worksheetXml = utf8.decode(sheetEntry.content as List<int>);
-    for (final row in hiddenRowsByWorksheet[name] ?? const <int>[]) {
-      final pattern = RegExp('(<row\\b(?=[^>]*\\br="$row")[^>]*)(>)');
-      if (!pattern.hasMatch(sheetXml)) throw StateError('Missing source row $row in $name');
-      sheetXml = sheetXml.replaceFirstMapped(
-        pattern,
-        (match) => '${match[1]} hidden="1"${match[2]}',
-      );
-    }
-    final hiddenColumns = hiddenColumnsByWorksheet[name] ?? const <int>[];
-    if (hiddenColumns.isNotEmpty) {
-      final cols = hiddenColumns
-          .map((index) => '<col min="$index" max="$index" hidden="1"/>')
-          .join();
-      sheetXml = sheetXml.replaceFirst('<sheetData', '<cols>$cols</cols><sheetData');
-    }
-    final updatedSheetBytes = utf8.encode(sheetXml);
-    archive[archive.files.indexOf(sheetEntry)] = ArchiveFile(
-      sheetEntry.name,
-      updatedSheetBytes.length,
-      updatedSheetBytes,
+        'xl/worksheets/sheet2.xml',
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<sheetData><row r="1"/></sheetData></worksheet>',
+      ),
     );
-  }
-  return Uint8List.fromList(ZipEncoder().encode(archive)!);
+
+    final bytes = ZipEncoder().encode(archive)!;
+    final result = const XlsxWorkbookMetadataReader().read(bytes);
+
+    expect(result.worksheets.keys, containsAll(['Roster', 'Summary']));
+    expect(result.worksheets['Roster']!.visibility, WorksheetVisibility.hidden);
+    expect(result.worksheets['Roster']!.hiddenRowIndexes, [1]);
+    expect(result.worksheets['Roster']!.hiddenColumnIndexes, [1]);
+    expect(result.worksheets['Summary']!.visibility, WorksheetVisibility.veryHidden);
+    expect(result.warnings, isEmpty);
+  });
+
+  test('keeps unparseable OOXML metadata explicitly unknown', () {
+    final result = const XlsxWorkbookMetadataReader().read([1, 2, 3]);
+
+    expect(result.worksheets, isEmpty);
+    expect(result.warnings, isNotEmpty);
+  });
 }
 
 ImportFile _workbookFile() {
