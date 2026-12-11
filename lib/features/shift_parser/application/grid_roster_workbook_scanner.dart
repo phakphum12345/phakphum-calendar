@@ -60,6 +60,7 @@ class GridRosterExcelInputAdapter {
             text: cell.displayValue,
             rawValue: cell.value,
             formula: cell.formula,
+            sourceCellType: cell.sourceCellType,
             backgroundColor: _sheetColor(cell.backgroundColorValue),
             isMerged: cell.isMerged,
             mergedAnchorA1: cell.mergedAnchorRowIndex == null ||
