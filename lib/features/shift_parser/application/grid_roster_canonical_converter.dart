@@ -503,6 +503,10 @@ class GridRosterCanonicalConverter {
               imageProvenance?.hasOriginalImageTransform == true
           ? imageProvenance!.mapCroppedBoundsToOriginalImage(shiftCellBounds)
           : null;
+      final pdfPageBounds = shiftCellBounds != null &&
+              source.sourceLocation?.pageIndex != null
+          ? shiftCellBounds
+          : null;
       provenanceAssignments.add(
         GridRosterAssignmentProvenance(
           sourceAssignmentId: reviewed.sourceId,
@@ -511,14 +515,18 @@ class GridRosterCanonicalConverter {
           sourcePageIndex: source.sourceLocation?.pageIndex,
           sourceLocationKind: originalImageBounds != null
               ? RosterSourceLocationKind.imageBoundingBox
-              : source.sourceLocation?.kind ??
+              : pdfPageBounds != null
+                  ? RosterSourceLocationKind.pdfTextGeometry
+                  : source.sourceLocation?.kind ??
                     (ocrMapping == null
                         ? null
                         : RosterSourceLocationKind.ocrTextSequence),
           // Assignment-level sourceBounds always uses original-image
           // coordinates. The detailed OCR mapping retains crop coordinates
           // and its coordinateSpace for exact reviewer evidence.
-          sourceBounds: originalImageBounds ?? source.sourceLocation?.bounds,
+          sourceBounds: originalImageBounds ??
+              pdfPageBounds ??
+              source.sourceLocation?.bounds,
           assignmentDate: DateTime(
             source.date.year,
             source.date.month,
