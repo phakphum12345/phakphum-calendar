@@ -3,6 +3,7 @@ class ExcelCell {
     required this.rowIndex,
     required this.columnIndex,
     required this.value,
+    this.formula,
     this.isMerged = false,
     this.mergedAnchorRowIndex,
     this.mergedAnchorColumnIndex,
