@@ -229,6 +229,8 @@ class ExcelReaderService {
                         : null,
                     worksheetMetadata: _worksheetMetadata[worksheet.name],
                   ),
+                  sourceCellType: _worksheetMetadata[worksheet.name]
+                      ?.cellTypesByA1[_a1Address(rowIndex, columnIndex)],
                   backgroundColorValue: columnIndex < rowCells.length
                       ? _backgroundColor(rowCells[columnIndex])
                       : null,
