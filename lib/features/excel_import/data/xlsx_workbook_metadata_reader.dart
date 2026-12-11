@@ -53,10 +53,12 @@ class XlsxDefinedNameMetadata {
 
 class XlsxThreadedCommentSummary {
   XlsxThreadedCommentSummary({
+    required this.worksheetName,
     required this.partName,
     required Map<String, int> countsByA1,
   }) : countsByA1 = Map.unmodifiable(countsByA1);
 
+  final String worksheetName;
   final String partName;
   /// Number of threaded-comment entries at each original worksheet cell.
   /// Comment text and person identifiers are intentionally not copied here.
@@ -217,18 +219,7 @@ class XlsxWorkbookMetadataReader {
         }
       }
       final definedNames = _readDefinedNames(workbook, warnings);
-      final threadedComments = _readThreadedCommentSummaries(entries, warnings);
-      for (final summary in threadedComments) {
-        final locations = summary.countsByA1.entries
-            .map((entry) => '${entry.key} (${entry.value} รายการ)')
-            .join(', ');
-        if (locations.isNotEmpty) {
-          warnings.add(
-            'Workbook มี threaded comments ที่ตำแหน่ง $locations; '
-            'ยังไม่ใช้ข้อความหรือผู้เขียนเป็นข้อมูลเวร',
-          );
-        }
-      }
+      final threadedComments = <XlsxThreadedCommentSummary>[];
       final dateStyleIndexes = _readDateStyleIndexes(entries);
       _addUnsupportedPartWarnings(entries, warnings);
       final sharedStrings = _readSharedStrings(entries, warnings);
@@ -266,6 +257,24 @@ class XlsxWorkbookMetadataReader {
         }
 
         final worksheetPath = _resolveWorksheetTarget(target);
+        final sheetThreadedComments = _readThreadedCommentSummaries(
+          entries,
+          worksheetPath,
+          name,
+          warnings,
+        );
+        threadedComments.addAll(sheetThreadedComments);
+        for (final summary in sheetThreadedComments) {
+          final locations = summary.countsByA1.entries
+              .map((entry) => '${entry.key} (${entry.value} รายการ)')
+              .join(', ');
+          if (locations.isNotEmpty) {
+            warnings.add(
+              'Worksheet "${summary.worksheetName}" มี threaded comments '
+              'ที่ตำแหน่ง $locations; ยังไม่ใช้ข้อความหรือผู้เขียนเป็นข้อมูลเวร',
+            );
+          }
+        }
         final worksheetXml = entries[worksheetPath];
         if (worksheetXml == null) {
           worksheets[name] = XlsxWorksheetMetadata(visibility: visibility);
@@ -362,57 +371,121 @@ class XlsxWorkbookMetadataReader {
 
   List<XlsxThreadedCommentSummary> _readThreadedCommentSummaries(
     Map<String, String> entries,
+    String worksheetPath,
+    String worksheetName,
     List<String> warnings,
   ) {
-    final summaries = <XlsxThreadedCommentSummary>[];
-    for (final entry in entries.entries) {
-      if (!entry.key.startsWith('xl/threadedComments/') ||
-          !entry.key.endsWith('.xml')) {
-        continue;
-      }
-      try {
-        final document = XmlDocument.parse(entry.value);
-        final countsByA1 = <String, int>{};
-        for (final comment in _elements(document, 'threadedComment')) {
-          final reference = comment.getAttribute('ref')?.trim().toUpperCase();
-          final letterCount = reference?.codeUnits
-                  .takeWhile((unit) => unit >= 65 && unit <= 90)
-                  .length ??
-              0;
-          final rowText = reference == null
-              ? ''
-              : reference.substring(letterCount);
-          final rowNumber = int.tryParse(rowText);
-          if (reference == null ||
-              letterCount < 1 ||
-              letterCount > 3 ||
-              rowNumber == null ||
-              rowNumber < 1) {
-            warnings.add(
-              'Threaded comment ใน ${entry.key} ไม่มี source-cell reference ที่ถูกต้อง',
+    final pathParts = worksheetPath.split('/');
+    final worksheetFileName = pathParts.removeLast();
+    final relationshipsPath =
+        '${pathParts.join('/')}/_rels/$worksheetFileName.rels';
+    final relationshipsXml = entries[relationshipsPath];
+    if (relationshipsXml == null) {
+      return const [];
+    }
+
+    try {
+      final relationshipsDocument = XmlDocument.parse(relationshipsXml);
+      final summaries = <XlsxThreadedCommentSummary>[];
+      for (final relationship in _elements(
+        relationshipsDocument,
+        'Relationship',
+      )) {
+        if (relationship.getAttribute('Type')?.endsWith(
+              '/threadedComment',
+            ) !=
+            true) {
+          continue;
+        }
+        final target = relationship.getAttribute('Target');
+        if (target == null || target.isEmpty) {
+          warnings.add(
+            'Worksheet "$worksheetName" มี threaded-comment relationship '
+            'ที่ไม่มี Target',
+          );
+          continue;
+        }
+        final partName = _resolvePackageRelationshipTarget(
+          pathParts.join('/'),
+          target,
+        );
+        final xml = entries[partName];
+        if (xml == null) {
+          warnings.add(
+            'Worksheet "$worksheetName" อ้าง threaded comments part '
+            '$partName ที่อ่านไม่ได้',
+          );
+          continue;
+        }
+
+        try {
+          final document = XmlDocument.parse(xml);
+          final countsByA1 = <String, int>{};
+          for (final comment in _elements(document, 'threadedComment')) {
+            final reference = comment.getAttribute('ref')?.trim().toUpperCase();
+            final letterCount = reference?.codeUnits
+                    .takeWhile((unit) => unit >= 65 && unit <= 90)
+                    .length ??
+                0;
+            final rowText = reference == null
+                ? ''
+                : reference.substring(letterCount);
+            final rowNumber = int.tryParse(rowText);
+            if (reference == null ||
+                letterCount < 1 ||
+                letterCount > 3 ||
+                rowNumber == null ||
+                rowNumber < 1 ||
+                rowText != rowNumber.toString()) {
+              warnings.add(
+                'Threaded comment ใน $partName ไม่มี source-cell reference ที่ถูกต้อง',
+              );
+              continue;
+            }
+            countsByA1.update(
+              reference,
+              (count) => count + 1,
+              ifAbsent: () => 1,
             );
-            continue;
           }
-          countsByA1.update(
-            reference,
-            (count) => count + 1,
-            ifAbsent: () => 1,
+          summaries.add(
+            XlsxThreadedCommentSummary(
+              worksheetName: worksheetName,
+              partName: partName,
+              countsByA1: countsByA1,
+            ),
+          );
+        } on Object {
+          warnings.add(
+            'อ่าน threaded comments part $partName ไม่ได้; '
+            'คงตำแหน่งและเนื้อหาเป็น unknown',
           );
         }
-        summaries.add(
-          XlsxThreadedCommentSummary(
-            partName: entry.key,
-            countsByA1: countsByA1,
-          ),
-        );
-      } on Object {
-        warnings.add(
-          'อ่าน threaded comments part ${entry.key} ไม่ได้; '
-          'คงตำแหน่งและเนื้อหาเป็น unknown',
-        );
+      }
+      return List.unmodifiable(summaries);
+    } on Object {
+      warnings.add(
+        'Worksheet "$worksheetName" มี relationships metadata ที่อ่านไม่ได้; '
+        'ไม่สามารถยืนยัน threaded comments source-cell mapping',
+      );
+      return const [];
+    }
+  }
+
+  String _resolvePackageRelationshipTarget(String basePath, String target) {
+    final parts = target.startsWith('/')
+        ? <String>[]
+        : basePath.split('/');
+    final source = target.startsWith('/') ? target.substring(1) : target;
+    for (final part in source.split('/')) {
+      if (part.isEmpty || part == '.') continue;
+      if (part == '..') {
+        if (parts.isNotEmpty) parts.removeLast();
+      } else {
+        parts.add(part);
       }
     }
-    return List.unmodifiable(summaries);
+    return parts.join('/');
   }
 
   List<XlsxDefinedNameMetadata> _readDefinedNames(
