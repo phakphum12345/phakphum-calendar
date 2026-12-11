@@ -543,6 +543,13 @@ class GridRosterImportProvenance {
       if (ids.any((id) => !observationIds.contains(id))) {
         throw ArgumentError('Section OCR layout review references unknown observations.');
       }
+      final section = this.sections.singleWhere((item) => item.sectionId == scoped.sectionId);
+      final scopedPages = ids.map((id) => observationById[id]!.pageIndex).toSet();
+      if (scopedPages.length > 1 ||
+          (section.sourcePageIndex != null &&
+              (scopedPages.length != 1 || scopedPages.single != section.sourcePageIndex))) {
+        throw ArgumentError('Section OCR layout review must remain within its source PDF page.');
+      }
       for (final id in ids) {
         if (observationById[id]!.coordinateSpace != review.coordinateSpace) {
           throw ArgumentError('Section OCR layout review coordinate space does not match its evidence.');
@@ -559,6 +566,16 @@ class GridRosterImportProvenance {
         this.sections.any((section) => section.ocrObservationIds.isNotEmpty);
     final sectionObservationOwners = <String, String>{};
     for (final section in this.sections) {
+      final sectionObservationPages = section.ocrObservationIds
+          .where(observationIds.contains)
+          .map((id) => observationById[id]!.pageIndex)
+          .toSet();
+      if (sectionObservationPages.length > 1 ||
+          (section.sourcePageIndex != null &&
+              (sectionObservationPages.isNotEmpty &&
+                  sectionObservationPages.single != section.sourcePageIndex))) {
+        throw ArgumentError('Section OCR observations must remain within their source PDF page.');
+      }
       for (final observationId in section.ocrObservationIds) {
         if (!observationIds.contains(observationId)) {
           throw ArgumentError('Section OCR evidence references an unknown source observation.');
@@ -579,6 +596,10 @@ class GridRosterImportProvenance {
       throw ArgumentError('Every assignment must reference a known section.');
     }
     for (final assignment in this.assignments) {
+      final section = this.sections.singleWhere((item) => item.sectionId == assignment.sectionId);
+      if (assignment.sourcePageIndex != section.sourcePageIndex) {
+        throw ArgumentError('Assignment PDF page index must match its source section.');
+      }
       final mapping = assignment.ocrCellMapping;
       if (mapping == null) continue;
       final mappedObservationIds = [
