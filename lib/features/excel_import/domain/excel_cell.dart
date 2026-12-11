@@ -4,6 +4,7 @@ class ExcelCell {
     required this.columnIndex,
     required this.value,
     this.formula,
+    this.sourceCellType,
     this.isMerged = false,
     this.mergedAnchorRowIndex,
     this.mergedAnchorColumnIndex,
@@ -15,6 +16,8 @@ class ExcelCell {
   final Object? value;
   /// Original formula text; [value] remains the cached result, never the formula.
   final String? formula;
+  /// Original OOXML cell type attribute, or `n` for the default numeric type.
+  final String? sourceCellType;
   final bool isMerged;
   final int? mergedAnchorRowIndex;
   final int? mergedAnchorColumnIndex;
