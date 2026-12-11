@@ -51,20 +51,36 @@ class XlsxDefinedNameMetadata {
   final bool hidden;
 }
 
+class XlsxThreadedCommentSummary {
+  XlsxThreadedCommentSummary({
+    required this.partName,
+    required Map<String, int> countsByA1,
+  }) : countsByA1 = Map.unmodifiable(countsByA1);
+
+  final String partName;
+  /// Number of threaded-comment entries at each original worksheet cell.
+  /// Comment text and person identifiers are intentionally not copied here.
+  final Map<String, int> countsByA1;
+}
+
 class XlsxWorkbookMetadataReadResult {
   XlsxWorkbookMetadataReadResult({
     required Map<String, XlsxWorksheetMetadata> worksheets,
     this.date1904,
     List<XlsxDefinedNameMetadata> definedNames = const [],
+    List<XlsxThreadedCommentSummary> threadedComments = const [],
     List<String> warnings = const [],
   }) : worksheets = Map.unmodifiable(worksheets),
        definedNames = List.unmodifiable(definedNames),
+       threadedComments = List.unmodifiable(threadedComments),
        warnings = List.unmodifiable(warnings);
 
   final Map<String, XlsxWorksheetMetadata> worksheets;
   /// Null means the workbook properties could not be established.
   final bool? date1904;
   final List<XlsxDefinedNameMetadata> definedNames;
+  /// Source-cell locations/counts only; no author IDs or comment text.
+  final List<XlsxThreadedCommentSummary> threadedComments;
   final List<String> warnings;
 }
 
@@ -140,6 +156,7 @@ class XlsxWorkbookMetadataReader {
         worksheets: result.worksheets,
         date1904: result.date1904,
         definedNames: result.definedNames,
+        threadedComments: result.threadedComments,
         warnings: [...extractionWarnings, ...result.warnings],
       );
     } on Object {
@@ -154,7 +171,9 @@ class XlsxWorkbookMetadataReader {
       name == 'xl/sharedStrings.xml' ||
       name == 'xl/styles.xml' ||
       (name.startsWith('xl/worksheets/') && name.endsWith('.xml')) ||
-      (name.startsWith('xl/drawings/') && name.endsWith('.xml'));
+      (name.startsWith('xl/drawings/') && name.endsWith('.xml')) ||
+      (name.startsWith('xl/threadedComments/') && name.endsWith('.xml')) ||
+      name == 'xl/persons/person.xml';
 
   /// Parses the small OOXML metadata entries after package extraction. Keeping
   /// this boundary separate makes relationship and coordinate logic testable
@@ -198,6 +217,18 @@ class XlsxWorkbookMetadataReader {
         }
       }
       final definedNames = _readDefinedNames(workbook, warnings);
+      final threadedComments = _readThreadedCommentSummaries(entries, warnings);
+      for (final summary in threadedComments) {
+        final locations = summary.countsByA1.entries
+            .map((entry) => '${entry.key} (${entry.value} รายการ)')
+            .join(', ');
+        if (locations.isNotEmpty) {
+          warnings.add(
+            'Workbook มี threaded comments ที่ตำแหน่ง $locations; '
+            'ยังไม่ใช้ข้อความหรือผู้เขียนเป็นข้อมูลเวร',
+          );
+        }
+      }
       final dateStyleIndexes = _readDateStyleIndexes(entries);
       _addUnsupportedPartWarnings(entries, warnings);
       final sharedStrings = _readSharedStrings(entries, warnings);
@@ -310,6 +341,7 @@ class XlsxWorkbookMetadataReader {
         worksheets: worksheets,
         date1904: date1904,
         definedNames: definedNames,
+        threadedComments: threadedComments,
         warnings: warnings,
       );
     } on Object {
@@ -327,6 +359,338 @@ class XlsxWorkbookMetadataReader {
       );
 
 
+
+  List<XlsxThreadedCommentSummary> _readThreadedCommentSummaries(
+    Map<String, String> entries,
+    List<String> warnings,
+  ) {
+    final summaries = <XlsxThreadedCommentSummary>[];
+    for (final entry in entries.entries) {
+      if (!entry.key.startsWith('xl/threadedComments/') ||
+          !entry.key.endsWith('.xml')) {
+        continue;
+      }
+      try {
+        final document = XmlDocument.parse(entry.value);
+        final countsByA1 = <String, int>{};
+        for (final comment in _elements(document, 'threadedComment')) {
+          final reference = comment.getAttribute('ref')?.trim().toUpperCase();
+          if (reference == null ||
+              !RegExp(r'^[A-Z]{1,3}[1-9][0-9]*
+    final result = <XlsxDefinedNameMetadata>[];
+    for (final element in _elements(workbook, 'definedName')) {
+      final name = element.getAttribute('name')?.trim() ?? '';
+      if (name.isEmpty) {
+        warnings.add('พบ definedName ที่ไม่มีชื่อ; เก็บรายการนี้เป็น unknown');
+        continue;
+      }
+      result.add(
+        XlsxDefinedNameMetadata(
+          name: name,
+          formula: element.innerText,
+          localSheetId: int.tryParse(element.getAttribute('localSheetId') ?? ''),
+          hidden: _isTrue(element.getAttribute('hidden')),
+        ),
+      );
+    }
+    return List.unmodifiable(result);
+  }
+
+  void _addUnsupportedPartWarnings(
+    Map<String, String> entries,
+    List<String> warnings,
+  ) {
+    final names = entries.keys
+        .map((name) => name.startsWith('__part__/') ? name.substring(9) : name)
+        .toList();
+    if (names.any((name) => name.startsWith('xl/comments'))) {
+      warnings.add('Workbook มี comments/notes; ตำแหน่งและเนื้อหายังไม่ถูกนำเข้าเป็น roster evidence');
+    }
+    // A drawing package part is itself unsupported source evidence. Do not
+    // require a successfully parsed anchor: empty, malformed, or partially
+    // extracted drawing XML must not silently disappear from the warning set.
+    final hasDrawingParts = names.any(
+      (name) => name.startsWith('xl/drawings/') && name.endsWith('.xml'),
+    );
+    if (hasDrawingParts) {
+      warnings.add(
+        'Workbook มี drawings parts; anchors, ภาพ และข้อความยังไม่ถูกแปลงเป็น source-cell evidence',
+      );
+    }
+    if (names.any((name) => name.startsWith('xl/media/'))) {
+      warnings.add('Workbook มี embedded media; ภาพภายใน Worksheet ยังไม่ถูก OCR อัตโนมัติ');
+    }
+    if (names.any((name) => name.startsWith('xl/tables/'))) {
+      warnings.add('Workbook มี Excel tables; table definitions ยังไม่ถูกใช้เป็น roster semantics');
+    }
+    if (names.any((name) => name.startsWith('xl/externalLinks/'))) {
+      warnings.add('Workbook มี external links; ไม่ดึงข้อมูลจากแหล่งภายนอก');
+    }
+  }
+
+  Map<String, String> _readSharedStrings(
+    Map<String, String> entries,
+    List<String> warnings,
+  ) {
+    final xml = entries['xl/sharedStrings.xml'];
+    if (xml == null) return const {};
+    try {
+      final document = XmlDocument.parse(xml);
+      final values = <String, String>{};
+      final items = _elements(document, 'si').toList();
+      for (var index = 0; index < items.length; index++) {
+        values['$index'] = _elements(items[index], 't')
+            .map((element) => element.innerText)
+            .join();
+      }
+      return values;
+    } on Object {
+      warnings.add('sharedStrings.xml อ่านไม่ได้; formula cached shared-string values จะคงเป็น unknown');
+      return const {};
+    }
+  }
+
+
+
+  Set<int>? _readDateStyleIndexes(Map<String, String> entries) {
+    final xml = entries['xl/styles.xml'];
+    if (xml == null) return null;
+    const builtInDateFormatIds = {
+      14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
+      50, 51, 52, 53, 54, 55, 56, 57, 58,
+    };
+    try {
+      final document = XmlDocument.parse(xml);
+      final customFormats = <int, String>{};
+      for (final format in _elements(document, 'numFmt')) {
+        final id = int.tryParse(format.getAttribute('numFmtId') ?? '');
+        if (id != null) {
+          customFormats[id] = format.getAttribute('formatCode') ?? '';
+        }
+      }
+      final cellXfs = _elements(document, 'cellXfs').toList();
+      if (cellXfs.isEmpty) return null;
+      final dateStyles = <int>{};
+      final formats = _elements(cellXfs.first, 'xf').toList();
+      for (var index = 0; index < formats.length; index++) {
+        final id = int.tryParse(formats[index].getAttribute('numFmtId') ?? '0') ?? 0;
+        final customCode = customFormats[id];
+        if (builtInDateFormatIds.contains(id) ||
+            (customCode != null && _looksLikeDateFormat(customCode))) {
+          dateStyles.add(index);
+        }
+      }
+      return Set.unmodifiable(dateStyles);
+    } on Object {
+      return null;
+    }
+  }
+
+  bool _looksLikeDateFormat(String formatCode) {
+    final normalized = formatCode
+        .replaceAll(RegExp(r'"[^"]*"'), '')
+        .replaceAll(RegExp(r'\\.'), '')
+        .replaceAll(RegExp(r'\[[^\]]*\]'), '');
+    final hasYearOrDay = RegExp(r'[yd]', caseSensitive: false).hasMatch(normalized);
+    final hasMonth = RegExp(r'm{1,4}', caseSensitive: false).hasMatch(normalized);
+    final hasDateSeparator = RegExp(r'[/.-]').hasMatch(normalized);
+    final hasTimeToken = RegExp(r'[hs]', caseSensitive: false).hasMatch(normalized);
+    return hasYearOrDay || (hasMonth && hasDateSeparator && !hasTimeToken);
+  }
+
+  Map<String, String> _readCellTypes(XmlDocument document) {
+    final result = <String, String>{};
+    for (final cell in _elements(document, 'c')) {
+      final address = cell.getAttribute('r')?.toUpperCase();
+      if (address == null || address.isEmpty) continue;
+      result[address] = cell.getAttribute('t') ?? 'n';
+    }
+    return result;
+  }
+
+  Map<String, XlsxFormulaCellMetadata> _readFormulaCells(
+    XmlDocument document,
+    Map<String, String> sharedStrings,
+    Set<int>? dateStyleIndexes,
+    bool? date1904,
+    List<String> warnings,
+    String worksheetName,
+  ) {
+    final result = <String, XlsxFormulaCellMetadata>{};
+    for (final cell in _elements(document, 'c')) {
+      final address = cell.getAttribute('r')?.toUpperCase();
+      final formula = _directChildText(cell, 'f');
+      if (address == null || address.isEmpty || formula == null) continue;
+      final rawCache = _directChildText(cell, 'v');
+      final cellType = cell.getAttribute('t');
+      final styleIndex = int.tryParse(cell.getAttribute('s') ?? '0') ?? 0;
+      final bool? isDateFormatted = dateStyleIndexes?.contains(styleIndex);
+      Object? cachedValue;
+      if (rawCache != null && rawCache.isNotEmpty) {
+        switch (cellType) {
+          case 'str':
+          case 'inlineStr':
+            cachedValue = rawCache;
+          case 's':
+            cachedValue = sharedStrings[rawCache];
+            if (cachedValue == null) {
+              warnings.add('Worksheet "$worksheetName" formula $address อ้าง shared string ที่อ่านไม่ได้');
+            }
+          case 'b':
+            if (rawCache == '1' || rawCache.toLowerCase() == 'true') {
+              cachedValue = true;
+            } else if (rawCache == '0' || rawCache.toLowerCase() == 'false') {
+              cachedValue = false;
+            } else {
+              warnings.add('Worksheet "$worksheetName" formula $address มี boolean cache ที่ไม่ถูกต้อง');
+            }
+          case 'e':
+            cachedValue = rawCache;
+          default:
+            cachedValue = int.tryParse(rawCache) ?? double.tryParse(rawCache);
+            if (cachedValue is num && isDateFormatted == null) {
+              warnings.add('Worksheet "$worksheetName" formula $address มี numeric cache แต่ไม่ทราบ number format; ไม่ใช้เป็นค่า roster');
+              cachedValue = null;
+            } else if (cachedValue is num && isDateFormatted == true) {
+              if (date1904 == null) {
+                warnings.add('Worksheet "$worksheetName" formula $address เป็นวันที่แต่ไม่ทราบ date system');
+                cachedValue = null;
+              } else {
+                final epoch = date1904
+                    ? DateTime.utc(1904, 1, 1)
+                    : DateTime.utc(1899, 12, 30);
+                final serialDays = cachedValue.toDouble();
+                cachedValue = epoch.add(
+                  Duration(microseconds: (serialDays * Duration.microsecondsPerDay).round()),
+                );
+              }
+            }
+            if (cachedValue == null) {
+              warnings.add('Worksheet "$worksheetName" formula $address มี cached value ที่ไม่รู้จัก');
+            }
+        }
+      } else {
+        warnings.add('Worksheet "$worksheetName" formula $address ไม่มี cached result; จะไม่ใช้สูตรแทนค่าผลลัพธ์');
+      }
+      result[address] = XlsxFormulaCellMetadata(
+        formula: formula,
+        cachedValue: cachedValue,
+        cellType: cellType,
+        isDateFormatted: isDateFormatted,
+      );
+    }
+    return result;
+  }
+
+  String? _directChildText(XmlElement parent, String localName) {
+    for (final child in parent.children) {
+      if (child is XmlElement && child.name.local == localName) {
+        return child.innerText;
+      }
+    }
+    return null;
+  }
+
+  Map<String, String> _readWorksheetRelationships(
+    Map<String, String> entries,
+    List<String> warnings,
+  ) {
+    final xml = entries['xl/_rels/workbook.xml.rels'];
+    if (xml == null) {
+      warnings.add(
+        'ไม่พบ workbook relationships; ไม่สามารถยืนยัน hidden row/column ได้',
+      );
+      return const {};
+    }
+
+    final document = XmlDocument.parse(xml);
+    final result = <String, String>{};
+    for (final relationship in _elements(document, 'Relationship')) {
+      if (relationship.name.namespaceUri != _packageRelationshipNamespace) {
+        continue;
+      }
+      final id = relationship.getAttribute('Id');
+      final target = relationship.getAttribute('Target');
+      if (id == null || target == null || id.isEmpty || target.isEmpty) {
+        continue;
+      }
+      result[id] = target;
+    }
+    return result;
+  }
+
+  String? _relationshipId(XmlElement sheet) {
+    for (final attribute in sheet.attributes) {
+      if (attribute.name.local == 'id' &&
+          attribute.name.namespaceUri == _relationshipNamespace) {
+        return attribute.value;
+      }
+    }
+    return null;
+  }
+
+  String _resolveWorksheetTarget(String target) {
+    final source = target.startsWith('/')
+        ? target.substring(1)
+        : target.startsWith('xl/')
+        ? target
+        : 'xl/$target';
+    final parts = <String>[];
+    for (final part in source.split('/')) {
+      if (part.isEmpty || part == '.') continue;
+      if (part == '..') {
+        if (parts.isNotEmpty) parts.removeLast();
+      } else {
+        parts.add(part);
+      }
+    }
+    return parts.join('/');
+  }
+
+  Iterable<XmlElement> _elements(XmlNode root, String localName) sync* {
+    for (final node in root.descendants) {
+      if (node is XmlElement && node.name.local == localName) {
+        yield node;
+      }
+    }
+  }
+
+  bool _isTrue(String? value) => _parseBoolean(value) == true;
+
+  bool? _parseBoolean(String? value) => switch (value?.toLowerCase()) {
+    '1' || 'true' || 'on' => true,
+    '0' || 'false' || 'off' => false,
+    null => false,
+    _ => null,
+  };
+}
+).hasMatch(reference)) {
+            warnings.add(
+              'Threaded comment ใน ${entry.key} ไม่มี source-cell reference ที่ถูกต้อง',
+            );
+            continue;
+          }
+          countsByA1.update(
+            reference,
+            (count) => count + 1,
+            ifAbsent: () => 1,
+          );
+        }
+        summaries.add(
+          XlsxThreadedCommentSummary(
+            partName: entry.key,
+            countsByA1: countsByA1,
+          ),
+        );
+      } on Object {
+        warnings.add(
+          'อ่าน threaded comments part ${entry.key} ไม่ได้; '
+          'คงตำแหน่งและเนื้อหาเป็น unknown',
+        );
+      }
+    }
+    return List.unmodifiable(summaries);
+  }
 
   List<XlsxDefinedNameMetadata> _readDefinedNames(
     XmlDocument workbook,
