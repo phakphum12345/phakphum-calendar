@@ -876,7 +876,8 @@ class MonthlyRosterSectionParser {
       for (final cell in rowCells) {
         final column = cell.columnIndex as int;
         final text = cell.text?.toString().trim() ?? '';
-        if (text.isEmpty ||
+        final rawValue = cell.rawValue?.toString().trim() ?? '';
+        if ((text.isEmpty && rawValue.isEmpty) ||
             column < firstDateColumn ||
             column > lastDateColumn ||
             mappedColumns.contains(column)) {

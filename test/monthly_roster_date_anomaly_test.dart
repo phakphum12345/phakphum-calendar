@@ -145,7 +145,7 @@ void main() {
         'U.S.',
         ...List<Object?>.filled(31, 'STAFF'),
       ];
-      workers[8] = 'STAFF_WITHOUT_DATE';
+      workers[8] = 12345;
 
       final report = const MonthlyRosterSectionParser().parse(
         _input(
@@ -191,7 +191,7 @@ void main() {
       final converted = const MonthlyRosterShiftAdapter()
           .parseForWorkersWithDiagnostics(
             report,
-            targetNames: ['STAFF', 'STAFF_WITHOUT_DATE'],
+            targetNames: ['STAFF'],
           );
       expect(converted.shifts, isEmpty);
       expect(converted.hasBlockingDateAnomalies, isTrue);
