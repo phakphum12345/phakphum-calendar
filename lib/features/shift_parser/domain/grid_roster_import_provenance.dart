@@ -176,6 +176,8 @@ class GridRosterProvenanceSection {
     required List<String> reasonCodes,
     this.startDate,
     this.endDate,
+    this.sourcePageIndex,
+    this.sourcePageFingerprint,
     this.sourceRegionId,
     this.sourceRegionStartRow,
     this.sourceRegionEndRow,
@@ -187,6 +189,13 @@ class GridRosterProvenanceSection {
     _requireText(sectionId, 'sectionId');
     _requireText(title, 'title');
     _requireText(readinessCode, 'readinessCode');
+    if (sourcePageIndex != null && sourcePageIndex < 0) {
+      throw ArgumentError('sourcePageIndex must be zero-based and non-negative.');
+    }
+    if ((sourcePageIndex == null) != (sourcePageFingerprint == null) ||
+        (sourcePageFingerprint != null && sourcePageFingerprint.trim().isEmpty)) {
+      throw ArgumentError('PDF page index and page fingerprint must be supplied together.');
+    }
     if ((startDate == null) != (endDate == null)) {
       throw ArgumentError('Section dates must both be present or both be null.');
     }
@@ -222,6 +231,8 @@ class GridRosterProvenanceSection {
   final String readinessCode;
   final DateTime? startDate;
   final DateTime? endDate;
+  final int? sourcePageIndex;
+  final String? sourcePageFingerprint;
   /// Accepted source-region identity and original worksheet bounds, if split.
   final String? sourceRegionId;
   final int? sourceRegionStartRow;
@@ -294,6 +305,7 @@ class GridRosterAssignmentProvenance {
     required this.reviewDecision,
     required this.shiftRuleKind,
     this.sourceCellReference,
+    this.sourcePageIndex,
     this.sourceLocationKind,
     this.sourceBounds,
     this.assignmentDate,
@@ -305,6 +317,9 @@ class GridRosterAssignmentProvenance {
   }) {
     _requireText(sourceAssignmentId, 'sourceAssignmentId');
     _requireText(sectionId, 'sectionId');
+    if (sourcePageIndex != null && sourcePageIndex < 0) {
+      throw ArgumentError('sourcePageIndex must be zero-based and non-negative.');
+    }
     if (sourceCellReference != null) {
       _requireText(sourceCellReference!, 'sourceCellReference');
     }
@@ -367,6 +382,8 @@ class GridRosterAssignmentProvenance {
   final String sourceAssignmentId;
   final String sectionId;
   final String? sourceCellReference;
+  /// Zero-based PDF page index for this assignment, if applicable.
+  final int? sourcePageIndex;
   /// Describes whether the locator is an original cell, OCR sequence, or geometry.
   final RosterSourceLocationKind? sourceLocationKind;
   /// Original normalized geometry when the source provider supplied it.
@@ -435,6 +452,7 @@ class GridRosterImportProvenance {
              text: '[redacted]',
              bounds: observation.bounds,
              confidence: observation.confidence,
+             pageIndex: observation.pageIndex,
              coordinateSpace: observation.coordinateSpace,
              textRedacted: true,
            ),
@@ -460,6 +478,12 @@ class GridRosterImportProvenance {
       }
       if (ocrLayoutReview!.sourceObservationIds.length != sourceIds.length) {
         throw ArgumentError('OCR layout review must cover every retained source observation.');
+      }
+      final globalReviewPages = ocrLayoutReview!.sourceObservationIds
+          .map((id) => this.sourceObservations.singleWhere((item) => item.id == id).pageIndex)
+          .toSet();
+      if (globalReviewPages.length > 1) {
+        throw ArgumentError('A global OCR layout review cannot span multiple PDF pages.');
       }
       if (this.sourceObservations.any(
         (item) => item.coordinateSpace != ocrLayoutReview!.coordinateSpace,
@@ -557,6 +581,18 @@ class GridRosterImportProvenance {
     for (final assignment in this.assignments) {
       final mapping = assignment.ocrCellMapping;
       if (mapping == null) continue;
+      final mappedObservationIds = [
+        ...mapping.dateObservationIds,
+        ...mapping.employeeObservationIds,
+        ...mapping.shiftObservationIds,
+      ];
+      final mappedPages = mappedObservationIds
+          .map((id) => observationById[id]?.pageIndex)
+          .toSet();
+      if (mappedPages.length > 1 ||
+          (mappedPages.isNotEmpty && mappedPages.single != assignment.sourcePageIndex)) {
+        throw ArgumentError('OCR assignment mapping must remain within its source PDF page.');
+      }
       if (mapping.sourceFingerprint != sourceFingerprint) {
         throw ArgumentError('OCR cell mapping must match the import source fingerprint.');
       }
