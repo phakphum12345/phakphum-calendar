@@ -62,6 +62,15 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('เลือกไฟล์ PDF'));
+    // The page intentionally shows an indeterminate progress indicator while
+    // rasterization and OCR are running. pumpAndSettle cannot finish during
+    // that animation, so advance frames until the first page is rendered.
+    for (var attempt = 0;
+        attempt < 20 && find.text('หน้า 1 • 1 × 1').evaluate().isEmpty;
+        attempt++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('หน้า 1 • 1 × 1'), findsOneWidget);
     await tester.pumpAndSettle();
 
     expect(find.text('หน้า 1 • 1 × 1'), findsOneWidget);
