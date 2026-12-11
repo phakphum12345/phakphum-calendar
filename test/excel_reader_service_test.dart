@@ -202,7 +202,11 @@ Uint8List _rewriteWorkbookMetadata(
       (match) => '${match[1]} state="${state.value}"${match[2]}',
     );
   }
-  workbookEntry.content = utf8.encode(workbookXml);
+  archive[archive.files.indexOf(workbookEntry)] = ArchiveFile(
+    workbookEntry.name,
+    utf8.encode(workbookXml).length,
+    utf8.encode(workbookXml),
+  );
 
   final relationshipXml = utf8.decode(
     entryFor('xl/_rels/workbook.xml.rels').content as List<int>,
@@ -239,7 +243,12 @@ Uint8List _rewriteWorkbookMetadata(
           .join();
       sheetXml = sheetXml.replaceFirst('<sheetData', '<cols>$cols</cols><sheetData');
     }
-    sheetEntry.content = utf8.encode(sheetXml);
+    final updatedSheetBytes = utf8.encode(sheetXml);
+    archive[archive.files.indexOf(sheetEntry)] = ArchiveFile(
+      sheetEntry.name,
+      updatedSheetBytes.length,
+      updatedSheetBytes,
+    );
   }
   return Uint8List.fromList(ZipEncoder().encode(archive)!);
 }
