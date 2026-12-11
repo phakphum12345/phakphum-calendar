@@ -228,6 +228,126 @@ void main() {
     expect(redactedEmployeeObservation.confidence, 96);
   });
 
+
+  test('round-trips page-scoped PDF section, assignment and OCR observation evidence', () {
+    final original = GridRosterImportProvenance(
+      importRunId: 'pdf-run',
+      sourceFingerprint: 'sha256:pdf',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: DateTime.utc(2026, 12, 11),
+      targetScheduleId: 'schedule-pdf',
+      targetScheduleRevision: 'revision-1',
+      lifecycle: GridRosterImportLifecycle.prepared,
+      sections: [
+        GridRosterProvenanceSection(
+          sectionId: 'pdf-page-0',
+          title: 'Roster.pdf • Page 1',
+          readinessCode: 'ready',
+          sourcePageIndex: 0,
+          sourcePageFingerprint: 'sha256:page-0',
+          reasonCodes: const [],
+        ),
+        GridRosterProvenanceSection(
+          sectionId: 'pdf-page-1',
+          title: 'Roster.pdf • Page 2',
+          readinessCode: 'ready',
+          sourcePageIndex: 1,
+          sourcePageFingerprint: 'sha256:page-1',
+          reasonCodes: const [],
+        ),
+      ],
+      assignments: [
+        GridRosterAssignmentProvenance(
+          sourceAssignmentId: 'page-0:A1',
+          sectionId: 'pdf-page-0',
+          sourceCellReference: 'A1',
+          sourcePageIndex: 0,
+          sourceLocationKind: RosterSourceLocationKind.ocrTextSequence,
+          reviewDecision: GridRosterReviewDecision.exclude,
+          shiftRuleKind: GridRosterShiftRuleKind.builtInRule,
+          reviewerId: 'reviewer',
+          reviewedAtUtc: DateTime.utc(2026, 12, 11),
+        ),
+        GridRosterAssignmentProvenance(
+          sourceAssignmentId: 'page-1:A1',
+          sectionId: 'pdf-page-1',
+          sourceCellReference: 'A1',
+          sourcePageIndex: 1,
+          sourceLocationKind: RosterSourceLocationKind.ocrTextSequence,
+          reviewDecision: GridRosterReviewDecision.exclude,
+          shiftRuleKind: GridRosterShiftRuleKind.builtInRule,
+          reviewerId: 'reviewer',
+          reviewedAtUtc: DateTime.utc(2026, 12, 11),
+        ),
+      ],
+      diagnostics: const [],
+      sourceObservations: [
+        RosterSourceObservation(
+          id: 'page-0:word-1',
+          text: '01/12/2569',
+          bounds: RosterSourceBounds(left: 0.1, top: 0.1, right: 0.3, bottom: 0.2),
+          pageIndex: 0,
+        ),
+        RosterSourceObservation(
+          id: 'page-1:word-1',
+          text: '02/12/2569',
+          bounds: RosterSourceBounds(left: 0.1, top: 0.1, right: 0.3, bottom: 0.2),
+          pageIndex: 1,
+        ),
+      ],
+    );
+
+    final decoded = codec.decode(codec.encode(original));
+
+    expect(decoded.sections.map((item) => item.sourcePageIndex), [0, 1]);
+    expect(
+      decoded.sections.map((item) => item.sourcePageFingerprint),
+      ['sha256:page-0', 'sha256:page-1'],
+    );
+    expect(decoded.assignments.map((item) => item.sourcePageIndex), [0, 1]);
+    expect(decoded.sourceObservations.map((item) => item.pageIndex), [0, 1]);
+    expect(decoded.sourceObservations.first.text, '[redacted]');
+  });
+
+  test('rejects assignment provenance attached to a different PDF page than its section', () {
+    expect(
+      () => GridRosterImportProvenance(
+        importRunId: 'pdf-run-invalid',
+        sourceFingerprint: 'sha256:pdf',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: DateTime.utc(2026, 12, 11),
+        targetScheduleId: 'schedule-pdf',
+        targetScheduleRevision: 'revision-1',
+        lifecycle: GridRosterImportLifecycle.prepared,
+        sections: [
+          GridRosterProvenanceSection(
+            sectionId: 'pdf-page-0',
+            title: 'Roster.pdf • Page 1',
+            readinessCode: 'ready',
+            sourcePageIndex: 0,
+            sourcePageFingerprint: 'sha256:page-0',
+            reasonCodes: const [],
+          ),
+        ],
+        assignments: [
+          GridRosterAssignmentProvenance(
+            sourceAssignmentId: 'page-1:A1',
+            sectionId: 'pdf-page-0',
+            sourceCellReference: 'A1',
+            sourcePageIndex: 1,
+            sourceLocationKind: RosterSourceLocationKind.ocrTextSequence,
+            reviewDecision: GridRosterReviewDecision.exclude,
+            shiftRuleKind: GridRosterShiftRuleKind.builtInRule,
+            reviewerId: 'reviewer',
+            reviewedAtUtc: DateTime.utc(2026, 12, 11),
+          ),
+        ],
+        diagnostics: const [],
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('committed lifecycle requires accepted schedule fingerprint', () {
     final committed = fixture(lifecycle: GridRosterImportLifecycle.committed);
     expect(
