@@ -3,6 +3,7 @@ import 'normalized_cell.dart';
 import 'roster_source_location.dart';
 import 'roster_grid_axis_mapping.dart';
 import 'shift_code_registry.dart';
+import '../../excel_import/domain/worksheet_info.dart';
 import 'roster_region_candidate.dart';
 
 /// A resolved calendar date attached to its original spreadsheet column.
@@ -159,6 +160,9 @@ class MonthlyRosterSheetScanSummary {
     required this.blockCount,
     required this.assignmentCount,
     required this.warningCount,
+    this.visibility = WorksheetVisibility.visible,
+    this.hiddenRowIndexes = const [],
+    this.hiddenColumnIndexes = const [],
   });
 
   final int sheetId;
@@ -167,6 +171,9 @@ class MonthlyRosterSheetScanSummary {
   final int blockCount;
   final int assignmentCount;
   final int warningCount;
+  final WorksheetVisibility visibility;
+  final List<int> hiddenRowIndexes;
+  final List<int> hiddenColumnIndexes;
 }
 
 class MonthlyRosterParseReport {
