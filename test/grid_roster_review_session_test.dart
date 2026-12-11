@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/domain/entities/department.dart';
 import 'package:phakphum_calendar/domain/entities/employee.dart';
+import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_review_session.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_parser.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_safety.dart';
@@ -193,6 +194,105 @@ void main() {
     expect(isolated.sections.single.contextConfigured, isFalse);
     expect(isolated.assignments.single.identity.candidates, isEmpty);
     expect(isolated.assignments.single.shiftRule.code, isNull);
+  });
+
+
+  test('resolves identical shift labels only against each section context', () {
+    final base = _report().sections.single;
+    final firstAssignment = MonthlyRosterAssignment(
+      sectionTitle: 'US Clinic',
+      rowLabel: 'GEN',
+      rowIndex: 10,
+      workerName: 'A Person',
+      date: DateTime(2026, 12, 1),
+      sourceCell: 'E11',
+      sheetId: 0,
+      sheetTitle: 'Page A',
+    );
+    final secondAssignment = MonthlyRosterAssignment(
+      sectionTitle: 'US Clinic',
+      rowLabel: 'GEN',
+      rowIndex: 10,
+      workerName: 'A Person',
+      date: DateTime(2026, 12, 1),
+      sourceCell: 'E11',
+      sheetId: 1,
+      sheetTitle: 'Page B',
+    );
+    final firstSection = MonthlyRosterSection(
+      title: 'US Clinic',
+      headerRowIndex: base.headerRowIndex,
+      assignments: [firstAssignment],
+      dateColumns: base.dateColumns,
+      rosterRows: base.rosterRows,
+      sourceSheetId: 0,
+      sourceSheetTitle: 'Page A',
+    );
+    final secondSection = MonthlyRosterSection(
+      title: 'US Clinic',
+      headerRowIndex: base.headerRowIndex,
+      assignments: [secondAssignment],
+      dateColumns: base.dateColumns,
+      rosterRows: base.rosterRows,
+      sourceSheetId: 1,
+      sourceSheetTitle: 'Page B',
+    );
+    const dayTemplate = ShiftTemplate(
+      id: 'shift-day',
+      code: 'GEN',
+      name: 'GEN Day',
+      shortName: 'GEN-D',
+      startTime: Duration(hours: 8),
+      endTime: Duration(hours: 16),
+      color: 0xff0000ff,
+      workingHours: 8,
+    );
+    const nightTemplate = ShiftTemplate(
+      id: 'shift-night',
+      code: 'GEN',
+      name: 'GEN Night',
+      shortName: 'GEN-N',
+      startTime: Duration(hours: 20),
+      endTime: Duration(hours: 8),
+      color: 0xff0000ff,
+      workingHours: 12,
+    );
+    final firstContextId = GridRosterSectionContext.idFor(firstSection);
+    final secondContextId = GridRosterSectionContext.idFor(secondSection);
+
+    final session = builder.build(
+      report: MonthlyRosterParseReport(
+        sections: [firstSection, secondSection],
+        warnings: const [],
+      ),
+      employees: [_employee],
+      shiftTemplates: const [dayTemplate, nightTemplate],
+      sourceFingerprint: 'sha256:two-contexts',
+      targetScheduleId: 'schedule-contexts',
+      targetScheduleRevision: 'revision-contexts',
+      sectionContexts: {
+        firstContextId: GridRosterSectionContext(
+          id: firstContextId,
+          employeeIds: {'employee-1'},
+          shiftTemplateIds: {'shift-day'},
+          calendarSystem: GridRosterCalendarSystem.gregorian,
+          timeZone: 'Asia/Bangkok',
+        ),
+        secondContextId: GridRosterSectionContext(
+          id: secondContextId,
+          employeeIds: {'employee-1'},
+          shiftTemplateIds: {'shift-night'},
+          calendarSystem: GridRosterCalendarSystem.thaiBuddhist,
+          timeZone: 'Asia/Bangkok',
+        ),
+      },
+    );
+
+    expect(session.sections, hasLength(2));
+    expect(session.sections[0].assignments.single.shiftRule.templateId, 'shift-day');
+    expect(session.sections[1].assignments.single.shiftRule.templateId, 'shift-night');
+    expect(session.sections[0].assignments.single.contextId, firstContextId);
+    expect(session.sections[1].assignments.single.contextId, secondContextId);
   });
 
   test('preserves explicit isolation when every section context is unconfigured', () {
