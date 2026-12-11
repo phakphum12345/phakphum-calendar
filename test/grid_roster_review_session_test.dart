@@ -141,6 +141,33 @@ void main() {
     expect(scoped.assignments.single.contextId, contextId);
   });
 
+
+  test('uses independent section context identities for separate PDF pages', () {
+    final firstPage = MonthlyRosterSection(
+      title: 'US Clinic',
+      headerRowIndex: 4,
+      assignments: const [],
+      sourceSheetId: 0,
+      sourceSheetTitle: 'Roster.pdf • Page 1',
+      sourcePageIndex: 0,
+      sourcePageFingerprint: 'sha256:page-0',
+    );
+    final secondPage = MonthlyRosterSection(
+      title: 'US Clinic',
+      headerRowIndex: 4,
+      assignments: const [],
+      sourceSheetId: 1,
+      sourceSheetTitle: 'Roster.pdf • Page 2',
+      sourcePageIndex: 1,
+      sourcePageFingerprint: 'sha256:page-1',
+    );
+
+    expect(
+      GridRosterSectionContext.idFor(firstPage),
+      isNot(GridRosterSectionContext.idFor(secondPage)),
+    );
+  });
+
   test('fails closed when context isolation is enabled but section is unmapped', () {
     // An empty map means legacy/unscoped mode. Supplying a non-matching
     // context enables isolation and must not fall back to global records.
