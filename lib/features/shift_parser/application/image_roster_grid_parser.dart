@@ -14,6 +14,7 @@ class ImageRosterGridParser {
     required String recognizedText,
     required String sourceFingerprint,
     required String sourceSheetTitle,
+    int? sourcePageIndex,
   }) {
     if (sourceFingerprint.trim().isEmpty) {
       throw ArgumentError.value(sourceFingerprint, 'sourceFingerprint');
@@ -57,6 +58,7 @@ class ImageRosterGridParser {
       return _emptyReport(
         sourceFingerprint: sourceFingerprint,
         sourceSheetTitle: sourceSheetTitle,
+        sourcePageIndex: sourcePageIndex,
         warning:
             'พบวันที่เต็มทั้งแนวนอนและแนวตั้ง จึงระบุแกนตารางไม่ได้อย่างปลอดภัย กรุณาคร็อปเฉพาะตารางหรือแก้ข้อความ OCR',
       );
@@ -82,6 +84,7 @@ class ImageRosterGridParser {
         dateValues: candidate.dates,
         sourceFingerprint: sourceFingerprint,
         sourceSheetTitle: sourceSheetTitle,
+        sourcePageIndex: sourcePageIndex,
       );
     }
 
@@ -98,6 +101,7 @@ class ImageRosterGridParser {
       dateValues: candidate.dates,
       sourceFingerprint: sourceFingerprint,
       sourceSheetTitle: sourceSheetTitle,
+      sourcePageIndex: sourcePageIndex,
     );
   }
 
@@ -107,6 +111,7 @@ class ImageRosterGridParser {
     required List<(int, DateTime)> dateValues,
     required String sourceFingerprint,
     required String sourceSheetTitle,
+    int? sourcePageIndex,
   }) {
     final dateColumns = [
       for (final item in dateValues)
@@ -122,6 +127,7 @@ class ImageRosterGridParser {
       return _emptyReport(
         sourceFingerprint: sourceFingerprint,
         sourceSheetTitle: sourceSheetTitle,
+        sourcePageIndex: sourcePageIndex,
         warning: duplicateWarning,
       );
     }
@@ -150,8 +156,9 @@ class ImageRosterGridParser {
               reference: _cellAddress(rowIndex, dateColumn.columnIndex),
               rowIndex: rowIndex,
               columnIndex: dateColumn.columnIndex,
+              pageIndex: sourcePageIndex,
             ),
-            sheetId: 0,
+            sheetId: sourcePageIndex ?? 0,
             sheetTitle: sourceSheetTitle,
             columnIndex: dateColumn.columnIndex,
           ),
@@ -178,6 +185,7 @@ class ImageRosterGridParser {
       headerIndex: headerIndex,
       sourceFingerprint: sourceFingerprint,
       sourceSheetTitle: sourceSheetTitle,
+      sourcePageIndex: sourcePageIndex,
       orientation: RosterGridOrientation.datesAcrossColumns,
     );
   }
@@ -188,12 +196,14 @@ class ImageRosterGridParser {
     required List<(int, DateTime)> dateValues,
     required String sourceFingerprint,
     required String sourceSheetTitle,
+    int? sourcePageIndex,
   }) {
     final duplicateWarning = _duplicateDateWarning(dateValues);
     if (duplicateWarning != null) {
       return _emptyReport(
         sourceFingerprint: sourceFingerprint,
         sourceSheetTitle: sourceSheetTitle,
+        sourcePageIndex: sourcePageIndex,
         warning: duplicateWarning,
       );
     }
@@ -270,8 +280,9 @@ class ImageRosterGridParser {
               reference: _cellAddress(dateRow, employee.key),
               rowIndex: dateRow,
               columnIndex: employee.key,
+              pageIndex: sourcePageIndex,
             ),
-            sheetId: 0,
+            sheetId: sourcePageIndex ?? 0,
             sheetTitle: sourceSheetTitle,
             columnIndex: employee.key,
           ),
@@ -294,6 +305,7 @@ class ImageRosterGridParser {
       headerIndex: headerIndex,
       sourceFingerprint: sourceFingerprint,
       sourceSheetTitle: sourceSheetTitle,
+      sourcePageIndex: sourcePageIndex,
       orientation: RosterGridOrientation.datesDownRows,
     );
   }
@@ -306,6 +318,7 @@ class ImageRosterGridParser {
     required int headerIndex,
     required String sourceFingerprint,
     required String sourceSheetTitle,
+    int? sourcePageIndex,
     required RosterGridOrientation orientation,
   }) {
     final warnings = <String>[
@@ -339,7 +352,7 @@ class ImageRosterGridParser {
       rosterRows: List.unmodifiable(rosterRows),
       startDate: startDate,
       endDate: endDate,
-      sourceSheetId: 0,
+      sourceSheetId: sourcePageIndex ?? 0,
       sourceSheetTitle: sourceSheetTitle,
       orientation: orientation,
     );
@@ -349,7 +362,7 @@ class ImageRosterGridParser {
       sourceSheetCount: 1,
       sheetSummaries: [
         MonthlyRosterSheetScanSummary(
-          sheetId: 0,
+          sheetId: sourcePageIndex ?? 0,
           title: sourceSheetTitle,
           hidden: false,
           blockCount: 1,
@@ -364,6 +377,7 @@ class ImageRosterGridParser {
   MonthlyRosterParseReport _emptyReport({
     required String sourceFingerprint,
     required String sourceSheetTitle,
+    int? sourcePageIndex,
     required String warning,
   }) {
     return MonthlyRosterParseReport(
@@ -372,7 +386,7 @@ class ImageRosterGridParser {
       sourceSheetCount: 1,
       sheetSummaries: [
         MonthlyRosterSheetScanSummary(
-          sheetId: 0,
+          sheetId: sourcePageIndex ?? 0,
           title: sourceSheetTitle,
           hidden: false,
           blockCount: 0,
