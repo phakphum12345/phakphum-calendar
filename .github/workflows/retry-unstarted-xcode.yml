@@ -63,6 +63,10 @@ jobs:
                 echo "Xcode run ${run_id} completed during cancellation; treating as a benign race."
                 continue
               fi
+              if [[ "$cancel_output" == *"Cannot cancel a workflow run that is not in progress."* ]]; then
+                echo "GitHub rejected cancellation for Xcode run ${run_id} because it is no longer cancellable; treating the 409 as a terminal-transition race."
+                continue
+              fi
               echo "$cancel_output" >&2
               echo "Could not cancel Xcode run ${run_id}; latest status is ${latest_status}." >&2
               exit 1
@@ -98,7 +102,14 @@ jobs:
           cancel_obsolete_run() {
             if [[ "$run_status" == "queued" || "$run_status" == "in_progress" ]]; then
               echo "Canceling obsolete Xcode workflow run ${RUN_ID} (head ${run_head_sha})."
-              gh api -X POST "repos/${GH_REPO}/actions/runs/${RUN_ID}/cancel" >/dev/null
+              if ! cancel_output="$(gh api -X POST "repos/${GH_REPO}/actions/runs/${RUN_ID}/cancel" 2>&1)"; then
+                if [[ "$cancel_output" == *"Cannot cancel a workflow run that is not in progress."* ]]; then
+                  echo "Xcode run ${RUN_ID} became non-cancellable during stale-run cleanup; treating the 409 as a benign race."
+                  return 0
+                fi
+                echo "$cancel_output" >&2
+                return 1
+              fi
             fi
           }
 
