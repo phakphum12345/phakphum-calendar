@@ -212,6 +212,27 @@ void main() {
     );
   });
 
+
+  test('keeps formula text separate from cell value through workbook reading', () {
+    final workbook = Excel.createExcel();
+    workbook.rename('Sheet1', 'Roster');
+    workbook['Roster'].cell(CellIndex.indexByString('A1')).value =
+        FormulaCellValue('1+2');
+    final service = ExcelReaderService();
+    final file = ImportFile(
+      name: 'formula-roster.xlsx',
+      bytes: Uint8List.fromList(workbook.encode()!),
+    );
+
+    final workbookInfo = service.openWorkbook(file);
+    final worksheet = workbookInfo.worksheets.single;
+    final cell = service.readWorksheetForImport(worksheet).single.cells.single;
+
+    expect(cell.formula, '1+2');
+    expect(cell.value, isNull);
+    expect(cell.displayValue, isEmpty);
+  });
+
   test('keeps unparseable OOXML metadata explicitly unknown', () {
     final result = const XlsxWorkbookMetadataReader().read([1, 2, 3]);
 
