@@ -1,4 +1,5 @@
 import '../domain/monthly_roster_section.dart';
+import '../domain/grid_roster_import_provenance.dart';
 
 enum RosterRevisionChangeKind {
   unchanged,
@@ -6,6 +7,7 @@ enum RosterRevisionChangeKind {
   removed,
   changed,
   ambiguous,
+  matchedNeedsReview,
 }
 
 class RosterRevisionAssignmentChange {
@@ -51,6 +53,54 @@ class RosterRevisionDiff {
   bool get hasAmbiguities => ambiguousCount > 0;
 
   /// The diff is always a review aid. It never authorizes a Schedule write.
+  bool get canCommit => false;
+}
+
+
+class RosterRevisionProvenanceChange {
+  const RosterRevisionProvenanceChange({
+    required this.kind,
+    required this.previousAssignments,
+    required this.currentAssignments,
+    this.stableSourceKey,
+    this.changedFields = const [],
+  });
+
+  final RosterRevisionChangeKind kind;
+  final String? stableSourceKey;
+  final List<GridRosterAssignmentProvenance> previousAssignments;
+  final List<MonthlyRosterAssignment> currentAssignments;
+  final List<String> changedFields;
+
+  /// Prior reviewer choices are display-only; this result never reapplies them.
+  bool get canOfferPriorDecision => false;
+}
+
+class RosterRevisionProvenanceDiff {
+  RosterRevisionProvenanceDiff({
+    required this.previousImportRunId,
+    required this.previousSourceFingerprint,
+    required this.currentSourceFingerprint,
+    required List<RosterRevisionProvenanceChange> changes,
+  }) : changes = List.unmodifiable(changes);
+
+  final String previousImportRunId;
+  final String previousSourceFingerprint;
+  final String? currentSourceFingerprint;
+  final List<RosterRevisionProvenanceChange> changes;
+
+  int get matchedNeedsReviewCount => changes
+      .where((item) => item.kind == RosterRevisionChangeKind.matchedNeedsReview)
+      .length;
+  int get addedCount =>
+      changes.where((item) => item.kind == RosterRevisionChangeKind.added).length;
+  int get removedCount =>
+      changes.where((item) => item.kind == RosterRevisionChangeKind.removed).length;
+  int get changedCount =>
+      changes.where((item) => item.kind == RosterRevisionChangeKind.changed).length;
+  int get ambiguousCount =>
+      changes.where((item) => item.kind == RosterRevisionChangeKind.ambiguous).length;
+  bool get hasAmbiguities => ambiguousCount > 0;
   bool get canCommit => false;
 }
 
@@ -151,6 +201,136 @@ class RosterRevisionDiffService {
       currentSourceFingerprint: current.sourceFingerprint,
       changes: changes,
     );
+  }
+
+
+  /// Compares a new parse with the last committed import provenance. A
+  /// matching coordinate is only a review candidate: prior employee/shift
+  /// choices are not re-applied because durable provenance intentionally does
+  /// not retain raw worker or shift text.
+  RosterRevisionProvenanceDiff compareWithProvenance({
+    required GridRosterImportProvenance previous,
+    required MonthlyRosterParseReport current,
+  }) {
+    final previousSections = {
+      for (final section in previous.sections) section.sectionId: section,
+    };
+    final oldGroups = <String, List<GridRosterAssignmentProvenance>>{};
+    final oldUnkeyed = <GridRosterAssignmentProvenance>[];
+    for (final assignment in previous.assignments) {
+      final section = previousSections[assignment.sectionId];
+      final key = section == null ? null : _provenanceKey(section, assignment);
+      if (key == null) {
+        oldUnkeyed.add(assignment);
+      } else {
+        oldGroups.putIfAbsent(key, () => []).add(assignment);
+      }
+    }
+    final newGroups = _group(current.assignments);
+    final keys = <String>{
+      ...oldGroups.keys,
+      ...newGroups.keys.whereType<String>(),
+    }.toList()..sort();
+    final changes = <RosterRevisionProvenanceChange>[];
+
+    for (final key in keys) {
+      final before = oldGroups[key] ?? const <GridRosterAssignmentProvenance>[];
+      final after = newGroups[key] ?? const <MonthlyRosterAssignment>[];
+      if (before.length > 1 || after.length > 1) {
+        changes.add(
+          RosterRevisionProvenanceChange(
+            kind: RosterRevisionChangeKind.ambiguous,
+            stableSourceKey: key,
+            previousAssignments: before,
+            currentAssignments: after,
+            changedFields: const ['duplicate_source_identity'],
+          ),
+        );
+      } else if (before.isEmpty) {
+        changes.add(
+          RosterRevisionProvenanceChange(
+            kind: RosterRevisionChangeKind.added,
+            stableSourceKey: key,
+            previousAssignments: const [],
+            currentAssignments: after,
+          ),
+        );
+      } else if (after.isEmpty) {
+        changes.add(
+          RosterRevisionProvenanceChange(
+            kind: RosterRevisionChangeKind.removed,
+            stableSourceKey: key,
+            previousAssignments: before,
+            currentAssignments: const [],
+          ),
+        );
+      } else {
+        final priorDate = before.single.assignmentDate;
+        final currentDate = _dateOnly(after.single.date);
+        final dateChanged = priorDate != null && _dateOnly(priorDate) != currentDate;
+        changes.add(
+          RosterRevisionProvenanceChange(
+            kind: dateChanged
+                ? RosterRevisionChangeKind.changed
+                : RosterRevisionChangeKind.matchedNeedsReview,
+            stableSourceKey: key,
+            previousAssignments: before,
+            currentAssignments: after,
+            changedFields: dateChanged
+                ? const ['date']
+                : const ['employee_and_shift_semantics_require_reconfirmation'],
+          ),
+        );
+      }
+    }
+
+    for (final assignment in oldUnkeyed) {
+      changes.add(
+        RosterRevisionProvenanceChange(
+          kind: RosterRevisionChangeKind.ambiguous,
+          previousAssignments: [assignment],
+          currentAssignments: const [],
+          changedFields: const ['stable_source_identity_missing'],
+        ),
+      );
+    }
+    for (final assignment in current.assignments.where((item) => _stableKey(item) == null)) {
+      changes.add(
+        RosterRevisionProvenanceChange(
+          kind: RosterRevisionChangeKind.ambiguous,
+          previousAssignments: const [],
+          currentAssignments: [assignment],
+          changedFields: const ['stable_source_identity_missing'],
+        ),
+      );
+    }
+
+    return RosterRevisionProvenanceDiff(
+      previousImportRunId: previous.importRunId,
+      previousSourceFingerprint: previous.sourceFingerprint,
+      currentSourceFingerprint: current.sourceFingerprint,
+      changes: changes,
+    );
+  }
+
+  String? _provenanceKey(
+    GridRosterProvenanceSection section,
+    GridRosterAssignmentProvenance assignment,
+  ) {
+    final sheetId = section.sourceSheetId;
+    final sheetTitle = section.sourceSheetTitle?.trim() ?? '';
+    final sourceCell = assignment.sourceCellReference?.trim() ?? '';
+    if (sheetId == null || sheetTitle.isEmpty || sourceCell.isEmpty) return null;
+    return [
+      section.sourceSpreadsheetId ?? 'local-source',
+      sheetId.toString(),
+      sheetTitle.toLowerCase(),
+      assignment.sourcePageIndex?.toString() ??
+          section.sourcePageIndex?.toString() ??
+          '',
+      section.title.trim().toLowerCase(),
+      sourceCell.toUpperCase(),
+    ].join('|');
   }
 
   Map<String, List<MonthlyRosterAssignment>> _group(
