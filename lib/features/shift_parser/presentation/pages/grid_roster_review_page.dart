@@ -183,6 +183,40 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                       ),
                     ),
                   ),
+                  if (_reviewContext.revisionDiff != null)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'เปรียบเทียบกับ Import ที่บันทึกไว้ก่อนหน้า',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            Text(
+                              _reviewContext.revisionDiff!.previousSourceFingerprint ==
+                                      _reviewContext.revisionDiff!.currentSourceFingerprint
+                                  ? 'Source fingerprint เหมือน revision ก่อนหน้า'
+                                  : 'ตรวจพบ Source fingerprint เปลี่ยนจาก revision ก่อนหน้า',
+                            ),
+                            Text(
+                              'ตำแหน่งเดิมที่ต้องยืนยันชื่อ/เวรใหม่: ${_reviewContext.revisionDiff!.matchedNeedsReviewCount}',
+                            ),
+                            Text(
+                              'เพิ่ม ${_reviewContext.revisionDiff!.addedCount} • '
+                              'ลบ ${_reviewContext.revisionDiff!.removedCount} • '
+                              'เปลี่ยนวันที่ ${_reviewContext.revisionDiff!.changedCount} • '
+                              'กำกวม ${_reviewContext.revisionDiff!.ambiguousCount}',
+                            ),
+                            const Text(
+                              'ผลเปรียบเทียบเป็นเพียงคำแนะนำ ไม่มีการนำการตัดสินใจเดิมมาใช้โดยอัตโนมัติ '
+                              'ต้องตรวจและยืนยันทุก Assignment ใน revision นี้ใหม่',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   if (session.warnings.isNotEmpty)
                     Card(
                       color: Theme.of(context).colorScheme.errorContainer,
