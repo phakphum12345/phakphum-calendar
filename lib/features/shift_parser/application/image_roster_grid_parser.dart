@@ -355,6 +355,7 @@ class ImageRosterGridParser {
       endDate: endDate,
       sourceSheetId: sourcePageIndex ?? 0,
       sourceSheetTitle: sourceSheetTitle,
+      sourcePageIndex: sourcePageIndex,
       orientation: orientation,
     );
     return MonthlyRosterParseReport(
