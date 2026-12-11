@@ -80,7 +80,11 @@ class XlsxWorkbookMetadataReader {
       final archive = ZipDecoder().decodeBytes(bytes);
       final entries = <String, String>{};
       for (final entry in archive.files) {
-        if (!entry.isFile || !entry.name.startsWith('xl/')) continue;
+        if (!entry.isFile) continue;
+        // Keep package-part names even when the content is binary or exceeds
+        // the metadata budget, so unsupported embedded evidence is surfaced.
+        entries['__part__/${entry.name}'] = '';
+        if (!entry.name.startsWith('xl/')) continue;
         if (entry.size > _maxMetadataEntryBytes) continue;
         final content = entry.content;
         if (content is! List<int>) continue;
@@ -290,7 +294,9 @@ class XlsxWorkbookMetadataReader {
     Map<String, String> entries,
     List<String> warnings,
   ) {
-    final names = entries.keys.toList();
+    final names = entries.keys
+        .map((name) => name.startsWith('__part__/') ? name.substring(9) : name)
+        .toList();
     if (names.any((name) => name.startsWith('xl/comments'))) {
       warnings.add('Workbook มี comments/notes; ตำแหน่งและเนื้อหายังไม่ถูกนำเข้าเป็น roster evidence');
     }
