@@ -2015,9 +2015,13 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                     '— ชื่อเวรใน Schedule จะใช้ชื่อจากต้นฉบับ: ${source.rowLabel}'
                 : 'ยังไม่มีเวลาที่ยืนยันได้สำหรับชื่อเวรต้นฉบับนี้: ${source.rowLabel}',
           ),
+          final assignmentHasOcrObservations =
+              _reviewContext.session.sourceObservations.any(
+            (item) => item.pageIndex == source.sourceLocation?.pageIndex,
+          );
           if (included && !blocked &&
               (_reviewContext.session.imageProvenance != null ||
-                  _reviewContext.session.sourceObservations.isNotEmpty))
+                  assignmentHasOcrObservations))
             _buildOcrCellMappingControls(sourceId, sectionId),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
@@ -2357,8 +2361,12 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       }
       if (include) {
         includedCount++;
+        final assignmentHasOcrObservations =
+            _reviewContext.session.sourceObservations.any(
+          (item) => item.pageIndex == review.source.sourceLocation?.pageIndex,
+        );
         if (_reviewContext.session.imageProvenance != null ||
-            _reviewContext.session.sourceObservations.isNotEmpty) {
+            assignmentHasOcrObservations) {
           final dateIds = _ocrDateObservationsByAssignment[sourceId] ?? const <String>[];
           final employeeIds = _ocrEmployeeObservationsByAssignment[sourceId] ?? const <String>[];
           final shiftIds = _ocrShiftObservationsByAssignment[sourceId] ?? const <String>[];
