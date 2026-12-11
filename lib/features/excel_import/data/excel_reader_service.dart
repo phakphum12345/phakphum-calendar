@@ -1,6 +1,8 @@
 import 'package:excel/excel.dart' as excel;
 import 'package:file_picker/file_picker.dart';
 
+import 'xlsx_workbook_metadata_reader.dart';
+
 import '../domain/excel_cell.dart';
 import '../domain/excel_row.dart';
 import '../domain/import_error.dart';
@@ -11,14 +13,20 @@ import '../domain/worksheet_info.dart';
 typedef ExcelFilePicker = Future<ImportFile?> Function();
 
 class ExcelReaderService {
-  ExcelReaderService({this.filePicker});
+  ExcelReaderService({
+    this.filePicker,
+    XlsxWorkbookMetadataReader? metadataReader,
+  }) : _metadataReader = metadataReader ?? const XlsxWorkbookMetadataReader();
 
   static const supportedExtension = 'xlsx';
   static const maxFileSizeInBytes = 15 * 1024 * 1024;
   static const maxPreviewRows = 50;
 
   final ExcelFilePicker? filePicker;
+  final XlsxWorkbookMetadataReader _metadataReader;
   excel.Excel? _workbook;
+  Map<String, XlsxWorksheetMetadata> _worksheetMetadata = const {};
+  List<String> _metadataWarnings = const [];
 
   Future<ImportFile?> pickFile() async {
     if (filePicker != null) return filePicker!();
@@ -52,6 +60,9 @@ class ExcelReaderService {
     }
 
     try {
+      final metadata = _metadataReader.read(file.bytes);
+      _worksheetMetadata = metadata.worksheets;
+      _metadataWarnings = metadata.warnings;
       _workbook = excel.Excel.decodeBytes(file.bytes);
       final worksheets = getWorksheets();
       if (worksheets.isEmpty) {
@@ -62,11 +73,17 @@ class ExcelReaderService {
           ),
         );
       }
-      return WorkbookInfo(file: file, worksheets: worksheets);
+      return WorkbookInfo(
+        file: file,
+        worksheets: worksheets,
+        metadataWarnings: _metadataWarnings,
+      );
     } on ExcelReaderException {
       rethrow;
     } catch (_) {
       _workbook = null;
+      _worksheetMetadata = const {};
+      _metadataWarnings = const [];
       throw const ExcelReaderException(
         ImportError(
           code: ImportErrorCode.invalidWorkbook,
@@ -87,6 +104,8 @@ class ExcelReaderService {
   }
 
   WorksheetInfo _worksheetInfo(String name, excel.Sheet sheet) {
+    final metadata = _worksheetMetadata[name] ??
+        const XlsxWorksheetMetadata();
     final mergedCells = _mergedCellAnchors(sheet).keys;
     final mergedRowCount = mergedCells.fold<int>(
       0,
@@ -109,6 +128,9 @@ class ExcelReaderService {
       name: name,
       rowCount: rowCount,
       columnCount: columnCount,
+      visibility: metadata.visibility,
+      hiddenRowIndexes: metadata.hiddenRowIndexes,
+      hiddenColumnIndexes: metadata.hiddenColumnIndexes,
     );
   }
 
