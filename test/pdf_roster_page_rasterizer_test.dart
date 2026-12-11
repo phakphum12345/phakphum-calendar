@@ -68,6 +68,22 @@ void main() {
     );
   });
 
+
+  test('enforces the cumulative PNG output budget', () async {
+    final rasterizer = PdfRosterPageRasterizer(
+      backend: _FakePdfRasterBackend([
+        _pixel(1, 1, [255, 0, 0, 255]),
+        _pixel(1, 1, [0, 255, 0, 255]),
+      ]),
+      maxTotalPngBytes: 1,
+    );
+
+    await expectLater(
+      rasterizer.rasterize(Uint8List.fromList([1])),
+      throwsStateError,
+    );
+  });
+
   test('rejects invalid DPI', () async {
     final rasterizer = PdfRosterPageRasterizer(
       backend: _FakePdfRasterBackend([]),
