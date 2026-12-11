@@ -34,11 +34,14 @@ class XlsxFormulaCellMetadata {
 class XlsxWorkbookMetadataReadResult {
   XlsxWorkbookMetadataReadResult({
     required Map<String, XlsxWorksheetMetadata> worksheets,
+    this.date1904,
     List<String> warnings = const [],
   }) : worksheets = Map.unmodifiable(worksheets),
        warnings = List.unmodifiable(warnings);
 
   final Map<String, XlsxWorksheetMetadata> worksheets;
+  /// Null means the workbook properties could not be established.
+  final bool? date1904;
   final List<String> warnings;
 }
 
@@ -102,6 +105,10 @@ class XlsxWorkbookMetadataReader {
       }
 
       final warnings = <String>[];
+      final workbookProperties = _elements(workbook, 'workbookPr').firstOrNull;
+      final date1904 = workbookProperties == null
+          ? false
+          : _parseBoolean(workbookProperties.getAttribute('date1904')) ?? false;
       final sharedStrings = _readSharedStrings(entries, warnings);
       final relationships = _readWorksheetRelationships(entries, warnings);
       final worksheets = <String, XlsxWorksheetMetadata>{};
@@ -206,6 +213,7 @@ class XlsxWorkbookMetadataReader {
 
       return XlsxWorkbookMetadataReadResult(
         worksheets: worksheets,
+        date1904: date1904,
         warnings: warnings,
       );
     } on Object {
@@ -370,6 +378,12 @@ class XlsxWorkbookMetadataReader {
     }
   }
 
-  bool _isTrue(String? value) =>
-      value == '1' || value?.toLowerCase() == 'true';
+  bool _isTrue(String? value) => _parseBoolean(value) == true;
+
+  bool? _parseBoolean(String? value) => switch (value?.toLowerCase()) {
+    '1' || 'true' || 'on' => true,
+    '0' || 'false' || 'off' => false,
+    null => false,
+    _ => null,
+  };
 }
