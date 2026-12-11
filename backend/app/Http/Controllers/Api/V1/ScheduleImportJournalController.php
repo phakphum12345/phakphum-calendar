@@ -120,34 +120,23 @@ class ScheduleImportJournalController extends Controller
             'updated_at' => now(),
         ];
 
-        try {
-            $id = DB::table('schedule_import_journals')->insertGetId($attributes);
-        } catch (QueryException $exception) {
-            if (! $this->isUniqueConstraintViolation($exception)) {
-                throw $exception;
-            }
+        $ownerId = $request->user()->id;
+        $existing = DB::table('schedule_import_journals')
+            ->where('owner_user_id', $ownerId)
+            ->where('schedule_id', $scheduleId)
+            ->where('import_run_id', $validated['import_run_id'])
+            ->where('lifecycle', $validated['lifecycle'])
+            ->first();
 
-            $existing = DB::table('schedule_import_journals')
-                ->where('owner_user_id', $request->user()->id)
-                ->where('import_run_id', $validated['import_run_id'])
-                ->where('lifecycle', $validated['lifecycle'])
-                ->first();
-
-            if ($existing !== null &&
-                $existing->schedule_id === $scheduleId &&
-                $existing->lifecycle === $validated['lifecycle'] &&
-                $existing->base_revision === $validated['base_revision'] &&
-                $existing->source_fingerprint === $validated['source_fingerprint'] &&
-                $existing->accepted_schedule_fingerprint === ($validated['accepted_schedule_fingerprint'] ?? null) &&
-                $this->decodeProvenance($existing->provenance) === json_decode($provenance, true, 512, JSON_THROW_ON_ERROR) &&
-                ($existing->schedule_payload === null
-                    ? $payload === null
-                    : $this->decodeSchedulePayload($existing->schedule_payload) === $payload)) {
+        if ($existing !== null) {
+            if ($this->matchesJournalRecord(
+                $existing,
+                $scheduleId,
+                $validated,
+                $payload,
+                $provenance,
+            )) {
                 return response()->json(['data' => $this->resource($existing)], 200);
-            }
-
-            if ($existing === null) {
-                throw $exception;
             }
 
             return response()->json([
@@ -158,9 +147,117 @@ class ScheduleImportJournalController extends Controller
             ], 409);
         }
 
+        try {
+            $id = DB::transaction(function () use (
+                $attributes,
+                $validated,
+                $ownerId,
+                $scheduleId,
+            ): ?int {
+                if ($validated['lifecycle'] === 'committed') {
+                    $scheduleRecord = DB::table('schedule_records')
+                        ->where('owner_user_id', $ownerId)
+                        ->where('schedule_id', $scheduleId)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $this->matchesCommittedSchedule(
+                        $scheduleRecord,
+                        $validated['base_revision'],
+                        $validated['accepted_schedule_fingerprint'],
+                    )) {
+                        return null;
+                    }
+                }
+
+                return DB::table('schedule_import_journals')->insertGetId($attributes);
+            });
+        } catch (QueryException $exception) {
+            if (! $this->isUniqueConstraintViolation($exception)) {
+                throw $exception;
+            }
+
+            $existing = DB::table('schedule_import_journals')
+                ->where('owner_user_id', $ownerId)
+                ->where('schedule_id', $scheduleId)
+                ->where('import_run_id', $validated['import_run_id'])
+                ->where('lifecycle', $validated['lifecycle'])
+                ->first();
+
+            if ($existing === null) {
+                throw $exception;
+            }
+
+            if ($this->matchesJournalRecord(
+                $existing,
+                $scheduleId,
+                $validated,
+                $payload,
+                $provenance,
+            )) {
+                return response()->json(['data' => $this->resource($existing)], 200);
+            }
+
+            return response()->json([
+                'error' => [
+                    'code' => 'import_run_conflict',
+                    'message' => 'The import run ID already exists with different content.',
+                ],
+            ], 409);
+        }
+
+        if ($id === null) {
+            return response()->json([
+                'error' => [
+                    'code' => 'committed_schedule_revision_mismatch',
+                    'message' => 'The accepted Schedule is not the current revision produced from the journal base revision.',
+                ],
+            ], 409);
+        }
+
         $record = DB::table('schedule_import_journals')->where('id', $id)->first();
 
         return response()->json(['data' => $this->resource($record)], 201);
+    }
+
+    private function matchesJournalRecord(
+        object $existing,
+        string $scheduleId,
+        array $validated,
+        ?string $payload,
+        string $provenance,
+    ): bool {
+        return $existing->schedule_id === $scheduleId &&
+            $existing->lifecycle === $validated['lifecycle'] &&
+            $existing->base_revision === $validated['base_revision'] &&
+            $existing->source_fingerprint === $validated['source_fingerprint'] &&
+            $existing->accepted_schedule_fingerprint === ($validated['accepted_schedule_fingerprint'] ?? null) &&
+            $this->decodeProvenance($existing->provenance) === json_decode($provenance, true, 512, JSON_THROW_ON_ERROR) &&
+            ($existing->schedule_payload === null
+                ? $payload === null
+                : $this->decodeSchedulePayload($existing->schedule_payload) === $payload);
+    }
+
+    private function matchesCommittedSchedule(
+        ?object $record,
+        string $baseRevision,
+        string $acceptedFingerprint,
+    ): bool {
+        if (
+            $record === null ||
+            $record->state !== 'live' ||
+            ! is_string($record->fingerprint) ||
+            ! hash_equals($acceptedFingerprint, $record->fingerprint)
+        ) {
+            return false;
+        }
+
+        if (preg_match('/^v([1-9][0-9]*):[a-f0-9]{64}$/', $baseRevision, $matches) === 1) {
+            return (int) $record->generation === ((int) $matches[1] + 1);
+        }
+
+        return str_starts_with($baseRevision, 'absent:')
+            && (int) $record->generation === 1;
     }
 
     private function encodeSchedulePayload(string $payload): string
