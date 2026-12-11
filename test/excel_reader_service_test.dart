@@ -412,6 +412,54 @@ void main() {
   });
 
 
+  test('retains threaded-comment source coordinates without importing comment text', () {
+    final archive = Archive();
+    void addText(String name, String value) {
+      final bytes = utf8.encode(value);
+      archive.addFile(ArchiveFile(name, bytes.length, bytes));
+    }
+
+    addText(
+      'xl/workbook.xml',
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    );
+    addText(
+      'xl/_rels/workbook.xml.rels',
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+    );
+    addText(
+      'xl/worksheets/sheet1.xml',
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>',
+    );
+    addText(
+      'xl/threadedComments/threadedComment1.xml',
+      '<ThreadedComments xmlns="http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments">'
+          '<threadedComment ref="A1" personId="private-person-id"><text>private note</text></threadedComment>'
+          '<threadedComment ref="A1" personId="private-person-id"><text>reply</text></threadedComment>'
+          '<threadedComment ref="C3" personId="another-private-person"><text>another note</text></threadedComment>'
+          '</ThreadedComments>',
+    );
+    addText(
+      'xl/persons/person.xml',
+      '<personList><person displayName="Private Person" id="private-person-id"/></personList>',
+    );
+
+    final result = const XlsxWorkbookMetadataReader().read(
+      ZipEncoder().encode(archive)!,
+    );
+
+    expect(result.threadedComments, hasLength(1));
+    expect(result.threadedComments.single.countsByA1, {'A1': 2, 'C3': 1});
+    expect(result.warnings, contains(contains('A1 (2 รายการ)')));
+    expect(result.warnings, contains(contains('C3 (1 รายการ)')));
+    expect(result.warnings, isNot(contains(contains('private note'))));
+    expect(result.warnings, isNot(contains(contains('Private Person'))));
+  });
+
   test('bounds OOXML metadata extraction and reports skipped embedded parts', () {
     final archive = Archive();
     void addText(String name, String value) {
