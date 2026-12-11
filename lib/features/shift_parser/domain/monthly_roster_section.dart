@@ -67,6 +67,7 @@ class MonthlyRosterSection {
     this.sourceSpreadsheetId,
     this.sourceSheetId,
     this.sourceSheetTitle,
+    this.sourcePageIndex,
     this.sourceRegionId,
     this.sourceRegionStartRow,
     this.sourceRegionEndRow,
@@ -89,6 +90,8 @@ class MonthlyRosterSection {
   final String? sourceSpreadsheetId;
   final int? sourceSheetId;
   final String? sourceSheetTitle;
+  /// Zero-based page index for a PDF-derived source unit.
+  final int? sourcePageIndex;
   /// Region identity is set only after a reviewer accepts a discovered boundary.
   final String? sourceRegionId;
   final int? sourceRegionStartRow;
