@@ -275,7 +275,7 @@ class RosterSourceObservation {
     if (id.trim().isEmpty ||
         (!textRedacted && text.trim().isEmpty) ||
         coordinateSpace.trim().isEmpty ||
-        (pageIndex != null && pageIndex < 0)) {
+        (pageIndex != null && pageIndex! < 0)) {
       throw ArgumentError('OCR observation identity, text and coordinate space must not be empty.');
     }
     if (confidence != null &&
