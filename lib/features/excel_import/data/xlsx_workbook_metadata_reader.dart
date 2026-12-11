@@ -153,7 +153,8 @@ class XlsxWorkbookMetadataReader {
       name == 'xl/_rels/workbook.xml.rels' ||
       name == 'xl/sharedStrings.xml' ||
       name == 'xl/styles.xml' ||
-      (name.startsWith('xl/worksheets/') && name.endsWith('.xml'));
+      (name.startsWith('xl/worksheets/') && name.endsWith('.xml')) ||
+      (name.startsWith('xl/drawings/') && name.endsWith('.xml'));
 
   /// Parses the small OOXML metadata entries after package extraction. Keeping
   /// this boundary separate makes relationship and coordinate logic testable
