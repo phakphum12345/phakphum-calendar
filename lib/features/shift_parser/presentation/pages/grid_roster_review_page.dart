@@ -1716,7 +1716,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               const SizedBox(height: 8),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 240),
-                child: Image.memory(pdfPage.pngBytes, fit: BoxFit.contain),
+                child: Image.memory(
+                  pdfPage.pngBytes,
+                  fit: BoxFit.contain,
+                  semanticLabel: 'PDF page ${pdfPage.pageIndex + 1} source image for roster review',
+                ),
               ),
             ],
             Text('เลือก Observation: ${selected.length}'),
