@@ -197,7 +197,7 @@ class XlsxWorkbookMetadataReader {
         }
       }
       final definedNames = _readDefinedNames(workbook, warnings);
-      final dateStyleIndexes = _readDateStyleIndexes(entries, warnings);
+      final dateStyleIndexes = _readDateStyleIndexes(entries);
       _addUnsupportedPartWarnings(entries, warnings);
       final sharedStrings = _readSharedStrings(entries, warnings);
       final relationships = _readWorksheetRelationships(entries, warnings);
@@ -398,10 +398,7 @@ class XlsxWorkbookMetadataReader {
 
 
 
-  Set<int>? _readDateStyleIndexes(
-    Map<String, String> entries,
-    List<String> warnings,
-  ) {
+  Set<int>? _readDateStyleIndexes(Map<String, String> entries) {
     final xml = entries['xl/styles.xml'];
     if (xml == null) return null;
     const builtInDateFormatIds = {
