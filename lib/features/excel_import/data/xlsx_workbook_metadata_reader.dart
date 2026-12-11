@@ -26,13 +26,14 @@ class XlsxFormulaCellMetadata {
     required this.formula,
     required this.cachedValue,
     required this.cellType,
-    this.isDateFormatted = false,
+    this.isDateFormatted,
   });
 
   final String formula;
   final Object? cachedValue;
   final String? cellType;
-  final bool isDateFormatted;
+  /// Null means number-format metadata is unavailable or malformed.
+  final bool? isDateFormatted;
 }
 
 
@@ -397,12 +398,15 @@ class XlsxWorkbookMetadataReader {
 
 
 
-  Set<int> _readDateStyleIndexes(
+  Set<int>? _readDateStyleIndexes(
     Map<String, String> entries,
     List<String> warnings,
   ) {
     final xml = entries['xl/styles.xml'];
-    if (xml == null) return const {};
+    if (xml == null) {
+      warnings.add('ไม่พบ xl/styles.xml; การจำแนก formula cached numeric ว่าเป็นวันที่จะคงเป็น unknown');
+      return null;
+    }
     const builtInDateFormatIds = {
       14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
       50, 51, 52, 53, 54, 55, 56, 57, 58,
@@ -415,7 +419,10 @@ class XlsxWorkbookMetadataReader {
             id: format.getAttribute('formatCode') ?? '',
       };
       final cellXfs = _elements(document, 'cellXfs').toList();
-      if (cellXfs.isEmpty) return const {};
+      if (cellXfs.isEmpty) {
+        warnings.add('xl/styles.xml ไม่มี cellXfs; formula number formats จะคงเป็น unknown');
+        return null;
+      }
       final dateStyles = <int>{};
       final formats = _elements(cellXfs.first, 'xf').toList();
       for (var index = 0; index < formats.length; index++) {
@@ -428,8 +435,8 @@ class XlsxWorkbookMetadataReader {
       }
       return Set.unmodifiable(dateStyles);
     } on Object {
-      warnings.add('xl/styles.xml อ่านไม่ได้; formula date cache จะคงเป็น numeric/unknown');
-      return const {};
+      warnings.add('xl/styles.xml อ่านไม่ได้; formula number formats จะคงเป็น unknown');
+      return null;
     }
   }
 
@@ -458,7 +465,7 @@ class XlsxWorkbookMetadataReader {
   Map<String, XlsxFormulaCellMetadata> _readFormulaCells(
     XmlDocument document,
     Map<String, String> sharedStrings,
-    Set<int> dateStyleIndexes,
+    Set<int>? dateStyleIndexes,
     bool? date1904,
     List<String> warnings,
     String worksheetName,
@@ -471,7 +478,7 @@ class XlsxWorkbookMetadataReader {
       final rawCache = _directChildText(cell, 'v');
       final cellType = cell.getAttribute('t');
       final styleIndex = int.tryParse(cell.getAttribute('s') ?? '0') ?? 0;
-      final isDateFormatted = dateStyleIndexes.contains(styleIndex);
+      final bool? isDateFormatted = dateStyleIndexes?.contains(styleIndex);
       Object? cachedValue;
       if (rawCache != null && rawCache.isNotEmpty) {
         switch (cellType) {
@@ -495,7 +502,10 @@ class XlsxWorkbookMetadataReader {
             cachedValue = rawCache;
           default:
             cachedValue = int.tryParse(rawCache) ?? double.tryParse(rawCache);
-            if (cachedValue is num && isDateFormatted) {
+            if (cachedValue is num && isDateFormatted == null) {
+              warnings.add('Worksheet "$worksheetName" formula $address มี numeric cache แต่ไม่ทราบ number format; ไม่ใช้เป็นค่า roster');
+              cachedValue = null;
+            } else if (cachedValue is num && isDateFormatted == true) {
               if (date1904 == null) {
                 warnings.add('Worksheet "$worksheetName" formula $address เป็นวันที่แต่ไม่ทราบ date system');
                 cachedValue = null;
