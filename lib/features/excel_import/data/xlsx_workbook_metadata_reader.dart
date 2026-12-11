@@ -656,14 +656,15 @@ class XlsxWorkbookMetadataReader {
     if (names.any((name) => name.startsWith('xl/comments'))) {
       warnings.add('Workbook มี comments/notes; ตำแหน่งและเนื้อหายังไม่ถูกนำเข้าเป็น roster evidence');
     }
-    // Empty drawing containers are common in generated workbooks and do not
-    // represent source content. Warn only when a drawing contains an anchor or
-    // drawable object, or when its XML is unavailable/malformed (unknown).
+    // Empty drawing containers and empty anchors are common in generated
+    // workbooks and do not represent source content. Warn only when a drawing
+    // contains an actual drawable object, or when its XML is unavailable or
+    // malformed (unknown). An anchor without a child object has no cell evidence.
     final drawingParts = names
         .where(
           (name) => name.startsWith('xl/drawings/') && name.endsWith('.xml'),
         )
-        .toList();
+        .toSet();
     var hasDrawingEvidence = false;
     for (final partName in drawingParts) {
       final xml = entries[partName];
@@ -674,9 +675,6 @@ class XlsxWorkbookMetadataReader {
       try {
         final document = XmlDocument.parse(xml);
         const evidenceElements = {
-          'twoCellAnchor',
-          'oneCellAnchor',
-          'absoluteAnchor',
           'pic',
           'graphicFrame',
           'sp',
