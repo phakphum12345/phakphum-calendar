@@ -189,11 +189,11 @@ class GridRosterProvenanceSection {
     _requireText(sectionId, 'sectionId');
     _requireText(title, 'title');
     _requireText(readinessCode, 'readinessCode');
-    if (sourcePageIndex != null && sourcePageIndex < 0) {
+    if (sourcePageIndex != null && sourcePageIndex! < 0) {
       throw ArgumentError('sourcePageIndex must be zero-based and non-negative.');
     }
     if ((sourcePageIndex == null) != (sourcePageFingerprint == null) ||
-        (sourcePageFingerprint != null && sourcePageFingerprint.trim().isEmpty)) {
+        (sourcePageFingerprint != null && sourcePageFingerprint!.trim().isEmpty)) {
       throw ArgumentError('PDF page index and page fingerprint must be supplied together.');
     }
     if ((startDate == null) != (endDate == null)) {
