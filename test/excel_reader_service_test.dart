@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
 
 import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -367,6 +370,53 @@ void main() {
     expect(result.warnings, contains(contains('drawings')));
     expect(result.warnings, contains(contains('Excel tables')));
     expect(result.warnings, contains(contains('external links')));
+  });
+
+
+  test('bounds OOXML metadata extraction and reports skipped embedded parts', () {
+    final archive = Archive();
+    void addText(String name, String value) {
+      final bytes = utf8.encode(value);
+      archive.addFile(ArchiveFile(name, bytes.length, bytes));
+    }
+
+    addText(
+      'xl/workbook.xml',
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    );
+    addText(
+      'xl/_rels/workbook.xml.rels',
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+    );
+    addText(
+      'xl/worksheets/sheet1.xml',
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>',
+    );
+    archive.addFile(
+      ArchiveFile(
+        'xl/styles.xml',
+        2 * 1024 * 1024 + 1,
+        List<int>.filled(2 * 1024 * 1024 + 1, 65),
+      ),
+    );
+    archive.addFile(ArchiveFile('xl/media/image1.png', 4, [0, 1, 2, 3]));
+
+    final bytes = ZipEncoder().encode(archive)!;
+    final result = const XlsxWorkbookMetadataReader().read(bytes);
+
+    expect(result.worksheets.keys, contains('Roster'));
+    expect(
+      result.warnings,
+      contains(contains('xl/styles.xml')),
+    );
+    expect(
+      result.warnings,
+      contains(contains('embedded media')),
+    );
   });
 
   test('keeps unparseable OOXML metadata explicitly unknown', () {
