@@ -661,6 +661,18 @@ class GridRosterImportProvenance {
               !containsAll(mapping.shiftCellBounds, mapping.shiftObservationIds))) {
         throw ArgumentError('Reviewer-confirmed semantic cell bounds must contain their selected OCR observations.');
       }
+      final hasSemanticCellBounds =
+          mapping.dateCellBounds != null ||
+          mapping.employeeCellBounds != null ||
+          mapping.shiftCellBounds != null;
+      if (assignment.sourcePageIndex != null &&
+          (mapping.dateCellBounds == null ||
+              mapping.employeeCellBounds == null ||
+              mapping.shiftCellBounds == null)) {
+        throw ArgumentError(
+          'PDF OCR assignments require reviewer-confirmed date, employee and shift cell bounds.',
+        );
+      }
       final shiftCellBounds = mapping.shiftCellBounds;
       if (shiftCellBounds != null) {
         final originalImageBounds =
@@ -683,6 +695,18 @@ class GridRosterImportProvenance {
             );
           }
         } else if (assignment.sourceLocationKind ==
+            RosterSourceLocationKind.pdfTextGeometry) {
+          if (assignment.sourcePageIndex == null ||
+              assignmentBounds == null ||
+              assignmentBounds.left != shiftCellBounds.left ||
+              assignmentBounds.top != shiftCellBounds.top ||
+              assignmentBounds.right != shiftCellBounds.right ||
+              assignmentBounds.bottom != shiftCellBounds.bottom) {
+            throw ArgumentError(
+              'PDF assignment geometry must match the reviewer-confirmed shift cell in its source page coordinates.',
+            );
+          }
+        } else if (assignment.sourceLocationKind ==
                 RosterSourceLocationKind.imageBoundingBox ||
             assignmentBounds != null) {
           throw ArgumentError(
@@ -691,10 +715,12 @@ class GridRosterImportProvenance {
         }
       }
       if (imageProvenance == null &&
-          (mapping.dateCellBounds != null ||
-              mapping.employeeCellBounds != null ||
-              mapping.shiftCellBounds != null)) {
-        throw ArgumentError('OCR semantic cell bounds require image provenance.');
+          hasSemanticCellBounds &&
+          assignment.sourceLocationKind !=
+              RosterSourceLocationKind.pdfTextGeometry) {
+        throw ArgumentError(
+          'OCR semantic cell bounds require image or PDF page geometry provenance.',
+        );
       }
       final confirmedLayout = layoutReviewBySection[assignment.sectionId] ?? ocrLayoutReview;
       if (confirmedLayout == null ||
