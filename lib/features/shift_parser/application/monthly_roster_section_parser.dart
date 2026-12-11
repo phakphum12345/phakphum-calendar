@@ -861,11 +861,18 @@ class MonthlyRosterSectionParser {
 
     for (var rowIndex = headerRow + 1; rowIndex < nextHeader; rowIndex++) {
       final rowCells = cellsByRow[rowIndex] ?? const [];
+      const weekdayLabels = <String>{'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา', 'วัน'};
+      final nonEmptyLabels = rowCells
+          .map((cell) => cell.text?.toString().trim() ?? '')
+          .where((text) => text.isNotEmpty)
+          .toList();
+      final isWeekdayHeader = nonEmptyLabels.isNotEmpty &&
+          nonEmptyLabels.every(weekdayLabels.contains);
       final isHeadingRow = rowCells.any((cell) {
         final text = cell.text?.toString().trim() ?? '';
         return text.isNotEmpty && _looksLikeHeading(text);
       });
-      if (isHeadingRow) continue;
+      if (isWeekdayHeader || isHeadingRow) continue;
 
       for (final cell in rowCells) {
         final column = cell.columnIndex as int;

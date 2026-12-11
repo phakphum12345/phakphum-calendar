@@ -154,6 +154,15 @@ void main() {
           sheetTitle: '16 ธันวาคม พ.ศ. 2569 - 15 มกราคม พ.ศ. 2570',
           days: days,
           workers: workers,
+          trailingRows: [
+            [
+              null,
+              ...List<String>.generate(
+                31,
+                (index) => const ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'][index % 7],
+              ),
+            ],
+          ],
         ),
       );
 
@@ -169,7 +178,10 @@ void main() {
         ),
         isTrue,
       );
-      expect(section.dateColumns.any((column) => column.columnIndex == 8), isFalse);
+      expect(
+        section.dateColumns.any((column) => column.columnIndex == 8),
+        isFalse,
+      );
       expect(section.assignments.any((item) => item.sourceCell == 'I3'), isFalse);
       expect(report.hasBlockingDateAnomalies, isTrue);
 
@@ -254,6 +266,7 @@ ShiftParserInput _input({
   required List<Object?> days,
   required List<Object?> workers,
   String sheetTitle = 'ตารางเวร',
+  List<List<Object?>> trailingRows = const [],
 }) {
   return ShiftParserInput(
     spreadsheetId: 'test-book',
@@ -265,6 +278,8 @@ ShiftParserInput _input({
       ..._row(0, [title]),
       ..._row(1, days),
       ..._row(2, workers),
+      for (var index = 0; index < trailingRows.length; index++)
+        ..._row(index + 3, trailingRows[index]),
     ],
   );
 }
