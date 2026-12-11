@@ -7,6 +7,7 @@ import '../../application/roster_ocr.dart';
 import '../../application/roster_ocr_result.dart';
 import '../../data/pdf_roster_page_rasterizer.dart';
 import '../../domain/import_file.dart';
+import '../../../shift_parser/domain/roster_source_location.dart';
 import '../../../shift_parser/application/grid_roster_import_workflow.dart';
 
 typedef PdfRosterFilePicker = Future<ImportFile?> Function();
