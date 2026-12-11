@@ -42,7 +42,7 @@ class XlsxWorkbookMetadataReader {
 
   XlsxWorkbookMetadataReadResult read(List<int> bytes) {
     try {
-      final archive = ZipDecoder().decodeBytes(bytes, verify: true);
+      final archive = ZipDecoder().decodeBytes(bytes);
       final workbookXml = _readXmlEntry(archive, 'xl/workbook.xml');
       if (workbookXml == null) {
         return XlsxWorkbookMetadataReadResult(
