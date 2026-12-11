@@ -360,8 +360,44 @@ class XlsxWorkbookMetadataReader {
     if (names.any((name) => name.startsWith('xl/comments'))) {
       warnings.add('Workbook มี comments/notes; ตำแหน่งและเนื้อหายังไม่ถูกนำเข้าเป็น roster evidence');
     }
-    if (names.any((name) => name.startsWith('xl/drawings/'))) {
-      warnings.add('Workbook มี drawings; drawing anchors ยังไม่ถูกแปลงเป็น source-cell evidence');
+    final drawingParts = entries.entries.where(
+      (entry) =>
+          entry.key.startsWith('xl/drawings/') &&
+          entry.key.endsWith('.xml'),
+    );
+    final hasUnmappedDrawingEvidence = drawingParts.any((entry) {
+      try {
+        final document = XmlDocument.parse(entry.value);
+        final anchors = [
+          ..._elements(document, 'oneCellAnchor'),
+          ..._elements(document, 'twoCellAnchor'),
+          ..._elements(document, 'absoluteAnchor'),
+        ];
+        return anchors.any((anchor) {
+          for (final node in anchor.descendants.whereType<XmlElement>()) {
+            if (node.name.local == 'pic' ||
+                node.name.local == 'graphicFrame') {
+              return true;
+            }
+            if (node.name.local == 'sp' &&
+                _elements(node, 't').any(
+                  (text) => text.innerText.trim().isNotEmpty,
+                )) {
+              return true;
+            }
+          }
+          return false;
+        });
+      } on Object {
+        // An unreadable drawing part is still unsupported evidence.
+        return true;
+      }
+    });
+    if (hasUnmappedDrawingEvidence) {
+      warnings.add(
+        'Workbook มี drawing anchors ที่มีภาพหรือข้อความ; '
+        'ตำแหน่งดังกล่าวยังไม่ถูกแปลงเป็น source-cell evidence',
+      );
     }
     if (names.any((name) => name.startsWith('xl/media/'))) {
       warnings.add('Workbook มี embedded media; ภาพภายใน Worksheet ยังไม่ถูก OCR อัตโนมัติ');
