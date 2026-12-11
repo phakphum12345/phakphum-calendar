@@ -457,7 +457,7 @@ The XLSX adapter SHOULD read OOXML workbook and worksheet metadata in addition t
 
 Unknown metadata MUST remain unknown. It MUST NOT be coerced to visible, absent, empty or false. Hidden content MUST retain original coordinates and be surfaced to the reviewer. Whether hidden rows/columns should contribute assignments is a reviewer-policy decision; the adapter MUST NOT silently drop them or treat hidden status as proof of irrelevance.
 
-The initial implementation of this requirement is tracked as RI-01a in Issue #358. It reads `xl/workbook.xml` visibility and follows workbook relationships to hidden row/column metadata in worksheet XML. This implementation is branch work only until exact-head tests and review pass. It does not claim formula cached-value fidelity, named-range support, comments/notes, drawings/images, or full OOXML feature coverage.
+The initial implementation of this requirement is tracked as RI-01a in Issue #358. It reads `xl/workbook.xml` visibility and follows workbook relationships to hidden row/column metadata in worksheet XML. A subsequent RI-02 slice retains formula text separately from cached results, original OOXML cell-type attributes, workbook `date1904` state and defined names; formulas without cached values do not become assignment text. It also surfaces comments/notes, drawings, embedded media, tables and external links as unsupported evidence rather than silently treating them as absent. Metadata extraction is bounded by per-entry, total decoded-byte, metadata-entry and archive-entry budgets. These are implementation checkpoints only until exact-head CI and real-source acceptance pass; style-aware formula date caches, full comments/drawing/media interpretation and complete OOXML feature coverage remain open.
 
 ### 21.2 Required variation and regression fixtures
 
@@ -479,3 +479,41 @@ Every negative fixture MUST assert the finding code/severity/context/source coor
 ### 21.3 Status and evidence discipline
 
 A requirement is not complete because it appears in this document, an Issue, a mock test or a green unrelated workflow. Each capability MUST be mapped to implementation paths, regression tests, exact-head workflow results and, where required, real-source or provider acceptance. Statuses are tracked in Issue #358 and the Master Work Index. Draft PR #359 MUST remain unmerged while a required gate is failing, pending, unknown or unverified.
+
+
+## 22. RI-02, RI-05, RI-06 and RI-08 implementation checkpoints — 2026-12-11
+
+These checkpoints record branch implementation, not completion of the requirement or acceptance of the full roster-import workstream.
+
+### 22.1 Formula and workbook source metadata (RI-02 — PARTIAL)
+
+- OOXML formula expressions are stored separately from cell values. Numeric, string, shared-string, Boolean and error cached results are decoded. A missing cached result remains null and emits a warning; the formula expression is never parsed as a shift/person label.
+- Original OOXML cell `t` values are retained by source coordinate and passed to `ExcelCell`.
+- `workbookPr/@date1904` is retained. Date-formatted values decoded by the pinned Excel reader are adjusted by the 1462-day epoch difference for the 1904 system. If the date system is explicitly unknown, date-formatted values are not promoted to roster dates.
+- Workbook defined names are retained as metadata only; they are not treated as roster headers or mappings.
+- Comments/notes, drawings, embedded media, Excel tables and external links are surfaced as unsupported parts. They are not silently considered absent or interpreted as assignments.
+- Metadata ZIP scanning is bounded by 2 MiB per metadata entry, 16 MiB total decoded metadata, 512 metadata XML entries and 2048 archive entries. XLSX file-size validation remains 15 MiB.
+- Still OPEN: style-aware formula cached-date/time decoding, date-format custom-code coverage, comments/notes and drawing-anchor interpretation, embedded image extraction/OCR, external-link policy tests and acceptance using the user's original workbook through the app's actual pipeline.
+
+### 22.2 Multi-page PDF/OCR source units (RI-05 — PARTIAL)
+
+- PDF pages are rasterized independently with a 20 MiB document limit, maximum 40 pages, 24 million pixels per page, 120 MiB cumulative PNG output and bounded DPI.
+- The PDF intake page displays each page separately, runs OCR page-by-page, permits per-page text correction and invalidates that page's provider geometry when its OCR text changes.
+- Grid review receives page-specific images. OCR observations are filtered by the source section's page index; assignment cell bounds are drawn against the corresponding page image.
+- Parsed sections and assignments carry zero-based page index and page raster fingerprint. Durable provenance and its JSON codec retain page index/fingerprint; constructor validation rejects section/assignment page mismatch, mixed-page OCR mappings and global layout reviews spanning multiple pages.
+- Still OPEN: PDF text-layer extraction and hybrid text/image selection, page rotation/crop transforms from PDF source coordinates, repeated-header continuation review, page reorder/omission reconciliation, multi-page acceptance from real scanned and text-layer PDFs, and full end-to-end canonical commit/recovery from the PDF UI.
+
+### 22.3 Source revision diff (RI-06 — PARTIAL)
+
+- Added a conservative comparison service matching assignments by stable source sheet/page and source-cell identity, excluding the changing content fingerprint from the matching key.
+- It classifies unchanged, added, removed, changed and ambiguous assignments. Duplicate/missing source identity is ambiguous. Only unchanged unique matches may be offered for reviewer-assisted decision carry-forward; the diff itself never authorizes a Schedule write.
+- Still OPEN: durable revision lineage, integration with the import UI and journal, context/region identity migration, override carry-forward policy, deletion/tombstone handling, conflict preview and end-to-end re-import recovery across XLSX, Sheets, OCR and PDF.
+
+### 22.4 Resource and failure containment (RI-08 — PARTIAL)
+
+- PDF rasterization and XLSX metadata extraction have explicit resource budgets and regression tests. Unsupported OOXML parts produce warnings instead of silent omission.
+- Still OPEN: ZIP central-directory adversarial tests, decompression-ratio and malformed-relationship corpus, OCR time/memory budgets, remote URL allowlist/SSRF controls, cross-tenant source access tests, crash/restart injection at every persistence boundary, and supported-device/browser performance budgets.
+
+### 22.5 Status discipline
+
+At this checkpoint the implementation commits are on `completion/full-e2e-2026` under Draft PR #359. Exact-head CI is running and has not yet reached terminal status. No RI package is accepted from these commits alone. Original workbook, real PDF, shared-scope backend and production/provider acceptance remain separate gates. The work index and Issue #358 remain authoritative for per-requirement status.
