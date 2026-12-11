@@ -27,6 +27,7 @@ class ExcelReaderService {
   excel.Excel? _workbook;
   Map<String, XlsxWorksheetMetadata> _worksheetMetadata = const {};
   List<String> _metadataWarnings = const [];
+  List<WorkbookDefinedNameInfo> _definedNames = const [];
   bool? _date1904;
 
   Future<ImportFile?> pickFile() async {
@@ -64,6 +65,20 @@ class ExcelReaderService {
       final metadata = _metadataReader.read(file.bytes);
       _worksheetMetadata = metadata.worksheets;
       _metadataWarnings = [...metadata.warnings];
+      _definedNames = [
+        for (final item in metadata.definedNames)
+          WorkbookDefinedNameInfo(
+            name: item.name,
+            formula: item.formula,
+            localSheetId: item.localSheetId,
+            hidden: item.hidden,
+          ),
+      ];
+      if (_definedNames.isNotEmpty) {
+        _metadataWarnings.add(
+          'Workbook มี Defined Names ${_definedNames.length} รายการ; เก็บเป็น metadata เท่านั้นและไม่ใช้แทนการตรวจต้นฉบับ',
+        );
+      }
       _date1904 = metadata.date1904;
       if (_date1904 == null) {
         _metadataWarnings.add(
@@ -85,6 +100,7 @@ class ExcelReaderService {
         file: file,
         worksheets: worksheets,
         metadataWarnings: _metadataWarnings,
+        definedNames: _definedNames,
       );
     } on ExcelReaderException {
       rethrow;
@@ -92,6 +108,7 @@ class ExcelReaderService {
       _workbook = null;
       _worksheetMetadata = const {};
       _metadataWarnings = const [];
+      _definedNames = const [];
       _date1904 = null;
       throw const ExcelReaderException(
         ImportError(
