@@ -200,6 +200,11 @@ void main() {
 
     expect(formulas['A1']!.formula, '1+2');
     expect(formulas['A1']!.cachedValue, 3);
+    expect(result.worksheets['Roster']!.cellTypesByA1['A1'], 'n');
+    expect(result.worksheets['Roster']!.cellTypesByA1['B1'], 'str');
+    expect(result.worksheets['Roster']!.cellTypesByA1['C1'], 's');
+    expect(result.worksheets['Roster']!.cellTypesByA1['D1'], 'b');
+    expect(result.worksheets['Roster']!.cellTypesByA1['E1'], 'e');
     expect(formulas['B1']!.cachedValue, 'Morning');
     expect(formulas['C1']!.cachedValue, 'Morning');
     expect(formulas['D1']!.cachedValue, isTrue);
