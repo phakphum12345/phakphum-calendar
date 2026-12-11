@@ -656,7 +656,7 @@ class GridRosterCanonicalConverter {
             selected.any((id) => !observations.containsKey(id)) ||
             selected.any((id) => !layout.sourceObservationIds.contains(id)) ||
             selected.any((id) => observations[id]!.coordinateSpace != mapping.coordinateSpace) ||
-            (session.imageProvenance != null && !semanticCellsConfirmed)) {
+            (requiresSemanticCellBounds && !semanticCellsConfirmed)) {
           throw const GridRosterCanonicalConversionException(
             'OCR cell mapping is stale, outside its confirmed section layout, or its reviewer-drawn date/person/shift cell bounds do not contain the selected observations.',
           );
