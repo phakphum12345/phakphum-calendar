@@ -76,6 +76,7 @@ class GridRosterImportProvenanceJsonCodec {
               'bottom': observation.bounds.bottom,
             },
             'confidence': observation.confidence,
+            'pageIndex': observation.pageIndex,
             'coordinateSpace': observation.coordinateSpace,
           },
       ],
@@ -102,6 +103,8 @@ class GridRosterImportProvenanceJsonCodec {
             'readinessCode': section.readinessCode,
             'startDate': _dateOnly(section.startDate),
             'endDate': _dateOnly(section.endDate),
+            'sourcePageIndex': section.sourcePageIndex,
+            'sourcePageFingerprint': section.sourcePageFingerprint,
             'sourceRegionId': section.sourceRegionId,
             'sourceRegionStartRow': section.sourceRegionStartRow,
             'sourceRegionEndRow': section.sourceRegionEndRow,
@@ -117,6 +120,7 @@ class GridRosterImportProvenanceJsonCodec {
             'sourceAssignmentId': assignment.sourceAssignmentId,
             'sectionId': assignment.sectionId,
             'sourceCellReference': assignment.sourceCellReference,
+            'sourcePageIndex': assignment.sourcePageIndex,
             'sourceLocationKind': assignment.sourceLocationKind?.name,
             'sourceBounds': assignment.sourceBounds == null
                 ? null
@@ -200,6 +204,8 @@ class GridRosterImportProvenanceJsonCodec {
             readinessCode: _string(item, 'readinessCode', '$path.readinessCode'),
             startDate: start,
             endDate: end,
+            sourcePageIndex: _optionalInteger(item, 'sourcePageIndex', '$path.sourcePageIndex'),
+            sourcePageFingerprint: _optionalString(item, 'sourcePageFingerprint', path),
             sourceRegionId: _optionalString(item, 'sourceRegionId', path),
             sourceRegionStartRow: _optionalInteger(item, 'sourceRegionStartRow', '$path.sourceRegionStartRow'),
             sourceRegionEndRow: _optionalInteger(item, 'sourceRegionEndRow', '$path.sourceRegionEndRow'),
@@ -258,6 +264,7 @@ class GridRosterImportProvenanceJsonCodec {
         sourceAssignmentId: _string(item, 'sourceAssignmentId', '$path.sourceAssignmentId'),
         sectionId: _string(item, 'sectionId', '$path.sectionId'),
         sourceCellReference: _optionalString(item, 'sourceCellReference', path),
+        sourcePageIndex: _optionalInteger(item, 'sourcePageIndex', '$path.sourcePageIndex'),
         sourceLocationKind: _optionalEnumValue(
           RosterSourceLocationKind.values,
           item['sourceLocationKind'],
@@ -566,6 +573,7 @@ RosterSourceObservation _sourceObservation(Object? raw, String path) {
       text: isRedacted ? '[redacted]' : _string(item, 'text', '$path.text'),
       bounds: bounds,
       confidence: (confidenceRaw as num?)?.toDouble(),
+      pageIndex: _optionalInteger(item, 'pageIndex', '$path.pageIndex'),
       coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
       textRedacted: isRedacted,
     );
