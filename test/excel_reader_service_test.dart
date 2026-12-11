@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:archive/archive.dart';
 import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/excel_import/data/excel_reader_service.dart';
@@ -138,46 +137,29 @@ void main() {
   });
 
   test('reads hidden worksheet and hidden row/column metadata from OOXML', () {
-    final archive = Archive();
-    archive.addFile(
-      ArchiveFile.string(
-        'xl/workbook.xml',
-        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
-        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-        '<sheets>'
-        '<sheet name="Roster" sheetId="1" state="hidden" r:id="rId1"/>'
-        '<sheet name="Summary" sheetId="2" state="veryHidden" r:id="rId2"/>'
-        '</sheets></workbook>',
-      ),
-    );
-    archive.addFile(
-      ArchiveFile.string(
-        'xl/_rels/workbook.xml.rels',
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
-        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'
-        '</Relationships>',
-      ),
-    );
-    archive.addFile(
-      ArchiveFile.string(
-        'xl/worksheets/sheet1.xml',
-        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        '<cols><col min="2" max="2" hidden="1"/></cols>'
-        '<sheetData><row r="1"/><row r="2" hidden="1"/></sheetData>'
-        '</worksheet>',
-      ),
-    );
-    archive.addFile(
-      ArchiveFile.string(
-        'xl/worksheets/sheet2.xml',
-        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        '<sheetData><row r="1"/></sheetData></worksheet>',
-      ),
-    );
-
-    final bytes = ZipEncoder().encode(archive)!;
-    final result = const XlsxWorkbookMetadataReader().read(bytes);
+    const entries = {
+      'xl/workbook.xml':
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<sheets>'
+          '<sheet name="Roster" sheetId="1" state="hidden" r:id="rId1"/>'
+          '<sheet name="Summary" sheetId="2" state="veryHidden" r:id="rId2"/>'
+          '</sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'
+          '</Relationships>',
+      'xl/worksheets/sheet1.xml':
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<cols><col min="2" max="2" hidden="1"/></cols>'
+          '<sheetData><row r="1"/><row r="2" hidden="1"/></sheetData>'
+          '</worksheet>',
+      'xl/worksheets/sheet2.xml':
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<sheetData><row r="1"/></sheetData></worksheet>',
+    };
+    final result = const XlsxWorkbookMetadataReader().readEntries(entries);
 
     expect(result.worksheets.keys, containsAll(['Roster', 'Summary']));
     expect(result.worksheets['Roster']!.visibility, WorksheetVisibility.hidden);
