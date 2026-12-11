@@ -11,6 +11,7 @@ import '../../application/grid_roster_canonical_converter.dart';
 import '../../application/grid_roster_import_workflow.dart';
 import '../../application/grid_roster_review_session.dart';
 import '../../../excel_import/application/roster_ocr_layout_candidate.dart';
+import '../../../excel_import/data/pdf_roster_page_rasterizer.dart';
 import '../../application/monthly_roster_section_parser.dart';
 import '../../domain/monthly_roster_section.dart';
 import '../../domain/grid_roster_import_provenance.dart';
@@ -34,6 +35,7 @@ class GridRosterReviewPage extends StatefulWidget {
     required this.shiftTemplates,
     this.sourceLabel,
     this.sourceImageBytes,
+    this.pdfPageImages = const {},
     super.key,
   });
 
@@ -44,6 +46,8 @@ class GridRosterReviewPage extends StatefulWidget {
   final String? sourceLabel;
   /// Exact cropped image used by OCR; kept in memory and never journaled.
   final Uint8List? sourceImageBytes;
+  /// Rasterized PDF pages retained in memory and keyed by zero-based page index.
+  final Map<int, RosterPdfPageImage> pdfPageImages;
 
   @override
   State<GridRosterReviewPage> createState() => _GridRosterReviewPageState();
@@ -1588,6 +1592,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
 
   Widget _buildSectionOcrLayoutControls(MonthlyRosterSection section) {
     final session = _reviewContext.session;
+    final pageIndex = section.sourcePageIndex;
+    final pdfPage = pageIndex == null ? null : widget.pdfPageImages[pageIndex];
+    final sourceImageBytes = widget.sourceImageBytes ?? pdfPage?.pngBytes;
+    final sourceImageWidth = session.imageProvenance?.croppedWidth ?? pdfPage?.width;
+    final sourceImageHeight = session.imageProvenance?.croppedHeight ?? pdfPage?.height;
     final id = GridRosterCanonicalConverter.sectionIdFor(
       session.sourceFingerprint,
       section,
@@ -1699,6 +1708,14 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             Text('Section ID: $id', style: Theme.of(context).textTheme.bodySmall),
+            if (pdfPage != null) ...[
+              Text('PDF หน้า ${pdfPage.pageIndex + 1} • ${pdfPage.width}×${pdfPage.height} • ${pdfPage.pageFingerprint}'),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 240),
+                child: Image.memory(pdfPage.pngBytes, fit: BoxFit.contain),
+              ),
+            ],
             Text('เลือก Observation: ${selected.length}'),
             const Text(
               'เลือกเฉพาะหลักฐานในตารางนี้ ระบบไม่ย้าย Observation ข้าม Section ให้อัตโนมัติ',
@@ -1807,8 +1824,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               ],
             ] else
               const Text('ยังไม่มีหลักฐาน 2 มิติพอสำหรับยืนยัน Layout'),
-            if (widget.sourceImageBytes != null &&
-                session.imageProvenance != null &&
+            if (sourceImageBytes != null &&
+                sourceImageWidth != null &&
+                sourceImageHeight != null &&
                 session.sourceObservations.isNotEmpty &&
                 geometryAssignmentId != null) ...[
               const Divider(),
@@ -1876,9 +1894,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               ),
               const SizedBox(height: 8),
               RosterImageCellBoundsEditor(
-                imageBytes: widget.sourceImageBytes!,
-                imageWidth: session.imageProvenance!.croppedWidth,
-                imageHeight: session.imageProvenance!.croppedHeight,
+                imageBytes: sourceImageBytes,
+                imageWidth: sourceImageWidth,
+                imageHeight: sourceImageHeight,
                 value: _ocrCellBoundsByAssignment[geometryAssignmentId]?[geometryRole],
                 onChanged: (bounds) => setState(() {
                   final assignmentBounds = _ocrCellBoundsByAssignment.putIfAbsent(
