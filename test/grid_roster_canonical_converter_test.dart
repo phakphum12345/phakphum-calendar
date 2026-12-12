@@ -1073,12 +1073,12 @@ void main() {
     final observations = [
       RosterSourceObservation(
         id: 'image-date-1',
-        text: '01/11/2569',
+        text: '01/11/69',
         bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
       ),
       RosterSourceObservation(
         id: 'image-date-2',
-        text: '02/11/2569',
+        text: '02/11/69',
         bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
       ),
       RosterSourceObservation(
