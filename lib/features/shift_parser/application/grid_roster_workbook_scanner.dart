@@ -111,6 +111,12 @@ class GridRosterOcrTextInputAdapter {
     if (sourcePageIndex != null && sourcePageIndex < 0) {
       throw ArgumentError.value(sourcePageIndex, 'sourcePageIndex');
     }
+    if ((sourcePageIndex == null) != (sourcePageFingerprint == null) ||
+        (sourcePageIndex != null && sourcePageIndex != sourceUnitIndex)) {
+      throw ArgumentError(
+        'PDF page index and fingerprint must be paired and match the source unit.',
+      );
+    }
     if (sourcePageFingerprint != null && sourcePageFingerprint.trim().isEmpty) {
       throw ArgumentError.value(sourcePageFingerprint, 'sourcePageFingerprint');
     }
