@@ -945,6 +945,7 @@ class MonthlyRosterSectionParser {
         cells
             .where((cell) => columns.contains(cell.columnIndex))
             .where((cell) => resolvedLabel(cell).isNotEmpty)
+            .cast<NormalizedCell>()
             .toList()
           ..sort((a, b) => b.columnIndex.compareTo(a.columnIndex));
     final configuredCandidates = configuredColumns.isEmpty
