@@ -368,6 +368,8 @@ class MonthlyRosterSectionParser {
               sourceSpreadsheetId: input.spreadsheetId,
               sourceSheetId: input.sheetId,
               sourceSheetTitle: input.sheetTitle,
+              sourcePageIndex: input.sourcePageIndex,
+              sourcePageFingerprint: input.sourcePageFingerprint,
               sourceRegionId: input.sourceRegionId,
               sourceRegionStartRow: input.sourceRegionStartRow,
               sourceRegionEndRow: input.sourceRegionEndRow,
@@ -535,6 +537,8 @@ class MonthlyRosterSectionParser {
           sourceSpreadsheetId: input.spreadsheetId,
           sourceSheetId: input.sheetId,
           sourceSheetTitle: input.sheetTitle,
+              sourcePageIndex: input.sourcePageIndex,
+              sourcePageFingerprint: input.sourcePageFingerprint,
           sourceRegionId: input.sourceRegionId,
           sourceRegionStartRow: input.sourceRegionStartRow,
           sourceRegionEndRow: input.sourceRegionEndRow,
@@ -638,6 +642,8 @@ class MonthlyRosterSectionParser {
             sourceSpreadsheetId: section.sourceSpreadsheetId,
             sourceSheetId: section.sourceSheetId,
             sourceSheetTitle: section.sourceSheetTitle,
+            sourcePageIndex: section.sourcePageIndex,
+            sourcePageFingerprint: section.sourcePageFingerprint,
             sourceRegionId: section.sourceRegionId,
             sourceRegionStartRow: section.sourceRegionStartRow,
             sourceRegionEndRow: section.sourceRegionEndRow,
@@ -717,6 +723,8 @@ class MonthlyRosterSectionParser {
           sourceSpreadsheetId: section.sourceSpreadsheetId,
           sourceSheetId: section.sourceSheetId,
           sourceSheetTitle: section.sourceSheetTitle,
+            sourcePageIndex: section.sourcePageIndex,
+            sourcePageFingerprint: section.sourcePageFingerprint,
           sourceRegionId: section.sourceRegionId,
           sourceRegionStartRow: section.sourceRegionStartRow,
           sourceRegionEndRow: section.sourceRegionEndRow,
@@ -1475,6 +1483,7 @@ class MonthlyRosterSectionParser {
         A1Notation.fromZeroBased(
           rowIndex: rowIndex,
           columnIndex: columnIndex,
+          pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.generatedSequence =>
         'SEQUENCE:R${rowIndex + 1}C${columnIndex + 1}',
@@ -1502,12 +1511,14 @@ class MonthlyRosterSectionParser {
           reference: reference,
           rowIndex: rowIndex,
           columnIndex: columnIndex,
+          pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.generatedSequence =>
         RosterSourceLocation.generatedSequence(
           reference: reference,
           rowIndex: rowIndex,
           columnIndex: columnIndex,
+          pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.unknown =>
         RosterSourceLocation.unknown(reference: reference),
@@ -1516,6 +1527,7 @@ class MonthlyRosterSectionParser {
           reference: reference,
           rowIndex: rowIndex,
           columnIndex: columnIndex,
+          pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.imageBoundingBox ||
       RosterSourceLocationKind.pdfTextGeometry =>
