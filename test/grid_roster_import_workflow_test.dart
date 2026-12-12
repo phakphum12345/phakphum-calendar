@@ -503,6 +503,25 @@ void main() {
     );
   });
 
+  test('keeps explicitly labelled employee-row OCR from reversing worker and shift roles', () {
+    final report = workflow.scanRecognizedImage(
+      sourceFileName: 'employee-rows.png',
+      sourceFingerprint: 'sha256:employee-rows',
+      recognizedText: '''
+ตารางเวรประจำเดือน พฤศจิกายน พ.ศ. 2569
+พนักงาน | 01/11/2569 | 02/11/2569
+Somchai Example | D | N
+''',
+    );
+
+    expect(report.sections, hasLength(1));
+    expect(report.assignments, hasLength(2));
+    expect(report.assignments.first.workerName, 'Somchai Example');
+    expect(report.assignments.first.rowLabel, 'D');
+    expect(report.assignments.first.sourceCell, 'OCR-TEXT:R3C2');
+    expect(report.warnings.join(' '), contains('ตัวอ่าน OCR สำรอง'));
+  });
+
   test('uses shared context discovery for multiple image OCR sections', () {
     final report = workflow.scanRecognizedImage(
       sourceFileName: 'multi-context-roster.png',
