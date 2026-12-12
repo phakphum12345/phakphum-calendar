@@ -503,6 +503,33 @@ void main() {
     );
   });
 
+  test('uses shared context discovery for multiple image OCR sections', () {
+    final report = workflow.scanRecognizedImage(
+      sourceFileName: 'multi-context-roster.png',
+      sourceFingerprint: 'sha256:multi-context-image',
+      recognizedText: '''
+เวรใหญ่ ประจำเดือน กรกฎาคม พ.ศ. 2569
+เวร | พ | พฤ | ศ
+วันที่ | 1 | 2 | 3
+MRI | ก | ข | ค
+
+GEN คลินิคพิเศษ ประจำเดือน กรกฎาคม พ.ศ. 2569
+เวร | พ | พฤ | ศ
+วันที่ | 1 | 2 | 3
+คลินิก A | ง | จ | ฉ
+''',
+    );
+
+    expect(report.sourceFingerprint, 'sha256:multi-context-image');
+    expect(report.sections, hasLength(2));
+    expect(report.sections.first.title, contains('เวรใหญ่'));
+    expect(report.sections.last.title, contains('คลินิคพิเศษ'));
+    expect(report.assignments, hasLength(6));
+    expect(report.assignments.last.workerName, 'คลินิก A');
+    expect(report.assignments.last.sourceLocation?.kind,
+        RosterSourceLocationKind.ocrTextSequence);
+  });
+
   test(
     'routes corrected image OCR through human review and canonical journal commit',
     () async {
