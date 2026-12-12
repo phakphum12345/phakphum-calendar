@@ -823,9 +823,9 @@ void main() {
           ..._rowIncludingBlanks(rowIndex, [
             'U.S.',
             ...List<Object?>.generate(31, (columnIndex) {
-              if (columnIndex == 7) return 'STAFF_022_$rowIndex';
-              if (columnIndex == 8) return 'STAFF_023_$rowIndex';
-              if (columnIndex == 9) return 'STAFF_024_$rowIndex';
+              if (columnIndex == 6) return 'STAFF_022_$rowIndex';
+              if (columnIndex == 7) return 'STAFF_023_$rowIndex';
+              if (columnIndex == 8) return 'STAFF_024_$rowIndex';
               return null;
             }),
           ]),
