@@ -54,6 +54,7 @@ A Person | D |  | N
     expect(
       () => adapter.toParserInput(
         sourceFileName: 'page.pdf',
+        recognizedText: '',
         sourceUnitIndex: 0,
         sourcePageIndex: 0,
       ),
@@ -62,6 +63,7 @@ A Person | D |  | N
     expect(
       () => adapter.toParserInput(
         sourceFileName: 'page.pdf',
+        recognizedText: '',
         sourceUnitIndex: 0,
         sourcePageIndex: 1,
         sourcePageFingerprint: 'sha256:page-1',
