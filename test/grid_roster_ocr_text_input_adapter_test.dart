@@ -1,0 +1,61 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_workbook_scanner.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_parser.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
+
+void main() {
+  const adapter = GridRosterOcrTextInputAdapter();
+
+  test('preserves empty OCR rows and delimited columns as source coordinates', () {
+    final input = adapter.toParserInput(
+      sourceFileName: 'roster-photo.png',
+      recognizedText: 'Employee | 01/12/2569 |  | 03/12/2569\\n\\nA Person | D |  | N',
+    );
+
+    final blankHeaderCell = input.cells.singleWhere(
+      (cell) => cell.rowIndex == 0 && cell.columnIndex == 2,
+    );
+    final blankSpacerRow = input.cells.singleWhere(
+      (cell) => cell.rowIndex == 1 && cell.columnIndex == 0,
+    );
+    final lastCell = input.cells.singleWhere(
+      (cell) => cell.rowIndex == 2 && cell.columnIndex == 3,
+    );
+
+    expect(blankHeaderCell.text, isEmpty);
+    expect(blankSpacerRow.text, isEmpty);
+    expect(lastCell.a1, 'D3');
+    expect(lastCell.text, 'N');
+    expect(input.sourceLocationKind, RosterSourceLocationKind.ocrTextSequence);
+  });
+
+  test('routes multiple independent OCR sections through shared context discovery', () {
+    final input = adapter.toParserInput(
+      sourceFileName: 'multi-context-roster.png',
+      recognizedText: '''
+เวรใหญ่ ประจำเดือน กรกฎาคม พ.ศ. 2569
+เวร | พ | พฤ | ศ
+วันที่ | 1 | 2 | 3
+MRI | ก | ข | ค
+
+GEN คลินิคพิเศษ ประจำเดือน กรกฎาคม พ.ศ. 2569
+เวร | พ | พฤ | ศ
+วันที่ | 1 | 2 | 3
+คลินิก A | ง | จ | ฉ
+''',
+    );
+
+    final report = const MonthlyRosterSectionParser().parse(input);
+
+    expect(report.sections, hasLength(2));
+    expect(report.sections.first.title, contains('เวรใหญ่'));
+    expect(report.sections.last.title, contains('คลินิคพิเศษ'));
+    expect(report.assignments, hasLength(6));
+    expect(report.assignments.first.sourceLocation?.kind,
+        RosterSourceLocationKind.ocrTextSequence);
+    expect(report.assignments.first.sourceLocation?.rowIndex, 3);
+    expect(report.assignments.first.sourceLocation?.columnIndex, 1);
+    expect(report.assignments.last.workerName, 'คลินิก A');
+    expect(report.assignments.last.sourceCell, 'OCR-TEXT:R9C4');
+  });
+}
