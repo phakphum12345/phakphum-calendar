@@ -661,6 +661,11 @@ class GridRosterCanonicalConverter {
             'OCR cell mapping is stale, outside its confirmed section layout, or its reviewer-drawn date/person/shift cell bounds do not contain the selected observations.',
           );
         }
+        _validateOcrSemanticEvidence(
+          source: reviewed.source,
+          mapping: mapping,
+          observations: observations,
+        );
       }
     } else if (ocrCellMappings.isNotEmpty) {
       throw const GridRosterCanonicalConversionException(
@@ -882,6 +887,91 @@ class GridRosterCanonicalConverter {
         '${section.sourceSheetId ?? ''}|${section.sourceSheetTitle ?? ''}|'
         '${section.sourceRegionId ?? ''}|${section.headerRowIndex}|${section.title}';
   }
+
+
+  void _validateOcrSemanticEvidence({
+    required MonthlyRosterAssignment source,
+    required GridRosterOcrCellMapping mapping,
+    required Map<String, RosterSourceObservation> observations,
+  }) {
+    String selectedText(List<String> ids, {required String separator}) {
+      final selected = ids.map((id) => observations[id]!).toList()
+        ..sort((left, right) {
+          final vertical = left.bounds.top.compareTo(right.bounds.top);
+          return vertical != 0
+              ? vertical
+              : left.bounds.left.compareTo(right.bounds.left);
+        });
+      if (selected.any((item) => item.textRedacted || item.text.trim().isEmpty)) {
+        throw const GridRosterCanonicalConversionException(
+          'OCR semantic evidence is redacted or has no readable source text.',
+        );
+      }
+      return selected.map((item) => item.text.trim()).join(separator);
+    }
+
+    final observedDate = _parseOcrSemanticDate(
+      selectedText(mapping.dateObservationIds, separator: ''),
+    );
+    final expectedDate = DateTime(source.date.year, source.date.month, source.date.day);
+    if (observedDate == null ||
+        observedDate.year != expectedDate.year ||
+        observedDate.month != expectedDate.month ||
+        observedDate.day != expectedDate.day) {
+      throw const GridRosterCanonicalConversionException(
+        'Selected OCR date evidence does not match the parsed source assignment date.',
+      );
+    }
+
+    final observedEmployee = _normalizePersonLabel(
+      selectedText(mapping.employeeObservationIds, separator: ' '),
+    );
+    if (observedEmployee != _normalizePersonLabel(source.workerName)) {
+      throw const GridRosterCanonicalConversionException(
+        'Selected OCR employee evidence does not match the parsed source assignment name.',
+      );
+    }
+
+    final observedShift = _normalizeShiftLabel(
+      selectedText(mapping.shiftObservationIds, separator: ' '),
+    );
+    if (observedShift != _normalizeShiftLabel(source.rowLabel)) {
+      throw const GridRosterCanonicalConversionException(
+        'Selected OCR shift evidence does not match the original source shift label.',
+      );
+    }
+  }
+
+  DateTime? _parseOcrSemanticDate(String raw) {
+    const thaiDigits = '๐๑๒๓๔๕๖๗๘๙';
+    final value = raw.replaceAll(RegExp(r'\s+'), '').split('').map((character) {
+      final digit = thaiDigits.indexOf(character);
+      return digit < 0 ? character : '$digit';
+    }).join();
+
+    final iso = RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$')
+        .firstMatch(value);
+    final local = RegExp(r'^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$')
+        .firstMatch(value);
+    if (iso == null && local == null) return null;
+
+    final match = iso ?? local!;
+    var year = int.parse(iso != null ? match.group(1)! : match.group(3)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(iso != null ? match.group(3)! : match.group(1)!);
+    if (year >= 2400) year -= 543;
+    if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
+      return null;
+    }
+    final parsed = DateTime(year, month, day);
+    if (parsed.year != year || parsed.month != month || parsed.day != day) {
+      return null;
+    }
+    return parsed;
+  }
+
+  String _normalizePersonLabel(String value) =>
+      value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
 
   static String _normalizeShiftLabel(String value) =>
       value.trim().replaceAll(RegExp(r'\s+'), '').toLowerCase();
