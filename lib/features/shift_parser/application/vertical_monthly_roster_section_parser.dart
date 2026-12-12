@@ -462,6 +462,8 @@ class VerticalMonthlyRosterSectionParser {
             sourceSpreadsheetId: input.spreadsheetId,
             sourceSheetId: input.sheetId,
             sourceSheetTitle: input.sheetTitle,
+            sourcePageIndex: input.sourcePageIndex,
+            sourcePageFingerprint: input.sourcePageFingerprint,
             sourceRegionId: input.sourceRegionId,
             sourceRegionStartRow: input.sourceRegionStartRow,
             sourceRegionEndRow: input.sourceRegionEndRow,
@@ -833,6 +835,7 @@ class VerticalMonthlyRosterSectionParser {
         A1Notation.fromZeroBased(
           rowIndex: rowIndex,
           columnIndex: columnIndex,
+          pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.generatedSequence =>
         'SEQUENCE:R${rowIndex + 1}C${columnIndex + 1}',
@@ -860,12 +863,14 @@ class VerticalMonthlyRosterSectionParser {
           reference: reference,
           rowIndex: rowIndex,
           columnIndex: columnIndex,
+          pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.generatedSequence =>
         RosterSourceLocation.generatedSequence(
           reference: reference,
           rowIndex: rowIndex,
           columnIndex: columnIndex,
+          pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.unknown =>
         RosterSourceLocation.unknown(reference: reference),
@@ -874,6 +879,7 @@ class VerticalMonthlyRosterSectionParser {
           reference: reference,
           rowIndex: rowIndex,
           columnIndex: columnIndex,
+          pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.imageBoundingBox ||
       RosterSourceLocationKind.pdfTextGeometry =>
