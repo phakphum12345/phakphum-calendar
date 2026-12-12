@@ -171,28 +171,41 @@ class GridRosterImportWorkflow {
       recognizedText: recognizedText,
       sourceFileName: sourceFileName.trim(),
     );
-    final parsed = workbookScanner.sectionParser.parse(input);
+    final sharedParsed = workbookScanner.sectionParser.parse(input);
+    // Keep compatibility for OCR text containing explicit full dates but no
+    // period/section metadata understood by the shared workbook parser yet.
+    // The fallback is used only when the shared parser found no section; it
+    // never overrides a multi-section result or unresolved shared evidence.
+    final usedLegacyFallback = sharedParsed.sections.isEmpty;
+    final parsed = usedLegacyFallback
+        ? imageRosterGridParser.parse(
+            recognizedText: recognizedText,
+            sourceFingerprint: sourceFingerprint,
+            sourceSheetTitle: sourceFileName.trim(),
+          )
+        : sharedParsed;
     final warnings = <String>[
       'ข้อมูลมาจาก OCR: กรุณาตรวจชื่อ วันที่ และรหัสเวรทุกช่องก่อนยืนยัน',
+      if (usedLegacyFallback)
+        'ใช้ตัวอ่าน OCR สำรองสำหรับข้อความที่ยังไม่มีบริบทส่วนตารางจากตัววิเคราะห์กลาง',
       ...parsed.warnings,
     ];
-    if (parsed.sections.isEmpty && parsed.warnings.isEmpty) {
-      warnings.add('ไม่พบส่วนตารางที่สามารถระบุโครงสร้างได้จากข้อความ OCR');
-    }
     return MonthlyRosterParseReport(
       sections: parsed.sections,
       warnings: List.unmodifiable(warnings),
-      sourceSheetCount: 1,
-      sheetSummaries: [
-        MonthlyRosterSheetScanSummary(
-          sheetId: 0,
-          title: sourceFileName.trim(),
-          hidden: false,
-          blockCount: parsed.sections.length,
-          assignmentCount: parsed.assignments.length,
-          warningCount: warnings.length,
-        ),
-      ],
+      sourceSheetCount: parsed.sourceSheetCount == 0 ? 1 : parsed.sourceSheetCount,
+      sheetSummaries: parsed.sheetSummaries.isEmpty
+          ? [
+              MonthlyRosterSheetScanSummary(
+                sheetId: 0,
+                title: sourceFileName.trim(),
+                hidden: false,
+                blockCount: parsed.sections.length,
+                assignmentCount: parsed.assignments.length,
+                warningCount: warnings.length,
+              ),
+            ]
+          : parsed.sheetSummaries,
       sourceFingerprint: sourceFingerprint,
       sourceObservations: List.unmodifiable(sourceObservations),
       imageProvenance: imageProvenance,
