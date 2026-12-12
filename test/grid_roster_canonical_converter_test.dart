@@ -191,22 +191,22 @@ void main() {
     final observations = [
       RosterSourceObservation(
         id: 'ocr-1',
-        text: '01/12/2569',
+        text: '01/11/2569',
         bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
       ),
       RosterSourceObservation(
         id: 'ocr-2',
-        text: '02/12/2569',
+        text: '02/11/2569',
         bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
       ),
       RosterSourceObservation(
         id: 'ocr-3',
-        text: 'Somchai',
+        text: 'Somchai Example',
         bounds: RosterSourceBounds(left: 0.10, top: 0.35, right: 0.30, bottom: 0.41),
       ),
       RosterSourceObservation(
         id: 'ocr-4',
-        text: 'D',
+        text: 'GEN',
         bounds: RosterSourceBounds(left: 0.60, top: 0.35, right: 0.65, bottom: 0.41),
       ),
     ];
@@ -273,26 +273,123 @@ void main() {
     );
   });
 
+  test('rejects OCR semantic evidence that differs from parsed date, person or shift', () {
+    final mismatches = <({String date, String person, String shift})>[
+      (date: '02/11/2569', person: 'Somchai Example', shift: 'GEN'),
+      (date: '01/11/2569', person: 'Different Person', shift: 'GEN'),
+      (date: '01/11/2569', person: 'Somchai Example', shift: 'NIGHT'),
+    ];
+
+    for (final mismatch in mismatches) {
+      final observations = [
+        RosterSourceObservation(
+          id: 'semantic-date',
+          text: mismatch.date,
+          bounds: RosterSourceBounds(
+            left: 0.10,
+            top: 0.10,
+            right: 0.30,
+            bottom: 0.16,
+          ),
+        ),
+        RosterSourceObservation(
+          id: 'semantic-person',
+          text: mismatch.person,
+          bounds: RosterSourceBounds(
+            left: 0.10,
+            top: 0.35,
+            right: 0.30,
+            bottom: 0.41,
+          ),
+        ),
+        RosterSourceObservation(
+          id: 'semantic-shift',
+          text: mismatch.shift,
+          bounds: RosterSourceBounds(
+            left: 0.60,
+            top: 0.35,
+            right: 0.70,
+            bottom: 0.41,
+          ),
+        ),
+      ];
+      final session = _session(builder, sourceObservations: observations);
+      final source = session.assignments.single.source;
+      final sourceId = GridRosterCanonicalConverter.assignmentId(
+        session.sourceFingerprint,
+        source,
+      );
+      final layout = GridRosterOcrLayoutReview(
+        sourceFingerprint: session.sourceFingerprint,
+        coordinateSpace: observations.first.coordinateSpace,
+        orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+        dateHeaderIndex: 0,
+        employeeHeaderIndex: 0,
+        reviewerId: 'semantic-layout-reviewer',
+        reviewedAtUtc: createdAt,
+        sourceObservationIds: observations.map((item) => item.id).toList(),
+      );
+      final mapping = GridRosterOcrCellMapping(
+        sourceAssignmentId: sourceId,
+        sourceFingerprint: session.sourceFingerprint,
+        coordinateSpace: observations.first.coordinateSpace,
+        dateObservationId: 'semantic-date',
+        employeeObservationId: 'semantic-person',
+        shiftObservationId: 'semantic-shift',
+        reviewerId: 'semantic-assignment-reviewer',
+        reviewedAtUtc: createdAt,
+      );
+
+      expect(
+        () => converter.convert(
+          session: session,
+          targetSchedule: Schedule(
+            id: 'schedule-semantic',
+            name: 'Semantic OCR review',
+          ),
+          employees: [_employee],
+          shiftTemplates: const [_genTemplate],
+          decisions: {
+            sourceId: GridRosterAssignmentDecision(
+              include: true,
+              shiftTemplateId: _genTemplate.id,
+              employeeId: _employee.id,
+              reviewerId: 'semantic-assignment-reviewer',
+              reviewedAtUtc: createdAt,
+            ),
+          },
+          importRunId: 'semantic-mismatch',
+          parserVersion: 'grid-parser/1',
+          createdAtUtc: createdAt,
+          ocrLayoutReview: layout,
+          ocrCellMappings: {sourceId: mapping},
+        ),
+        throwsA(isA<GridRosterCanonicalConversionException>()),
+        reason: 'OCR source values must equal the parsed assignment before conversion.',
+      );
+    }
+  });
+
   test('converts OCR assignments using a section-scoped layout review', () {
     final observations = [
       RosterSourceObservation(
         id: 'scoped-date-1',
-        text: '01/12/2569',
+        text: '01/11/2569',
         bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
       ),
       RosterSourceObservation(
         id: 'scoped-date-2',
-        text: '02/12/2569',
+        text: '02/11/2569',
         bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
       ),
       RosterSourceObservation(
         id: 'scoped-person',
-        text: 'Somchai',
+        text: 'Somchai Example',
         bounds: RosterSourceBounds(left: 0.10, top: 0.35, right: 0.30, bottom: 0.41),
       ),
       RosterSourceObservation(
         id: 'scoped-shift',
-        text: 'D',
+        text: 'GEN',
         bounds: RosterSourceBounds(left: 0.60, top: 0.35, right: 0.65, bottom: 0.41),
       ),
     ];
@@ -990,22 +1087,22 @@ void main() {
     final observations = [
       RosterSourceObservation(
         id: 'image-date-1',
-        text: '01/12/2569',
+        text: '01/11/2569',
         bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
       ),
       RosterSourceObservation(
         id: 'image-date-2',
-        text: '02/12/2569',
+        text: '02/11/2569',
         bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
       ),
       RosterSourceObservation(
         id: 'image-person',
-        text: 'Somchai',
+        text: 'Somchai Example',
         bounds: RosterSourceBounds(left: 0.10, top: 0.35, right: 0.30, bottom: 0.41),
       ),
       RosterSourceObservation(
         id: 'image-shift',
-        text: 'D',
+        text: 'GEN',
         bounds: RosterSourceBounds(left: 0.60, top: 0.35, right: 0.65, bottom: 0.41),
       ),
     ];
