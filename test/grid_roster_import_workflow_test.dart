@@ -509,6 +509,9 @@ void main() {
     expect(report.assignments, hasLength(3));
     expect(report.assignments.every((item) => item.sourceLocation?.pageIndex == 0), isTrue);
     expect(report.assignments.map((item) => item.sourceLocation?.rowIndex), [3, 3, 3]);
+    final filtered = report.filtered(query: 'Employee A');
+    expect(filtered.sections.single.sourcePageIndex, 0);
+    expect(filtered.sections.single.sourcePageFingerprint, 'sha256:shared-page-0');
   });
 
   test('rejects missing or non-contiguous PDF page indexes', () {
