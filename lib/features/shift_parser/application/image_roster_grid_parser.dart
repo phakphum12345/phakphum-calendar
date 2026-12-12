@@ -474,23 +474,20 @@ class ImageRosterGridParser {
         int.parse(local.group(1)!),
       );
     }
+    if (period == null || !allowDayOnly) return null;
+    return _resolveDayOnly(value, period);
+  }
 
-    // A day-only label is resolvable only when the OCR source declares one
-    // explicit period and that day occurs exactly once within that period.
-    final dayOnly = RegExp(r'^(0?[1-9]|[12]\d|3[01])$').firstMatch(value);
-    if (dayOnly == null || period == null || !allowDayOnly) return null;
-    final day = int.parse(dayOnly.group(1)!);
-    DateTime? match;
-    for (
-      var date = DateTime(period.start.year, period.start.month, period.start.day);
-      !date.isAfter(period.end);
-      date = DateTime(date.year, date.month, date.day + 1)
-    ) {
-      if (date.day != day) continue;
-      if (match != null) return null;
-      match = date;
+  DateTime? _validDate(int year, int month, int day) {
+    if (year >= 2400) year -= 543;
+    if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
+      return null;
     }
-    return match;
+    final date = DateTime(year, month, day);
+    if (date.year != year || date.month != month || date.day != day) {
+      return null;
+    }
+    return date;
   }
 
   Set<(int, int)> _findDayOnlyDateCells(
@@ -502,8 +499,7 @@ class ImageRosterGridParser {
     final horizontalCandidates = <(int, int)>[];
     var periodHeadingRow = -1;
     for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-      final rowText = rows[rowIndex].join(' ');
-      if (_tryReadDeclaredPeriod(rowText) != null) {
+      if (_tryReadDeclaredPeriod(rows[rowIndex].join(' ')) != null) {
         periodHeadingRow = rowIndex;
       }
       final dayCells = <(int, int)>[];
@@ -514,9 +510,7 @@ class ImageRosterGridParser {
           dayCells.add((rowIndex, columnIndex));
         }
       }
-      if (dayCells.length >= 2) {
-        horizontalCandidates.addAll(dayCells);
-      }
+      if (dayCells.length >= 2) horizontalCandidates.addAll(dayCells);
     }
 
     final result = <(int, int)>{};
@@ -546,7 +540,7 @@ class ImageRosterGridParser {
         final label = rows[rowIndex][columnIndex]
             .trim()
             .toLowerCase()
-            .replaceAll(RegExp(r'\\s+'), '');
+            .replaceAll(RegExp(r'\s+'), '');
         if (label != 'วันที่' && label != 'date' && label != 'day') continue;
         for (var dataRow = rowIndex + 1; dataRow < rows.length; dataRow++) {
           if (columnIndex >= rows[dataRow].length) continue;
@@ -561,42 +555,7 @@ class ImageRosterGridParser {
 
   DateTime? _resolveDayOnly(String raw, ThaiRosterPeriod period) {
     final value = _arabicDigits(raw.trim());
-    final match = RegExp(r'^(0?[1-9]|[12]\\d|3[01])
-    try {
-      return const ThaiRosterPeriodParser().parse(
-        _arabicDigits(recognizedText),
-      );
-    } on FormatException {
-      // Multiple or malformed periods are ambiguous; never guess.
-      return null;
-    }
-  }
-
-  DateTime? _validDate(int year, int month, int day) {
-    if (year >= 2400) year -= 543;
-    if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
-      return null;
-    }
-    final date = DateTime(year, month, day);
-    if (date.year != year || date.month != month || date.day != day) {
-      return null;
-    }
-    return date;
-  }
-
-  String _arabicDigits(String value) {
-    const thai = '๐๑๒๓๔๕๖๗๘๙';
-    return value.split('').map((character) {
-      final index = thai.indexOf(character);
-      return index < 0 ? character : '$index';
-    }).join();
-  }
-
-  String _cellAddress(int rowIndex, int columnIndex) {
-    return 'OCR-TEXT:R${rowIndex + 1}C${columnIndex + 1}';
-  }
-}
-).firstMatch(value);
+    final match = RegExp(r'^(0?[1-9]|[12]\d|3[01])$').firstMatch(value);
     if (match == null) return null;
     final day = int.parse(match.group(1)!);
     DateTime? resolved;
@@ -621,18 +580,6 @@ class ImageRosterGridParser {
       // Multiple or malformed periods are ambiguous; never guess.
       return null;
     }
-  }
-
-  DateTime? _validDate(int year, int month, int day) {
-    if (year >= 2400) year -= 543;
-    if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
-      return null;
-    }
-    final date = DateTime(year, month, day);
-    if (date.year != year || date.month != month || date.day != day) {
-      return null;
-    }
-    return date;
   }
 
   String _arabicDigits(String value) {
