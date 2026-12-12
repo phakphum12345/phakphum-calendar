@@ -1025,19 +1025,19 @@ bool _hasEmployeeRowHeader(String recognizedText) {
     'name',
     'fullname',
   };
-  for (final line in recognizedText.split(RegExp(r'\\r\\n|\\n|\\r'))) {
+  for (final line in recognizedText.split(RegExp(r'\r\n|\n|\r'))) {
     final trimmed = line.trim();
     if (trimmed.isEmpty) continue;
     final cells = trimmed.contains('|')
         ? trimmed.split('|')
-        : trimmed.contains('\\t')
-            ? trimmed.split('\\t')
-            : trimmed.split(RegExp(r'\\s{2,}'));
+        : trimmed.contains('\t')
+            ? trimmed.split('\t')
+            : trimmed.split(RegExp(r'\s{2,}'));
     if (cells.length < 3) continue;
     final firstCell = cells.first
         .trim()
         .toLowerCase()
-        .replaceAll(RegExp(r'[\\s:：._-]+'), '');
+        .replaceAll(RegExp(r'[\s:：._-]+'), '');
     if (employeeHeaderLabels.contains(firstCell)) return true;
   }
   return false;
