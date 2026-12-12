@@ -167,17 +167,33 @@ class GridRosterImportWorkflow {
         'Must match the Grid source fingerprint.',
       );
     }
-    final parsed = imageRosterGridParser.parse(
+    final input = const GridRosterOcrTextInputAdapter().toParserInput(
       recognizedText: recognizedText,
-      sourceFingerprint: sourceFingerprint,
-      sourceSheetTitle: sourceFileName.trim(),
+      sourceFileName: sourceFileName.trim(),
     );
+    final parsed = workbookScanner.sectionParser.parse(input);
+    final warnings = <String>[
+      'ข้อมูลมาจาก OCR: กรุณาตรวจชื่อ วันที่ และรหัสเวรทุกช่องก่อนยืนยัน',
+      ...parsed.warnings,
+    ];
+    if (parsed.sections.isEmpty && parsed.warnings.isEmpty) {
+      warnings.add('ไม่พบส่วนตารางที่สามารถระบุโครงสร้างได้จากข้อความ OCR');
+    }
     return MonthlyRosterParseReport(
       sections: parsed.sections,
-      warnings: parsed.warnings,
-      sourceSheetCount: parsed.sourceSheetCount,
-      sheetSummaries: parsed.sheetSummaries,
-      sourceFingerprint: parsed.sourceFingerprint,
+      warnings: List.unmodifiable(warnings),
+      sourceSheetCount: 1,
+      sheetSummaries: [
+        MonthlyRosterSheetScanSummary(
+          sheetId: 0,
+          title: sourceFileName.trim(),
+          hidden: false,
+          blockCount: parsed.sections.length,
+          assignmentCount: parsed.assignments.length,
+          warningCount: warnings.length,
+        ),
+      ],
+      sourceFingerprint: sourceFingerprint,
       sourceObservations: List.unmodifiable(sourceObservations),
       imageProvenance: imageProvenance,
       regionCandidates: parsed.regionCandidates,
