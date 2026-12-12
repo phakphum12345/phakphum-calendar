@@ -204,11 +204,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownedGoogleSheetsOnly =>
-      'Only spreadsheets owned by the signed-in Google account are shown.';
+      'Only Google Sheets the signed-in account can access are shown.';
 
   @override
   String get noOwnedGoogleSheets =>
-      'No Google Sheets owned by this account were found.';
+      'No accessible Google Sheets were found for this account.';
 
   @override
   String get columnMapping => 'Column Mapping';

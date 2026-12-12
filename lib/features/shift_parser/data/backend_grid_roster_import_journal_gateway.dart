@@ -31,9 +31,18 @@ abstract interface class GridRosterImportJournalGateway {
   Future<GridRosterBundleJournalSnapshot?> recover(String scheduleId);
 }
 
+abstract interface class GridRosterImportJournalCandidateGateway {
+  /// Returns every validated committed candidate, oldest first.
+  Future<List<GridRosterBundleJournalSnapshot>> recoverCandidates(
+    String scheduleId,
+  );
+}
+
 /// Authenticated Laravel gateway for cross-device Grid import recovery.
 class BackendGridRosterImportJournalGateway
-    implements GridRosterImportJournalGateway {
+    implements
+        GridRosterImportJournalGateway,
+        GridRosterImportJournalCandidateGateway {
   BackendGridRosterImportJournalGateway({
     required String baseUrl,
     required this.idTokenProvider,
@@ -131,22 +140,50 @@ class BackendGridRosterImportJournalGateway
 
   @override
   Future<GridRosterBundleJournalSnapshot?> recover(String scheduleId) async {
+    final candidates = await recoverCandidates(scheduleId);
+    return candidates.isEmpty ? null : candidates.last;
+  }
+
+  @override
+  Future<List<GridRosterBundleJournalSnapshot>> recoverCandidates(
+    String scheduleId,
+  ) async {
     final response = await _request('GET', _journalPath(scheduleId));
     final records = response['data'];
     if (records is! List) {
       throw const FormatException('The backend journal response is missing its data list.');
     }
 
-    final candidates = <GridRosterBundleJournalSnapshot>[];
+    final committedRecords = <Map<String, dynamic>>[];
     for (final entry in records) {
       if (entry is! Map) {
         throw const FormatException('The backend returned an invalid journal record.');
       }
       final record = Map<String, dynamic>.from(entry);
-      if (record['schedule_id'] != scheduleId ||
-          record['lifecycle'] != 'committed') {
-        continue;
+      if (record['schedule_id'] == scheduleId &&
+          record['lifecycle'] == 'committed') {
+        if (DateTime.tryParse(record['created_at']?.toString() ?? '') == null) {
+          throw const FormatException('The backend journal record is missing a valid created_at timestamp.');
+        }
+        committedRecords.add(record);
       }
+    }
+    committedRecords.sort((left, right) {
+      final leftTime = DateTime.parse(left['created_at'].toString());
+      final rightTime = DateTime.parse(right['created_at'].toString());
+      final timeOrder = leftTime.compareTo(rightTime);
+      if (timeOrder != 0) return timeOrder;
+      final leftId = int.tryParse(left['id']?.toString() ?? '') ?? -1;
+      final rightId = int.tryParse(right['id']?.toString() ?? '') ?? -1;
+      final idOrder = leftId.compareTo(rightId);
+      if (idOrder != 0) return idOrder;
+      return (left['import_run_id']?.toString() ?? '').compareTo(
+        right['import_run_id']?.toString() ?? '',
+      );
+    });
+
+    final candidates = <GridRosterBundleJournalSnapshot>[];
+    for (final record in committedRecords) {
       if (record['schedule'] is! Map || record['provenance'] is! Map) {
         throw const FormatException('A committed backend journal record is incomplete.');
       }
@@ -174,29 +211,28 @@ class BackendGridRosterImportJournalGateway
       if (actualScheduleFingerprint != provenance.acceptedScheduleFingerprint) {
         throw const FormatException('The committed journal Schedule fingerprint is invalid.');
       }
-      final journaledAtUtc = DateTime.tryParse(
-        record['created_at']?.toString() ?? '',
-      )?.toUtc();
-      if (journaledAtUtc == null) {
-        throw const FormatException('The backend journal record is missing a valid created_at timestamp.');
-      }
+      final journaledAtUtc = DateTime.parse(
+        record['created_at'].toString(),
+      ).toUtc();
       candidates.add(
         GridRosterBundleJournalSnapshot(
           schedule: schedule,
           provenance: provenance,
-          generation: 0,
+          generation:
+              int.tryParse(record['id']?.toString() ?? '') ?? candidates.length + 1,
           journaledAtUtc: journaledAtUtc,
         ),
       );
     }
 
-    if (candidates.isEmpty) return null;
-    candidates.sort(
-      (left, right) => left.journaledAtUtc!.compareTo(
+    candidates.sort((left, right) {
+      final timeOrder = left.journaledAtUtc!.compareTo(
         right.journaledAtUtc!,
-      ),
-    );
-    return candidates.last;
+      );
+      if (timeOrder != 0) return timeOrder;
+      return left.generation.compareTo(right.generation);
+    });
+    return List.unmodifiable(candidates);
   }
 
   Map<String, Object?> _stagePayload(GridRosterImportProvenance provenance) {

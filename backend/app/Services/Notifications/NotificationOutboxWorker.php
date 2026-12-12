@@ -10,13 +10,18 @@ final class NotificationOutboxWorker
 {
     private readonly WebPushTransport $transport;
 
-    public function __construct(WebPushTransport $transport)
-    {
+    private readonly NotificationPreferenceService $preferences;
+
+    public function __construct(
+        WebPushTransport $transport,
+        NotificationPreferenceService $preferences,
+    ) {
         $this->transport = $transport;
+        $this->preferences = $preferences;
     }
 
     /**
-     * @return array{claimed: int, sent: int, retried: int, dead_lettered: int, no_subscriptions: int}
+     * @return array{claimed: int, sent: int, retried: int, dead_lettered: int, no_subscriptions: int, suppressed: int}
      */
     public function deliverBatch(int $limit = 50): array
     {
@@ -28,6 +33,7 @@ final class NotificationOutboxWorker
             'retried' => 0,
             'dead_lettered' => 0,
             'no_subscriptions' => 0,
+            'suppressed' => 0,
         ];
 
         foreach ($rows as $row) {
@@ -130,6 +136,15 @@ final class NotificationOutboxWorker
     private function deliverOne(object $outbox): string
     {
         try {
+            if (! $this->preferences->isEnabled(
+                (int) $outbox->user_id,
+                (string) $outbox->notification_type,
+            )) {
+                $this->finishOutbox($outbox, 'suppressed', 'user_preference_disabled');
+
+                return 'suppressed';
+            }
+
             $subscriptions = DB::table('web_push_subscriptions')
                 ->where('user_id', $outbox->user_id)
                 ->whereNull('expired_at')

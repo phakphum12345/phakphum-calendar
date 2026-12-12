@@ -152,6 +152,7 @@ void main() {
         CalendarBusyPeriod(
           id: 'external-off-conflict',
           htmlLink: 'https://calendar.google.com/calendar/event?eid=test',
+          etag: 'external-etag-v1',
           title: 'กิจกรรมทดสอบ',
           start: DateTime(2026, 8, 13, 9),
           end: DateTime(2026, 8, 13, 10),
@@ -169,6 +170,7 @@ void main() {
     expect(conflict.end, DateTime(2026, 8, 13, 10));
     expect(conflict.isPending, isTrue);
     expect(conflict.calendarEventId, 'external-off-conflict');
+    expect(conflict.calendarEventEtag, 'external-etag-v1');
     expect(
       conflict.calendarEventUrl,
       'https://calendar.google.com/calendar/event?eid=test',

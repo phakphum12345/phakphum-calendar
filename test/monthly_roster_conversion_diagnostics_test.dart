@@ -39,11 +39,17 @@ void main() {
           targetNames: ['ภาคภูมิ'],
         );
 
-    expect(result.convertedCount, 1);
-    expect(result.unconvertedCount, 1);
-    expect(result.shifts.single.cell, 'B3');
-    expect(result.unconvertedAssignments.single.sourceCell, 'C4');
-    expect(result.unconvertedAssignments.single.rowLabel, 'เวรกลางวันพิเศษ');
+    expect(result.convertedCount, 0);
+    expect(result.unconvertedCount, 2);
+    expect(result.shifts, isEmpty);
+    expect(
+      result.unconvertedAssignments.map((item) => item.rowLabel),
+      ['P1 เช้า', 'เวรกลางวันพิเศษ'],
+    );
+    expect(
+      result.unconvertedAssignments.map((item) => item.sourceCell),
+      ['B3', 'C4'],
+    );
   });
 
   test('returns an empty diagnostic report when no target worker matches', () {

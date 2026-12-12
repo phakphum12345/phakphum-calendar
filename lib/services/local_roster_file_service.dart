@@ -167,15 +167,21 @@ class LocalRosterFileService
           index++;
         }
         row.add(field.toString());
-        if (row.any((value) => '$value'.trim().isNotEmpty)) rows.add(row);
+        // Keep empty spacer rows: their original row positions are source
+        // provenance and must not shift later roster coordinates.
+        rows.add(row);
         row = <Object?>[];
         field = StringBuffer();
       } else {
         field.write(character);
       }
     }
-    row.add(field.toString());
-    if (row.any((value) => '$value'.trim().isNotEmpty)) rows.add(row);
+    // Do not create a phantom row after a trailing newline, but retain a
+    // final row that contains data or explicit delimiter-separated cells.
+    if (field.length > 0 || row.isNotEmpty) {
+      row.add(field.toString());
+      rows.add(row);
+    }
     return rows;
   }
 

@@ -8,6 +8,7 @@ import '../../../models/shift.dart' show SheetSnapshot;
 import '../domain/a1_notation.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/normalized_cell.dart';
+import '../domain/roster_region_candidate.dart';
 import '../domain/shift_parser_input.dart';
 import '../domain/roster_source_location.dart';
 import '../../google_sheets/domain/sheet_color.dart';
@@ -58,6 +59,8 @@ class GridRosterExcelInputAdapter {
             columnIndex: cell.columnIndex,
             text: cell.displayValue,
             rawValue: cell.value,
+            formula: cell.formula,
+            sourceCellType: cell.sourceCellType,
             backgroundColor: _sheetColor(cell.backgroundColorValue),
             isMerged: cell.isMerged,
             mergedAnchorA1: cell.mergedAnchorRowIndex == null ||
@@ -85,6 +88,75 @@ class GridRosterExcelInputAdapter {
   }
 }
 
+
+/// Converts recognized OCR text into the source-neutral cell contract used by
+/// the shared roster section/context parser. Empty lines and delimited empty
+/// fields are retained so later cells never slide into different coordinates.
+class GridRosterOcrTextInputAdapter {
+  const GridRosterOcrTextInputAdapter();
+
+  ShiftParserInput toParserInput({
+    required String recognizedText,
+    required String sourceFileName,
+    int sourceUnitIndex = 0,
+  }) {
+    if (sourceFileName.trim().isEmpty) {
+      throw ArgumentError.value(sourceFileName, 'sourceFileName');
+    }
+    if (sourceUnitIndex < 0) {
+      throw ArgumentError.value(sourceUnitIndex, 'sourceUnitIndex');
+    }
+
+    final lines = recognizedText.split(RegExp(r'\r\n|\n|\r'));
+    final cells = <NormalizedCell>[];
+    for (var rowIndex = 0; rowIndex < lines.length; rowIndex++) {
+      final line = lines[rowIndex];
+      final List<String> values;
+      if (line.trim().isEmpty) {
+        values = const [''];
+      } else if (line.contains('|')) {
+        values = line.split('|');
+      } else if (line.contains('\t')) {
+        values = line.split('\t');
+      } else if (RegExp(r'\s{2,}').hasMatch(line.trim())) {
+        values = line.trim().split(RegExp(r'\s{2,}'));
+      } else {
+        values = [line];
+      }
+
+      for (var columnIndex = 0;
+          columnIndex < values.length;
+          columnIndex++) {
+        final value = values[columnIndex].trim();
+        cells.add(
+          NormalizedCell(
+            sheetId: sourceUnitIndex,
+            sheetTitle: sourceFileName.trim(),
+            a1: A1Notation.fromZeroBased(
+              rowIndex: rowIndex,
+              columnIndex: columnIndex,
+            ),
+            rowIndex: rowIndex,
+            columnIndex: columnIndex,
+            text: value,
+            rawValue: value,
+            sourceCellType: 'ocr_text',
+          ),
+        );
+      }
+    }
+
+    return ShiftParserInput(
+      spreadsheetId: '',
+      spreadsheetTitle: sourceFileName.trim(),
+      sheetId: sourceUnitIndex,
+      sheetTitle: sourceFileName.trim(),
+      timeZone: null,
+      cells: List.unmodifiable(cells),
+      sourceLocationKind: RosterSourceLocationKind.ocrTextSequence,
+    );
+  }
+}
 
 /// Converts delimited-file snapshots into the same source-neutral parser input.
 /// XLSX files should use [GridRosterExcelInputAdapter] so merge provenance is
@@ -154,9 +226,10 @@ class GridRosterSnapshotInputAdapter {
 /// prevent successfully read worksheets from being parsed. Local XLSX input
 /// retains background colors and merged-cell anchor coordinates. Vertical
 /// section parsing composes contiguous nested merged header levels from top
-/// to bottom for interpretation, without rewriting source cells. Hidden-row,
-/// hidden-column and hidden-sheet metadata, formula cached values, and
-/// horizontal date-group semantics remain separate capabilities.
+/// to bottom for interpretation, without rewriting source cells. Hidden
+/// workbook metadata and formula text/cached values are retained as source
+/// evidence; formulas without cached results never become assignment values.
+/// Horizontal date-group semantics remain separately reviewed.
 class GridRosterWorkbookScanner {
   const GridRosterWorkbookScanner({
     this.inputAdapter = const GridRosterExcelInputAdapter(),
@@ -177,6 +250,7 @@ class GridRosterWorkbookScanner {
     final sections = <MonthlyRosterSection>[];
     final warnings = <String>[];
     final summaries = <MonthlyRosterSheetScanSummary>[];
+    final regionCandidates = <RosterRegionCandidate>[];
     for (var index = 0; index < snapshots.length; index++) {
       final snapshot = snapshots[index];
       try {
@@ -188,6 +262,7 @@ class GridRosterWorkbookScanner {
         );
         final report = sectionParser.parse(input);
         sections.addAll(report.sections);
+        regionCandidates.addAll(report.regionCandidates);
         warnings.addAll(
           report.warnings.map((warning) => '${snapshot.title}: $warning'),
         );
@@ -199,6 +274,9 @@ class GridRosterWorkbookScanner {
             blockCount: report.sections.length,
             assignmentCount: report.assignments.length,
             warningCount: report.warnings.length,
+            visibility: snapshot.hidden
+                ? WorksheetVisibility.hidden
+                : WorksheetVisibility.visible,
           ),
         );
       } on Object catch (error) {
@@ -223,6 +301,7 @@ class GridRosterWorkbookScanner {
       sourceSheetCount: snapshots.length,
       sheetSummaries: List.unmodifiable(summaries),
       sourceFingerprint: sourceFingerprint,
+      regionCandidates: List.unmodifiable(regionCandidates),
     );
   }
 
@@ -232,11 +311,36 @@ class GridRosterWorkbookScanner {
   }) {
     final fingerprint = inputAdapter.sourceFingerprint(workbook.file);
     final sections = <MonthlyRosterSection>[];
-    final warnings = <String>[];
+    final warnings = <String>[...workbook.metadataWarnings];
     final summaries = <MonthlyRosterSheetScanSummary>[];
+    final regionCandidates = <RosterRegionCandidate>[];
 
     for (var index = 0; index < workbook.worksheets.length; index++) {
       final worksheet = workbook.worksheets[index];
+      final metadataWarnings = <String>[];
+      if (worksheet.visibility == WorksheetVisibility.unknown) {
+        metadataWarnings.add(
+          'Worksheet "${worksheet.name}" ไม่สามารถยืนยันสถานะการซ่อนจากต้นฉบับได้',
+        );
+      } else if (worksheet.isHidden) {
+        metadataWarnings.add(
+          'Worksheet "${worksheet.name}" ถูกซ่อนใน Workbook; '
+          'ระบบยังคงอ่านข้อมูลและแสดงให้ตรวจสอบ',
+        );
+      }
+      if (worksheet.hiddenRowIndexes.isNotEmpty) {
+        metadataWarnings.add(
+          'Worksheet "${worksheet.name}" มีแถวซ่อนอยู่: '
+          '${worksheet.hiddenRowIndexes.map((index) => index + 1).join(', ')}',
+        );
+      }
+      if (worksheet.hiddenColumnIndexes.isNotEmpty) {
+        metadataWarnings.add(
+          'Worksheet "${worksheet.name}" มีคอลัมน์ซ่อนอยู่: '
+          '${worksheet.hiddenColumnIndexes.map((index) => index + 1).join(', ')}',
+        );
+      }
+      warnings.addAll(metadataWarnings);
       try {
         final rows = readWorksheet(worksheet);
         final input = inputAdapter.toParserInput(
@@ -247,6 +351,7 @@ class GridRosterWorkbookScanner {
         );
         final report = sectionParser.parse(input);
         sections.addAll(report.sections);
+        regionCandidates.addAll(report.regionCandidates);
         warnings.addAll(
           report.warnings.map((warning) => '${worksheet.name}: $warning'),
         );
@@ -254,10 +359,13 @@ class GridRosterWorkbookScanner {
           MonthlyRosterSheetScanSummary(
             sheetId: index,
             title: worksheet.name,
-            hidden: false,
+            hidden: worksheet.isHidden,
             blockCount: report.sections.length,
             assignmentCount: report.assignments.length,
-            warningCount: report.warnings.length,
+            warningCount: report.warnings.length + metadataWarnings.length,
+            visibility: worksheet.visibility,
+            hiddenRowIndexes: worksheet.hiddenRowIndexes,
+            hiddenColumnIndexes: worksheet.hiddenColumnIndexes,
           ),
         );
       } on Object catch (error) {
@@ -267,10 +375,13 @@ class GridRosterWorkbookScanner {
           MonthlyRosterSheetScanSummary(
             sheetId: index,
             title: worksheet.name,
-            hidden: false,
+            hidden: worksheet.isHidden,
             blockCount: 0,
             assignmentCount: 0,
-            warningCount: 1,
+            warningCount: 1 + metadataWarnings.length,
+            visibility: worksheet.visibility,
+            hiddenRowIndexes: worksheet.hiddenRowIndexes,
+            hiddenColumnIndexes: worksheet.hiddenColumnIndexes,
           ),
         );
       }
@@ -282,6 +393,7 @@ class GridRosterWorkbookScanner {
       sourceSheetCount: workbook.worksheets.length,
       sheetSummaries: List.unmodifiable(summaries),
       sourceFingerprint: fingerprint,
+      regionCandidates: List.unmodifiable(regionCandidates),
     );
   }
 }

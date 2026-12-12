@@ -87,6 +87,11 @@ class ScheduleImportJournalDiscoveryTest extends TestCase
             'data' => ['private-schedule'],
         ]);
 
+        $this->getJson('/api/v1/schedules/owner-schedule-a/import-journals', [
+            'Authorization' => 'Bearer owner-token',
+        ])->assertOk()->assertJsonPath('data.0.import_run_id', 'owner-run-2')
+            ->assertJsonPath('data.1.import_run_id', 'owner-run-3');
+
         $this->getJson('/api/v1/schedules/import-journals')
             ->assertUnauthorized();
     }

@@ -3,6 +3,7 @@ import 'package:phakphum_calendar/features/calendar_engine/application/calendar_
 import 'package:phakphum_calendar/features/calendar_engine/application/resilient_calendar_sync_executor.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_command.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_gateway.dart';
+import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_operation_result.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/managed_calendar_event.dart';
 import 'package:phakphum_calendar/features/history/domain/sync_history_entry.dart';
 import 'package:phakphum_calendar/features/history/infrastructure/in_memory_sync_history_repository.dart';
@@ -111,7 +112,278 @@ class AmbiguousInsertCalendarGateway implements CalendarSyncGateway {
   }
 }
 
+class ReadBackCalendarGateway implements CalendarSyncGateway {
+  final events = <ManagedCalendarEvent>[];
+  bool mismatchReadBack = false;
+
+  @override
+  Future<void> delete({
+    required String eventId,
+    String calendarId = 'primary',
+  }) async {
+    events.removeWhere((event) => event.eventId == eventId);
+  }
+
+  @override
+  Future<ManagedCalendarEvent> insert(CalendarSyncCommand command) async {
+    final event = ManagedCalendarEvent(
+      eventId: 'google-${command.syncId}',
+      syncId: command.syncId,
+      title: command.title,
+      start: command.start,
+      end: command.end,
+      description: command.description,
+      colorId: command.colorId,
+    );
+    events.add(event);
+    return event;
+  }
+
+  @override
+  Future<List<ManagedCalendarEvent>> listManagedEvents({
+    required DateTime timeMin,
+    required DateTime timeMax,
+    String calendarId = 'primary',
+  }) async {
+    return events
+        .where(
+          (event) =>
+              event.start.isBefore(timeMax) && event.end.isAfter(timeMin),
+        )
+        .map(
+          (event) => mismatchReadBack
+              ? ManagedCalendarEvent(
+                  eventId: event.eventId,
+                  syncId: event.syncId,
+                  title: 'Provider title differs',
+                  start: event.start,
+                  end: event.end,
+                  description: event.description,
+                  colorId: event.colorId,
+                )
+              : event,
+        )
+        .toList(growable: false);
+  }
+
+  @override
+  Future<ManagedCalendarEvent> update({
+    required String eventId,
+    required CalendarSyncCommand command,
+  }) async {
+    events.removeWhere((event) => event.eventId == eventId);
+    return insert(command);
+  }
+}
+
 void main() {
+  test('blocks updates when the provider cannot enforce ETag preconditions', () async {
+    final gateway = ReadBackCalendarGateway();
+    final start = DateTime(2026, 12, 9, 8);
+    final end = DateTime(2026, 12, 9, 16);
+    gateway.events.add(
+      ManagedCalendarEvent(
+        eventId: 'event-1',
+        syncId: 'sync-1',
+        title: 'Original title',
+        start: start,
+        end: end,
+        etag: 'etag-v1',
+        providerSyncId: 'sync-1',
+      ),
+    );
+    final command = CalendarSyncCommand(
+      syncId: 'sync-1',
+      title: 'Changed title',
+      start: start,
+      end: end,
+    );
+    final executor = ResilientCalendarSyncExecutor(
+      gateway: gateway,
+      historyRepository: InMemorySyncHistoryRepository(),
+    );
+
+    final result = await executor.execute(
+      CalendarSyncPlan(
+        inserts: const [],
+        updates: [
+          CalendarUpdateOperation(
+            eventId: 'event-1',
+            command: command,
+            expectedEtag: 'etag-v1',
+            expectedSyncId: 'sync-1',
+          ),
+        ],
+        deletes: const [],
+        timeMin: start.subtract(const Duration(days: 1)),
+        timeMax: end.add(const Duration(days: 1)),
+        expectedCommandsBySyncId: {'sync-1': command},
+      ),
+    );
+
+    expect(result.hasFailures, isTrue);
+    expect(gateway.events.single.title, 'Original title');
+    expect(result.operations.any((item) => item.success), isFalse);
+  });
+
+  test('blocks deletes when the provider cannot enforce ETag preconditions', () async {
+    final gateway = ReadBackCalendarGateway();
+    final start = DateTime(2026, 12, 9, 8);
+    final end = DateTime(2026, 12, 9, 16);
+    gateway.events.add(
+      ManagedCalendarEvent(
+        eventId: 'event-1',
+        syncId: 'sync-1',
+        title: 'Original title',
+        start: start,
+        end: end,
+        etag: 'etag-v1',
+        providerSyncId: 'sync-1',
+      ),
+    );
+    final executor = ResilientCalendarSyncExecutor(
+      gateway: gateway,
+      historyRepository: InMemorySyncHistoryRepository(),
+    );
+
+    final result = await executor.execute(
+      CalendarSyncPlan(
+        inserts: const [],
+        updates: const [],
+        deletes: [
+          CalendarDeleteOperation(
+            eventId: 'event-1',
+            calendarId: 'primary',
+            expectedEtag: 'etag-v1',
+            expectedSyncId: 'sync-1',
+          ),
+        ],
+        timeMin: start.subtract(const Duration(days: 1)),
+        timeMax: end.add(const Duration(days: 1)),
+      ),
+    );
+
+    expect(result.hasFailures, isTrue);
+    expect(gateway.events.single.eventId, 'event-1');
+    expect(result.operations.any((item) => item.success), isFalse);
+  });
+
+  test('reads back every inserted event and persists its provider Event ID', () async {
+    final gateway = ReadBackCalendarGateway();
+    final historyRepository = InMemorySyncHistoryRepository();
+    final executor = ResilientCalendarSyncExecutor(
+      gateway: gateway,
+      historyRepository: historyRepository,
+    );
+    final start = DateTime(2026, 12, 9, 8);
+    final end = DateTime(2026, 12, 9, 16);
+    final command = CalendarSyncCommand(
+      syncId: 'sync-readback-1',
+      title: 'ER เช้า',
+      start: start,
+      end: end,
+    );
+
+    final result = await executor.execute(
+      CalendarSyncPlan(
+        inserts: [command],
+        updates: const [],
+        deletes: const [],
+        scheduleId: 'schedule-readback',
+        timeMin: start.subtract(const Duration(hours: 1)),
+        timeMax: end.add(const Duration(hours: 1)),
+        expectedCommandsBySyncId: {command.syncId: command},
+      ),
+    );
+
+    expect(result.hasFailures, isFalse);
+    expect(result.operations.single.readBackVerified, isTrue);
+    expect(result.operations.single.readBackEventId, 'google-sync-readback-1');
+    expect(result.historyEntry.operations.single.readBackVerified, isTrue);
+    expect(
+      result.historyEntry.operations.single.readBackEventId,
+      'google-sync-readback-1',
+    );
+  });
+
+  test('does not report sync success when provider read-back differs from preview', () async {
+    final gateway = ReadBackCalendarGateway()..mismatchReadBack = true;
+    final executor = ResilientCalendarSyncExecutor(
+      gateway: gateway,
+      historyRepository: InMemorySyncHistoryRepository(),
+    );
+    final start = DateTime(2026, 12, 9, 8);
+    final end = DateTime(2026, 12, 9, 16);
+    final command = CalendarSyncCommand(
+      syncId: 'sync-readback-mismatch',
+      title: 'ER เช้า',
+      start: start,
+      end: end,
+    );
+
+    final result = await executor.execute(
+      CalendarSyncPlan(
+        inserts: [command],
+        updates: const [],
+        deletes: const [],
+        scheduleId: 'schedule-readback',
+        timeMin: start.subtract(const Duration(hours: 1)),
+        timeMax: end.add(const Duration(hours: 1)),
+        expectedCommandsBySyncId: {command.syncId: command},
+      ),
+    );
+
+    expect(result.hasFailures, isTrue);
+    expect(result.historyEntry.status, SyncHistoryStatus.failure);
+    expect(result.operations.single.readBackVerified, isFalse);
+    expect(
+      result.operations.single.message,
+      contains('does not match the confirmed event content'),
+    );
+  });
+
+  test('verifies unchanged events even when the plan has no write operations', () async {
+    final gateway = ReadBackCalendarGateway();
+    final start = DateTime(2026, 12, 9, 8);
+    final end = DateTime(2026, 12, 9, 16);
+    final command = CalendarSyncCommand(
+      syncId: 'sync-unchanged',
+      title: 'ER เช้า',
+      start: DateTime(2026, 12, 9, 8),
+      end: DateTime(2026, 12, 9, 16),
+    );
+    gateway.events.add(
+      ManagedCalendarEvent(
+        eventId: 'google-unchanged',
+        syncId: command.syncId,
+        title: command.title,
+        start: command.start,
+        end: command.end,
+      ),
+    );
+    final executor = ResilientCalendarSyncExecutor(
+      gateway: gateway,
+      historyRepository: InMemorySyncHistoryRepository(),
+    );
+
+    final result = await executor.execute(
+      CalendarSyncPlan(
+        inserts: const [],
+        updates: const [],
+        deletes: const [],
+        scheduleId: 'schedule-readback',
+        timeMin: start.subtract(const Duration(hours: 1)),
+        timeMax: end.add(const Duration(hours: 1)),
+        expectedCommandsBySyncId: {command.syncId: command},
+      ),
+    );
+
+    expect(result.hasFailures, isFalse);
+    expect(result.operations.single.type, CalendarSyncOperationType.verify);
+    expect(result.operations.single.readBackVerified, isTrue);
+    expect(result.operations.single.readBackEventId, 'google-unchanged');
+  });
+
   test('retries a temporary failure and records successful history', () async {
     final gateway = FlakyCalendarGateway();
     final historyRepository = InMemorySyncHistoryRepository();

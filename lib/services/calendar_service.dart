@@ -30,7 +30,36 @@ abstract interface class LegacyCalendarGateway {
   Future<void> deleteEvent(http.Client client, {required String eventId});
 }
 
-class CalendarService implements LegacyCalendarGateway {
+/// Conditional write capability for legacy conflict actions. Implementations
+/// must compare the preview ETag and, for managed duplicates, re-check ownership
+/// before sending an If-Match mutation.
+abstract interface class ConditionalLegacyCalendarGateway {
+  Future<List<ManagedCalendarDuplicateEvent>> findManagedDuplicateEventSnapshots(
+    http.Client client, {
+    required int year,
+    required int month,
+    required List<Shift> desiredShifts,
+  });
+
+  Future<void> deleteEventConditionally(
+    http.Client client, {
+    required String eventId,
+    required String expectedEtag,
+    String? expectedManagedKey,
+  });
+
+  Future<void> appendTimelineRecordConditionally(
+    http.Client client, {
+    required String eventId,
+    required String expectedEtag,
+    required String expectedSummary,
+    required DateTime expectedStart,
+    required String record,
+  });
+}
+
+class CalendarService
+    implements LegacyCalendarGateway, ConditionalLegacyCalendarGateway {
   const CalendarService();
 
   static const sourceApp = 'phakphum_shift_calendar';
@@ -114,6 +143,7 @@ class CalendarService implements LegacyCalendarGateway {
             end: wallEnd,
             legacyKey: _legacyKey(summary ?? '', wallStart),
             htmlLink: event.htmlLink,
+            etag: event.etag,
           ),
         );
       }
@@ -166,6 +196,22 @@ class CalendarService implements LegacyCalendarGateway {
     required int month,
     required List<Shift> desiredShifts,
   }) async {
+    final snapshots = await findManagedDuplicateEventSnapshots(
+      client,
+      year: year,
+      month: month,
+      desiredShifts: desiredShifts,
+    );
+    return List.unmodifiable(snapshots.map((item) => item.eventId));
+  }
+
+  @override
+  Future<List<ManagedCalendarDuplicateEvent>> findManagedDuplicateEventSnapshots(
+    http.Client client, {
+    required int year,
+    required int month,
+    required List<Shift> desiredShifts,
+  }) async {
     final api = calendar.CalendarApi(client);
     final start = DateTime.utc(
       year,
@@ -212,8 +258,9 @@ class CalendarService implements LegacyCalendarGateway {
       pageToken = page.nextPageToken;
     } while (pageToken != null && pageToken.isNotEmpty);
 
-    final duplicates = <String>[];
-    for (final eventsById in byManagedKey.values) {
+    final duplicates = <ManagedCalendarDuplicateEvent>[];
+    for (final entry in byManagedKey.entries) {
+      final eventsById = entry.value;
       if (eventsById.length < 2) continue;
       final events = eventsById.values.toList()
         ..sort((left, right) => left.id!.compareTo(right.id!));
@@ -222,10 +269,18 @@ class CalendarService implements LegacyCalendarGateway {
       );
       final retainedIndex = exactIndex < 0 ? 0 : exactIndex;
       for (var index = 0; index < events.length; index++) {
-        if (index != retainedIndex) duplicates.add(events[index].id!);
+        if (index == retainedIndex) continue;
+        final event = events[index];
+        duplicates.add(
+          ManagedCalendarDuplicateEvent(
+            eventId: event.id!,
+            managedKey: entry.key,
+            etag: event.etag,
+          ),
+        );
       }
     }
-    duplicates.sort();
+    duplicates.sort((left, right) => left.eventId.compareTo(right.eventId));
     return List.unmodifiable(duplicates);
   }
 
@@ -251,9 +306,161 @@ class CalendarService implements LegacyCalendarGateway {
     http.Client client, {
     required String eventId,
   }) async {
-    await calendar.CalendarApi(
+    throw UnsupportedError(
+      'Unconditional Calendar deletes are disabled; use deleteEventConditionally.',
+    );
+  }
+
+  @override
+  Future<void> deleteEventConditionally(
+    http.Client client, {
+    required String eventId,
+    required String expectedEtag,
+    String? expectedManagedKey,
+  }) async {
+    if (expectedEtag.trim().isEmpty) {
+      throw ArgumentError.value(expectedEtag, 'expectedEtag', 'Required');
+    }
+    final current = await calendar.CalendarApi(client).events.get(
+      'primary',
+      eventId,
+    );
+    if (current.etag != expectedEtag) {
+      throw StateError(
+        'Google Calendar event changed after preview; refresh before deleting.',
+      );
+    }
+    if (expectedManagedKey != null &&
+        _managedKeyForEvent(current) != expectedManagedKey) {
+      throw StateError(
+        'Google Calendar event no longer matches the managed duplicate preview.',
+      );
+    }
+    await _sendConditionalEventRequest(
       client,
-    ).events.delete('primary', eventId, sendUpdates: 'none');
+      method: 'DELETE',
+      eventId: eventId,
+      expectedEtag: expectedEtag,
+    );
+    final readBack = await client.get(_eventUri(eventId));
+    if (readBack.statusCode == 404 || readBack.statusCode == 410) return;
+    if (readBack.statusCode == 200) {
+      throw StateError(
+        'Google Calendar event still exists after conditional delete.',
+      );
+    }
+    if (readBack.statusCode >= 400) {
+      throw StateError(
+        'Google Calendar delete read-back failed with HTTP ${readBack.statusCode}.',
+      );
+    }
+  }
+
+  @override
+  Future<void> appendTimelineRecordConditionally(
+    http.Client client, {
+    required String eventId,
+    required String expectedEtag,
+    required String expectedSummary,
+    required DateTime expectedStart,
+    required String record,
+  }) async {
+    if (expectedEtag.trim().isEmpty) {
+      throw ArgumentError.value(expectedEtag, 'expectedEtag', 'Required');
+    }
+    final event = await calendar.CalendarApi(client).events.get(
+      'primary',
+      eventId,
+    );
+    if (event.etag != expectedEtag ||
+        (event.summary ?? '').trim() != expectedSummary.trim()) {
+      throw StateError(
+        'Google Calendar event changed after Timeline preview; refresh before updating.',
+      );
+    }
+    final start = event.start?.dateTime;
+    if (start == null ||
+        start.toUtc().difference(expectedStart.toUtc()).inMinutes.abs() > 1) {
+      throw StateError(
+        'Google Calendar event no longer matches the Timeline target.',
+      );
+    }
+    event.description = withTimelineRecord(
+      event.description?.trim() ?? '',
+      record,
+    );
+    await _sendConditionalEventRequest(
+      client,
+      method: 'PUT',
+      eventId: eventId,
+      expectedEtag: expectedEtag,
+      body: event.toJson(),
+    );
+    final readBackResponse = await client.get(_eventUri(eventId));
+    if (readBackResponse.statusCode != 200) {
+      throw StateError(
+        'Google Calendar Timeline read-back failed with HTTP ${readBackResponse.statusCode}.',
+      );
+    }
+    final readBack = jsonDecode(readBackResponse.body) as Map<String, Object?>;
+    final readBackDescription = readBack['description']?.toString() ?? '';
+    final readBackEtag = readBack['etag']?.toString() ?? '';
+    if (readBack['id'] != eventId ||
+        readBackEtag.isEmpty ||
+        !readBackDescription.contains(record) ||
+        (readBack['summary']?.toString() ?? '').trim() != expectedSummary.trim()) {
+      throw StateError(
+        'Google Calendar Timeline update did not match its read-back.',
+      );
+    }
+  }
+
+  Future<void> _sendConditionalEventRequest(
+    http.Client client, {
+    required String method,
+    required String eventId,
+    required String expectedEtag,
+    Map<String, Object?>? body,
+  }) async {
+    final request = http.Request(
+      method,
+      _eventUri(eventId, sendUpdatesNone: true),
+    )..headers['If-Match'] = expectedEtag;
+    if (body != null) {
+      request.headers['content-type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
+    final response = await http.Response.fromStream(await client.send(request));
+    if (response.statusCode == 412) {
+      throw StateError(
+        'Google Calendar rejected a stale ETag precondition; refresh and review again.',
+      );
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError(
+        'Conditional Google Calendar $method failed with HTTP ${response.statusCode}.',
+      );
+    }
+  }
+
+  Uri _eventUri(String eventId, {bool sendUpdatesNone = false}) {
+    return Uri.https(
+      'www.googleapis.com',
+      '/calendar/v3/calendars/primary/events/${Uri.encodeComponent(eventId)}',
+      sendUpdatesNone ? {'sendUpdates': 'none'} : null,
+    );
+  }
+
+  String? _managedKeyForEvent(calendar.Event event) {
+    final properties = event.extendedProperties?.private;
+    final syncId = properties?['sceSyncId']?.trim() ?? '';
+    final sourceAppValue = properties?['sourceApp']?.trim() ?? '';
+    final sourceKey = properties?['sourceKey']?.trim() ?? '';
+    if (syncId.isNotEmpty) return 'sync:$syncId';
+    if (sourceAppValue == sourceApp && sourceKey.isNotEmpty) {
+      return 'source:$sourceKey';
+    }
+    return null;
   }
 
   static String keyFor(Shift shift) =>

@@ -10,7 +10,7 @@ packages:
     source: hosted
     version: "1.0.7"
   archive:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: archive
       sha256: cb6a278ef2dbb298455e1a713bda08524a175630ec643a242c399c932a0a1f7d
@@ -105,6 +105,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.19.1"
+  crop_your_image:
+    dependency: "direct main"
+    description:
+      name: crop_your_image
+      sha256: "8cd2936d5e2f1a23b330390df0c7e59d685892d63f374196e498905e0896cc2c"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.0.1"
   cross_file:
     dependency: transitive
     description:
@@ -432,37 +440,13 @@ packages:
     source: hosted
     version: "4.1.2"
   image:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: image
       sha256: f31d52537dc417fdcde36088fdf11d191026fd5e4fae742491ebd40e5a8bea7d
       url: "https://pub.dev"
     source: hosted
     version: "4.3.0"
-  image_cropper_gdx_plus:
-    dependency: "direct main"
-    description:
-      name: image_cropper_gdx_plus
-      sha256: f9f367c7faec8a15609fdaa93565d3e3acf84ed9b8bf55130af57aac2d34345e
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.0"
-  image_cropper_gdx_plus_for_web:
-    dependency: transitive
-    description:
-      name: image_cropper_gdx_plus_for_web
-      sha256: b308bf4020d2524405afbe9e2ffe7cd85fd92bd8811fac46eccddd4c1aea5ca9
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.0"
-  image_cropper_gdx_plus_platform_interface:
-    dependency: transitive
-    description:
-      name: image_cropper_gdx_plus_platform_interface
-      sha256: "7a7971a90bcc2115ad39f8d9f2e7c87796774e282a1c772828b666b8437193f0"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.0"
   image_picker:
     dependency: "direct main"
     description:
@@ -1049,7 +1033,7 @@ packages:
     source: hosted
     version: "1.1.0"
   xml:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: xml
       sha256: "971043b3a0d3da28727e40ed3e0b5d18b742fa5a68665cca88e74b7876d5e025"

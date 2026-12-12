@@ -1268,6 +1268,73 @@ class ShiftWorkConfirmationApiTest extends TestCase
             ->assertJsonPath('data.snapshot.lines.0.amount', '875.0000');
     }
 
+    public function test_assignment_bound_shift_pay_calculation_holds_shared_locks_on_approved_source_evidence(): void
+    {
+        if (DB::connection()->getDriverName() !== 'mysql') {
+            $this->markTestSkipped('Shared-row lock SQL is verified by the MySQL 8.4 compatibility suite.');
+        }
+
+        $organizationId = $this->createOrganizationWithMember();
+        $this->configureSchedule($organizationId);
+
+        $confirmation = $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations",
+            $this->confirmationPayload(),
+            $this->auth('member-token') + ['Idempotency-Key' => 'locked-evidence-confirmation-001'],
+        )->assertCreated()->json('data');
+
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/work-confirmations/{$confirmation['id']}/approve",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk();
+
+        $this->putJson('/api/v1/shift-pay/profile', [
+            'mode' => 'organization',
+            'expected_version' => 0,
+            'organization_id' => $organizationId,
+        ], $this->auth('member-token'))->assertOk();
+
+        DB::connection()->flushQueryLog();
+        DB::connection()->enableQueryLog();
+        try {
+            $this->postJson('/api/v1/shift-pay/calculations', [
+                'date' => '2026-11-28',
+                'employment_type' => 'dailyPaid',
+                'shift_type_id' => 'night',
+                'hours' => 8,
+                'location' => 'Ward A',
+                'work_confirmation_id' => $confirmation['id'],
+            ], $this->auth('member-token') + [
+                'Idempotency-Key' => 'locked-evidence-calculation-001',
+            ])->assertCreated();
+            $queries = DB::connection()->getQueryLog();
+        } finally {
+            DB::connection()->disableQueryLog();
+        }
+
+        $tables = [
+            'shift_work_confirmations',
+            'organization_schedule_links',
+            'schedule_records',
+        ];
+        foreach ($tables as $table) {
+            $hasSharedLock = collect($queries)->contains(function (array $query) use ($table): bool {
+                $sql = strtolower($query['query']);
+                $readsTable = str_contains($sql, 'from `'.$table.'`') ||
+                    str_contains($sql, 'from '.$table.' ');
+                $hasLock = str_contains($sql, 'lock in share mode') ||
+                    preg_match('/\\bfor share\\b/i', $sql) === 1;
+
+                return $readsTable && $hasLock;
+            });
+            $this->assertTrue(
+                $hasSharedLock,
+                "Assignment-bound calculation must hold a shared lock while reading {$table}.",
+            );
+        }
+    }
+
     private function createOrganizationWithMember(): string
     {
         $organization = $this->postJson('/api/v1/organizations', [

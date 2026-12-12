@@ -10,6 +10,11 @@ class ShiftParserInput {
     required this.timeZone,
     required this.cells,
     this.sourceLocationKind = RosterSourceLocationKind.originalGridCell,
+    this.sourceRegionId,
+    this.sourceRegionStartRow,
+    this.sourceRegionEndRow,
+    this.sourceRegionStartColumn,
+    this.sourceRegionEndColumn,
   });
 
   final String spreadsheetId;
@@ -20,4 +25,10 @@ class ShiftParserInput {
   final List<NormalizedCell> cells;
   /// Classification of the coordinates attached to normalized cells.
   final RosterSourceLocationKind sourceLocationKind;
+  /// Explicitly accepted region identity; null means the source remains unsplit.
+  final String? sourceRegionId;
+  final int? sourceRegionStartRow;
+  final int? sourceRegionEndRow;
+  final int? sourceRegionStartColumn;
+  final int? sourceRegionEndColumn;
 }

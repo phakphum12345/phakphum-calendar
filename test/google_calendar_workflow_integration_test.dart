@@ -269,6 +269,7 @@ void main() {
           end: desired.end,
           description: desired.description,
           colorId: desired.colorId,
+          etag: 'legacy-etag',
         ),
       ],
     );
@@ -317,6 +318,7 @@ void main() {
           title: '${desired.first.title} (OLD)',
           start: desired.first.start,
           end: desired.first.end,
+          etag: 'obsolete-legacy-etag',
         ),
       ],
     );
@@ -330,6 +332,8 @@ void main() {
           end: candidate.end,
           description: candidate.description,
           colorId: candidate.colorId,
+          etag: 'managed-etag-${candidate.syncId}',
+          providerSyncId: candidate.syncId,
         ),
       ),
     );
@@ -375,6 +379,8 @@ void main() {
             end: candidate.end,
             description: candidate.description,
             colorId: candidate.colorId,
+            etag: 'managed-etag-${candidate.syncId}',
+            providerSyncId: candidate.syncId,
           ),
         ManagedCalendarEvent(
           eventId: 'managed-z-duplicate',
@@ -384,6 +390,8 @@ void main() {
           end: duplicateCandidate.end,
           description: duplicateCandidate.description,
           colorId: duplicateCandidate.colorId,
+          etag: 'duplicate-etag',
+          providerSyncId: duplicateCandidate.syncId,
         ),
       ]);
       final dependencies = AppDependencies(
@@ -422,6 +430,8 @@ void main() {
       start: DateTime(2026, 10, 1, 8),
       end: DateTime(2026, 10, 1, 20),
       description: 'Keep this event',
+      etag: 'historical-etag',
+      providerSyncId: 'sce-historical-event',
     );
     gateway.events.add(historical);
     final dependencies = AppDependencies(
@@ -464,7 +474,10 @@ void main() {
 }
 
 class _CalendarGateway
-    implements CalendarSyncGateway, ComparableCalendarEventGateway {
+    implements
+        CalendarSyncGateway,
+        ComparableCalendarEventGateway,
+        ConditionalCalendarSyncGateway {
   _CalendarGateway({this.calls, List<ManagedCalendarEvent>? legacyEvents})
     : legacyEvents = legacyEvents ?? [];
 
@@ -511,6 +524,8 @@ class _CalendarGateway
       start: command.start,
       end: command.end,
       description: command.description,
+      etag: 'etag-${command.syncId}',
+      providerSyncId: command.syncId,
     );
     events.add(event);
     return event;
@@ -520,7 +535,49 @@ class _CalendarGateway
   Future<ManagedCalendarEvent> update({
     required String eventId,
     required CalendarSyncCommand command,
+  }) {
+    throw UnsupportedError('Unconditional Calendar updates are disabled.');
+  }
+
+  @override
+  Future<void> delete({
+    required String eventId,
+    String calendarId = 'primary',
+  }) {
+    throw UnsupportedError('Unconditional Calendar deletes are disabled.');
+  }
+
+  ManagedCalendarEvent _findEvent(String eventId) {
+    for (final event in [...events, ...legacyEvents]) {
+      if (event.eventId == eventId) return event;
+    }
+    throw StateError('Calendar event $eventId was not found.');
+  }
+
+  void _verifyPreconditions(
+    ManagedCalendarEvent event, {
+    required String expectedEtag,
+    required String? expectedSyncId,
+  }) {
+    if (event.etag != expectedEtag ||
+        event.providerSyncId != expectedSyncId) {
+      throw StateError('Calendar ETag or managed identity changed.');
+    }
+  }
+
+  @override
+  Future<ManagedCalendarEvent> updateConditionally({
+    required String eventId,
+    required String expectedEtag,
+    required String? expectedSyncId,
+    required CalendarSyncCommand command,
   }) async {
+    final existing = _findEvent(eventId);
+    _verifyPreconditions(
+      existing,
+      expectedEtag: expectedEtag,
+      expectedSyncId: expectedSyncId,
+    );
     executionCount++;
     updateCount++;
     final event = ManagedCalendarEvent(
@@ -530,6 +587,9 @@ class _CalendarGateway
       start: command.start,
       end: command.end,
       description: command.description,
+      colorId: command.colorId,
+      etag: 'etag-$eventId-$updateCount',
+      providerSyncId: command.syncId,
     );
     final index = events.indexWhere((item) => item.eventId == eventId);
     if (index >= 0) {
@@ -542,10 +602,18 @@ class _CalendarGateway
   }
 
   @override
-  Future<void> delete({
+  Future<void> deleteConditionally({
     required String eventId,
-    String calendarId = 'primary',
+    required String calendarId,
+    required String expectedEtag,
+    required String? expectedSyncId,
   }) async {
+    final existing = _findEvent(eventId);
+    _verifyPreconditions(
+      existing,
+      expectedEtag: expectedEtag,
+      expectedSyncId: expectedSyncId,
+    );
     executionCount++;
     events.removeWhere((event) => event.eventId == eventId);
     legacyEvents.removeWhere((event) => event.eventId == eventId);

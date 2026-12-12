@@ -1,6 +1,9 @@
 import '../../../domain/entities/employee.dart';
 import '../../../domain/entities/shift_template.dart';
 import '../domain/monthly_roster_section.dart';
+import '../domain/roster_region_candidate.dart';
+import '../domain/grid_roster_section_context.dart';
+import '../domain/roster_source_location.dart';
 import 'grid_roster_employee_identity_resolver.dart';
 import 'monthly_roster_section_parser.dart';
 import 'monthly_roster_section_safety.dart';
@@ -12,12 +15,16 @@ class GridRosterAssignmentReview {
     required this.identity,
     required this.shiftRule,
     required this.sectionBlocked,
+    this.contextId,
+    this.context,
   });
 
   final MonthlyRosterAssignment source;
   final EmployeeIdentityResolution identity;
   final MonthlyRosterShiftRuleResolution shiftRule;
   final bool sectionBlocked;
+  final String? contextId;
+  final GridRosterSectionContext? context;
 
   /// A review item is never directly committable.
   bool get canCommit => false;
@@ -28,10 +35,14 @@ class GridRosterSectionReview {
   GridRosterSectionReview({
     required this.assessment,
     required List<GridRosterAssignmentReview> assignments,
+    this.context,
+    this.contextConfigured = false,
   }) : assignments = List.unmodifiable(assignments);
 
   final MonthlyRosterSectionAssessment assessment;
   final List<GridRosterAssignmentReview> assignments;
+  final GridRosterSectionContext? context;
+  final bool contextConfigured;
 }
 
 /// Immutable, source- and target-bound Grid review snapshot.
@@ -46,8 +57,14 @@ class GridRosterReviewSession {
     required List<GridRosterSectionReview> sections,
     this.sourceSheetCount = 0,
     List<String> warnings = const [],
+    List<RosterSourceObservation> sourceObservations = const [],
+    List<RosterRegionCandidate> regionCandidates = const [],
+    this.imageProvenance,
+    this.contextIsolationEnabled = false,
   }) : sections = List.unmodifiable(sections),
-       warnings = List.unmodifiable(warnings);
+       warnings = List.unmodifiable(warnings),
+       sourceObservations = List.unmodifiable(sourceObservations),
+       regionCandidates = List.unmodifiable(regionCandidates);
 
   final String sourceFingerprint;
   final String targetScheduleId;
@@ -55,6 +72,13 @@ class GridRosterReviewSession {
   final List<GridRosterSectionReview> sections;
   final int sourceSheetCount;
   final List<String> warnings;
+  /// Provider geometry retained as evidence, not promoted to assignment cells.
+  final List<RosterSourceObservation> sourceObservations;
+  /// Source-coordinate region hypotheses; none is accepted as a context here.
+  final List<RosterRegionCandidate> regionCandidates;
+  final RosterImageProvenance? imageProvenance;
+  /// True when strict per-section isolation is active, even if none are configured yet.
+  final bool contextIsolationEnabled;
 
   List<GridRosterAssignmentReview> get assignments => [
     for (final section in sections) ...section.assignments,
@@ -88,17 +112,45 @@ class GridRosterReviewSessionBuilder {
     required String sourceFingerprint,
     required String targetScheduleId,
     required String targetScheduleRevision,
+    Map<String, GridRosterSectionContext> sectionContexts = const {},
+    bool? contextIsolationEnabled,
   }) {
     _requireValue(sourceFingerprint, 'sourceFingerprint');
     _requireValue(targetScheduleId, 'targetScheduleId');
     _requireValue(targetScheduleRevision, 'targetScheduleRevision');
 
+    final isolateSections = contextIsolationEnabled ?? sectionContexts.isNotEmpty;
     final employeeSnapshot = employees.toList(growable: false);
     final templateSnapshot = shiftTemplates.toList(growable: false);
     final sections = <GridRosterSectionReview>[];
 
     for (final section in report.sections) {
       final assessment = sectionClassifier.assess(section);
+      final contextId = GridRosterSectionContext.idFor(section);
+      final context = sectionContexts[contextId];
+      if (context != null && context.id != contextId) {
+        throw ArgumentError.value(
+          context.id,
+          'sectionContexts[$contextId].id',
+          'Context id must match the source section identity.',
+        );
+      }
+      // When context isolation is enabled, an unconfigured section fails
+      // closed: no staff or shift definitions leak in from another context.
+      final scopedEmployees = !isolateSections
+          ? employeeSnapshot
+          : context == null
+              ? const <Employee>[]
+              : employeeSnapshot
+                  .where((employee) => context.employeeIds.contains(employee.id))
+                  .toList(growable: false);
+      final scopedTemplates = !isolateSections
+          ? templateSnapshot
+          : context == null
+              ? const <ShiftTemplate>[]
+              : templateSnapshot
+                  .where((template) => context.shiftTemplateIds.contains(template.id))
+                  .toList(growable: false);
       final blocked =
           assessment.readiness == MonthlyRosterSectionReadiness.blockedDate ||
           assessment.readiness == MonthlyRosterSectionReadiness.unsupported;
@@ -107,13 +159,15 @@ class GridRosterReviewSessionBuilder {
           source: assignment,
           identity: identityResolver.resolve(
             sourceName: assignment.workerName,
-            employees: employeeSnapshot,
+            employees: scopedEmployees,
           ),
           shiftRule: shiftAdapter.resolveRuleForLabel(
             assignment.rowLabel,
-            shiftTemplates: templateSnapshot,
+            shiftTemplates: scopedTemplates,
           ),
           sectionBlocked: blocked,
+          contextId: contextId,
+          context: context,
         );
       }).toList(growable: false);
 
@@ -121,6 +175,8 @@ class GridRosterReviewSessionBuilder {
         GridRosterSectionReview(
           assessment: assessment,
           assignments: assignments,
+          context: context,
+          contextConfigured: !isolateSections || context != null,
         ),
       );
     }
@@ -132,6 +188,10 @@ class GridRosterReviewSessionBuilder {
       sections: sections,
       sourceSheetCount: report.sourceSheetCount,
       warnings: report.warnings,
+      sourceObservations: report.sourceObservations,
+      regionCandidates: report.regionCandidates,
+      imageProvenance: report.imageProvenance,
+      contextIsolationEnabled: isolateSections,
     );
   }
 

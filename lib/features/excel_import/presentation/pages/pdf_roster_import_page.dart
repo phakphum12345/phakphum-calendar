@@ -1,0 +1,296 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+
+import '../../application/roster_ocr.dart';
+import '../../application/roster_ocr_result.dart';
+import '../../data/pdf_roster_page_rasterizer.dart';
+import '../../domain/import_file.dart';
+import '../../../shift_parser/domain/roster_source_location.dart';
+import '../../../shift_parser/application/grid_roster_import_workflow.dart';
+
+typedef PdfRosterFilePicker = Future<ImportFile?> Function();
+typedef PdfRosterOcrRecognizer = Future<RosterOcrResult> Function(
+  Uint8List imageBytes,
+);
+
+class PdfRosterImportCapture {
+  const PdfRosterImportCapture({
+    required this.sourceFileName,
+    required this.sourceFingerprint,
+    required this.pages,
+    required this.pageImages,
+  });
+
+  final String sourceFileName;
+  final String sourceFingerprint;
+  final List<PdfRosterPageOcrInput> pages;
+  final List<RosterPdfPageImage> pageImages;
+}
+
+/// Imports every PDF page as an independent OCR source unit. Text edits
+/// invalidate provider geometry for that page; page coordinates are never
+/// concatenated or reused across page boundaries.
+class PdfRosterImportPage extends StatefulWidget {
+  const PdfRosterImportPage({
+    this.rasterizer = const PdfRosterPageRasterizer(),
+    this.filePicker,
+    this.ocrRecognizer,
+    super.key,
+  });
+
+  final PdfRosterPageRasterizer rasterizer;
+  final PdfRosterFilePicker? filePicker;
+  final PdfRosterOcrRecognizer? ocrRecognizer;
+
+  @override
+  State<PdfRosterImportPage> createState() => _PdfRosterImportPageState();
+}
+
+class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
+  ImportFile? _sourceFile;
+  List<RosterPdfPageImage> _pages = const [];
+  List<RosterOcrResult> _ocrResults = const [];
+  List<TextEditingController> _textControllers = const [];
+  List<String?> _pageErrors = const [];
+  bool _working = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final controller in _textControllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<ImportFile?> _pickPdfFile() async {
+    final selection = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf'],
+      allowMultiple: false,
+      withData: true,
+    );
+    final file = selection?.files.single;
+    if (file == null) return null;
+    final bytes = file.bytes ?? await file.xFile.readAsBytes();
+    return ImportFile(name: file.name, bytes: bytes);
+  }
+
+  Future<void> _selectPdf() async {
+    if (_working) return;
+    setState(() {
+      _working = true;
+      _error = null;
+    });
+    try {
+      final file = await (widget.filePicker ?? _pickPdfFile)();
+      if (file == null || !mounted) return;
+      if (file.extension.toLowerCase() != 'pdf') {
+        throw const FormatException('กรุณาเลือกไฟล์ PDF');
+      }
+      final pages = await widget.rasterizer.rasterize(file.bytes);
+      final recognizer =
+          widget.ocrRecognizer ?? recognizeRosterImageWithGeometry;
+      final results = <RosterOcrResult>[];
+      final errors = <String?>[];
+      for (final page in pages) {
+        try {
+          results.add(await recognizer(page.pngBytes));
+          errors.add(null);
+        } on Object catch (error) {
+          results.add(RosterOcrResult(text: '', observations: const []));
+          errors.add(error.toString());
+        }
+      }
+      if (!mounted) return;
+      for (final controller in _textControllers) {
+        controller.dispose();
+      }
+      setState(() {
+        _sourceFile = file;
+        _pages = pages;
+        _ocrResults = results;
+        _textControllers = [
+          for (final result in results)
+            TextEditingController(text: result.text),
+        ];
+        _pageErrors = errors;
+      });
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  void _continue() {
+    final file = _sourceFile;
+    if (file == null || _pages.isEmpty || _textControllers.length != _pages.length) {
+      setState(() => _error = 'กรุณาเลือกไฟล์ PDF และตรวจข้อความทุกหน้า');
+      return;
+    }
+    final pages = <PdfRosterPageOcrInput>[];
+    for (var index = 0; index < _pages.length; index++) {
+      final page = _pages[index];
+      final result = _ocrResults[index];
+      final text = _textControllers[index].text;
+      final observations = result.matchesRecognizedText(text)
+          ? [
+              for (var observationIndex = 0;
+                  observationIndex < result.observations.length;
+                  observationIndex++)
+                RosterSourceObservation(
+                  id: result.observations[observationIndex].id ??
+                      'observation-$observationIndex',
+                  text: result.observations[observationIndex].text,
+                  bounds: result.observations[observationIndex].bounds,
+                  confidence: result.observations[observationIndex].confidence,
+                  pageIndex: page.pageIndex,
+                ),
+            ]
+          : const <RosterSourceObservation>[];
+      pages.add(
+        PdfRosterPageOcrInput(
+          pageIndex: page.pageIndex,
+          width: page.width,
+          height: page.height,
+          pageFingerprint: page.pageFingerprint,
+          recognizedText: text,
+          sourceObservations: observations,
+        ),
+      );
+    }
+    Navigator.of(context).pop(
+      PdfRosterImportCapture(
+        sourceFileName: file.name,
+        sourceFingerprint: _pages.first.sourceFingerprint,
+        pages: List.unmodifiable(pages),
+        pageImages: List.unmodifiable(_pages),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Import ตารางเวรจาก PDF')),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'ระบบจะแยก PDF เป็นหน้า ๆ และ OCR ทีละหน้า '
+                    'ไม่รวมข้อความหรือพิกัดข้ามหน้า ตรวจแก้ข้อความได้ก่อนส่งเข้าหน้าตรวจสอบ',
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _working ? null : _selectPdf,
+                    icon: _working
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.picture_as_pdf_outlined),
+                    label: Text(_working ? 'กำลังอ่าน PDF และ OCR…' : 'เลือกไฟล์ PDF'),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  ],
+                  if (_pages.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        '${_sourceFile!.name} • ${_pages.length} หน้า • ทุกหน้าจะถูกส่งเข้าตรวจสอบ',
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _pages.isEmpty
+                  ? const Center(child: Text('ยังไม่ได้เลือก PDF'))
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      itemCount: _pages.length,
+                      itemBuilder: (context, index) {
+                        final page = _pages[index];
+                        final edited = !_ocrResults[index].matchesRecognizedText(
+                          _textControllers[index].text,
+                        );
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  'หน้า ${page.pageIndex + 1} • ${page.width} × ${page.height}',
+                                  style: Theme.of(context).textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 8),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(maxHeight: 260),
+                                  child: Image.memory(
+                                    page.pngBytes,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, _, _) => const Text('ไม่สามารถแสดงภาพหน้านี้ได้'),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: _textControllers[index],
+                                  onChanged: (_) => setState(() {}),
+                                  minLines: 3,
+                                  maxLines: 8,
+                                  decoration: const InputDecoration(
+                                    labelText: 'ข้อความ OCR ของหน้านี้',
+                                    border: OutlineInputBorder(),
+                                  ),
+                                ),
+                                if (_pageErrors[index] != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Text(
+                                      'OCR หน้านี้ไม่สำเร็จ: ${_pageErrors[index]} • สามารถกรอกข้อความเองได้',
+                                      style: TextStyle(
+                                        color: Theme.of(context).colorScheme.error,
+                                      ),
+                                    ),
+                                  ),
+                                if (edited)
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 6),
+                                    child: Text(
+                                      'ข้อความถูกแก้ไขแล้ว: ระบบจะไม่นำพิกัด OCR เดิมของหน้านี้ไปใช้',
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            if (_pages.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: FilledButton(
+                  onPressed: _working ? null : _continue,
+                  child: const Text('ส่งทุกหน้าเข้าตรวจสอบ Grid'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

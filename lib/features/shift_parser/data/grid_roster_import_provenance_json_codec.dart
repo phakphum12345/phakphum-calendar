@@ -31,6 +31,70 @@ class GridRosterImportProvenanceJsonCodec {
       'lifecycle': value.lifecycle.name,
       'acceptedScheduleFingerprint': value.acceptedScheduleFingerprint,
       'sourceRevisionId': value.sourceRevisionId,
+      'imageProvenance': value.imageProvenance?.toMap(),
+      'ocrLayoutReview': value.ocrLayoutReview == null
+          ? null
+          : {
+              'sourceFingerprint': value.ocrLayoutReview!.sourceFingerprint,
+              'coordinateSpace': value.ocrLayoutReview!.coordinateSpace,
+              'orientation': value.ocrLayoutReview!.orientation.name,
+              'dateHeaderIndex': value.ocrLayoutReview!.dateHeaderIndex,
+              'employeeHeaderIndex': value.ocrLayoutReview!.employeeHeaderIndex,
+              'dateHeaderIndices': value.ocrLayoutReview!.dateHeaderIndices,
+              'employeeHeaderIndices': value.ocrLayoutReview!.employeeHeaderIndices,
+              'reviewerId': value.ocrLayoutReview!.reviewerId,
+              'reviewedAtUtc': value.ocrLayoutReview!.reviewedAtUtc.toIso8601String(),
+              'sourceObservationIds': value.ocrLayoutReview!.sourceObservationIds,
+            },
+      'sectionOcrLayoutReviews': [
+        for (final scoped in value.sectionOcrLayoutReviews)
+          {
+            'sectionId': scoped.sectionId,
+            'layoutReview': {
+              'sourceFingerprint': scoped.layoutReview.sourceFingerprint,
+              'coordinateSpace': scoped.layoutReview.coordinateSpace,
+              'orientation': scoped.layoutReview.orientation.name,
+              'dateHeaderIndex': scoped.layoutReview.dateHeaderIndex,
+              'employeeHeaderIndex': scoped.layoutReview.employeeHeaderIndex,
+              'dateHeaderIndices': scoped.layoutReview.dateHeaderIndices,
+              'employeeHeaderIndices': scoped.layoutReview.employeeHeaderIndices,
+              'reviewerId': scoped.layoutReview.reviewerId,
+              'reviewedAtUtc': scoped.layoutReview.reviewedAtUtc.toIso8601String(),
+              'sourceObservationIds': scoped.layoutReview.sourceObservationIds,
+            },
+          },
+      ],
+      'sourceObservations': [
+        for (final observation in value.sourceObservations)
+          {
+            'id': observation.id,
+            'textRedacted': true,
+            'bounds': {
+              'left': observation.bounds.left,
+              'top': observation.bounds.top,
+              'right': observation.bounds.right,
+              'bottom': observation.bounds.bottom,
+            },
+            'confidence': observation.confidence,
+            'pageIndex': observation.pageIndex,
+            'coordinateSpace': observation.coordinateSpace,
+          },
+      ],
+      'regionCandidates': [
+        for (final region in value.regionCandidates)
+          {
+            'regionId': region.regionId,
+            'sheetId': region.sheetId,
+            'sheetTitle': region.sheetTitle,
+            'startRow': region.startRow,
+            'endRow': region.endRow,
+            'startColumn': region.startColumn,
+            'endColumn': region.endColumn,
+            'blankRowGaps': region.blankRowGaps,
+            'blankColumnGaps': region.blankColumnGaps,
+            'evidence': region.evidence,
+          },
+      ],
       'sections': [
         for (final section in value.sections)
           {
@@ -39,7 +103,18 @@ class GridRosterImportProvenanceJsonCodec {
             'readinessCode': section.readinessCode,
             'startDate': _dateOnly(section.startDate),
             'endDate': _dateOnly(section.endDate),
+            'sourceSpreadsheetId': section.sourceSpreadsheetId,
+            'sourceSheetId': section.sourceSheetId,
+            'sourceSheetTitle': section.sourceSheetTitle,
+            'sourcePageIndex': section.sourcePageIndex,
+            'sourcePageFingerprint': section.sourcePageFingerprint,
+            'sourceRegionId': section.sourceRegionId,
+            'sourceRegionStartRow': section.sourceRegionStartRow,
+            'sourceRegionEndRow': section.sourceRegionEndRow,
+            'sourceRegionStartColumn': section.sourceRegionStartColumn,
+            'sourceRegionEndColumn': section.sourceRegionEndColumn,
             'reasonCodes': section.reasonCodes,
+            'ocrObservationIds': section.ocrObservationIds,
           },
       ],
       'assignments': [
@@ -48,6 +123,7 @@ class GridRosterImportProvenanceJsonCodec {
             'sourceAssignmentId': assignment.sourceAssignmentId,
             'sectionId': assignment.sectionId,
             'sourceCellReference': assignment.sourceCellReference,
+            'sourcePageIndex': assignment.sourcePageIndex,
             'sourceLocationKind': assignment.sourceLocationKind?.name,
             'sourceBounds': assignment.sourceBounds == null
                 ? null
@@ -64,6 +140,25 @@ class GridRosterImportProvenanceJsonCodec {
             'shiftRuleKind': assignment.shiftRuleKind.name,
             'reviewerId': assignment.reviewerId,
             'reviewedAtUtc': assignment.reviewedAtUtc?.toUtc().toIso8601String(),
+            'ocrCellMapping': assignment.ocrCellMapping == null ? null : {
+              'sourceAssignmentId': assignment.ocrCellMapping!.sourceAssignmentId,
+              'sourceFingerprint': assignment.ocrCellMapping!.sourceFingerprint,
+              'coordinateSpace': assignment.ocrCellMapping!.coordinateSpace,
+              'dateObservationIds': assignment.ocrCellMapping!.dateObservationIds,
+              'employeeObservationIds': assignment.ocrCellMapping!.employeeObservationIds,
+              'shiftObservationIds': assignment.ocrCellMapping!.shiftObservationIds,
+              'reviewerId': assignment.ocrCellMapping!.reviewerId,
+              'reviewedAtUtc': assignment.ocrCellMapping!.reviewedAtUtc.toIso8601String(),
+              'dateCellBounds': _sourceBoundsMap(
+                assignment.ocrCellMapping!.dateCellBounds,
+              ),
+              'employeeCellBounds': _sourceBoundsMap(
+                assignment.ocrCellMapping!.employeeCellBounds,
+              ),
+              'shiftCellBounds': _sourceBoundsMap(
+                assignment.ocrCellMapping!.shiftCellBounds,
+              ),
+            },
           },
       ],
       'diagnostics': [
@@ -93,6 +188,11 @@ class GridRosterImportProvenanceJsonCodec {
       );
     }
     final json = _object(root['provenance'], r'$.provenance');
+    final sourceObservations = json['sourceObservations'] == null
+        ? const <RosterSourceObservation>[]
+        : _array(json, 'sourceObservations', r'$.provenance.sourceObservations')
+              .map((entry) => _sourceObservation(entry, r'$.provenance.sourceObservations[]'))
+              .toList(growable: false);
     final sections = _array(json, 'sections', r'$.provenance.sections')
         .asMap()
         .entries
@@ -107,10 +207,58 @@ class GridRosterImportProvenanceJsonCodec {
             readinessCode: _string(item, 'readinessCode', '$path.readinessCode'),
             startDate: start,
             endDate: end,
+            sourceSpreadsheetId: _optionalString(item, 'sourceSpreadsheetId', path),
+            sourceSheetId: _optionalInteger(item, 'sourceSheetId', '$path.sourceSheetId'),
+            sourceSheetTitle: _optionalString(item, 'sourceSheetTitle', path),
+            sourcePageIndex: _optionalInteger(item, 'sourcePageIndex', '$path.sourcePageIndex'),
+            sourcePageFingerprint: _optionalString(item, 'sourcePageFingerprint', path),
+            sourceRegionId: _optionalString(item, 'sourceRegionId', path),
+            sourceRegionStartRow: _optionalInteger(item, 'sourceRegionStartRow', '$path.sourceRegionStartRow'),
+            sourceRegionEndRow: _optionalInteger(item, 'sourceRegionEndRow', '$path.sourceRegionEndRow'),
+            sourceRegionStartColumn: _optionalInteger(item, 'sourceRegionStartColumn', '$path.sourceRegionStartColumn'),
+            sourceRegionEndColumn: _optionalInteger(item, 'sourceRegionEndColumn', '$path.sourceRegionEndColumn'),
             reasonCodes: _stringList(item, 'reasonCodes', '$path.reasonCodes'),
+            ocrObservationIds: _optionalStringList(
+              item,
+              'ocrObservationIds',
+              '$path.ocrObservationIds',
+            ) ?? const [],
           );
         })
         .toList(growable: false);
+    final regionCandidates = json['regionCandidates'] == null
+        ? const <GridRosterProvenanceRegionCandidate>[]
+        : _array(
+            json,
+            'regionCandidates',
+            r'$.provenance.regionCandidates',
+          ).map((entry) {
+            const path = r'$.provenance.regionCandidates[]';
+            final item = _object(entry, path);
+            return GridRosterProvenanceRegionCandidate(
+              regionId: _string(item, 'regionId', '$path.regionId'),
+              sheetId: _integer(item, 'sheetId', '$path.sheetId'),
+              sheetTitle: _string(item, 'sheetTitle', '$path.sheetTitle'),
+              startRow: _integer(item, 'startRow', '$path.startRow'),
+              endRow: _integer(item, 'endRow', '$path.endRow'),
+              startColumn: _integer(item, 'startColumn', '$path.startColumn'),
+              endColumn: _integer(item, 'endColumn', '$path.endColumn'),
+              blankRowGaps: _optionalIntegerList(
+                    item,
+                    'blankRowGaps',
+                    '$path.blankRowGaps',
+                  ) ??
+                  const [],
+              blankColumnGaps: _optionalIntegerList(
+                    item,
+                    'blankColumnGaps',
+                    '$path.blankColumnGaps',
+                  ) ??
+                  const [],
+              evidence:
+                  _optionalStringList(item, 'evidence', path) ?? const [],
+            );
+          }).toList(growable: false);
     final assignments = _array(
       json,
       'assignments',
@@ -122,6 +270,7 @@ class GridRosterImportProvenanceJsonCodec {
         sourceAssignmentId: _string(item, 'sourceAssignmentId', '$path.sourceAssignmentId'),
         sectionId: _string(item, 'sectionId', '$path.sectionId'),
         sourceCellReference: _optionalString(item, 'sourceCellReference', path),
+        sourcePageIndex: _optionalInteger(item, 'sourcePageIndex', '$path.sourcePageIndex'),
         sourceLocationKind: _optionalEnumValue(
           RosterSourceLocationKind.values,
           item['sourceLocationKind'],
@@ -143,6 +292,12 @@ class GridRosterImportProvenanceJsonCodec {
         ),
         reviewerId: _optionalString(item, 'reviewerId', path),
         reviewedAtUtc: _optionalTimestamp(item, 'reviewedAtUtc', path),
+        // Older schema-one records may retain a semantic mapping after
+        // source observations were omitted. Such mappings cannot be
+        // independently verified, so do not restore dangling evidence.
+        ocrCellMapping: sourceObservations.isEmpty
+            ? null
+            : _optionalOcrCellMapping(item['ocrCellMapping'], '$path.ocrCellMapping'),
       );
     }).toList(growable: false);
     final diagnostics = _array(
@@ -186,11 +341,82 @@ class GridRosterImportProvenanceJsonCodec {
         'sourceRevisionId',
         r'$.provenance',
       ),
+      imageProvenance: _optionalImageProvenance(
+        json['imageProvenance'],
+        r'$.provenance.imageProvenance',
+      ),
+      // Layout decisions are only actionable when their source observations
+      // are present. Older schema-one envelopes may omit observations; discard
+      // these unverifiable review references rather than retaining dangling IDs
+      // or weakening validation for envelopes that do include evidence.
+      ocrLayoutReview: sourceObservations.isEmpty
+          ? null
+          : _optionalOcrLayoutReview(
+              json['ocrLayoutReview'],
+              r'$.provenance.ocrLayoutReview',
+            ),
+      sectionOcrLayoutReviews: sourceObservations.isEmpty
+          ? const []
+          : _optionalSectionOcrLayoutReviews(
+              json['sectionOcrLayoutReviews'],
+              r'$.provenance.sectionOcrLayoutReviews',
+            ),
+      regionCandidates: regionCandidates,
       sections: sections,
       assignments: assignments,
       diagnostics: diagnostics,
+      sourceObservations: sourceObservations,
     );
   }
+}
+
+RosterImageProvenance? _optionalImageProvenance(
+  Object? value,
+  String path,
+) {
+  if (value == null) return null;
+  final item = _object(value, path);
+  final original = _object(
+    item['originalDimensions'],
+    '$path.originalDimensions',
+  );
+  final cropped = _object(
+    item['croppedDimensions'],
+    '$path.croppedDimensions',
+  );
+  final rawRect = item['cropRectInOriginalImage'];
+  RosterImagePixelRect? rect;
+  if (rawRect != null) {
+    final bounds = _object(rawRect, '$path.cropRectInOriginalImage');
+    rect = RosterImagePixelRect(
+      left: _integer(bounds, 'left', '$path.cropRectInOriginalImage.left'),
+      top: _integer(bounds, 'top', '$path.cropRectInOriginalImage.top'),
+      right: _integer(bounds, 'right', '$path.cropRectInOriginalImage.right'),
+      bottom: _integer(bounds, 'bottom', '$path.cropRectInOriginalImage.bottom'),
+    );
+  }
+  return RosterImageProvenance(
+    sourceFileName: _string(
+      item,
+      'sourceFileName',
+      '$path.sourceFileName',
+    ),
+    originalFingerprint: _string(
+      item,
+      'originalFingerprint',
+      '$path.originalFingerprint',
+    ),
+    croppedFingerprint: _string(
+      item,
+      'croppedFingerprint',
+      '$path.croppedFingerprint',
+    ),
+    originalWidth: _integer(original, 'width', '$path.originalDimensions.width'),
+    originalHeight: _integer(original, 'height', '$path.originalDimensions.height'),
+    croppedWidth: _integer(cropped, 'width', '$path.croppedDimensions.width'),
+    croppedHeight: _integer(cropped, 'height', '$path.croppedDimensions.height'),
+    cropRectInOriginalImage: rect,
+  );
 }
 
 String? _dateOnly(DateTime? value) => value == null
@@ -231,12 +457,35 @@ int _integer(Map<String, Object?> json, String key, String path) {
   return value;
 }
 
+int? _optionalInteger(Map<String, Object?> json, String key, String path) {
+  final value = json[key];
+  if (value == null) return null;
+  if (value is! int) {
+    throw GridRosterProvenanceCodecException('$path must be an integer or null.');
+  }
+  return value;
+}
+
 List<String> _stringList(Map<String, Object?> json, String key, String path) {
   final values = _array(json, key, path);
   if (values.any((value) => value is! String)) {
     throw GridRosterProvenanceCodecException('$path must contain only strings.');
   }
   return values.cast<String>();
+}
+
+List<String>? _optionalStringList(Map<String, Object?> json, String key, String path) {
+  if (!json.containsKey(key)) return null;
+  return _stringList(json, key, path);
+}
+
+List<int>? _optionalIntegerList(Map<String, Object?> json, String key, String path) {
+  if (!json.containsKey(key)) return null;
+  final values = _array(json, key, path);
+  if (values.any((value) => value is! int)) {
+    throw GridRosterProvenanceCodecException('$path must contain only integers.');
+  }
+  return values.cast<int>();
 }
 
 DateTime _timestamp(Map<String, Object?> json, String key, String path) {
@@ -304,6 +553,113 @@ RosterSourceBounds? _optionalSourceBounds(Object? raw, String path) {
       top: number('top'),
       right: number('right'),
       bottom: number('bottom'),
+    );
+  } on ArgumentError catch (error) {
+    throw GridRosterProvenanceCodecException('$path is invalid: ${error.message}');
+  }
+}
+
+
+RosterSourceObservation _sourceObservation(Object? raw, String path) {
+  final item = _object(raw, path);
+  final bounds = _optionalSourceBounds(item['bounds'], '$path.bounds');
+  if (bounds == null) throw GridRosterProvenanceCodecException('$path.bounds is required.');
+  final redactedRaw = item['textRedacted'];
+  if (redactedRaw != null && redactedRaw is! bool) {
+    throw GridRosterProvenanceCodecException('$path.textRedacted must be boolean.');
+  }
+  final isRedacted = redactedRaw == true || item['text'] == null;
+  final confidenceRaw = item['confidence'];
+  if (confidenceRaw != null && confidenceRaw is! num) {
+    throw GridRosterProvenanceCodecException('$path.confidence must be numeric or null.');
+  }
+  try {
+    return RosterSourceObservation(
+      id: _string(item, 'id', '$path.id'),
+      text: isRedacted ? '[redacted]' : _string(item, 'text', '$path.text'),
+      bounds: bounds,
+      confidence: (confidenceRaw as num?)?.toDouble(),
+      pageIndex: _optionalInteger(item, 'pageIndex', '$path.pageIndex'),
+      coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
+      textRedacted: isRedacted,
+    );
+  } on ArgumentError catch (error) {
+    throw GridRosterProvenanceCodecException('$path is invalid: ${error.message}');
+  }
+}
+
+GridRosterOcrLayoutReview? _optionalOcrLayoutReview(Object? value, String path) {
+  if (value == null) return null;
+  final item = _object(value, path);
+  return GridRosterOcrLayoutReview(
+    sourceFingerprint: _string(item, 'sourceFingerprint', '$path.sourceFingerprint'),
+    coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
+    orientation: _enumValue(
+      GridRosterOcrLayoutOrientation.values,
+      _string(item, 'orientation', '$path.orientation'),
+      '$path.orientation',
+    ),
+    dateHeaderIndex: _integer(item, 'dateHeaderIndex', '$path.dateHeaderIndex'),
+    employeeHeaderIndex: _integer(item, 'employeeHeaderIndex', '$path.employeeHeaderIndex'),
+    dateHeaderIndices: _optionalIntegerList(item, 'dateHeaderIndices', '$path.dateHeaderIndices'),
+    employeeHeaderIndices: _optionalIntegerList(item, 'employeeHeaderIndices', '$path.employeeHeaderIndices'),
+    reviewerId: _string(item, 'reviewerId', '$path.reviewerId'),
+    reviewedAtUtc: _timestamp(item, 'reviewedAtUtc', '$path.reviewedAtUtc'),
+    sourceObservationIds: _stringList(item, 'sourceObservationIds', '$path.sourceObservationIds'),
+  );
+}
+
+
+List<GridRosterSectionOcrLayoutReview> _optionalSectionOcrLayoutReviews(
+  Object? value,
+  String path,
+) {
+  if (value == null) return const [];
+  if (value is! List) {
+    throw GridRosterProvenanceCodecException('$path must be a list.');
+  }
+  return value.map((entry) {
+    final item = _object(entry, '$path[]');
+    final review = _optionalOcrLayoutReview(item['layoutReview'], '$path[].layoutReview');
+    if (review == null) {
+      throw GridRosterProvenanceCodecException('$path[].layoutReview is required.');
+    }
+    return GridRosterSectionOcrLayoutReview(
+      sectionId: _string(item, 'sectionId', '$path[].sectionId'),
+      layoutReview: review,
+    );
+  }).toList(growable: false);
+}
+
+Map<String, double>? _sourceBoundsMap(RosterSourceBounds? bounds) =>
+    bounds == null
+        ? null
+        : {
+            'left': bounds.left,
+            'top': bounds.top,
+            'right': bounds.right,
+            'bottom': bounds.bottom,
+          };
+
+GridRosterOcrCellMapping? _optionalOcrCellMapping(Object? value, String path) {
+  if (value == null) return null;
+  final item = _object(value, path);
+  try {
+    return GridRosterOcrCellMapping(
+      sourceAssignmentId: _string(item, 'sourceAssignmentId', '$path.sourceAssignmentId'),
+      sourceFingerprint: _string(item, 'sourceFingerprint', '$path.sourceFingerprint'),
+      coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
+      dateObservationIds: _optionalStringList(item, 'dateObservationIds', '$path.dateObservationIds') ??
+          [_string(item, 'dateObservationId', '$path.dateObservationId')],
+      employeeObservationIds: _optionalStringList(item, 'employeeObservationIds', '$path.employeeObservationIds') ??
+          [_string(item, 'employeeObservationId', '$path.employeeObservationId')],
+      shiftObservationIds: _optionalStringList(item, 'shiftObservationIds', '$path.shiftObservationIds') ??
+          [_string(item, 'shiftObservationId', '$path.shiftObservationId')],
+      reviewerId: _string(item, 'reviewerId', '$path.reviewerId'),
+      reviewedAtUtc: _timestamp(item, 'reviewedAtUtc', '$path.reviewedAtUtc'),
+      dateCellBounds: _optionalSourceBounds(item['dateCellBounds'], '$path.dateCellBounds'),
+      employeeCellBounds: _optionalSourceBounds(item['employeeCellBounds'], '$path.employeeCellBounds'),
+      shiftCellBounds: _optionalSourceBounds(item['shiftCellBounds'], '$path.shiftCellBounds'),
     );
   } on ArgumentError catch (error) {
     throw GridRosterProvenanceCodecException('$path is invalid: ${error.message}');

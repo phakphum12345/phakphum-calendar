@@ -1,6 +1,7 @@
 import '../domain/monthly_roster_section.dart';
 import '../domain/roster_source_location.dart';
 import '../domain/roster_grid_axis_mapping.dart';
+import '../domain/thai_roster_period_parser.dart';
 
 /// Converts reviewed OCR text into source-bound assignments.
 ///
@@ -14,7 +15,12 @@ class ImageRosterGridParser {
     required String recognizedText,
     required String sourceFingerprint,
     required String sourceSheetTitle,
+    int? sourcePageIndex,
+    String? sourcePageFingerprint,
   }) {
+    if (sourcePageFingerprint != null && sourcePageFingerprint.trim().isEmpty) {
+      throw ArgumentError.value(sourcePageFingerprint, 'sourcePageFingerprint');
+    }
     if (sourceFingerprint.trim().isEmpty) {
       throw ArgumentError.value(sourceFingerprint, 'sourceFingerprint');
     }
@@ -23,6 +29,8 @@ class ImageRosterGridParser {
         // Keep empty OCR lines so source row coordinates remain stable.
         .map(_splitColumns)
         .toList(growable: false);
+    final declaredPeriod = _tryReadDeclaredPeriod(recognizedText);
+    final dayOnlyDateCells = _findDayOnlyDateCells(rows, declaredPeriod);
 
     final horizontal = <({int rowIndex, List<(int, DateTime)> dates})>[];
     for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
@@ -30,7 +38,11 @@ class ImageRosterGridParser {
       for (var columnIndex = 0;
           columnIndex < rows[rowIndex].length;
           columnIndex++) {
-        final date = _parseDate(rows[rowIndex][columnIndex]);
+        final date = _parseDate(
+          rows[rowIndex][columnIndex],
+          period: declaredPeriod,
+          allowDayOnly: dayOnlyDateCells.contains((rowIndex, columnIndex)),
+        );
         if (date != null) dates.add((columnIndex, date));
       }
       if (dates.length >= 2) horizontal.add((rowIndex: rowIndex, dates: dates));
@@ -45,7 +57,11 @@ class ImageRosterGridParser {
       final dates = <(int, DateTime)>[];
       for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
         if (columnIndex >= rows[rowIndex].length) continue;
-        final date = _parseDate(rows[rowIndex][columnIndex]);
+        final date = _parseDate(
+          rows[rowIndex][columnIndex],
+          period: declaredPeriod,
+          allowDayOnly: dayOnlyDateCells.contains((rowIndex, columnIndex)),
+        );
         if (date != null) dates.add((rowIndex, date));
       }
       if (dates.length >= 2) {
@@ -57,6 +73,7 @@ class ImageRosterGridParser {
       return _emptyReport(
         sourceFingerprint: sourceFingerprint,
         sourceSheetTitle: sourceSheetTitle,
+        sourcePageIndex: sourcePageIndex,
         warning:
             'พบวันที่เต็มทั้งแนวนอนและแนวตั้ง จึงระบุแกนตารางไม่ได้อย่างปลอดภัย กรุณาคร็อปเฉพาะตารางหรือแก้ข้อความ OCR',
       );
@@ -65,6 +82,7 @@ class ImageRosterGridParser {
       return _emptyReport(
         sourceFingerprint: sourceFingerprint,
         sourceSheetTitle: sourceSheetTitle,
+        sourcePageIndex: sourcePageIndex,
         warning:
             'ไม่พบแกนวันที่ที่มีวันที่เต็มอย่างน้อย 2 วัน กรุณาแก้ข้อความ OCR ให้มีวันที่เต็ม เช่น 01/12/2569',
       );
@@ -82,6 +100,8 @@ class ImageRosterGridParser {
         dateValues: candidate.dates,
         sourceFingerprint: sourceFingerprint,
         sourceSheetTitle: sourceSheetTitle,
+        sourcePageIndex: sourcePageIndex,
+        sourcePageFingerprint: sourcePageFingerprint,
       );
     }
 
@@ -98,6 +118,8 @@ class ImageRosterGridParser {
       dateValues: candidate.dates,
       sourceFingerprint: sourceFingerprint,
       sourceSheetTitle: sourceSheetTitle,
+      sourcePageIndex: sourcePageIndex,
+      sourcePageFingerprint: sourcePageFingerprint,
     );
   }
 
@@ -107,6 +129,8 @@ class ImageRosterGridParser {
     required List<(int, DateTime)> dateValues,
     required String sourceFingerprint,
     required String sourceSheetTitle,
+    int? sourcePageIndex,
+    String? sourcePageFingerprint,
   }) {
     final dateColumns = [
       for (final item in dateValues)
@@ -122,6 +146,7 @@ class ImageRosterGridParser {
       return _emptyReport(
         sourceFingerprint: sourceFingerprint,
         sourceSheetTitle: sourceSheetTitle,
+        sourcePageIndex: sourcePageIndex,
         warning: duplicateWarning,
       );
     }
@@ -150,8 +175,9 @@ class ImageRosterGridParser {
               reference: _cellAddress(rowIndex, dateColumn.columnIndex),
               rowIndex: rowIndex,
               columnIndex: dateColumn.columnIndex,
+              pageIndex: sourcePageIndex,
             ),
-            sheetId: 0,
+            sheetId: sourcePageIndex ?? 0,
             sheetTitle: sourceSheetTitle,
             columnIndex: dateColumn.columnIndex,
           ),
@@ -178,6 +204,8 @@ class ImageRosterGridParser {
       headerIndex: headerIndex,
       sourceFingerprint: sourceFingerprint,
       sourceSheetTitle: sourceSheetTitle,
+      sourcePageIndex: sourcePageIndex,
+      sourcePageFingerprint: sourcePageFingerprint,
       orientation: RosterGridOrientation.datesAcrossColumns,
     );
   }
@@ -188,12 +216,15 @@ class ImageRosterGridParser {
     required List<(int, DateTime)> dateValues,
     required String sourceFingerprint,
     required String sourceSheetTitle,
+    int? sourcePageIndex,
+    String? sourcePageFingerprint,
   }) {
     final duplicateWarning = _duplicateDateWarning(dateValues);
     if (duplicateWarning != null) {
       return _emptyReport(
         sourceFingerprint: sourceFingerprint,
         sourceSheetTitle: sourceSheetTitle,
+        sourcePageIndex: sourcePageIndex,
         warning: duplicateWarning,
       );
     }
@@ -270,8 +301,9 @@ class ImageRosterGridParser {
               reference: _cellAddress(dateRow, employee.key),
               rowIndex: dateRow,
               columnIndex: employee.key,
+              pageIndex: sourcePageIndex,
             ),
-            sheetId: 0,
+            sheetId: sourcePageIndex ?? 0,
             sheetTitle: sourceSheetTitle,
             columnIndex: employee.key,
           ),
@@ -294,6 +326,8 @@ class ImageRosterGridParser {
       headerIndex: headerIndex,
       sourceFingerprint: sourceFingerprint,
       sourceSheetTitle: sourceSheetTitle,
+      sourcePageIndex: sourcePageIndex,
+      sourcePageFingerprint: sourcePageFingerprint,
       orientation: RosterGridOrientation.datesDownRows,
     );
   }
@@ -306,6 +340,8 @@ class ImageRosterGridParser {
     required int headerIndex,
     required String sourceFingerprint,
     required String sourceSheetTitle,
+    int? sourcePageIndex,
+    String? sourcePageFingerprint,
     required RosterGridOrientation orientation,
   }) {
     final warnings = <String>[
@@ -339,8 +375,10 @@ class ImageRosterGridParser {
       rosterRows: List.unmodifiable(rosterRows),
       startDate: startDate,
       endDate: endDate,
-      sourceSheetId: 0,
+      sourceSheetId: sourcePageIndex ?? 0,
       sourceSheetTitle: sourceSheetTitle,
+      sourcePageIndex: sourcePageIndex,
+      sourcePageFingerprint: sourcePageFingerprint,
       orientation: orientation,
     );
     return MonthlyRosterParseReport(
@@ -349,7 +387,7 @@ class ImageRosterGridParser {
       sourceSheetCount: 1,
       sheetSummaries: [
         MonthlyRosterSheetScanSummary(
-          sheetId: 0,
+          sheetId: sourcePageIndex ?? 0,
           title: sourceSheetTitle,
           hidden: false,
           blockCount: 1,
@@ -364,6 +402,7 @@ class ImageRosterGridParser {
   MonthlyRosterParseReport _emptyReport({
     required String sourceFingerprint,
     required String sourceSheetTitle,
+    int? sourcePageIndex,
     required String warning,
   }) {
     return MonthlyRosterParseReport(
@@ -372,7 +411,7 @@ class ImageRosterGridParser {
       sourceSheetCount: 1,
       sheetSummaries: [
         MonthlyRosterSheetScanSummary(
-          sheetId: 0,
+          sheetId: sourcePageIndex ?? 0,
           title: sourceSheetTitle,
           hidden: false,
           blockCount: 0,
@@ -411,7 +450,11 @@ class ImageRosterGridParser {
         .toList();
   }
 
-  DateTime? _parseDate(String raw) {
+  DateTime? _parseDate(
+    String raw, {
+    ThaiRosterPeriod? period,
+    bool allowDayOnly = false,
+  }) {
     final value = _arabicDigits(raw.trim());
     final iso = RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$')
         .firstMatch(value);
@@ -431,7 +474,8 @@ class ImageRosterGridParser {
         int.parse(local.group(1)!),
       );
     }
-    return null;
+    if (period == null || !allowDayOnly) return null;
+    return _resolveDayOnly(value, period);
   }
 
   DateTime? _validDate(int year, int month, int day) {
@@ -444,6 +488,98 @@ class ImageRosterGridParser {
       return null;
     }
     return date;
+  }
+
+  Set<(int, int)> _findDayOnlyDateCells(
+    List<List<String>> rows,
+    ThaiRosterPeriod? period,
+  ) {
+    if (period == null) return const {};
+
+    final horizontalCandidates = <(int, int)>[];
+    var periodHeadingRow = -1;
+    for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+      if (_tryReadDeclaredPeriod(rows[rowIndex].join(' ')) != null) {
+        periodHeadingRow = rowIndex;
+      }
+      final dayCells = <(int, int)>[];
+      for (var columnIndex = 0;
+          columnIndex < rows[rowIndex].length;
+          columnIndex++) {
+        if (_resolveDayOnly(rows[rowIndex][columnIndex], period) != null) {
+          dayCells.add((rowIndex, columnIndex));
+        }
+      }
+      if (dayCells.length >= 2) horizontalCandidates.addAll(dayCells);
+    }
+
+    final result = <(int, int)>{};
+    if (horizontalCandidates.isNotEmpty) {
+      final candidateRows = horizontalCandidates.map((cell) => cell.$1).toSet();
+      final eligibleRows = candidateRows
+          .where((row) => periodHeadingRow < 0 || row > periodHeadingRow)
+          .toList()
+        ..sort((left, right) {
+          if (periodHeadingRow < 0) return left.compareTo(right);
+          return (left - periodHeadingRow).compareTo(right - periodHeadingRow);
+        });
+      if (eligibleRows.isNotEmpty) {
+        final selectedRow = eligibleRows.first;
+        result.addAll(
+          horizontalCandidates.where((cell) => cell.$1 == selectedRow),
+        );
+      }
+    }
+
+    // Vertical day axes must have an explicit date-column label. This avoids
+    // treating numeric shift codes in assignment cells as calendar days.
+    for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+      for (var columnIndex = 0;
+          columnIndex < rows[rowIndex].length;
+          columnIndex++) {
+        final label = rows[rowIndex][columnIndex]
+            .trim()
+            .toLowerCase()
+            .replaceAll(RegExp(r'\s+'), '');
+        if (label != 'วันที่' && label != 'date' && label != 'day') continue;
+        for (var dataRow = rowIndex + 1; dataRow < rows.length; dataRow++) {
+          if (columnIndex >= rows[dataRow].length) continue;
+          if (_resolveDayOnly(rows[dataRow][columnIndex], period) != null) {
+            result.add((dataRow, columnIndex));
+          }
+        }
+      }
+    }
+    return result;
+  }
+
+  DateTime? _resolveDayOnly(String raw, ThaiRosterPeriod period) {
+    final value = _arabicDigits(raw.trim());
+    final match = RegExp(r'^(0?[1-9]|[12]\d|3[01])$').firstMatch(value);
+    if (match == null) return null;
+    final day = int.parse(match.group(1)!);
+    DateTime? resolved;
+    for (
+      var date = DateTime(period.start.year, period.start.month, period.start.day);
+      !date.isAfter(period.end);
+      date = DateTime(date.year, date.month, date.day + 1)
+    ) {
+      if (date.day != day) continue;
+      if (resolved != null) return null;
+      resolved = date;
+    }
+    return resolved;
+  }
+
+  ThaiRosterPeriod? _tryReadDeclaredPeriod(String recognizedText) {
+    try {
+      return const ThaiRosterPeriodParser().parse(
+        _arabicDigits(recognizedText),
+      );
+    } on FormatException {
+      // Multiple or malformed periods are ambiguous; never guess.
+      return null;
+    }
   }
 
   String _arabicDigits(String value) {

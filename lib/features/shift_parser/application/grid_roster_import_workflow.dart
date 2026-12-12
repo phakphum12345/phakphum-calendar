@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -17,9 +18,14 @@ import '../data/backend_grid_roster_import_journal_gateway.dart';
 import '../data/grid_roster_bundle_journal.dart';
 import 'grid_roster_workbook_scanner.dart';
 import '../domain/monthly_roster_section.dart';
+import '../domain/grid_roster_import_provenance.dart';
+import '../domain/roster_source_location.dart';
+import '../domain/roster_region_candidate.dart';
 import 'grid_roster_canonical_converter.dart';
 import 'grid_roster_review_session.dart';
+import 'roster_template_catalog_service.dart';
 import 'image_roster_grid_parser.dart';
+import 'roster_revision_diff_service.dart';
 import 'google_sheets_grid_roster_adapter.dart';
 
 /// Outcome of inspecting a committed Grid import journal.
@@ -63,14 +69,37 @@ class GridRosterImportReviewContext {
     required this.targetSchedule,
     required this.targetExisted,
     this.sourceRevisionId,
+    this.revisionDiff,
   });
 
   final GridRosterReviewSession session;
   final Schedule targetSchedule;
   final bool targetExisted;
   final String? sourceRevisionId;
+  final RosterRevisionProvenanceDiff? revisionDiff;
 
   String get targetScheduleRevision => session.targetScheduleRevision;
+}
+
+
+/// OCR output for one rasterized PDF page. Page coordinates and observations
+/// are intentionally not merged with any other page.
+class PdfRosterPageOcrInput {
+  const PdfRosterPageOcrInput({
+    required this.pageIndex,
+    required this.width,
+    required this.height,
+    required this.pageFingerprint,
+    required this.recognizedText,
+    this.sourceObservations = const [],
+  });
+
+  final int pageIndex;
+  final int width;
+  final int height;
+  final String pageFingerprint;
+  final String recognizedText;
+  final List<RosterSourceObservation> sourceObservations;
 }
 
 /// Coordinates the local XLSX scan → review → canonical conversion →
@@ -84,21 +113,29 @@ class GridRosterImportWorkflow {
     this.remoteJournalGateway,
     this.workbookScanner = const GridRosterWorkbookScanner(),
     this.imageRosterGridParser = const ImageRosterGridParser(),
+    this.revisionDiffService = const RosterRevisionDiffService(),
     this.googleSheetsGridRosterAdapter = const GoogleSheetsGridRosterAdapter(),
     this.reviewSessionBuilder = const GridRosterReviewSessionBuilder(),
     this.canonicalConverter = const GridRosterCanonicalConverter(),
     this.scheduleCodec = const ScheduleJsonCodec(),
+    this.templateCatalogService,
   });
+
+  static final Map<String, Future<void>> _scheduleMutationTails = {};
 
   final ScheduleRepository scheduleRepository;
   final GridRosterBundleJournal journal;
   final GridRosterImportJournalGateway? remoteJournalGateway;
   final GridRosterWorkbookScanner workbookScanner;
   final ImageRosterGridParser imageRosterGridParser;
+  final RosterRevisionDiffService revisionDiffService;
   final GoogleSheetsGridRosterAdapter googleSheetsGridRosterAdapter;
   final GridRosterReviewSessionBuilder reviewSessionBuilder;
   final GridRosterCanonicalConverter canonicalConverter;
   final ScheduleJsonCodec scheduleCodec;
+  /// Optional, authenticated personal layout-template catalog. Templates are
+  /// suggestions only and never participate in source parsing or auto-approval.
+  final RosterTemplateCatalogService? templateCatalogService;
 
   /// Converts corrected OCR text from a cropped image into the same
   /// source-bound Grid report consumed by [prepareReview], [convert] and
@@ -108,14 +145,173 @@ class GridRosterImportWorkflow {
     required String recognizedText,
     required String sourceFingerprint,
     required String sourceFileName,
+    List<RosterSourceObservation> sourceObservations = const [],
+    RosterImageProvenance? imageProvenance,
   }) {
     if (sourceFileName.trim().isEmpty) {
       throw ArgumentError.value(sourceFileName, 'sourceFileName');
     }
-    return imageRosterGridParser.parse(
+    if (imageProvenance != null &&
+        imageProvenance.sourceFileName != sourceFileName.trim()) {
+      throw ArgumentError.value(
+        imageProvenance.sourceFileName,
+        'imageProvenance.sourceFileName',
+        'Must match the OCR source file name.',
+      );
+    }
+    if (imageProvenance != null &&
+        imageProvenance.croppedFingerprint != sourceFingerprint) {
+      throw ArgumentError.value(
+        imageProvenance.croppedFingerprint,
+        'imageProvenance.croppedFingerprint',
+        'Must match the Grid source fingerprint.',
+      );
+    }
+    final input = const GridRosterOcrTextInputAdapter().toParserInput(
       recognizedText: recognizedText,
+      sourceFileName: sourceFileName.trim(),
+    );
+    final sharedParsed = workbookScanner.sectionParser.parse(input);
+    // The shared monthly-grid contract models shift labels on rows and assigned
+    // people in date cells. A clearly labelled employee-row header is a
+    // different source orientation (people on rows, shift codes in cells);
+    // keep it on the OCR parser until the shared engine supports that semantic
+    // mapping explicitly rather than silently reversing employee/shift roles.
+    final hasEmployeeRowHeader = _hasEmployeeRowHeader(recognizedText);
+    final usedLegacyFallback =
+        hasEmployeeRowHeader || sharedParsed.sections.isEmpty;
+    final parsed = usedLegacyFallback
+        ? imageRosterGridParser.parse(
+            recognizedText: recognizedText,
+            sourceFingerprint: sourceFingerprint,
+            sourceSheetTitle: sourceFileName.trim(),
+          )
+        : sharedParsed;
+    final warnings = <String>[
+      'ข้อมูลมาจาก OCR: กรุณาตรวจชื่อ วันที่ และรหัสเวรทุกช่องก่อนยืนยัน',
+      if (hasEmployeeRowHeader)
+        'ใช้ตัวอ่าน OCR สำรองเพื่อคงความหมายชื่อบุคลากรและรหัสเวรตามแกนต้นฉบับ',
+      if (!hasEmployeeRowHeader && usedLegacyFallback)
+        'ใช้ตัวอ่าน OCR สำรองสำหรับข้อความที่ยังไม่มีบริบทส่วนตารางจากตัววิเคราะห์กลาง',
+      ...parsed.warnings,
+    ];
+    return MonthlyRosterParseReport(
+      sections: parsed.sections,
+      warnings: List.unmodifiable(warnings),
+      sourceSheetCount: parsed.sourceSheetCount == 0 ? 1 : parsed.sourceSheetCount,
+      sheetSummaries: parsed.sheetSummaries.isEmpty
+          ? [
+              MonthlyRosterSheetScanSummary(
+                sheetId: 0,
+                title: sourceFileName.trim(),
+                hidden: false,
+                blockCount: parsed.sections.length,
+                assignmentCount: parsed.assignments.length,
+                warningCount: warnings.length,
+              ),
+            ]
+          : parsed.sheetSummaries,
       sourceFingerprint: sourceFingerprint,
-      sourceSheetTitle: sourceFileName.trim(),
+      sourceObservations: List.unmodifiable(sourceObservations),
+      imageProvenance: imageProvenance,
+      regionCandidates: parsed.regionCandidates,
+    );
+  }
+
+
+
+  /// Compares a prior parse with a newly imported source revision. Results are
+  /// reviewer guidance only; unchanged cells are not silently re-approved.
+  RosterRevisionDiff compareSourceRevisions({
+    required MonthlyRosterParseReport previous,
+    required MonthlyRosterParseReport current,
+  }) => revisionDiffService.compare(previous: previous, current: current);
+
+  /// Parses each PDF page independently and then aggregates the reports while
+  /// retaining the original PDF fingerprint, page index and page raster hash.
+  /// OCR text is never concatenated across page boundaries.
+  MonthlyRosterParseReport scanRecognizedPdfPages({
+    required String recognizedTextSourceFileName,
+    required String sourceFingerprint,
+    required List<PdfRosterPageOcrInput> pages,
+  }) {
+    if (recognizedTextSourceFileName.trim().isEmpty ||
+        sourceFingerprint.trim().isEmpty ||
+        pages.isEmpty) {
+      throw ArgumentError('PDF source identity and at least one page are required.');
+    }
+    final orderedPages = pages.toList()
+      ..sort((left, right) => left.pageIndex.compareTo(right.pageIndex));
+    final seenPages = <int>{};
+    for (var index = 0; index < orderedPages.length; index++) {
+      final page = orderedPages[index];
+      if (page.pageIndex < 0 ||
+          !seenPages.add(page.pageIndex) ||
+          page.pageIndex != index ||
+          page.width <= 0 ||
+          page.height <= 0 ||
+          page.pageFingerprint.trim().isEmpty) {
+        throw ArgumentError(
+          'PDF pages must have unique, contiguous zero-based indexes, '
+          'positive dimensions and a page fingerprint.',
+        );
+      }
+    }
+
+    final sections = <MonthlyRosterSection>[];
+    final warnings = <String>[];
+    final summaries = <MonthlyRosterSheetScanSummary>[];
+    final observations = <RosterSourceObservation>[];
+    final regionCandidates = <RosterRegionCandidate>[];
+
+    for (final page in orderedPages) {
+      final pageTitle =
+          '${recognizedTextSourceFileName.trim()} • Page ${page.pageIndex + 1}';
+      final report = imageRosterGridParser.parse(
+        recognizedText: page.recognizedText,
+        sourceFingerprint: sourceFingerprint,
+        sourceSheetTitle: pageTitle,
+        sourcePageIndex: page.pageIndex,
+        sourcePageFingerprint: page.pageFingerprint,
+      );
+      sections.addAll(report.sections);
+      warnings.addAll(
+        report.warnings.map(
+          (warning) => 'หน้า ${page.pageIndex + 1}: $warning',
+        ),
+      );
+      summaries.addAll(report.sheetSummaries);
+      regionCandidates.addAll(report.regionCandidates);
+
+      for (final observation in page.sourceObservations) {
+        if (observation.pageIndex != null &&
+            observation.pageIndex != page.pageIndex) {
+          throw ArgumentError(
+            'OCR observation page index does not match its PDF page.',
+          );
+        }
+        observations.add(
+          RosterSourceObservation(
+            id: 'pdf-page-${page.pageIndex + 1}:${observation.id}',
+            text: observation.text,
+            bounds: observation.bounds,
+            confidence: observation.confidence,
+            pageIndex: page.pageIndex,
+            coordinateSpace: observation.coordinateSpace,
+            textRedacted: observation.textRedacted,
+          ),
+        );
+      }
+    }
+
+    return MonthlyRosterParseReport(
+      sections: List.unmodifiable(sections),
+      warnings: List.unmodifiable(warnings),
+      sourceSheetCount: orderedPages.length,
+      sheetSummaries: List.unmodifiable(summaries),
+      sourceFingerprint: sourceFingerprint,
+      sourceObservations: List.unmodifiable(observations),
+      regionCandidates: List.unmodifiable(regionCandidates),
     );
   }
 
@@ -230,6 +426,13 @@ class GridRosterImportWorkflow {
       );
     }
     try {
+      final previousBundle = await journal.recover(targetScheduleId);
+      final revisionDiff = previousBundle == null
+          ? null
+          : revisionDiffService.compareWithProvenance(
+              previous: previousBundle.provenance,
+              current: report,
+            );
       final session = reviewSessionBuilder.build(
         report: report,
         employees: employees,
@@ -244,6 +447,7 @@ class GridRosterImportWorkflow {
           targetSchedule: target,
           targetExisted: existing != null,
           sourceRevisionId: sourceRevisionId,
+          revisionDiff: revisionDiff,
         ),
       );
     } on Object catch (error, stackTrace) {
@@ -264,6 +468,9 @@ class GridRosterImportWorkflow {
     required String importRunId,
     required String parserVersion,
     required DateTime createdAtUtc,
+    GridRosterOcrLayoutReview? ocrLayoutReview,
+    Map<String, GridRosterOcrLayoutReview> sectionOcrLayoutReviews = const {},
+    Map<String, GridRosterOcrCellMapping> ocrCellMappings = const {},
   }) {
     try {
       return Success(
@@ -277,6 +484,9 @@ class GridRosterImportWorkflow {
           parserVersion: parserVersion,
           createdAtUtc: createdAtUtc,
           sourceRevisionId: context.sourceRevisionId,
+          ocrLayoutReview: ocrLayoutReview,
+          sectionOcrLayoutReviews: sectionOcrLayoutReviews,
+          ocrCellMappings: ocrCellMappings,
         ),
       );
     } on Object catch (error, stackTrace) {
@@ -297,8 +507,17 @@ class GridRosterImportWorkflow {
   /// ConditionalScheduleWriter receive that exact caller-owned revision at
   /// the write boundary. The built-in local repository serializes conditional
   /// writes within this process; custom repositories without the capability
-  /// retain a best-effort read/save fallback.
+  /// fail closed and cannot commit or recover a Schedule.
   Future<Result<Schedule>> commit({
+    required GridRosterImportReviewContext context,
+    required GridRosterCanonicalConversionResult conversion,
+  }) =>
+      _withScheduleMutationLock(
+        context.session.targetScheduleId,
+        () => _commitUnlocked(context: context, conversion: conversion),
+      );
+
+  Future<Result<Schedule>> _commitUnlocked({
     required GridRosterImportReviewContext context,
     required GridRosterCanonicalConversionResult conversion,
   }) async {
@@ -425,8 +644,27 @@ class GridRosterImportWorkflow {
 
     try {
       final localSnapshot = await journal.recover(scheduleId);
-      final remoteSnapshot = await remoteJournalGateway?.recover(scheduleId);
-      final snapshot = _newerJournalSnapshot(localSnapshot, remoteSnapshot);
+      final remoteSnapshots = await _remoteSnapshots(scheduleId);
+      final candidates = <GridRosterBundleJournalSnapshot>[
+        ?localSnapshot,
+        ...remoteSnapshots,
+      ];
+      final liveFingerprint =
+          live == null ? null : scheduleFingerprint(live);
+      final alreadyAppliedCandidates = liveFingerprint == null
+          ? const <GridRosterBundleJournalSnapshot>[]
+          : candidates
+              .where(
+                (candidate) =>
+                    candidate.provenance.acceptedScheduleFingerprint ==
+                    liveFingerprint,
+              )
+              .toList(growable: false);
+      final snapshot = _newestJournalSnapshot(
+        alreadyAppliedCandidates.isNotEmpty
+            ? alreadyAppliedCandidates
+            : candidates,
+      );
       if (snapshot == null) {
         return Success(
           GridRosterRecoveryAssessment(
@@ -443,6 +681,11 @@ class GridRosterImportWorkflow {
       if (acceptedFingerprint == null) {
         return const ValidationFailure(
           'Committed journal is missing its accepted Schedule fingerprint.',
+        );
+      }
+      if (scheduleFingerprint(snapshot.schedule) != acceptedFingerprint) {
+        return const ValidationFailure(
+          'Committed journal fingerprint does not match its canonical Schedule payload.',
         );
       }
       if (live != null && scheduleFingerprint(live) == acceptedFingerprint) {
@@ -512,6 +755,14 @@ class GridRosterImportWorkflow {
   /// different preview.
   Future<Result<Schedule?>> recoverAssessment(
     GridRosterRecoveryAssessment assessment,
+  ) =>
+      _withScheduleMutationLock(
+        assessment.scheduleId,
+        () => _recoverAssessmentUnlocked(assessment),
+      );
+
+  Future<Result<Schedule?>> _recoverAssessmentUnlocked(
+    GridRosterRecoveryAssessment assessment,
   ) async {
     if (!assessment.canRecover) {
       return const ValidationFailure(
@@ -533,14 +784,22 @@ class GridRosterImportWorkflow {
 
     try {
       final localSnapshot = await journal.recover(assessment.scheduleId);
-      final remoteSnapshot =
-          await remoteJournalGateway?.recover(assessment.scheduleId);
-      final snapshot = _newerJournalSnapshot(localSnapshot, remoteSnapshot);
+      final remoteSnapshots = await _remoteSnapshots(assessment.scheduleId);
+      final candidates = <GridRosterBundleJournalSnapshot>[
+        ?localSnapshot,
+        ...remoteSnapshots,
+      ];
+      final snapshot = _newestJournalSnapshot(
+        candidates.where(
+          (candidate) => candidate.provenance.importRunId == importRunId,
+        ),
+      );
       if (snapshot == null ||
           snapshot.provenance.importRunId != importRunId ||
           snapshot.provenance.targetScheduleRevision != expectedRevision ||
           snapshot.provenance.acceptedScheduleFingerprint !=
               acceptedFingerprint ||
+          scheduleFingerprint(snapshot.schedule) != acceptedFingerprint ||
           scheduleCodec.encode(snapshot.schedule) !=
               scheduleCodec.encode(candidate)) {
         return const ValidationFailure(
@@ -602,6 +861,40 @@ class GridRosterImportWorkflow {
           'Recovery is ready but requires explicit review and confirmation. '
           'Pass the reviewed assessment to recoverAssessment.',
         );
+    }
+  }
+
+  Future<List<GridRosterBundleJournalSnapshot>> _remoteSnapshots(
+    String scheduleId,
+  ) async {
+    final gateway = remoteJournalGateway;
+    if (gateway == null) return const [];
+    if (gateway is GridRosterImportJournalCandidateGateway) {
+      return (gateway as GridRosterImportJournalCandidateGateway)
+          .recoverCandidates(scheduleId);
+    }
+    final snapshot = await gateway.recover(scheduleId);
+    return snapshot == null ? const [] : [snapshot];
+  }
+
+  /// Serializes the complete journal + canonical Schedule mutation for one
+  /// Schedule ID across workflow instances in this Dart isolate.
+  Future<T> _withScheduleMutationLock<T>(
+    String scheduleId,
+    Future<T> Function() action,
+  ) async {
+    final previous = _scheduleMutationTails[scheduleId] ?? Future<void>.value();
+    final release = Completer<void>();
+    final tail = release.future;
+    _scheduleMutationTails[scheduleId] = tail;
+    await previous;
+    try {
+      return await action();
+    } finally {
+      release.complete();
+      if (identical(_scheduleMutationTails[scheduleId], tail)) {
+        _scheduleMutationTails.remove(scheduleId);
+      }
     }
   }
 
@@ -672,15 +965,23 @@ class GridRosterImportWorkflow {
 
 }
 
-GridRosterBundleJournalSnapshot? _newerJournalSnapshot(
-  GridRosterBundleJournalSnapshot? local,
-  GridRosterBundleJournalSnapshot? remote,
+GridRosterBundleJournalSnapshot? _newestJournalSnapshot(
+  Iterable<GridRosterBundleJournalSnapshot> candidates,
 ) {
-  if (local == null) return remote;
-  if (remote == null) return local;
-  final localTime = local.journaledAtUtc ?? local.provenance.createdAtUtc;
-  final remoteTime = remote.journaledAtUtc ?? remote.provenance.createdAtUtc;
-  return remoteTime.isAfter(localTime) ? remote : local;
+  GridRosterBundleJournalSnapshot? newest;
+  for (final candidate in candidates) {
+    final candidateTime =
+        candidate.journaledAtUtc ?? candidate.provenance.createdAtUtc;
+    final newestTime = newest == null
+        ? null
+        : newest.journaledAtUtc ?? newest.provenance.createdAtUtc;
+    // Later entries win timestamp ties. Remote candidates are supplied in
+    // backend record-ID order, so the highest committed record remains stable.
+    if (newestTime == null || !candidateTime.isBefore(newestTime)) {
+      newest = candidate;
+    }
+  }
+  return newest;
 }
 
 Result<TTarget> _copyFailure<TSource, TTarget>(Result<TSource> result) {
@@ -712,3 +1013,35 @@ Result<TTarget> _copyFailure<TSource, TTarget>(Result<TSource> result) {
     ),
   };
 }
+bool _hasEmployeeRowHeader(String recognizedText) {
+  const employeeHeaderLabels = {
+    'พนักงาน',
+    'ชื่อ',
+    'ชื่อบุคลากร',
+    'บุคลากร',
+    'ผู้ปฏิบัติงาน',
+    'employee',
+    'employees',
+    'staff',
+    'staffname',
+    'name',
+    'fullname',
+  };
+  for (final line in recognizedText.split(RegExp(r'\r\n|\n|\r'))) {
+    final trimmed = line.trim();
+    if (trimmed.isEmpty) continue;
+    final cells = trimmed.contains('|')
+        ? trimmed.split('|')
+        : trimmed.contains('\t')
+            ? trimmed.split('\t')
+            : trimmed.split(RegExp(r'\s{2,}'));
+    if (cells.length < 3) continue;
+    final firstCell = cells.first
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\s:：._-]+'), '');
+    if (employeeHeaderLabels.contains(firstCell)) return true;
+  }
+  return false;
+}
+

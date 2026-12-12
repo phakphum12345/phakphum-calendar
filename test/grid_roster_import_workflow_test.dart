@@ -1,11 +1,14 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phakphum_calendar/features/excel_import/data/excel_reader_service.dart';
+import 'package:excel/excel.dart' as excel;
 import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/department.dart';
 import 'package:phakphum_calendar/domain/entities/employee.dart';
-import 'package:phakphum_calendar/domain/entities/schedule.dart';
 import 'package:phakphum_calendar/domain/entities/shift_template.dart';
+import 'package:phakphum_calendar/domain/entities/schedule.dart';
+
 import 'package:phakphum_calendar/domain/entities/schedule_month.dart';
 import 'package:phakphum_calendar/domain/repositories/schedule_repository.dart';
 import 'package:phakphum_calendar/domain/repositories/schedule_revision_source.dart';
@@ -143,10 +146,14 @@ class _UnversionedScheduleRepository implements ScheduleRepository {
   }
 }
 
-class _MemoryRemoteJournalGateway implements GridRosterImportJournalGateway {
+class _MemoryRemoteJournalGateway
+    implements
+        GridRosterImportJournalGateway,
+        GridRosterImportJournalCandidateGateway {
   final calls = <String>[];
   bool failCommitted = false;
   GridRosterBundleJournalSnapshot? recoverySnapshot;
+  List<GridRosterBundleJournalSnapshot> recoverySnapshots = [];
   List<String> discoveredIds = const [];
 
   @override
@@ -171,7 +178,37 @@ class _MemoryRemoteJournalGateway implements GridRosterImportJournalGateway {
 
   @override
   Future<GridRosterBundleJournalSnapshot?> recover(String scheduleId) async =>
-      recoverySnapshot;
+      recoverySnapshot ??
+      (recoverySnapshots.isEmpty ? null : recoverySnapshots.last);
+
+  @override
+  Future<List<GridRosterBundleJournalSnapshot>> recoverCandidates(
+    String scheduleId,
+  ) async =>
+      recoverySnapshots.isNotEmpty
+          ? List.unmodifiable(recoverySnapshots)
+          : recoverySnapshot == null
+              ? const []
+              : [recoverySnapshot!];
+}
+
+GridRosterBundleJournalSnapshot _committedSnapshot({
+  required GridRosterCanonicalConversionResult conversion,
+  required GridRosterImportWorkflow workflow,
+  required int generation,
+  required DateTime journaledAtUtc,
+  Schedule? scheduleOverride,
+}) {
+  final schedule = scheduleOverride ?? conversion.schedule;
+  final provenance = conversion.committedProvenance(
+    acceptedScheduleFingerprint: workflow.scheduleFingerprint(schedule),
+  );
+  return GridRosterBundleJournalSnapshot(
+    schedule: schedule,
+    provenance: provenance,
+    generation: generation,
+    journaledAtUtc: journaledAtUtc,
+  );
 }
 
 void main() {
@@ -195,33 +232,36 @@ void main() {
       targetScheduleId: 'schedule-1',
       targetScheduleName: 'November roster',
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
     );
     expect(result, isA<Success<GridRosterImportReviewContext>>());
     return (result as Success<GridRosterImportReviewContext>).value;
   }
 
   GridRosterCanonicalConversionResult convertContext(
-    GridRosterImportReviewContext context,
-  ) {
+    GridRosterImportReviewContext context, {
+    String runId = 'workflow-run-1',
+    GridRosterImportWorkflow? usingWorkflow,
+  }) {
     final source = context.session.assignments.single.source;
     final sourceId = GridRosterCanonicalConverter.assignmentId(
       context.session.sourceFingerprint,
       source,
     );
-    final result = workflow.convert(
+    final result = (usingWorkflow ?? workflow).convert(
       context: context,
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
       decisions: {
         sourceId: GridRosterAssignmentDecision(
           include: true,
+          shiftTemplateId: _genTemplate.id,
           employeeId: _employee.id,
           reviewerId: 'reviewer-1',
           reviewedAtUtc: createdAt,
         ),
       },
-      importRunId: 'workflow-run-1',
+      importRunId: runId,
       parserVersion: 'grid-parser/1',
       createdAtUtc: createdAt,
     );
@@ -377,6 +417,136 @@ void main() {
     },
   );
 
+
+  test('scans PDF OCR pages independently and keeps page identities separate', () {
+    final report = workflow.scanRecognizedPdfPages(
+      recognizedTextSourceFileName: 'multi-page-roster.pdf',
+      sourceFingerprint: 'sha256:pdf-source',
+      pages: [
+        PdfRosterPageOcrInput(
+          pageIndex: 0,
+          width: 1200,
+          height: 1600,
+          pageFingerprint: 'sha256:pdf-page-0',
+          recognizedText: 'Employee | 01/12/2569 | 02/12/2569\nA Person | N | OFF',
+          sourceObservations: [
+            RosterSourceObservation(
+              id: 'word-1',
+              text: '01/12/2569',
+              bounds: RosterSourceBounds(
+                left: 0.1,
+                top: 0.1,
+                right: 0.3,
+                bottom: 0.2,
+              ),
+            ),
+          ],
+        ),
+        PdfRosterPageOcrInput(
+          pageIndex: 1,
+          width: 1200,
+          height: 1600,
+          pageFingerprint: 'sha256:pdf-page-1',
+          recognizedText: 'Employee | 03/12/2569 | 04/12/2569\nB Person | D | E',
+          sourceObservations: [
+            RosterSourceObservation(
+              id: 'word-1',
+              text: '03/12/2569',
+              bounds: RosterSourceBounds(
+                left: 0.1,
+                top: 0.1,
+                right: 0.3,
+                bottom: 0.2,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    expect(report.sourceFingerprint, 'sha256:pdf-source');
+    expect(report.sourceSheetCount, 2);
+    expect(report.sections, hasLength(2));
+    expect(report.sections.map((item) => item.sourcePageIndex), [0, 1]);
+    expect(
+      report.sections.map((item) => item.sourcePageFingerprint),
+      ['sha256:pdf-page-0', 'sha256:pdf-page-1'],
+    );
+    expect(report.assignments, hasLength(4));
+    expect(report.assignments.map((item) => item.sourceLocation?.pageIndex), [
+      0, 0, 1, 1,
+    ]);
+    expect(report.assignments.map((item) => item.sheetId), [0, 0, 1, 1]);
+    expect(report.sourceObservations.map((item) => item.pageIndex), [0, 1]);
+    expect(report.sourceObservations.map((item) => item.id), [
+      'pdf-page-1:word-1',
+      'pdf-page-2:word-1',
+    ]);
+  });
+
+  test('rejects missing or non-contiguous PDF page indexes', () {
+    expect(
+      () => workflow.scanRecognizedPdfPages(
+        recognizedTextSourceFileName: 'multi-page-roster.pdf',
+        sourceFingerprint: 'sha256:pdf-source',
+        pages: [
+          const PdfRosterPageOcrInput(
+            pageIndex: 1,
+            width: 1200,
+            height: 1600,
+            pageFingerprint: 'sha256:pdf-page-1',
+            recognizedText: 'empty',
+          ),
+        ],
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('keeps explicitly labelled employee-row OCR from reversing worker and shift roles', () {
+    final report = workflow.scanRecognizedImage(
+      sourceFileName: 'employee-rows.png',
+      sourceFingerprint: 'sha256:employee-rows',
+      recognizedText: '''ตารางเวรประจำเดือน พฤศจิกายน พ.ศ. 2569
+พนักงาน | 01/11/2569 | 02/11/2569
+Somchai Example | D | N
+''',
+    );
+
+    expect(report.sections, hasLength(1));
+    expect(report.assignments, hasLength(2));
+    expect(report.assignments.first.workerName, 'Somchai Example');
+    expect(report.assignments.first.rowLabel, 'D');
+    expect(report.assignments.first.sourceCell, 'OCR-TEXT:R3C2');
+    expect(report.warnings.join(' '), contains('ตัวอ่าน OCR สำรอง'));
+  });
+
+  test('uses shared context discovery for multiple image OCR sections', () {
+    final report = workflow.scanRecognizedImage(
+      sourceFileName: 'multi-context-roster.png',
+      sourceFingerprint: 'sha256:multi-context-image',
+      recognizedText: '''เวรใหญ่ ประจำเดือน กรกฎาคม พ.ศ. 2569
+เวร | พ | พฤ | ศ
+วันที่ | 1 | 2 | 3
+เวรเช้า | Employee A | Employee B | Employee C
+
+GEN คลินิคพิเศษ ประจำเดือน กรกฎาคม พ.ศ. 2569
+เวร | พ | พฤ | ศ
+วันที่ | 1 | 2 | 3
+เวรดึก | Employee D | Employee E | Employee F
+''',
+    );
+
+    expect(report.sourceFingerprint, 'sha256:multi-context-image');
+    expect(report.sections, hasLength(2));
+    expect(report.sections.first.title, contains('เวรใหญ่'));
+    expect(report.sections.last.title, contains('คลินิคพิเศษ'));
+    expect(report.assignments, hasLength(6));
+    expect(report.assignments.last.workerName, 'Employee F');
+    expect(report.assignments.last.sourceLocation?.kind,
+        RosterSourceLocationKind.ocrTextSequence);
+  });
+
   test(
     'routes corrected image OCR through human review and canonical journal commit',
     () async {
@@ -387,9 +557,56 @@ void main() {
       ''',
         sourceFingerprint: 'sha256:cropped-image-fixture',
         sourceFileName: 'roster-photo.png',
+        imageProvenance: RosterImageProvenance(
+          sourceFileName: 'roster-photo.png',
+          originalFingerprint: 'sha256:original-image-fixture',
+          croppedFingerprint: 'sha256:cropped-image-fixture',
+          originalWidth: 1600,
+          originalHeight: 1200,
+          croppedWidth: 800,
+          croppedHeight: 600,
+          cropRectInOriginalImage: const RosterImagePixelRect(
+            left: 200,
+            top: 100,
+            right: 1000,
+            bottom: 700,
+          ),
+        ),
+        sourceObservations: [
+          RosterSourceObservation(
+            id: 'ocr-date-1',
+            text: '01/11/2569',
+            bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
+            confidence: 98,
+          ),
+          RosterSourceObservation(
+            id: 'ocr-date-2',
+            text: '02/11/2569',
+            bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
+            confidence: 98,
+          ),
+          RosterSourceObservation(
+            id: 'ocr-employee',
+            text: 'Somchai Example',
+            bounds: RosterSourceBounds(left: 0.10, top: 0.35, right: 0.30, bottom: 0.41),
+            confidence: 98,
+          ),
+          RosterSourceObservation(
+            id: 'ocr-shift',
+            text: 'D',
+            bounds: RosterSourceBounds(left: 0.60, top: 0.35, right: 0.65, bottom: 0.41),
+            confidence: 98,
+          ),
+        ],
       );
 
       expect(report.sourceFingerprint, 'sha256:cropped-image-fixture');
+      expect(report.sourceObservations, hasLength(4));
+      expect(
+        report.imageProvenance?.originalFingerprint,
+        'sha256:original-image-fixture',
+      );
+      expect(report.imageProvenance?.cropRectInOriginalImage?.left, 200);
       expect(report.sections.single.title, 'roster-photo.png');
       expect(report.assignments.single.sourceCell, 'OCR-TEXT:R2C2');
       expect(report.assignments.single.sourceLocation?.kind, RosterSourceLocationKind.ocrTextSequence);
@@ -419,6 +636,12 @@ void main() {
       expect(context.session.requiresHumanReview, isTrue);
       expect(context.session.canCommit, isFalse);
       expect(context.session.assignments.single.source.sourceCell, 'OCR-TEXT:R2C2');
+      expect(
+        context.session.imageProvenance?.croppedFingerprint,
+        'sha256:cropped-image-fixture',
+      );
+      expect(context.session.imageProvenance?.hasOriginalImageTransform, isTrue);
+      expect(context.session.sourceObservations.map((item) => item.id), ['ocr-date-1', 'ocr-date-2', 'ocr-employee', 'ocr-shift']);
 
       final source = context.session.assignments.single.source;
       final sourceId = GridRosterCanonicalConverter.assignmentId(
@@ -440,6 +663,48 @@ void main() {
         importRunId: 'image-ocr-import-run',
         parserVersion: 'image-grid/1',
         createdAtUtc: createdAt,
+        ocrLayoutReview: GridRosterOcrLayoutReview(
+          sourceFingerprint: context.session.sourceFingerprint,
+          coordinateSpace: context.session.sourceObservations.first.coordinateSpace,
+          orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+          dateHeaderIndex: 0,
+          employeeHeaderIndex: 0,
+          reviewerId: 'image-reviewer',
+          reviewedAtUtc: createdAt,
+          sourceObservationIds: context.session.sourceObservations
+              .map((item) => item.id)
+              .toList(),
+        ),
+        ocrCellMappings: {
+          sourceId: GridRosterOcrCellMapping(
+            sourceAssignmentId: sourceId,
+            sourceFingerprint: context.session.sourceFingerprint,
+            coordinateSpace: context.session.sourceObservations.first.coordinateSpace,
+            dateObservationId: 'ocr-date-1',
+            employeeObservationId: 'ocr-employee',
+            shiftObservationId: 'ocr-shift',
+            reviewerId: 'image-reviewer',
+            reviewedAtUtc: createdAt,
+            dateCellBounds: RosterSourceBounds(
+              left: 0.05,
+              top: 0.05,
+              right: 0.35,
+              bottom: 0.20,
+            ),
+            employeeCellBounds: RosterSourceBounds(
+              left: 0.05,
+              top: 0.30,
+              right: 0.35,
+              bottom: 0.45,
+            ),
+            shiftCellBounds: RosterSourceBounds(
+              left: 0.55,
+              top: 0.30,
+              right: 0.85,
+              bottom: 0.45,
+            ),
+          ),
+        },
       );
       expect(conversion, isA<Success<GridRosterCanonicalConversionResult>>());
 
@@ -470,13 +735,52 @@ void main() {
         GridRosterImportLifecycle.committed,
       );
       expect(
+        committedJournal.provenance.imageProvenance?.originalFingerprint,
+        'sha256:original-image-fixture',
+      );
+      expect(
+        committedJournal.provenance.imageProvenance?.croppedFingerprint,
+        'sha256:cropped-image-fixture',
+      );
+      expect(committedJournal.provenance.imageProvenance?.cropRectInOriginalImage?.left, 200);
+      expect(
+        committedJournal.provenance.imageProvenance?.toMap()['cropTransformStatus'],
+        'known',
+      );
+      expect(
+        committedJournal.provenance.sourceObservations.first.coordinateSpace,
+        'cropped_image_normalized_top_left',
+      );
+      expect(committedJournal.provenance.sourceObservations.first.text, '[redacted]');
+      expect(committedJournal.provenance.sourceObservations.first.textRedacted, isTrue);
+      expect(committedJournal.provenance.sourceObservations.first.bounds.left, 0.10);
+      expect(
         committedJournal.provenance.assignments.single.sourceCellReference,
         'OCR-TEXT:R2C2',
       );
       expect(
         committedJournal.provenance.assignments.single.sourceLocationKind,
-        RosterSourceLocationKind.ocrTextSequence,
+        RosterSourceLocationKind.imageBoundingBox,
       );
+      expect(
+        committedJournal.provenance.assignments.single.sourceBounds,
+        isNotNull,
+      );
+      expect(
+        committedJournal.provenance.assignments.single.sourceBounds!.left,
+        closeTo(0.4, 0.000001),
+      );
+      final committedAssignment =
+          committedJournal.provenance.assignments.single;
+      final shiftCellBounds =
+          committedAssignment.ocrCellMapping!.shiftCellBounds!;
+      final assignmentBounds = committedAssignment.sourceBounds!;
+      final originalBounds = committedJournal.provenance.imageProvenance!
+          .mapCroppedBoundsToOriginalImage(shiftCellBounds);
+      expect(assignmentBounds.left, closeTo(originalBounds.left, 0.000001));
+      expect(assignmentBounds.top, closeTo(originalBounds.top, 0.000001));
+      expect(assignmentBounds.right, closeTo(originalBounds.right, 0.000001));
+      expect(assignmentBounds.bottom, closeTo(originalBounds.bottom, 0.000001));
       expect(
         committedJournal.provenance.assignments.single.reviewerId,
         'image-reviewer',
@@ -510,7 +814,7 @@ void main() {
       targetScheduleId: 'schedule-1',
       targetScheduleName: 'November roster',
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
     );
     expect(reviewResult, isA<Success<GridRosterImportReviewContext>>());
     final context =
@@ -522,6 +826,7 @@ void main() {
           review.source,
         ): GridRosterAssignmentDecision(
           include: true,
+          shiftTemplateId: _genTemplate.id,
           employeeId: _employee.id,
           reviewerId: 'reviewer-1',
           reviewedAtUtc: createdAt,
@@ -530,7 +835,7 @@ void main() {
     final conversion = workflow.convert(
       context: context,
       employees: [_employee],
-      shiftTemplates: const [],
+      shiftTemplates: const [_genTemplate],
       decisions: decisions,
       importRunId: 'end-to-end-grid-run',
       parserVersion: 'grid-parser/1',
@@ -572,6 +877,98 @@ void main() {
       hasLength(1),
     );
     expect(await workflow.recover('schedule-1'), isA<Success<Schedule?>>());
+  });
+
+
+  test('prepares a durable source revision diff against the last committed import', () async {
+    MonthlyRosterParseReport revisionReport(String fingerprint) {
+      final assignment = MonthlyRosterAssignment(
+        sectionTitle: 'GEN November 2026',
+        rowLabel: 'GEN',
+        rowIndex: 2,
+        workerName: 'Somchai Example',
+        date: DateTime(2026, 11, 1),
+        sourceCell: 'B3',
+        sheetId: 0,
+        sheetTitle: 'November',
+      );
+      return MonthlyRosterParseReport(
+        sections: [
+          MonthlyRosterSection(
+            title: 'GEN November 2026',
+            headerRowIndex: 1,
+            startDate: DateTime(2026, 11, 1),
+            endDate: DateTime(2026, 11, 30),
+            assignments: [assignment],
+            sourceSheetId: 0,
+            sourceSheetTitle: 'November',
+          ),
+        ],
+        warnings: const [],
+        sourceFingerprint: fingerprint,
+      );
+    }
+
+    final firstContextResult = await workflow.prepareReview(
+      report: revisionReport('sha256:revision-one'),
+      targetScheduleId: 'revision-schedule',
+      targetScheduleName: 'Revision roster',
+      employees: [_employee],
+      shiftTemplates: const [_genTemplate],
+    );
+    expect(firstContextResult, isA<Success<GridRosterImportReviewContext>>());
+    final firstContext =
+        (firstContextResult as Success<GridRosterImportReviewContext>).value;
+    final firstConversion = workflow.convert(
+      context: firstContext,
+      employees: [_employee],
+      shiftTemplates: const [_genTemplate],
+      decisions: {
+        GridRosterCanonicalConverter.assignmentId(
+          firstContext.session.sourceFingerprint,
+          firstContext.session.assignments.single.source,
+        ): GridRosterAssignmentDecision(
+          include: true,
+          employeeId: _employee.id,
+          shiftTemplateId: _genTemplate.id,
+          reviewerId: 'reviewer',
+          reviewedAtUtc: createdAt,
+        ),
+      },
+      importRunId: 'revision-run-one',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: createdAt,
+    );
+    expect(firstConversion, isA<Success<GridRosterCanonicalConversionResult>>());
+    final committed = await workflow.commit(
+      context: firstContext,
+      conversion:
+          (firstConversion as Success<GridRosterCanonicalConversionResult>).value,
+    );
+    expect(committed, isA<Success<Schedule>>());
+
+    final secondContextResult = await workflow.prepareReview(
+      report: revisionReport('sha256:revision-two'),
+      targetScheduleId: 'revision-schedule',
+      targetScheduleName: 'Revision roster',
+      employees: [_employee],
+      shiftTemplates: const [_genTemplate],
+    );
+    expect(secondContextResult, isA<Success<GridRosterImportReviewContext>>());
+    final secondContext =
+        (secondContextResult as Success<GridRosterImportReviewContext>).value;
+
+    expect(secondContext.revisionDiff, isNotNull);
+    expect(secondContext.revisionDiff!.previousImportRunId, 'revision-run-one');
+    expect(secondContext.revisionDiff!.matchedNeedsReviewCount, 1);
+    expect(secondContext.revisionDiff!.addedCount, 0);
+    expect(secondContext.revisionDiff!.removedCount, 0);
+    expect(secondContext.revisionDiff!.ambiguousCount, 0);
+    expect(secondContext.revisionDiff!.canCommit, isFalse);
+    expect(
+      secondContext.revisionDiff!.changes.single.canOfferPriorDecision,
+      isFalse,
+    );
   });
 
   test('commit verifies the exact persisted Schedule before reporting success', () async {
@@ -809,6 +1206,197 @@ void main() {
     expect(unversioned.saveCount, 0);
   });
 
+  test('blocks a committed recovery candidate with a mismatched Schedule fingerprint', () async {
+    final context = await prepareContext();
+    final conversion = convertContext(context, runId: 'tampered-fingerprint');
+    final invalidProvenance = conversion.committedProvenance(
+      acceptedScheduleFingerprint: "sha256:${List.filled(64, '0').join()}",
+    );
+    final invalidSnapshot = GridRosterBundleJournalSnapshot(
+      schedule: conversion.schedule,
+      provenance: invalidProvenance,
+      generation: 1,
+      journaledAtUtc: createdAt,
+    );
+    final remote = _MemoryRemoteJournalGateway()
+      ..recoverySnapshots = [invalidSnapshot];
+    final recoveryWorkflow = GridRosterImportWorkflow(
+      scheduleRepository: repository,
+      journal: GridRosterBundleJournal(store: store),
+      remoteJournalGateway: remote,
+    );
+
+    final result = await recoveryWorkflow.inspectRecovery('schedule-1');
+
+    expect(result, isA<ValidationFailure<GridRosterRecoveryAssessment>>());
+    expect(repository.value, isNull);
+  });
+
+  test('selects the remote journal candidate matching the live Schedule over a newer loser', () async {
+    final context = await prepareContext();
+    final conversion = convertContext(context, runId: 'applied-winner');
+    final committed = await workflow.commit(
+      context: context,
+      conversion: conversion,
+    );
+    expect(committed, isA<Success<Schedule>>());
+
+    final localSnapshot = await GridRosterBundleJournal(
+      store: store,
+    ).recover('schedule-1');
+    expect(localSnapshot, isNotNull);
+    final losingSchedule = Schedule(
+      id: 'schedule-1',
+      name: 'Later losing candidate',
+    );
+    final losingProvenance = conversion.committedProvenance(
+      acceptedScheduleFingerprint: workflow.scheduleFingerprint(losingSchedule),
+    );
+    final losingSnapshot = GridRosterBundleJournalSnapshot(
+      schedule: losingSchedule,
+      provenance: GridRosterImportProvenance(
+        importRunId: 'later-losing-run',
+        sourceFingerprint: losingProvenance.sourceFingerprint,
+        parserVersion: losingProvenance.parserVersion,
+        createdAtUtc: losingProvenance.createdAtUtc.add(
+          const Duration(seconds: 1),
+        ),
+        targetScheduleId: losingProvenance.targetScheduleId,
+        targetScheduleRevision: losingProvenance.targetScheduleRevision,
+        lifecycle: GridRosterImportLifecycle.committed,
+        acceptedScheduleFingerprint:
+            losingProvenance.acceptedScheduleFingerprint,
+        sourceRevisionId: losingProvenance.sourceRevisionId,
+        imageProvenance: losingProvenance.imageProvenance,
+        ocrLayoutReview: losingProvenance.ocrLayoutReview,
+        sectionOcrLayoutReviews: losingProvenance.sectionOcrLayoutReviews,
+        regionCandidates: losingProvenance.regionCandidates,
+        sourceObservations: losingProvenance.sourceObservations,
+        sections: losingProvenance.sections,
+        assignments: losingProvenance.assignments,
+        diagnostics: losingProvenance.diagnostics,
+      ),
+      generation: localSnapshot!.generation + 1,
+      journaledAtUtc: localSnapshot.provenance.createdAtUtc.add(
+        const Duration(seconds: 1),
+      ),
+    );
+    final remote = _MemoryRemoteJournalGateway()
+      ..recoverySnapshots = [localSnapshot, losingSnapshot];
+    final reader = GridRosterImportWorkflow(
+      scheduleRepository: repository,
+      journal: GridRosterBundleJournal(store: store),
+      remoteJournalGateway: remote,
+    );
+
+    final result = await reader.inspectRecovery('schedule-1');
+
+    expect(result, isA<Success<GridRosterRecoveryAssessment>>());
+    final assessment = (result as Success<GridRosterRecoveryAssessment>).value;
+    expect(
+      assessment.disposition,
+      GridRosterRecoveryDisposition.alreadyApplied,
+    );
+    expect(assessment.importRunId, localSnapshot.provenance.importRunId);
+  });
+
+  test('recovery confirmation selects its exact run among remote candidates', () async {
+    final context = await prepareContext();
+    final winnerConversion = convertContext(
+      context,
+      runId: 'recovery-winner',
+    );
+    final loserConversion = convertContext(
+      context,
+      runId: 'recovery-loser',
+    );
+    final winnerSnapshot = _committedSnapshot(
+      conversion: winnerConversion,
+      workflow: workflow,
+      generation: 1,
+      journaledAtUtc: createdAt,
+    );
+    final losingSchedule = Schedule(
+      id: 'schedule-1',
+      name: 'Newer unselected candidate',
+    );
+    final losingSnapshot = _committedSnapshot(
+      conversion: loserConversion,
+      workflow: workflow,
+      generation: 2,
+      journaledAtUtc: createdAt.add(const Duration(seconds: 1)),
+      scheduleOverride: losingSchedule,
+    );
+    final remote = _MemoryRemoteJournalGateway()
+      ..recoverySnapshots = [winnerSnapshot, losingSnapshot];
+    final recoveryWorkflow = GridRosterImportWorkflow(
+      scheduleRepository: repository,
+      journal: GridRosterBundleJournal(store: store),
+      remoteJournalGateway: remote,
+    );
+    final assessment = GridRosterRecoveryAssessment(
+      scheduleId: 'schedule-1',
+      disposition: GridRosterRecoveryDisposition.ready,
+      currentSchedule: null,
+      candidateSchedule: winnerSnapshot.schedule,
+      expectedRevision: context.targetScheduleRevision,
+      importRunId: winnerSnapshot.provenance.importRunId,
+      acceptedScheduleFingerprint:
+          winnerSnapshot.provenance.acceptedScheduleFingerprint,
+      message: 'Reviewed candidate selected before confirmation.',
+    );
+
+    final result = await recoveryWorkflow.recoverAssessment(assessment);
+
+    expect(result, isA<Success<Schedule?>>());
+    expect(repository.value?.name, winnerSnapshot.schedule.name);
+    expect(
+      (result as Success<Schedule?>).value?.name,
+      winnerSnapshot.schedule.name,
+    );
+  });
+
+  test('serializes concurrent commits across workflow instances for one Schedule', () async {
+    final context = await prepareContext();
+    final secondWorkflow = GridRosterImportWorkflow(
+      scheduleRepository: repository,
+      journal: GridRosterBundleJournal(store: store),
+    );
+    final firstConversion = convertContext(
+      context,
+      runId: 'parallel-import-a',
+    );
+    final secondConversion = convertContext(
+      context,
+      runId: 'parallel-import-b',
+      usingWorkflow: secondWorkflow,
+    );
+
+    final results = await Future.wait([
+      workflow.commit(context: context, conversion: firstConversion),
+      secondWorkflow.commit(context: context, conversion: secondConversion),
+    ]);
+
+    expect(
+      results.whereType<Success<Schedule>>(),
+      hasLength(1),
+    );
+    expect(
+      results.whereType<Failure<Schedule>>(),
+      hasLength(1),
+    );
+    final recovered = await GridRosterBundleJournal(store: store).recover('schedule-1');
+    expect(recovered, isNotNull);
+    expect(
+      const ScheduleJsonCodec().encode(recovered!.schedule),
+      const ScheduleJsonCodec().encode(repository.value!),
+    );
+    expect(
+      recovered.provenance.acceptedScheduleFingerprint,
+      workflow.scheduleFingerprint(repository.value!),
+    );
+  });
+
   test('Grid commit fails closed when another writer wins after the final read', () async {
     final context = await prepareContext();
     final conversion = convertContext(context);
@@ -878,6 +1466,126 @@ void main() {
     expect(store.values, isEmpty);
   });
 
+
+
+  test(
+    'runs XLSX bytes through reader, Grid review, canonical commit and journal read-back',
+    () async {
+      final sourceWorkbook = excel.Excel.createExcel();
+      sourceWorkbook.rename('Sheet1', 'Roster source');
+      final sourceSheet = sourceWorkbook['Roster source'];
+      sourceSheet.appendRow([
+        excel.TextCellValue(''),
+        excel.TextCellValue('เวรเช้า'),
+      ]);
+      sourceSheet.appendRow([
+        excel.TextCellValue('ประจำเดือน พฤศจิกายน พ.ศ. 2569'),
+      ]);
+      for (var day = 1; day <= 7; day++) {
+        sourceSheet.appendRow([
+          excel.IntCellValue(day),
+          excel.TextCellValue('บุคลากร $day'),
+        ]);
+      }
+
+      final sourceFile = ImportFile(
+        name: 'source-workbook-e2e.xlsx',
+        bytes: Uint8List.fromList(sourceWorkbook.encode()!),
+      );
+      final reader = ExcelReaderService();
+      final workbook = reader.openWorkbook(sourceFile);
+      final report = workflow.scanWorkbook(
+        workbook: workbook,
+        readWorksheet: reader.readWorksheetForImport,
+      );
+
+      expect(report.sourceSheetCount, 1);
+      expect(report.sections, hasLength(1));
+      expect(report.assignments, hasLength(7));
+      expect(report.sourceFingerprint, startsWith('sha256:'));
+      expect(
+        report.assignments.map((item) => item.sourceCell).toSet(),
+        {'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9'},
+      );
+
+      final reviewResult = await workflow.prepareReview(
+        report: report,
+        targetScheduleId: 'xlsx-source-e2e',
+        targetScheduleName: 'XLSX source E2E',
+        employees: [_employee],
+        shiftTemplates: const [_genTemplate],
+      );
+      expect(reviewResult, isA<Success<GridRosterImportReviewContext>>());
+      final context =
+          (reviewResult as Success<GridRosterImportReviewContext>).value;
+      expect(context.session.requiresHumanReview, isTrue);
+      expect(context.session.canCommit, isFalse);
+
+      final decisions = <String, GridRosterAssignmentDecision>{
+        for (final item in context.session.assignments)
+          GridRosterCanonicalConverter.assignmentId(
+            context.session.sourceFingerprint,
+            item.source,
+          ): GridRosterAssignmentDecision(
+            include: true,
+            // No catalog template is selected: the source label is arbitrary.
+            // The reviewer supplies the time evidence directly below.
+            employeeId: _employee.id,
+            reviewerId: 'xlsx-source-reviewer',
+            reviewedAtUtc: createdAt,
+            // The source label is intentionally not a GEN alias. The reviewer
+            // confirms times explicitly instead of forcing a template match.
+            startTime: const Duration(hours: 7, minutes: 30),
+            endTime: const Duration(hours: 12),
+          ),
+      };
+      final conversionResult = workflow.convert(
+        context: context,
+        employees: [_employee],
+        shiftTemplates: const [_genTemplate],
+        decisions: decisions,
+        importRunId: 'xlsx-source-e2e-run',
+        parserVersion: 'xlsx-grid-e2e/1',
+        createdAtUtc: createdAt,
+      );
+      expect(
+        conversionResult,
+        isA<Success<GridRosterCanonicalConversionResult>>(),
+      );
+      final conversion =
+          (conversionResult as Success<GridRosterCanonicalConversionResult>)
+              .value;
+      final committed = await workflow.commit(
+        context: context,
+        conversion: conversion,
+      );
+
+      expect(committed, isA<Success<Schedule>>());
+      expect(repository.value, isNotNull);
+      final recovered = await GridRosterBundleJournal(store: store)
+          .recover('xlsx-source-e2e');
+      expect(recovered, isNotNull);
+      expect(
+        recovered!.provenance.sourceFingerprint,
+        report.sourceFingerprint,
+      );
+      expect(
+        recovered.provenance.lifecycle,
+        GridRosterImportLifecycle.committed,
+      );
+      expect(recovered.provenance.assignments, hasLength(7));
+      expect(
+        recovered.provenance.assignments
+            .map((item) => item.sourceCellReference)
+            .toSet(),
+        {'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9'},
+      );
+      expect(
+        const ScheduleJsonCodec().encode(recovered.schedule),
+        const ScheduleJsonCodec().encode(repository.value!),
+      );
+    },
+  );
 
 }
 
@@ -1001,6 +1709,17 @@ MonthlyRosterParseReport _report() {
     sourceFingerprint: 'sha256:source-1',
   );
 }
+
+const _genTemplate = ShiftTemplate(
+  id: 'template-gen',
+  code: 'GEN',
+  name: 'GEN clinic',
+  shortName: 'GEN',
+  startTime: Duration(hours: 7, minutes: 30),
+  endTime: Duration(hours: 12),
+  color: 0xff123456,
+  workingHours: 4.5,
+);
 
 const _department = Department(id: 'd1', code: 'D1', name: 'Department');
 const _employee = Employee(

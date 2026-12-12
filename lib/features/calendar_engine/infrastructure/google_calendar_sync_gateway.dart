@@ -9,7 +9,11 @@ import '../domain/calendar_sync_gateway.dart';
 import '../domain/managed_calendar_event.dart';
 
 class GoogleCalendarSyncGateway
-    implements CalendarSyncGateway, ComparableCalendarEventGateway, ConditionalCalendarSyncGateway {
+    implements
+        CalendarSyncGateway,
+        ComparableCalendarEventGateway,
+        ConditionalCalendarSyncGateway,
+        CalendarEventReadBackGateway {
   GoogleCalendarSyncGateway(
     this._client, {
     this.requestTimeout = defaultRequestTimeout,
@@ -19,6 +23,9 @@ class GoogleCalendarSyncGateway
   static const String legacySyncIdKey = 'syncId';
   static const String legacyManagedByKey = 'managedBy';
   static const String legacyManagedByValue = 'phakphum-calendar';
+  static const String legacySourceAppKey = 'sourceApp';
+  static const String legacySourceAppValue = 'phakphum_shift_calendar';
+  static const String legacySourceKeyKey = 'sourceKey';
   static const String timeZone = 'Asia/Bangkok';
   static const Duration _bangkokOffset = Duration(hours: 7);
 
@@ -65,6 +72,7 @@ class GoogleCalendarSyncGateway
   }) async {
     final api = calendar.CalendarApi(_client);
     final items = <calendar.Event>[];
+    final seenPageTokens = <String>{};
     String? pageToken;
     do {
       final events = await api.events
@@ -78,14 +86,31 @@ class GoogleCalendarSyncGateway
           )
           .timeout(requestTimeout);
       items.addAll(events.items ?? const <calendar.Event>[]);
-      pageToken = events.nextPageToken;
+      final nextPageToken = events.nextPageToken;
+      if (nextPageToken != null &&
+          nextPageToken.isNotEmpty &&
+          !seenPageTokens.add(nextPageToken)) {
+        throw StateError(
+          'Google Calendar returned a repeated events page token; '
+          'the managed-event snapshot is incomplete.',
+        );
+      }
+      pageToken = nextPageToken;
     } while (pageToken != null && pageToken.isNotEmpty);
 
-    return items
+    final snapshot = items
         .where((event) {
           final managedSyncId = _managedSyncId(event);
+          final privateProperties = event.extendedProperties?.private;
+          final isLegacyAppEvent =
+              privateProperties?[legacySourceAppKey]?.trim() ==
+                  legacySourceAppValue &&
+              (privateProperties?[legacySourceKeyKey]?.trim().isNotEmpty ??
+                  false);
           return event.id != null &&
-              (managedOnly ? managedSyncId != null : managedSyncId == null) &&
+              (managedOnly
+                  ? managedSyncId != null
+                  : managedSyncId == null && isLegacyAppEvent) &&
               event.start?.dateTime != null &&
               event.end?.dateTime != null;
         })
@@ -103,6 +128,24 @@ class GoogleCalendarSyncGateway
           ),
         )
         .toList(growable: false);
+
+    final eventIds = <String>{};
+    final syncIds = <String>{};
+    for (final event in snapshot) {
+      if (!eventIds.add(event.eventId)) {
+        throw StateError(
+          'Google Calendar returned duplicate provider event IDs; '
+          'the managed-event snapshot is ambiguous.',
+        );
+      }
+      if (!syncIds.add(event.syncId)) {
+        throw StateError(
+          'Google Calendar returned multiple events for managed sync ID '
+          '${event.syncId}; the managed-event snapshot is ambiguous.',
+        );
+      }
+    }
+    return snapshot;
   }
 
   String? _managedSyncId(calendar.Event event) {
@@ -261,6 +304,19 @@ class GoogleCalendarSyncGateway
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError('Conditional Calendar delete failed with HTTP ${response.statusCode}.');
     }
+  }
+
+  @override
+  Future<ManagedCalendarEvent?> getEventById({
+    required String eventId,
+    required String calendarId,
+  }) async {
+    final event = await _readEvent(calendarId, eventId);
+    if (event == null) return null;
+    return _toManaged(
+      event,
+      _managedSyncId(event) ?? 'legacy:$eventId',
+    );
   }
 
   Future<calendar.Event?> _readEvent(String calendarId, String eventId) async {

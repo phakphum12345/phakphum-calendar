@@ -229,10 +229,14 @@ class ScheduleApiTest extends TestCase
     {
         $this->signIn('alice-token');
         $this->signIn('bob-token');
+        $baseRevision = $this->getJson(
+            '/api/v1/schedules/roster',
+            $this->auth('alice-token'),
+        )->assertOk()->assertJsonPath('state', 'absent')->json('revision');
         $payload = [
             'import_run_id' => 'grid-1795520000000000',
             'lifecycle' => 'prepared',
-            'base_revision' => 'absent:abc',
+            'base_revision' => $baseRevision,
             'source_fingerprint' => str_repeat('a', 64),
             'provenance' => ['source' => 'workbook.xlsx', 'parser_version' => '1'],
         ];
@@ -252,9 +256,15 @@ class ScheduleApiTest extends TestCase
         $this->assertSame(1, $preparedEnvelope['encryption_version']);
         $this->assertStringNotContainsString('workbook.xlsx', $storedPrepared->provenance);
 
+        $acceptedSchedule = $this->schedulePayload('roster', 'Imported roster');
+        $savedSchedule = $this->putJson('/api/v1/schedules/roster', [
+            'expected_revision' => $baseRevision,
+            'schedule' => $acceptedSchedule,
+        ], $this->auth('alice-token'))->assertCreated()->json();
+
         $committed = $payload;
         $committed['lifecycle'] = 'committed';
-        $committed['schedule'] = $this->schedulePayload('roster', 'Imported roster');
+        $committed['schedule'] = $acceptedSchedule;
         $committed['accepted_schedule_fingerprint'] = hash('sha256', json_encode($committed['schedule'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION));
         $committed['provenance'] = ['source' => 'workbook.xlsx', 'parser_version' => '1', 'accepted' => true];
         $committedResponse = $this->postJson('/api/v1/schedules/roster/import-journals', $committed, $this->auth('alice-token'))
@@ -270,6 +280,13 @@ class ScheduleApiTest extends TestCase
         $this->postJson('/api/v1/schedules/roster/import-journals', $committed, $this->auth('alice-token'))
             ->assertOk()->assertJsonPath('data.lifecycle', 'committed');
 
+        $this->putJson('/api/v1/schedules/roster', [
+            'expected_revision' => $savedSchedule['revision'],
+            'schedule' => $this->schedulePayload('roster', 'A later revision'),
+        ], $this->auth('alice-token'))->assertOk();
+        $this->postJson('/api/v1/schedules/roster/import-journals', $committed, $this->auth('alice-token'))
+            ->assertOk()->assertJsonPath('data.lifecycle', 'committed');
+
         $this->getJson('/api/v1/schedules/roster/import-journals', $this->auth('bob-token'))
             ->assertOk()->assertJsonCount(0, 'data');
         $this->getJson('/api/v1/schedules/roster/import-journals', $this->auth('alice-token'))
@@ -279,6 +296,77 @@ class ScheduleApiTest extends TestCase
         $different['provenance'] = ['source' => 'different.xlsx'];
         $this->postJson('/api/v1/schedules/roster/import-journals', $different, $this->auth('alice-token'))
             ->assertConflict()->assertJsonPath('error.code', 'import_run_conflict');
+    }
+
+    public function test_committed_import_journal_rejects_unsaved_or_stale_schedule_revisions(): void
+    {
+        $this->signIn('alice-token');
+        $baseRevision = $this->getJson(
+            '/api/v1/schedules/guarded-roster',
+            $this->auth('alice-token'),
+        )->assertOk()->assertJsonPath('state', 'absent')->json('revision');
+
+        $prepared = [
+            'import_run_id' => 'guarded-import-run',
+            'lifecycle' => 'prepared',
+            'base_revision' => $baseRevision,
+            'source_fingerprint' => str_repeat('b', 64),
+            'provenance' => ['source' => 'guarded.xlsx'],
+        ];
+        $this->postJson(
+            '/api/v1/schedules/guarded-roster/import-journals',
+            $prepared,
+            $this->auth('alice-token'),
+        )->assertCreated();
+
+        $acceptedSchedule = $this->schedulePayload('guarded-roster', 'Accepted snapshot');
+        $committed = [
+            ...$prepared,
+            'lifecycle' => 'committed',
+            'schedule' => $acceptedSchedule,
+            'accepted_schedule_fingerprint' => hash(
+                'sha256',
+                json_encode(
+                    $acceptedSchedule,
+                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION,
+                ),
+            ),
+            'provenance' => ['source' => 'guarded.xlsx', 'accepted' => true],
+        ];
+
+        $this->postJson(
+            '/api/v1/schedules/guarded-roster/import-journals',
+            $committed,
+            $this->auth('alice-token'),
+        )->assertConflict()->assertJsonPath(
+            'error.code',
+            'committed_schedule_revision_mismatch',
+        );
+
+        $firstSave = $this->putJson('/api/v1/schedules/guarded-roster', [
+            'expected_revision' => $baseRevision,
+            'schedule' => $acceptedSchedule,
+        ], $this->auth('alice-token'))->assertCreated()->json();
+
+        $this->putJson('/api/v1/schedules/guarded-roster', [
+            'expected_revision' => $firstSave['revision'],
+            'schedule' => $this->schedulePayload('guarded-roster', 'Newer snapshot'),
+        ], $this->auth('alice-token'))->assertOk();
+
+        $this->postJson(
+            '/api/v1/schedules/guarded-roster/import-journals',
+            $committed,
+            $this->auth('alice-token'),
+        )->assertConflict()->assertJsonPath(
+            'error.code',
+            'committed_schedule_revision_mismatch',
+        );
+
+        $this->getJson(
+            '/api/v1/schedules/guarded-roster/import-journals',
+            $this->auth('alice-token'),
+        )->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.lifecycle', 'prepared');
     }
 
     public function test_legacy_plaintext_import_journal_remains_readable(): void

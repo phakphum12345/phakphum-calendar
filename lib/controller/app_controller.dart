@@ -272,6 +272,7 @@ class AppController extends ChangeNotifier implements ControllerState {
   List<ShiftAlert> alerts = [];
   List<CalendarBusyPeriod> calendarPeriods = [];
   Set<String> _duplicateCalendarEventIds = {};
+  List<ManagedCalendarDuplicateEvent> _duplicateCalendarEventSnapshots = [];
   Map<String, ShiftAlertDecision> alertDecisions = {};
   List<AuditEntry> auditEntries = [];
   List<SavedSheet> savedSheets = [];
@@ -1672,32 +1673,61 @@ class AppController extends ChangeNotifier implements ControllerState {
     await _run('ตรวจหาเวรซ้ำใน Google Calendar', () async {
       final client = await auth.clientFor(GoogleScopes.calendarRead);
       try {
-        final duplicateIds = <String>{};
+        final snapshots = <ManagedCalendarDuplicateEvent>[];
         for (final period in _activeRosterPeriods()) {
-          duplicateIds.addAll(
-            await _calendarService.findManagedDuplicateEventIds(
+          final desired = effectiveShifts
+              .where(
+                (shift) =>
+                    !shift.excluded &&
+                    shift.start.year == period.year &&
+                    shift.start.month == period.month,
+              )
+              .toList(growable: false);
+          final gateway = _calendarService;
+          if (gateway is ConditionalLegacyCalendarGateway) {
+            final conditionalGateway =
+                gateway as ConditionalLegacyCalendarGateway;
+            snapshots.addAll(
+              await conditionalGateway.findManagedDuplicateEventSnapshots(
+                client,
+                year: period.year,
+                month: period.month,
+                desiredShifts: desired,
+              ),
+            );
+          } else {
+            final ids = await gateway.findManagedDuplicateEventIds(
               client,
               year: period.year,
               month: period.month,
-              desiredShifts: effectiveShifts
-                  .where(
-                    (shift) =>
-                        !shift.excluded &&
-                        shift.start.year == period.year &&
-                        shift.start.month == period.month,
-                  )
-                  .toList(growable: false),
-            ),
-          );
+              desiredShifts: desired,
+            );
+            snapshots.addAll(
+              ids.map(
+                (id) => ManagedCalendarDuplicateEvent(
+                  eventId: id,
+                  managedKey: '',
+                  etag: null,
+                ),
+              ),
+            );
+          }
         }
-        _duplicateCalendarEventIds = duplicateIds;
-        status = duplicateIds.isEmpty
+        _duplicateCalendarEventSnapshots = List.unmodifiable(snapshots);
+        _duplicateCalendarEventIds = snapshots
+            .map((item) => item.eventId)
+            .toSet();
+        final safeCount = snapshots.where((item) => item.canDeleteConditionally).length;
+        final blockedCount = snapshots.length - safeCount;
+        status = snapshots.isEmpty
             ? 'ไม่พบเวรซ้ำที่สร้างโดย Shift Tools'
-            : 'พบเวรซ้ำที่ลบได้ ${duplicateIds.length} รายการ';
+            : blockedCount == 0
+            ? 'พบเวรซ้ำที่ตรวจ ETag แล้ว $safeCount รายการ'
+            : 'พบเวรซ้ำ $safeCount รายการที่มี ETag; อีก $blockedCount รายการต้องตรวจใหม่ก่อนลบ';
         await _addAudit(
           'calendar.duplicate.scan',
           'ตรวจแบบอ่านอย่างเดียว พบเวรซ้ำที่มี metadata ของระบบ '
-              '${duplicateIds.length} รายการ',
+              '${snapshots.length} รายการ; พร้อมลบแบบมี ETag $safeCount รายการ',
           true,
         );
       } finally {
@@ -1708,27 +1738,54 @@ class AppController extends ChangeNotifier implements ControllerState {
   }
 
   Future<void> deleteDuplicateCalendarEvents() async {
-    final ids = _duplicateCalendarEventIds.toList(growable: false);
-    if (ids.isEmpty) {
+    final snapshots = List<ManagedCalendarDuplicateEvent>.of(
+      _duplicateCalendarEventSnapshots,
+    );
+    if (snapshots.isEmpty) {
       throw StateError('กรุณากดตรวจหาเวรซ้ำก่อนลบ');
     }
+    if (snapshots.any((item) => !item.canDeleteConditionally || item.managedKey.isEmpty)) {
+      throw StateError('รายการซ้ำบางรายการไม่มี ETag หรือ managed identity กรุณาตรวจใหม่ก่อนลบ');
+    }
+    final gateway = _calendarService;
+    if (gateway is! ConditionalLegacyCalendarGateway) {
+      throw StateError('Calendar gateway นี้ไม่รองรับการลบแบบตรวจ ETag');
+    }
+    final conditionalGateway = gateway as ConditionalLegacyCalendarGateway;
     await _run('ลบเวรซ้ำจาก Google Calendar', () async {
       final client = await auth.clientFor(GoogleScopes.calendarWrite);
-      var deleted = 0;
+      final deletedIds = <String>{};
+      final failedIds = <String>[];
       try {
-        for (final eventId in ids) {
-          await _calendarService.deleteEvent(client, eventId: eventId);
-          deleted++;
+        for (final snapshot in snapshots) {
+          try {
+            await conditionalGateway.deleteEventConditionally(
+              client,
+              eventId: snapshot.eventId,
+              expectedEtag: snapshot.etag!,
+              expectedManagedKey: snapshot.managedKey,
+            );
+            deletedIds.add(snapshot.eventId);
+          } catch (_) {
+            failedIds.add(snapshot.eventId);
+          }
         }
-        _duplicateCalendarEventIds = {};
-        existingKeys = {};
-        calendarPeriods = [];
-        _rebuildAlerts();
-        status = 'ลบเวรซ้ำจาก Google Calendar แล้ว $deleted รายการ';
+        _duplicateCalendarEventSnapshots = List.unmodifiable(
+          snapshots.where((item) => !deletedIds.contains(item.eventId)),
+        );
+        _duplicateCalendarEventIds.removeAll(deletedIds);
+        if (deletedIds.isNotEmpty) {
+          existingKeys = {};
+          calendarPeriods = [];
+          _rebuildAlerts();
+        }
+        status = failedIds.isEmpty
+            ? 'ลบเวรซ้ำจาก Google Calendar แล้ว ${deletedIds.length} รายการ'
+            : 'ลบได้ ${deletedIds.length} รายการ; อีก ${failedIds.length} รายการเปลี่ยนแปลงหรือยืนยัน ETag ไม่ผ่าน กรุณาตรวจใหม่';
         await _addAudit(
           'calendar.duplicate.delete',
-          'ผู้ใช้ยืนยันลบเวรซ้ำที่มี metadata ของระบบ $deleted รายการ',
-          true,
+          'ผู้ใช้ยืนยันลบเวรซ้ำแบบ If-Match สำเร็จ ${deletedIds.length}; ไม่สำเร็จ ${failedIds.length}',
+          failedIds.isEmpty,
         );
       } finally {
         client.close();
@@ -2400,7 +2457,20 @@ class AppController extends ChangeNotifier implements ControllerState {
     await _run('ลบกิจกรรมที่เลือกจาก Google Calendar', () async {
       final client = await auth.clientFor(GoogleScopes.calendarWrite);
       try {
-        await _calendarService.deleteEvent(client, eventId: eventId);
+        final etag = alert.calendarEventEtag;
+        if (etag == null || etag.trim().isEmpty) {
+          throw StateError('กิจกรรมนี้ไม่มี ETag จากการเปรียบเทียบล่าสุด กรุณาเปรียบเทียบ Calendar ใหม่');
+        }
+        final gateway = _calendarService;
+        if (gateway is! ConditionalLegacyCalendarGateway) {
+          throw StateError('Calendar gateway นี้ไม่รองรับการลบแบบตรวจ ETag');
+        }
+        final conditionalGateway = gateway as ConditionalLegacyCalendarGateway;
+        await conditionalGateway.deleteEventConditionally(
+          client,
+          eventId: eventId,
+          expectedEtag: etag,
+        );
         calendarPeriods.removeWhere((period) => period.id == eventId);
         alertDecisions.remove(alert.id);
         _rebuildAlerts();
@@ -2652,17 +2722,27 @@ class AppController extends ChangeNotifier implements ControllerState {
 
         final matchedEvent = matched;
         if (matchedEvent != null && matchedEvent.id != null) {
-          matchedEvent.description = CalendarService.withTimelineRecord(
-            matchedEvent.description?.trim() ?? '',
-            record,
-          );
-          await api.events.update(
-            matchedEvent,
-            'primary',
-            matchedEvent.id!,
-          );
-          sourceEventStatus =
-              'พบรายการเวรต้นฉบับและเพิ่มรายละเอียด Timeline แล้ว';
+          final etag = matchedEvent.etag;
+          final gateway = _calendarService;
+          if (etag == null ||
+              etag.trim().isEmpty ||
+              gateway is! ConditionalLegacyCalendarGateway) {
+            sourceEventStatus =
+                'พบรายการเวรต้นฉบับ แต่ไม่มี ETag สำหรับแก้ไขอย่างปลอดภัย จึงไม่ได้แก้ไขรายการเดิม';
+          } else {
+            final conditionalGateway =
+                gateway as ConditionalLegacyCalendarGateway;
+            await conditionalGateway.appendTimelineRecordConditionally(
+              client,
+              eventId: matchedEvent.id!,
+              expectedEtag: etag,
+              expectedSummary: CalendarService.summaryFor(shift),
+              expectedStart: shift.start,
+              record: record,
+            );
+            sourceEventStatus =
+                'พบรายการเวรต้นฉบับและเพิ่มรายละเอียด Timeline ด้วย If-Match แล้ว';
+          }
         } else if (action != 'SHIFT_CREATED') {
           // Keep the separate Timeline entry, but be explicit that the source
           // event could not be matched and was not modified.

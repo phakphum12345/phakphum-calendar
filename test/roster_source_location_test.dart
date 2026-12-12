@@ -38,6 +38,61 @@ void main() {
     );
   });
 
+  test('maps cropped OCR bounds through a measured crop rectangle', () {
+    final provenance = RosterImageProvenance(
+      sourceFileName: 'roster.png',
+      originalFingerprint: 'sha256:original',
+      croppedFingerprint: 'sha256:crop',
+      originalWidth: 1000,
+      originalHeight: 800,
+      croppedWidth: 800,
+      croppedHeight: 600,
+      cropRectInOriginalImage: const RosterImagePixelRect(
+        left: 100,
+        top: 50,
+        right: 900,
+        bottom: 650,
+      ),
+    );
+
+    final mapped = provenance.mapCroppedBoundsToOriginalImage(
+      RosterSourceBounds(
+        left: 0.25,
+        top: 0.5,
+        right: 0.75,
+        bottom: 0.75,
+      ),
+    );
+
+    expect(mapped.left, closeTo(0.3, 1e-12));
+    // y = (cropTop + normalizedY * cropHeight) / originalHeight
+    // = (50 + 0.5 * 600) / 800 = 0.4375.
+    expect(mapped.top, closeTo(0.4375, 1e-12));
+    expect(mapped.right, closeTo(0.7, 1e-12));
+    // y = (50 + 0.75 * 600) / 800 = 0.625.
+    expect(mapped.bottom, closeTo(0.625, 1e-12));
+  });
+
+  test('refuses to map cropped OCR bounds when crop geometry is unknown', () {
+    final provenance = RosterImageProvenance(
+      sourceFileName: 'roster.png',
+      originalFingerprint: 'sha256:original',
+      croppedFingerprint: 'sha256:crop',
+      originalWidth: 1000,
+      originalHeight: 800,
+      croppedWidth: 800,
+      croppedHeight: 600,
+      cropRectInOriginalImage: null,
+    );
+
+    expect(
+      () => provenance.mapCroppedBoundsToOriginalImage(
+        RosterSourceBounds(left: 0, top: 0, right: 1, bottom: 1),
+      ),
+      throwsStateError,
+    );
+  });
+
   test('rejects negative sequence positions and empty references', () {
     expect(
       () => RosterSourceLocation.ocrTextSequence(

@@ -3,6 +3,8 @@ import 'normalized_cell.dart';
 import 'roster_source_location.dart';
 import 'roster_grid_axis_mapping.dart';
 import 'shift_code_registry.dart';
+import '../../excel_import/domain/worksheet_info.dart';
+import 'roster_region_candidate.dart';
 
 /// A resolved calendar date attached to its original spreadsheet column.
 class MonthlyRosterDateColumn {
@@ -65,6 +67,13 @@ class MonthlyRosterSection {
     this.sourceSpreadsheetId,
     this.sourceSheetId,
     this.sourceSheetTitle,
+    this.sourcePageIndex,
+    this.sourcePageFingerprint,
+    this.sourceRegionId,
+    this.sourceRegionStartRow,
+    this.sourceRegionEndRow,
+    this.sourceRegionStartColumn,
+    this.sourceRegionEndColumn,
     this.sourceCells = const [],
     this.orientation = RosterGridOrientation.datesAcrossColumns,
     this.sourceLocationKind = RosterSourceLocationKind.unknown,
@@ -82,6 +91,16 @@ class MonthlyRosterSection {
   final String? sourceSpreadsheetId;
   final int? sourceSheetId;
   final String? sourceSheetTitle;
+  /// Zero-based page index for a PDF-derived source unit.
+  final int? sourcePageIndex;
+  /// Fingerprint of the rasterized page image, not the whole PDF.
+  final String? sourcePageFingerprint;
+  /// Region identity is set only after a reviewer accepts a discovered boundary.
+  final String? sourceRegionId;
+  final int? sourceRegionStartRow;
+  final int? sourceRegionEndRow;
+  final int? sourceRegionStartColumn;
+  final int? sourceRegionEndColumn;
   /// Original normalized worksheet cells retained for source-bound correction.
   final List<NormalizedCell> sourceCells;
   final RosterGridOrientation orientation;
@@ -147,6 +166,9 @@ class MonthlyRosterSheetScanSummary {
     required this.blockCount,
     required this.assignmentCount,
     required this.warningCount,
+    this.visibility = WorksheetVisibility.visible,
+    this.hiddenRowIndexes = const [],
+    this.hiddenColumnIndexes = const [],
   });
 
   final int sheetId;
@@ -155,6 +177,9 @@ class MonthlyRosterSheetScanSummary {
   final int blockCount;
   final int assignmentCount;
   final int warningCount;
+  final WorksheetVisibility visibility;
+  final List<int> hiddenRowIndexes;
+  final List<int> hiddenColumnIndexes;
 }
 
 class MonthlyRosterParseReport {
@@ -164,6 +189,9 @@ class MonthlyRosterParseReport {
     this.sourceSheetCount = 0,
     this.sheetSummaries = const [],
     this.sourceFingerprint,
+    this.sourceObservations = const [],
+    this.imageProvenance,
+    this.regionCandidates = const [],
   });
 
   final List<MonthlyRosterSection> sections;
@@ -171,6 +199,12 @@ class MonthlyRosterParseReport {
   final int sourceSheetCount;
   final List<MonthlyRosterSheetScanSummary> sheetSummaries;
   final String? sourceFingerprint;
+  /// OCR word/line geometry retained independently from parsed assignments.
+  final List<RosterSourceObservation> sourceObservations;
+  /// Original/cropped image lineage, independent of cropped-space OCR bounds.
+  final RosterImageProvenance? imageProvenance;
+  /// Conservative source-coordinate regions; candidates are never auto-accepted.
+  final List<RosterRegionCandidate> regionCandidates;
 
   List<MonthlyRosterDateAnomaly> get blockingDateAnomalies => [
     for (final section in sections) ...section.dateAnomalies,
@@ -249,6 +283,9 @@ class MonthlyRosterParseReport {
       sections: List.unmodifiable([...sections, ...imported.sections]),
       warnings: warnings,
       sourceFingerprint: sourceFingerprint,
+      sourceObservations: sourceObservations,
+      imageProvenance: imageProvenance,
+      regionCandidates: regionCandidates,
     );
   }
 
@@ -343,6 +380,11 @@ class MonthlyRosterParseReport {
           sourceSpreadsheetId: section.sourceSpreadsheetId,
           sourceSheetId: section.sourceSheetId,
           sourceSheetTitle: section.sourceSheetTitle,
+          sourceRegionId: section.sourceRegionId,
+          sourceRegionStartRow: section.sourceRegionStartRow,
+          sourceRegionEndRow: section.sourceRegionEndRow,
+          sourceRegionStartColumn: section.sourceRegionStartColumn,
+          sourceRegionEndColumn: section.sourceRegionEndColumn,
           sourceCells: section.sourceCells,
         ),
       );
@@ -354,6 +396,9 @@ class MonthlyRosterParseReport {
       sourceSheetCount: sourceSheetCount,
       sheetSummaries: sheetSummaries,
       sourceFingerprint: sourceFingerprint,
+      sourceObservations: sourceObservations,
+      imageProvenance: imageProvenance,
+      regionCandidates: regionCandidates,
     );
   }
 }

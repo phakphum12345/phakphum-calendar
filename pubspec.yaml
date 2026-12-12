@@ -32,7 +32,9 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  archive: ^3.6.1
   excel: ^4.0.6
+  xml: ^6.6.1
   # 11.0.2 does not compile its Kotlin Android implementation under AGP 9.
   # Keep this on the latest known-good release until the upstream fix lands.
   file_picker: 10.3.10
@@ -49,12 +51,13 @@ dependencies:
   http: ^1.6.0
   shared_preferences: ^2.5.5
   crypto: ^3.0.7
+  image: ^4.3.0
+  crop_your_image: ^2.0.1
   intl: ^0.20.2
   pdf: ^3.11.3
   printing: ^5.14.2
   url_launcher: 6.3.2
   image_picker: ^1.2.3
-  image_cropper_gdx_plus: ^1.0.0
   ios_vision_ocr:
     path: packages/ios_vision_ocr
   file_saver: ^0.4.0

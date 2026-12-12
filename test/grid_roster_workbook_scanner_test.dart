@@ -16,11 +16,58 @@ import 'package:phakphum_calendar/features/shift_parser/domain/a1_notation.dart'
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
 import 'package:phakphum_calendar/services/local_roster_file_service.dart';
+import 'package:phakphum_calendar/models/shift.dart' show SheetSnapshot;
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
 void main() {
   const scanner = GridRosterWorkbookScanner();
+
+
+  test('reports hidden and unknown worksheet metadata without dropping sheets', () {
+    final workbook = WorkbookInfo(
+      file: ImportFile(
+        name: 'visibility.xlsx',
+        bytes: Uint8List.fromList([1, 2, 3]),
+      ),
+      worksheets: const [
+        WorksheetInfo(
+          name: 'HiddenRoster',
+          rowCount: 2,
+          columnCount: 2,
+          visibility: WorksheetVisibility.veryHidden,
+          hiddenRowIndexes: [1],
+          hiddenColumnIndexes: [0],
+        ),
+        WorksheetInfo(
+          name: 'UnknownMetadata',
+          rowCount: 0,
+          columnCount: 0,
+          visibility: WorksheetVisibility.unknown,
+        ),
+      ],
+    );
+
+    final report = scanner.scan(
+      workbook: workbook,
+      readWorksheet: (_) => const [],
+    );
+
+    expect(report.sourceSheetCount, 2);
+    expect(report.sheetSummaries, hasLength(2));
+    expect(
+      report.sheetSummaries.first.visibility,
+      WorksheetVisibility.veryHidden,
+    );
+    expect(report.sheetSummaries.first.hidden, isTrue);
+    expect(report.sheetSummaries.first.hiddenRowIndexes, [1]);
+    expect(report.sheetSummaries.first.hiddenColumnIndexes, [0]);
+    expect(report.sheetSummaries.last.visibility, WorksheetVisibility.unknown);
+    expect(report.warnings, contains(contains('ถูกซ่อน')));
+    expect(report.warnings, contains(contains('ไม่สามารถยืนยันสถานะการซ่อน')));
+    expect(report.warnings, contains(contains('แถวซ่อนอยู่')));
+    expect(report.warnings, contains(contains('คอลัมน์ซ่อนอยู่')));
+  });
 
   test('scans worksheets independently and preserves per-sheet evidence', () {
     final workbook = WorkbookInfo(
@@ -49,6 +96,8 @@ void main() {
     expect(report.sections, hasLength(1));
     expect(report.sections.single.sourceSheetId, 0);
     expect(report.sections.single.sourceSheetTitle, 'GEN');
+    expect(report.regionCandidates, hasLength(1));
+    expect(report.regionCandidates.single.sheetId, 0);
     expect(report.assignments, hasLength(7));
     expect(report.sheetSummaries, hasLength(2));
     expect(report.sheetSummaries.first.assignmentCount, 7);
@@ -60,6 +109,32 @@ void main() {
       report.assignments.first.sourceLocation?.kind,
       RosterSourceLocationKind.originalGridCell,
     );
+  });
+
+  test('aggregates source regions from every successfully read XLSX worksheet', () {
+    final workbook = WorkbookInfo(
+      file: ImportFile(
+        name: 'multi-sheet.xlsx',
+        bytes: Uint8List.fromList([4, 3, 2, 1]),
+      ),
+      worksheets: const [
+        WorksheetInfo(name: 'GEN', rowCount: 3, columnCount: 8),
+        WorksheetInfo(name: 'Clinic', rowCount: 3, columnCount: 8),
+      ],
+    );
+
+    final report = scanner.scan(
+      workbook: workbook,
+      readWorksheet: (_) => _validRows(),
+    );
+
+    expect(report.sections, hasLength(2));
+    expect(report.assignments, hasLength(14));
+    expect(report.regionCandidates, hasLength(2));
+    expect(report.regionCandidates.map((region) => region.sheetId).toSet(), {
+      0,
+      1,
+    });
   });
 
   test('scans vertical date axes through the Grid XLSX import path', () {
@@ -164,6 +239,162 @@ void main() {
     expect(report.sourceFingerprint, startsWith('sha256:'));
   });
 
+
+  test(
+    'reads the source-shaped US Clinic blank date column through ExcelReaderService',
+    () {
+      final excelWorkbook = Excel.createExcel();
+      final sheetNames = [
+        '16 พย 69-15 ธค 69',
+        '16 ธค 69 - 15 มค 70',
+        'ชีต482',
+        ' 16 ตค 69 -15 พย 69',
+        ' 16 กย - 15 ตุลา 69',
+        '16 สค - 15 กย 69',
+        '16 กค69-15 สค.69',
+        '16 มิย 69 - 15 กค. 69',
+      ];
+      excelWorkbook.rename('Sheet1', sheetNames.first);
+      for (final name in sheetNames.skip(1)) {
+        excelWorkbook[name];
+      }
+      for (final name in sheetNames.where(
+        (name) => name != sheetNames[1] && name != 'ชีต482',
+      )) {
+        excelWorkbook[name]
+            .cell(CellIndex.indexByString('A1'))
+            .value = TextCellValue('metadata only');
+      }
+
+      final sheet = excelWorkbook[sheetNames[1]];
+      sheet.cell(CellIndex.indexByString('B1')).value = TextCellValue(
+        'ประจำเดือน 16 ธันวาคมคม พ.ศ. 2569 - 15 มกราคม พ.ศ. 2570',
+      );
+      const sectionTitle =
+          'US คลินิคพิเศษ ภปร. 4 ประจำเดือน มิถุนายน-กรกฎาคม พ.ศ. 2569 '
+          '( 16 กรกฎาคม 2569 - 15 สิงหาคม 2569 )';
+      sheet.merge(
+        CellIndex.indexByString('B56'),
+        CellIndex.indexByString('AF56'),
+        customValue: TextCellValue(sectionTitle),
+      );
+
+      const weekdays = ['พ', 'พฤ', 'ศ', 'ส', 'อา', 'จ', 'อ'];
+      sheet.cell(CellIndex.indexByString('A57')).value =
+          TextCellValue('เวร');
+      for (var column = 1; column <= 31; column++) {
+        sheet.cell(
+          CellIndex.indexByColumnRow(
+            columnIndex: column,
+            rowIndex: 56,
+          ),
+        ).value = TextCellValue(weekdays[(column - 1) % weekdays.length]);
+      }
+
+      sheet.cell(CellIndex.indexByString('A58')).value =
+          TextCellValue('วันที่');
+      for (var day = 16; day <= 22; day++) {
+        sheet.cell(
+          CellIndex.indexByColumnRow(
+            columnIndex: day - 15,
+            rowIndex: 57,
+          ),
+        ).value = IntCellValue(day);
+      }
+      for (var day = 24; day <= 31; day++) {
+        sheet.cell(
+          CellIndex.indexByColumnRow(
+            columnIndex: day - 15,
+            rowIndex: 57,
+          ),
+        ).value = IntCellValue(day);
+      }
+      for (var day = 1; day <= 15; day++) {
+        sheet.cell(
+          CellIndex.indexByColumnRow(
+            columnIndex: day + 16,
+            rowIndex: 57,
+          ),
+        ).value = IntCellValue(day);
+      }
+
+      sheet.merge(
+        CellIndex.indexByString('A59'),
+        CellIndex.indexByString('A61'),
+        customValue: TextCellValue('U.S.'),
+      );
+      for (var row = 59; row <= 61; row++) {
+        sheet.cell(CellIndex.indexByString('H$row')).value =
+            TextCellValue('STAFF_022_$row');
+        sheet.cell(CellIndex.indexByString('I$row')).value =
+            TextCellValue('STAFF_023_$row');
+        sheet.cell(CellIndex.indexByString('J$row')).value =
+            TextCellValue('STAFF_024_$row');
+      }
+
+      final service = ExcelReaderService();
+      final workbook = service.openWorkbook(
+        ImportFile(
+          name: 'source-shaped-us-clinic.xlsx',
+          bytes: Uint8List.fromList(excelWorkbook.encode()!),
+        ),
+      );
+      final report = scanner.scan(
+        workbook: workbook,
+        readWorksheet: service.readWorksheetForImport,
+      );
+      final section = report.sections.singleWhere(
+        (item) => item.title.contains('US คลินิคพิเศษ'),
+      );
+
+      expect(report.sourceSheetCount, 8);
+      expect(report.sheetSummaries, hasLength(8));
+      expect(
+        report.sheetSummaries.singleWhere(
+          (item) => item.title == 'ชีต482',
+        ).assignmentCount,
+        0,
+      );
+      expect(section.startDate, DateTime(2026, 7, 16));
+      expect(section.endDate, DateTime(2026, 8, 15));
+      expect(section.hasBlockingDateAnomalies, isTrue);
+      expect(
+        section.sourceCells
+            .singleWhere((cell) => cell.a1 == 'I58')
+            .rawValue,
+        isNull,
+      );
+      for (final row in [59, 60, 61]) {
+        expect(
+          section.sourceCells
+              .singleWhere((cell) => cell.a1 == 'I$row')
+              .rawValue,
+          isNotNull,
+        );
+      }
+      expect(
+        section.assignments.any(
+          (assignment) =>
+              ['I59', 'I60', 'I61'].contains(assignment.sourceCell),
+        ),
+        isFalse,
+      );
+      expect(
+        section.assignments
+            .where((assignment) => assignment.date == DateTime(2026, 7, 24))
+            .map((assignment) => assignment.sourceCell)
+            .toSet(),
+        {'J59', 'J60', 'J61'},
+      );
+      expect(
+        report.warnings.any(
+          (warning) => warning.contains('ไม่ทับซ้อนกับช่วงวันที่ของชีต'),
+        ),
+        isTrue,
+      );
+    },
+  );
+
   test('scans nested merged headers from an actual XLSX workbook', () {
     final excelWorkbook = Excel.createExcel();
     excelWorkbook.rename('Sheet1', 'Vertical');
@@ -223,7 +454,7 @@ void main() {
       isEmpty,
       reason: 'The XLSX reader must retain the merged child cell as blank.',
     );
-    expect(report.warnings, isEmpty);
+    expect(report.warnings, isNot(contains(contains('drawing anchors'))));
   });
 
   test('does not fabricate GEN afternoon when real XLSX has a blank shift label', () {
@@ -370,9 +601,42 @@ void main() {
         report.sections.every((section) => section.sourceCells.isNotEmpty),
         isTrue,
       );
-      expect(report.warnings, isEmpty);
+      expect(report.warnings, isNot(contains(contains('drawing anchors'))));
     },
   );
+
+  test('aggregates source regions from every CSV snapshot sheet', () {
+    final report = scanner.scanSnapshots(
+      snapshots: [
+        SheetSnapshot(
+          title: 'GEN',
+          sheetId: 10,
+          rows: [
+            ['GEN ประจำเดือน พฤศจิกายน พ.ศ. 2569'],
+            ['วันที่', 1, 2, 3],
+            ['เวรเช้า', 'นาย ก', 'นาย ข', 'นาย ค'],
+          ],
+        ),
+        SheetSnapshot(
+          title: 'Clinic',
+          sheetId: 20,
+          rows: [
+            ['Clinic ประจำเดือน ธันวาคม พ.ศ. 2569'],
+            ['วันที่', 1, 2, 3],
+            ['คลินิก', 'นาง ง', 'นาง จ', 'นาง ฉ'],
+          ],
+        ),
+      ],
+      spreadsheetTitle: 'multi-sheet.csv',
+      sourceFingerprint: 'sha256:multi-sheet-snapshot',
+    );
+
+    expect(report.regionCandidates, hasLength(2));
+    expect(report.regionCandidates.map((region) => region.sheetId).toSet(), {
+      10,
+      20,
+    });
+  });
 
   test('scans CSV snapshots through the Grid parser with a byte fingerprint', () {
     const csv = '\uFEFFเวรประจำเดือน พฤศจิกายน พ.ศ. 2569\n'
@@ -395,6 +659,7 @@ void main() {
     expect(report.sections, hasLength(1));
     expect(report.assignments, hasLength(7));
     expect(report.sourceFingerprint, fingerprint);
+    expect(report.regionCandidates, hasLength(1));
     expect(report.sheetSummaries.single.title, 'ไฟล์ในเครื่อง');
     expect(report.assignments.first.sourceCell, 'SEQUENCE:R3C2');
     expect(

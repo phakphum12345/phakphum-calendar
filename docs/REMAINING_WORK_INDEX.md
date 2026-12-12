@@ -1,55 +1,120 @@
-# Master Work Index — live baseline 2026-12-07
+# Master Work Index — live baseline 2026-12-10
 
-> **Current verified snapshot** anchored to production `main` SHA `09dc3e9160978eed09b5cd9d615e4b90ea6eb325` (PR #356 merge). This live section supersedes earlier live snapshots; historical snapshots below are retained for audit and are not current status.
+> Current repository snapshot is bound to verified production `main` SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. Integration work remains on `completion/full-e2e-2026` through Draft PR #359. The exact integration head is always read from PR #359 and recorded in master tracker Issue #358. Historical snapshots below are retained unchanged.
 
-## Repository inventory (2026-12-07)
+## Repository inventory — verified 2026-12-10
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Main SHA: `09dc3e9160978eed09b5cd9d615e4b90ea6eb325`; PR #356 is merged and the branch head matches the verified main commit.
-- PR inventory: **0 open pull requests** on this repository at the latest GitHub search. This is a point-in-time result, not a claim that every historical closed PR was merged.
-- PR #354, #355 and #356 are merged. PR #355 merge commit is `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4`; its post-merge push workflows completed **11/11 successfully**. PR #356 merge commit is `09dc3e9160978eed09b5cd9d615e4b90ea6eb325`; at this snapshot, Dependency Security and Auto Detect CI succeeded, Linux/POSIX full quality succeeded, Windows CMD and Linux PowerShell launcher smoke tests succeeded, while Windows/PowerShell full quality remained in progress. Do not record PR #356 post-merge validation as complete until the remaining job and all applicable runs settle.
-- Main branch protection remains **disabled** (`protected=false`; required status-check enforcement is off). A passing CI run does not mean branch protection is enforced.
-- GitHub repository settings report `has_issues=false`; this repository does not have GitHub Issues enabled. The canonical task registry remains [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md).
-- The Build and Deploy Web workflow on PR #355's merge SHA completed successfully. This is workflow evidence; public runtime/deployed-SHA verification must be checked separately before claiming the deployed site serves this exact commit.
-- No production Laravel backend is established by the CI result. Keep the known deployment distinction: frontend/local-only mode versus shared organization backend configured with an owner-controlled HTTPS origin.
+- Production main / PR #359 base: `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`; no merge into main has occurred in this integration effort.
+- Integration branch: `completion/full-e2e-2026`; PR #359 remains Open / Draft, with base `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. Re-fetch the PR head, review submissions, inline review threads and exact-head checks before every merge decision.
+- The latest exact-head check inventory and outcomes are maintained in master tracker Issue #358. Historical green checks from earlier SHAs are not current evidence.
+- `main` was re-read from GitHub and remains exactly `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`; no merge or direct main write has occurred.
+- Exhaustive GitHub REST pagination on 2026-12-10 returned 358 PR records: 314 merged, 43 closed-unmerged and one open Draft PR (#359). All 378 branch refs and all 259 Issues-endpoint records were paged; the repository has `has_issues=true` and #358 is the only non-PR issue record.
+- All 43 closed-unmerged PR heads were compared with current main. PR #19 is already an ancestor of main; #163 has no tree diff; the remaining heads diverge by ancestry, so they are not automatically safe to merge. Selected feature-level checks confirm that the major roster, Calendar, Shift Pay, notifications, history, request-correlation and governance changes are superseded by later main commits. See [Branch and Pull Request Reference Inventory](governance/BRANCH_REFERENCE_INVENTORY_2026-12-10.md).
+- The 26 branch refs not matching a current PR head were classified in the inventory. Key request-correlation, X-OPD, skipped-revision and Calendar-verification work is already present on main; experimental Research OS, stale devcontainer and historical automation branches remain preserved and are not adopted.
+- The current PR includes measured crop-to-original geometry for the cropper path, structured OCR word/line observations through review/provenance/journal, reviewer-selected OCR header axes and assignment-level observation mapping, region evidence propagation and reviewer-confirmed per-sheet region splitting, a source-first device-local personal template catalog, and owner-scoped notification preference/history APIs and UI. OCR word/line observations are not yet full source-derived cell rectangles; clinic/unit/department/organization template scopes remain backend work.
+- No live Google Calendar account write/read-back, non-owner OAuth acceptance, deployed shared Laravel backend/database, real notification delivery to a device, signed clean-device installation, or current public deployed-SHA verification is claimed.
+- Do not delete branches, force-update refs, change repository security settings, or deploy production as part of inventory reconciliation.
 
-## Recent delivery snapshot (2026-12-07)
+## Active execution record
 
-- PR #347 routes image OCR capture through canonical Grid review and the Schedule/Journal recovery path.
-- PR #348 routes Google Sheets multi-tab import through the source-bound Grid parser.
-- PR #349 adds Google Sheets import-to-Calendar-preview E2E coverage.
-- PR #350 preserves roster source-location provenance and distinguishes generated sequence coordinates from source-original coordinates.
-- PR #352 exercises Google Sheets import through the production Google Calendar HTTP adapter with a deterministic mock provider, including provider read-back and duplicate prevention. This is not a live Google account test.
-- PR #353 exercises image OCR through the Calendar HTTP provider E2E path; deterministic HTTP mock, not live provider credentials.
-- PR #354 adds a structured OCR observation model with normalized geometry/confidence and preserves text-only payloads without fabricating geometry.
-- PR #355 carries structured observations from Web Tesseract and iOS Vision into the image-capture flow; word/line observations remain distinct from roster cells. Web geometry is normalized from the actual cropped bitmap; iOS Vision coordinates are converted to top-left origin.
-- PR #355 exact merged main SHA: `2567e9ec0ba8becc81feca0e049f8f1e8bb1f7a4`. PR #356 then refreshed this index and merged at `09dc3e9160978eed09b5cd9d615e4b90ea6eb325`. GitHub open-PR search returned zero open PRs at the 2026-12-07 audit; refresh before each new queue decision.
+### 2026-12-11 — source-first workbook variation / Roster Import expansion
+- Issue #358 now carries the expanded no-fixed-structure acceptance scope and dependency-ordered work packages RI-01 through RI-08. The normative spec adds Section 21 for workbook variability, OOXML metadata and variation-based acceptance.
+- RI-01a implementation on the integration branch adds an OOXML metadata reader for worksheet visibility (visible/hidden/veryHidden/unknown), hidden row indexes and hidden column indexes; WorksheetInfo/WorkbookInfo retain this evidence and scanner summaries/warnings keep hidden worksheets in the inventory rather than dropping them.
+- Regression fixtures cover hidden/veryHidden sheets, hidden rows/columns, unknown metadata and scanner retention. Exact-head validation is required before this slice can be marked accepted; the preceding code head had dependency resolution, static analysis and formatting baseline successful, while unit tests and platform workflows were still running. Re-fetch the PR's current head and checks before assigning status.
+- RI-01a remains **implementation present / acceptance pending**. The review UI currently surfaces scanner warnings; explicit reviewer policy for including/excluding hidden rows/columns is still required. Formula cached values, named ranges, comments/notes, drawings/images and full OOXML fidelity are not claimed.
+- Next dependency order: RI-01b arbitrary mixed-region selection/group/merge; RI-02 remaining native-source fidelity; RI-03 context-scoped semantics; RI-04 review UX/accessibility; RI-05 page-scoped image/PDF provenance; RI-06 source revision reconciliation; RI-07 template catalog governance; RI-08 cross-channel E2E/security/recovery. Do not mark any package complete from documentation alone.
 
-## Current execution focus
 
-1. **IMP-03 / OCR Geometry → Grid Provenance:** connect structured OCR observations to source-image provenance and candidate Grid cells without treating OCR words/lines as cells. Preserve normalized bounds, confidence, crop-to-original-image transforms, and reviewer corrections.
-2. **IMP-01 — source-backed roster acceptance:** build a permissioned/de-identified fixture corpus from real X-OPD, PORTABLE and clinic workbooks. Synthetic fixtures do not substitute for originals. Preserve blank date columns and source coordinates; never infer missing dates or unlabeled shifts.
-3. **Universal import acceptance:** cover Excel, Google Sheets, image/OCR, PDF and supported URL paths through one evidence-based review model; horizontal, vertical and mixed layouts; multi-sheet, merged/multi-level headers, blank spacer rows/columns, Thai Buddhist/Gregorian dates, partial/cross-year/6+ month schedules and diagnostics.
-4. **SCH/CAL — canonical Schedule → Journal → Calendar:** extend E2E beyond preview to explicit confirmation, provider write, provider read-back Event ID/ETag, retry/recovery, and preservation of Given/Received/Cancelled/user overrides. Existing mock-provider tests are not live Google-account acceptance.
-5. **TXN/PAY — Give/Receive/Exchange and Shift Pay:** finish lifecycle/concurrency and recipient fulfillment evidence; keep payable statements gated on verified fulfillment; complete PHP/Dart parity using approved employer rules rather than invented policy.
-6. **API/SEC — shared backend and organization:** complete route-by-route error/Request ID and tenant/role/revocation matrices; validate ordinary non-owner OAuth/account lifecycle and real multi-user behavior.
-7. **NOTIF/DOC/OPS/REL:** real browser/device notification delivery, offline/document recovery and full backup/restore, production Laravel database/concurrency, HTTPS/secrets, monitoring, release artifacts, rollback and deployed-SHA verification.
+### Completed on the current integration head
+- Measured crop geometry maps cropper coordinates back to EXIF-normalized source-image pixels, including cropper quantization, quarter-turn transforms and decoded-image scaling; missing geometry remains explicitly unknown.
+- Structured OCR word/line observations and their normalized bounds/confidence are carried through review and privacy-minimized durable provenance. The integration head now passes the exact OCR crop bitmap in memory to a reviewer-drawn three-role cell editor (date/person/shift); each role rectangle is fingerprint/coordinate-space bound, must contain its selected observations, and the shift rectangle becomes the assignment source bounds. No rectangle is inferred from word boxes or alignment bands. Exact-head CI passed all 14 returned workflows on `650a46f55e87accb71c926407e0afcb0a25f0e78` (2026-12-11); permissioned real-image acceptance remains blocked on source material and approval.
+- Region candidates propagate through source adapters, review and canonical provenance. Grid Review supports explicit per-sheet splitting, cancellation and independent reparse with source coordinates; one blank spacer/date column remains within a candidate.
+- Source-first personal templates are connected after source parsing as suggestions only, with explicit promotion, hashed per-user device-local storage, account-switch revalidation and serialized saves. Shared organizational catalogs remain open.
+- Notification preference APIs and delivery-history API/UI have deterministic Laravel/client tests. Provider acceptance is not equivalent to device display.
+- Exact-head CI status is tracked in Issue #358 and must be re-fetched after every branch update; do not attribute prior green checks to a newer head.
+- The integration branch now also fixes PREPARED→COMMITTED journal validation to retain region candidates, preserves accepted region identity/bounds when OCR section provenance is rebuilt, explicitly casts optional conditional Calendar gateway capabilities only after runtime guards, serializes Grid import commit/recovery per Schedule across workflow instances in one Dart isolate, and deterministically orders backend journal ties by record ID. These changes remain Draft-PR work until merged and externally accepted.
 
-## Evidence rules
+### Remaining work — dependency order
 
-- Every task must cite exact source paths, tests, migrations/API routes, and acceptance evidence.
-- CI evidence must match the exact tested/merged SHA. Queued, pending, cancelled, skipped, missing or unknown checks are not PASS; report skipped separately.
-- A successful workflow named Build and Deploy Web does not by itself prove public runtime SHA.
-- A sync ledger or preview does not prove Google Calendar provider writes; require explicit confirmation, provider response, read-back, Event ID and ETag.
-- Roster parsing must preserve blank source columns, original source coordinates, ambiguous dates and anomaly diagnostics. Generated/inferred coordinates must be labeled as such; never invent missing shifts.
-- OCR word/line boxes are observations, not roster cells. Cell association requires layout evidence and/or reviewer confirmation.
-- Secrets and production credentials must never be committed. Production setup and destructive repository settings require owner approval.
+1. **GOV-01 — repository and documentation reconciliation (inventory pagination complete; content reconciliation remains open)**
+   - Verified all 358 PR records, 378 branch refs and 259 Issues-endpoint records; repository Issues are enabled and #358 is the sole non-PR issue.
+   - Compared every closed-unmerged PR head with current main and classified all 26 unlinked branch refs; see the 2026-12-10 inventory. Preserve every ref and do not merge divergent historical commits without a current requirement.
+   - Remaining: row-by-row canonical document/body review, closed-PR unique-content verification where no later source evidence is conclusive, and reconciliation of work-package IDs, traceability, delivery status and acceptance evidence.
+   - Map each requirement to source paths, migrations/routes, tests, PR/head SHA and external acceptance.
 
-## Documentation freshness and authority
+2. **IMP-03 — crop geometry and image provenance (implementation present; acceptance partial)**
+   - The cropper path now captures its measured image-coordinate rectangle and converts it to EXIF-normalized original-image pixels, accounting for cropper integer quantization, user quarter-turns and decoded-image scaling.
+   - Adapter tests cover bounds, quantization, all four quarter-turns and scaling. Do not infer a rectangle from output dimensions.
+   - Remaining: verify every supported capture path/platform, keep geometry explicitly unknown when no measurement is supplied, and accept permissioned/de-identified real images.
+
+3. **IMP-04 — OCR observations to semantic roster cells (partial)**
+   - Preserve provider observation IDs, text, confidence and geometry independently through review and redacted provenance/journal.
+   - Reviewer-selected date/person/shift observation IDs are bound to each assignment and invalidated when the selected observations or section layout changes.
+   - Implemented on the integration head: reviewer-drawn date/person/shift cell regions over the exact OCR crop, normalized geometry validation against role-specific observations, shift-cell source-location persistence, tolerant journal decoding and tests for vertical, mixed, merged-header and blank-spacer candidate layouts. Remaining: full multi-page image/PDF region review, measured OCR text-edit geometry recomputation where geometry can be recomputed safely (otherwise fail closed and require fresh OCR), original-source transform verification for every capture path, and permissioned/de-identified X-OPD/PORTABLE/US Clinic real-image acceptance. Never generate shifts from alignment bands or ambiguous text.
+
+4. **IMP-01/02 — universal source-backed import acceptance**
+   - Validate XLSX, Google Sheets, image/OCR, PDF and supported URL/delimited paths through canonical review.
+   - The original multi-sheet X-OPD/PORTABLE/US Clinic workbook is now located privately in the Library. Remaining: run the redacted derivative through ExcelReaderService → Grid scanner → section review → canonical conversion → journal read-back. Markdown exports are not substitutes for workbook provenance.
+   - Preserve blank date columns, source coordinates, merged cells, sheet/section identity and anomaly diagnostics. Never infer missing dates or unlabeled shifts.
+
+5. **SCH-01/02 — Schedule persistence, sharing and recovery**
+   - Verify canonical Schedule approval, persistence, revision/CAS, offline drafts, conflict resolution, tombstones, cross-device recovery and Journal read-back. The integration head serializes commit/recovery per Schedule in one Dart isolate, returns all committed remote candidates, breaks equal-timestamp ties by backend record ID, prefers the candidate whose accepted fingerprint matches the live Schedule, and revalidates the exact importRunId at confirmation. Workflow/gateway tests cover concurrent commits, newer losing candidates, exact-run recovery and mismatched fingerprints. Remaining: real multi-device/MySQL concurrency acceptance, journal pagination/retention and cross-process behavior.
+   - Preserve Given/Received/Cancelled/user overrides across reload and resync.
+   - Complete organization sharing and tenant isolation.
+
+6. **CAL-01 — Google Calendar provider lifecycle (production engine implemented; live acceptance pending)**
+   - The production composition in `AppDependencies` wires `calendar_engine`: deterministic provider event IDs, ETag-bound conditional PUT/DELETE with provider-identity checks, 412 stale-precondition handling, insert/update/delete ambiguous-outcome reconciliation, bounded provider timeouts, per-event results, and a server lease plus durable operation ledger with recovery.
+   - Focused gateway, resilient-executor, ledger, workflow and roster-to-calendar E2E tests cover ETag races, deterministic insert adoption, interrupted-operation recovery, lease rejection and provider event IDs.
+   - Current listing uses paginated bounded time windows; incremental `syncToken` / 410 recovery is not implemented or claimed. Decide whether incremental sync is required before adding it.
+   - `lib/features/calendar_sync` is a separate generic adapter and is not wired by the production `AppDependencies` composition. Its Google repository currently has unguarded update/delete methods; keep this alternate path out of production and harden or retire it before wiring.
+   - Remaining: authorized live Google Calendar account write/read-back and ordinary non-owner OAuth acceptance, including post-write provider verification. Keep deterministic HTTP mock tests separate from live-account acceptance.
+
+7. **TXN/PAY — duty transactions and compensation**
+   - Complete Give/Receive/Exchange lifecycle, authorization, revocation races, fulfillment evidence, Shift Pay parity, immutable statements and approved employer-rule acceptance.
+   - Do not invent compensation policy.
+
+8. **API/SEC/ORG — shared backend and identity**
+   - Complete route-by-route error/Request ID matrix, ordinary non-owner OAuth/session lifecycle, tenant/role/IDOR/revocation matrices and multi-user shared-backend acceptance.
+   - Verify Laravel migrations and operational database behavior in the deployed environment.
+
+9. **NOTIF/DOC/AI/UX — supporting product workflows**
+   - Verify actual Web Push/VAPID delivery and device receipt; notification preferences and history remain distinct from provider acceptance.
+   - Complete Documentation Library audit, managed folders, integrity-checked backup/restore and offline conflict recovery.
+   - Harden AI permissions, privacy, prompt-injection boundaries, safe actions and observability.
+   - Complete responsive, accessibility, localization, performance and clean-install journeys for every claimed platform.
+
+10. **OPS/REL — production and release**
+    - Owner-controlled HTTPS configuration, secrets, database, monitoring, backup/restore, rollback and deployment.
+    - Verify the public deployed SHA, production health and post-merge workflows.
+    - Keep production-only items BLOCKED/UNKNOWN until direct evidence is available.
+
+## Execution protocol
+
+- Keep one long-lived integration branch and Draft PR #359 until the full acceptance gate is met; do not merge isolated incomplete slices into main.
+- Before every change, re-fetch the current branch head and file blob SHA. Preserve source/API/schema/business behavior unless a compatible requirement requires change.
+- CI is a continuous diagnostic feedback loop, not a source-edit freeze. Keep every result tied to its exact SHA. As soon as a job fails, collect its logs, identify the first actionable/root failure and trace dependent files, callers, models, serializers, persistence, APIs, migrations, platform implementations, tests and workflows. Fix confirmed causes in dependency-aware batches while unrelated workflows continue; do not wait for every workflow in the round.
+- Continue observing newly arriving checks and rerun validation on each new exact head. Only the final merge/release decision waits for every required check to reach terminal success on the exact final SHA. Missing, pending, failed, skipped-required, cancelled, stale or unknown required evidence is not PASS.
+- CI green is not acceptance. Each work package needs source-linked tests and user-journey evidence.
+- Before final merge, verify exact base/head SHA, full diff, reviews, unresolved threads, mergeability and all required checks. After merge, verify merge SHA equals actual main SHA and inspect post-merge workflows.
+- Do not claim background work, live provider acceptance, production deployment or signed installation without direct evidence.
+
+## External acceptance blockers
+
+- Actual original-workbook app-pipeline acceptance (the source workbook is available privately in the Library; keep staff-identifying bytes out of the repository).
+- Authorized live Google Calendar test account and ordinary non-owner OAuth account.
+- Owner-controlled production Laravel HTTPS origin, database and secrets.
+- VAPID configuration and real browser/device notification test.
+- Public deployment and exact deployed-SHA verification.
+- Signed clean-device installation evidence for platforms claimed as supported.
+
+## Canonical authority
 
 - This file is the live work index; historical snapshots below are retained for audit only.
-- The detailed work-package registry at [Project Work Breakdown and Dependency Map](PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md), requirement traceability and delivery status documents still require row-by-row reconciliation against `09dc3e9160978eed09b5cd9d615e4b90ea6eb325`. Their older SHA/date references must not be presented as current.
-- Update existing canonical documents rather than creating competing master plans. Source code/configuration establishes implementation; tests establish only the cases they execute; accepted ADRs establish decisions; CI/runtime evidence establishes delivery status.
+- `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md` owns detailed work-package IDs and dependencies but requires a fresh row-by-row reconciliation against current main.
+- `docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md` owns the execution and evidence rules.
+- `docs/DELIVERY_STATUS.md` owns CI/CD and release policy; its live snapshot requires refresh.
+- Source/configuration establishes implementation; tests establish only the cases they execute; accepted ADRs establish decisions; exact-head CI/runtime evidence establishes delivery status.
 
 ---
 
@@ -106,7 +171,7 @@
 
 | Workstream | Current evidence | Remaining work |
 |---|---|---|
-| Calendar and Duty Roster | Horizontal/vertical Grid parsing, reviewer-selected orientation, source provenance and recoverable persistence are on main. PR #255 merged X-OPD blank-column provenance tests; #309 shift-code registry integration; #310 vertical cropped-image layouts; #320 XLSX-to-backend persistence/journal-readback/Calendar-preview E2E; #322 OCR date-order diagnostics; #324 camera/gallery capture. | Original X-OPD/PORTABLE/Clinic workbooks remain external acceptance blockers; Google Sheets is not routed through the same Grid scanner; the Import Excel `GoogleSheetsImportDataSource` path also requires current-account ownership and rejects shared-only sheets. Hidden-sheet/style/formula-empty metadata, arbitrary merged/multi-level layouts, large-file performance and live Calendar override-preservation remain open. |
+| Calendar and Duty Roster | Horizontal/vertical Grid parsing, reviewer-selected orientation, source provenance and recoverable persistence are on main. PR #255 merged X-OPD blank-column provenance tests; #309 shift-code registry integration; #310 vertical cropped-image layouts; #320 XLSX-to-backend persistence/journal-readback/Calendar-preview E2E; #322 OCR date-order diagnostics; #324 camera/gallery capture. | Original X-OPD/PORTABLE/Clinic workbooks remain external acceptance blockers. The integration branch now exposes an explicit Google Sheets Grid review route through `GoogleSheetsGridRosterAdapter` and `GridRosterImportWorkflow.scanGoogleSheets`, while retaining the legacy column-mapping route. The Drive lookup and file check are read-access based (not owner-only), so a Sheet shared with the active Google account is eligible; picker copy is being corrected to say this. Hidden-sheet metadata, formula-empty/style fidelity, arbitrary merged/multi-level layouts, large-file pagination/performance and live Calendar override-preservation remain open. |
 | Shift Transactions | Laravel transaction service, approval/history, transfer legs, Calendar event verifier and fulfillment matcher exist; #270 structured Flutter API error preservation and #271 exchange-and-return fulfillment coverage are merged. | Complete lifecycle/concurrency matrix; exchange-back and multi-leg cases; real giver/receiver accounts; event deletion/ETag conflicts; recipient fulfillment; ensure Calendar sync is never mistaken for fulfillment. |
 | Shift Pay and Workforce | Personal/Organization/Hybrid profiles, immutable snapshots, corrections and monthly statements exist. PR #279 merged Dart/PHP half-up rounding parity; #338 timezone/profile access serialization; #339 calculation/membership-revocation serialization; #340 monthly statement/employment-profile read and idempotency replay serialization. | Recipient-side per-shift/hour/day/task evidence; offline/all-mode acceptance; production DB concurrency; employer policy for breaks/overtime/holidays and partial-month salary; exhaustive tenant/role matrix. |
 | Authentication and Organization | Laravel Google identity verification, membership and role guards, organization APIs exist; PR #325–#328 and #337–#340 cover multiple tenant and revocation boundaries including Shift Pay. | Public OAuth clients/origins/redirects/consent; ordinary non-owner account/device acceptance; linking/recovery/revocation/session lifecycle; nonce/replay; exhaustive route-by-route IDOR and membership-revocation race tests. |
@@ -519,3 +584,80 @@ These items were previously identified in repository audit documentation and sho
 - No direct push to main and no file deletion.
 - Do not deploy or change external OAuth settings without explicit authorization.
 - Do not add paid dependencies unnecessarily.
+
+### Execution checkpoint — 2026-12-11: exact-head recovery and OCR acceptance boundary
+
+- Re-fetched PR #359 metadata and compared `completion/full-e2e-2026` with `main`: integration is 506 commits ahead / 0 behind; base/main SHA remains `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. Current PR head is `650a46f55e87accb71c926407e0afcb0a25f0e78`; PR #359 remains Draft/Open, mergeable, and unmerged. No review submissions or inline review threads were returned.
+- All 14 workflow runs returned for exact head `650a46f55e87accb71c926407e0afcb0a25f0e78` completed successfully: Cross-platform Runtime, Dependency Security, Dart Format Baseline Audit, Flutter Web, macOS/Xcode, Windows, Pull Request Gate, iOS, iOS Advisory Evidence, Xcode retry helper, Laravel Backend CI, Linux, Auto Detect CI and Android. No pending, failed or cancelled run was returned for this SHA. This is CI evidence only.
+- The prior exact-head failure sequence was investigated from job logs: Carbon 3.15.1 advisories and `league/commonmark` advisory findings were addressed in later lockfile updates; the template-dialog disposed-controller lifecycle regression was fixed with route-completion ownership and cancel/reopen/approve widget coverage; the PREPARED journal path was removed from the COMMITTED-only DB transaction after MySQL exposed `SAVEPOINT trans2 does not exist`. The final fix is `650a46f55e87accb71c926407e0afcb0a25f0e78`, and its MySQL plus full workflow results are green.
+- Source audit confirms reviewer-drawn date/person/shift rectangles over the exact OCR crop are implemented, normalized, bound to selected observations, validated in canonical conversion, and persisted in redacted provenance/journal. A dedicated `roster_image_cell_bounds_editor_test.dart` exercises drawing normalized rectangles and clearing them. This closes the earlier gap where the PR summary still described only geometry candidates; it does not close multi-page/PDF or real-source acceptance.
+- Text edits currently invalidate provider geometry rather than reusing stale coordinates. The import UI warns that fresh OCR is required; automatic geometry recomputation is not implemented and must not be inferred from edited text.
+- Historical checkpoint (2026-12-11): Library search returned Markdown exports/text extracts rather than original XLSX/XLS/CSV files. This availability statement is superseded by the 2026-12-12 recovery below; the remaining blocker is actual application-pipeline acceptance, not source-file availability.
+- No live Google OAuth/provider write/read-back, deployed Laravel public SHA/health, real notification device display, or signed clean-device installation is claimed. Mock-provider tests and CI build/deployment jobs do not satisfy those runtime gates.
+- Next dependency-ordered implementation: add page-scoped multi-page image/PDF OCR review and provenance without merging page coordinates or observations across pages; add regression coverage for repeated headers, page breaks, per-page crop transforms, section isolation and stale mapping invalidation. In parallel, run the available redacted workbook through the actual Excel-to-grid pipeline and obtain permissioned/de-identified original image/PDF fixtures for real-image acceptance. Do not merge until all exact-final-head and project acceptance gates pass.
+
+### Real-source workbook audit — 2026-12-11
+
+- User-provided original workbook: `ตารางเวร จนท.xlsx`; SHA-256 `56e2d5f178114defc413cfa2072067d459d22805c87b715c78e38c59d6a8cffb`. Original file remains private and is not committed to the repository because it contains staff-identifying roster data and the repository explicitly ignores local `.xlsx` exports.
+- Workbook structure inspected directly with an XLSX reader: 8 worksheets; 7 populated and one empty (`ชีต482`); populated worksheets cover June 2569 through January 2570; worksheet dimensions range from 68x33 to 82x33, with one 71x56 sheet whose far-right extent is caused by a merged range through BD rather than additional date columns. Multiple merged headings and multi-section monthly grids are present.
+- Date headers are not at a fixed row and the adjacent A-column labels are not reliable: numeric date rows occur at different positions, some day-of-week rows are labelled `วันที่`, and some numeric date rows are labelled `เวร`. Detection must follow numeric date evidence plus the nearest section heading, not a fixed row or label template.
+- Confirmed source anomaly: in worksheet `16 ธค 69 - 15 มค 70`, the US clinic date header at Excel row 58 has a blank I58 between 22 and 24 while I59:I61 contain assignments. The missing day is 23. Those cells must remain unassigned and the section must be blocked for reviewer resolution; they must never shift to 24 or another neighboring date.
+- Confirmed source-period conflict: the same December–January worksheet contains a US section heading that declares 16 July–15 August 2569. This is disjoint from the worksheet period. The section heading remains the source evidence; it must not be silently overwritten by the worksheet title, but when the section also has date-grid anomalies, the conflict is surfaced as a reviewer warning while retaining the section's explicit period. A disjoint title alone does not warn or block, because explicit section periods can legitimately differ from tab titles. The missing day and assignments under I58 remain the blocking issue in this source.
+- An empty worksheet must be retained as a zero-block sheet summary, not treated as a workbook failure or populated with inferred data.
+- A redacted local derivative was generated and structurally compared with the original: sheet names/order, dimensions, merged ranges, non-empty cell counts, and formula counts are unchanged; all staff-name strings were replaced with stable STAFF pseudonyms. The derivative is for safe review only and is not yet a CI fixture or proof that the application parser accepts the original workbook.
+- Acceptance remains pending until the source-derived regression tests pass on exact HEAD and the original workbook is imported through the app's actual Excel-to-grid pipeline with reviewer-visible diagnostics and source-cell provenance.
+
+
+- Follow-up to the first regression run: a disjoint section/worksheet period is not a blocking anomaly and is not warned on its own, because valid multi-section workbooks can intentionally contain month sections that differ from the tab title. When the same section has date-grid anomalies, surface the period conflict as additional context. Existing November/December E2E fixtures prove the section period must remain authoritative; missing or unmapped date columns still block canonical conversion.
+
+
+### Execution checkpoint — 2026-12-11: RI-02, RI-05, RI-06 and RI-08 implementation slices
+
+- Branch head at checkpoint: `f11998faffe76b3f00d35c13d089459f60a3e1ec` on `completion/full-e2e-2026`; PR #359 remains Draft/Open and unmerged. Base `main` remains `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`.
+- RI-02 PARTIAL: formula text/cached values, raw OOXML cell type, `date1904`, defined names and unsupported-part warnings added. Missing cached formulas are not roster values. Metadata extraction is capped at 2 MiB/entry, 16 MiB total, 512 metadata XML entries and 2048 archive entries. Remaining style-aware formula dates, non-empty drawing/media object interpretation and original workbook app-pipeline acceptance remain OPEN. Cell-note/threaded-comment metadata is reduced to source coordinates/counts without comment text or author IDs, and empty drawing containers do not trigger unsupported-drawing warnings.
+- RI-05 PARTIAL: page-scoped PDF rasterizer and UI intake added; per-page OCR/text correction; changed text invalidates stale OCR geometry; page image is retained in memory for section-level semantic bounds review; page index/fingerprint are retained in section/assignment/OCR provenance and JSON. Cross-page OCR mapping is rejected. Remaining PDF text-layer/hybrid extraction, rotation/crop transforms, repeated-header continuation and full PDF canonical journal recovery remain OPEN.
+- RI-06 PARTIAL: added `RosterRevisionDiffService` and workflow entry point to classify unchanged/added/removed/changed/ambiguous source assignments. Stable keys exclude the changed content fingerprint; missing/duplicate source identity is ambiguous. No prior decision is automatically applied. Durable lineage, UI integration, context migration, tombstones/overrides and multi-channel E2E remain OPEN.
+- RI-07: existing source-first personal catalog remains device-local, per-user isolated, exact-semantic suggestion-only and explicit-promotion-only. Clinic/unit/department/organization shared catalog authorization and Laravel persistence, catalog backup/restore and historical replay remain OPEN.
+- RI-03/RI-04: existing strict section-context isolation and reviewer-confirmed OCR evidence remain in place. PDF review now scopes observation selection and page image by section. Mixed-orientation subset/group/merge UX, broad context-collision tests, accessibility and real-source reviewer acceptance remain OPEN.
+- RI-08 PARTIAL: PDF and OOXML resource budgets added; broader ZIP/OCR/URL/SSRF/tenant isolation/crash-recovery/performance adversarial corpus remains OPEN.
+- Exact-head workflows for `f11998faffe76b3f00d35c13d089459f60a3e1ec` are running; Auto Detect, Web, platform builds, runtime, Laravel, security, format audit and PR gate have not yet all reached terminal success. No pass is claimed at this checkpoint.
+- CI failure propagation applied: previous exact head `69d2a1a216f3158de26aa40ed43099cd7555bda3` failed on missing imports and nullable field-formal promotion in PDF page-scope code; root causes were fixed in `bbc99b6`, `c37b67e`, `5d6d9ce`, `d45d704`. Previous exact head `a642b78ad0d48a2bcc1b3ada7a8a7fbb22a4dab6` had a Dart fixture parse error from unescaped `$B$2`; fixed in `0be9d7e`. Those historical runs do not validate current head.
+- Next: inspect current exact-head CI failures as they arrive, fix coupled code/tests immediately, then continue RI-02 style/date fidelity and original workbook E2E; integrate revision diff into re-import review; complete shared catalog backend governance; continue RI-08 adversarial and recovery coverage. Do not merge until all RI-01–RI-08 and project acceptance gates pass.
+
+
+### Execution checkpoint — 2026-12-11: OCR semantic evidence boundary (supersedes the earlier 2026-12-11 OCR status above)
+
+- Revalidated PR #359 exact head `8fe011b11c7a113688ee8f10e6b52ba7d5579306`: all 14/14 pull-request workflows completed successfully. This is CI evidence only; no product acceptance or external provider acceptance is inferred.
+- Audited the actual source path across `cropped_image_roster_import_page.dart`, `pdf_roster_import_page.dart`, `grid_roster_import_workflow.dart`, `image_roster_grid_parser.dart`, `roster_ocr_result.dart`, `roster_ocr_layout_candidate.dart`, `grid_roster_review_page.dart`, `grid_roster_canonical_converter.dart` and `grid_roster_import_provenance.dart`.
+- Confirmed: provider geometry is retained as independent word/line observations; layout rows/alignment bands remain heuristic evidence only; the reviewer can select observation IDs and draw date/person/shift rectangles over the cropped image; canonical conversion checks fingerprint, coordinate space, section ownership, observation containment, reviewer/time attestation and crop transform; journal/provenance preserve only redacted text plus source IDs/geometry.
+- **Open correctness gap:** roster values (date, worker label and shift label) are parsed from the editable OCR text string by `ImageRosterGridParser`. The reviewer-selected observation IDs and semantic rectangles are separately attached as evidence. Canonical conversion does not yet reconcile selected observation text with the assignment's parsed date, worker label and shift label. Therefore, the evidence is explicitly selected and geometrically bounded, but semantic equality between the source observation and canonical assignment is not proven. Keep OCR-to-canonical acceptance open.
+- **PDF finding/correction:** page raster images were already retained by the import caller and passed to Grid Review keyed by zero-based page index; each section selects its own page image and page-scoped observation set. The actual defect was that the UI commit gate and canonical converter required drawn semantic bounds only when image `imageProvenance` existed, so PDF assignments could pass without the three drawn date/person/shift rectangles. Fixed on the integration branch: the UI and converter now require all three bounds for page-indexed OCR assignments; provenance validates that PDF assignment geometry exactly matches the reviewer-drawn shift rectangle in that page's coordinate space, without applying image-crop transforms. Added a positive/negative PDF converter regression test. Exact-final-head CI is still required.
+- Next dependency-aware slice: define a source-bound reviewer confirmation record for each assignment's date/person/shift values; validate the record against the parsed assignment, selected observations, source fingerprint, coordinate space and section/page; preserve privacy-minimized IDs and geometry in provenance/journal; add mismatch, cross-assignment reuse, stale-source, multi-page PDF, and recovery tests. No proximity-based inference or automatic assignment is permitted.
+- PR #359 remains Draft/Open and unmerged; production `main` remains `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. Original X-OPD/PORTABLE/US Clinic workbook acceptance, live Google Calendar write/read-back, deployed Laravel verification, real device notification and signed-device release remain separate acceptance gates.
+
+
+### Execution checkpoint — 2026-12-11: PDF OCR semantic bounds enforcement
+
+- Corrected the earlier PDF audit wording: page-scoped PDF raster preview and per-page section review already exist in the current source; the missing control was mandatory semantic bounds at commit/conversion/provenance boundaries.
+- Commits on `completion/full-e2e-2026`: UI gate `282f814e2831eda7dae490e8310638e10cb0b0e7`; converter and PDF provenance validation `7415fa2c1b1a16b5aafc835406426ed6b66fcdb0`, `db1779e936d0fd76d07c8c4ad1cc42cf193b624e`, `8cdcdddc78105335236c09c9f2f5a815917f6ba6`; PDF positive/negative regression test `74f9f7f947b54dca1e2d1918c431d80b9db5cea6`.
+- The gate now requires date, employee and shift rectangles for every included page-indexed OCR assignment; the canonical converter checks all selected observations are contained; durable provenance allows PDF page geometry only for `pdfTextGeometry` and verifies the stored assignment bounds equal the confirmed shift-cell rectangle. Image crop transforms remain unchanged.
+- Remaining OCR correctness gap is semantic value equality: selected date/person/shift observations are not yet compared against the parsed assignment's date, worker label and source shift label. This remains the next RCI dependency. The current code changes are not accepted until exact-head CI and regression tests pass.
+
+
+### Execution checkpoint — 2026-12-11: Xcode queue cancellation race and PDF journal read-back
+
+- Exact head `9a50d5effd3ed54d880ef681ec3c2b09729a474a`: Flutter quality passed 1,273 tests, including the new PDF semantic-cell converter test; Build Web, Linux, Android, Windows, Laravel Backend CI, Dependency Security, Dart Format Baseline Audit and Cross-platform Runtime all completed successfully. iOS and macOS were cancelled before jobs were created; these are unresolved checks, not build failures and not passes.
+- Root cause verified in the Xcode cleanup logs: a delayed `pull_request` helper event for the prior head `8cdcdddc...` used its event SHA `PR_HEAD_SHA` to classify newer `9a50d5ef...` iOS/macOS runs as obsolete and cancelled them. The workflow-run retry could not recover them because cancellation happened before any job existed.
+- Fix: `.github/workflows/retry-unstarted-xcode.yml` now reads the current PR state/head SHA live from GitHub, logs event-vs-live SHA, and re-reads the PR head immediately before each cancellation. A run matching the live PR head is explicitly kept. The retry path continues to use live PR state and only retries cancelled jobs with zero executed steps.
+- PDF acceptance hardening now also includes provenance JSON encode/decode read-back assertions for page index, `pdfTextGeometry`, shift-cell bounds and redacted source observations. The source row fixture is aligned to its shift row label.
+- New exact-head CI must run after this workflow/test commit. PR #359 remains Draft/Open; no merge or external production acceptance is claimed.
+
+### Execution checkpoint — 2026-12-12: source workbook recovered; US Clinic source anomaly regression
+
+- The original user workbook `ตารางเวร จนท.xlsx` and a redacted derivative `ตารางเวร_จนท_redacted_test_fixture.xlsx` are available in the Library. The original remains private and must not be committed because it contains staff-identifying roster data. The derivative matches the original's worksheet names/order, dimensions, merged ranges, non-empty cell counts, formula counts and target source coordinates; staff-name strings are replaced with stable `STAFF_*` pseudonyms.
+- Direct XLSX inspection confirms 8 worksheets (7 populated, 1 empty), dimensions from 68x33 to 82x33, 16–26 merged ranges on populated sheets, no formulas, and a single missing date header with values beneath it: `I58` is blank while `I59:I61` contain assignments on worksheet `16 ธค 69 - 15 มค 70`. The US Clinic section at `B56` explicitly declares 16 July–15 August 2569, disjoint from the worksheet period. Missing day 23 remains unassigned; do not shift these assignments to day 24.
+- The original XLSX contains eight empty drawing XML containers and a legacy/threaded comment at A1. Metadata handling ignores empty drawing containers and retains comment locations/counts only; it must not use comment text or author identity as roster data. Non-empty drawing/media interpretation remains open.
+- Thai period tokenization now filters date candidates to recognized month names. This prevents the clinic sequence number `4` followed by `ประจำเดือน` from being mistaken for a date and prevents the month-range hyphen from creating a false second date range. Added direct parser and US Clinic section regression coverage.
+- First exact-head run `52bd1a967e335ec3237d292f2ca175bc14506481` reported 1,275 tests passed / 1 failed. The failure was in the new test fixture: the leading `U.S.` cell made the generated data-column index one position too large. Corrected the fixture to align H/I/J with the original workbook in commit `89b909eca1dddb2b43ec6df89e48dbe6bd8c3fae`.
+- Exact-head status on `89b909eca1dddb2b43ec6df89e48dbe6bd8c3fae`: Static Analysis passed; Dart Format Baseline Audit and Dependency Security passed; Laravel PHP 8.4, Linux release and Flutter Web builds passed. Unit tests, Windows, Android, iOS/macOS, cross-platform runtime and Pull Request Gate are still running. Re-fetch all workflows after this checkpoint; no final pass is claimed.
+- Acceptance remains PARTIAL until the exact-head suite passes and the redacted derivative is exercised through ExcelReaderService → Grid workbook scanner → reviewer diagnostics → canonical conversion → durable journal read-back. The original workbook is not uploaded to the repository. Live Google Calendar write/read-back, deployed Laravel runtime, real notification device delivery and signed clean-device installation remain separate unverified gates.

@@ -11,6 +11,7 @@ import '../domain/roster_source_location.dart';
 import '../domain/thai_roster_period_parser.dart';
 import '../domain/shift_code_registry.dart';
 import 'vertical_monthly_roster_section_parser.dart';
+import 'roster_region_discovery.dart';
 
 /// Parses repeated monthly roster blocks without requiring known section or
 /// row labels. A block is discovered from its numeric date-header row.
@@ -140,6 +141,11 @@ class MonthlyRosterSectionParser {
       timeZone: null,
       cells: List.unmodifiable(cells),
       sourceLocationKind: section.sourceLocationKind,
+      sourceRegionId: section.sourceRegionId,
+      sourceRegionStartRow: section.sourceRegionStartRow,
+      sourceRegionEndRow: section.sourceRegionEndRow,
+      sourceRegionStartColumn: section.sourceRegionStartColumn,
+      sourceRegionEndColumn: section.sourceRegionEndColumn,
     );
     final rebuilt = parse(input).sections.where(
       (candidate) =>
@@ -244,6 +250,11 @@ class MonthlyRosterSectionParser {
       timeZone: null,
       cells: List.unmodifiable(cells),
       sourceLocationKind: section.sourceLocationKind,
+      sourceRegionId: section.sourceRegionId,
+      sourceRegionStartRow: section.sourceRegionStartRow,
+      sourceRegionEndRow: section.sourceRegionEndRow,
+      sourceRegionStartColumn: section.sourceRegionStartColumn,
+      sourceRegionEndColumn: section.sourceRegionEndColumn,
     );
     final rebuilt = parse(input).sections.where(
       (candidate) =>
@@ -266,7 +277,11 @@ class MonthlyRosterSectionParser {
     ShiftParserInput input, {
     bool includeVertical = true,
   }) {
+    final regionCandidates = const RosterRegionDiscovery().discover(input);
     final cellsByRow = <int, List<dynamic>>{};
+    final cellsByA1 = <String, NormalizedCell>{
+      for (final cell in input.cells) cell.a1: cell,
+    };
     for (final cell in input.cells) {
       cellsByRow.putIfAbsent(cell.rowIndex, () => []).add(cell);
     }
@@ -353,6 +368,11 @@ class MonthlyRosterSectionParser {
               sourceSpreadsheetId: input.spreadsheetId,
               sourceSheetId: input.sheetId,
               sourceSheetTitle: input.sheetTitle,
+              sourceRegionId: input.sourceRegionId,
+              sourceRegionStartRow: input.sourceRegionStartRow,
+              sourceRegionEndRow: input.sourceRegionEndRow,
+              sourceRegionStartColumn: input.sourceRegionStartColumn,
+              sourceRegionEndColumn: input.sourceRegionEndColumn,
               sourceCells: sectionSourceCells,
               dateAnomalies: const [
                 MonthlyRosterDateAnomaly(
@@ -388,12 +408,31 @@ class MonthlyRosterSectionParser {
         useExpectedSequence: useExpectedSequence,
       );
 
-      final dateAnomalies = _validateDateColumns(
-        daysByColumn: daysByColumn,
-        datesByColumn: datesByColumn,
-        start: start,
-        end: end,
-      );
+      final dateAnomalies = <MonthlyRosterDateAnomaly>[
+        ..._validateDateColumns(
+          daysByColumn: daysByColumn,
+          datesByColumn: datesByColumn,
+          start: start,
+          end: end,
+        ),
+        ..._unmappedAssignmentColumnAnomalies(
+          daysByColumn: daysByColumn,
+          cellsByRow: cellsByRow,
+          headerRow: headerRow,
+          nextHeader: nextHeader,
+          sectionTitle: title,
+        ),
+      ];
+      if (_periodsAreDisjoint(explicitPeriod, tabPeriod) &&
+          dateAnomalies.isNotEmpty) {
+        warnings.add(
+          'ช่วงวันที่ของส่วน "$title" '
+          '${_formatDate(start)} - ${_formatDate(end)} '
+          'ไม่ทับซ้อนกับช่วงวันที่ของชีต "${input.sheetTitle}" '
+          '${_formatDate(tabPeriod!.start)} - ${_formatDate(tabPeriod.end)}; '
+          'ใช้ช่วงวันที่จากหัวข้อส่วนต้นฉบับโดยไม่แทนที่ด้วยชื่อชีต',
+        );
+      }
       warnings.addAll(
         dateAnomalies
             .where((anomaly) => anomaly.code != 'unresolved_date')
@@ -453,7 +492,11 @@ class MonthlyRosterSectionParser {
       }
       for (var rowIndex = firstDataRow; rowIndex < sectionEnd; rowIndex++) {
         final rowCells = cellsByRow[rowIndex] ?? const [];
-        final rowLabel = _rowLabelFor(rowCells, daysByColumn.keys);
+        final rowLabel = _rowLabelFor(
+          rowCells,
+          daysByColumn.keys,
+          cellsByA1: cellsByA1,
+        );
         final hasAssignedWorker = rowCells.any(
           (cell) =>
               daysByColumn.containsKey(cell.columnIndex) &&
@@ -492,6 +535,11 @@ class MonthlyRosterSectionParser {
           sourceSpreadsheetId: input.spreadsheetId,
           sourceSheetId: input.sheetId,
           sourceSheetTitle: input.sheetTitle,
+          sourceRegionId: input.sourceRegionId,
+          sourceRegionStartRow: input.sourceRegionStartRow,
+          sourceRegionEndRow: input.sourceRegionEndRow,
+          sourceRegionStartColumn: input.sourceRegionStartColumn,
+          sourceRegionEndColumn: input.sourceRegionEndColumn,
           sourceCells: sectionSourceCells,
           dateAnomalies: List.unmodifiable(dateAnomalies),
         ),
@@ -501,6 +549,7 @@ class MonthlyRosterSectionParser {
     if (includeVertical) {
       final verticalStructure = VerticalMonthlyRosterSectionParser(
         periodParser: periodParser,
+        shiftCodeRegistry: shiftCodeRegistry,
       ).parse(input, populateAssignments: false);
       sections.addAll(verticalStructure.sections);
       warnings.addAll(verticalStructure.warnings);
@@ -513,6 +562,7 @@ class MonthlyRosterSectionParser {
     return MonthlyRosterParseReport(
       sections: List.unmodifiable(sections),
       warnings: List.unmodifiable(warnings),
+      regionCandidates: regionCandidates,
     );
   }
 
@@ -588,6 +638,11 @@ class MonthlyRosterSectionParser {
             sourceSpreadsheetId: section.sourceSpreadsheetId,
             sourceSheetId: section.sourceSheetId,
             sourceSheetTitle: section.sourceSheetTitle,
+            sourceRegionId: section.sourceRegionId,
+            sourceRegionStartRow: section.sourceRegionStartRow,
+            sourceRegionEndRow: section.sourceRegionEndRow,
+            sourceRegionStartColumn: section.sourceRegionStartColumn,
+            sourceRegionEndColumn: section.sourceRegionEndColumn,
             sourceCells: section.sourceCells,
           ),
         );
@@ -662,6 +717,11 @@ class MonthlyRosterSectionParser {
           sourceSpreadsheetId: section.sourceSpreadsheetId,
           sourceSheetId: section.sourceSheetId,
           sourceSheetTitle: section.sourceSheetTitle,
+          sourceRegionId: section.sourceRegionId,
+          sourceRegionStartRow: section.sourceRegionStartRow,
+          sourceRegionEndRow: section.sourceRegionEndRow,
+          sourceRegionStartColumn: section.sourceRegionStartColumn,
+          sourceRegionEndColumn: section.sourceRegionEndColumn,
           sourceCells: section.sourceCells,
         ),
       );
@@ -670,6 +730,7 @@ class MonthlyRosterSectionParser {
     return MonthlyRosterParseReport(
       sections: List.unmodifiable(populatedSections),
       warnings: List.unmodifiable(warnings),
+      regionCandidates: structure.regionCandidates,
     );
   }
 
@@ -762,6 +823,90 @@ class MonthlyRosterSectionParser {
     return true;
   }
 
+  bool _periodsAreDisjoint(
+    ThaiRosterPeriod? sectionPeriod,
+    ThaiRosterPeriod? worksheetPeriod,
+  ) {
+    if (sectionPeriod == null || worksheetPeriod == null) return false;
+    final sectionStart = DateTime(
+      sectionPeriod.start.year,
+      sectionPeriod.start.month,
+      sectionPeriod.start.day,
+    );
+    final sectionEnd = DateTime(
+      sectionPeriod.end.year,
+      sectionPeriod.end.month,
+      sectionPeriod.end.day,
+    );
+    final worksheetStart = DateTime(
+      worksheetPeriod.start.year,
+      worksheetPeriod.start.month,
+      worksheetPeriod.start.day,
+    );
+    final worksheetEnd = DateTime(
+      worksheetPeriod.end.year,
+      worksheetPeriod.end.month,
+      worksheetPeriod.end.day,
+    );
+    return sectionEnd.isBefore(worksheetStart) ||
+        sectionStart.isAfter(worksheetEnd);
+  }
+
+  List<MonthlyRosterDateAnomaly> _unmappedAssignmentColumnAnomalies({
+    required Map<int, int> daysByColumn,
+    required Map<int, List<dynamic>> cellsByRow,
+    required int headerRow,
+    required int nextHeader,
+    required String sectionTitle,
+  }) {
+    if (daysByColumn.length < 2) return const [];
+    final orderedColumns = daysByColumn.keys.toList()..sort();
+    final firstDateColumn = orderedColumns.first;
+    final lastDateColumn = orderedColumns.last;
+    final mappedColumns = daysByColumn.keys.toSet();
+    final anomalies = <MonthlyRosterDateAnomaly>[];
+
+    for (var rowIndex = headerRow + 1; rowIndex < nextHeader; rowIndex++) {
+      final rowCells = cellsByRow[rowIndex] ?? const [];
+      const weekdayLabels = <String>{'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา', 'วัน'};
+      final nonEmptyLabels = rowCells
+          .map((cell) => cell.text?.toString().trim() ?? '')
+          .where((text) => text.isNotEmpty)
+          .toList();
+      final isWeekdayHeader = nonEmptyLabels.isNotEmpty &&
+          nonEmptyLabels.every(weekdayLabels.contains);
+      final isHeadingRow = rowCells.any((cell) {
+        final text = cell.text?.toString().trim() ?? '';
+        return text.isNotEmpty && _looksLikeHeading(text);
+      });
+      if (isWeekdayHeader || isHeadingRow) continue;
+
+      for (final cell in rowCells) {
+        final column = cell.columnIndex as int;
+        final text = cell.text?.toString().trim() ?? '';
+        final rawValue = cell.rawValue?.toString().trim() ?? '';
+        if ((text.isEmpty && rawValue.isEmpty) ||
+            column < firstDateColumn ||
+            column > lastDateColumn ||
+            mappedColumns.contains(column)) {
+          continue;
+        }
+        anomalies.add(
+          MonthlyRosterDateAnomaly(
+            code: 'unmapped_assignment_column',
+            columnIndex: column,
+            rowIndex: rowIndex,
+            message:
+                'พบข้อมูลในคอลัมน์ ${column + 1} แถว ${rowIndex + 1} '
+                'ของส่วน "$sectionTitle" แต่ไม่มีวันที่ในหัวตาราง; '
+                'ไม่นำข้อมูลนี้ไปจับคู่กับวันข้างเคียง',
+          ),
+        );
+      }
+    }
+    return anomalies;
+  }
+
   bool _isDateHeaderRow(List<dynamic> cells) {
     final days = _daysByColumn(cells);
     if (days.length >= 7) return true;
@@ -772,7 +917,11 @@ class MonthlyRosterSectionParser {
     return hasDateLabel && days.isNotEmpty;
   }
 
-  String _rowLabelFor(List<dynamic> cells, Iterable<int> dateColumns) {
+  String _rowLabelFor(
+    List<dynamic> cells,
+    Iterable<int> dateColumns, {
+    required Map<String, NormalizedCell> cellsByA1,
+  }) {
     if (cells.isEmpty || dateColumns.isEmpty) return '';
     final configuredColumns = layoutProfile?.shiftLabelColumns ?? const <int>[];
     final firstDateColumn = dateColumns.reduce((a, b) => a < b ? a : b);
@@ -780,10 +929,24 @@ class MonthlyRosterSectionParser {
         .where((cell) => cell.columnIndex < firstDateColumn)
         .map<int>((cell) => cell.columnIndex as int)
         .toSet();
-    List<dynamic> nonEmptyCandidates(Iterable<int> columns) =>
+
+    String resolvedLabel(NormalizedCell cell) {
+      final ownLabel = cell.text?.trim() ?? '';
+      if (ownLabel.isNotEmpty) return ownLabel;
+
+      // A blank merged child may inherit only from its explicit source anchor.
+      // Never fill down ordinary blank cells: that would invent row semantics.
+      if (!cell.isMerged || cell.mergedAnchorA1 == null) return '';
+      final anchor = cellsByA1[cell.mergedAnchorA1];
+      if (anchor == null || anchor.a1 != cell.mergedAnchorA1) return '';
+      return anchor.text?.trim() ?? '';
+    }
+
+    List<NormalizedCell> nonEmptyCandidates(Iterable<int> columns) =>
         cells
             .where((cell) => columns.contains(cell.columnIndex))
-            .where((cell) => cell.text?.toString().trim().isNotEmpty ?? false)
+            .where((cell) => resolvedLabel(cell).isNotEmpty)
+            .cast<NormalizedCell>()
             .toList()
           ..sort((a, b) => b.columnIndex.compareTo(a.columnIndex));
     final configuredCandidates = configuredColumns.isEmpty
@@ -792,7 +955,7 @@ class MonthlyRosterSectionParser {
     final candidates = configuredCandidates.isNotEmpty
         ? configuredCandidates
         : nonEmptyCandidates(automaticColumns);
-    return candidates.isEmpty ? '' : candidates.first.text.toString().trim();
+    return candidates.isEmpty ? '' : resolvedLabel(candidates.first);
   }
 
   Map<int, int> _daysByColumn(List<dynamic> cells) {
@@ -1479,9 +1642,7 @@ class MonthlyRosterShiftAdapter {
     }
 
     return MonthlyRosterShiftRuleResolution(
-      status: matchingTemplates.isEmpty
-          ? MonthlyRosterShiftRuleStatus.builtInRule
-          : MonthlyRosterShiftRuleStatus.configuredTemplate,
+      status: MonthlyRosterShiftRuleStatus.configuredTemplate,
       code: rule.code,
       startTime: Duration(
         hours: rule.startHour,
@@ -1527,109 +1688,9 @@ class MonthlyRosterShiftAdapter {
       );
     }
 
-    final value = label
-        .toUpperCase()
-        .replaceAll(RegExp(r'[\s.\-_]+'), '');
-    if (value == 'ER' || value == 'CT') {
-      return _MonthlyShiftRule(
-        code: 'U$value',
-        startHour: 8,
-        startMinute: 0,
-        endHour: 16,
-        endMinute: 0,
-      );
-    }
-    if (value == 'GEN') {
-      return const _MonthlyShiftRule(
-        code: 'UG',
-        startHour: 7,
-        startMinute: 30,
-        endHour: 12,
-        endMinute: 0,
-        category: ShiftCategory.clinic,
-      );
-    }
-    if (value == 'GENบ่าย' || value == 'AG') {
-      return const _MonthlyShiftRule(
-        code: 'AG',
-        startHour: 16,
-        startMinute: 30,
-        endHour: 20,
-        endMinute: 0,
-        category: ShiftCategory.clinic,
-      );
-    }
-    if (value.contains('14ชั้น')) {
-      return const _MonthlyShiftRule(
-        code: 'U14',
-        startHour: 7,
-        startMinute: 0,
-        endHour: 8,
-        endMinute: 0,
-      );
-    }
-
-    final p = RegExp(r'^P([1-4])(เช้า|บ่าย|ดึก)$').firstMatch(value);
-    if (p != null) {
-      final base = 'P${p.group(1)}';
-      return switch (p.group(2)) {
-        'เช้า' => _MonthlyShiftRule(
-          code: 'U$base',
-          startHour: 8,
-          startMinute: 0,
-          endHour: 16,
-          endMinute: 0,
-        ),
-        'บ่าย' => _MonthlyShiftRule(
-          code: 'A$base',
-          startHour: 16,
-          startMinute: 0,
-          endHour: 0,
-          endMinute: 0,
-        ),
-        'ดึก' => _MonthlyShiftRule(
-          code: 'N$base',
-          startHour: 0,
-          startMinute: 0,
-          endHour: 8,
-          endMinute: 0,
-        ),
-        _ => null,
-      };
-    }
-
-    for (final base in const ['CTIPD', 'CTER', 'IPD', 'ER']) {
-      if (!value.startsWith(base)) continue;
-      final period = value.substring(base.length);
-      if (period == 'เช้า') {
-        return _MonthlyShiftRule(
-          code: 'U$base',
-          startHour: 8,
-          startMinute: 0,
-          endHour: 16,
-          endMinute: 0,
-        );
-      }
-      if (period == 'บ่าย') {
-        final overnight = base != 'ER';
-        return _MonthlyShiftRule(
-          code: 'A$base',
-          startHour: 16,
-          startMinute: 0,
-          endHour: overnight ? 8 : 0,
-          endMinute: 0,
-        );
-      }
-      if (period == 'ดึก' && base == 'ER') {
-        return const _MonthlyShiftRule(
-          code: 'NER',
-          startHour: 0,
-          startMinute: 0,
-          endHour: 8,
-          endMinute: 0,
-        );
-      }
-    }
+    // Source labels are never translated by a global built-in dictionary.
+    // A configured, context-scoped ShiftTemplate supplies time semantics;
+    // otherwise the exact source label remains unresolved for reviewer mapping.
     return null;
   }
 
@@ -1665,13 +1726,12 @@ class _MonthlyShiftRule {
 
 enum MonthlyRosterShiftRuleStatus {
   configuredTemplate,
-  builtInRule,
   ambiguousTemplate,
   unsupportedLabel,
   emptyLabel,
 }
 
-/// Review-only description of the existing monthly-grid shift mapping rule.
+/// Review-only description of a source-label mapping to an explicit template.
 class MonthlyRosterShiftRuleResolution {
   const MonthlyRosterShiftRuleResolution({
     required this.status,
@@ -1690,8 +1750,7 @@ class MonthlyRosterShiftRuleResolution {
   final String? templateId;
 
   bool get isResolved =>
-      status == MonthlyRosterShiftRuleStatus.configuredTemplate ||
-      status == MonthlyRosterShiftRuleStatus.builtInRule;
+      status == MonthlyRosterShiftRuleStatus.configuredTemplate;
 
   bool get requiresHumanConfirmation => true;
 

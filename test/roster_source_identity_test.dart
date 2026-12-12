@@ -3,6 +3,18 @@ import 'package:phakphum_calendar/features/shift_parser/application/monthly_rost
 import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_parser.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/models/shift.dart';
+import 'package:phakphum_calendar/domain/entities/shift_template.dart';
+
+const _p1Template = ShiftTemplate(
+  id: 'template-p1',
+  code: 'UP1',
+  name: 'P1 เช้า',
+  shortName: 'P1 เช้า',
+  startTime: Duration(hours: 8),
+  endTime: Duration(hours: 16),
+  color: 0xff123456,
+  workingHours: 8,
+);
 
 void main() {
   test('same A1 cell on different tabs remains two distinct roster records', () {
@@ -46,7 +58,11 @@ void main() {
     );
 
     final result = const MonthlyRosterShiftAdapter()
-        .parseForWorkersWithDiagnostics(report, targetNames: ['ภาคภูมิ']);
+        .parseForWorkersWithDiagnostics(
+          report,
+          targetNames: ['ภาคภูมิ'],
+          shiftTemplates: const [_p1Template],
+        );
 
     expect(result.shifts.length, equals(2));
     expect(result.shifts.map((shift) => shift.sourceIdentityKey).toSet(), hasLength(2));
@@ -186,7 +202,11 @@ void main() {
     );
 
     final result = const MonthlyRosterShiftAdapter()
-        .parseForWorkersWithDiagnostics(report, targetNames: ['ภาคภูมิ']);
+        .parseForWorkersWithDiagnostics(
+          report,
+          targetNames: ['ภาคภูมิ'],
+          shiftTemplates: const [_p1Template],
+        );
 
     expect(result.convertedCount, 1);
     expect(result.unconvertedCount, 1);
