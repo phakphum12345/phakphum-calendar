@@ -888,7 +888,6 @@ class GridRosterCanonicalConverter {
         '${section.sourceRegionId ?? ''}|${section.headerRowIndex}|${section.title}';
   }
 
-
   void _validateOcrSemanticEvidence({
     required MonthlyRosterAssignment source,
     required GridRosterOcrCellMapping mapping,
@@ -902,7 +901,9 @@ class GridRosterCanonicalConverter {
               ? vertical
               : left.bounds.left.compareTo(right.bounds.left);
         });
-      if (selected.any((item) => item.textRedacted || item.text.trim().isEmpty)) {
+      if (selected.any(
+        (item) => item.textRedacted || item.text.trim().isEmpty,
+      )) {
         throw const GridRosterCanonicalConversionException(
           'OCR semantic evidence is redacted or has no readable source text.',
         );
@@ -913,7 +914,11 @@ class GridRosterCanonicalConverter {
     final observedDate = _parseOcrSemanticDate(
       selectedText(mapping.dateObservationIds, separator: ''),
     );
-    final expectedDate = DateTime(source.date.year, source.date.month, source.date.day);
+    final expectedDate = DateTime(
+      source.date.year,
+      source.date.month,
+      source.date.day,
+    );
     if (observedDate == null ||
         observedDate.year != expectedDate.year ||
         observedDate.month != expectedDate.month ||
@@ -944,7 +949,10 @@ class GridRosterCanonicalConverter {
 
   DateTime? _parseOcrSemanticDate(String raw) {
     const thaiDigits = '๐๑๒๓๔๕๖๗๘๙';
-    final value = raw.replaceAll(RegExp(r'\s+'), '').split('').map((character) {
+    final value = raw
+        .replaceAll(RegExp(r'\s+'), '')
+        .split('')
+        .map((character) {
       final digit = thaiDigits.indexOf(character);
       return digit < 0 ? character : '$digit';
     }).join();
