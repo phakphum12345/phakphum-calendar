@@ -380,6 +380,8 @@ class MonthlyRosterParseReport {
           sourceSpreadsheetId: section.sourceSpreadsheetId,
           sourceSheetId: section.sourceSheetId,
           sourceSheetTitle: section.sourceSheetTitle,
+          sourcePageIndex: section.sourcePageIndex,
+          sourcePageFingerprint: section.sourcePageFingerprint,
           sourceRegionId: section.sourceRegionId,
           sourceRegionStartRow: section.sourceRegionStartRow,
           sourceRegionEndRow: section.sourceRegionEndRow,
