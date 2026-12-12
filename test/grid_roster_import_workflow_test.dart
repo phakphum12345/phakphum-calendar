@@ -1484,7 +1484,8 @@ void main() {
             item.source,
           ): GridRosterAssignmentDecision(
             include: true,
-            shiftTemplateId: _genTemplate.id,
+            // No catalog template is selected: the source label is arbitrary.
+            // The reviewer supplies the time evidence directly below.
             employeeId: _employee.id,
             reviewerId: 'xlsx-source-reviewer',
             reviewedAtUtc: createdAt,
