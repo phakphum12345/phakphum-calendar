@@ -141,6 +141,8 @@ class MonthlyRosterSectionParser {
       timeZone: null,
       cells: List.unmodifiable(cells),
       sourceLocationKind: section.sourceLocationKind,
+      sourcePageIndex: section.sourcePageIndex,
+      sourcePageFingerprint: section.sourcePageFingerprint,
       sourceRegionId: section.sourceRegionId,
       sourceRegionStartRow: section.sourceRegionStartRow,
       sourceRegionEndRow: section.sourceRegionEndRow,
@@ -1483,7 +1485,6 @@ class MonthlyRosterSectionParser {
         A1Notation.fromZeroBased(
           rowIndex: rowIndex,
           columnIndex: columnIndex,
-          pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.generatedSequence =>
         'SEQUENCE:R${rowIndex + 1}C${columnIndex + 1}',
