@@ -791,9 +791,20 @@ void main() {
   });
 
 
+
   test(
-    'preserves assignments beneath a blank date column without shifting dates',
+    'keeps a blank US Clinic date column unassigned and flags source period conflict',
     () {
+      const sectionTitle =
+          'US คลินิคพิเศษ ภปร. 4 ประจำเดือน มิถุนายน-กรกฎาคม พ.ศ. 2569 '
+          '(16 กรกฎาคม 2569 - 15 สิงหาคม 2569 )';
+      final weekdayHeader = <Object?>[
+        'เวร',
+        'พ', 'พฤ', 'ศ', 'ส', 'อา', 'จ', 'อ',
+        'พ', 'พฤ', 'ศ', 'ส', 'อา', 'จ', 'อ', 'พ',
+        'พฤ', 'ศ', 'ส', 'อา', 'จ', 'อ', 'พ', 'พฤ',
+        'ศ', 'ส', 'อา', 'จ', 'อ', 'พ', 'พฤ',
+      ];
       final dateHeader = <Object?>[
         'วันที่',
         ...List<int>.generate(7, (index) => index + 16),
@@ -801,14 +812,16 @@ void main() {
         ...List<int>.generate(8, (index) => index + 24),
         ...List<int>.generate(15, (index) => index + 1),
       ];
+      expect(weekdayHeader, hasLength(32));
       expect(dateHeader, hasLength(32));
 
       final cells = <NormalizedCell>[
-        ..._row(56, ['US Clinic ภปร.4']),
-        ..._rowIncludingBlanks(57, dateHeader),
-        for (var rowIndex = 58; rowIndex <= 60; rowIndex++)
+        ..._row(56, [sectionTitle]),
+        ..._rowIncludingBlanks(57, weekdayHeader),
+        ..._rowIncludingBlanks(58, dateHeader),
+        for (var rowIndex = 59; rowIndex <= 61; rowIndex++)
           ..._rowIncludingBlanks(rowIndex, [
-            'US Clinic',
+            'U.S.',
             ...List<Object?>.generate(31, (columnIndex) {
               if (columnIndex == 7) return 'STAFF_022_$rowIndex';
               if (columnIndex == 8) return 'STAFF_023_$rowIndex';
@@ -828,16 +841,27 @@ void main() {
         ),
       );
       final section = report.sections.singleWhere(
-        (item) => item.title.contains('US Clinic'),
+        (item) => item.title.contains('US คลินิคพิเศษ'),
       );
 
+      expect(section.startDate, DateTime(2026, 7, 16));
+      expect(section.endDate, DateTime(2026, 8, 15));
       expect(
-        section.dateAnomalies.map((item) => item.code),
-        contains('missing_dates'),
+        report.warnings.any(
+          (warning) => warning.contains('ไม่ทับซ้อนกับช่วงวันที่ของชีต'),
+        ),
+        isTrue,
+      );
+      expect(section.hasBlockingDateAnomalies, isTrue);
+      expect(
+        section.dateAnomalies.any(
+          (item) => item.code == 'missing_dates' && item.displayedDay == 23,
+        ),
+        isTrue,
       );
       expect(
         section.dateColumns.any(
-          (column) => column.date == DateTime(2026, 12, 23),
+          (column) => column.date == DateTime(2026, 7, 23),
         ),
         isFalse,
       );
@@ -866,14 +890,14 @@ void main() {
       );
       expect(
         section.assignments
-            .where((assignment) => assignment.date == DateTime(2026, 12, 24))
+            .where((assignment) => assignment.date == DateTime(2026, 7, 24))
             .map((assignment) => assignment.sourceCell)
             .toSet(),
-        {'J59', 'J60', 'J61'},
+        {'J60', 'J61', 'J62'},
       );
       expect(
         section.assignments
-            .where((assignment) => assignment.date == DateTime(2026, 12, 24))
+            .where((assignment) => assignment.date == DateTime(2026, 7, 24))
             .every((assignment) => assignment.workerName.startsWith('STAFF_024_')),
         isTrue,
       );
