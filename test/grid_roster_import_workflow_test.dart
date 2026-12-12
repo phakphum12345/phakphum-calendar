@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phakphum_calendar/features/excel_import/data/excel_reader_service.dart';
+import 'package:excel/excel.dart' as excel;
 import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/department.dart';
 import 'package:phakphum_calendar/domain/entities/employee.dart';
@@ -1420,6 +1422,121 @@ void main() {
     expect(store.values, isEmpty);
   });
 
+
+
+  test(
+    'runs XLSX bytes through reader, Grid review, canonical commit and journal read-back',
+    () async {
+      final sourceWorkbook = excel.Excel.createExcel();
+      sourceWorkbook.rename('Sheet1', 'Roster source');
+      final sourceSheet = sourceWorkbook['Roster source'];
+      sourceSheet.appendRow([
+        excel.TextCellValue(''),
+        excel.TextCellValue('เวรเช้า'),
+      ]);
+      sourceSheet.appendRow([
+        excel.TextCellValue('ประจำเดือน พฤศจิกายน พ.ศ. 2569'),
+      ]);
+      for (var day = 1; day <= 7; day++) {
+        sourceSheet.appendRow([
+          excel.IntCellValue(day),
+          excel.TextCellValue('บุคลากร $day'),
+        ]);
+      }
+
+      final sourceFile = ImportFile(
+        name: 'source-workbook-e2e.xlsx',
+        bytes: Uint8List.fromList(sourceWorkbook.encode()!),
+      );
+      final reader = ExcelReaderService();
+      final workbook = reader.openWorkbook(sourceFile);
+      final report = workflow.scanWorkbook(
+        workbook: workbook,
+        readWorksheet: reader.readWorksheetForImport,
+      );
+
+      expect(report.sourceSheetCount, 1);
+      expect(report.sections, hasLength(1));
+      expect(report.assignments, hasLength(7));
+      expect(report.sourceFingerprint, startsWith('sha256:'));
+      expect(
+        report.assignments.map((item) => item.sourceCell).toSet(),
+        {'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9'},
+      );
+
+      final reviewResult = await workflow.prepareReview(
+        report: report,
+        targetScheduleId: 'xlsx-source-e2e',
+        targetScheduleName: 'XLSX source E2E',
+        employees: [_employee],
+        shiftTemplates: const [_genTemplate],
+      );
+      expect(reviewResult, isA<Success<GridRosterImportReviewContext>>());
+      final context =
+          (reviewResult as Success<GridRosterImportReviewContext>).value;
+      expect(context.session.requiresHumanReview, isTrue);
+      expect(context.session.canCommit, isFalse);
+
+      final decisions = <String, GridRosterAssignmentDecision>{
+        for (final item in context.session.assignments)
+          GridRosterCanonicalConverter.assignmentId(
+            context.session.sourceFingerprint,
+            item.source,
+          ): GridRosterAssignmentDecision(
+            include: true,
+            shiftTemplateId: _genTemplate.id,
+            employeeId: _employee.id,
+            reviewerId: 'xlsx-source-reviewer',
+            reviewedAtUtc: createdAt,
+          ),
+      };
+      final conversionResult = workflow.convert(
+        context: context,
+        employees: [_employee],
+        shiftTemplates: const [_genTemplate],
+        decisions: decisions,
+        importRunId: 'xlsx-source-e2e-run',
+        parserVersion: 'xlsx-grid-e2e/1',
+        createdAtUtc: createdAt,
+      );
+      expect(
+        conversionResult,
+        isA<Success<GridRosterCanonicalConversionResult>>(),
+      );
+      final conversion =
+          (conversionResult as Success<GridRosterCanonicalConversionResult>)
+              .value;
+      final committed = await workflow.commit(
+        context: context,
+        conversion: conversion,
+      );
+
+      expect(committed, isA<Success<Schedule>>());
+      expect(repository.value, isNotNull);
+      final recovered = await GridRosterBundleJournal(store: store)
+          .recover('xlsx-source-e2e');
+      expect(recovered, isNotNull);
+      expect(
+        recovered!.provenance.sourceFingerprint,
+        report.sourceFingerprint,
+      );
+      expect(
+        recovered.provenance.lifecycle,
+        GridRosterImportLifecycle.committed,
+      );
+      expect(recovered.provenance.assignments, hasLength(7));
+      expect(
+        recovered.provenance.assignments
+            .map((item) => item.sourceCellReference)
+            .toSet(),
+        {'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9'},
+      );
+      expect(
+        const ScheduleJsonCodec().encode(recovered.schedule),
+        const ScheduleJsonCodec().encode(repository.value!),
+      );
+    },
+  );
 
 }
 
