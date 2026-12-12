@@ -816,10 +816,10 @@ void main() {
       expect(dateHeader, hasLength(32));
 
       final cells = <NormalizedCell>[
-        ..._row(56, [sectionTitle]),
-        ..._rowIncludingBlanks(57, weekdayHeader),
-        ..._rowIncludingBlanks(58, dateHeader),
-        for (var rowIndex = 59; rowIndex <= 61; rowIndex++)
+        ..._rowIncludingBlanks(55, [null, sectionTitle]),
+        ..._rowIncludingBlanks(56, weekdayHeader),
+        ..._rowIncludingBlanks(57, dateHeader),
+        for (var rowIndex = 58; rowIndex <= 60; rowIndex++)
           ..._rowIncludingBlanks(rowIndex, [
             'U.S.',
             ...List<Object?>.generate(31, (columnIndex) {
@@ -893,7 +893,7 @@ void main() {
             .where((assignment) => assignment.date == DateTime(2026, 7, 24))
             .map((assignment) => assignment.sourceCell)
             .toSet(),
-        {'J60', 'J61', 'J62'},
+        {'J59', 'J60', 'J61'},
       );
       expect(
         section.assignments
