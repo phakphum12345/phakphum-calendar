@@ -3,6 +3,7 @@ import 'package:phakphum_calendar/features/shift_parser/application/monthly_rost
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/shift_code_registry.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_layout_profile.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
@@ -1552,6 +1553,60 @@ void main() {
     expect(report.sections.single.endDate, DateTime(2026, 11, 7));
     expect(report.assignments, hasLength(7));
     expect(report.sections.single.dateAnomalies, isEmpty);
+  });
+
+  test('forwards the shift-code registry into vertical section discovery', () {
+    final registry = ShiftCodeRegistry.fromJsonString('''
+      {
+        "schemaVersion": 1,
+        "registryVersion": "test",
+        "status": "test",
+        "normalizationPolicy": "exact",
+        "sources": [
+          {"id": "test-source", "name": "Test", "url": "https://example.invalid", "formats": ["xlsx"], "evidence": "test fixture"}
+        ],
+        "entries": [
+          {
+            "id": "morning-duty",
+            "code": "เวรเช้า",
+            "category": "own",
+            "displayName": "เวรเช้า",
+            "locale": "th",
+            "meaning": "Morning duty",
+            "sourceIds": ["test-source"],
+            "contextual": true,
+            "requiresLocalConfirmation": true
+          }
+        ]
+      }
+    ''');
+    final input = ShiftParserInput(
+      spreadsheetId: 'spreadsheet',
+      spreadsheetTitle: 'Roster',
+      sheetId: 77,
+      sheetTitle: 'Vertical registry',
+      timeZone: 'Asia/Bangkok',
+      cells: [
+        ..._row(0, [null, 'เวรเช้า']),
+        ..._row(1, ['ประจำเดือน พฤศจิกายน พ.ศ. 2569']),
+        for (var day = 1; day <= 7; day++)
+          ..._row(day + 1, [day, 'นาย ก']),
+      ],
+    );
+
+    final report = MonthlyRosterSectionParser(
+      shiftCodeRegistry: registry,
+    ).parse(input);
+
+    expect(report.sections, hasLength(1));
+    expect(
+      report.sections.single.orientation,
+      RosterGridOrientation.datesDownRows,
+    );
+    expect(
+      report.sections.single.rosterRows.single.codeLookup?.status,
+      ShiftCodeLookupStatus.confirmationRequired,
+    );
   });
 
   test('keeps horizontal and vertical sections separate in one worksheet', () {
