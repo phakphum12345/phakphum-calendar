@@ -1,25 +1,19 @@
 import '../../diff_engine/domain/calendar_event_candidate.dart';
 import '../domain/calendar_sync_protocol.dart';
-import '../domain/calendar_sync_run_result.dart';
+import 'calendar_sync_executor.dart';
 import 'calendar_sync_service.dart';
 
-/// Application adapter that exposes the existing calendar synchronization
-/// service through the stable [CalendarSyncProtocol] contract.
+/// Executes a validated command list through the existing repository boundary.
 ///
-/// Provider-specific behavior remains behind [CalendarSyncService] and its
-/// repository boundary. This keeps the protocol suitable as a long-lived
-/// application boundary while the synchronization implementation evolves.
-///
-/// The current protocol request contains pre-planned commands. The adapter
-/// translates those commands into the desired-event input expected by the
-/// existing service, while keeping planning and provider execution inside
-/// the established application layer.
+/// The protocol request is already a plan. Re-planning a partial command list
+/// as if it were the complete desired calendar state could delete unrelated
+/// managed events. Keep execution bounded to the exact commands in the request.
 class CalendarSyncProtocolService implements CalendarSyncProtocol {
-  const CalendarSyncProtocolService({
-    required this._service,
-  });
+  CalendarSyncProtocolService({
+    required CalendarSyncService service,
+  }) : _executor = CalendarSyncExecutor(repository: service.repository);
 
-  final CalendarSyncService _service;
+  final CalendarSyncExecutor _executor;
 
   @override
   Future<CalendarSyncProtocolResult> synchronize(
@@ -28,17 +22,15 @@ class CalendarSyncProtocolService implements CalendarSyncProtocol {
     request.validate();
 
     try {
-      final result = await _service.sync(
-        desiredEvents: _desiredEventsFromRequest(request),
-        timeMin: request.timeMin,
-        timeMax: request.timeMax,
+      final results = await _executor.execute(
+        commands: request.commands,
         dryRun: request.dryRun,
         continueOnError: request.continueOnError,
       );
 
       return _toProtocolResult(
         request: request,
-        result: result,
+        results: results,
       );
     } on Object catch (error) {
       return CalendarSyncProtocolResult(
@@ -57,57 +49,42 @@ class CalendarSyncProtocolService implements CalendarSyncProtocol {
     }
   }
 
-  List<CalendarEventCandidate> _desiredEventsFromRequest(
-    CalendarSyncProtocolRequest request,
-  ) {
-    return List<CalendarEventCandidate>.unmodifiable(
-      request.commands
-          .where(
-            (command) =>
-                command.action.name == 'create' ||
-                command.action.name == 'update',
-          )
-          .map((command) => command.candidate),
-    );
-  }
-
   CalendarSyncProtocolResult _toProtocolResult({
     required CalendarSyncProtocolRequest request,
-    required CalendarSyncRunResult result,
+    required List<CalendarSyncExecutionResult> results,
   }) {
-    final errors = result.executionResults
-        .where((execution) => !execution.succeeded)
+    final errors = results
+        .where((result) => !result.succeeded)
         .map(
-          (execution) => CalendarSyncProtocolError(
+          (result) => CalendarSyncProtocolError(
             code: 'SYNC_COMMAND_FAILED',
-            message: execution.error?.toString() ??
+            message: result.error?.toString() ??
                 'Calendar synchronization command failed.',
-            command: execution.command,
+            command: result.command,
           ),
         )
         .toList(growable: false);
+    final commandsExecuted = results.where((result) => result.applied).length;
 
     return CalendarSyncProtocolResult(
       syncId: request.syncId,
       status: _status(
         request: request,
-        result: result,
+        results: results,
         errors: errors,
       ),
-      commandsPlanned: result.commands.length,
-      commandsExecuted: result.executionResults
-          .where((execution) => execution.applied)
-          .length,
-      commandsSkipped: result.executionResults
-          .where((execution) => !execution.applied)
-          .length,
+      commandsPlanned: request.commands.length,
+      commandsExecuted: commandsExecuted,
+      // Include explicit skips, dry-run commands, failures and commands not
+      // attempted after fail-fast in the total skipped/not-applied count.
+      commandsSkipped: request.commands.length - commandsExecuted,
       errors: errors,
     );
   }
 
   CalendarSyncProtocolStatus _status({
     required CalendarSyncProtocolRequest request,
-    required CalendarSyncRunResult result,
+    required List<CalendarSyncExecutionResult> results,
     required List<CalendarSyncProtocolError> errors,
   }) {
     if (request.dryRun) {
@@ -118,11 +95,10 @@ class CalendarSyncProtocolService implements CalendarSyncProtocol {
       return CalendarSyncProtocolStatus.completed;
     }
 
-    if (result.executionResults.isNotEmpty) {
+    if (results.isNotEmpty) {
       return CalendarSyncProtocolStatus.completedWithErrors;
     }
 
     return CalendarSyncProtocolStatus.failed;
   }
 }
-
