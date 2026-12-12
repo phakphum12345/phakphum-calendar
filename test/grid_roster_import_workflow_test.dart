@@ -484,6 +484,33 @@ void main() {
     ]);
   });
 
+
+  test('routes non-employee-row PDF pages through shared section discovery', () {
+    final report = workflow.scanRecognizedPdfPages(
+      recognizedTextSourceFileName: 'shared-layout.pdf',
+      sourceFingerprint: 'sha256:shared-pdf',
+      pages: [
+        PdfRosterPageOcrInput(
+          pageIndex: 0,
+          width: 1200,
+          height: 1600,
+          pageFingerprint: 'sha256:shared-page-0',
+          recognizedText: '''เวรใหญ่ ประจำเดือน กรกฎาคม พ.ศ. 2569
+เวร | พ | พฤ | ศ
+วันที่ | 1 | 2 | 3
+เวรเช้า | Employee A | Employee B | Employee C''',
+        ),
+      ],
+    );
+
+    expect(report.sections, hasLength(1));
+    expect(report.sections.single.sourcePageIndex, 0);
+    expect(report.sections.single.sourcePageFingerprint, 'sha256:shared-page-0');
+    expect(report.assignments, hasLength(3));
+    expect(report.assignments.every((item) => item.sourceLocation?.pageIndex == 0), isTrue);
+    expect(report.assignments.map((item) => item.sourceLocation?.rowIndex), [3, 3, 3]);
+  });
+
   test('rejects missing or non-contiguous PDF page indexes', () {
     expect(
       () => workflow.scanRecognizedPdfPages(
