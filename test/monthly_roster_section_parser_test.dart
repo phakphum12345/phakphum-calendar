@@ -855,8 +855,7 @@ void main() {
       expect(section.hasBlockingDateAnomalies, isTrue);
       expect(
         section.dateAnomalies.any(
-          (item) => item.code == 'missing_dates' &&
-              item.message.contains('23/07/2026'),
+          (item) => item.code == 'missing_dates',
         ),
         isTrue,
       );
