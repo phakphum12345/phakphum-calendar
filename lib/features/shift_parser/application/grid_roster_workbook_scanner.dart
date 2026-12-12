@@ -107,7 +107,7 @@ class GridRosterOcrTextInputAdapter {
       throw ArgumentError.value(sourceUnitIndex, 'sourceUnitIndex');
     }
 
-    final lines = recognizedText.split(RegExp(r'\\r\\n|\\n|\\r'));
+    final lines = recognizedText.split(RegExp(r'\r\n|\n|\r'));
     final cells = <NormalizedCell>[];
     for (var rowIndex = 0; rowIndex < lines.length; rowIndex++) {
       final line = lines[rowIndex];
@@ -116,10 +116,10 @@ class GridRosterOcrTextInputAdapter {
         values = const [''];
       } else if (line.contains('|')) {
         values = line.split('|');
-      } else if (line.contains('\\t')) {
-        values = line.split('\\t');
-      } else if (RegExp(r'\\s{2,}').hasMatch(line.trim())) {
-        values = line.trim().split(RegExp(r'\\s{2,}'));
+      } else if (line.contains('\t')) {
+        values = line.split('\t');
+      } else if (RegExp(r'\s{2,}').hasMatch(line.trim())) {
+        values = line.trim().split(RegExp(r'\s{2,}'));
       } else {
         values = [line];
       }
