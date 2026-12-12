@@ -89,6 +89,75 @@ class GridRosterExcelInputAdapter {
 }
 
 
+/// Converts recognized OCR text into the source-neutral cell contract used by
+/// the shared roster section/context parser. Empty lines and delimited empty
+/// fields are retained so later cells never slide into different coordinates.
+class GridRosterOcrTextInputAdapter {
+  const GridRosterOcrTextInputAdapter();
+
+  ShiftParserInput toParserInput({
+    required String recognizedText,
+    required String sourceFileName,
+    int sourceUnitIndex = 0,
+  }) {
+    if (sourceFileName.trim().isEmpty) {
+      throw ArgumentError.value(sourceFileName, 'sourceFileName');
+    }
+    if (sourceUnitIndex < 0) {
+      throw ArgumentError.value(sourceUnitIndex, 'sourceUnitIndex');
+    }
+
+    final lines = recognizedText.split(RegExp(r'\\r\\n|\\n|\\r'));
+    final cells = <NormalizedCell>[];
+    for (var rowIndex = 0; rowIndex < lines.length; rowIndex++) {
+      final line = lines[rowIndex];
+      final List<String> values;
+      if (line.trim().isEmpty) {
+        values = const [''];
+      } else if (line.contains('|')) {
+        values = line.split('|');
+      } else if (line.contains('\\t')) {
+        values = line.split('\\t');
+      } else if (RegExp(r'\\s{2,}').hasMatch(line.trim())) {
+        values = line.trim().split(RegExp(r'\\s{2,}'));
+      } else {
+        values = [line];
+      }
+
+      for (var columnIndex = 0;
+          columnIndex < values.length;
+          columnIndex++) {
+        final value = values[columnIndex].trim();
+        cells.add(
+          NormalizedCell(
+            sheetId: sourceUnitIndex,
+            sheetTitle: sourceFileName.trim(),
+            a1: A1Notation.fromZeroBased(
+              rowIndex: rowIndex,
+              columnIndex: columnIndex,
+            ),
+            rowIndex: rowIndex,
+            columnIndex: columnIndex,
+            text: value,
+            rawValue: value,
+            sourceCellType: 'ocr_text',
+          ),
+        );
+      }
+    }
+
+    return ShiftParserInput(
+      spreadsheetId: '',
+      spreadsheetTitle: sourceFileName.trim(),
+      sheetId: sourceUnitIndex,
+      sheetTitle: sourceFileName.trim(),
+      timeZone: null,
+      cells: List.unmodifiable(cells),
+      sourceLocationKind: RosterSourceLocationKind.ocrTextSequence,
+    );
+  }
+}
+
 /// Converts delimited-file snapshots into the same source-neutral parser input.
 /// XLSX files should use [GridRosterExcelInputAdapter] so merge provenance is
 /// retained by the Excel reader.
