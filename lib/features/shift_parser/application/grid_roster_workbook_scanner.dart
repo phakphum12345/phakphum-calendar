@@ -99,12 +99,20 @@ class GridRosterOcrTextInputAdapter {
     required String recognizedText,
     required String sourceFileName,
     int sourceUnitIndex = 0,
+    int? sourcePageIndex,
+    String? sourcePageFingerprint,
   }) {
     if (sourceFileName.trim().isEmpty) {
       throw ArgumentError.value(sourceFileName, 'sourceFileName');
     }
     if (sourceUnitIndex < 0) {
       throw ArgumentError.value(sourceUnitIndex, 'sourceUnitIndex');
+    }
+    if (sourcePageIndex != null && sourcePageIndex < 0) {
+      throw ArgumentError.value(sourcePageIndex, 'sourcePageIndex');
+    }
+    if (sourcePageFingerprint != null && sourcePageFingerprint.trim().isEmpty) {
+      throw ArgumentError.value(sourcePageFingerprint, 'sourcePageFingerprint');
     }
 
     final lines = recognizedText.split(RegExp(r'\r\n|\n|\r'));
@@ -154,6 +162,8 @@ class GridRosterOcrTextInputAdapter {
       timeZone: null,
       cells: List.unmodifiable(cells),
       sourceLocationKind: RosterSourceLocationKind.ocrTextSequence,
+      sourcePageIndex: sourcePageIndex,
+      sourcePageFingerprint: sourcePageFingerprint,
     );
   }
 }
