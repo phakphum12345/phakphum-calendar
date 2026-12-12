@@ -62,9 +62,7 @@ class ThaiRosterPeriodParser {
     );
     if (explicitRange != null) return explicitRange;
 
-    final tokens = RegExp(
-      r'(?<!\d)(0?[1-9]|[12]\d|3[01])\s*([ก-๙.]+)(?:\s*(\d{2,4}))?(?!\d)',
-    ).allMatches(normalized).toList();
+    final tokens = _dateTokens(normalized);
 
     if (tokens.length >= 2) {
       final startToken = _readToken(tokens.first);
@@ -97,13 +95,22 @@ class ThaiRosterPeriodParser {
         .trim();
   }
 
+  List<RegExpMatch> _dateTokens(String text) {
+    return RegExp(
+      r'(?<!\d)(0?[1-9]|[12]\d|3[01])\s*([ก-๙.]+)(?:\s*(\d{2,4}))?(?!\d)',
+    ).allMatches(text).where((match) {
+      // Section labels often contain numbers (for example, "ภปร. 4")
+      // followed by Thai words. Only recognized month names are date tokens;
+      // otherwise a month-range heading can be mistaken for another date range.
+      return _tryResolveMonth(match.group(2)!) != null;
+    }).toList();
+  }
+
   ThaiRosterPeriod? _tryParseExplicitDateRange(
     String text, {
     required String source,
   }) {
-    final tokens = RegExp(
-      r'(?<!\d)(0?[1-9]|[12]\d|3[01])\s*([ก-๙.]+)(?:\s*(\d{2,4}))?(?!\d)',
-    ).allMatches(text).toList();
+    final tokens = _dateTokens(text);
     final ranges = <(RegExpMatch, RegExpMatch)>[];
 
     for (var index = 0; index + 1 < tokens.length; index++) {
