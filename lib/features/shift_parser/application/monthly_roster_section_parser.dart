@@ -279,6 +279,9 @@ class MonthlyRosterSectionParser {
   }) {
     final regionCandidates = const RosterRegionDiscovery().discover(input);
     final cellsByRow = <int, List<dynamic>>{};
+    final cellsByA1 = <String, NormalizedCell>{
+      for (final cell in input.cells) cell.a1: cell,
+    };
     for (final cell in input.cells) {
       cellsByRow.putIfAbsent(cell.rowIndex, () => []).add(cell);
     }
@@ -489,7 +492,11 @@ class MonthlyRosterSectionParser {
       }
       for (var rowIndex = firstDataRow; rowIndex < sectionEnd; rowIndex++) {
         final rowCells = cellsByRow[rowIndex] ?? const [];
-        final rowLabel = _rowLabelFor(rowCells, daysByColumn.keys);
+        final rowLabel = _rowLabelFor(
+          rowCells,
+          daysByColumn.keys,
+          cellsByA1: cellsByA1,
+        );
         final hasAssignedWorker = rowCells.any(
           (cell) =>
               daysByColumn.containsKey(cell.columnIndex) &&
@@ -909,7 +916,11 @@ class MonthlyRosterSectionParser {
     return hasDateLabel && days.isNotEmpty;
   }
 
-  String _rowLabelFor(List<dynamic> cells, Iterable<int> dateColumns) {
+  String _rowLabelFor(
+    List<dynamic> cells,
+    Iterable<int> dateColumns, {
+    required Map<String, NormalizedCell> cellsByA1,
+  }) {
     if (cells.isEmpty || dateColumns.isEmpty) return '';
     final configuredColumns = layoutProfile?.shiftLabelColumns ?? const <int>[];
     final firstDateColumn = dateColumns.reduce((a, b) => a < b ? a : b);
@@ -917,10 +928,23 @@ class MonthlyRosterSectionParser {
         .where((cell) => cell.columnIndex < firstDateColumn)
         .map<int>((cell) => cell.columnIndex as int)
         .toSet();
-    List<dynamic> nonEmptyCandidates(Iterable<int> columns) =>
+
+    String resolvedLabel(NormalizedCell cell) {
+      final ownLabel = cell.text?.trim() ?? '';
+      if (ownLabel.isNotEmpty) return ownLabel;
+
+      // A blank merged child may inherit only from its explicit source anchor.
+      // Never fill down ordinary blank cells: that would invent row semantics.
+      if (!cell.isMerged || cell.mergedAnchorA1 == null) return '';
+      final anchor = cellsByA1[cell.mergedAnchorA1];
+      if (anchor == null || anchor.isMerged) return '';
+      return anchor.text?.trim() ?? '';
+    }
+
+    List<NormalizedCell> nonEmptyCandidates(Iterable<int> columns) =>
         cells
             .where((cell) => columns.contains(cell.columnIndex))
-            .where((cell) => cell.text?.toString().trim().isNotEmpty ?? false)
+            .where((cell) => resolvedLabel(cell).isNotEmpty)
             .toList()
           ..sort((a, b) => b.columnIndex.compareTo(a.columnIndex));
     final configuredCandidates = configuredColumns.isEmpty
@@ -929,7 +953,7 @@ class MonthlyRosterSectionParser {
     final candidates = configuredCandidates.isNotEmpty
         ? configuredCandidates
         : nonEmptyCandidates(automaticColumns);
-    return candidates.isEmpty ? '' : candidates.first.text.toString().trim();
+    return candidates.isEmpty ? '' : resolvedLabel(candidates.first);
   }
 
   Map<int, int> _daysByColumn(List<dynamic> cells) {
