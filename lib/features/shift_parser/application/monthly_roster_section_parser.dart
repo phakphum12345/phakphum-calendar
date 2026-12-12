@@ -252,6 +252,8 @@ class MonthlyRosterSectionParser {
       timeZone: null,
       cells: List.unmodifiable(cells),
       sourceLocationKind: section.sourceLocationKind,
+      sourcePageIndex: section.sourcePageIndex,
+      sourcePageFingerprint: section.sourcePageFingerprint,
       sourceRegionId: section.sourceRegionId,
       sourceRegionStartRow: section.sourceRegionStartRow,
       sourceRegionEndRow: section.sourceRegionEndRow,
