@@ -9,8 +9,7 @@ void main() {
   test('preserves empty OCR rows and delimited columns as source coordinates', () {
     final input = adapter.toParserInput(
       sourceFileName: 'roster-photo.png',
-      recognizedText: '''
-Employee | 01/12/2569 |  | 03/12/2569
+      recognizedText: '''Employee | 01/12/2569 |  | 03/12/2569
 
 A Person | D |  | N
 ''',
@@ -36,8 +35,7 @@ A Person | D |  | N
   test('routes multiple independent OCR sections through shared context discovery', () {
     final input = adapter.toParserInput(
       sourceFileName: 'multi-context-roster.png',
-      recognizedText: '''
-เวรใหญ่ ประจำเดือน กรกฎาคม พ.ศ. 2569
+      recognizedText: '''เวรใหญ่ ประจำเดือน กรกฎาคม พ.ศ. 2569
 เวร | พ | พฤ | ศ
 วันที่ | 1 | 2 | 3
 เวรเช้า | Employee A | Employee B | Employee C
