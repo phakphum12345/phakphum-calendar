@@ -1,4 +1,5 @@
 import '../../diff_engine/domain/calendar_event_candidate.dart';
+import '../domain/calendar_sync_execution_result.dart';
 import '../domain/calendar_sync_protocol.dart';
 import 'calendar_sync_executor.dart';
 import 'calendar_sync_service.dart';
