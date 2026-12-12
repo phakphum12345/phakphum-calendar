@@ -189,7 +189,9 @@ class GridRosterImportWorkflow {
         : sharedParsed;
     final warnings = <String>[
       'ข้อมูลมาจาก OCR: กรุณาตรวจชื่อ วันที่ และรหัสเวรทุกช่องก่อนยืนยัน',
-      if (usedLegacyFallback)
+      if (hasEmployeeRowHeader)
+        'ใช้ตัวอ่าน OCR สำรองเพื่อคงความหมายชื่อบุคลากรและรหัสเวรตามแกนต้นฉบับ',
+      if (!hasEmployeeRowHeader && usedLegacyFallback)
         'ใช้ตัวอ่าน OCR สำรองสำหรับข้อความที่ยังไม่มีบริบทส่วนตารางจากตัววิเคราะห์กลาง',
       ...parsed.warnings,
     ];
