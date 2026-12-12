@@ -505,18 +505,38 @@ GEN คลินิคพิเศษ ประจำเดือน กรก�
 วันที่ | 1 | 2 | 3
 เวรดึก | Employee D | Employee E | Employee F''',
         ),
+        PdfRosterPageOcrInput(
+          pageIndex: 1,
+          width: 1200,
+          height: 1600,
+          pageFingerprint: 'sha256:shared-page-1',
+          recognizedText: '''เวรเช้า
+ประจำเดือน สิงหาคม พ.ศ. 2569
+1 | Employee G
+2 | Employee H
+3 | Employee I
+4 | Employee J
+5 | Employee K
+6 | Employee L
+7 | Employee M''',
+        ),
       ],
     );
 
-    expect(report.sections, hasLength(2));
-    expect(report.sections.map((section) => section.sourcePageIndex), [0, 0]);
+    expect(report.sections, hasLength(3));
+    expect(report.sections.map((section) => section.sourcePageIndex), [0, 0, 1]);
     expect(report.sections.map((section) => section.sourcePageFingerprint), [
       'sha256:shared-page-0',
       'sha256:shared-page-0',
+      'sha256:shared-page-1',
     ]);
-    expect(report.assignments, hasLength(6));
-    expect(report.assignments.every((item) => item.sourceLocation?.pageIndex == 0), isTrue);
-    expect(report.assignments.map((item) => item.sourceLocation?.rowIndex), [3, 3, 3, 8, 8, 8]);
+    expect(report.sections.last.orientation, RosterGridOrientation.datesDownRows);
+    expect(report.assignments, hasLength(13));
+    expect(report.assignments.take(6).every((item) => item.sourceLocation?.pageIndex == 0), isTrue);
+    expect(report.assignments.skip(6).every((item) => item.sourceLocation?.pageIndex == 1), isTrue);
+    expect(report.assignments.map((item) => item.sourceLocation?.rowIndex), [
+      3, 3, 3, 8, 8, 8, 2, 3, 4, 5, 6, 7, 8,
+    ]);
     final filtered = report.filtered(query: 'Employee A');
     expect(filtered.sections.single.sourcePageIndex, 0);
     expect(filtered.sections.single.sourcePageFingerprint, 'sha256:shared-page-0');
