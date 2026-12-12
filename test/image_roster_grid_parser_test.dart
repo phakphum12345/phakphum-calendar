@@ -254,6 +254,25 @@ A Person | N | OFF
     expect(report.warnings.single, contains('วันที่เต็มอย่างน้อย 2 วัน'));
   });
 
+  test('does not treat numeric shift codes as day headers', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:numeric-shift-codes',
+      sourceSheetTitle: 'Roster crop',
+      recognizedText: '''
+เวรประจำเดือน 16 พฤศจิกายน 2569 – 15 ธันวาคม 2569
+พนักงาน | 16 | 17
+สมชาย | 1 | 2
+''',
+    );
+
+    expect(report.assignments, hasLength(2));
+    expect(report.assignments.map((item) => item.date), [
+      DateTime(2026, 11, 16),
+      DateTime(2026, 11, 17),
+    ]);
+    expect(report.assignments.map((item) => item.rowLabel), ['1', '2']);
+  });
+
   test('rejects an empty source fingerprint', () {
     expect(
       () => parser.parse(
