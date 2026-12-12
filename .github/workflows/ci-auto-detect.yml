@@ -14,6 +14,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  change-scope:
+    name: Classify change scope
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
+    steps:
+      - name: Checkout full history for exact diff
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Test change-scope classifier
+        run: bash scripts/ci/test-detect-change-scope.sh
+      - name: Classify changed paths conservatively
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          HEAD_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          result="$(bash scripts/ci/detect-change-scope.sh "$BASE_SHA" "$HEAD_SHA")"
+          echo "$result" >> "$GITHUB_OUTPUT"
+          echo "Change scope: $result" >> "$GITHUB_STEP_SUMMARY"
+
   detect:
     name: Detect project capabilities
     runs-on: ubuntu-latest
@@ -52,8 +76,8 @@ jobs:
 
   dart-quality:
     name: Dart / Flutter quality
-    needs: detect
-    if: needs.detect.outputs.is_dart == 'true'
+    needs: [detect, change-scope]
+    if: needs.detect.outputs.is_dart == 'true' && needs.change-scope.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -152,13 +176,14 @@ jobs:
 
   platform-summary:
     name: Platform activation summary
-    needs: detect
+    needs: [detect, change-scope]
     runs-on: ubuntu-latest
     if: always()
     steps:
       - name: Report active targets
         shell: bash
         run: |
+          echo "Docs-only: ${{ needs.change-scope.outputs.docs_only }}"
           echo "Dart: ${{ needs.detect.outputs.is_dart }}"
           echo "Flutter: ${{ needs.detect.outputs.is_flutter }}"
           echo "Tests: ${{ needs.detect.outputs.has_tests }}"
@@ -168,3 +193,25 @@ jobs:
           echo "Android: ${{ needs.detect.outputs.has_android }}"
           echo "iOS: ${{ needs.detect.outputs.has_ios }}"
           echo "Linux: ${{ needs.detect.outputs.has_linux }}"
+
+  docs-only-validation:
+    name: Documentation-only validation
+    needs: change-scope
+    if: needs.change-scope.outputs.docs_only == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Validate documentation diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          HEAD_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$BASE_SHA"
+          git diff --check "$BASE_SHA" "$HEAD_SHA"
+          test -n "$(git diff --no-renames --name-only "$BASE_SHA" "$HEAD_SHA")"
+          echo "Documentation-only diff validation PASS for $HEAD_SHA" >> "$GITHUB_STEP_SUMMARY"
