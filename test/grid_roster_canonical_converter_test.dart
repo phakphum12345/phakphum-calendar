@@ -196,7 +196,7 @@ void main() {
       ),
       RosterSourceObservation(
         id: 'ocr-2',
-        text: '02/11/2569',
+        text: '02/11/69',
         bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
       ),
       RosterSourceObservation(
@@ -360,7 +360,7 @@ void main() {
     final observations = [
       RosterSourceObservation(
         id: 'scoped-date-1',
-        text: '01/11/2569',
+        text: '01/11/69',
         bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
       ),
       RosterSourceObservation(
@@ -1069,7 +1069,7 @@ void main() {
     expect(excluded.excludedAssignmentCount, 1);
     expect(excluded.schedule.months, isEmpty);
   });
-  test('image OCR conversion requires a reviewer-drawn cell containing shift evidence', () {
+  test('image OCR accepts Thai Buddhist short-year evidence with reviewer-drawn cells', () {
     final observations = [
       RosterSourceObservation(
         id: 'image-date-1',
