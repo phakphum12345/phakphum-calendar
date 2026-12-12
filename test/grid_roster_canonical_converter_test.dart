@@ -191,7 +191,7 @@ void main() {
     final observations = [
       RosterSourceObservation(
         id: 'ocr-1',
-        text: '01/11/2569',
+        text: '๐๑/๑๑/๒๕๖๙',
         bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
       ),
       RosterSourceObservation(
@@ -1263,7 +1263,7 @@ void main() {
     final pageObservations = [
       RosterSourceObservation(
         id: 'pdf-date',
-        text: '01/11/2569',
+        text: '01/12/2569',
         bounds: RosterSourceBounds(
           left: 0.34,
           top: 0.08,
