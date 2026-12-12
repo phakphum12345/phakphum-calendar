@@ -32,6 +32,23 @@ A Person | D |  | N
     expect(input.sourceLocationKind, RosterSourceLocationKind.ocrTextSequence);
   });
 
+  test('carries PDF page identity without changing OCR text coordinates', () {
+    final input = adapter.toParserInput(
+      sourceFileName: 'multi-page-roster.pdf • Page 2',
+      sourceUnitIndex: 1,
+      sourcePageIndex: 1,
+      sourcePageFingerprint: 'sha256:page-1',
+      recognizedText: 'เวร | 01/12/2569 | 02/12/2569',
+    );
+
+    expect(input.sheetId, 1);
+    expect(input.sourcePageIndex, 1);
+    expect(input.sourcePageFingerprint, 'sha256:page-1');
+    expect(input.cells.first.rowIndex, 0);
+    expect(input.cells.first.columnIndex, 0);
+    expect(input.cells.last.a1, 'C1');
+  });
+
   test('routes multiple independent OCR sections through shared context discovery', () {
     final input = adapter.toParserInput(
       sourceFileName: 'multi-context-roster.png',
