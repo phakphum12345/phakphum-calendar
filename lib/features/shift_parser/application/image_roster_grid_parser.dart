@@ -1,6 +1,7 @@
 import '../domain/monthly_roster_section.dart';
 import '../domain/roster_source_location.dart';
 import '../domain/roster_grid_axis_mapping.dart';
+import '../domain/thai_roster_period_parser.dart';
 
 /// Converts reviewed OCR text into source-bound assignments.
 ///
@@ -28,6 +29,7 @@ class ImageRosterGridParser {
         // Keep empty OCR lines so source row coordinates remain stable.
         .map(_splitColumns)
         .toList(growable: false);
+    final declaredPeriod = _tryReadDeclaredPeriod(recognizedText);
 
     final horizontal = <({int rowIndex, List<(int, DateTime)> dates})>[];
     for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
@@ -35,7 +37,7 @@ class ImageRosterGridParser {
       for (var columnIndex = 0;
           columnIndex < rows[rowIndex].length;
           columnIndex++) {
-        final date = _parseDate(rows[rowIndex][columnIndex]);
+        final date = _parseDate(rows[rowIndex][columnIndex], period: declaredPeriod);
         if (date != null) dates.add((columnIndex, date));
       }
       if (dates.length >= 2) horizontal.add((rowIndex: rowIndex, dates: dates));
@@ -50,7 +52,7 @@ class ImageRosterGridParser {
       final dates = <(int, DateTime)>[];
       for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
         if (columnIndex >= rows[rowIndex].length) continue;
-        final date = _parseDate(rows[rowIndex][columnIndex]);
+        final date = _parseDate(rows[rowIndex][columnIndex], period: declaredPeriod);
         if (date != null) dates.add((rowIndex, date));
       }
       if (dates.length >= 2) {
@@ -439,7 +441,7 @@ class ImageRosterGridParser {
         .toList();
   }
 
-  DateTime? _parseDate(String raw) {
+  DateTime? _parseDate(String raw, {ThaiRosterPeriod? period}) {
     final value = _arabicDigits(raw.trim());
     final iso = RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$')
         .firstMatch(value);
@@ -450,7 +452,33 @@ class ImageRosterGridParser {
         int.parse(iso.group(3)!),
       );
     }
-    final local = RegExp(r'^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$')
+    final local = RegExp(r'^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})
+
+  DateTime? _validDate(int year, int month, int day) {
+    if (year >= 2400) year -= 543;
+    if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
+      return null;
+    }
+    final date = DateTime(year, month, day);
+    if (date.year != year || date.month != month || date.day != day) {
+      return null;
+    }
+    return date;
+  }
+
+  String _arabicDigits(String value) {
+    const thai = '๐๑๒๓๔๕๖๗๘๙';
+    return value.split('').map((character) {
+      final index = thai.indexOf(character);
+      return index < 0 ? character : '$index';
+    }).join();
+  }
+
+  String _cellAddress(int rowIndex, int columnIndex) {
+    return 'OCR-TEXT:R${rowIndex + 1}C${columnIndex + 1}';
+  }
+}
+)
         .firstMatch(value);
     if (local != null) {
       return _validDate(
@@ -459,7 +487,62 @@ class ImageRosterGridParser {
         int.parse(local.group(1)!),
       );
     }
+
+    // Day-only headers are meaningful only when the OCR source itself
+    // contains one explicit, unambiguous period. Resolve the day against
+    // that period; never infer a month/year from the worksheet or current date.
+    final dayOnly = RegExp(r'^(0?[1-9]|[12]\d|3[01])
+
+  DateTime? _validDate(int year, int month, int day) {
+    if (year >= 2400) year -= 543;
+    if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
+      return null;
+    }
+    final date = DateTime(year, month, day);
+    if (date.year != year || date.month != month || date.day != day) {
+      return null;
+    }
+    return date;
+  }
+
+  String _arabicDigits(String value) {
+    const thai = '๐๑๒๓๔๕๖๗๘๙';
+    return value.split('').map((character) {
+      final index = thai.indexOf(character);
+      return index < 0 ? character : '$index';
+    }).join();
+  }
+
+  String _cellAddress(int rowIndex, int columnIndex) {
+    return 'OCR-TEXT:R${rowIndex + 1}C${columnIndex + 1}';
+  }
+}
+).firstMatch(value);
+    if (dayOnly != null && period != null) {
+      final day = int.parse(dayOnly.group(1)!);
+      final matches = <DateTime>[];
+      for (
+        var date = DateTime(period.start.year, period.start.month, period.start.day);
+        !date.isAfter(period.end);
+        date = DateTime(date.year, date.month, date.day + 1)
+      ) {
+        if (date.day == day) matches.add(date);
+        if (matches.length > 1) break;
+      }
+      if (matches.length == 1) return matches.single;
+    }
     return null;
+  }
+
+  ThaiRosterPeriod? _tryReadDeclaredPeriod(String recognizedText) {
+    final normalized = _arabicDigits(recognizedText);
+    try {
+      return const ThaiRosterPeriodParser().parse(normalized);
+    } on FormatException {
+      // Multiple or malformed periods are deliberately not guessed. In that
+      // case day-only cells remain unresolved and full dates still work.
+      return null;
+    }
   }
 
   DateTime? _validDate(int year, int month, int day) {
