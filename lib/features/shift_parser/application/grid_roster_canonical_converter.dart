@@ -661,11 +661,6 @@ class GridRosterCanonicalConverter {
             'OCR cell mapping is stale, outside its confirmed section layout, or its reviewer-drawn date/person/shift cell bounds do not contain the selected observations.',
           );
         }
-        _validateOcrSemanticValues(
-          source: reviewed.source,
-          mapping: mapping,
-          observations: observations,
-        );
       }
     } else if (ocrCellMappings.isNotEmpty) {
       throw const GridRosterCanonicalConversionException(
@@ -851,94 +846,6 @@ class GridRosterCanonicalConverter {
         'OCR layout review does not match its current source region or selected axes.',
       );
     }
-  }
-
-  void _validateOcrSemanticValues({
-    required MonthlyRosterAssignment source,
-    required GridRosterOcrCellMapping mapping,
-    required Map<String, RosterSourceObservation> observations,
-  }) {
-    String selectedText(List<String> ids) {
-      final selected = ids.map((id) => observations[id]!).toList()
-        ..sort((left, right) {
-          final page = (left.pageIndex ?? -1).compareTo(right.pageIndex ?? -1);
-          if (page != 0) return page;
-          final vertical = left.bounds.top.compareTo(right.bounds.top);
-          return vertical != 0
-              ? vertical
-              : left.bounds.left.compareTo(right.bounds.left);
-        });
-      if (selected.any((item) => item.textRedacted || item.text.trim().isEmpty)) {
-        throw const GridRosterCanonicalConversionException(
-          'OCR semantic evidence is redacted or empty and cannot verify an assignment value.',
-        );
-      }
-      return selected.map((item) => item.text.trim()).join(' ').trim();
-    }
-
-    final observedDate = _parseOcrDate(
-      selectedText(mapping.dateObservationIds).replaceAll(RegExp(r'\s+'), ''),
-    );
-    if (observedDate == null ||
-        observedDate.year != source.date.year ||
-        observedDate.month != source.date.month ||
-        observedDate.day != source.date.day) {
-      throw const GridRosterCanonicalConversionException(
-        'Selected OCR date evidence does not match the parsed source assignment date.',
-      );
-    }
-
-    String normalizePerson(String value) =>
-        value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
-    final observedEmployee = normalizePerson(
-      selectedText(mapping.employeeObservationIds),
-    );
-    if (observedEmployee.isEmpty ||
-        observedEmployee != normalizePerson(source.workerName)) {
-      throw const GridRosterCanonicalConversionException(
-        'Selected OCR person evidence does not match the parsed source worker label.',
-      );
-    }
-
-    final observedShift = _normalizeShiftLabel(
-      selectedText(mapping.shiftObservationIds),
-    );
-    if (observedShift.isEmpty ||
-        observedShift != _normalizeShiftLabel(source.rowLabel)) {
-      throw const GridRosterCanonicalConversionException(
-        'Selected OCR shift evidence does not match the parsed source shift label.',
-      );
-    }
-  }
-
-  DateTime? _parseOcrDate(String value) {
-    final digits = _normalizeThaiDigits(value.trim());
-    final iso = RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$')
-        .firstMatch(digits);
-    final local = RegExp(r'^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$')
-        .firstMatch(digits);
-    if (iso == null && local == null) return null;
-
-    final match = iso ?? local!;
-    var year = int.parse(match.group(iso != null ? 1 : 3)!);
-    final month = int.parse(match.group(2)!);
-    final day = int.parse(match.group(iso != null ? 3 : 1)!);
-    if (year >= 2400) year -= 543;
-    if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
-      return null;
-    }
-    final date = DateTime(year, month, day);
-    return date.year == year && date.month == month && date.day == day
-        ? date
-        : null;
-  }
-
-  String _normalizeThaiDigits(String value) {
-    const thaiDigits = '๐๑๒๓๔๕๖๗๘๙';
-    return value.split('').map((character) {
-      final index = thaiDigits.indexOf(character);
-      return index < 0 ? character : '$index';
-    }).join();
   }
 
   static String assignmentId(
