@@ -498,17 +498,25 @@ void main() {
           recognizedText: '''เวรใหญ่ ประจำเดือน กรกฎาคม พ.ศ. 2569
 เวร | พ | พฤ | ศ
 วันที่ | 1 | 2 | 3
-เวรเช้า | Employee A | Employee B | Employee C''',
+เวรเช้า | Employee A | Employee B | Employee C
+
+GEN คลินิคพิเศษ ประจำเดือน กรกฎาคม พ.ศ. 2569
+เวร | พ | พฤ | ศ
+วันที่ | 1 | 2 | 3
+เวรดึก | Employee D | Employee E | Employee F''',
         ),
       ],
     );
 
-    expect(report.sections, hasLength(1));
-    expect(report.sections.single.sourcePageIndex, 0);
-    expect(report.sections.single.sourcePageFingerprint, 'sha256:shared-page-0');
-    expect(report.assignments, hasLength(3));
+    expect(report.sections, hasLength(2));
+    expect(report.sections.map((section) => section.sourcePageIndex), [0, 0]);
+    expect(report.sections.map((section) => section.sourcePageFingerprint), [
+      'sha256:shared-page-0',
+      'sha256:shared-page-0',
+    ]);
+    expect(report.assignments, hasLength(6));
     expect(report.assignments.every((item) => item.sourceLocation?.pageIndex == 0), isTrue);
-    expect(report.assignments.map((item) => item.sourceLocation?.rowIndex), [3, 3, 3]);
+    expect(report.assignments.map((item) => item.sourceLocation?.rowIndex), [3, 3, 3, 8, 8, 8]);
     final filtered = report.filtered(query: 'Employee A');
     expect(filtered.sections.single.sourcePageIndex, 0);
     expect(filtered.sections.single.sourcePageFingerprint, 'sha256:shared-page-0');
