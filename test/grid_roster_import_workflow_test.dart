@@ -511,12 +511,12 @@ void main() {
 เวรใหญ่ ประจำเดือน กรกฎาคม พ.ศ. 2569
 เวร | พ | พฤ | ศ
 วันที่ | 1 | 2 | 3
-MRI | ก | ข | ค
+เวรเช้า | Employee A | Employee B | Employee C
 
 GEN คลินิคพิเศษ ประจำเดือน กรกฎาคม พ.ศ. 2569
 เวร | พ | พฤ | ศ
 วันที่ | 1 | 2 | 3
-คลินิก A | ง | จ | ฉ
+เวรดึก | Employee D | Employee E | Employee F
 ''',
     );
 
@@ -525,7 +525,7 @@ GEN คลินิคพิเศษ ประจำเดือน กรก�
     expect(report.sections.first.title, contains('เวรใหญ่'));
     expect(report.sections.last.title, contains('คลินิคพิเศษ'));
     expect(report.assignments, hasLength(6));
-    expect(report.assignments.last.workerName, 'คลินิก A');
+    expect(report.assignments.last.workerName, 'Employee F');
     expect(report.assignments.last.sourceLocation?.kind,
         RosterSourceLocationKind.ocrTextSequence);
   });
