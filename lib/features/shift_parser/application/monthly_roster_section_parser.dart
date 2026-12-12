@@ -549,6 +549,7 @@ class MonthlyRosterSectionParser {
     if (includeVertical) {
       final verticalStructure = VerticalMonthlyRosterSectionParser(
         periodParser: periodParser,
+        shiftCodeRegistry: shiftCodeRegistry,
       ).parse(input, populateAssignments: false);
       sections.addAll(verticalStructure.sections);
       warnings.addAll(verticalStructure.warnings);
