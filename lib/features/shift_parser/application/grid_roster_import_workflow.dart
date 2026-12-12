@@ -172,11 +172,14 @@ class GridRosterImportWorkflow {
       sourceFileName: sourceFileName.trim(),
     );
     final sharedParsed = workbookScanner.sectionParser.parse(input);
-    // Keep compatibility for OCR text containing explicit full dates but no
-    // period/section metadata understood by the shared workbook parser yet.
-    // The fallback is used only when the shared parser found no section; it
-    // never overrides a multi-section result or unresolved shared evidence.
-    final usedLegacyFallback = sharedParsed.sections.isEmpty;
+    // The shared monthly-grid contract models shift labels on rows and assigned
+    // people in date cells. A clearly labelled employee-row header is a
+    // different source orientation (people on rows, shift codes in cells);
+    // keep it on the OCR parser until the shared engine supports that semantic
+    // mapping explicitly rather than silently reversing employee/shift roles.
+    final hasEmployeeRowHeader = _hasEmployeeRowHeader(recognizedText);
+    final usedLegacyFallback =
+        hasEmployeeRowHeader || sharedParsed.sections.isEmpty;
     final parsed = usedLegacyFallback
         ? imageRosterGridParser.parse(
             recognizedText: recognizedText,
@@ -1008,3 +1011,35 @@ Result<TTarget> _copyFailure<TSource, TTarget>(Result<TSource> result) {
     ),
   };
 }
+bool _hasEmployeeRowHeader(String recognizedText) {
+  const employeeHeaderLabels = {
+    'พนักงาน',
+    'ชื่อ',
+    'ชื่อบุคลากร',
+    'บุคลากร',
+    'ผู้ปฏิบัติงาน',
+    'employee',
+    'employees',
+    'staff',
+    'staffname',
+    'name',
+    'fullname',
+  };
+  for (final line in recognizedText.split(RegExp(r'\\r\\n|\\n|\\r'))) {
+    final trimmed = line.trim();
+    if (trimmed.isEmpty) continue;
+    final cells = trimmed.contains('|')
+        ? trimmed.split('|')
+        : trimmed.contains('\\t')
+            ? trimmed.split('\\t')
+            : trimmed.split(RegExp(r'\\s{2,}'));
+    if (cells.length < 3) continue;
+    final firstCell = cells.first
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\\s:：._-]+'), '');
+    if (employeeHeaderLabels.contains(firstCell)) return true;
+  }
+  return false;
+}
+
