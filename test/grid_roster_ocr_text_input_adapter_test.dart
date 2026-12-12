@@ -50,6 +50,26 @@ A Person | D |  | N
   });
 
 
+  test('rejects incomplete or mismatched PDF page identity', () {
+    expect(
+      () => adapter.toParserInput(
+        sourceFileName: 'page.pdf',
+        sourceUnitIndex: 0,
+        sourcePageIndex: 0,
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => adapter.toParserInput(
+        sourceFileName: 'page.pdf',
+        sourceUnitIndex: 0,
+        sourcePageIndex: 1,
+        sourcePageFingerprint: 'sha256:page-1',
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('routes multiple independent OCR sections through shared context discovery', () {
     final input = adapter.toParserInput(
       sourceFileName: 'multi-context-roster.png',
