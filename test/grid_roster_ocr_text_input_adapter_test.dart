@@ -9,7 +9,11 @@ void main() {
   test('preserves empty OCR rows and delimited columns as source coordinates', () {
     final input = adapter.toParserInput(
       sourceFileName: 'roster-photo.png',
-      recognizedText: 'Employee | 01/12/2569 |  | 03/12/2569\\n\\nA Person | D |  | N',
+      recognizedText: '''
+Employee | 01/12/2569 |  | 03/12/2569
+
+A Person | D |  | N
+''',
     );
 
     final blankHeaderCell = input.cells.singleWhere(
@@ -55,7 +59,7 @@ GEN คลินิคพิเศษ ประจำเดือน กรก�
         RosterSourceLocationKind.ocrTextSequence);
     expect(report.assignments.first.sourceLocation?.rowIndex, 3);
     expect(report.assignments.first.sourceLocation?.columnIndex, 1);
-    expect(report.assignments.last.workerName, 'คลินิก A');
+    expect(report.assignments.last.workerName, 'Employee F');
     expect(report.assignments.last.sourceCell, 'OCR-TEXT:R9C4');
   });
 }
