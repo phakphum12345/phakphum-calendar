@@ -304,7 +304,7 @@ void main() {
       for (var day = 24; day <= 31; day++) {
         sheet.cell(
           CellIndex.indexByColumnRow(
-            columnIndex: day - 14,
+            columnIndex: day - 15,
             rowIndex: 57,
           ),
         ).value = IntCellValue(day);
