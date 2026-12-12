@@ -835,7 +835,6 @@ class VerticalMonthlyRosterSectionParser {
         A1Notation.fromZeroBased(
           rowIndex: rowIndex,
           columnIndex: columnIndex,
-          pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.generatedSequence =>
         'SEQUENCE:R${rowIndex + 1}C${columnIndex + 1}',
