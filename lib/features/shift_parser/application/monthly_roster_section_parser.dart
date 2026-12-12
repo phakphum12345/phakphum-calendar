@@ -937,7 +937,7 @@ class MonthlyRosterSectionParser {
       // Never fill down ordinary blank cells: that would invent row semantics.
       if (!cell.isMerged || cell.mergedAnchorA1 == null) return '';
       final anchor = cellsByA1[cell.mergedAnchorA1];
-      if (anchor == null || anchor.isMerged) return '';
+      if (anchor == null || anchor.a1 != cell.mergedAnchorA1) return '';
       return anchor.text?.trim() ?? '';
     }
 
