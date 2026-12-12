@@ -511,7 +511,7 @@ GEN คลินิคพิเศษ ประจำเดือน กรก�
           width: 1200,
           height: 1600,
           pageFingerprint: 'sha256:shared-page-1',
-          recognizedText: '''เวรเช้า
+          recognizedText: '''| เวรเช้า
 ประจำเดือน สิงหาคม พ.ศ. 2569
 1 | Employee G
 2 | Employee H
