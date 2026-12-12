@@ -790,6 +790,96 @@ void main() {
     expect(section.hasBlockingDateAnomalies, isTrue);
   });
 
+
+  test(
+    'preserves assignments beneath a blank date column without shifting dates',
+    () {
+      final dateHeader = <Object?>[
+        'วันที่',
+        ...List<int>.generate(7, (index) => index + 16),
+        null,
+        ...List<int>.generate(8, (index) => index + 24),
+        ...List<int>.generate(15, (index) => index + 1),
+      ];
+      expect(dateHeader, hasLength(32));
+
+      final cells = <NormalizedCell>[
+        ..._row(56, ['US Clinic ภปร.4']),
+        ..._rowIncludingBlanks(57, dateHeader),
+        for (var rowIndex = 58; rowIndex <= 60; rowIndex++)
+          ..._rowIncludingBlanks(rowIndex, [
+            'US Clinic',
+            ...List<Object?>.generate(31, (columnIndex) {
+              if (columnIndex == 7) return 'STAFF_022_$rowIndex';
+              if (columnIndex == 8) return 'STAFF_023_$rowIndex';
+              if (columnIndex == 9) return 'STAFF_024_$rowIndex';
+              return null;
+            }),
+          ]),
+      ];
+      final report = const MonthlyRosterSectionParser().parse(
+        ShiftParserInput(
+          spreadsheetId: 'source-workbook',
+          spreadsheetTitle: 'Roster',
+          sheetId: 7,
+          sheetTitle: '16 ธค 69 - 15 มค 70',
+          timeZone: 'Asia/Bangkok',
+          cells: cells,
+        ),
+      );
+      final section = report.sections.singleWhere(
+        (item) => item.title.contains('US Clinic'),
+      );
+
+      expect(
+        section.dateAnomalies.map((item) => item.code),
+        contains('missing_dates'),
+      );
+      expect(
+        section.dateColumns.any(
+          (column) => column.date == DateTime(2026, 12, 23),
+        ),
+        isFalse,
+      );
+      expect(
+        section.sourceCells.any(
+          (cell) => cell.a1 == 'I58' && cell.rawValue == null,
+        ),
+        isTrue,
+      );
+      for (final row in [59, 60, 61]) {
+        expect(
+          section.sourceCells.any(
+            (cell) => cell.a1 == 'I$row' && cell.rawValue != null,
+          ),
+          isTrue,
+          reason: 'The unassigned source values in I$row must remain traceable.',
+        );
+      }
+      expect(
+        section.assignments.any(
+          (assignment) =>
+              ['I59', 'I60', 'I61'].contains(assignment.sourceCell),
+        ),
+        isFalse,
+        reason: 'A blank date header must never shift its assignments to day 24.',
+      );
+      expect(
+        section.assignments
+            .where((assignment) => assignment.date == DateTime(2026, 12, 24))
+            .map((assignment) => assignment.sourceCell)
+            .toSet(),
+        {'J59', 'J60', 'J61'},
+      );
+      expect(
+        section.assignments
+            .where((assignment) => assignment.date == DateTime(2026, 12, 24))
+            .every((assignment) => assignment.workerName.startsWith('STAFF_024_')),
+        isTrue,
+      );
+    },
+  );
+
   test('uses a single-month tab title for multiple ordered split sections', () {
     final input = ShiftParserInput(
       spreadsheetId: 'spreadsheet',
