@@ -318,11 +318,12 @@ void main() {
         ).value = IntCellValue(day);
       }
 
+      sheet.merge(
+        CellIndex.indexByString('A59'),
+        CellIndex.indexByString('A61'),
+        customValue: TextCellValue('U.S.'),
+      );
       for (var row = 59; row <= 61; row++) {
-        if (row == 59) {
-          sheet.cell(CellIndex.indexByString('A$row')).value =
-              TextCellValue('U.S.');
-        }
         sheet.cell(CellIndex.indexByString('H$row')).value =
             TextCellValue('STAFF_022_$row');
         sheet.cell(CellIndex.indexByString('I$row')).value =
