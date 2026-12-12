@@ -661,6 +661,11 @@ class GridRosterCanonicalConverter {
             'OCR cell mapping is stale, outside its confirmed section layout, or its reviewer-drawn date/person/shift cell bounds do not contain the selected observations.',
           );
         }
+        _validateOcrSemanticValues(
+          source: reviewed.source,
+          mapping: mapping,
+          observations: observations,
+        );
       }
     } else if (ocrCellMappings.isNotEmpty) {
       throw const GridRosterCanonicalConversionException(
@@ -846,6 +851,322 @@ class GridRosterCanonicalConverter {
         'OCR layout review does not match its current source region or selected axes.',
       );
     }
+  }
+
+  void _validateOcrSemanticValues({
+    required MonthlyRosterAssignment source,
+    required GridRosterOcrCellMapping mapping,
+    required Map<String, RosterSourceObservation> observations,
+  }) {
+    String selectedText(List<String> ids) {
+      final selected = ids.map((id) => observations[id]!).toList()
+        ..sort((left, right) {
+          final page = (left.pageIndex ?? -1).compareTo(right.pageIndex ?? -1);
+          if (page != 0) return page;
+          final vertical = left.bounds.top.compareTo(right.bounds.top);
+          return vertical != 0
+              ? vertical
+              : left.bounds.left.compareTo(right.bounds.left);
+        });
+      if (selected.any((item) => item.textRedacted || item.text.trim().isEmpty)) {
+        throw const GridRosterCanonicalConversionException(
+          'OCR semantic evidence is redacted or empty and cannot verify an assignment value.',
+        );
+      }
+      return selected.map((item) => item.text.trim()).join(' ').trim();
+    }
+
+    final observedDate = _parseOcrDate(
+      selectedText(mapping.dateObservationIds).replaceAll(RegExp(r'\\s+'), ''),
+    );
+    if (observedDate == null ||
+        observedDate.year != source.date.year ||
+        observedDate.month != source.date.month ||
+        observedDate.day != source.date.day) {
+      throw const GridRosterCanonicalConversionException(
+        'Selected OCR date evidence does not match the parsed source assignment date.',
+      );
+    }
+
+    String normalizePerson(String value) =>
+        value.trim().replaceAll(RegExp(r'\\s+'), ' ').toLowerCase();
+    final observedEmployee = normalizePerson(
+      selectedText(mapping.employeeObservationIds),
+    );
+    if (observedEmployee.isEmpty ||
+        observedEmployee != normalizePerson(source.workerName)) {
+      throw const GridRosterCanonicalConversionException(
+        'Selected OCR person evidence does not match the parsed source worker label.',
+      );
+    }
+
+    final observedShift = _normalizeShiftLabel(
+      selectedText(mapping.shiftObservationIds),
+    );
+    if (observedShift.isEmpty ||
+        observedShift != _normalizeShiftLabel(source.rowLabel)) {
+      throw const GridRosterCanonicalConversionException(
+        'Selected OCR shift evidence does not match the parsed source shift label.',
+      );
+    }
+  }
+
+  DateTime? _parseOcrDate(String value) {
+    final digits = _normalizeThaiDigits(value.trim());
+    final iso = RegExp(r'^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})    String sourceFingerprint,
+    MonthlyRosterAssignment sourceAssignment,
+  ) {
+    _requireText(sourceFingerprint, 'sourceFingerprint');
+    final sectionTitle = sourceAssignment.sectionTitle;
+    final sourceCell = sourceAssignment.sourceCell;
+    final spreadsheetId = sourceAssignment.spreadsheetId;
+    final sheetId = sourceAssignment.sheetId;
+    return '$sourceFingerprint|$sectionTitle|${spreadsheetId ?? ''}|'
+        '${sheetId ?? ''}|${sourceCell.toUpperCase()}';
+  }
+
+
+  String? _sourceSpreadsheetIdForSection(MonthlyRosterSection section) {
+    final spreadsheetIds = section.assignments
+        .map((assignment) => assignment.spreadsheetId?.trim())
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    if (spreadsheetIds.length > 1) {
+      throw ArgumentError(
+        'A source section cannot contain assignments from multiple spreadsheets.',
+      );
+    }
+    return spreadsheetIds.isEmpty ? null : spreadsheetIds.single;
+  }
+
+  static String sectionIdFor(String fingerprint, MonthlyRosterSection section) {
+    _requireText(fingerprint, 'sourceFingerprint');
+    return '$fingerprint|section|${section.sourceSpreadsheetId ?? ''}|'
+        '${section.sourceSheetId ?? ''}|${section.sourceSheetTitle ?? ''}|'
+        '${section.sourceRegionId ?? ''}|${section.headerRowIndex}|${section.title}';
+  }
+
+  static String _normalizeShiftLabel(String value) =>
+      value.trim().replaceAll(RegExp(r'\s+'), '').toLowerCase();
+
+  static String _builtInShiftId(String code, Duration start, Duration end) =>
+      'grid_builtin_${code}_${start.inMinutes}_${end.inMinutes}';
+
+  static String _monthKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}';
+
+  static void _validateTargetSchedule(Schedule schedule) {
+    final monthKeys = <String>{};
+    for (final month in schedule.months) {
+      if (!monthKeys.add(_monthKey(month.month))) {
+        throw const GridRosterCanonicalConversionException(
+          'Target Schedule contains duplicate months.',
+        );
+      }
+      final dayKeys = <String>{};
+      for (final day in month.days) {
+        final key = '${day.date.year}-${day.date.month}-${day.date.day}';
+        if (day.date.year != month.month.year ||
+            day.date.month != month.month.month ||
+            !dayKeys.add(key)) {
+          throw const GridRosterCanonicalConversionException(
+            'Target Schedule contains an invalid or duplicate day.',
+          );
+        }
+      }
+    }
+  }
+
+  static void _ensureCompatibleShiftType(Schedule target, ShiftType shift) {
+    for (final month in target.months) {
+      for (final day in month.days) {
+        for (final assignment in day.assignments) {
+          if (assignment.shift.id != shift.id) continue;
+          final existing = assignment.shift;
+          if (existing.code != shift.code ||
+              existing.name != shift.name ||
+              existing.color != shift.color ||
+              existing.startTime != shift.startTime ||
+              existing.endTime != shift.endTime ||
+              existing.workingHours != shift.workingHours) {
+            throw GridRosterCanonicalConversionException(
+              'Shift type id ${shift.id} conflicts with existing canonical data.',
+            );
+          }
+        }
+      }
+    }
+  }
+
+  static void _requireText(String value, String name) {
+    if (value.trim().isEmpty) {
+      throw ArgumentError.value(value, name, 'Must not be empty.');
+    }
+  }
+}
+
+class _ReviewedAssignment {
+  const _ReviewedAssignment({
+    required this.sectionId,
+    required this.sourceId,
+    required this.source,
+    required this.decision,
+    required this.employee,
+    required this.shift,
+    required this.templateId,
+    required this.shiftRuleKind,
+  });
+
+  final String sectionId;
+  final String sourceId;
+  final MonthlyRosterAssignment source;
+  final GridRosterAssignmentDecision decision;
+  final Employee? employee;
+  final ShiftType? shift;
+  final String? templateId;
+  final GridRosterShiftRuleKind shiftRuleKind;
+}
+)
+        .firstMatch(digits);
+    final local = RegExp(r'^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})    String sourceFingerprint,
+    MonthlyRosterAssignment sourceAssignment,
+  ) {
+    _requireText(sourceFingerprint, 'sourceFingerprint');
+    final sectionTitle = sourceAssignment.sectionTitle;
+    final sourceCell = sourceAssignment.sourceCell;
+    final spreadsheetId = sourceAssignment.spreadsheetId;
+    final sheetId = sourceAssignment.sheetId;
+    return '$sourceFingerprint|$sectionTitle|${spreadsheetId ?? ''}|'
+        '${sheetId ?? ''}|${sourceCell.toUpperCase()}';
+  }
+
+
+  String? _sourceSpreadsheetIdForSection(MonthlyRosterSection section) {
+    final spreadsheetIds = section.assignments
+        .map((assignment) => assignment.spreadsheetId?.trim())
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    if (spreadsheetIds.length > 1) {
+      throw ArgumentError(
+        'A source section cannot contain assignments from multiple spreadsheets.',
+      );
+    }
+    return spreadsheetIds.isEmpty ? null : spreadsheetIds.single;
+  }
+
+  static String sectionIdFor(String fingerprint, MonthlyRosterSection section) {
+    _requireText(fingerprint, 'sourceFingerprint');
+    return '$fingerprint|section|${section.sourceSpreadsheetId ?? ''}|'
+        '${section.sourceSheetId ?? ''}|${section.sourceSheetTitle ?? ''}|'
+        '${section.sourceRegionId ?? ''}|${section.headerRowIndex}|${section.title}';
+  }
+
+  static String _normalizeShiftLabel(String value) =>
+      value.trim().replaceAll(RegExp(r'\s+'), '').toLowerCase();
+
+  static String _builtInShiftId(String code, Duration start, Duration end) =>
+      'grid_builtin_${code}_${start.inMinutes}_${end.inMinutes}';
+
+  static String _monthKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}';
+
+  static void _validateTargetSchedule(Schedule schedule) {
+    final monthKeys = <String>{};
+    for (final month in schedule.months) {
+      if (!monthKeys.add(_monthKey(month.month))) {
+        throw const GridRosterCanonicalConversionException(
+          'Target Schedule contains duplicate months.',
+        );
+      }
+      final dayKeys = <String>{};
+      for (final day in month.days) {
+        final key = '${day.date.year}-${day.date.month}-${day.date.day}';
+        if (day.date.year != month.month.year ||
+            day.date.month != month.month.month ||
+            !dayKeys.add(key)) {
+          throw const GridRosterCanonicalConversionException(
+            'Target Schedule contains an invalid or duplicate day.',
+          );
+        }
+      }
+    }
+  }
+
+  static void _ensureCompatibleShiftType(Schedule target, ShiftType shift) {
+    for (final month in target.months) {
+      for (final day in month.days) {
+        for (final assignment in day.assignments) {
+          if (assignment.shift.id != shift.id) continue;
+          final existing = assignment.shift;
+          if (existing.code != shift.code ||
+              existing.name != shift.name ||
+              existing.color != shift.color ||
+              existing.startTime != shift.startTime ||
+              existing.endTime != shift.endTime ||
+              existing.workingHours != shift.workingHours) {
+            throw GridRosterCanonicalConversionException(
+              'Shift type id ${shift.id} conflicts with existing canonical data.',
+            );
+          }
+        }
+      }
+    }
+  }
+
+  static void _requireText(String value, String name) {
+    if (value.trim().isEmpty) {
+      throw ArgumentError.value(value, name, 'Must not be empty.');
+    }
+  }
+}
+
+class _ReviewedAssignment {
+  const _ReviewedAssignment({
+    required this.sectionId,
+    required this.sourceId,
+    required this.source,
+    required this.decision,
+    required this.employee,
+    required this.shift,
+    required this.templateId,
+    required this.shiftRuleKind,
+  });
+
+  final String sectionId;
+  final String sourceId;
+  final MonthlyRosterAssignment source;
+  final GridRosterAssignmentDecision decision;
+  final Employee? employee;
+  final ShiftType? shift;
+  final String? templateId;
+  final GridRosterShiftRuleKind shiftRuleKind;
+}
+)
+        .firstMatch(digits);
+    if (iso == null && local == null) return null;
+    var year = int.parse((iso ?? local)!.group(iso != null ? 1 : 3)!);
+    final month = int.parse((iso ?? local)!.group(iso != null ? 2 : 2)!);
+    final day = int.parse((iso ?? local)!.group(iso != null ? 3 : 1)!);
+    if (year >= 2400) year -= 543;
+    if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
+      return null;
+    }
+    final date = DateTime(year, month, day);
+    return date.year == year && date.month == month && date.day == day
+        ? date
+        : null;
+  }
+
+  String _normalizeThaiDigits(String value) {
+    const thaiDigits = '๐๑๒๓๔๕๖๗๘๙';
+    return value.split('').map((character) {
+      final index = thaiDigits.indexOf(character);
+      return index < 0 ? character : '$index';
+    }).join();
   }
 
   static String assignmentId(
