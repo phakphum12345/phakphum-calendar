@@ -1,11 +1,11 @@
 # Master Work Index — live baseline 2026-12-12
 
-> Live GitHub snapshot anchored to production `main` SHA `81c033900ffcf1f661db274a2c129cac6548916a`. Historical snapshots below are retained for audit and are not current status.
+> Live GitHub snapshot anchored to production `main` SHA `f70f4f2f2cbbc1c639be8dddf9c28c91f101262a`. Historical snapshots below are retained for audit and are not current status.
 
 ## Repository and branch state
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Current verified main SHA: `81c033900ffcf1f661db274a2c129cac6548916a` (SEC-001 PR #362 merged).
+- Current verified main SHA: `f70f4f2f2cbbc1c639be8dddf9c28c91f101262a` (PR #361 merged; PR #362 and #360 are already included in its ancestry).
 - Issue #358 is the master E2E acceptance tracker.
 - Branch protection read remains unavailable to this integration (HTTP 403); required-check enforcement is UNKNOWN.
 - Re-fetch every PR, head SHA and exact-head workflow before merge decisions.
@@ -14,10 +14,10 @@
 
 | Work package | PR / branch | Base SHA → head SHA | Current evidence | Dependency / next action |
 |---|---|---|---|---|
-| E2E-001 — Product acceptance, OCR provenance and remaining integration | [#359](https://github.com/phakphum12345/phakphum-calendar/pull/359), `completion/full-e2e-2026` (Draft) | `4a5e915` → `73cbafc` | 14/14 workflows PASS on exact head; still Draft. | Continue source-faithful roster/OCR and real-input acceptance, Schedule/Journal, Calendar provider and backend integration. Not a blocker for independent PRs. |
-| PROC-001 — Continuous PR pipeline protocol | [#360](https://github.com/phakphum12345/phakphum-calendar/pull/360), `process/continuous-pr-pipeline` | `81c0339` → pending new head | Rebased onto current main; exact-head CI must rerun. | Validate dependency-aware parallel PR process and live ledger. |
-| CI-001 — Conservative documentation-only fast path | [#361](https://github.com/phakphum12345/phakphum-calendar/pull/361), `ci/docs-only-fast-path` | `81c0339` → pending new head | Prior code CI passed except stale-base Security; rebase now required fresh exact-head CI. | Keep full tests for code/config/workflow/mixed/unknown diffs; lightweight path only for docs-only. |
-| SEC-001 — Backend dependency security baseline | [#362](https://github.com/phakphum12345/phakphum-calendar/pull/362) | `4a5e915` → `81c0339` | MERGED; 5/5 exact-head workflows PASS before merge. Main push workflows started. | Monitor post-merge main workflows and dependency baseline. |
+| E2E-001 — Product acceptance, OCR provenance and remaining integration | [#359](https://github.com/phakphum12345/phakphum-calendar/pull/359), `completion/full-e2e-2026` (Draft) | Historical base `4a5e915` → `73cbafc` | 14/14 workflows passed on that exact historical head; PR remains Draft and is not merge-ready. | Continue arbitrary-source roster/OCR, real workbook acceptance, Schedule/Journal durability, live Calendar read-back and Laravel production integration. Old CI is not current-head proof. |
+| CAL-001 — Calendar protocol command boundary | [#364](https://github.com/phakphum12345/phakphum-calendar/pull/364), `fix/calendar-protocol-command-boundary-main` | `f70f4f2` → `44331c5` | Rebased onto current main; 12 workflows observed queued/in progress at last exact-head read. No result is yet PASS for this new head. | Wait for exact-head CI; inspect and fix any failure immediately. Supersedes stale-base PR #363. |
+| CI-001 — Conservative documentation-only fast path | [#361](https://github.com/phakphum12345/phakphum-calendar/pull/361) | `7e0ba29` → merged as `f70f4f2` | MERGED after 9/9 workflows passed on exact PR head `52ae21f`; no review submissions or comments were returned. | Monitor post-merge main workflows; validate the fast path on a docs-only PR. |
+| CAL-001 — Stale-base predecessor | [#363](https://github.com/phakphum12345/phakphum-calendar/pull/363) | `81c0339` → `0f9c128` | CLOSED without merge; original exact head passed 13/13 workflows but was behind main. | Do not merge; replacement is #364. |
 
 **Snapshot rule:** status is tied to exact SHAs. New commits, base changes, reruns or workflow completions require a fresh read. Pending, queued, skipped, cancelled, missing, failed or unknown checks are not PASS.
 
