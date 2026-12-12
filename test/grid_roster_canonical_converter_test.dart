@@ -196,7 +196,7 @@ void main() {
       ),
       RosterSourceObservation(
         id: 'ocr-2',
-        text: '02/11/69',
+        text: '02/11/2569',
         bounds: RosterSourceBounds(left: 0.60, top: 0.10, right: 0.80, bottom: 0.16),
       ),
       RosterSourceObservation(
@@ -360,7 +360,7 @@ void main() {
     final observations = [
       RosterSourceObservation(
         id: 'scoped-date-1',
-        text: '01/11/69',
+        text: '01/11/26',
         bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
       ),
       RosterSourceObservation(
