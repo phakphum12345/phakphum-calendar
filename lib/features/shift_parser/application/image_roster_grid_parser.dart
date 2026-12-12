@@ -37,7 +37,10 @@ class ImageRosterGridParser {
       for (var columnIndex = 0;
           columnIndex < rows[rowIndex].length;
           columnIndex++) {
-        final date = _parseDate(rows[rowIndex][columnIndex], period: declaredPeriod);
+        final date = _parseDate(
+          rows[rowIndex][columnIndex],
+          period: declaredPeriod,
+        );
         if (date != null) dates.add((columnIndex, date));
       }
       if (dates.length >= 2) horizontal.add((rowIndex: rowIndex, dates: dates));
@@ -52,7 +55,10 @@ class ImageRosterGridParser {
       final dates = <(int, DateTime)>[];
       for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
         if (columnIndex >= rows[rowIndex].length) continue;
-        final date = _parseDate(rows[rowIndex][columnIndex], period: declaredPeriod);
+        final date = _parseDate(
+          rows[rowIndex][columnIndex],
+          period: declaredPeriod,
+        );
         if (date != null) dates.add((rowIndex, date));
       }
       if (dates.length >= 2) {
@@ -482,7 +488,9 @@ class ImageRosterGridParser {
 
   ThaiRosterPeriod? _tryReadDeclaredPeriod(String recognizedText) {
     try {
-      return const ThaiRosterPeriodParser().parse(_arabicDigits(recognizedText));
+      return const ThaiRosterPeriodParser().parse(
+        _arabicDigits(recognizedText),
+      );
     } on FormatException {
       // Multiple or malformed periods are ambiguous; never guess.
       return null;
