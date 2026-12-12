@@ -507,8 +507,7 @@ void main() {
     final report = workflow.scanRecognizedImage(
       sourceFileName: 'employee-rows.png',
       sourceFingerprint: 'sha256:employee-rows',
-      recognizedText: '''
-ตารางเวรประจำเดือน พฤศจิกายน พ.ศ. 2569
+      recognizedText: '''ตารางเวรประจำเดือน พฤศจิกายน พ.ศ. 2569
 พนักงาน | 01/11/2569 | 02/11/2569
 Somchai Example | D | N
 ''',
@@ -526,8 +525,7 @@ Somchai Example | D | N
     final report = workflow.scanRecognizedImage(
       sourceFileName: 'multi-context-roster.png',
       sourceFingerprint: 'sha256:multi-context-image',
-      recognizedText: '''
-เวรใหญ่ ประจำเดือน กรกฎาคม พ.ศ. 2569
+      recognizedText: '''เวรใหญ่ ประจำเดือน กรกฎาคม พ.ศ. 2569
 เวร | พ | พฤ | ศ
 วันที่ | 1 | 2 | 3
 เวรเช้า | Employee A | Employee B | Employee C
