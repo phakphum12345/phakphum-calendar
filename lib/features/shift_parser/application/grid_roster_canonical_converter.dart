@@ -911,18 +911,22 @@ class GridRosterCanonicalConverter {
       return selected.map((item) => item.text.trim()).join(separator);
     }
 
-    final observedDate = _parseOcrSemanticDate(
-      selectedText(mapping.dateObservationIds, separator: ''),
+    final rawDateEvidence = selectedText(
+      mapping.dateObservationIds,
+      separator: '',
     );
+    final observedDate = _parseOcrSemanticDate(rawDateEvidence);
     final expectedDate = DateTime(
       source.date.year,
       source.date.month,
       source.date.day,
     );
-    if (observedDate == null ||
-        observedDate.year != expectedDate.year ||
-        observedDate.month != expectedDate.month ||
-        observedDate.day != expectedDate.day) {
+    final fullDateMatches = observedDate != null &&
+        observedDate.year == expectedDate.year &&
+        observedDate.month == expectedDate.month &&
+        observedDate.day == expectedDate.day;
+    if (!fullDateMatches &&
+        !_matchesShortYearOcrDate(rawDateEvidence, expectedDate)) {
       throw const GridRosterCanonicalConversionException(
         'Selected OCR date evidence does not match the parsed source assignment date.',
       );
@@ -945,6 +949,273 @@ class GridRosterCanonicalConverter {
         'Selected OCR shift evidence does not match the original source shift label.',
       );
     }
+  }
+
+  /// Accepts two-digit years only when they agree with the already-parsed
+  /// source assignment year (Gregorian or Buddhist suffix). This validates
+  /// source evidence; it never chooses a century independently.
+  bool _matchesShortYearOcrDate(String raw, DateTime expectedDate) {
+    const thaiDigits = '๐๑๒๓๔๕๖๗๘๙';
+    final value = raw
+        .replaceAll(RegExp(r'\\s+'), '')
+        .split('')
+        .map((character) {
+          final digit = thaiDigits.indexOf(character);
+          return digit < 0 ? character : '$digit';
+        })
+        .join();
+    final dayFirst = RegExp(r'^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{2})
+    const thaiDigits = '๐๑๒๓๔๕๖๗๘๙';
+    final value = raw
+        .replaceAll(RegExp(r'\s+'), '')
+        .split('')
+        .map((character) {
+      final digit = thaiDigits.indexOf(character);
+      return digit < 0 ? character : '$digit';
+    }).join();
+
+    final iso = RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$')
+        .firstMatch(value);
+    final local = RegExp(r'^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$')
+        .firstMatch(value);
+    if (iso == null && local == null) return null;
+
+    final match = iso ?? local!;
+    var year = int.parse(iso != null ? match.group(1)! : match.group(3)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(iso != null ? match.group(3)! : match.group(1)!);
+    if (year >= 2400) year -= 543;
+    if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
+      return null;
+    }
+    final parsed = DateTime(year, month, day);
+    if (parsed.year != year || parsed.month != month || parsed.day != day) {
+      return null;
+    }
+    return parsed;
+  }
+
+  String _normalizePersonLabel(String value) =>
+      value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+  static String _normalizeShiftLabel(String value) =>
+      value.trim().replaceAll(RegExp(r'\s+'), '').toLowerCase();
+
+  static String _builtInShiftId(String code, Duration start, Duration end) =>
+      'grid_builtin_${code}_${start.inMinutes}_${end.inMinutes}';
+
+  static String _monthKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}';
+
+  static void _validateTargetSchedule(Schedule schedule) {
+    final monthKeys = <String>{};
+    for (final month in schedule.months) {
+      if (!monthKeys.add(_monthKey(month.month))) {
+        throw const GridRosterCanonicalConversionException(
+          'Target Schedule contains duplicate months.',
+        );
+      }
+      final dayKeys = <String>{};
+      for (final day in month.days) {
+        final key = '${day.date.year}-${day.date.month}-${day.date.day}';
+        if (day.date.year != month.month.year ||
+            day.date.month != month.month.month ||
+            !dayKeys.add(key)) {
+          throw const GridRosterCanonicalConversionException(
+            'Target Schedule contains an invalid or duplicate day.',
+          );
+        }
+      }
+    }
+  }
+
+  static void _ensureCompatibleShiftType(Schedule target, ShiftType shift) {
+    for (final month in target.months) {
+      for (final day in month.days) {
+        for (final assignment in day.assignments) {
+          if (assignment.shift.id != shift.id) continue;
+          final existing = assignment.shift;
+          if (existing.code != shift.code ||
+              existing.name != shift.name ||
+              existing.color != shift.color ||
+              existing.startTime != shift.startTime ||
+              existing.endTime != shift.endTime ||
+              existing.workingHours != shift.workingHours) {
+            throw GridRosterCanonicalConversionException(
+              'Shift type id ${shift.id} conflicts with existing canonical data.',
+            );
+          }
+        }
+      }
+    }
+  }
+
+  static void _requireText(String value, String name) {
+    if (value.trim().isEmpty) {
+      throw ArgumentError.value(value, name, 'Must not be empty.');
+    }
+  }
+}
+
+class _ReviewedAssignment {
+  const _ReviewedAssignment({
+    required this.sectionId,
+    required this.sourceId,
+    required this.source,
+    required this.decision,
+    required this.employee,
+    required this.shift,
+    required this.templateId,
+    required this.shiftRuleKind,
+  });
+
+  final String sectionId;
+  final String sourceId;
+  final MonthlyRosterAssignment source;
+  final GridRosterAssignmentDecision decision;
+  final Employee? employee;
+  final ShiftType? shift;
+  final String? templateId;
+  final GridRosterShiftRuleKind shiftRuleKind;
+}
+)
+        .firstMatch(value);
+    final yearFirst = RegExp(r'^(\\d{2})[-/.](\\d{1,2})[-/.](\\d{1,2})
+    const thaiDigits = '๐๑๒๓๔๕๖๗๘๙';
+    final value = raw
+        .replaceAll(RegExp(r'\s+'), '')
+        .split('')
+        .map((character) {
+      final digit = thaiDigits.indexOf(character);
+      return digit < 0 ? character : '$digit';
+    }).join();
+
+    final iso = RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$')
+        .firstMatch(value);
+    final local = RegExp(r'^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$')
+        .firstMatch(value);
+    if (iso == null && local == null) return null;
+
+    final match = iso ?? local!;
+    var year = int.parse(iso != null ? match.group(1)! : match.group(3)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(iso != null ? match.group(3)! : match.group(1)!);
+    if (year >= 2400) year -= 543;
+    if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
+      return null;
+    }
+    final parsed = DateTime(year, month, day);
+    if (parsed.year != year || parsed.month != month || parsed.day != day) {
+      return null;
+    }
+    return parsed;
+  }
+
+  String _normalizePersonLabel(String value) =>
+      value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+  static String _normalizeShiftLabel(String value) =>
+      value.trim().replaceAll(RegExp(r'\s+'), '').toLowerCase();
+
+  static String _builtInShiftId(String code, Duration start, Duration end) =>
+      'grid_builtin_${code}_${start.inMinutes}_${end.inMinutes}';
+
+  static String _monthKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}';
+
+  static void _validateTargetSchedule(Schedule schedule) {
+    final monthKeys = <String>{};
+    for (final month in schedule.months) {
+      if (!monthKeys.add(_monthKey(month.month))) {
+        throw const GridRosterCanonicalConversionException(
+          'Target Schedule contains duplicate months.',
+        );
+      }
+      final dayKeys = <String>{};
+      for (final day in month.days) {
+        final key = '${day.date.year}-${day.date.month}-${day.date.day}';
+        if (day.date.year != month.month.year ||
+            day.date.month != month.month.month ||
+            !dayKeys.add(key)) {
+          throw const GridRosterCanonicalConversionException(
+            'Target Schedule contains an invalid or duplicate day.',
+          );
+        }
+      }
+    }
+  }
+
+  static void _ensureCompatibleShiftType(Schedule target, ShiftType shift) {
+    for (final month in target.months) {
+      for (final day in month.days) {
+        for (final assignment in day.assignments) {
+          if (assignment.shift.id != shift.id) continue;
+          final existing = assignment.shift;
+          if (existing.code != shift.code ||
+              existing.name != shift.name ||
+              existing.color != shift.color ||
+              existing.startTime != shift.startTime ||
+              existing.endTime != shift.endTime ||
+              existing.workingHours != shift.workingHours) {
+            throw GridRosterCanonicalConversionException(
+              'Shift type id ${shift.id} conflicts with existing canonical data.',
+            );
+          }
+        }
+      }
+    }
+  }
+
+  static void _requireText(String value, String name) {
+    if (value.trim().isEmpty) {
+      throw ArgumentError.value(value, name, 'Must not be empty.');
+    }
+  }
+}
+
+class _ReviewedAssignment {
+  const _ReviewedAssignment({
+    required this.sectionId,
+    required this.sourceId,
+    required this.source,
+    required this.decision,
+    required this.employee,
+    required this.shift,
+    required this.templateId,
+    required this.shiftRuleKind,
+  });
+
+  final String sectionId;
+  final String sourceId;
+  final MonthlyRosterAssignment source;
+  final GridRosterAssignmentDecision decision;
+  final Employee? employee;
+  final ShiftType? shift;
+  final String? templateId;
+  final GridRosterShiftRuleKind shiftRuleKind;
+}
+)
+        .firstMatch(value);
+    final expectedGregorianSuffix = expectedDate.year % 100;
+    final expectedBuddhistSuffix = (expectedDate.year + 543) % 100;
+    bool yearMatches(String rawYear) {
+      final year = int.tryParse(rawYear);
+      return year != null &&
+          (year == expectedGregorianSuffix ||
+              year == expectedBuddhistSuffix);
+    }
+
+    final matchesDayFirst = dayFirst != null &&
+        int.parse(dayFirst.group(1)!) == expectedDate.day &&
+        int.parse(dayFirst.group(2)!) == expectedDate.month &&
+        yearMatches(dayFirst.group(3)!);
+    final matchesYearFirst = yearFirst != null &&
+        yearMatches(yearFirst.group(1)!) &&
+        int.parse(yearFirst.group(2)!) == expectedDate.month &&
+        int.parse(yearFirst.group(3)!) == expectedDate.day;
+    return matchesDayFirst || matchesYearFirst;
   }
 
   DateTime? _parseOcrSemanticDate(String raw) {
