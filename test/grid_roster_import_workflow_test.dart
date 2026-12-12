@@ -1488,6 +1488,10 @@ void main() {
             employeeId: _employee.id,
             reviewerId: 'xlsx-source-reviewer',
             reviewedAtUtc: createdAt,
+            // The source label is intentionally not a GEN alias. The reviewer
+            // confirms times explicitly instead of forcing a template match.
+            startTime: const Duration(hours: 7, minutes: 30),
+            endTime: const Duration(hours: 12),
           ),
       };
       final conversionResult = workflow.convert(
