@@ -957,22 +957,47 @@ class GridRosterCanonicalConverter {
   bool _matchesShortYearOcrDate(String raw, DateTime expectedDate) {
     const thaiDigits = '๐๑๒๓๔๕๖๗๘๙';
     final value = raw
-        .replaceAll(RegExp(r'\\s+'), '')
+        .replaceAll(RegExp(r'\s+'), '')
         .split('')
         .map((character) {
           final digit = thaiDigits.indexOf(character);
           return digit < 0 ? character : '$digit';
         })
         .join();
-    final dayFirst = RegExp(r'^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{2})
+    final dayFirst = RegExp(r'^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2})$')
+        .firstMatch(value);
+    final yearFirst = RegExp(r'^(\d{2})[-/.](\d{1,2})[-/.](\d{1,2})$')
+        .firstMatch(value);
+    final expectedGregorianSuffix = expectedDate.year % 100;
+    final expectedBuddhistSuffix = (expectedDate.year + 543) % 100;
+    bool yearMatches(String rawYear) {
+      final year = int.tryParse(rawYear);
+      return year != null &&
+          (year == expectedGregorianSuffix ||
+              year == expectedBuddhistSuffix);
+    }
+
+    final matchesDayFirst = dayFirst != null &&
+        int.parse(dayFirst.group(1)!) == expectedDate.day &&
+        int.parse(dayFirst.group(2)!) == expectedDate.month &&
+        yearMatches(dayFirst.group(3)!);
+    final matchesYearFirst = yearFirst != null &&
+        yearMatches(yearFirst.group(1)!) &&
+        int.parse(yearFirst.group(2)!) == expectedDate.month &&
+        int.parse(yearFirst.group(3)!) == expectedDate.day;
+    return matchesDayFirst || matchesYearFirst;
+  }
+
+  DateTime? _parseOcrSemanticDate(String raw) {
     const thaiDigits = '๐๑๒๓๔๕๖๗๘๙';
     final value = raw
         .replaceAll(RegExp(r'\s+'), '')
         .split('')
         .map((character) {
-      final digit = thaiDigits.indexOf(character);
-      return digit < 0 ? character : '$digit';
-    }).join();
+          final digit = thaiDigits.indexOf(character);
+          return digit < 0 ? character : '$digit';
+        })
+        .join();
 
     final iso = RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$')
         .firstMatch(value);
