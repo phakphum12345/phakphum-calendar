@@ -267,13 +267,29 @@ class GridRosterImportWorkflow {
     for (final page in orderedPages) {
       final pageTitle =
           '${recognizedTextSourceFileName.trim()} • Page ${page.pageIndex + 1}';
-      final report = imageRosterGridParser.parse(
+      final pageInput = const GridRosterOcrTextInputAdapter().toParserInput(
         recognizedText: page.recognizedText,
-        sourceFingerprint: sourceFingerprint,
-        sourceSheetTitle: pageTitle,
+        sourceFileName: pageTitle,
+        sourceUnitIndex: page.pageIndex,
         sourcePageIndex: page.pageIndex,
         sourcePageFingerprint: page.pageFingerprint,
       );
+      final sharedReport = workbookScanner.sectionParser.parse(pageInput);
+      // Employee-row OCR remains on the legacy semantic adapter until the
+      // shared parser has an explicit employee-row/shift-cell mapping model.
+      // Other page layouts use the shared context/section discovery engine.
+      final useLegacyEmployeeRowParser =
+          _hasEmployeeRowHeader(page.recognizedText) ||
+          sharedReport.sections.isEmpty;
+      final report = useLegacyEmployeeRowParser
+          ? imageRosterGridParser.parse(
+              recognizedText: page.recognizedText,
+              sourceFingerprint: sourceFingerprint,
+              sourceSheetTitle: pageTitle,
+              sourcePageIndex: page.pageIndex,
+              sourcePageFingerprint: page.pageFingerprint,
+            )
+          : sharedReport;
       sections.addAll(report.sections);
       warnings.addAll(
         report.warnings.map(
