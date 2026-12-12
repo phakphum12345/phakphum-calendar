@@ -30,6 +30,7 @@ class ImageRosterGridParser {
         .map(_splitColumns)
         .toList(growable: false);
     final declaredPeriod = _tryReadDeclaredPeriod(recognizedText);
+    final dayOnlyDateCells = _findDayOnlyDateCells(rows, declaredPeriod);
 
     final horizontal = <({int rowIndex, List<(int, DateTime)> dates})>[];
     for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
@@ -40,6 +41,7 @@ class ImageRosterGridParser {
         final date = _parseDate(
           rows[rowIndex][columnIndex],
           period: declaredPeriod,
+          allowDayOnly: dayOnlyDateCells.contains((rowIndex, columnIndex)),
         );
         if (date != null) dates.add((columnIndex, date));
       }
@@ -58,6 +60,7 @@ class ImageRosterGridParser {
         final date = _parseDate(
           rows[rowIndex][columnIndex],
           period: declaredPeriod,
+          allowDayOnly: dayOnlyDateCells.contains((rowIndex, columnIndex)),
         );
         if (date != null) dates.add((rowIndex, date));
       }
@@ -447,7 +450,11 @@ class ImageRosterGridParser {
         .toList();
   }
 
-  DateTime? _parseDate(String raw, {ThaiRosterPeriod? period}) {
+  DateTime? _parseDate(
+    String raw, {
+    ThaiRosterPeriod? period,
+    bool allowDayOnly = false,
+  }) {
     final value = _arabicDigits(raw.trim());
     final iso = RegExp(r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$')
         .firstMatch(value);
@@ -471,7 +478,7 @@ class ImageRosterGridParser {
     // A day-only label is resolvable only when the OCR source declares one
     // explicit period and that day occurs exactly once within that period.
     final dayOnly = RegExp(r'^(0?[1-9]|[12]\d|3[01])$').firstMatch(value);
-    if (dayOnly == null || period == null) return null;
+    if (dayOnly == null || period == null || !allowDayOnly) return null;
     final day = int.parse(dayOnly.group(1)!);
     DateTime? match;
     for (
@@ -484,6 +491,125 @@ class ImageRosterGridParser {
       match = date;
     }
     return match;
+  }
+
+  Set<(int, int)> _findDayOnlyDateCells(
+    List<List<String>> rows,
+    ThaiRosterPeriod? period,
+  ) {
+    if (period == null) return const {};
+
+    final horizontalCandidates = <(int, int)>[];
+    var periodHeadingRow = -1;
+    for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+      final rowText = rows[rowIndex].join(' ');
+      if (_tryReadDeclaredPeriod(rowText) != null) {
+        periodHeadingRow = rowIndex;
+      }
+      final dayCells = <(int, int)>[];
+      for (var columnIndex = 0;
+          columnIndex < rows[rowIndex].length;
+          columnIndex++) {
+        if (_resolveDayOnly(rows[rowIndex][columnIndex], period) != null) {
+          dayCells.add((rowIndex, columnIndex));
+        }
+      }
+      if (dayCells.length >= 2) {
+        horizontalCandidates.addAll(dayCells);
+      }
+    }
+
+    final result = <(int, int)>{};
+    if (horizontalCandidates.isNotEmpty) {
+      final candidateRows = horizontalCandidates.map((cell) => cell.$1).toSet();
+      final eligibleRows = candidateRows
+          .where((row) => periodHeadingRow < 0 || row > periodHeadingRow)
+          .toList()
+        ..sort((left, right) {
+          if (periodHeadingRow < 0) return left.compareTo(right);
+          return (left - periodHeadingRow).compareTo(right - periodHeadingRow);
+        });
+      if (eligibleRows.isNotEmpty) {
+        final selectedRow = eligibleRows.first;
+        result.addAll(
+          horizontalCandidates.where((cell) => cell.$1 == selectedRow),
+        );
+      }
+    }
+
+    // Vertical day axes must have an explicit date-column label. This avoids
+    // treating numeric shift codes in assignment cells as calendar days.
+    for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+      for (var columnIndex = 0;
+          columnIndex < rows[rowIndex].length;
+          columnIndex++) {
+        final label = rows[rowIndex][columnIndex]
+            .trim()
+            .toLowerCase()
+            .replaceAll(RegExp(r'\\s+'), '');
+        if (label != 'วันที่' && label != 'date' && label != 'day') continue;
+        for (var dataRow = rowIndex + 1; dataRow < rows.length; dataRow++) {
+          if (columnIndex >= rows[dataRow].length) continue;
+          if (_resolveDayOnly(rows[dataRow][columnIndex], period) != null) {
+            result.add((dataRow, columnIndex));
+          }
+        }
+      }
+    }
+    return result;
+  }
+
+  DateTime? _resolveDayOnly(String raw, ThaiRosterPeriod period) {
+    final value = _arabicDigits(raw.trim());
+    final match = RegExp(r'^(0?[1-9]|[12]\\d|3[01])
+    try {
+      return const ThaiRosterPeriodParser().parse(
+        _arabicDigits(recognizedText),
+      );
+    } on FormatException {
+      // Multiple or malformed periods are ambiguous; never guess.
+      return null;
+    }
+  }
+
+  DateTime? _validDate(int year, int month, int day) {
+    if (year >= 2400) year -= 543;
+    if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
+      return null;
+    }
+    final date = DateTime(year, month, day);
+    if (date.year != year || date.month != month || date.day != day) {
+      return null;
+    }
+    return date;
+  }
+
+  String _arabicDigits(String value) {
+    const thai = '๐๑๒๓๔๕๖๗๘๙';
+    return value.split('').map((character) {
+      final index = thai.indexOf(character);
+      return index < 0 ? character : '$index';
+    }).join();
+  }
+
+  String _cellAddress(int rowIndex, int columnIndex) {
+    return 'OCR-TEXT:R${rowIndex + 1}C${columnIndex + 1}';
+  }
+}
+).firstMatch(value);
+    if (match == null) return null;
+    final day = int.parse(match.group(1)!);
+    DateTime? resolved;
+    for (
+      var date = DateTime(period.start.year, period.start.month, period.start.day);
+      !date.isAfter(period.end);
+      date = DateTime(date.year, date.month, date.day + 1)
+    ) {
+      if (date.day != day) continue;
+      if (resolved != null) return null;
+      resolved = date;
+    }
+    return resolved;
   }
 
   ThaiRosterPeriod? _tryReadDeclaredPeriod(String recognizedText) {
