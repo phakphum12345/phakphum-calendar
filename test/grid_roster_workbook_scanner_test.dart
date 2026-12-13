@@ -960,7 +960,6 @@ void main() {
               .value = switch (type) {
             's' => TextCellValue(strings[value as int]),
             'n' => IntCellValue(value as int),
-            'b' => BoolCellValue(value as bool),
             _ => throw StateError('Unsupported source fixture cell type: $type'),
           };
         }
