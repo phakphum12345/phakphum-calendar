@@ -3,6 +3,7 @@ import '../../google_sheets/domain/sheet_color.dart';
 import '../domain/a1_notation.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/normalized_cell.dart';
+import '../domain/roster_region_candidate.dart';
 import '../domain/shift_parser_input.dart';
 import 'monthly_roster_section_parser.dart';
 
@@ -24,6 +25,7 @@ class MonthlyRosterWorkbookScanner {
     final sections = <MonthlyRosterSection>[];
     final warnings = <String>[];
     final summaries = <MonthlyRosterSheetScanSummary>[];
+    final regionCandidates = <RosterRegionCandidate>[];
 
     for (var sheetIndex = 0; sheetIndex < snapshots.length; sheetIndex++) {
       final snapshot = snapshots[sheetIndex];
@@ -68,6 +70,7 @@ class MonthlyRosterWorkbookScanner {
       );
 
       sections.addAll(report.sections);
+      regionCandidates.addAll(report.regionCandidates);
       warnings.addAll(
         report.warnings.map((warning) => '${snapshot.title}: $warning'),
       );
@@ -88,6 +91,7 @@ class MonthlyRosterWorkbookScanner {
       warnings: List.unmodifiable(warnings),
       sourceSheetCount: snapshots.length,
       sheetSummaries: List.unmodifiable(summaries),
+      regionCandidates: List.unmodifiable(regionCandidates),
     );
   }
 

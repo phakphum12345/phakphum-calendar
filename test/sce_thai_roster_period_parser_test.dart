@@ -44,6 +44,27 @@ void main() {
     expect(period.end, DateTime(2026, 8, 15));
   });
 
+  test('detects a contradictory descriptive month pair', () {
+    const heading =
+        'US Clinic ประจำเดือน มิถุนายน-กรกฎาคม พ.ศ. 2569 '
+        '(16 กรกฎาคม 2569 - 15 สิงหาคม 2569)';
+    final period = parser.parse(heading);
+
+    expect(period.start, DateTime(2026, 7, 16));
+    expect(period.end, DateTime(2026, 8, 15));
+    expect(
+      parser.monthRangeMismatch(heading, period),
+      (startMonthLabel: 'มิถุนายน', endMonthLabel: 'กรกฎาคม'),
+    );
+  });
+
+  test('accepts matching abbreviated descriptive month pairs', () {
+    const heading = 'US Clinic ก.ค.-ส.ค. 2569 (16 ก.ค. 2569 - 15 ส.ค. 2569)';
+    final period = parser.parse(heading);
+
+    expect(parser.monthRangeMismatch(heading, period), isNull);
+  });
+
   test('parses compact same-month period', () {
     final period = parser.parse('7-14 มิ.ย. 2569');
     expect(period.start, DateTime(2026, 6, 7));

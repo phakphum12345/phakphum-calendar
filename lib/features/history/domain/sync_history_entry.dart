@@ -1,5 +1,27 @@
 enum SyncHistoryStatus { running, success, partialSuccess, failure }
 
+class SyncHistoryOperation {
+  const SyncHistoryOperation({
+    required this.type,
+    required this.referenceId,
+    required this.success,
+    this.message,
+    this.providerEventId,
+    this.attempts = 0,
+    this.readBackVerified = false,
+    this.readBackEventId,
+  });
+
+  final String type;
+  final String referenceId;
+  final bool success;
+  final String? message;
+  final String? providerEventId;
+  final int attempts;
+  final bool readBackVerified;
+  final String? readBackEventId;
+}
+
 class SyncHistoryEntry {
   const SyncHistoryEntry({
     required this.id,
@@ -14,6 +36,7 @@ class SyncHistoryEntry {
     this.message,
     this.scheduleId = 'unknown',
     this.serverRunId,
+    this.operations = const [],
   });
 
   final String id;
@@ -28,6 +51,7 @@ class SyncHistoryEntry {
   final String? message;
   final String scheduleId;
   final String? serverRunId;
+  final List<SyncHistoryOperation> operations;
 
   SyncHistoryEntry copyWith({
     DateTime? finishedAt,
@@ -40,6 +64,7 @@ class SyncHistoryEntry {
     String? message,
     String? scheduleId,
     String? serverRunId,
+    List<SyncHistoryOperation>? operations,
   }) {
     return SyncHistoryEntry(
       id: id,
@@ -54,6 +79,7 @@ class SyncHistoryEntry {
       message: message ?? this.message,
       scheduleId: scheduleId ?? this.scheduleId,
       serverRunId: serverRunId ?? this.serverRunId,
+      operations: operations ?? this.operations,
     );
   }
 }

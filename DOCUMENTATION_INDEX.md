@@ -10,15 +10,17 @@ This file is the central map of project documentation. Prefer updating an existi
 - [Domain rules and data-model reconciliation (2026-11-30)](docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md) — compares legacy shift rules and data models against current roster, transaction and shift-pay implementation; records unresolved conflicts without guessing.
 
 
-## Live repository audit entry points — 2026-12-06
+## Live repository audit entry points — 2026-12-10
 
-- Current production baseline: `main@919a370c6242eeda6ac71bb83a610709a459b3c4` (PR #342 merge).
-- Current repository tree contains **236 Markdown/MDX documentation files, one standalone HTML guide, and one Flutter web app shell** — 237 documentation files plus the app shell. The 207/221 counts referenced in historical reconciliation records are dated snapshots, not current totals.
+- Current production baseline: `main@4a5e91574f7d389bba7ca42d4d08b66cbff00f61` (PR #357 merge).
+- The current repository tree contains 1,589 tracked paths; documentation counts in earlier snapshots are historical and must be refreshed before reuse.
 - [Master Work Index](docs/REMAINING_WORK_INDEX.md) is the live status and external-blocker register.
 - [Project Work Breakdown and Dependency Map](docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) is the canonical task/dependency registry.
-- [Branch Reference Inventory](docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md) records the historical 353-ref snapshot and the latest 362-ref delta; branch-tip ancestry classification remains incomplete.
+- [Branch and Pull Request Reference Inventory](docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-10.md) records all 358 PR records, 378 branch refs, 26 unlinked branch refs, repository Issues configuration and selected supersession checks.
+- [Historical Branch Reference Inventory (2026-12-06)](docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md) remains available as a dated snapshot, not current inventory.
 - [E2E completion protocol](docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md) defines evidence and closure gates.
-- [Roster parser reliability specification](docs/ROSTER_PARSER_RELIABILITY_SPEC.md), [Grid import review workflow](docs/GRID_IMPORT_REVIEW_WORKFLOW.md), and [Roster capability matrix](docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md) record the import-specific contracts and remaining acceptance boundaries.
+- [Roster parser reliability specification](docs/ROSTER_PARSER_RELIABILITY_SPEC.md)
+- [Roster Import & Context Intelligence Specification](docs/ROSTER_IMPORT_CONTEXT_INTELLIGENCE_SPEC.md) — context isolation, flexible region/layout discovery, context-local calendar/staff/shift rules, evidence, provenance, reconciliation and RCI-001–RCI-025 acceptance; see also [Grid import review workflow](docs/GRID_IMPORT_REVIEW_WORKFLOW.md) and [Roster capability matrix](docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md).
 
 Historical audit documents remain available; do not treat their old SHA, PR count, branch count, or CI results as current status.
 

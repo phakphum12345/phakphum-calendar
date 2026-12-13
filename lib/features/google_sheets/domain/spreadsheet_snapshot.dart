@@ -9,6 +9,7 @@ class SpreadsheetSheetSnapshot {
     required this.columnCount,
     required this.cells,
     required this.mergedRanges,
+    this.hidden = false,
   });
 
   final int sheetId;
@@ -17,6 +18,7 @@ class SpreadsheetSheetSnapshot {
   final int columnCount;
   final List<SheetCell> cells;
   final List<SheetGridRange> mergedRanges;
+  final bool hidden;
 
   SheetCell? cellAt({required int rowIndex, required int columnIndex}) {
     for (final cell in cells) {

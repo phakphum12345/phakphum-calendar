@@ -12,6 +12,8 @@ class CalendarSyncPlanBuilder {
     required List<ManagedCalendarEvent> existingEvents,
     String calendarId = 'primary',
     required String scheduleId,
+    DateTime? timeMin,
+    DateTime? timeMax,
   }) {
     final existingBySyncId = <String, ManagedCalendarEvent>{
       for (final event in existingEvents) event.syncId: event,
@@ -65,6 +67,16 @@ class CalendarSyncPlanBuilder {
       deletes: deletes,
       scheduleId: scheduleId,
       calendarId: calendarId,
+      timeMin: timeMin,
+      timeMax: timeMax,
+      expectedCommandsBySyncId: Map.unmodifiable({
+        for (final candidate in [
+          ...diff.toAdd,
+          ...diff.toUpdate,
+          ...diff.unchanged,
+        ])
+          candidate.syncId: _toCommand(candidate, calendarId),
+      }),
     );
   }
 

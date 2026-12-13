@@ -30,6 +30,7 @@ class ShiftAlert {
     this.offShiftKey,
     this.calendarEventId,
     this.calendarEventUrl,
+    this.calendarEventEtag,
   });
 
   final String id;
@@ -44,6 +45,7 @@ class ShiftAlert {
   final String? offShiftKey;
   final String? calendarEventId;
   final String? calendarEventUrl;
+  final String? calendarEventEtag;
 
   bool get requiresDecision => type != ShiftAlertType.offAfterNight;
   bool get isPending =>

@@ -22,7 +22,9 @@ A successful provider mutation is not transaction fulfillment. For a shift trans
 
 ## 2. Managed event identity
 
-Current managed events use the private extended property `sceSyncId`. The gateway also recognizes legacy markers (`syncId` and `managedBy=phakphum-calendar`) for compatibility.
+Current managed events use the private extended property `sceSyncId`. The gateway also recognizes legacy markers (`syncId` and `managedBy=phakphum-calendar`) for compatibility. The previous CalendarService format is eligible for legacy adoption only when its private properties contain `sourceApp=phakphum_shift_calendar` and a non-empty `sourceKey`.
+
+Unmarked Calendar events are personal/unmanaged data and are not candidates for automatic legacy adoption, even when their title and time happen to match a roster shift. Supporting an older event without an ownership marker requires a separate explicit review/mapping path; title/time similarity alone is not proof of app ownership.
 
 The plan builder maps a desired event to the existing event by sync ID. An update carries the event ID, expected ETag and expected managed identity. A delete carries the same preconditions. Legacy deletes are ordered before writes so that compatibility migration does not accidentally duplicate the old event.
 

@@ -3,6 +3,7 @@ import '../domain/monthly_roster_section.dart';
 import '../domain/normalized_cell.dart';
 import '../domain/roster_grid_axis_mapping.dart';
 import '../domain/roster_source_location.dart';
+import 'roster_region_discovery.dart';
 import '../domain/shift_parser_input.dart';
 import '../domain/thai_roster_period_parser.dart';
 import '../domain/shift_code_registry.dart';
@@ -22,6 +23,7 @@ class VerticalMonthlyRosterSectionParser {
     ShiftParserInput input, {
     bool populateAssignments = true,
   }) {
+    final regionCandidates = const RosterRegionDiscovery().discover(input);
     final byColumn = <int, List<NormalizedCell>>{};
     final byCoordinate = <(int, int), NormalizedCell>{};
     final byA1 = <String, NormalizedCell>{};
@@ -142,6 +144,35 @@ class VerticalMonthlyRosterSectionParser {
 
         final resolvedDates = <int, DateTime>{};
         final anomalies = <MonthlyRosterDateAnomaly>[];
+        final monthMismatch = periodParser.monthRangeMismatch(
+          sectionTitle,
+          period,
+        );
+        if (monthMismatch != null) {
+          final headingCells = input.cells
+              .where(
+                (cell) =>
+                    cell.rowIndex == periodEvidence?.rowIndex &&
+                    cell.text?.trim() == sectionTitle.trim(),
+              )
+              .toList(growable: false);
+          final headingCell =
+              headingCells.length == 1 ? headingCells.single : null;
+          anomalies.add(
+            MonthlyRosterDateAnomaly(
+              code: 'heading_month_mismatch',
+              rowIndex: headingCell?.rowIndex,
+              columnIndex: headingCell?.columnIndex,
+              message: 'ชื่อเดือนในหัวข้อระบุ '
+                  '${monthMismatch.startMonthLabel}-'
+                  '${monthMismatch.endMonthLabel} '
+                  'แต่ช่วงวันที่ที่ระบุชัดเจนคือ '
+                  '${period.start.month}/${period.start.year} '
+                  'ถึง ${period.end.month}/${period.end.year}; '
+                  'คงช่วงวันที่จากต้นฉบับและต้องให้ผู้ตรวจสอบยืนยัน',
+            ),
+          );
+        }
         var cursor = DateTime(
           period.start.year,
           period.start.month,
@@ -460,6 +491,13 @@ class VerticalMonthlyRosterSectionParser {
             sourceSpreadsheetId: input.spreadsheetId,
             sourceSheetId: input.sheetId,
             sourceSheetTitle: input.sheetTitle,
+            sourcePageIndex: input.sourcePageIndex,
+            sourcePageFingerprint: input.sourcePageFingerprint,
+            sourceRegionId: input.sourceRegionId,
+            sourceRegionStartRow: input.sourceRegionStartRow,
+            sourceRegionEndRow: input.sourceRegionEndRow,
+            sourceRegionStartColumn: input.sourceRegionStartColumn,
+            sourceRegionEndColumn: input.sourceRegionEndColumn,
             sourceCells: List.unmodifiable(
               input.cells.where(
                 (cell) =>
@@ -475,6 +513,7 @@ class VerticalMonthlyRosterSectionParser {
     return MonthlyRosterParseReport(
       sections: List.unmodifiable(sections),
       warnings: List.unmodifiable(warnings),
+      regionCandidates: regionCandidates,
     );
   }
 
@@ -852,12 +891,14 @@ class VerticalMonthlyRosterSectionParser {
           reference: reference,
           rowIndex: rowIndex,
           columnIndex: columnIndex,
+          pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.generatedSequence =>
         RosterSourceLocation.generatedSequence(
           reference: reference,
           rowIndex: rowIndex,
           columnIndex: columnIndex,
+          pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.unknown =>
         RosterSourceLocation.unknown(reference: reference),
@@ -866,6 +907,7 @@ class VerticalMonthlyRosterSectionParser {
           reference: reference,
           rowIndex: rowIndex,
           columnIndex: columnIndex,
+          pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.imageBoundingBox ||
       RosterSourceLocationKind.pdfTextGeometry =>

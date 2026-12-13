@@ -86,6 +86,7 @@ class ShiftPayCalculationController
                 $workConfirmation = DB::table('shift_work_confirmations')
                     ->where('id', $validated['work_confirmation_id'])
                     ->where('organization_id', $organizationId)
+                    ->sharedLock()
                     ->first();
                 abort_unless($workConfirmation !== null, 404, 'Approved work confirmation not found.');
                 abort_unless(
@@ -113,11 +114,13 @@ class ShiftPayCalculationController
                     ->where('organization_id', $organizationId)
                     ->where('schedule_id', $workConfirmation->schedule_id)
                     ->where('schedule_owner_user_id', $workConfirmation->schedule_owner_user_id)
+                    ->sharedLock()
                     ->first();
                 $scheduleRecord = DB::table('schedule_records')
                     ->where('owner_user_id', $workConfirmation->schedule_owner_user_id)
                     ->where('schedule_id', $workConfirmation->schedule_id)
                     ->where('state', 'live')
+                    ->sharedLock()
                     ->first();
                 $identityIsCurrent = $scheduleLink !== null && $scheduleRecord !== null &&
                     (int) $scheduleLink->schedule_generation === (int) $workConfirmation->schedule_generation &&

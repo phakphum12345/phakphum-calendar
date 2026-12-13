@@ -3,6 +3,7 @@ import 'package:phakphum_calendar/features/shift_parser/application/monthly_rost
 import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_parser.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
+import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 
 void main() {
   test('blocks duplicate, missing, and out-of-order days in a complete month', () {
@@ -130,6 +131,98 @@ void main() {
     expect(report.hasBlockingDateAnomalies, isFalse);
   });
 
+  test(
+    'blocks data under a missing date column without shifting it to a neighbor',
+    () {
+      final days = <Object?>[
+        'วันที่',
+        ...List<int>.generate(7, (index) => index + 16),
+        null,
+        ...List<int>.generate(8, (index) => index + 24),
+        ...List<int>.generate(15, (index) => index + 1),
+      ];
+      final workers = <Object?>[
+        'U.S.',
+        ...List<Object?>.filled(31, 'STAFF'),
+      ];
+      workers[8] = 12345;
+
+      final report = const MonthlyRosterSectionParser().parse(
+        _input(
+          title:
+              'US คลินิคพิเศษ 16 กรกฎาคม พ.ศ. 2569 - 15 สิงหาคม พ.ศ. 2569',
+          sheetTitle: '16 ธันวาคม พ.ศ. 2569 - 15 มกราคม พ.ศ. 2570',
+          days: days,
+          workers: workers,
+          trailingRows: [
+            [
+              null,
+              ...List<String>.generate(
+                31,
+                (index) => const ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'][index % 7],
+              ),
+            ],
+          ],
+        ),
+      );
+
+      final section = report.sections.single;
+      final codes = section.dateAnomalies.map((item) => item.code).toSet();
+
+      expect(codes, contains('missing_dates'));
+      expect(codes, contains('unmapped_assignment_column'));
+      expect(
+        report.warnings.any((warning) => warning.contains('ไม่ทับซ้อน')),
+        isTrue,
+      );
+      expect(
+        section.dateAnomalies.any(
+          (item) => item.columnIndex == 8 && item.rowIndex == 2,
+        ),
+        isTrue,
+      );
+      expect(
+        section.dateColumns.any((column) => column.columnIndex == 8),
+        isFalse,
+      );
+      expect(section.assignments.any((item) => item.sourceCell == 'I3'), isFalse);
+      expect(report.hasBlockingDateAnomalies, isTrue);
+
+      final converted = const MonthlyRosterShiftAdapter()
+          .parseForWorkersWithDiagnostics(
+            report,
+            targetNames: ['STAFF'],
+          );
+      expect(converted.shifts, isEmpty);
+      expect(converted.hasBlockingDateAnomalies, isTrue);
+    },
+  );
+
+  test(
+    'keeps section period evidence and warns when it differs from the worksheet title',
+    () {
+      final report = const MonthlyRosterSectionParser().parse(
+        _input(
+          title:
+              'US คลินิคพิเศษ 16 กรกฎาคม พ.ศ. 2569 - 15 สิงหาคม พ.ศ. 2569',
+          sheetTitle: '16 ธันวาคม พ.ศ. 2569 - 15 มกราคม พ.ศ. 2570',
+          days: [
+            'วันที่',
+            ...List<int>.generate(16, (index) => index + 16),
+            ...List<int>.generate(15, (index) => index + 1),
+          ],
+          workers: ['U.S.', ...List<String>.filled(31, 'STAFF')],
+        ),
+      );
+
+      final section = report.sections.single;
+      expect(section.startDate, DateTime(2026, 7, 16));
+      expect(section.endDate, DateTime(2026, 8, 15));
+      expect(report.warnings, isEmpty);
+      expect(report.hasBlockingDateAnomalies, isFalse);
+    },
+  );
+
   test('allows repeated day numbers when a two-month period contains both dates', () {
     final days = <Object?>[
       'วันที่',
@@ -151,6 +244,18 @@ void main() {
       const MonthlyRosterShiftAdapter().parseForWorkers(
         report,
         targetNames: ['นายสมชาย'],
+        shiftTemplates: const [
+          ShiftTemplate(
+            id: 'template-p1',
+            code: 'UP1',
+            name: 'P1 เช้า',
+            shortName: 'P1 เช้า',
+            startTime: Duration(hours: 8),
+            endTime: Duration(hours: 16),
+            color: 0xff123456,
+            workingHours: 8,
+          ),
+        ],
       ),
       isNotEmpty,
     );
@@ -161,17 +266,21 @@ ShiftParserInput _input({
   required String title,
   required List<Object?> days,
   required List<Object?> workers,
+  String sheetTitle = 'ตารางเวร',
+  List<List<Object?>> trailingRows = const [],
 }) {
   return ShiftParserInput(
     spreadsheetId: 'test-book',
     spreadsheetTitle: 'Roster',
     sheetId: 10,
-    sheetTitle: 'ตารางเวร',
+    sheetTitle: sheetTitle,
     timeZone: 'Asia/Bangkok',
     cells: [
       ..._row(0, [title]),
       ..._row(1, days),
       ..._row(2, workers),
+      for (var index = 0; index < trailingRows.length; index++)
+        ..._row(index + 3, trailingRows[index]),
     ],
   );
 }

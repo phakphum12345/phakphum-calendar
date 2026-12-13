@@ -62,9 +62,7 @@ class ThaiRosterPeriodParser {
     );
     if (explicitRange != null) return explicitRange;
 
-    final tokens = RegExp(
-      r'(?<!\d)(0?[1-9]|[12]\d|3[01])\s*([ก-๙.]+)(?:\s*(\d{2,4}))?(?!\d)',
-    ).allMatches(normalized).toList();
+    final tokens = _dateTokens(normalized);
 
     if (tokens.length >= 2) {
       final startToken = _readToken(tokens.first);
@@ -85,6 +83,30 @@ class ThaiRosterPeriodParser {
     throw FormatException('ไม่พบช่วงวันที่ในข้อความ: $text');
   }
 
+  /// Returns a descriptive month-pair label when it contradicts the
+  /// explicit date range. The explicit range remains authoritative; callers
+  /// should surface the mismatch for reviewer confirmation.
+  ({String startMonthLabel, String endMonthLabel})? monthRangeMismatch(
+    String heading,
+    ThaiRosterPeriod explicitPeriod,
+  ) {
+    final monthLabels = _months.keys.toList()
+      ..sort((left, right) => right.length.compareTo(left.length));
+    final monthPattern = monthLabels.map(RegExp.escape).join('|');
+    final match = RegExp(
+      '($monthPattern)\\s*(?:-|ถึง)\\s*($monthPattern)',
+    ).firstMatch(_normalizeText(heading));
+    if (match == null) return null;
+
+    final startLabel = match.group(1)!;
+    final endLabel = match.group(2)!;
+    if (_months[startLabel] == explicitPeriod.start.month &&
+        _months[endLabel] == explicitPeriod.end.month) {
+      return null;
+    }
+    return (startMonthLabel: startLabel, endMonthLabel: endLabel);
+  }
+
   String _normalizeText(String text) {
     return text
         .replaceAll('พ.ศ.', '')
@@ -97,13 +119,22 @@ class ThaiRosterPeriodParser {
         .trim();
   }
 
+  List<RegExpMatch> _dateTokens(String text) {
+    return RegExp(
+      r'(?<!\d)(0?[1-9]|[12]\d|3[01])\s*([ก-๙.]+)(?:\s*(\d{2,4}))?(?!\d)',
+    ).allMatches(text).where((match) {
+      // Section labels often contain numbers (for example, "ภปร. 4")
+      // followed by Thai words. Only recognized month names are date tokens;
+      // otherwise a month-range heading can be mistaken for another date range.
+      return _tryResolveMonth(match.group(2)!) != null;
+    }).toList();
+  }
+
   ThaiRosterPeriod? _tryParseExplicitDateRange(
     String text, {
     required String source,
   }) {
-    final tokens = RegExp(
-      r'(?<!\d)(0?[1-9]|[12]\d|3[01])\s*([ก-๙.]+)(?:\s*(\d{2,4}))?(?!\d)',
-    ).allMatches(text).toList();
+    final tokens = _dateTokens(text);
     final ranges = <(RegExpMatch, RegExpMatch)>[];
 
     for (var index = 0; index + 1 < tokens.length; index++) {

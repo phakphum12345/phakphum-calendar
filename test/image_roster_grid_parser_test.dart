@@ -174,6 +174,105 @@ Date | A Person | B Person
     expect(report.warnings.single, contains('ทั้งแนวนอนและแนวตั้ง'));
   });
 
+
+  test('keeps PDF page index and page fingerprint on parsed assignments and sections', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:source-pdf',
+      sourceSheetTitle: 'Roster.pdf • Page 3',
+      sourcePageIndex: 2,
+      sourcePageFingerprint: 'sha256:page-3',
+      recognizedText: '''
+Employee | 01/12/2569 | 02/12/2569
+A Person | N | OFF
+''',
+    );
+
+    expect(report.sections.single.sourcePageIndex, 2);
+    expect(report.sections.single.sourcePageFingerprint, 'sha256:page-3');
+    expect(report.assignments.every((item) => item.sheetId == 2), isTrue);
+    expect(report.assignments.every((item) => item.sourceLocation?.pageIndex == 2), isTrue);
+  });
+
+
+  test('resolves horizontal day-only headers from an explicit Thai cross-month period', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:thai-period-horizontal',
+      sourceSheetTitle: 'Roster crop',
+      recognizedText: '''
+เวรประจำเดือน 16 พฤศจิกายน 2569 – 15 ธันวาคม 2569
+พนักงาน | 16 | 17 | 18 | 1 | 2
+สมชาย | ช | บ | ด | OFF | RD
+''',
+    );
+
+    expect(report.assignments, hasLength(5));
+    expect(report.assignments.map((item) => item.date), [
+      DateTime(2026, 11, 16),
+      DateTime(2026, 11, 17),
+      DateTime(2026, 11, 18),
+      DateTime(2026, 12, 1),
+      DateTime(2026, 12, 2),
+    ]);
+    expect(report.assignments[3].sourceCell, 'OCR-TEXT:R3C5');
+  });
+
+  test('resolves vertical day-only headers from an explicit Thai cross-month period', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:thai-period-vertical',
+      sourceSheetTitle: 'Vertical crop',
+      recognizedText: '''
+ช่วงวันที่ 16 พฤศจิกายน 2569 ถึง 15 ธันวาคม 2569
+วันที่ | สมชาย | ภาคภูมิ
+16 | ช | บ
+17 | ด | OFF
+1 | RD | ช
+''',
+    );
+
+    expect(report.assignments, hasLength(6));
+    expect(report.assignments.map((item) => item.date).toSet(), {
+      DateTime(2026, 11, 16),
+      DateTime(2026, 11, 17),
+      DateTime(2026, 12, 1),
+    });
+    expect(report.assignments.first.sourceCell, 'OCR-TEXT:R3C2');
+  });
+
+  test('does not infer day-only dates when the OCR text has multiple periods', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:ambiguous-periods',
+      sourceSheetTitle: 'Multiple sections',
+      recognizedText: '''
+16 พฤศจิกายน 2569 – 15 ธันวาคม 2569
+01 มกราคม 2570 – 31 มกราคม 2570
+พนักงาน | 16 | 17
+สมชาย | ช | บ
+''',
+    );
+
+    expect(report.sections, isEmpty);
+    expect(report.warnings.single, contains('วันที่เต็มอย่างน้อย 2 วัน'));
+  });
+
+  test('does not treat numeric shift codes as day headers', () {
+    final report = parser.parse(
+      sourceFingerprint: 'sha256:numeric-shift-codes',
+      sourceSheetTitle: 'Roster crop',
+      recognizedText: '''
+เวรประจำเดือน 16 พฤศจิกายน 2569 – 15 ธันวาคม 2569
+พนักงาน | 16 | 17
+สมชาย | 1 | 2
+''',
+    );
+
+    expect(report.assignments, hasLength(2));
+    expect(report.assignments.map((item) => item.date), [
+      DateTime(2026, 11, 16),
+      DateTime(2026, 11, 17),
+    ]);
+    expect(report.assignments.map((item) => item.rowLabel), ['1', '2']);
+  });
+
   test('rejects an empty source fingerprint', () {
     expect(
       () => parser.parse(

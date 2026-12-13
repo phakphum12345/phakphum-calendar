@@ -1,7 +1,51 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/models/shift.dart';
+import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/services/roster_revision_service.dart';
 import 'package:phakphum_calendar/services/roster_timeline_generator.dart';
+
+const _timelineTemplates = [
+  ShiftTemplate(
+    id: 'timeline-p1',
+    code: 'UP1',
+    name: 'P1 เช้า',
+    shortName: 'P1 เช้า',
+    startTime: Duration(hours: 8),
+    endTime: Duration(hours: 16),
+    color: 0xff123456,
+    workingHours: 8,
+  ),
+  ShiftTemplate(
+    id: 'timeline-p2',
+    code: 'UP2',
+    name: 'P2 เช้า',
+    shortName: 'P2 เช้า',
+    startTime: Duration(hours: 8),
+    endTime: Duration(hours: 16),
+    color: 0xff123456,
+    workingHours: 8,
+  ),
+  ShiftTemplate(
+    id: 'timeline-gen',
+    code: 'GEN',
+    name: 'GEN',
+    shortName: 'GEN',
+    startTime: Duration(hours: 8),
+    endTime: Duration(hours: 16),
+    color: 0xff123456,
+    workingHours: 8,
+  ),
+  ShiftTemplate(
+    id: 'timeline-gen-pm',
+    code: 'GEN_PM',
+    name: 'GEN บ่าย',
+    shortName: 'GEN บ่าย',
+    startTime: Duration(hours: 16),
+    endTime: Duration(hours: 24),
+    color: 0xff123456,
+    workingHours: 8,
+  ),
+];
 
 void main() {
   test('builds revision timelines from every sheet and repeated date-first blocks', () {
@@ -62,8 +106,9 @@ void main() {
       ],
     );
 
-    final result = const RosterTimelineGenerator()
-        .generateFromDocumentsWithDiagnostics([first, second]);
+    final result = const RosterTimelineGenerator(
+      shiftTemplates: _timelineTemplates,
+    ).generateFromDocumentsWithDiagnostics([first, second]);
 
     expect(result.timelines, hasLength(28));
     final workerChains = result.timelines.values

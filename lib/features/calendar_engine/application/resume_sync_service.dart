@@ -397,6 +397,7 @@ FailedSyncOperation _failedOperationFromLedger(
       .where((value) => value.name == record.operationType)
       .toList(growable: false);
   if (matchingTypes.isEmpty ||
+      matchingTypes.single == CalendarSyncOperationType.verify ||
       !['prepared', 'running', 'failed'].contains(record.status)) {
     throw FormatException(
       'Durable operation ${record.operationKey} has an unsupported recovery state.',
@@ -427,6 +428,8 @@ FailedSyncOperation _failedOperationFromLedger(
         calendarId: payload['calendar_id']?.toString() ?? run.calendarId,
       ),
     CalendarSyncOperationType.delete => null,
+    CalendarSyncOperationType.verify =>
+      throw FormatException('Read-back verification records cannot be replayed as writes.'),
   };
   final eventId = payload['event_id']?.toString();
   final referenceId = switch (type) {
@@ -436,6 +439,8 @@ FailedSyncOperation _failedOperationFromLedger(
       eventId == null || eventId.isEmpty
           ? throw FormatException('Delete operation is missing event_id.')
           : eventId,
+    CalendarSyncOperationType.verify =>
+      throw FormatException('Read-back verification records cannot be replayed as writes.'),
   };
 
   return FailedSyncOperation(
@@ -471,6 +476,9 @@ Map<String, Object?> _operationPayload(FailedSyncOperation item) {
       'expected_sync_id': item.expectedSyncId,
       ..._commandPayload(command),
     };
+  }
+  if (item.type == CalendarSyncOperationType.verify) {
+    throw StateError('Read-back verification records cannot be resumed as writes.');
   }
   return {
     'event_id': item.eventId,

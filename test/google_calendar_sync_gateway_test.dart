@@ -9,7 +9,7 @@ import 'package:phakphum_calendar/features/calendar_engine/infrastructure/google
 
 void main() {
   test(
-    'filters managed and legacy events locally without an invalid query',
+    'filters managed, source-marked legacy and personal events locally',
     () async {
       final requests = <http.Request>[];
       final client = MockClient((request) async {
@@ -40,6 +40,18 @@ void main() {
               },
               {
                 'id': 'legacy-event',
+                'summary': 'ER ดึก',
+                'start': {'dateTime': '2026-08-16T00:00:00+07:00'},
+                'end': {'dateTime': '2026-08-16T08:00:00+07:00'},
+                'extendedProperties': {
+                  'private': {
+                    'sourceApp': 'phakphum_shift_calendar',
+                    'sourceKey': 'legacy-shift-2026-08-16',
+                  },
+                },
+              },
+              {
+                'id': 'personal-event',
                 'summary': 'ER ดึก',
                 'start': {'dateTime': '2026-08-16T00:00:00+07:00'},
                 'end': {'dateTime': '2026-08-16T08:00:00+07:00'},
@@ -226,6 +238,12 @@ void main() {
               'summary': 'ER เช้า',
               'start': {'dateTime': '2026-08-20T01:00:00Z'},
               'end': {'dateTime': '2026-08-20T09:00:00Z'},
+              'extendedProperties': {
+                'private': {
+                  'sourceApp': 'phakphum_shift_calendar',
+                  'sourceKey': 'legacy-shift-2026-08-20',
+                },
+              },
             },
           ],
         }),
@@ -488,5 +506,100 @@ void main() {
     );
     expect(requests.map((request) => request.method), ['GET', 'PUT']);
   });
+
+  test(
+    'fails closed when pages contain duplicate managed sync IDs',
+    () async {
+      final requests = <http.Request>[];
+      final client = MockClient((request) async {
+        requests.add(request);
+        final pageToken = request.url.queryParameters['pageToken'];
+        final event = {
+          'id': pageToken == null ? 'managed-event-one' : 'managed-event-two',
+          'summary': 'GEN เช้า',
+          'start': {'dateTime': '2026-12-01T01:00:00Z'},
+          'end': {'dateTime': '2026-12-01T09:00:00Z'},
+          'extendedProperties': {
+            'private': {'sceSyncId': 'duplicate-sync-id'},
+          },
+        };
+        return http.Response(
+          jsonEncode(
+            pageToken == null
+                ? {
+                    'items': [event],
+                    'nextPageToken': 'second-page',
+                  }
+                : {
+                    'items': [event],
+                  },
+          ),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      final gateway = GoogleCalendarSyncGateway(client);
+
+      await expectLater(
+        gateway.listManagedEvents(
+          timeMin: DateTime(2026, 12),
+          timeMax: DateTime(2027, 1),
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('multiple events for managed sync ID'),
+          ),
+        ),
+      );
+
+      expect(requests, hasLength(2));
+      expect(
+        requests.last.url.queryParameters['pageToken'],
+        'second-page',
+      );
+    },
+  );
+
+  test(
+    'fails closed when Calendar repeats an events page token',
+    () async {
+      final requests = <http.Request>[];
+      final client = MockClient((request) async {
+        requests.add(request);
+        return http.Response(
+          jsonEncode({
+            'items': [],
+            'nextPageToken': 'repeated-page-token',
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      final gateway = GoogleCalendarSyncGateway(client);
+
+      await expectLater(
+        gateway.listManagedEvents(
+          timeMin: DateTime(2026, 12),
+          timeMax: DateTime(2027, 1),
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('repeated events page token'),
+          ),
+        ),
+      );
+
+      expect(requests, hasLength(2));
+      expect(requests.first.url.queryParameters, isNot(contains('pageToken')));
+      expect(
+        requests.last.url.queryParameters['pageToken'],
+        'repeated-page-token',
+      );
+    },
+  );
 
 }

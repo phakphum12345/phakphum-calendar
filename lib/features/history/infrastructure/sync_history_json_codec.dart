@@ -20,6 +20,20 @@ class SyncHistoryJsonCodec {
             'message': entry.message,
             'scheduleId': entry.scheduleId,
             'serverRunId': entry.serverRunId,
+            'operations': entry.operations
+                .map(
+                  (operation) => <String, Object?>{
+                    'type': operation.type,
+                    'referenceId': operation.referenceId,
+                    'success': operation.success,
+                    'message': operation.message,
+                    'providerEventId': operation.providerEventId,
+                    'attempts': operation.attempts,
+                    'readBackVerified': operation.readBackVerified,
+                    'readBackEventId': operation.readBackEventId,
+                  },
+                )
+                .toList(growable: false),
           },
         )
         .toList(growable: false),
@@ -51,6 +65,22 @@ class SyncHistoryJsonCodec {
             message: json['message'] as String?,
             scheduleId: json['scheduleId'] as String? ?? 'unknown',
             serverRunId: json['serverRunId'] as String?,
+            operations: (json['operations'] as List? ?? const [])
+                .map((value) {
+                  final operation = Map<String, Object?>.from(value as Map);
+                  return SyncHistoryOperation(
+                    type: operation['type'] as String? ?? 'unknown',
+                    referenceId: operation['referenceId'] as String? ?? '',
+                    success: operation['success'] as bool? ?? false,
+                    message: operation['message'] as String?,
+                    providerEventId: operation['providerEventId'] as String?,
+                    attempts: (operation['attempts'] as num?)?.toInt() ?? 0,
+                    readBackVerified:
+                        operation['readBackVerified'] as bool? ?? false,
+                    readBackEventId: operation['readBackEventId'] as String?,
+                  );
+                })
+                .toList(growable: false),
           );
         })
         .toList(growable: false);

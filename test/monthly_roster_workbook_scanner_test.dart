@@ -47,6 +47,8 @@ void main() {
     expect(report.sourceSheetCount, 3);
     expect(report.sheetSummaries, hasLength(3));
     expect(report.sections, hasLength(3));
+    expect(report.regionCandidates, hasLength(2));
+    expect(report.regionCandidates.map((region) => region.sheetId).toSet(), {10, 20});
     expect(report.assignments, hasLength(21));
     expect(report.sheetSummaries[0].blockCount, 2);
     expect(report.sheetSummaries[0].assignmentCount, 14);
@@ -59,6 +61,31 @@ void main() {
     expect(report.assignments.map((item) => item.sourceIdentityKey).toSet(),
         hasLength(21));
     expect(report.dateRanges.map((range) => range.start.month).toSet(), {11, 12});
+  });
+
+  test('retains blank spacer-column coordinates in workbook region evidence', () {
+    final report = const MonthlyRosterWorkbookScanner().scan(
+      snapshots: [
+        SheetSnapshot(
+          title: 'X-OPD',
+          spreadsheetId: 'book-xopd',
+          sheetId: 42,
+          rows: [
+            ['X-OPD ประจำเดือน พฤศจิกายน พ.ศ. 2569'],
+            ['วันที่', 1, null, 3],
+            ['เวรเช้า', 'นาย ก', null, 'นาย ข'],
+          ],
+        ),
+      ],
+      spreadsheetId: 'book-xopd',
+      spreadsheetTitle: 'X-OPD',
+    );
+
+    expect(report.regionCandidates, hasLength(1));
+    expect(report.regionCandidates.single.sheetId, 42);
+    expect(report.regionCandidates.single.startColumn, 0);
+    expect(report.regionCandidates.single.endColumn, 3);
+    expect(report.regionCandidates.single.blankColumnGaps, [2]);
   });
 
   test('reports an empty workbook without inventing sheets or blocks', () {
@@ -107,6 +134,7 @@ void main() {
     expect(november.assignments, hasLength(7));
     expect(november.sourceSheetCount, 2);
     expect(november.sheetSummaries, hasLength(2));
+    expect(november.regionCandidates, hasLength(2));
     expect(november.sheetSummaries.map((sheet) => sheet.blockCount), [1, 1]);
   });
 }

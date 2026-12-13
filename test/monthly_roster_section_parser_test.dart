@@ -3,12 +3,49 @@ import 'package:phakphum_calendar/features/shift_parser/application/monthly_rost
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/shift_code_registry.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_layout_profile.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 import 'package:phakphum_calendar/models/shift.dart';
 
 void main() {
+  test('preserves image provenance when filtering and appending shifts', () {
+    final imageProvenance = RosterImageProvenance(
+      sourceFileName: 'roster.png',
+      originalFingerprint: 'sha256:original',
+      croppedFingerprint: 'sha256:cropped',
+      originalWidth: 1600,
+      originalHeight: 1200,
+      croppedWidth: 800,
+      croppedHeight: 600,
+      cropRectInOriginalImage: null,
+    );
+    final report = MonthlyRosterParseReport(
+      sections: const [],
+      warnings: const [],
+      sourceFingerprint: 'sha256:cropped',
+      imageProvenance: imageProvenance,
+    );
+
+    expect(report.filtered().imageProvenance, same(imageProvenance));
+
+    final appended = report.appendShift(
+      Shift(
+        code: 'D',
+        rowLabel: 'เวรเช้า',
+        assignedName: 'Employee A',
+        start: DateTime(2026, 11, 1, 8),
+        end: DateTime(2026, 11, 1, 16),
+        sheetTitle: 'OCR',
+        cell: 'OCR-TEXT:R1C1',
+        category: ShiftCategory.own,
+      ),
+    );
+
+    expect(appended.imageProvenance, same(imageProvenance));
+  });
+
   test('discovers monthly blocks and keeps section and row labels dynamic', () {
     final cells = <NormalizedCell>[
       ..._row(0, ['เวรใหญ่ ประจำเดือน กรกฎาคม พ.ศ. 2569']),
@@ -130,11 +167,12 @@ void main() {
     expect(rowAssignments.first.sourceCell, 'B33');
     expect(rowAssignments.last.date, DateTime(2026, 12, 15));
     expect(rowAssignments.last.sourceCell, 'AE33');
-    expect(shifts, hasLength(8));
-    expect(shifts.every((shift) => shift.code == 'U14'), isTrue);
-    expect(shifts.first.start, DateTime(2026, 11, 16, 7));
-    expect(shifts.last.start, DateTime(2026, 12, 15, 7));
-    expect(shifts.last.end, DateTime(2026, 12, 15, 8));
+    expect(
+      report.sections.single.rosterRows.single.label,
+      'เวรเช้า14 ชั้น',
+      reason: 'The original shift label must remain available without a global alias.',
+    );
+    expect(shifts, isEmpty);
   });
 
   test('rebuilds assignments and revalidates an explicit date correction', () {
@@ -144,6 +182,11 @@ void main() {
       sheetId: 1,
       sheetTitle: 'November 2026',
       timeZone: 'Asia/Bangkok',
+      sourceRegionId: 'region-horizontal',
+      sourceRegionStartRow: 0,
+      sourceRegionEndRow: 2,
+      sourceRegionStartColumn: 0,
+      sourceRegionEndColumn: 7,
       cells: [
         ..._row(0, ['GEN 1 พฤศจิกายน 2569 - 7 พฤศจิกายน 2569']),
         ..._row(1, ['วันที่', 1, 2, 3, 4, 5, 5, 7]),
@@ -165,6 +208,9 @@ void main() {
       reason: 'Positional alignment is review-only while the section is blocked.',
     );
     expect(original.sourceCells, isNotEmpty);
+    expect(original.sourceRegionId, 'region-horizontal');
+    expect(original.sourceRegionStartRow, 0);
+    expect(original.sourceRegionEndColumn, 7);
     expect(original.startDate, DateTime(2026, 11, 1));
     expect(original.endDate, DateTime(2026, 11, 7));
     expect(
@@ -178,6 +224,9 @@ void main() {
     );
 
     expect(corrected.dateAnomalies, isEmpty);
+    expect(corrected.sourceRegionId, 'region-horizontal');
+    expect(corrected.sourceRegionStartRow, 0);
+    expect(corrected.sourceRegionEndColumn, 7);
     expect(corrected.dateColumns, hasLength(7));
     expect(corrected.assignments, hasLength(3));
     expect(
@@ -533,8 +582,14 @@ void main() {
       report,
       targetNames: ['นาย ก', 'นาย ข'],
     );
-    expect(shifts, hasLength(30));
-    expect(shifts.every((shift) => shift.assignedName == 'นาย ก'), isTrue);
+    expect(
+      shifts,
+      isEmpty,
+      reason: 'ER and X-OPD must not receive invented global shift times.',
+    );
+    expect(portable.assignments, hasLength(30));
+    expect(portable.assignments.every((item) => item.rowLabel == 'ER'), isTrue);
+    expect(xopd.assignments.every((item) => item.rowLabel == 'X-OPD'), isTrue);
   });
 
   test('preserves a blank weekday header column beside its numeric day cell', () {
@@ -735,6 +790,120 @@ void main() {
     expect(section.dateAnomalies.map((item) => item.code), contains('missing_dates'));
     expect(section.hasBlockingDateAnomalies, isTrue);
   });
+
+
+
+  test(
+    'keeps a blank US Clinic date column unassigned and flags source period conflict',
+    () {
+      const sectionTitle =
+          'US คลินิคพิเศษ ภปร. 4 ประจำเดือน มิถุนายน-กรกฎาคม พ.ศ. 2569 '
+          '(16 กรกฎาคม 2569 - 15 สิงหาคม 2569 )';
+      final weekdayHeader = <Object?>[
+        'เวร',
+        'พ', 'พฤ', 'ศ', 'ส', 'อา', 'จ', 'อ',
+        'พ', 'พฤ', 'ศ', 'ส', 'อา', 'จ', 'อ', 'พ',
+        'พฤ', 'ศ', 'ส', 'อา', 'จ', 'อ', 'พ', 'พฤ',
+        'ศ', 'ส', 'อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ',
+      ];
+      final dateHeader = <Object?>[
+        'วันที่',
+        ...List<int>.generate(7, (index) => index + 16),
+        null,
+        ...List<int>.generate(8, (index) => index + 24),
+        ...List<int>.generate(15, (index) => index + 1),
+      ];
+      expect(weekdayHeader, hasLength(32));
+      expect(dateHeader, hasLength(32));
+
+      final cells = <NormalizedCell>[
+        ..._rowIncludingBlanks(55, [null, sectionTitle]),
+        ..._rowIncludingBlanks(56, weekdayHeader),
+        ..._rowIncludingBlanks(57, dateHeader),
+        for (var rowIndex = 58; rowIndex <= 60; rowIndex++)
+          ..._rowIncludingBlanks(rowIndex, [
+            'U.S.',
+            ...List<Object?>.generate(31, (columnIndex) {
+              if (columnIndex == 6) return 'STAFF_022_$rowIndex';
+              if (columnIndex == 7) return 'STAFF_023_$rowIndex';
+              if (columnIndex == 8) return 'STAFF_024_$rowIndex';
+              return null;
+            }),
+          ]),
+      ];
+      final report = const MonthlyRosterSectionParser().parse(
+        ShiftParserInput(
+          spreadsheetId: 'source-workbook',
+          spreadsheetTitle: 'Roster',
+          sheetId: 7,
+          sheetTitle: '16 ธค 69 - 15 มค 70',
+          timeZone: 'Asia/Bangkok',
+          cells: cells,
+        ),
+      );
+      final section = report.sections.singleWhere(
+        (item) => item.title.contains('US คลินิคพิเศษ'),
+      );
+
+      expect(section.startDate, DateTime(2026, 7, 16));
+      expect(section.endDate, DateTime(2026, 8, 15));
+      expect(
+        report.warnings.any(
+          (warning) => warning.contains('ไม่ทับซ้อนกับช่วงวันที่ของชีต'),
+        ),
+        isTrue,
+      );
+      expect(section.hasBlockingDateAnomalies, isTrue);
+      expect(
+        section.dateAnomalies.any(
+          (item) => item.code == 'missing_dates',
+        ),
+        isTrue,
+      );
+      expect(
+        section.dateColumns.any(
+          (column) => column.date == DateTime(2026, 7, 23),
+        ),
+        isFalse,
+      );
+      expect(
+        section.sourceCells.any(
+          (cell) => cell.a1 == 'I58' && cell.rawValue == null,
+        ),
+        isTrue,
+      );
+      for (final row in [59, 60, 61]) {
+        expect(
+          section.sourceCells.any(
+            (cell) => cell.a1 == 'I$row' && cell.rawValue != null,
+          ),
+          isTrue,
+          reason: 'The unassigned source values in I$row must remain traceable.',
+        );
+      }
+      expect(
+        section.assignments.any(
+          (assignment) =>
+              ['I59', 'I60', 'I61'].contains(assignment.sourceCell),
+        ),
+        isFalse,
+        reason: 'A blank date header must never shift its assignments to day 24.',
+      );
+      expect(
+        section.assignments
+            .where((assignment) => assignment.date == DateTime(2026, 7, 24))
+            .map((assignment) => assignment.sourceCell)
+            .toSet(),
+        {'J59', 'J60', 'J61'},
+      );
+      expect(
+        section.assignments
+            .where((assignment) => assignment.date == DateTime(2026, 7, 24))
+            .every((assignment) => assignment.workerName.startsWith('STAFF_024_')),
+        isTrue,
+      );
+    },
+  );
 
   test('uses a single-month tab title for multiple ordered split sections', () {
     final input = ShiftParserInput(
@@ -986,25 +1155,18 @@ void main() {
       targetNames: ['สมชาย', 'ใจดี'],
     );
 
-    expect(shifts, hasLength(7));
-    expect(shifts.map((shift) => shift.code), [
-      'UP1',
-      'NP2',
-      'UG',
-      'UER',
-      'UCT',
-      'U14',
-      'ACTIPD',
-    ]);
-    expect(shifts.first.start, DateTime(2026, 8, 1, 8));
-    expect(shifts[1].start, DateTime(2026, 8, 2));
-    expect(shifts[1].end, DateTime(2026, 8, 2, 8));
-    expect(shifts.last.start, DateTime(2026, 8, 7, 16));
-    expect(shifts.last.end, DateTime(2026, 8, 8, 8));
-    expect(shifts.every((shift) => shift.assignedName == 'นายสมชาย ใจดี'), isTrue);
-    expect(shifts.map((shift) => shift.cell), [
-      'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10',
-    ]);
+    expect(
+      shifts,
+      isEmpty,
+      reason: 'Source shift labels must not be translated into global aliases or times.',
+    );
+    expect(
+      report.assignments
+          .where((item) => item.workerName == 'นายสมชาย ใจดี')
+          .map((item) => item.rowLabel)
+          .toList(),
+      labels,
+    );
   });
 
 
@@ -1058,6 +1220,11 @@ void main() {
       sheetId: 86,
       sheetTitle: 'Roster tab',
       timeZone: 'Asia/Bangkok',
+      sourceRegionId: 'region-vertical',
+      sourceRegionStartRow: 0,
+      sourceRegionEndRow: 8,
+      sourceRegionStartColumn: 0,
+      sourceRegionEndColumn: 1,
       cells: [
         ..._row(0, [null, 'เวรเช้า']),
         ..._row(1, ['ประจำเดือน พฤศจิกายน พ.ศ. 2569']),
@@ -1388,6 +1555,60 @@ void main() {
     expect(report.sections.single.dateAnomalies, isEmpty);
   });
 
+  test('forwards the shift-code registry into vertical section discovery', () {
+    final registry = ShiftCodeRegistry.fromJsonString('''
+      {
+        "schemaVersion": 1,
+        "registryVersion": "test",
+        "status": "test",
+        "normalizationPolicy": "exact",
+        "sources": [
+          {"id": "test-source", "name": "Test", "url": "https://example.invalid", "formats": ["xlsx"], "evidence": "test fixture"}
+        ],
+        "entries": [
+          {
+            "id": "morning-duty",
+            "code": "เวรเช้า",
+            "category": "own",
+            "displayName": "เวรเช้า",
+            "locale": "th",
+            "meaning": "Morning duty",
+            "sourceIds": ["test-source"],
+            "contextual": true,
+            "requiresLocalConfirmation": true
+          }
+        ]
+      }
+    ''');
+    final input = ShiftParserInput(
+      spreadsheetId: 'spreadsheet',
+      spreadsheetTitle: 'Roster',
+      sheetId: 77,
+      sheetTitle: 'Vertical registry',
+      timeZone: 'Asia/Bangkok',
+      cells: [
+        ..._row(0, [null, 'เวรเช้า']),
+        ..._row(1, ['ประจำเดือน พฤศจิกายน พ.ศ. 2569']),
+        for (var day = 1; day <= 7; day++)
+          ..._row(day + 1, [day, 'นาย ก']),
+      ],
+    );
+
+    final report = MonthlyRosterSectionParser(
+      shiftCodeRegistry: registry,
+    ).parse(input);
+
+    expect(report.sections, hasLength(1));
+    expect(
+      report.sections.single.orientation,
+      RosterGridOrientation.datesDownRows,
+    );
+    expect(
+      report.sections.single.rosterRows.single.codeLookup?.status,
+      ShiftCodeLookupStatus.confirmationRequired,
+    );
+  });
+
   test('keeps horizontal and vertical sections separate in one worksheet', () {
     final input = ShiftParserInput(
       spreadsheetId: 'spreadsheet',
@@ -1509,6 +1730,8 @@ void main() {
       vertical.sections.single.orientation,
       RosterGridOrientation.datesDownRows,
     );
+    expect(vertical.regionCandidates, hasLength(1));
+    expect(vertical.regionCandidates.single.sheetId, input.sheetId);
     expect(vertical.assignments, hasLength(14));
     expect(horizontal.sections, isEmpty);
     expect(horizontal.warnings, isNotEmpty);
@@ -1546,6 +1769,11 @@ void main() {
       sheetId: 79,
       sheetTitle: 'พฤศจิกายน 2569',
       timeZone: 'Asia/Bangkok',
+      sourceRegionId: 'region-vertical',
+      sourceRegionStartRow: 0,
+      sourceRegionEndRow: 8,
+      sourceRegionStartColumn: 0,
+      sourceRegionEndColumn: 1,
       cells: [
         ..._row(0, [null, 'เวรเช้า']),
         ..._row(1, ['ประจำเดือน พฤศจิกายน พ.ศ. 2569']),
@@ -1569,6 +1797,9 @@ void main() {
     );
 
     expect(corrected.dateAnomalies, isEmpty);
+    expect(corrected.sourceRegionId, 'region-vertical');
+    expect(corrected.sourceRegionStartRow, 0);
+    expect(corrected.sourceRegionEndColumn, 1);
     expect(corrected.assignments, hasLength(7));
     expect(
       corrected.assignments.singleWhere((item) => item.workerName == 'นาย ค').date,

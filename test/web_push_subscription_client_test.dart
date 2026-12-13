@@ -82,6 +82,173 @@ void main() {
       expect(bridge.subscribeCalls, 1);
     });
 
+    test('loads and updates per-category notification preferences', () async {
+      var putCalled = false;
+      final client = WebPushSubscriptionClient(
+        baseUrl: 'https://api.example.test',
+        idTokenProvider: () async => 'google-id-token',
+        httpClient: MockClient((request) async {
+          expect(request.url.path, '/api/v1/notifications/preferences');
+          expect(request.headers['authorization'], 'Bearer google-id-token');
+          expect(
+            ApiRequestContext.isValid(request.headers['x-request-id']),
+            isTrue,
+          );
+          if (request.method == 'GET') {
+            return http.Response(
+              jsonEncode({
+                'data': [
+                  {
+                    'category': 'shift_transactions',
+                    'label': 'Shift transaction updates',
+                    'description': 'Transfer updates.',
+                    'enabled': true,
+                    'default_enabled': true,
+                  },
+                  {
+                    'category': 'calendar_sync',
+                    'label': 'Calendar sync updates',
+                    'description': 'Calendar updates.',
+                    'enabled': true,
+                    'default_enabled': true,
+                  },
+                  {
+                    'category': 'system_updates',
+                    'label': 'System updates',
+                    'description': 'Service announcements.',
+                    'enabled': false,
+                    'default_enabled': false,
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          expect(request.method, 'PUT');
+          expect(request.headers['content-type'], 'application/json');
+          expect(
+            jsonDecode(request.body),
+            {'preferences': {'shift_transactions': false}},
+          );
+          putCalled = true;
+          return http.Response(
+            jsonEncode({
+              'data': [
+                {
+                  'category': 'shift_transactions',
+                  'label': 'Shift transaction updates',
+                  'description': 'Transfer updates.',
+                  'enabled': false,
+                  'default_enabled': true,
+                },
+                {
+                  'category': 'calendar_sync',
+                  'label': 'Calendar sync updates',
+                  'description': 'Calendar updates.',
+                  'enabled': true,
+                  'default_enabled': true,
+                },
+                {
+                  'category': 'system_updates',
+                  'label': 'System updates',
+                  'description': 'Service announcements.',
+                  'enabled': false,
+                  'default_enabled': false,
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+
+      final defaults = await client.fetchNotificationPreferences();
+      expect(defaults, hasLength(3));
+      expect(defaults.first.enabled, isTrue);
+
+      final updated = await client.updateNotificationPreferences(
+        {'shift_transactions': false},
+      );
+      expect(putCalled, isTrue);
+      expect(updated.first.enabled, isFalse);
+      client.close();
+    });
+
+    test('loads owner-scoped notification delivery history with correlation', () async {
+      final client = WebPushSubscriptionClient(
+        baseUrl: 'https://api.example.test',
+        idTokenProvider: () async => 'google-id-token',
+        httpClient: MockClient((request) async {
+          expect(request.method, 'GET');
+          expect(request.url.path, '/api/v1/notifications/deliveries');
+          expect(request.url.queryParameters['page'], '1');
+          expect(request.url.queryParameters['limit'], '20');
+          expect(request.headers['authorization'], 'Bearer google-id-token');
+          expect(
+            ApiRequestContext.isValid(request.headers['x-request-id']),
+            isTrue,
+          );
+          return http.Response(
+            jsonEncode({
+              'data': [
+                {
+                  'id': 7,
+                  'type': 'shift.transaction.approved',
+                  'title': 'Shift approved',
+                  'body': 'Your shift transfer was approved.',
+                  'status': 'sent',
+                  'attempts': 1,
+                  'created_at': '2026-12-07T14:00:00Z',
+                  'sent_at': '2026-12-07T14:01:00Z',
+                  'last_error_code': null,
+                  'delivery_summary': {
+                    'total': 2,
+                    'sent': 2,
+                    'pending': 0,
+                    'processing': 0,
+                    'failed': 0,
+                    'expired': 0,
+                    'other': 0,
+                  },
+                },
+              ],
+              'meta': {
+                'current_page': 1,
+                'has_more': true,
+                'per_page': 20,
+                'total': 21,
+              },
+            }),
+            200,
+          );
+        }),
+      );
+
+      final page = await client.fetchDeliveryHistory();
+
+      expect(page.items, hasLength(1));
+      expect(page.items.single.title, 'Shift approved');
+      expect(page.items.single.status, 'sent');
+      expect(page.items.single.deliverySummary['sent'], 2);
+      expect(page.hasMore, isTrue);
+      expect(page.total, 21);
+      client.close();
+    });
+
+    test('rejects invalid notification history page sizes before network access', () async {
+      final client = WebPushSubscriptionClient(
+        baseUrl: 'https://api.example.test',
+        idTokenProvider: () async => 'google-id-token',
+        httpClient: MockClient((request) async => http.Response('{}', 200)),
+      );
+
+      await expectLater(
+        client.fetchDeliveryHistory(limit: 100),
+        throwsArgumentError,
+      );
+      client.close();
+    });
+
     test('unsubscribes the browser subscription from the authenticated API', () async {
       final bridge = FakeWebPushBrowserBridge();
       final client = WebPushSubscriptionClient(

@@ -11,6 +11,7 @@ void main() {
   GridRosterImportProvenance fixture({
     GridRosterImportLifecycle lifecycle = GridRosterImportLifecycle.prepared,
     String? sourceRevisionId = 'drive-revision-17',
+    GridRosterOcrLayoutReview? ocrLayoutReview,
   }) {
     return GridRosterImportProvenance(
       importRunId: 'run-001',
@@ -23,6 +24,68 @@ void main() {
       acceptedScheduleFingerprint:
           lifecycle == GridRosterImportLifecycle.committed ? 'sha256:accepted' : null,
       sourceRevisionId: sourceRevisionId,
+      ocrLayoutReview: ocrLayoutReview ?? GridRosterOcrLayoutReview(
+        sourceFingerprint: 'sha256:source',
+        coordinateSpace: 'cropped_image_normalized_top_left',
+        orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+        dateHeaderIndex: 0,
+        employeeHeaderIndex: 0,
+        reviewerId: 'reviewer-layout',
+        reviewedAtUtc: DateTime.utc(2026, 11, 24, 10, 5),
+        sourceObservationIds: const [
+          'ocr-observation-0001',
+          'ocr-observation-0002',
+          'ocr-observation-0003',
+        ],
+      ),
+      imageProvenance: RosterImageProvenance(
+        sourceFileName: 'roster.png',
+        originalFingerprint: 'sha256:original',
+        croppedFingerprint: 'sha256:cropped',
+        originalWidth: 1600,
+        originalHeight: 1200,
+        croppedWidth: 800,
+        croppedHeight: 600,
+        cropRectInOriginalImage: const RosterImagePixelRect(
+          left: 0,
+          top: 0,
+          right: 1600,
+          bottom: 1200,
+        ),
+      ),
+      regionCandidates: [
+        GridRosterProvenanceRegionCandidate(
+          regionId: 'sheet-10:r0-2:c0-7',
+          sheetId: 10,
+          sheetTitle: 'X-OPD',
+          startRow: 0,
+          endRow: 2,
+          startColumn: 0,
+          endColumn: 7,
+          blankColumnGaps: const [3],
+          evidence: const ['blank_column_boundary_evidence'],
+        ),
+      ],
+      sourceObservations: [
+        RosterSourceObservation(
+          id: 'ocr-observation-0001',
+          text: 'สมชาย',
+          bounds: RosterSourceBounds(left: 0.1, top: 0.2, right: 0.3, bottom: 0.25),
+          confidence: 96,
+        ),
+        RosterSourceObservation(
+          id: 'ocr-observation-0002',
+          text: 'เวรเช้า',
+          bounds: RosterSourceBounds(left: 0.62, top: 0.22, right: 0.68, bottom: 0.28),
+          confidence: 94,
+        ),
+        RosterSourceObservation(
+          id: 'ocr-observation-0003',
+          text: '01/12/2569',
+          bounds: RosterSourceBounds(left: 0.1, top: 0.1, right: 0.3, bottom: 0.15),
+          confidence: 98,
+        ),
+      ],
       sections: [
         GridRosterProvenanceSection(
           sectionId: 'section-portable',
@@ -30,6 +93,11 @@ void main() {
           readinessCode: 'ready',
           startDate: DateTime.utc(2026, 11, 16),
           endDate: DateTime.utc(2026, 12, 15),
+          sourceRegionId: 'sheet-10:r0-2:c0-7',
+          sourceRegionStartRow: 0,
+          sourceRegionEndRow: 2,
+          sourceRegionStartColumn: 0,
+          sourceRegionEndColumn: 7,
           reasonCodes: const [],
         ),
       ],
@@ -38,7 +106,13 @@ void main() {
           sourceAssignmentId: 'section-portable:B12',
           sectionId: 'section-portable',
           sourceCellReference: 'B12',
-          sourceLocationKind: RosterSourceLocationKind.originalGridCell,
+          sourceLocationKind: RosterSourceLocationKind.imageBoundingBox,
+          sourceBounds: RosterSourceBounds(
+            left: 0.6,
+            top: 0.2,
+            right: 0.7,
+            bottom: 0.3,
+          ),
           assignmentDate: DateTime.utc(2026, 11, 16),
           canonicalEmployeeId: 'employee-42',
           shiftTemplateId: 'template-day',
@@ -46,6 +120,34 @@ void main() {
           reviewDecision: GridRosterReviewDecision.include,
           reviewerId: 'reviewer-1',
           reviewedAtUtc: DateTime.utc(2026, 11, 24, 10, 5),
+          ocrCellMapping: GridRosterOcrCellMapping(
+            sourceAssignmentId: 'section-portable:B12',
+            sourceFingerprint: 'sha256:source',
+            coordinateSpace: 'cropped_image_normalized_top_left',
+            dateObservationId: 'ocr-observation-0003',
+            employeeObservationId: 'ocr-observation-0001',
+            shiftObservationId: 'ocr-observation-0002',
+            reviewerId: 'reviewer-1',
+            reviewedAtUtc: DateTime.utc(2026, 11, 24, 10, 5),
+            dateCellBounds: RosterSourceBounds(
+              left: 0.08,
+              top: 0.08,
+              right: 0.32,
+              bottom: 0.17,
+            ),
+            employeeCellBounds: RosterSourceBounds(
+              left: 0.08,
+              top: 0.18,
+              right: 0.32,
+              bottom: 0.27,
+            ),
+            shiftCellBounds: RosterSourceBounds(
+              left: 0.6,
+              top: 0.2,
+              right: 0.7,
+              bottom: 0.3,
+            ),
+          ),
         ),
         GridRosterAssignmentProvenance(
           sourceAssignmentId: 'section-portable:C12',
@@ -77,22 +179,252 @@ void main() {
 
   test('round-trips section, assignment, review and diagnostic evidence', () {
     final original = fixture();
-    final decoded = codec.decode(codec.encode(original));
+    final encoded = codec.encode(original);
+    final decoded = codec.decode(encoded);
 
     expect(decoded.importRunId, original.importRunId);
     expect(decoded.sourceRevisionId, original.sourceRevisionId);
+    expect(decoded.imageProvenance?.originalFingerprint, 'sha256:original');
+    expect(decoded.imageProvenance?.croppedFingerprint, 'sha256:cropped');
+    expect(decoded.imageProvenance?.originalWidth, 1600);
+    expect(decoded.imageProvenance?.cropRectInOriginalImage?.right, 1600);
+    expect(decoded.imageProvenance?.hasOriginalImageTransform, isTrue);
     expect(decoded.createdAtUtc, original.createdAtUtc);
     expect(decoded.sections.single.startDate, DateTime.utc(2026, 11, 16));
+    expect(decoded.sections.single.sourceRegionId, 'sheet-10:r0-2:c0-7');
+    expect(decoded.sections.single.sourceRegionStartRow, 0);
+    expect(decoded.sections.single.sourceRegionEndRow, 2);
+    expect(decoded.sections.single.sourceRegionStartColumn, 0);
+    expect(decoded.sections.single.sourceRegionEndColumn, 7);
+    expect(decoded.regionCandidates, hasLength(1));
+    expect(decoded.regionCandidates.single.regionId, 'sheet-10:r0-2:c0-7');
+    expect(decoded.regionCandidates.single.blankColumnGaps, [3]);
+    expect(encoded, isNot(contains('sourceCells')));
+    expect(encoded, isNot(contains('สมชาย')));
     expect(decoded.assignments.map((item) => item.reviewDecision), [
       GridRosterReviewDecision.include,
       GridRosterReviewDecision.exclude,
     ]);
     expect(decoded.assignments.first.canonicalEmployeeId, 'employee-42');
     expect(decoded.assignments.first.shiftTemplateId, 'template-day');
-    expect(decoded.assignments.first.sourceLocationKind, RosterSourceLocationKind.originalGridCell);
+    expect(
+      decoded.assignments.first.ocrCellMapping!.shiftCellBounds!.left,
+      0.6,
+    );
+    expect(
+      decoded.assignments.first.ocrCellMapping!.shiftObservationId,
+      'ocr-observation-0002',
+    );
+    expect(decoded.assignments.first.sourceLocationKind, RosterSourceLocationKind.imageBoundingBox);
     expect(decoded.assignments.last.sourceLocationKind, RosterSourceLocationKind.imageBoundingBox);
     expect(decoded.assignments.last.sourceBounds?.right, 0.4);
     expect(decoded.diagnostics.single.code, 'identity_ambiguous');
+    expect(decoded.sourceObservations, hasLength(3));
+    final redactedEmployeeObservation = decoded.sourceObservations
+        .singleWhere((item) => item.id == 'ocr-observation-0001');
+    expect(redactedEmployeeObservation.text, '[redacted]');
+    expect(redactedEmployeeObservation.textRedacted, isTrue);
+    expect(redactedEmployeeObservation.bounds.top, 0.2);
+    expect(redactedEmployeeObservation.confidence, 96);
+  });
+
+
+  test('round-trips page-scoped PDF section, assignment and OCR observation evidence', () {
+    final original = GridRosterImportProvenance(
+      importRunId: 'pdf-run',
+      sourceFingerprint: 'sha256:pdf',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: DateTime.utc(2026, 12, 11),
+      targetScheduleId: 'schedule-pdf',
+      targetScheduleRevision: 'revision-1',
+      lifecycle: GridRosterImportLifecycle.prepared,
+      sections: [
+        GridRosterProvenanceSection(
+          sectionId: 'pdf-page-0',
+          title: 'US Clinic',
+          readinessCode: 'ready',
+          sourceSheetId: 0,
+          sourceSheetTitle: 'Roster.pdf • Page 1',
+          sourcePageIndex: 0,
+          sourcePageFingerprint: 'sha256:page-0',
+          reasonCodes: const [],
+        ),
+        GridRosterProvenanceSection(
+          sectionId: 'pdf-page-1',
+          title: 'US Clinic',
+          readinessCode: 'ready',
+          sourceSheetId: 1,
+          sourceSheetTitle: 'Roster.pdf • Page 2',
+          sourcePageIndex: 1,
+          sourcePageFingerprint: 'sha256:page-1',
+          reasonCodes: const [],
+        ),
+      ],
+      assignments: [
+        GridRosterAssignmentProvenance(
+          sourceAssignmentId: 'page-0:A1',
+          sectionId: 'pdf-page-0',
+          sourceCellReference: 'A1',
+          sourcePageIndex: 0,
+          sourceLocationKind: RosterSourceLocationKind.ocrTextSequence,
+          reviewDecision: GridRosterReviewDecision.exclude,
+          shiftRuleKind: GridRosterShiftRuleKind.builtInRule,
+          reviewerId: 'reviewer',
+          reviewedAtUtc: DateTime.utc(2026, 12, 11),
+        ),
+        GridRosterAssignmentProvenance(
+          sourceAssignmentId: 'page-1:A1',
+          sectionId: 'pdf-page-1',
+          sourceCellReference: 'A1',
+          sourcePageIndex: 1,
+          sourceLocationKind: RosterSourceLocationKind.ocrTextSequence,
+          reviewDecision: GridRosterReviewDecision.exclude,
+          shiftRuleKind: GridRosterShiftRuleKind.builtInRule,
+          reviewerId: 'reviewer',
+          reviewedAtUtc: DateTime.utc(2026, 12, 11),
+        ),
+      ],
+      diagnostics: const [],
+      sourceObservations: [
+        RosterSourceObservation(
+          id: 'page-0:word-1',
+          text: '01/12/2569',
+          bounds: RosterSourceBounds(left: 0.1, top: 0.1, right: 0.3, bottom: 0.2),
+          pageIndex: 0,
+        ),
+        RosterSourceObservation(
+          id: 'page-1:word-1',
+          text: '02/12/2569',
+          bounds: RosterSourceBounds(left: 0.1, top: 0.1, right: 0.3, bottom: 0.2),
+          pageIndex: 1,
+        ),
+      ],
+    );
+
+    final decoded = codec.decode(codec.encode(original));
+
+    expect(decoded.sections.map((item) => item.sourcePageIndex), [0, 1]);
+    expect(decoded.sections.map((item) => item.sourceSheetId), [0, 1]);
+    expect(
+      decoded.sections.map((item) => item.sourceSheetTitle),
+      ['Roster.pdf • Page 1', 'Roster.pdf • Page 2'],
+    );
+    expect(
+      decoded.sections.map((item) => item.sourcePageFingerprint),
+      ['sha256:page-0', 'sha256:page-1'],
+    );
+    expect(decoded.assignments.map((item) => item.sourcePageIndex), [0, 1]);
+    expect(decoded.sourceObservations.map((item) => item.pageIndex), [0, 1]);
+    expect(decoded.sourceObservations.first.text, '[redacted]');
+  });
+
+
+  test('rejects an OCR assignment mapping that mixes observations from PDF pages', () {
+    expect(
+      () => GridRosterImportProvenance(
+        importRunId: 'pdf-run-cross-page',
+        sourceFingerprint: 'sha256:pdf',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: DateTime.utc(2026, 12, 11),
+        targetScheduleId: 'schedule-pdf',
+        targetScheduleRevision: 'revision-1',
+        lifecycle: GridRosterImportLifecycle.prepared,
+        sections: [
+          GridRosterProvenanceSection(
+            sectionId: 'pdf-page-0',
+            title: 'Roster.pdf • Page 1',
+            readinessCode: 'ready',
+            sourcePageIndex: 0,
+            sourcePageFingerprint: 'sha256:page-0',
+            reasonCodes: const [],
+          ),
+        ],
+        assignments: [
+          GridRosterAssignmentProvenance(
+            sourceAssignmentId: 'page-0:A1',
+            sectionId: 'pdf-page-0',
+            sourceCellReference: 'A1',
+            sourcePageIndex: 0,
+            sourceLocationKind: RosterSourceLocationKind.pdfTextGeometry,
+            reviewDecision: GridRosterReviewDecision.include,
+            shiftRuleKind: GridRosterShiftRuleKind.builtInRule,
+            reviewerId: 'reviewer',
+            reviewedAtUtc: DateTime.utc(2026, 12, 11),
+            ocrCellMapping: GridRosterOcrCellMapping(
+              sourceAssignmentId: 'page-0:A1',
+              sourceFingerprint: 'sha256:pdf',
+              coordinateSpace: 'cropped_image_normalized_top_left',
+              dateObservationId: 'page-0:date',
+              employeeObservationId: 'page-1:employee',
+              shiftObservationId: 'page-0:shift',
+              reviewerId: 'reviewer',
+              reviewedAtUtc: DateTime.utc(2026, 12, 11),
+            ),
+          ),
+        ],
+        diagnostics: const [],
+        sourceObservations: [
+          RosterSourceObservation(
+            id: 'page-0:date',
+            text: '01/12/2569',
+            bounds: RosterSourceBounds(left: 0.1, top: 0.1, right: 0.2, bottom: 0.2),
+            pageIndex: 0,
+          ),
+          RosterSourceObservation(
+            id: 'page-1:employee',
+            text: 'A Person',
+            bounds: RosterSourceBounds(left: 0.2, top: 0.1, right: 0.3, bottom: 0.2),
+            pageIndex: 1,
+          ),
+          RosterSourceObservation(
+            id: 'page-0:shift',
+            text: 'GEN',
+            bounds: RosterSourceBounds(left: 0.3, top: 0.1, right: 0.4, bottom: 0.2),
+            pageIndex: 0,
+          ),
+        ],
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('rejects assignment provenance attached to a different PDF page than its section', () {
+    expect(
+      () => GridRosterImportProvenance(
+        importRunId: 'pdf-run-invalid',
+        sourceFingerprint: 'sha256:pdf',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: DateTime.utc(2026, 12, 11),
+        targetScheduleId: 'schedule-pdf',
+        targetScheduleRevision: 'revision-1',
+        lifecycle: GridRosterImportLifecycle.prepared,
+        sections: [
+          GridRosterProvenanceSection(
+            sectionId: 'pdf-page-0',
+            title: 'Roster.pdf • Page 1',
+            readinessCode: 'ready',
+            sourcePageIndex: 0,
+            sourcePageFingerprint: 'sha256:page-0',
+            reasonCodes: const [],
+          ),
+        ],
+        assignments: [
+          GridRosterAssignmentProvenance(
+            sourceAssignmentId: 'page-1:A1',
+            sectionId: 'pdf-page-0',
+            sourceCellReference: 'A1',
+            sourcePageIndex: 1,
+            sourceLocationKind: RosterSourceLocationKind.ocrTextSequence,
+            reviewDecision: GridRosterReviewDecision.exclude,
+            shiftRuleKind: GridRosterShiftRuleKind.builtInRule,
+            reviewerId: 'reviewer',
+            reviewedAtUtc: DateTime.utc(2026, 12, 11),
+          ),
+        ],
+        diagnostics: const [],
+      ),
+      throwsArgumentError,
+    );
   });
 
   test('committed lifecycle requires accepted schedule fingerprint', () {
@@ -107,13 +439,71 @@ void main() {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     final provenance = json['provenance']! as Map<String, Object?>;
     provenance.remove('sourceRevisionId');
+    provenance.remove('regionCandidates');
+    final sections = provenance['sections']! as List<Object?>;
+    final section = sections.single! as Map<String, Object?>;
+    section.remove('sourceRegionId');
+    section.remove('sourceRegionStartRow');
+    section.remove('sourceRegionEndRow');
+    section.remove('sourceRegionStartColumn');
+    section.remove('sourceRegionEndColumn');
+    provenance.remove('imageProvenance');
+    provenance.remove('sourceObservations');
     final assignments = provenance['assignments']! as List<Object?>;
     (assignments.first! as Map<String, Object?>).remove('sourceLocationKind');
 
     final decoded = codec.decode(jsonEncode(json));
 
     expect(decoded.sourceRevisionId, isNull);
+    expect(decoded.regionCandidates, isEmpty);
+    expect(decoded.imageProvenance, isNull);
+    expect(decoded.sourceObservations, isEmpty);
+    expect(decoded.ocrLayoutReview, isNull);
+    expect(decoded.sectionOcrLayoutReviews, isEmpty);
     expect(decoded.assignments.first.sourceLocationKind, isNull);
+    expect(decoded.assignments.first.ocrCellMapping, isNull);
+  });
+
+  test('rejects accepted section bounds that do not match a source candidate', () {
+    final original = fixture();
+    final section = original.sections.single;
+    final mismatchedSection = GridRosterProvenanceSection(
+      sectionId: section.sectionId,
+      title: section.title,
+      readinessCode: section.readinessCode,
+      startDate: section.startDate,
+      endDate: section.endDate,
+      sourceRegionId: section.sourceRegionId,
+      sourceRegionStartRow: section.sourceRegionStartRow,
+      sourceRegionEndRow: section.sourceRegionEndRow,
+      sourceRegionStartColumn: section.sourceRegionStartColumn,
+      sourceRegionEndColumn: 6,
+      reasonCodes: section.reasonCodes,
+      ocrObservationIds: section.ocrObservationIds,
+    );
+
+    expect(
+      () => GridRosterImportProvenance(
+        importRunId: original.importRunId,
+        sourceFingerprint: original.sourceFingerprint,
+        parserVersion: original.parserVersion,
+        createdAtUtc: original.createdAtUtc,
+        targetScheduleId: original.targetScheduleId,
+        targetScheduleRevision: original.targetScheduleRevision,
+        lifecycle: original.lifecycle,
+        acceptedScheduleFingerprint: original.acceptedScheduleFingerprint,
+        sourceRevisionId: original.sourceRevisionId,
+        imageProvenance: original.imageProvenance,
+        ocrLayoutReview: original.ocrLayoutReview,
+        sectionOcrLayoutReviews: original.sectionOcrLayoutReviews,
+        regionCandidates: original.regionCandidates,
+        sourceObservations: original.sourceObservations,
+        sections: [mismatchedSection],
+        assignments: original.assignments,
+        diagnostics: original.diagnostics,
+      ),
+      throwsArgumentError,
+    );
   });
 
   test('unsupported schema versions fail explicitly', () {
@@ -154,6 +544,118 @@ void main() {
     expect(
       () => codec.decode(jsonEncode(json)),
       throwsA(isA<GridRosterProvenanceCodecException>()),
+    );
+  });
+
+  test('round-trips reviewer-confirmed OCR layout mapping', () {
+    final review = GridRosterOcrLayoutReview(
+      sourceFingerprint: 'sha256:source',
+      coordinateSpace: 'cropped_image_normalized_top_left',
+      orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+      dateHeaderIndex: 0,
+      employeeHeaderIndex: 0,
+      dateHeaderIndices: const [0, 1],
+      employeeHeaderIndices: const [0, 1],
+      reviewerId: 'reviewer-ocr',
+      reviewedAtUtc: DateTime.utc(2026, 12, 7, 12),
+      sourceObservationIds: const [
+        'ocr-observation-0001',
+        'ocr-observation-0002',
+        'ocr-observation-0003',
+      ],
+    );
+    final original = fixture(ocrLayoutReview: review);
+    final decoded = codec.decode(codec.encode(original));
+
+    expect(decoded.ocrLayoutReview, isNotNull);
+    expect(decoded.ocrLayoutReview!.sourceFingerprint, 'sha256:source');
+    expect(decoded.ocrLayoutReview!.orientation,
+        GridRosterOcrLayoutOrientation.datesAcrossColumns);
+    expect(decoded.ocrLayoutReview!.dateHeaderIndex, 0);
+    expect(decoded.ocrLayoutReview!.employeeHeaderIndex, 0);
+    expect(decoded.ocrLayoutReview!.dateHeaderIndices, [0, 1]);
+    expect(decoded.ocrLayoutReview!.employeeHeaderIndices, [0, 1]);
+    expect(decoded.ocrLayoutReview!.reviewerId, 'reviewer-ocr');
+    expect(decoded.ocrLayoutReview!.sourceObservationIds,
+        ['ocr-observation-0001', 'ocr-observation-0002', 'ocr-observation-0003']);
+  });
+
+  test('decodes schema-one OCR layout reviews without multi-level index arrays', () {
+    final review = GridRosterOcrLayoutReview(
+      sourceFingerprint: 'sha256:source',
+      coordinateSpace: 'cropped_image_normalized_top_left',
+      orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+      dateHeaderIndex: 0,
+      employeeHeaderIndex: 0,
+      reviewerId: 'reviewer-ocr',
+      reviewedAtUtc: DateTime.utc(2026, 12, 7, 12),
+      sourceObservationIds: const [
+        'ocr-observation-0001',
+        'ocr-observation-0002',
+        'ocr-observation-0003',
+      ],
+    );
+    final json = jsonDecode(codec.encode(fixture(ocrLayoutReview: review)))
+        as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final layout = provenance['ocrLayoutReview']! as Map<String, Object?>;
+    layout.remove('dateHeaderIndices');
+    layout.remove('employeeHeaderIndices');
+    final decoded = codec.decode(jsonEncode(json));
+    expect(decoded.ocrLayoutReview!.dateHeaderIndices, [0]);
+    expect(decoded.ocrLayoutReview!.employeeHeaderIndices, [0]);
+  });
+
+  test('continues decoding legacy image assignments without OCR cell mappings', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final assignments = provenance['assignments']! as List<Object?>;
+    final assignment = assignments.first! as Map<String, Object?>;
+    assignment.remove('ocrCellMapping');
+
+    final decoded = codec.decode(jsonEncode(json));
+
+    expect(decoded.imageProvenance, isNotNull);
+    expect(decoded.assignments.first.ocrCellMapping, isNull);
+    expect(decoded.assignments.first.reviewDecision, GridRosterReviewDecision.include);
+  });
+
+  test('decodes legacy OCR mappings without semantic cell-bound fields', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final assignments = provenance['assignments']! as List<Object?>;
+    final assignment = assignments.first! as Map<String, Object?>;
+    final mapping = assignment['ocrCellMapping']! as Map<String, Object?>;
+    mapping.remove('dateCellBounds');
+    mapping.remove('employeeCellBounds');
+    mapping.remove('shiftCellBounds');
+
+    final decoded = codec.decode(jsonEncode(json));
+
+    expect(decoded.assignments.first.ocrCellMapping, isNotNull);
+    expect(decoded.assignments.first.ocrCellMapping!.dateCellBounds, isNull);
+    expect(decoded.assignments.first.ocrCellMapping!.employeeCellBounds, isNull);
+    expect(decoded.assignments.first.ocrCellMapping!.shiftCellBounds, isNull);
+  });
+
+  test('rejects journal cell bounds that do not contain selected shift evidence', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final assignments = provenance['assignments']! as List<Object?>;
+    final assignment = assignments.first! as Map<String, Object?>;
+    final mapping = assignment['ocrCellMapping']! as Map<String, Object?>;
+    final invalidBounds = {
+      'left': 0.1,
+      'top': 0.1,
+      'right': 0.2,
+      'bottom': 0.2,
+    };
+    mapping['shiftCellBounds'] = invalidBounds;
+    assignment['sourceBounds'] = invalidBounds;
+
+    expect(
+      () => codec.decode(jsonEncode(json)),
+      throwsArgumentError,
     );
   });
 

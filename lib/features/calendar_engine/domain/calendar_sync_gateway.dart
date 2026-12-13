@@ -37,6 +37,14 @@ abstract interface class ConditionalCalendarSyncGateway {
   });
 }
 
+abstract interface class CalendarEventReadBackGateway {
+  /// Reads one provider event by its immutable provider Event ID.
+  Future<ManagedCalendarEvent?> getEventById({
+    required String eventId,
+    required String calendarId,
+  });
+}
+
 abstract interface class ComparableCalendarEventGateway {
   Future<List<ManagedCalendarEvent>> listComparableLegacyEvents({
     required DateTime timeMin,

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\Notifications\NotificationOutboxService;
 use App\Services\Notifications\NotificationOutboxWorker;
+use App\Services\Notifications\NotificationPreferenceService;
 use App\Services\Notifications\WebPushTransport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -24,6 +25,38 @@ class NotificationOutboxWorkerTest extends TestCase
 
     use RefreshDatabase;
 
+    public function test_disabled_category_suppresses_outbox_without_contacting_push_transport(): void
+    {
+        $userId = $this->createUser();
+        $this->createSubscription($userId, 'preference-disabled-device');
+        $outbox = $this->enqueue($userId);
+        DB::table('notification_preferences')->insert([
+            'user_id' => $userId,
+            'category' => 'shift_transactions',
+            'enabled' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $transport = new FakeWebPushTransport([]);
+
+        $stats = (new NotificationOutboxWorker(
+            $transport,
+            new NotificationPreferenceService,
+        ))->deliverBatch();
+
+        $this->assertSame(1, $stats['suppressed']);
+        $this->assertSame([], $transport->calls);
+        $this->assertDatabaseHas('notification_outbox', [
+            'id' => $outbox['id'],
+            'status' => 'suppressed',
+            'last_error' => 'user_preference_disabled',
+            'sent_at' => null,
+        ]);
+        $this->assertDatabaseMissing('notification_deliveries', [
+            'outbox_id' => $outbox['id'],
+        ]);
+    }
+
     public function test_request_id_is_persisted_and_propagated_to_provider_transport(): void
     {
         $userId = $this->createUser();
@@ -33,7 +66,7 @@ class NotificationOutboxWorkerTest extends TestCase
             ['status' => 'sent', 'error_code' => null],
         ]);
 
-        $stats = (new NotificationOutboxWorker($transport))->deliverBatch();
+        $stats = (new NotificationOutboxWorker($transport, new NotificationPreferenceService))->deliverBatch();
 
         $this->assertSame(1, $stats['sent']);
         $this->assertDatabaseHas('notification_outbox', [
@@ -52,7 +85,7 @@ class NotificationOutboxWorkerTest extends TestCase
             ['status' => 'sent', 'error_code' => null],
         ]);
 
-        $stats = (new NotificationOutboxWorker($transport))->deliverBatch();
+        $stats = (new NotificationOutboxWorker($transport, new NotificationPreferenceService))->deliverBatch();
 
         $this->assertSame(1, $stats['claimed']);
         $this->assertSame(1, $stats['sent']);
@@ -84,7 +117,7 @@ class NotificationOutboxWorkerTest extends TestCase
             ['status' => 'retryable', 'error_code' => 'push_provider_unreachable'],
             ['status' => 'sent', 'error_code' => null],
         ]);
-        $worker = new NotificationOutboxWorker($transport);
+        $worker = new NotificationOutboxWorker($transport, new NotificationPreferenceService);
 
         $first = $worker->deliverBatch();
         $this->assertSame(1, $first['retried']);
@@ -127,7 +160,7 @@ class NotificationOutboxWorkerTest extends TestCase
             ['status' => 'expired', 'error_code' => 'subscription_expired'],
         ]);
 
-        $stats = (new NotificationOutboxWorker($transport))->deliverBatch();
+        $stats = (new NotificationOutboxWorker($transport, new NotificationPreferenceService))->deliverBatch();
 
         $this->assertSame(1, $stats['no_subscriptions']);
         $this->assertDatabaseHas('web_push_subscriptions', [
@@ -153,7 +186,7 @@ class NotificationOutboxWorkerTest extends TestCase
         $outbox = $this->enqueue($userId);
         $transport = new FakeWebPushTransport([]);
 
-        $stats = (new NotificationOutboxWorker($transport))->deliverBatch();
+        $stats = (new NotificationOutboxWorker($transport, new NotificationPreferenceService))->deliverBatch();
 
         $this->assertSame(1, $stats['no_subscriptions']);
         $this->assertSame([], $transport->calls);
@@ -175,7 +208,7 @@ class NotificationOutboxWorkerTest extends TestCase
             ['status' => 'retryable', 'error_code' => 'push_provider_unreachable'],
         ]);
 
-        $stats = (new NotificationOutboxWorker($transport))->deliverBatch();
+        $stats = (new NotificationOutboxWorker($transport, new NotificationPreferenceService))->deliverBatch();
 
         $this->assertSame(1, $stats['dead_lettered']);
         $this->assertDatabaseHas('notification_outbox', [
@@ -212,7 +245,7 @@ class NotificationOutboxWorkerTest extends TestCase
             ['status' => 'sent', 'error_code' => null],
         ]);
 
-        $stats = (new NotificationOutboxWorker($transport))->deliverBatch();
+        $stats = (new NotificationOutboxWorker($transport, new NotificationPreferenceService))->deliverBatch();
 
         $this->assertSame(1, $stats['sent']);
         $this->assertDatabaseHas('notification_outbox', [

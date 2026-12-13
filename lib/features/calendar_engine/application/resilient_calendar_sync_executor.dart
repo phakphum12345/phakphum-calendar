@@ -58,6 +58,10 @@ class ResilientCalendarSyncExecutor {
 
     await _historyRepository.save(history);
 
+    final readBackRequested =
+        plan.timeMin != null &&
+        plan.timeMax != null &&
+        (plan.expectedCommandsBySyncId.isNotEmpty || plan.deletes.isNotEmpty);
     final operations = <CalendarSyncOperationResult>[];
     final failedOperations = <FailedSyncOperation>[];
     var inserted = 0;
@@ -134,26 +138,24 @@ class ResilientCalendarSyncExecutor {
           type: CalendarSyncOperationType.delete,
           referenceId: operation.eventId,
           operation: () {
-            if (_gateway is ConditionalCalendarSyncGateway) {
-              final etag = operation.expectedEtag;
-              final syncId = operation.expectedSyncId;
-              if (etag == null) {
-                throw StateError(
-                  'Calendar delete is blocked because its preview has no provider ETag or managed identity.',
-                );
-              }
-              return (_gateway as ConditionalCalendarSyncGateway)
-                  .deleteConditionally(
-                    eventId: operation.eventId,
-                    calendarId: operation.calendarId,
-                    expectedEtag: etag,
-                    expectedSyncId: syncId,
-                  );
+            if (_gateway is! ConditionalCalendarSyncGateway) {
+              throw StateError(
+                'Calendar delete is blocked because the provider does not support conditional ETag writes.',
+              );
             }
-            return _gateway.delete(
-              eventId: operation.eventId,
-              calendarId: operation.calendarId,
-            );
+            final etag = operation.expectedEtag;
+            if (etag == null) {
+              throw StateError(
+                'Calendar delete is blocked because its preview has no provider ETag.',
+              );
+            }
+            return (_gateway as ConditionalCalendarSyncGateway)
+                .deleteConditionally(
+                  eventId: operation.eventId,
+                  calendarId: operation.calendarId,
+                  expectedEtag: etag,
+                  expectedSyncId: operation.expectedSyncId,
+                );
           },
         ),
       );
@@ -237,26 +239,24 @@ class ResilientCalendarSyncExecutor {
             type: CalendarSyncOperationType.update,
             referenceId: operation.command.syncId,
             operation: () {
-              if (_gateway is ConditionalCalendarSyncGateway) {
-                final etag = operation.expectedEtag;
-                final syncId = operation.expectedSyncId;
-                if (etag == null) {
-                  throw StateError(
-                    'Calendar update is blocked because its preview has no provider ETag or managed identity.',
-                  );
-                }
-                return (_gateway as ConditionalCalendarSyncGateway)
-                    .updateConditionally(
-                      eventId: operation.eventId,
-                      expectedEtag: etag,
-                      expectedSyncId: syncId,
-                      command: operation.command,
-                    );
+              if (_gateway is! ConditionalCalendarSyncGateway) {
+                throw StateError(
+                  'Calendar update is blocked because the provider does not support conditional ETag writes.',
+                );
               }
-              return _gateway.update(
-                eventId: operation.eventId,
-                command: operation.command,
-              );
+              final etag = operation.expectedEtag;
+              if (etag == null) {
+                throw StateError(
+                  'Calendar update is blocked because its preview has no provider ETag.',
+                );
+              }
+              return (_gateway as ConditionalCalendarSyncGateway)
+                  .updateConditionally(
+                    eventId: operation.eventId,
+                    expectedEtag: etag,
+                    expectedSyncId: operation.expectedSyncId,
+                    command: operation.command,
+                  );
             },
           ),
         );
@@ -285,6 +285,33 @@ class ResilientCalendarSyncExecutor {
         await executeDelete(operation);
       }
 
+      final readBackOperations = await _verifyReadBack(plan, operations);
+      operations
+        ..clear()
+        ..addAll(readBackOperations);
+      _reconcileFailedOperations(plan, historyId, operations, failedOperations);
+      await _updateOperationLedgerAfterReadBack(
+        lease,
+        operations,
+        readBackAttempted: readBackRequested,
+      );
+      inserted = operations
+          .where((operation) =>
+              operation.type == CalendarSyncOperationType.insert &&
+              operation.success)
+          .length;
+      updated = operations
+          .where((operation) =>
+              operation.type == CalendarSyncOperationType.update &&
+              operation.success)
+          .length;
+      deleted = operations
+          .where((operation) =>
+              operation.type == CalendarSyncOperationType.delete &&
+              operation.success)
+          .length;
+      failed = operations.where((operation) => !operation.success).length;
+
       final status = failed == 0
           ? SyncHistoryStatus.success
           : inserted + updated + deleted == 0
@@ -299,8 +326,11 @@ class ResilientCalendarSyncExecutor {
         deleted: deleted,
         failed: failed,
         message: failed == 0
-            ? 'Synchronization completed successfully.'
-            : 'Synchronization completed with $failed failed operation(s).',
+            ? readBackRequested
+                ? 'Synchronization completed and provider read-back verified every planned event.'
+                : 'Synchronization completed successfully; provider read-back was not requested.'
+            : 'Synchronization completed with $failed failed write/read-back operation(s).',
+        operations: _historyOperations(operations),
       );
 
       await failedRepository?.replaceForHistory(historyId, failedOperations);
@@ -317,6 +347,34 @@ class ResilientCalendarSyncExecutor {
         operations: operations,
       );
     } catch (_) {
+      if (operations.isNotEmpty) {
+        final readBackOperations = await _verifyReadBack(plan, operations);
+        operations
+          ..clear()
+          ..addAll(readBackOperations);
+        _reconcileFailedOperations(plan, historyId, operations, failedOperations);
+        await _updateOperationLedgerAfterReadBack(
+          lease,
+          operations,
+          readBackAttempted: readBackRequested,
+        );
+        inserted = operations
+            .where((operation) =>
+                operation.type == CalendarSyncOperationType.insert &&
+                operation.success)
+            .length;
+        updated = operations
+            .where((operation) =>
+                operation.type == CalendarSyncOperationType.update &&
+                operation.success)
+            .length;
+        deleted = operations
+            .where((operation) =>
+                operation.type == CalendarSyncOperationType.delete &&
+                operation.success)
+            .length;
+        failed = operations.where((operation) => !operation.success).length;
+      }
       final hasCompletedOperation = inserted + updated + deleted > 0;
       final leaseWasNotAcquired =
           coordination != null && plan.operationCount > 0 && lease == null;
@@ -334,6 +392,7 @@ class ResilientCalendarSyncExecutor {
                 ? 0
                 : plan.operationCount
             : failed + 1,
+        operations: _historyOperations(operations),
         message: invalidSharedScheduleIdentity
             ? 'Synchronization was blocked before Calendar writes because this preview has no stable Schedule ID.'
             : leaseWasNotAcquired
@@ -353,6 +412,419 @@ class ResilientCalendarSyncExecutor {
         } catch (_) {
           // The lease expires automatically if release cannot be confirmed.
         }
+      }
+    }
+  }
+
+  Future<List<CalendarSyncOperationResult>> _verifyReadBack(
+    CalendarSyncPlan plan,
+    List<CalendarSyncOperationResult> operations,
+  ) async {
+    final timeMin = plan.timeMin;
+    final timeMax = plan.timeMax;
+    if (timeMin == null ||
+        timeMax == null ||
+        (plan.expectedCommandsBySyncId.isEmpty && plan.deletes.isEmpty)) {
+      return List.unmodifiable(operations);
+    }
+
+    final needsLegacyReadBack = plan.deletes.any(
+      (operation) => operation.expectedSyncId == null,
+    );
+    List<ManagedCalendarEvent> managedEvents;
+    List<ManagedCalendarEvent> legacyEvents = const [];
+    try {
+      managedEvents = await _gateway.listManagedEvents(
+        timeMin: timeMin,
+        timeMax: timeMax,
+        calendarId: plan.calendarId,
+      );
+      if (needsLegacyReadBack) {
+        if (_gateway is ComparableCalendarEventGateway) {
+          legacyEvents =
+              await (_gateway as ComparableCalendarEventGateway)
+                  .listComparableLegacyEvents(
+                    timeMin: timeMin,
+                    timeMax: timeMax,
+                    calendarId: plan.calendarId,
+                  );
+        }
+      }
+    } catch (error) {
+      final failedResults = operations
+          .where((operation) =>
+              operation.type != CalendarSyncOperationType.verify)
+          .map(
+            (operation) => operation.copyWith(
+              success: false,
+              readBackVerified: false,
+              readBackEventId: null,
+              clearReadBackEventId: true,
+              message: _appendMessage(
+                operation.message,
+                'Provider read-back failed: $error',
+              ),
+            ),
+          )
+          .toList(growable: true);
+      final handledSyncIds = operations
+          .where(
+            (operation) =>
+                operation.type == CalendarSyncOperationType.insert ||
+                operation.type == CalendarSyncOperationType.update,
+          )
+          .map((operation) => operation.referenceId)
+          .toSet();
+      for (final syncId in plan.expectedCommandsBySyncId.keys) {
+        if (handledSyncIds.contains(syncId)) continue;
+        failedResults.add(
+          CalendarSyncOperationResult(
+            type: CalendarSyncOperationType.verify,
+            referenceId: syncId,
+            success: false,
+            readBackVerified: false,
+            message: 'Provider read-back failed: $error',
+          ),
+        );
+      }
+      for (final deletion in plan.deletes) {
+        final handled = operations.any(
+          (operation) =>
+              operation.type == CalendarSyncOperationType.delete &&
+              operation.referenceId == deletion.eventId,
+        );
+        if (handled) continue;
+        failedResults.add(
+          CalendarSyncOperationResult(
+            type: CalendarSyncOperationType.delete,
+            referenceId: deletion.eventId,
+            success: false,
+            providerEventId: deletion.eventId,
+            readBackVerified: false,
+            message: 'Provider read-back failed: $error',
+          ),
+        );
+      }
+      return List.unmodifiable(failedResults);
+    }
+
+    final verified = <CalendarSyncOperationResult>[];
+    final handledSyncIds = <String>{};
+    final handledDeleteIds = <String>{};
+    final expectedSyncIds = plan.expectedCommandsBySyncId.keys.toSet();
+    final plannedDeleteIds = plan.deletes.map((item) => item.eventId).toSet();
+
+    for (final operation in operations) {
+      if (operation.type == CalendarSyncOperationType.verify) continue;
+      if (operation.type == CalendarSyncOperationType.insert ||
+          operation.type == CalendarSyncOperationType.update) {
+        final command = plan.expectedCommandsBySyncId[operation.referenceId];
+        if (command == null) {
+          verified.add(operation);
+          continue;
+        }
+        final matches = managedEvents
+            .where((event) => event.syncId == command.syncId)
+            .toList(growable: false);
+        final event = matches.length == 1 ? matches.single : null;
+        final contentMatches = event != null && _matchesCommand(event, command);
+        final idMatches = event != null &&
+            (operation.providerEventId == null ||
+                operation.providerEventId == event.eventId);
+        final readBackVerified = contentMatches && idMatches;
+        handledSyncIds.add(command.syncId);
+        verified.add(
+          operation.copyWith(
+            success: readBackVerified,
+            providerEventId: event?.eventId ?? operation.providerEventId,
+            readBackVerified: readBackVerified,
+            readBackEventId: event?.eventId,
+            clearReadBackEventId: event == null,
+            message: readBackVerified
+                ? _appendMessage(
+                    operation.message,
+                    'Provider read-back verified Event ID ${event.eventId}.',
+                  )
+                : _appendMessage(
+                    operation.message,
+                    matches.isEmpty
+                        ? 'Provider read-back is missing the expected event.'
+                        : matches.length > 1
+                        ? 'Provider read-back found duplicate events for this Sync ID.'
+                        : !contentMatches
+                        ? 'Provider read-back does not match the confirmed event content.'
+                        : 'Provider read-back Event ID differs from the write result.',
+                  ),
+          ),
+        );
+        continue;
+      }
+
+      if (operation.type == CalendarSyncOperationType.delete) {
+        final stillPresent = managedEvents.any(
+              (event) => event.eventId == operation.referenceId,
+            ) ||
+            legacyEvents.any(
+              (event) => event.eventId == operation.referenceId,
+            );
+        final matchingDeletes = plan.deletes
+            .where((deletion) => deletion.eventId == operation.referenceId)
+            .toList(growable: false);
+        final canVerifyLegacyDelete = matchingDeletes.length == 1 &&
+            (matchingDeletes.single.expectedSyncId != null ||
+                _gateway is ComparableCalendarEventGateway);
+        final readBackVerified = !stillPresent && canVerifyLegacyDelete;
+        handledDeleteIds.add(operation.referenceId);
+        verified.add(
+          operation.copyWith(
+            success: readBackVerified,
+            providerEventId: operation.referenceId,
+            readBackVerified: readBackVerified,
+            readBackEventId: null,
+            clearReadBackEventId: true,
+            message: readBackVerified
+                ? _appendMessage(
+                    operation.message,
+                    'Provider read-back confirmed Event ID ${operation.referenceId} is absent.',
+                  )
+                : _appendMessage(
+                    operation.message,
+                    stillPresent
+                        ? 'Provider read-back still finds the deleted Event ID.'
+                        : 'Provider cannot verify this legacy deletion.',
+                  ),
+          ),
+        );
+        continue;
+      }
+
+      verified.add(operation);
+    }
+
+    for (final entry in plan.expectedCommandsBySyncId.entries) {
+      if (handledSyncIds.contains(entry.key)) continue;
+      final matches = managedEvents
+          .where((event) => event.syncId == entry.key)
+          .toList(growable: false);
+      final event = matches.length == 1 ? matches.single : null;
+      final readBackVerified =
+          event != null && _matchesCommand(event, entry.value);
+      verified.add(
+        CalendarSyncOperationResult(
+          type: CalendarSyncOperationType.verify,
+          referenceId: entry.key,
+          success: readBackVerified,
+          providerEventId: event?.eventId,
+          readBackVerified: readBackVerified,
+          readBackEventId: event?.eventId,
+          message: readBackVerified
+              ? 'Unchanged event read-back verified.'
+              : matches.isEmpty
+              ? 'Expected unchanged event is missing from provider read-back.'
+              : matches.length > 1
+              ? 'Provider read-back found duplicate events for this Sync ID.'
+              : 'Unchanged event no longer matches the approved schedule.',
+        ),
+      );
+    }
+
+    for (final deletion in plan.deletes) {
+      if (handledDeleteIds.contains(deletion.eventId)) continue;
+      final stillPresent = managedEvents.any(
+            (event) => event.eventId == deletion.eventId,
+          ) ||
+          legacyEvents.any(
+            (event) => event.eventId == deletion.eventId,
+          );
+      final canVerifyLegacyDelete =
+          deletion.expectedSyncId != null ||
+          _gateway is ComparableCalendarEventGateway;
+      final readBackVerified = !stillPresent && canVerifyLegacyDelete;
+      verified.add(
+        CalendarSyncOperationResult(
+          type: CalendarSyncOperationType.delete,
+          referenceId: deletion.eventId,
+          success: readBackVerified,
+          providerEventId: deletion.eventId,
+          readBackVerified: readBackVerified,
+          message: readBackVerified
+              ? 'Provider read-back confirmed Event ID ${deletion.eventId} is absent.'
+              : stillPresent
+              ? 'Provider read-back still finds the planned deletion.'
+              : 'Provider cannot verify this legacy deletion.',
+        ),
+      );
+    }
+
+    for (final event in managedEvents) {
+      if (expectedSyncIds.contains(event.syncId) ||
+          plannedDeleteIds.contains(event.eventId)) {
+        continue;
+      }
+      verified.add(
+        CalendarSyncOperationResult(
+          type: CalendarSyncOperationType.verify,
+          referenceId: event.syncId,
+          success: false,
+          providerEventId: event.eventId,
+          readBackVerified: false,
+          readBackEventId: event.eventId,
+          message: 'Unexpected managed event remains outside the approved plan.',
+        ),
+      );
+    }
+
+    return List.unmodifiable(verified);
+  }
+
+  bool _matchesCommand(
+    ManagedCalendarEvent event,
+    CalendarSyncCommand command,
+  ) {
+    String normalize(String? value) =>
+        (value ?? '').replaceAll('\\r\\n', '\\n').trim();
+    return event.syncId == command.syncId &&
+        event.title.trim() == command.title.trim() &&
+        event.start.isAtSameMomentAs(command.start) &&
+        event.end.isAtSameMomentAs(command.end) &&
+        normalize(event.description) == normalize(command.description) &&
+        event.colorId == command.colorId;
+  }
+
+  String _appendMessage(String? original, String next) {
+    if (original == null || original.trim().isEmpty) return next;
+    return '$original; $next';
+  }
+
+  List<SyncHistoryOperation> _historyOperations(
+    List<CalendarSyncOperationResult> operations,
+  ) => List.unmodifiable(
+    operations
+        .map(
+          (operation) => SyncHistoryOperation(
+            type: operation.type.name,
+            referenceId: operation.referenceId,
+            success: operation.success,
+            message: operation.message,
+            providerEventId: operation.providerEventId,
+            attempts: operation.attempts,
+            readBackVerified: operation.readBackVerified,
+            readBackEventId: operation.readBackEventId,
+          ),
+        )
+        .toList(growable: false),
+  );
+
+  void _reconcileFailedOperations(
+    CalendarSyncPlan plan,
+    String historyId,
+    List<CalendarSyncOperationResult> operations,
+    List<FailedSyncOperation> failedOperations,
+  ) {
+    failedOperations.removeWhere(
+      (failure) => operations.any(
+        (operation) =>
+            operation.type == failure.type &&
+            operation.referenceId == failure.referenceId &&
+            operation.success,
+      ),
+    );
+    for (final operation in operations.where(
+      (item) =>
+          !item.success && item.type != CalendarSyncOperationType.verify,
+    )) {
+      if (failedOperations.any(
+        (failure) =>
+            failure.type == operation.type &&
+            failure.referenceId == operation.referenceId,
+      )) {
+        continue;
+      }
+      switch (operation.type) {
+        case CalendarSyncOperationType.insert:
+          final command = plan.inserts.firstWhere(
+            (item) => item.syncId == operation.referenceId,
+          );
+          failedOperations.add(
+            FailedSyncOperation(
+              historyId: historyId,
+              type: operation.type,
+              referenceId: operation.referenceId,
+              attempts: operation.attempts,
+              command: command,
+              message: operation.message,
+            ),
+          );
+          break;
+        case CalendarSyncOperationType.update:
+          final update = plan.updates.firstWhere(
+            (item) => item.command.syncId == operation.referenceId,
+          );
+          failedOperations.add(
+            FailedSyncOperation(
+              historyId: historyId,
+              type: operation.type,
+              referenceId: operation.referenceId,
+              attempts: operation.attempts,
+              command: update.command,
+              eventId: update.eventId,
+              expectedEtag: update.expectedEtag,
+              expectedSyncId: update.expectedSyncId,
+              message: operation.message,
+            ),
+          );
+          break;
+        case CalendarSyncOperationType.delete:
+          final deletion = plan.deletes.firstWhere(
+            (item) => item.eventId == operation.referenceId,
+          );
+          failedOperations.add(
+            FailedSyncOperation(
+              historyId: historyId,
+              type: operation.type,
+              referenceId: operation.referenceId,
+              attempts: operation.attempts,
+              eventId: deletion.eventId,
+              calendarId: deletion.calendarId,
+              expectedEtag: deletion.expectedEtag,
+              expectedSyncId: deletion.expectedSyncId,
+              message: operation.message,
+            ),
+          );
+          break;
+        case CalendarSyncOperationType.verify:
+          break;
+      }
+    }
+  }
+
+  Future<void> _updateOperationLedgerAfterReadBack(
+    CalendarSyncLease? lease,
+    List<CalendarSyncOperationResult> operations, {
+    required bool readBackAttempted,
+  }) async {
+    final gateway = coordinationGateway;
+    if (gateway == null || lease == null || !readBackAttempted) return;
+    for (final operation in operations) {
+      if (operation.type == CalendarSyncOperationType.verify) {
+        continue;
+      }
+      try {
+        await gateway.updateOperation(
+          lease: lease,
+          operationKey: _ledgerOperationKey(
+            operation.type,
+            operation.referenceId,
+          ),
+          status: operation.success ? 'succeeded' : 'failed',
+          attemptCount: operation.attempts,
+          providerEventId:
+              operation.readBackEventId ?? operation.providerEventId,
+          lastError: operation.success ? null : 'provider_readback_failed',
+        );
+      } catch (_) {
+        // The local history still records the read-back result; the lease
+        // expires if the backend ledger cannot be updated.
       }
     }
   }

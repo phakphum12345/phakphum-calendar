@@ -5,7 +5,7 @@ import '../../../../services/drive_ownership_service.dart';
 import '../../domain/google_sheets_import_info.dart';
 import '../../domain/worksheet_info.dart';
 
-/// Dialog that lets the user choose a Google Sheet owned by the active account.
+/// Dialog that lets the user choose a Google Sheet readable by the active account.
 class OwnedGoogleSheetPickerDialog extends StatelessWidget {
   const OwnedGoogleSheetPickerDialog({required this.sheets, super.key});
 

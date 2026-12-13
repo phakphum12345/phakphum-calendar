@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -94,7 +95,7 @@ class OrganizationController
                 }
             });
         } catch (QueryException $exception) {
-            if (! $this->isUniqueConstraintViolation($exception)) {
+            if ($this->isUniqueConstraintViolation($exception) === false) {
                 throw $exception;
             }
 
@@ -310,7 +311,7 @@ class OrganizationController
             }
             $reactivated = $result['reactivated'];
         } catch (QueryException $exception) {
-            if (! $this->isUniqueConstraintViolation($exception)) {
+            if ($this->isUniqueConstraintViolation($exception) === false) {
                 throw $exception;
             }
 
@@ -625,7 +626,7 @@ class OrganizationController
                 ], $existing === null ? 201 : 200);
             });
         } catch (QueryException $exception) {
-            if (! $this->isUniqueConstraintViolation($exception)) {
+            if ($this->isUniqueConstraintViolation($exception) === false) {
                 throw $exception;
             }
 
@@ -762,7 +763,7 @@ class OrganizationController
                 ];
             });
         } catch (QueryException $exception) {
-            if (! $this->isUniqueConstraintViolation($exception)) {
+            if ($this->isUniqueConstraintViolation($exception) === false) {
                 throw $exception;
             }
 
@@ -788,7 +789,7 @@ class OrganizationController
             $organizationId,
             $requestId,
             $actorUserId,
-        ): ?\Illuminate\Support\Carbon {
+        ): ?Carbon {
             $reviewer = $this->lockManager($actorUserId, $organizationId);
             $application = DB::table('organization_join_requests')
                 ->where('id', $requestId)

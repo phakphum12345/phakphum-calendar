@@ -1,6 +1,8 @@
 import 'package:excel/excel.dart' as excel;
 import 'package:file_picker/file_picker.dart';
 
+import 'xlsx_workbook_metadata_reader.dart';
+
 import '../domain/excel_cell.dart';
 import '../domain/excel_row.dart';
 import '../domain/import_error.dart';
@@ -11,14 +13,22 @@ import '../domain/worksheet_info.dart';
 typedef ExcelFilePicker = Future<ImportFile?> Function();
 
 class ExcelReaderService {
-  ExcelReaderService({this.filePicker});
+  ExcelReaderService({
+    this.filePicker,
+    XlsxWorkbookMetadataReader? metadataReader,
+  }) : _metadataReader = metadataReader ?? const XlsxWorkbookMetadataReader();
 
   static const supportedExtension = 'xlsx';
   static const maxFileSizeInBytes = 15 * 1024 * 1024;
   static const maxPreviewRows = 50;
 
   final ExcelFilePicker? filePicker;
+  final XlsxWorkbookMetadataReader _metadataReader;
   excel.Excel? _workbook;
+  Map<String, XlsxWorksheetMetadata> _worksheetMetadata = const {};
+  List<String> _metadataWarnings = const [];
+  List<WorkbookDefinedNameInfo> _definedNames = const [];
+  bool? _date1904;
 
   Future<ImportFile?> pickFile() async {
     if (filePicker != null) return filePicker!();
@@ -52,6 +62,30 @@ class ExcelReaderService {
     }
 
     try {
+      final metadata = _metadataReader.read(file.bytes);
+      _worksheetMetadata = metadata.worksheets;
+      _metadataWarnings = [...metadata.warnings];
+      _definedNames = [
+        for (final item in metadata.definedNames)
+          WorkbookDefinedNameInfo(
+            name: item.name,
+            formula: item.formula,
+            localSheetId: item.localSheetId,
+            hidden: item.hidden,
+          ),
+      ];
+      if (_definedNames.isNotEmpty) {
+        _metadataWarnings.add(
+          'Workbook มี Defined Names ${_definedNames.length} รายการ; เก็บเป็น metadata เท่านั้นและไม่ใช้แทนการตรวจต้นฉบับ',
+        );
+      }
+      _date1904 = metadata.date1904;
+      if (_date1904 == null) {
+        _metadataWarnings.add(
+          'ไม่สามารถยืนยันระบบวันที่ 1900/1904 จาก Workbook ได้; '
+          'เซลล์วันที่จะไม่ถูกนำไปตีความเป็นวันปฏิบัติงาน',
+        );
+      }
       _workbook = excel.Excel.decodeBytes(file.bytes);
       final worksheets = getWorksheets();
       if (worksheets.isEmpty) {
@@ -62,11 +96,20 @@ class ExcelReaderService {
           ),
         );
       }
-      return WorkbookInfo(file: file, worksheets: worksheets);
+      return WorkbookInfo(
+        file: file,
+        worksheets: worksheets,
+        metadataWarnings: _metadataWarnings,
+        definedNames: _definedNames,
+      );
     } on ExcelReaderException {
       rethrow;
     } catch (_) {
       _workbook = null;
+      _worksheetMetadata = const {};
+      _metadataWarnings = const [];
+      _definedNames = const [];
+      _date1904 = null;
       throw const ExcelReaderException(
         ImportError(
           code: ImportErrorCode.invalidWorkbook,
@@ -87,6 +130,8 @@ class ExcelReaderService {
   }
 
   WorksheetInfo _worksheetInfo(String name, excel.Sheet sheet) {
+    final metadata = _worksheetMetadata[name] ??
+        const XlsxWorksheetMetadata();
     final mergedCells = _mergedCellAnchors(sheet).keys;
     final mergedRowCount = mergedCells.fold<int>(
       0,
@@ -109,6 +154,9 @@ class ExcelReaderService {
       name: name,
       rowCount: rowCount,
       columnCount: columnCount,
+      visibility: metadata.visibility,
+      hiddenRowIndexes: metadata.hiddenRowIndexes,
+      hiddenColumnIndexes: metadata.hiddenColumnIndexes,
     );
   }
 
@@ -165,9 +213,24 @@ class ExcelReaderService {
                 ExcelCell(
                   rowIndex: rowIndex,
                   columnIndex: columnIndex,
-                  value: columnIndex < rowCells.length
-                      ? _cellValue(rowCells[columnIndex]?.value)
-                      : null,
+                  value: _cellValueWithFormulaCache(
+                    rowIndex: rowIndex,
+                    columnIndex: columnIndex,
+                    cellValue: columnIndex < rowCells.length
+                        ? rowCells[columnIndex]?.value
+                        : null,
+                    worksheetMetadata: _worksheetMetadata[worksheet.name],
+                  ),
+                  formula: _formulaForCell(
+                    rowIndex: rowIndex,
+                    columnIndex: columnIndex,
+                    cellValue: columnIndex < rowCells.length
+                        ? rowCells[columnIndex]?.value
+                        : null,
+                    worksheetMetadata: _worksheetMetadata[worksheet.name],
+                  ),
+                  sourceCellType: _worksheetMetadata[worksheet.name]
+                      ?.cellTypesByA1[_a1Address(rowIndex, columnIndex)],
                   backgroundColorValue: columnIndex < rowCells.length
                       ? _backgroundColor(rowCells[columnIndex])
                       : null,
@@ -256,16 +319,87 @@ class ExcelReaderService {
     return 0xFF000000 | (color.colorInt & 0xFFFFFF);
   }
 
+  String _a1Address(int rowIndex, int columnIndex) {
+    var value = columnIndex + 1;
+    var letters = '';
+    while (value > 0) {
+      final remainder = (value - 1) % 26;
+      letters = String.fromCharCode(65 + remainder) + letters;
+      value = (value - 1) ~/ 26;
+    }
+    return '$letters${rowIndex + 1}';
+  }
+
+  XlsxFormulaCellMetadata? _formulaMetadataForCell({
+    required int rowIndex,
+    required int columnIndex,
+    required XlsxWorksheetMetadata? worksheetMetadata,
+    required excel.CellValue? cellValue,
+  }) {
+    final metadata = worksheetMetadata?.formulaCellsByA1[_a1Address(rowIndex, columnIndex)];
+    if (metadata != null) return metadata;
+    if (cellValue case excel.FormulaCellValue()) {
+      return XlsxFormulaCellMetadata(
+        formula: cellValue.formula,
+        cachedValue: null,
+        cellType: null,
+      );
+    }
+    return null;
+  }
+
+  String? _formulaForCell({
+    required int rowIndex,
+    required int columnIndex,
+    required excel.CellValue? cellValue,
+    required XlsxWorksheetMetadata? worksheetMetadata,
+  }) => _formulaMetadataForCell(
+    rowIndex: rowIndex,
+    columnIndex: columnIndex,
+    cellValue: cellValue,
+    worksheetMetadata: worksheetMetadata,
+  )?.formula;
+
+  Object? _cellValueWithFormulaCache({
+    required int rowIndex,
+    required int columnIndex,
+    required excel.CellValue? cellValue,
+    required XlsxWorksheetMetadata? worksheetMetadata,
+  }) {
+    final formula = _formulaMetadataForCell(
+      rowIndex: rowIndex,
+      columnIndex: columnIndex,
+      cellValue: cellValue,
+      worksheetMetadata: worksheetMetadata,
+    );
+    if (formula != null) return formula.cachedValue;
+    return _cellValue(cellValue);
+  }
+
+  DateTime _adjustDateSystem(DateTime value) => _date1904 == true
+      ? value.add(const Duration(days: 1462))
+      : value;
+
   Object? _cellValue(excel.CellValue? value) => switch (value) {
     null => null,
     excel.TextCellValue() => value.value.text,
     excel.IntCellValue() => value.value,
     excel.DoubleCellValue() => value.value,
     excel.BoolCellValue() => value.value,
-    excel.DateCellValue() => value.asDateTimeLocal(),
-    excel.DateTimeCellValue() => value.asDateTimeLocal(),
+    excel.DateCellValue() => _date1904 == null
+        ? null
+        : excel.DateCellValue.fromDateTime(
+            _adjustDateSystem(value.asDateTimeUtc()),
+          ),
+    excel.DateTimeCellValue() => _date1904 == null
+        ? null
+        : excel.DateTimeCellValue.fromDateTime(
+            _adjustDateSystem(value.asDateTimeUtc()),
+          ),
     excel.TimeCellValue() => value.asDuration(),
-    excel.FormulaCellValue() => value.formula,
+    // Formula text is provenance, not a shift assignment. If OOXML has no
+    // cached result, retain null rather than parsing the expression as data.
+    excel.FormulaCellValue() => null,
   };
 }
 

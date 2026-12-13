@@ -14,6 +14,8 @@ The browser subscription bridge, service worker, authenticated subscription API,
 - `NotificationOutboxWorker` claims with leases and per-row claim tokens, reclaims stale work, retries with bounded backoff, and dead-letters permanent/exhausted work. Per-subscription delivery rows prevent successful devices from being resent.
 - `php artisan notifications:deliver --limit=50` is scheduled every minute with overlap protection.
 - The in-app notification center provides a per-device opt-in/out control and permission/configuration status.
+- An authenticated, owner-scoped notification delivery-history endpoint and Flutter history card expose status, attempts and aggregate per-device outcomes without returning push endpoints, subscription keys or raw payload URLs. A provider-accepted `sent` status is not represented as proof that a device displayed the notification.
+- Per-category preferences are owner-scoped and enforced by the outbox worker before any push transport call. Disabling a category records a terminal `suppressed` outbox outcome rather than sending or misreporting it as a provider failure.
 
 ## Required configuration
 
@@ -31,7 +33,8 @@ Generate a key pair with `php artisan notifications:vapid-keys`. The private key
 - Production VAPID keys and scheduler are not verified as deployed configuration.
 - No real browser/device delivery has been proven on the deployed backend. Unit/feature tests do not prove provider acceptance or delivery while the app is closed.
 - Verify click navigation, denied permission, expired endpoint cleanup, browser restart, provider throttling and multi-worker contention in a controlled live environment.
-- Per-notification delivery/failure history is not yet exposed in the Flutter UI.
+- Real provider delivery and device display remain distinct: history reports provider acceptance and per-device worker outcomes, not proof that the operating system displayed a notification.
+- Scheduled roster reminders are not yet implemented; no reminder category is exposed until the scheduler and time-zone-aware idempotency path exist.
 - Scheduled assignment reminders and user reminder preferences are not yet connected to the outbox.
 - Native local/background notifications on Android, iOS, macOS, Windows and Linux are not implemented/verified; Web Push support must not be generalized to those targets.
 
