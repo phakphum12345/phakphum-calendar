@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:http/http.dart' as http;
 
 import '../domain/entities/shift_template.dart';
@@ -64,9 +64,25 @@ class RosterTimelineGenerator {
     );
     final templates = List<ShiftTemplate>.unmodifiable(shiftTemplates);
 
-    // Workbook scanning and shift conversion are CPU-bound. Run the complete
-    // historical parse off the UI isolate instead of merely yielding between
-    // synchronous parser calls.
+    // Native platforms can run the workbook scanner in a worker isolate.
+    // Flutter Web's compute() runs on the browser's main event loop, so use a
+    // cooperative per-revision fallback to let rendering/input proceed
+    // between historical workbook scans.
+    if (kIsWeb) {
+      final revisions = <RosterRevisionShifts>[];
+      final warnings = <String>[];
+      for (final document in revisionDocuments) {
+        final parsed = _parseDocument(document);
+        revisions.add(parsed.revision);
+        warnings.addAll(parsed.warnings);
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      return RosterTimelineGenerationReport(
+        timelines: buildRosterAssignmentTimelines(revisions),
+        warnings: List.unmodifiable(warnings),
+      );
+    }
+
     return compute(
       _generateTimelineReportInBackground,
       _TimelineGenerationRequest(

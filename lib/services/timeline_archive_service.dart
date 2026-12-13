@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/shift.dart';
@@ -85,13 +85,24 @@ class TimelineArchiveService {
         ),
     ];
 
-    // SharedPreferences remains on the UI isolate, but decoding large JSON
-    // snapshots and constructing their model graph happens in a worker isolate.
-    final decoded = await compute(
-      _decodeTimelineRevisionRecords,
-      rawRecords,
-      debugLabel: 'timeline-archive-decode',
-    );
+    // SharedPreferences remains on the UI isolate. Native platforms decode
+    // the JSON/model graph in a worker isolate; Flutter Web's compute() uses
+    // the browser event loop, so decode cooperatively between browser frames.
+    final List<_TimelineArchiveReadResult> decoded;
+    if (kIsWeb) {
+      final results = <_TimelineArchiveReadResult>[];
+      for (final record in rawRecords) {
+        results.add(_decodeTimelineRevisionRecord(record));
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      decoded = results;
+    } else {
+      decoded = await compute(
+        _decodeTimelineRevisionRecords,
+        rawRecords,
+        debugLabel: 'timeline-archive-decode',
+      );
+    }
     final documents = <RosterRevisionDocument>[];
     for (final result in decoded) {
       final document = result.document;
