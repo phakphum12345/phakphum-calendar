@@ -357,10 +357,11 @@ void main() {
       );
       expect(section.startDate, DateTime(2026, 7, 16));
       expect(section.endDate, DateTime(2026, 8, 15));
-      expect(
-        section.dateAnomalies.map((anomaly) => anomaly.code),
-        contains('heading_month_mismatch'),
+      final headingMismatch = section.dateAnomalies.singleWhere(
+        (anomaly) => anomaly.code == 'heading_month_mismatch',
       );
+      expect(headingMismatch.rowIndex, 55);
+      expect(headingMismatch.columnIndex, 1);
       expect(section.hasBlockingDateAnomalies, isTrue);
       expect(
         section.sourceCells
