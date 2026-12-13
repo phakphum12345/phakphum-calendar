@@ -48,8 +48,8 @@ class RosterTimelineGenerator {
     );
   }
 
-  /// Parse cached revision documents in small batches, yielding between
-  /// revisions so a large history does not monopolize the UI isolate.
+  /// Parse cached revision documents away from the UI isolate where the
+  /// platform supports background isolates.
   Future<Map<String, RosterAssignmentTimeline>> generateFromDocumentsAsync(
     Iterable<RosterRevisionDocument> documents,
   ) async =>
