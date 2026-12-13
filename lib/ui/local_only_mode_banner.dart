@@ -15,11 +15,11 @@ class LocalOnlyModeBanner extends StatelessWidget {
     final isThai = Localizations.localeOf(context).languageCode == 'th';
     final fullMessage = switch ((isThai, shiftPayBackendConfigured)) {
       (true, true) =>
-        'โหมดตารางในเครื่อง: ตารางเวรและการตั้งค่าตารางยังอยู่ในอุปกรณ์นี้ แต่ข้อมูลค่าตอบแทนและการยืนยันการปฏิบัติงานบันทึกผ่าน Backend ส่วนกลาง',
+        'โหมดตารางในเครื่อง: ตารางเวรและการตั้งค่าตารางยังอยู่ในอุปกรณ์นี้ และตั้งค่าปลายทาง Backend สำหรับข้อมูลค่าตอบแทนและการยืนยันการปฏิบัติงานแล้ว',
       (true, false) =>
         'โหมดใช้งานในเครื่อง: ตารางเวรและการตั้งค่าจะบันทึกไว้ในอุปกรณ์นี้เท่านั้น ฟังก์ชันองค์กรและข้อมูลส่วนกลางยังไม่พร้อมใช้งาน',
       (false, true) =>
-        'Local Schedule mode: schedules and schedule settings stay on this device. Compensation and work-confirmation records use the shared backend.',
+        'Local Schedule mode: schedules and schedule settings stay on this device. A shared backend endpoint is configured for compensation and work confirmations; successful connection is confirmed when requests complete.',
       (false, false) =>
         'Local-only mode: schedules and settings are stored on this device. Organization and shared-server features are unavailable.',
     };
