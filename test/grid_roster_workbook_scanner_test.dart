@@ -1029,6 +1029,25 @@ void main() {
       isTrue,
     );
 
+    final portableSection = report.sections.firstWhere(
+      (section) =>
+          section.sourceSheetTitle == '16 พย 69-15 ธค 69' &&
+          section.headerRowIndex == 3,
+    );
+    expect(portableSection.dateColumns, hasLength(15));
+    expect(
+      portableSection.dateAnomalies.any(
+        (anomaly) => anomaly.code == 'day_sequence_mismatch',
+      ),
+      isTrue,
+    );
+    expect(
+      portableSection.dateAnomalies.any(
+        (anomaly) => anomaly.code == 'missing_dates',
+      ),
+      isTrue,
+    );
+
     final usClinic = report.sections.firstWhere(
       (section) =>
           section.sourceSheetTitle == '16 ธค 69 - 15 มค 70' &&
