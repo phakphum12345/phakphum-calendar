@@ -51,31 +51,45 @@ for configured_origin in "$SHIFT_PAY_ORIGIN" "$ORGANIZATION_ORIGIN"; do
       exit 1
     fi
 
-    echo "Checking CORS preflight for $FRONTEND_ORIGIN on $protected_route."
-    curl --silent --show-error --dump-header /tmp/laravel-cors-headers.txt \
-      --output /dev/null --request OPTIONS \
-      --header "Origin: $FRONTEND_ORIGIN" \
-      --header "Access-Control-Request-Method: GET" \
-      --header "Access-Control-Request-Headers: authorization,content-type" \
-      "$API_BASE_URL$protected_route"
-    if ! grep --ignore-case --fixed-strings \
-      "access-control-allow-origin: $FRONTEND_ORIGIN" \
-      /tmp/laravel-cors-headers.txt >/dev/null; then
-      echo "::error::Laravel CORS does not allow the deployed GitHub Pages origin on $protected_route."
-      exit 1
+    if [[ "$protected_route" == "/api/v1/shift-pay/profile" ]]; then
+      requested_methods=(GET POST PUT)
+    else
+      requested_methods=(GET)
     fi
-    if ! grep --ignore-case --extended-regexp \
-      '^access-control-allow-headers:.*authorization' \
-      /tmp/laravel-cors-headers.txt >/dev/null; then
-      echo "::error::Laravel CORS does not allow the Authorization header on $protected_route."
-      exit 1
-    fi
-    if ! grep --ignore-case --extended-regexp \
-      '^access-control-allow-methods:.*GET' \
-      /tmp/laravel-cors-headers.txt >/dev/null; then
-      echo "::error::Laravel CORS does not allow GET on $protected_route."
-      exit 1
-    fi
+
+    for requested_method in "${requested_methods[@]}"; do
+      echo "Checking CORS preflight for $FRONTEND_ORIGIN on $protected_route ($requested_method)."
+      preflight_status="$(curl --silent --show-error --dump-header /tmp/laravel-cors-headers.txt \
+        --output /dev/null --write-out '%{http_code}' --request OPTIONS \
+        --header "Origin: $FRONTEND_ORIGIN" \
+        --header "Access-Control-Request-Method: $requested_method" \
+        --header "Access-Control-Request-Headers: authorization,content-type,idempotency-key" \
+        "$API_BASE_URL$protected_route")"
+      if [[ "$preflight_status" != "200" && "$preflight_status" != "204" ]]; then
+        echo "::error::CORS preflight for $requested_method $protected_route returned HTTP $preflight_status."
+        exit 1
+      fi
+      if ! grep --ignore-case --fixed-strings \
+        "access-control-allow-origin: $FRONTEND_ORIGIN" \
+        /tmp/laravel-cors-headers.txt >/dev/null; then
+        echo "::error::Laravel CORS does not allow the deployed GitHub Pages origin on $protected_route."
+        exit 1
+      fi
+      for requested_header in authorization content-type idempotency-key; do
+        if ! grep --ignore-case --extended-regexp \
+          "^access-control-allow-headers:.*$requested_header" \
+          /tmp/laravel-cors-headers.txt >/dev/null; then
+          echo "::error::Laravel CORS does not allow $requested_header on $protected_route."
+          exit 1
+        fi
+      done
+      if ! grep --ignore-case --extended-regexp \
+        "^access-control-allow-methods:.*$requested_method" \
+        /tmp/laravel-cors-headers.txt >/dev/null; then
+        echo "::error::Laravel CORS does not allow $requested_method on $protected_route."
+        exit 1
+      fi
+    done
   done
 done
 
