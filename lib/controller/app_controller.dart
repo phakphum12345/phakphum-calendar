@@ -1922,9 +1922,16 @@ class AppController extends ChangeNotifier implements ControllerState {
       _pendingCalendarWorkflow = await _createPreparedCalendarWorkflow();
       final warnings =
           _pendingCalendarWorkflow!.validationResult?.warnings.length ?? 0;
-      status = warnings == 0
-          ? 'ตรวจสอบแล้ว พร้อมยืนยันการซิงก์'
-          : 'ตรวจสอบแล้ว พบคำเตือน $warnings รายการ พร้อมให้ผู้ใช้ยืนยัน';
+      final timelineContextNotice =
+          _loadedTimelineScope != null && _loadedRevisionCount == 0
+          ? 'ยังไม่ได้โหลด Timeline ย้อนหลัง; Preview นี้ใช้ข้อมูลผู้ปฏิบัติงานจากชีตปัจจุบัน'
+          : null;
+      status = [
+        warnings == 0
+            ? 'ตรวจสอบแล้ว พร้อมยืนยันการซิงก์'
+            : 'ตรวจสอบแล้ว พบคำเตือน $warnings รายการ พร้อมให้ผู้ใช้ยืนยัน',
+        if (timelineContextNotice != null) timelineContextNotice,
+      ].join(' • ');
     });
   }
 
