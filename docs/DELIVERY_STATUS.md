@@ -1,6 +1,14 @@
 # Delivery Status
 
-## Current repository snapshot — 2026-12-10
+## Live repository snapshot — 2026-12-14
+
+- Verified production `main` SHA: `2a86e439fa36ee1122f3436f0858d6be14cfd148`.
+- PR #359 and PR #371 are merged. PR #370 is the only open PR at this snapshot; base `2a86e439fa36ee1122f3436f0858d6be14cfd148`, head `3a74c0468d3ed2e5ba934dd0f343ff8ddc10e413`.
+- Exact-head PR #370: Windows, Android, Web, Linux, Dependency Security, Dart Format Audit, Auto Detect CI and Linux POSIX/launcher smoke checks passed at the latest poll; macOS/iOS, Windows PowerShell runtime and Pull Request Gate were still pending/running. No failure reported at that poll. Re-fetch before any merge decision.
+- Post-merge #371: Windows, Android, iOS, macOS, Linux and core runtime/format/security checks passed at the latest poll; Web Pages deployment and Final Gate were still running.
+- GitHub Pages publication is distinct from Laravel backend deployment. No live Laravel health/auth/CORS/database acceptance, live Google Calendar account write/read-back, non-owner OAuth, real device notification receipt, signed clean-device install or public deployed-SHA verification is claimed.
+- Production Calendar path is `calendar_engine`; provider sync-token/410 incremental recovery is not implemented. `SHIFT_PAY_API_BASE_URL` is separate from `ORGANIZATION_API_BASE_URL`; local Schedule data must not be switched to remote mode before migration/restore acceptance.
+- The dated snapshots below are historical and must not override this live snapshot.
 
 - Verified production `main` SHA: `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`; the integration PR base matches this SHA.
 - Integration branch: `completion/full-e2e-2026`; PR #359 remains Open / Draft and is not merged. The exact current head is recorded in PR #359 and master tracker Issue #358; do not use prior-head checks as current evidence.
