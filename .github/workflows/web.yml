@@ -85,6 +85,15 @@ jobs:
             --dart-define=SHIFT_PAY_API_BASE_URL="$SHIFT_PAY_API_BASE_URL" \
             --dart-define=WEB_PUSH_VAPID_PUBLIC_KEY="$WEB_PUSH_VAPID_PUBLIC_KEY"
 
+      - name: Verify configured Laravel backend readiness and CORS
+        if: vars.SHIFT_PAY_API_BASE_URL != '' || vars.ORGANIZATION_API_BASE_URL != ''
+        env:
+          SHIFT_PAY_API_BASE_URL: ${{ vars.SHIFT_PAY_API_BASE_URL }}
+          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+        shell: bash
+        run: bash .github/scripts/verify-laravel-backend.sh
+
       - name: Verify web output
         shell: bash
         run: |
