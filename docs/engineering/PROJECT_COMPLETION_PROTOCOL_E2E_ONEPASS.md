@@ -169,3 +169,81 @@ At every stopping boundary, update the live work index with:
 - files changed and commits/PRs created.
 
 A later execution resumes from this checkpoint by revalidating live state, not by trusting the checkpoint blindly.
+
+## 6. Continuous PR pipeline — parallel work without weakening gates
+
+This section extends the one-pass protocol. It explicitly removes any assumption that one long-running PR (including PR #359) must finish before independent work can start.
+
+### 6.1 Work packages and dependency graph
+
+- Split the mission into small, outcome-based work packages with stable IDs. Each package records its goal, acceptance criteria, owned paths/modules, tests, dependencies, risk, and evidence.
+- Maintain a directed dependency graph. A package may start when its own prerequisites are available; unrelated packages must not wait for it.
+- Use stacked PRs only when a real source dependency exists. Name the parent PR and exact parent SHA, and keep the dependent diff limited to its own changes.
+- Re-evaluate dependencies whenever a parent changes, merges, closes, or is superseded. Never silently retarget a dependent PR to an incompatible base.
+- Do not split a change so finely that it loses a coherent review or test boundary. Do not combine unrelated domains merely to reduce PR count.
+
+### 6.2 Parallel branch and file ownership
+
+- Every active package uses its own branch and PR. Branch names should identify the package, not a presumed single master PR.
+- Record owned paths/modules and shared interfaces in the work ledger before editing.
+- Detect overlapping changed paths across open PRs. If overlap is intentional, document the shared contract and integration order; otherwise move the work to non-overlapping ownership boundaries.
+- Never overwrite another branch's work or resolve conflicts by dropping unknown changes. Re-read both sides, reconcile intent, and add regression tests.
+- Limit parallel execution to actual runner, API-rate, database, and review capacity. Parallelism must not overload shared self-hosted runners or create nondeterministic tests.
+
+### 6.3 CI as a continuous feedback loop
+
+- CI is not a source-edit freeze. Continue analysis, implementation, and focused tests in independent packages while another PR's workflows are queued or running.
+- Use three validation tiers: **L1** fast package checks (format, analysis, focused unit tests); **L2** affected integration/regression and required PR checks; **L3** full platform/E2E/security/release acceptance at integration and release boundaries.
+- Tiering may optimize when checks run, but may not bypass, downgrade, or mark any repository-required check as passed. The final merge gate still requires every required check to be terminal-success on the exact merge candidate SHA.
+- Start independent checks early and avoid rerunning unaffected expensive jobs when the workflow supports safe path-aware execution. Preserve a full regression gate at the defined integration/release boundary.
+- A check that is queued, in progress, skipped, cancelled, missing, stale, or unknown is not PASS.
+
+### 6.4 Failure isolation and recovery
+
+- On the first actionable failure, fetch the complete available logs and identify the first root failure, not just downstream cascade errors.
+- Classify the failure as product defect, test/fixture defect, workflow/configuration defect, runner/capacity issue, external service/provider issue, or unknown.
+- Trace the blast radius through callers, models, serializers, persistence, APIs, migrations, platform adapters, tests, and workflows.
+- Fix confirmed root causes in dependency-aware batches, add regression coverage, and validate the new exact SHA. Continue unrelated work while blocked workflows or external dependencies are unresolved.
+- Do not weaken assertions, delete coverage, or relabel a failure as infrastructure without evidence. If a runner/provider issue is external, record the blocker and the next retry/alternative while continuing independent packages.
+
+### 6.5 PR readiness contract
+
+Every PR description must include:
+- work-package ID and outcome;
+- scope and explicit non-goals;
+- dependency/parent PRs and exact parent SHAs, if any;
+- owned paths and known overlap;
+- acceptance criteria and tests added/changed;
+- exact-head CI status and any checks not yet terminal;
+- migration/API/data compatibility and rollback notes where relevant;
+- remaining blockers and evidence not claimed.
+
+Keep PRs reviewable and independently mergeable where possible. A PR may remain Draft while incomplete; it must not block unrelated packages.
+
+### 6.6 Integration and merge queue
+
+- Select the next merge candidate by readiness and dependency order, not by PR number or creation order.
+- Before merge, refresh main and the PR head, inspect the full diff/reviews/threads, reconcile drift, and run required checks against the exact merge candidate.
+- Where GitHub merge queue is available, use it so the candidate is validated against the latest target branch. Otherwise serialize merges and revalidate each subsequent candidate after main advances.
+- Merge one safe candidate at a time when shared files, migrations, contracts, or integration tests could interact. Independent implementation and CI remain parallel.
+- After each merge, verify the resulting main SHA and its required workflows, then update affected dependency edges and PR bases.
+- Never merge a PR solely because another PR passed or because its branch is conflict-free.
+
+### 6.7 Progress ledger and no-idle rule
+
+Maintain one canonical work ledger with:
+- package ID, title, state, branch, PR URL/number, base/head SHA;
+- dependencies and owned paths;
+- current L1/L2/L3 checks and exact SHA;
+- failure classification, blocker, owner/action;
+- review/merge state, merge SHA, and post-merge verification;
+- next action that can proceed now.
+
+When a package is blocked or waiting for CI, select the next ready package from the dependency graph and continue. Do not ask the user to restart work at every PR boundary. Ask only when a genuine user decision, credential, original source file, external authorization, or destructive approval is required.
+
+### 6.8 Completion and operating limits
+
+- Measure progress by accepted requirements and verified user journeys, not PR count, commit count, or green badges alone.
+- Keep the main branch protected by the existing required checks and review rules. Do not disable CI or lower merge protections to make the pipeline appear faster.
+- Keep production credentials, private roster data, and personal provider accounts out of public fixtures, logs, and PR descriptions.
+- This protocol enables continuous work during an active session; it does not imply that an agent continues executing after the session ends. Persist checkpoints so work can resume reliably.

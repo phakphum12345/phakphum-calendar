@@ -44,10 +44,11 @@ class CalendarSyncProtocolRequest {
   /// When true, execution may continue after an individual command fails.
   final bool continueOnError;
 
-  /// Optional pre-planned commands.
+  /// Exact pre-planned commands to execute.
   ///
-  /// An implementation may ignore this collection when it owns planning,
-  /// but it must never silently execute commands outside its validated plan.
+  /// This list is the complete operation boundary for this request. An empty
+  /// list means no-op; it must never be interpreted as a request to reconcile
+  /// the entire calendar or delete events absent from this list.
   final List<CalendarSyncCommand> commands;
 
   void validate() {
