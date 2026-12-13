@@ -90,13 +90,12 @@ class ThaiRosterPeriodParser {
     String heading,
     ThaiRosterPeriod explicitPeriod,
   ) {
-    final fullMonthNames = _months.keys
-        .where((name) => name.length > 3 && !name.contains('.'))
-        .toList(growable: false);
-    final monthPattern = fullMonthNames.map(RegExp.escape).join('|');
+    final monthLabels = _months.keys.toList()
+      ..sort((left, right) => right.length.compareTo(left.length));
+    final monthPattern = monthLabels.map(RegExp.escape).join('|');
     final match = RegExp(
       '($monthPattern)\\s*(?:-|ถึง)\\s*($monthPattern)',
-    ).firstMatch(heading);
+    ).firstMatch(_normalizeText(heading));
     if (match == null) return null;
 
     final startLabel = match.group(1)!;
