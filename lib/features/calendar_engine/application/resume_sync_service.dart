@@ -10,6 +10,7 @@ import '../domain/calendar_sync_command.dart';
 import '../domain/calendar_sync_operation_result.dart';
 import '../domain/failed_sync_operation.dart';
 import '../domain/failed_sync_repository.dart';
+import '../domain/managed_calendar_event.dart';
 import 'calendar_sync_insert_reconciler.dart';
 
 class ResumeSyncResult {
