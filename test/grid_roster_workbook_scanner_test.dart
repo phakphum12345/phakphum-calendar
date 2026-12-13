@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:excel/excel.dart';
@@ -824,7 +825,7 @@ void main() {
     expect(adapter.sourceFingerprint(file), startsWith('sha256:'));
   });
   test('scans a redacted source-derived PORTABLE, X-OPD and US Clinic workbook through the XLSX adapter', () {
-    const compressedFixture = [
+    final compressedFixture = [
       'H4sIAAAAAAAC/+1cbaslRxH+K4fzSeHuZar6/X67N2YlYMyym4iwHJawe4lBcxbubvSDCAoBk3xV0CgENYZEIaAx6tl/c36K029T',
       'zzlTsxslbBDul7u9Mz3dNU9XVz1V1XN+un708O2r+5f3fvjm9sH6bH11+eD1+48vH9xrlx9cXr3548sH65P1ox9cXj6+t339rcux',
       'G/nVfvfhfvenlU83yI3/+e1+9874n7Hj1cOf3Lv/8O3t4/WZjyfr+w9/9PZb237FmHGkx1dvbt94tD67u97vfr/ffbTf/W2/e3e/',
