@@ -123,7 +123,7 @@ void main() {
     expect(result.warnings, isEmpty);
   });
 
-  test('does not build history from a malformed date block', () {
+  test('does not build history from a malformed date block', () async {
     final days = [
       ...List<int>.generate(16, (index) => index + 1),
       30,
@@ -153,6 +153,11 @@ void main() {
       result.warnings.join(' '),
       contains('30'),
     );
+
+    final asyncResult = await const RosterTimelineGenerator()
+        .generateFromDocumentsWithDiagnosticsAsync([revision]);
+    expect(asyncResult.timelines, result.timelines);
+    expect(asyncResult.warnings, result.warnings);
   });
 
   test('does not expose a Google Sheets link for synthetic revision metadata', () {
