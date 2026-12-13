@@ -1,5 +1,6 @@
 import 'dart:convert';
-import 'dart:isolate';
+
+import 'package:flutter/foundation.dart' show compute;
 
 import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -87,8 +88,10 @@ class TimelineArchiveService {
 
     // SharedPreferences remains on the UI isolate, but decoding large JSON
     // snapshots and constructing their model graph happens in a worker isolate.
-    final decoded = await Isolate.run(
-      () => _decodeTimelineRevisionRecords(rawRecords),
+    final decoded = await compute(
+      _decodeTimelineRevisionRecords,
+      rawRecords,
+      debugLabel: 'timeline-archive-decode',
     );
     final documents = <RosterRevisionDocument>[];
     for (final result in decoded) {
@@ -195,7 +198,6 @@ class TimelineArchiveService {
   }
 }
 
-
 class _RawTimelineRevision {
   const _RawTimelineRevision({required this.revisionId, required this.raw});
 
@@ -252,7 +254,11 @@ _TimelineArchiveReadResult _decodeTimelineRevisionRecord(
             .toList(),
         backgroundColors:
             (value['backgroundColors'] as List<dynamic>? ?? const [])
-                .map((row) => (row as List<dynamic>).map((cell) => cell as int?).toList())
+                .map(
+                  (row) => (row as List<dynamic>)
+                      .map((cell) => cell as int?)
+                      .toList(),
+                )
                 .toList(),
       );
     }).toList();
