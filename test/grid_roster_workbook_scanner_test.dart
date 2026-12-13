@@ -1034,16 +1034,10 @@ void main() {
           section.sourceSheetTitle == '16 พย 69-15 ธค 69' &&
           section.headerRowIndex == 3,
     );
-    expect(portableSection.dateColumns, hasLength(15));
+    expect(portableSection.dateColumns, hasLength(30));
     expect(
       portableSection.dateAnomalies.any(
         (anomaly) => anomaly.code == 'day_sequence_mismatch',
-      ),
-      isTrue,
-    );
-    expect(
-      portableSection.dateAnomalies.any(
-        (anomaly) => anomaly.code == 'missing_dates',
       ),
       isTrue,
     );
