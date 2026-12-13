@@ -64,6 +64,18 @@ for configured_origin in "$SHIFT_PAY_ORIGIN" "$ORGANIZATION_ORIGIN"; do
       echo "::error::Laravel CORS does not allow the deployed GitHub Pages origin on $protected_route."
       exit 1
     fi
+    if ! grep --ignore-case --extended-regexp \
+      '^access-control-allow-headers:.*authorization' \
+      /tmp/laravel-cors-headers.txt >/dev/null; then
+      echo "::error::Laravel CORS does not allow the Authorization header on $protected_route."
+      exit 1
+    fi
+    if ! grep --ignore-case --extended-regexp \
+      '^access-control-allow-methods:.*GET' \
+      /tmp/laravel-cors-headers.txt >/dev/null; then
+      echo "::error::Laravel CORS does not allow GET on $protected_route."
+      exit 1
+    fi
   done
 done
 
