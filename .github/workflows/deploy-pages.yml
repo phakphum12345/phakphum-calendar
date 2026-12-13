@@ -110,6 +110,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
       - name: Select shared-backend or local-only publication mode
         id: backend_gate
         env:
