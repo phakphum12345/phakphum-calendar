@@ -267,7 +267,9 @@ void main() {
     expect(result.historyEntry.failed, 0);
   });
 
-  test('resume blocks update when provider lacks conditional ETag support', () async {
+  test(
+    'resume blocks update when provider lacks conditional ETag support',
+    () async {
     await failedRepository.replaceForHistory('history-1', [
       FailedSyncOperation(
         historyId: 'history-1',
@@ -293,9 +295,12 @@ void main() {
     expect(result.completed, isFalse);
     expect(result.operations.single.success, isFalse);
     expect(result.operations.single.readBackVerified, isFalse);
-  });
+    },
+  );
 
-  test('resume blocks delete when provider lacks conditional ETag support', () async {
+  test(
+    'resume blocks delete when provider lacks conditional ETag support',
+    () async {
     await failedRepository.replaceForHistory('history-1', [
       FailedSyncOperation(
         historyId: 'history-1',
@@ -321,7 +326,8 @@ void main() {
     expect(gateway.events, hasLength(1));
     expect(result.completed, isFalse);
     expect(result.operations.single.success, isFalse);
-  });
+    },
+  );
 
   test('resume blocks update when its original ETag is missing', () async {
     await failedRepository.replaceForHistory('history-1', [
