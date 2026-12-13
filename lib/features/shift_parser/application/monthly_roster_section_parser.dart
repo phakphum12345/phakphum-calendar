@@ -429,6 +429,10 @@ class MonthlyRosterSectionParser {
           sectionTitle: title,
         ),
       ];
+      final monthLabelMismatch = _monthLabelMismatch(title, period);
+      if (monthLabelMismatch != null) {
+        dateAnomalies.add(monthLabelMismatch);
+      }
       if (_periodsAreDisjoint(explicitPeriod, tabPeriod) &&
           dateAnomalies.isNotEmpty) {
         warnings.add(
@@ -808,6 +812,37 @@ class MonthlyRosterSectionParser {
       r'(?<!\d)\d{1,2}\s*(?:-|ถึง)\s*\d{1,2}\s*[ก-๙.]+(?:\s*(?:พ\.?\s*ศ\.?)?\s*\d{2,4})?(?!\d)',
     ).hasMatch(text);
     return rangeWithMonthsOnBothEnds || compactSameMonthRange;
+  }
+
+  MonthlyRosterDateAnomaly? _monthLabelMismatch(
+    String title,
+    ThaiRosterPeriod explicitPeriod,
+  ) {
+    // Some source headings include a month-pair label before the precise
+    // day/month/year range. Keep the precise range as the date source, but
+    // block review when the descriptive month pair contradicts it.
+    final monthPattern = _thaiMonths.keys.join('|');
+    final match = RegExp(
+      '($monthPattern)\\s*(?:-|ถึง)\\s*($monthPattern)',
+    ).firstMatch(title);
+    if (match == null) return null;
+
+    final labelledStartMonth = _thaiMonths[match.group(1)!]!;
+    final labelledEndMonth = _thaiMonths[match.group(2)!]!;
+    if (labelledStartMonth == explicitPeriod.start.month &&
+        labelledEndMonth == explicitPeriod.end.month) {
+      return null;
+    }
+
+    return MonthlyRosterDateAnomaly(
+      code: 'heading_month_mismatch',
+      message: 'ชื่อเดือนในหัวข้อระบุ '
+          '${match.group(1)}-${match.group(2)} '
+          'แต่ช่วงวันที่ที่ระบุชัดเจนคือ '
+          '${explicitPeriod.start.month}/${explicitPeriod.start.year} '
+          'ถึง ${explicitPeriod.end.month}/${explicitPeriod.end.year}; '
+          'คงช่วงวันที่จากต้นฉบับและต้องให้ผู้ตรวจสอบยืนยัน',
+    );
   }
 
   bool _canUseSingleMonthTabFallback(
