@@ -917,19 +917,8 @@ class AppController extends ChangeNotifier implements ControllerState {
     bool allowAutomaticCalendarSync = true,
     bool refreshHistoricalTimeline = false,
   }) async {
-    final previousTimelineWasLoading = timelineLoading;
     final timelineGeneration = ++_timelineLoadGeneration;
     timelineLoading = false;
-    if (previousTimelineWasLoading) {
-      // Invalidate the old generation before a roster refresh can overlap it.
-      // Its persisted archive remains intact; the user can explicitly resume
-      // the history load after the current roster read has completed.
-      _revisionTimelines = const {};
-      _revisionDocuments = const [];
-      _loadedRevisionCount = 0;
-      timelineWarning =
-          'การโหลด Timeline ก่อนหน้าถูกพักไว้; กดซิงค์ Timeline ย้อนหลังเพื่อทำต่อ';
-    }
     dynamic pendingTimelineSnapshots;
     String? pendingTimelineSpreadsheetId;
     String? pendingTimelineAccountId;
@@ -1015,16 +1004,6 @@ class AppController extends ChangeNotifier implements ControllerState {
         );
         final accountId = auth.account?.id.trim();
         final timelineScope = '${accountId ?? ''}|$spreadsheetId';
-        if (_loadedTimelineScope != timelineScope) {
-          // Historical ownership chains belong to one account + source sheet.
-          // Never let a previous scope annotate the newly selected roster.
-          _revisionTimelines = const {};
-          _revisionDocuments = const [];
-          _loadedRevisionCount = 0;
-          _loadedTimelineScope = timelineScope;
-          timelineWarning =
-              'ประวัติ Timeline ของชีตนี้ยังไม่ได้โหลด; กด “ซิงค์ Timeline ย้อนหลัง” เมื่อต้องการ';
-        }
         pendingTimelineSnapshots = snapshots;
         pendingTimelineSpreadsheetId = spreadsheetId;
         pendingTimelineAccountId = accountId;
@@ -1050,7 +1029,7 @@ class AppController extends ChangeNotifier implements ControllerState {
             'จาก ${periods.length} เดือน • '
             '${syncRangeStart == null || syncRangeEnd == null ? '' : 'ช่วง ${_dateLabel(syncRangeStart!)}–${_dateLabel(syncRangeEnd!)} • '}'
             'อ่านสีจากไฟล์หลัก $colorCount รายการ • '
-            '${_loadedRevisionCount > 0 ? 'ใช้ Timeline ย้อนหลังที่โหลดไว้แล้ว' : 'Timeline ย้อนหลังโหลดเมื่อผู้ใช้สั่งเท่านั้น'}'
+            'Timeline จะโหลดเบื้องหลัง'
             '${timelineWarning == null ? '' : ' • $timelineWarning'} • '
             'สร้าง OFF $offCount รายการ • รอตัดสินใจ $pendingAlertCount รายการ';
         await _addAudit(
@@ -1058,7 +1037,7 @@ class AppController extends ChangeNotifier implements ControllerState {
           'อ่าน ${snapshots.length} แท็บ ${periods.length} เดือน '
               'พบ ${rangedParsed.length} เวรในช่วงที่กำหนด '
               '${usedMonthlyFallback ? 'ใช้ตัวแปลงตารางรายเดือนสำรอง ' : ''}'
-              'ไม่ได้ดึงประวัติ Timeline ย้อนหลังอัตโนมัติ; ผู้ใช้สั่งโหลดได้จากปุ่ม Timeline '
+              'เริ่มโหลด Timeline เบื้องหลัง '
               'อ่านสีจากไฟล์หลัก $colorCount รายการ และสร้าง OFF '
               '$offCount รายการ; ไม่มีการแก้ไขชีต',
           true,
@@ -1067,8 +1046,7 @@ class AppController extends ChangeNotifier implements ControllerState {
         client.close();
       }
     });
-    if (refreshHistoricalTimeline &&
-        pendingTimelineSnapshots != null &&
+    if (pendingTimelineSnapshots != null &&
         pendingTimelineSpreadsheetId != null &&
         pendingTimelineScope != null) {
       timelineLoading = true;
@@ -1081,7 +1059,7 @@ class AppController extends ChangeNotifier implements ControllerState {
           accountId: pendingTimelineAccountId,
           timelineScope: pendingTimelineScope!,
           background: background,
-          refreshHistoricalTimeline: true,
+          refreshHistoricalTimeline: refreshHistoricalTimeline,
           generation: timelineGeneration,
         ),
       );
@@ -1922,16 +1900,9 @@ class AppController extends ChangeNotifier implements ControllerState {
       _pendingCalendarWorkflow = await _createPreparedCalendarWorkflow();
       final warnings =
           _pendingCalendarWorkflow!.validationResult?.warnings.length ?? 0;
-      final timelineContextNotice =
-          _loadedTimelineScope != null && _loadedRevisionCount == 0
-          ? 'ยังไม่ได้โหลด Timeline ย้อนหลัง; Preview นี้ใช้ข้อมูลผู้ปฏิบัติงานจากชีตปัจจุบัน'
-          : null;
-      status = [
-        warnings == 0
-            ? 'ตรวจสอบแล้ว พร้อมยืนยันการซิงก์'
-            : 'ตรวจสอบแล้ว พบคำเตือน $warnings รายการ พร้อมให้ผู้ใช้ยืนยัน',
-        ?timelineContextNotice,
-      ].join(' • ');
+      status = warnings == 0
+          ? 'ตรวจสอบแล้ว พร้อมยืนยันการซิงก์'
+          : 'ตรวจสอบแล้ว พบคำเตือน $warnings รายการ พร้อมให้ผู้ใช้ยืนยัน';
     });
   }
 

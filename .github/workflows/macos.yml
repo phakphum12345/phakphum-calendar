@@ -73,33 +73,28 @@ jobs:
       - name: Verify generated macOS Xcode project
         run: xcodebuild -list -project macos/Runner.xcodeproj
 
-      - name: Require backend origin and native OAuth for production artifact
+      - name: Require shared backend and native OAuth for production artifact
         id: backend_gate
         if: github.event_name != 'pull_request'
         env:
           GOOGLE_MACOS_CLIENT_ID: ${{ secrets.GOOGLE_MACOS_CLIENT_ID }}
           GOOGLE_SERVER_CLIENT_ID: ${{ secrets.GOOGLE_SERVER_CLIENT_ID }}
-          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL || secrets.ORGANIZATION_API_BASE_URL || '' }}
-          SHIFT_PAY_API_BASE_URL: ${{ vars.SHIFT_PAY_API_BASE_URL || secrets.SHIFT_PAY_API_BASE_URL || '' }}
+          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL }}
         shell: bash
         run: |
           set -euo pipefail
           client_id_pattern='^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$'
-          reason=""
-          for api_origin in "$ORGANIZATION_API_BASE_URL" "$SHIFT_PAY_API_BASE_URL"; do
-            [[ -z "${api_origin//[[:space:]]/}" ]] && continue
-            if [[ "$api_origin" != https://* ]]; then
-              reason="Configured backend origins must be HTTPS."
-              break
-            fi
-          done
-          if [[ -z "$reason" && -z "${ORGANIZATION_API_BASE_URL//[[:space:]]/}" && -z "${SHIFT_PAY_API_BASE_URL//[[:space:]]/}" ]]; then
-            reason="No HTTPS ORGANIZATION_API_BASE_URL or SHIFT_PAY_API_BASE_URL is configured."
-          elif [[ -z "$reason" && ! "$GOOGLE_MACOS_CLIENT_ID" =~ $client_id_pattern ]]; then
+
+          if [[ -z "${ORGANIZATION_API_BASE_URL//[[:space:]]/}" || "$ORGANIZATION_API_BASE_URL" != https://* ]]; then
+            reason="No valid HTTPS ORGANIZATION_API_BASE_URL is configured."
+          elif [[ ! "$GOOGLE_MACOS_CLIENT_ID" =~ $client_id_pattern ]]; then
             reason="GOOGLE_MACOS_CLIENT_ID is missing or invalid."
-          elif [[ -z "$reason" && ! "$GOOGLE_SERVER_CLIENT_ID" =~ $client_id_pattern ]]; then
+          elif [[ ! "$GOOGLE_SERVER_CLIENT_ID" =~ $client_id_pattern ]]; then
             reason="GOOGLE_SERVER_CLIENT_ID is missing or invalid."
+          else
+            reason=""
           fi
+
           if [[ -n "$reason" ]]; then
             echo "::notice::Skipping macOS production artifact. $reason"
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -118,8 +113,7 @@ jobs:
         env:
           GOOGLE_MACOS_CLIENT_ID: ${{ secrets.GOOGLE_MACOS_CLIENT_ID }}
           GOOGLE_SERVER_CLIENT_ID: ${{ secrets.GOOGLE_SERVER_CLIENT_ID }}
-          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL || secrets.ORGANIZATION_API_BASE_URL || '' }}
-          SHIFT_PAY_API_BASE_URL: ${{ vars.SHIFT_PAY_API_BASE_URL || secrets.SHIFT_PAY_API_BASE_URL || '' }}
+          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL }}
         run: |
           set -euo pipefail
           client_id_pattern='^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$'
@@ -155,8 +149,7 @@ jobs:
           flutter build macos --release \
             --dart-define=GOOGLE_MACOS_CLIENT_ID="$GOOGLE_MACOS_CLIENT_ID" \
             --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" \
-            --dart-define=ORGANIZATION_API_BASE_URL="$ORGANIZATION_API_BASE_URL" \
-            --dart-define=SHIFT_PAY_API_BASE_URL="$SHIFT_PAY_API_BASE_URL"
+            --dart-define=ORGANIZATION_API_BASE_URL="$ORGANIZATION_API_BASE_URL"
 
       - name: Verify macOS application bundle
         if: github.event_name == 'pull_request' || steps.backend_gate.outputs.available == 'true'

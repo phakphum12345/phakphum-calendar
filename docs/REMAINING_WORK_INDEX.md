@@ -1,6 +1,6 @@
-# Master Work Index — live baseline 2026-12-13
+# Master Work Index — live baseline 2026-12-10
 
-> Current repository snapshot is bound to verified production `main` SHA `93065d42189bec569b3c5b390b002872d62a380a`. PR #359 and PR #367 are merged; the only open PR is #366 (Draft), whose exact-head CI is green but whose live Laravel readiness/authentication/CORS check is skipped because no backend origin is configured in GitHub Actions Variables or Secrets. Master tracker Issue #358 records the current execution state. Older dated checkpoints below are historical snapshots and must not be treated as current status.
+> Current repository snapshot is bound to verified production `main` SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. Integration work remains on `completion/full-e2e-2026` through Draft PR #359. The exact integration head is always read from PR #359 and recorded in master tracker Issue #358. Historical snapshots below are retained unchanged.
 
 ## Repository inventory — verified 2026-12-10
 
@@ -661,40 +661,3 @@ These items were previously identified in repository audit documentation and sho
 - First exact-head run `52bd1a967e335ec3237d292f2ca175bc14506481` reported 1,275 tests passed / 1 failed. The failure was in the new test fixture: the leading `U.S.` cell made the generated data-column index one position too large. Corrected the fixture to align H/I/J with the original workbook in commit `89b909eca1dddb2b43ec6df89e48dbe6bd8c3fae`.
 - Exact-head status on `89b909eca1dddb2b43ec6df89e48dbe6bd8c3fae`: Static Analysis passed; Dart Format Baseline Audit and Dependency Security passed; Laravel PHP 8.4, Linux release and Flutter Web builds passed. Unit tests, Windows, Android, iOS/macOS, cross-platform runtime and Pull Request Gate are still running. Re-fetch all workflows after this checkpoint; no final pass is claimed.
 - Acceptance remains PARTIAL until the exact-head suite passes and the redacted derivative is exercised through ExcelReaderService → Grid workbook scanner → reviewer diagnostics → canonical conversion → durable journal read-back. The original workbook is not uploaded to the repository. Live Google Calendar write/read-back, deployed Laravel runtime, real notification device delivery and signed clean-device installation remain separate unverified gates.
-
-
-## Live execution checkpoint — 2026-12-13 (verified against GitHub)
-
-### Repository and release state
-- Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Current `main` SHA: `93065d42189bec569b3c5b390b002872d62a380a`.
-- PR #359 merged at `7df0a7c764026fb6e5afbe7ac7f46e5d5f1bcb96` (2026-12-13); PR #367 merged at the current `main` SHA above (2026-12-13).
-- Only open PR at this checkpoint: #366, Draft, head `32cac11dd2813d1c3ccd069aaa90ed33301a26cf`, base current main. Exact-head CI: 14/14 workflows PASS; no review submissions were returned.
-- Open non-PR issue: #358 (master execution tracker). No other open PRs or non-PR issues were returned by the current GitHub inventory.
-- Post-merge main workflows on `93065d...`: 11/11 completed successfully. GitHub Pages verified its deployed commit, but the published mode was explicitly `local-only`.
-
-### PR #367 — source-derived workbook regression
-- Merged successfully; exact PR-head CI completed 18/18 workflows successfully.
-- The de-identified regression fixture exercises two source worksheets through XLSX decoding and Grid workbook scanning. It preserves source coordinates and checks PORTABLE's valid 16–30 then 1–15 date sequence, X-OPD's November period, and the US Clinic heading/date-range mismatch and missing-day assignment evidence.
-- This is not full original-workbook acceptance: the fixture is a two-sheet, rebuilt workbook and omits five populated source sheets, the empty sheet, original styling/comments/drawing relationships and other OOXML details. Keep full 8-sheet native-source fidelity open.
-
-### PR #366 — Shift Pay backend configuration and frontend wiring
-- Adds the dedicated `SHIFT_PAY_API_BASE_URL` origin and routes seven Shift Pay Settings feature areas through the existing Laravel API client, while leaving Schedule persistence on local SharedPreferences unless `ORGANIZATION_API_BASE_URL` is separately configured.
-- Exact-head CI on `32cac11...`: 14/14 workflows completed successfully, including Flutter analysis/tests, platform builds, Laravel SQLite/MySQL, dependency security, formatting and PR Gate.
-- The live backend verification step emitted a warning that no backend origin was configured through GitHub Actions Variables or Secrets. Live `/api/v1/health`, `/api/v1/ready`, protected-route authentication and CORS are therefore UNKNOWN/SKIPPED, not PASS. PR #366 remains Draft and unmerged until a real HTTPS origin is configured and the exact-head live gate passes.
-- Latest Pages publication is local-only. Do not claim the compensation cards are connected until a deployed build includes the verified origin and authenticated read/write/read-back flows are exercised.
-- Do not set `ORGANIZATION_API_BASE_URL` merely to activate Shift Pay: it switches the Schedule repository and may hide existing local schedules. The Schedule export, conflict-aware migration, remote read-back, backup and restore gate remains a separate prerequisite.
-
-### Next dependency order
-1. Resolve the real Laravel HTTPS origin and configure `SHIFT_PAY_API_BASE_URL`; rerun exact-head live readiness/auth/CORS verification, then review and merge #366 only when no required evidence is skipped or unknown.
-2. Continue Roster Import RI-01b: source-faithful arbitrary mixed-region grouping/merging and native XLSX metadata review, preserving all sheet/row/column/cell provenance without fixed templates.
-3. Close OCR semantic equality between reviewer-selected source observations and canonical date/person/shift values; retain page-scoped PDF and crop-coordinate provenance and recovery tests.
-4. Implement and test safe local Schedule export/migration/recovery before enabling shared Schedule backend mode.
-5. Keep live Google Calendar provider write/read-back, non-owner OAuth, notification device delivery, responsive/accessibility/performance, production Laravel operations and signed clean-device release as distinct external acceptance gates.
-
-### Evidence rules
-- CI PASS is tied to the exact immutable SHA; older results never validate a newer head.
-- A skipped live-backend step is not a live integration PASS, even when the parent workflow is green.
-- A successful Pages deployment does not imply shared-backend mode; record the exact published mode and deployed SHA.
-- Generated/de-identified fixtures do not replace the original workbook or prove all source OOXML fidelity.
-- No local canonical Schedule data, production secrets or backend deployment configuration were changed in this checkpoint.

@@ -29,24 +29,14 @@
 PR #286 introduces an explicitly labelled GitHub Pages publication mode for
 repositories that do not yet have an HTTPS shared-backend origin:
 
-- When `ORGANIZATION_API_BASE_URL` is empty, the Web app keeps Schedule and
-  settings in the browser's local SharedPreferences storage.
-- If `SHIFT_PAY_API_BASE_URL` is also empty, the publication is **local-only**:
-  organization membership, shift transactions, shift-pay records, work
-  confirmations, statements, Documentation API, and Web Push delivery are
-  unavailable.
-- If `SHIFT_PAY_API_BASE_URL` contains a valid HTTPS origin while
-  `ORGANIZATION_API_BASE_URL` is empty, the app runs in **local-schedules +
-  Shift Pay backend** mode. Compensation profiles/rules, work confirmations,
-  snapshots, estimates and statements use Laravel; Schedule data remains
-  local. The UI banner identifies this split explicitly.
-- When `ORGANIZATION_API_BASE_URL` contains a valid HTTPS origin, the Pages
-  workflow publishes in **shared-backend** mode. Shift Pay uses the dedicated
-  origin when set, otherwise it reuses the organization origin.
-- Local Schedule data is not migrated by enabling either backend origin; only
-  the organization origin changes Schedule repository selection. The existing
-  Schedule migration gate still applies before setting it.
-- Google provider integrations still require their own valid OAuth
+- When `ORGANIZATION_API_BASE_URL` is empty, the Web app may be published in
+  **local-only** mode. The app displays a Thai/English warning banner.
+- Users must choose Personal edition. Schedules and settings remain in that
+  browser's local SharedPreferences storage; they are not shared with another
+  device or user.
+- Organization membership, server-backed Schedule persistence, shift
+  transactions, Documentation API, and Web Push delivery are unavailable in
+  this mode. Google provider integrations still require their own valid OAuth
   configuration and consent.
 - When `ORGANIZATION_API_BASE_URL` contains a valid HTTPS origin, the Pages
   workflow publishes in **shared-backend** mode and verifies the deployed
@@ -64,7 +54,6 @@ For development, CI, staging and production, record:
 | Boundary | Required configuration/evidence | Current status |
 | --- | --- | --- |
 | Flutter API origin | `ORGANIZATION_API_BASE_URL`, HTTPS outside loopback | No production HTTPS origin verified; CI release guards remain closed |
-| Shift Pay API origin | `SHIFT_PAY_API_BASE_URL`, HTTPS outside loopback | Separate compensation-only origin supported by the Flutter Web build; no production HTTPS origin verified |
 | Google OAuth | Web/server client IDs, authorized origins and redirect URIs | Code and CI configuration exist; production origins and ordinary-user acceptance remain owner-controlled |
 | Web Push | Public VAPID key in Web build; private VAPID key only on backend | Client foundation exists; production key provisioning and real delivery remain unverified |
 | Laravel runtime | Hosting target, PHP/runtime version, database, `APP_KEY`, migrations, scheduler, queue worker, health checks | CI exists; no production deployment workflow/target verified |

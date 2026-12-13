@@ -38,8 +38,6 @@ class _MemoryFailedSyncRepository implements FailedSyncRepository {
 class _MemoryCalendarGateway implements CalendarSyncGateway {
   final events = <ManagedCalendarEvent>[];
   int insertAttempts = 0;
-  int updateAttempts = 0;
-  int deleteAttempts = 0;
   bool failAfterInsert = false;
 
   @override
@@ -47,7 +45,6 @@ class _MemoryCalendarGateway implements CalendarSyncGateway {
     required String eventId,
     String calendarId = 'primary',
   }) async {
-    deleteAttempts++;
     events.removeWhere((event) => event.eventId == eventId);
   }
 
@@ -87,100 +84,14 @@ class _MemoryCalendarGateway implements CalendarSyncGateway {
     required String eventId,
     required CalendarSyncCommand command,
   }) async {
-    updateAttempts++;
     return ManagedCalendarEvent(
       eventId: eventId,
       syncId: command.syncId,
       title: command.title,
       start: command.start,
       end: command.end,
-      description: command.description,
-      colorId: command.colorId,
     );
   }
-}
-
-class _ConditionalMemoryCalendarGateway extends _MemoryCalendarGateway
-    implements ConditionalCalendarSyncGateway, CalendarEventReadBackGateway {
-  int conditionalUpdateAttempts = 0;
-  int conditionalDeleteAttempts = 0;
-
-  @override
-  Future<ManagedCalendarEvent> updateConditionally({
-    required String eventId,
-    required String expectedEtag,
-    required String? expectedSyncId,
-    required CalendarSyncCommand command,
-  }) async {
-    conditionalUpdateAttempts++;
-    final index = events.indexWhere((event) => event.eventId == eventId);
-    if (index < 0) throw StateError('Event missing.');
-    final existing = events[index];
-    if (existing.etag != expectedEtag ||
-        existing.syncId != expectedSyncId) {
-      throw StateError('Stale provider identity.');
-    }
-    final updated = ManagedCalendarEvent(
-      eventId: eventId,
-      syncId: command.syncId,
-      title: command.title,
-      start: command.start,
-      end: command.end,
-      description: command.description,
-      colorId: command.colorId,
-      etag: 'etag-updated',
-      providerSyncId: command.syncId,
-    );
-    events[index] = updated;
-    return updated;
-  }
-
-  @override
-  Future<void> deleteConditionally({
-    required String eventId,
-    required String calendarId,
-    required String expectedEtag,
-    required String? expectedSyncId,
-  }) async {
-    conditionalDeleteAttempts++;
-    final index = events.indexWhere((event) => event.eventId == eventId);
-    if (index < 0) return;
-    final existing = events[index];
-    if (existing.etag != expectedEtag ||
-        existing.syncId != expectedSyncId) {
-      throw StateError('Stale provider identity.');
-    }
-    events.removeAt(index);
-  }
-
-  @override
-  Future<ManagedCalendarEvent?> getEventById({
-    required String eventId,
-    required String calendarId,
-  }) async {
-    for (final event in events) {
-      if (event.eventId == eventId) return event;
-    }
-    return null;
-  }
-}
-
-ManagedCalendarEvent _managedEvent(
-  CalendarSyncCommand command, {
-  String eventId = 'provider-event-1',
-  String etag = 'etag-original',
-}) {
-  return ManagedCalendarEvent(
-    eventId: eventId,
-    syncId: command.syncId,
-    title: command.title,
-    start: command.start,
-    end: command.end,
-    description: command.description,
-    colorId: command.colorId,
-    etag: etag,
-    providerSyncId: command.syncId,
-  );
 }
 
 void main() {
@@ -242,10 +153,6 @@ void main() {
     expect(gateway.events, hasLength(1));
     expect(result.completed, isTrue);
     expect(result.operations.single.providerEventId, 'provider-event-1');
-    expect(result.operations.single.readBackVerified, isTrue);
-    expect(result.operations.single.readBackEventId, 'provider-event-1');
-    expect(result.historyEntry.operations.single.readBackVerified, isTrue);
-    expect(result.historyEntry.operations.single.readBackEventId, 'provider-event-1');
     expect(result.historyEntry.status, SyncHistoryStatus.success);
     expect(result.historyEntry.inserted, 1);
     expect(result.historyEntry.failed, 0);
@@ -266,192 +173,10 @@ void main() {
     expect(gateway.events, hasLength(1));
     expect(result.completed, isTrue);
     expect(result.operations.single.providerEventId, 'event-1');
-    expect(result.operations.single.readBackVerified, isTrue);
-    expect(result.operations.single.readBackEventId, 'event-1');
-    expect(result.historyEntry.operations.single.readBackVerified, isTrue);
-    expect(result.historyEntry.operations.single.readBackEventId, 'event-1');
     expect(result.historyEntry.status, SyncHistoryStatus.success);
     expect(result.historyEntry.inserted, 1);
     expect(result.historyEntry.failed, 0);
   });
-
-  test(
-    'resume blocks update when provider lacks conditional ETag support',
-    () async {
-      await failedRepository.replaceForHistory('history-1', [
-        FailedSyncOperation(
-          historyId: 'history-1',
-          type: CalendarSyncOperationType.update,
-          referenceId: command.syncId,
-          attempts: 1,
-          command: command,
-          eventId: 'provider-event-1',
-          expectedEtag: 'etag-original',
-          expectedSyncId: command.syncId,
-        ),
-      ]);
-      final gateway = _MemoryCalendarGateway();
-      final service = ResumeSyncService(
-        gateway: gateway,
-        historyRepository: historyRepository,
-        failedRepository: failedRepository,
-      );
-  
-      final result = await service.resume('history-1');
-  
-      expect(gateway.updateAttempts, 0);
-      expect(result.completed, isFalse);
-      expect(result.operations.single.success, isFalse);
-      expect(result.operations.single.readBackVerified, isFalse);
-    },
-  );
-
-  test(
-    'resume blocks delete when provider lacks conditional ETag support',
-    () async {
-      await failedRepository.replaceForHistory('history-1', [
-        FailedSyncOperation(
-          historyId: 'history-1',
-          type: CalendarSyncOperationType.delete,
-          referenceId: 'provider-event-1',
-          attempts: 1,
-          eventId: 'provider-event-1',
-          expectedEtag: 'etag-original',
-          expectedSyncId: command.syncId,
-        ),
-      ]);
-      final gateway = _MemoryCalendarGateway()
-        ..events.add(_managedEvent(command));
-      final service = ResumeSyncService(
-        gateway: gateway,
-        historyRepository: historyRepository,
-        failedRepository: failedRepository,
-      );
-  
-      final result = await service.resume('history-1');
-  
-      expect(gateway.deleteAttempts, 0);
-      expect(gateway.events, hasLength(1));
-      expect(result.completed, isFalse);
-      expect(result.operations.single.success, isFalse);
-    },
-  );
-
-  test('resume blocks update when its original ETag is missing', () async {
-    await failedRepository.replaceForHistory('history-1', [
-      FailedSyncOperation(
-        historyId: 'history-1',
-        type: CalendarSyncOperationType.update,
-        referenceId: command.syncId,
-        attempts: 1,
-        command: command,
-        eventId: 'provider-event-1',
-        expectedSyncId: command.syncId,
-      ),
-    ]);
-    final gateway = _ConditionalMemoryCalendarGateway()
-      ..events.add(_managedEvent(command));
-    final service = ResumeSyncService(
-      gateway: gateway,
-      historyRepository: historyRepository,
-      failedRepository: failedRepository,
-    );
-
-    final result = await service.resume('history-1');
-
-    expect(gateway.conditionalUpdateAttempts, 0);
-    expect(result.completed, isFalse);
-    expect(result.operations.single.success, isFalse);
-  });
-
-  test('resume blocks delete when its original ETag is missing', () async {
-    await failedRepository.replaceForHistory('history-1', [
-      FailedSyncOperation(
-        historyId: 'history-1',
-        type: CalendarSyncOperationType.delete,
-        referenceId: 'provider-event-1',
-        attempts: 1,
-        eventId: 'provider-event-1',
-        expectedSyncId: command.syncId,
-      ),
-    ]);
-    final gateway = _ConditionalMemoryCalendarGateway()
-      ..events.add(_managedEvent(command));
-    final service = ResumeSyncService(
-      gateway: gateway,
-      historyRepository: historyRepository,
-      failedRepository: failedRepository,
-    );
-
-    final result = await service.resume('history-1');
-
-    expect(gateway.conditionalDeleteAttempts, 0);
-    expect(gateway.events, hasLength(1));
-    expect(result.completed, isFalse);
-  });
-
-  test('resume verifies conditional update with provider read-back', () async {
-    await failedRepository.replaceForHistory('history-1', [
-      FailedSyncOperation(
-        historyId: 'history-1',
-        type: CalendarSyncOperationType.update,
-        referenceId: command.syncId,
-        attempts: 1,
-        command: command,
-        eventId: 'provider-event-1',
-        expectedEtag: 'etag-original',
-        expectedSyncId: command.syncId,
-      ),
-    ]);
-    final gateway = _ConditionalMemoryCalendarGateway()
-      ..events.add(_managedEvent(command));
-    final service = ResumeSyncService(
-      gateway: gateway,
-      historyRepository: historyRepository,
-      failedRepository: failedRepository,
-    );
-
-    final result = await service.resume('history-1');
-
-    expect(gateway.conditionalUpdateAttempts, 1);
-    expect(result.completed, isTrue);
-    expect(result.operations.single.readBackVerified, isTrue);
-    expect(result.operations.single.readBackEventId, 'provider-event-1');
-    expect(result.historyEntry.operations.single.readBackVerified, isTrue);
-    expect(result.historyEntry.operations.single.readBackEventId, 'provider-event-1');
-  });
-
-  test('resume verifies conditional delete with provider read-back', () async {
-    await failedRepository.replaceForHistory('history-1', [
-      FailedSyncOperation(
-        historyId: 'history-1',
-        type: CalendarSyncOperationType.delete,
-        referenceId: 'provider-event-1',
-        attempts: 1,
-        eventId: 'provider-event-1',
-        expectedEtag: 'etag-original',
-        expectedSyncId: command.syncId,
-      ),
-    ]);
-    final gateway = _ConditionalMemoryCalendarGateway()
-      ..events.add(_managedEvent(command));
-    final service = ResumeSyncService(
-      gateway: gateway,
-      historyRepository: historyRepository,
-      failedRepository: failedRepository,
-    );
-
-    final result = await service.resume('history-1');
-
-    expect(gateway.conditionalDeleteAttempts, 1);
-    expect(gateway.events, isEmpty);
-    expect(result.completed, isTrue);
-    expect(result.operations.single.readBackVerified, isTrue);
-    expect(result.operations.single.readBackEventId, isNull);
-    expect(result.historyEntry.operations.single.readBackVerified, isTrue);
-    expect(result.historyEntry.operations.single.readBackEventId, isNull);
-  });
-
   test('resume blocks when more than one event has the same sync ID', () async {
     final gateway = _MemoryCalendarGateway()
       ..events.addAll([

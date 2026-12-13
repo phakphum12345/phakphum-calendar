@@ -119,7 +119,7 @@ jobs:
                   | [
                       ($job.status // "missing"),
                       ($job.conclusion // "unknown"),
-                      ([$job.steps[]? | select(.name == "Require a backend origin for production artifact" or .name == "Require backend origin and native OAuth for production artifact") | (.conclusion // "unknown")] | last // "missing"),
+                      ([$job.steps[]? | select(.name == "Require shared backend for production artifact") | (.conclusion // "unknown")] | last // "missing"),
                       ([$job.steps[]? | select(.name == $build) | (.conclusion // "unknown")] | last // "missing"),
                       (if $verify == "-" then "not_required" else ([$job.steps[]? | select(.name == $verify) | (.conclusion // "unknown")] | last // "missing") end),
                       (if $package == "-" then "not_required" else ([$job.steps[]? | select(.name == $package) | (.conclusion // "unknown")] | last // "missing") end),
@@ -369,10 +369,6 @@ jobs:
           test -f .github/workflows/web.yml
           test -f .github/workflows/deploy-pages.yml
           grep -Fq '"Web:deploy-pages.yml"' .github/workflows/final-gate.yml
-          for platform in windows android ios linux; do
-            grep -Fq 'name: Require a backend origin for production artifact' ".github/workflows/${platform}.yml"
-          done
-          grep -Fq 'name: Require backend origin and native OAuth for production artifact' .github/workflows/macos.yml
           test -f .github/workflows/macos.yml
           test -f .github/workflows/final-gate.yml
           test -f scripts/detect-ci-targets.sh

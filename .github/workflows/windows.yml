@@ -72,26 +72,19 @@ jobs:
       - name: Flutter tests
         run: flutter test
 
-      - name: Require a backend origin for production artifact
+      - name: Require shared backend for production artifact
         id: backend_gate
         if: github.event_name != 'pull_request'
         env:
-          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL || secrets.ORGANIZATION_API_BASE_URL || '' }}
-          SHIFT_PAY_API_BASE_URL: ${{ vars.SHIFT_PAY_API_BASE_URL || secrets.SHIFT_PAY_API_BASE_URL || '' }}
+          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL }}
         shell: pwsh
         run: |
-          $apiOrigins = @($env:ORGANIZATION_API_BASE_URL, $env:SHIFT_PAY_API_BASE_URL) |
-            Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
-          $invalidOrigins = @($apiOrigins | Where-Object { -not $_.StartsWith('https://') })
-          if ($invalidOrigins.Count -gt 0) {
-            Write-Error 'Configured backend origins must be HTTPS.'
-            exit 1
-          }
-          if ($apiOrigins.Count -eq 0) {
-            Write-Host '::notice::Skipping Windows production artifact because neither backend origin is configured as HTTPS.'
+          if ([string]::IsNullOrWhiteSpace($env:ORGANIZATION_API_BASE_URL) -or
+              -not $env:ORGANIZATION_API_BASE_URL.StartsWith('https://')) {
+            Write-Host '::notice::Skipping Windows production artifact because ORGANIZATION_API_BASE_URL is not configured as HTTPS.'
             Add-Content -Path $env:GITHUB_OUTPUT -Value 'available=false'
             Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '## Production artifact skipped'
-            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value 'No valid HTTPS ORGANIZATION_API_BASE_URL or SHIFT_PAY_API_BASE_URL is configured. Build and upload steps were skipped; this is not a production release.'
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value 'No valid HTTPS ORGANIZATION_API_BASE_URL is configured. Build and upload steps were skipped; this is not a production release.'
           } else {
             Add-Content -Path $env:GITHUB_OUTPUT -Value 'available=true'
           }
@@ -100,15 +93,13 @@ jobs:
         if: github.event_name == 'pull_request' || steps.backend_gate.outputs.available == 'true'
         env:
           GOOGLE_SERVER_CLIENT_ID: ${{ secrets.GOOGLE_SERVER_CLIENT_ID }}
-          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL || secrets.ORGANIZATION_API_BASE_URL || '' }}
-          SHIFT_PAY_API_BASE_URL: ${{ vars.SHIFT_PAY_API_BASE_URL || secrets.SHIFT_PAY_API_BASE_URL || '' }}
+          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL }}
         shell: bash
         run: |
           FLUTTER_PDFIUM_BUILD_DIR=build/windows bash scripts/ci/run-flutter-pdfium-retry.sh \
             flutter build windows --release \
             --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" \
-            --dart-define=ORGANIZATION_API_BASE_URL="$ORGANIZATION_API_BASE_URL" \
-            --dart-define=SHIFT_PAY_API_BASE_URL="$SHIFT_PAY_API_BASE_URL"
+            --dart-define=ORGANIZATION_API_BASE_URL="$ORGANIZATION_API_BASE_URL"
 
       - name: Verify Windows executable
         if: github.event_name == 'pull_request' || steps.backend_gate.outputs.available == 'true'
@@ -151,7 +142,7 @@ jobs:
               '## Windows Final Gate'
               '- Flutter analyze: PASS'
               '- Flutter tests: PASS'
-              '- Production release artifact: SKIPPED — no HTTPS ORGANIZATION_API_BASE_URL or SHIFT_PAY_API_BASE_URL configured'
+              '- Production release artifact: SKIPPED — no HTTPS ORGANIZATION_API_BASE_URL configured'
             )
           }
           $summaryLines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
