@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:http/http.dart' as http;
 
 import '../domain/entities/shift_template.dart';
@@ -47,8 +48,8 @@ class RosterTimelineGenerator {
     );
   }
 
-  /// Parse cached revision documents in small batches, yielding between
-  /// revisions so a large history does not monopolize the UI isolate.
+  /// Parse cached revision documents away from the UI isolate where the
+  /// platform supports background isolates.
   Future<Map<String, RosterAssignmentTimeline>> generateFromDocumentsAsync(
     Iterable<RosterRevisionDocument> documents,
   ) async =>
@@ -58,21 +59,37 @@ class RosterTimelineGenerator {
   generateFromDocumentsWithDiagnosticsAsync(
     Iterable<RosterRevisionDocument> documents,
   ) async {
-    final revisions = <RosterRevisionShifts>[];
-    final warnings = <String>[];
-    var processed = 0;
-    for (final document in documents) {
-      if (processed > 0 && processed % 4 == 0) {
-        await Future<void>.delayed(Duration.zero);
+    final revisionDocuments = List<RosterRevisionDocument>.unmodifiable(
+      documents,
+    );
+    final templates = List<ShiftTemplate>.unmodifiable(shiftTemplates);
+
+    // Native platforms can run the workbook scanner in a worker isolate.
+    // Flutter Web's compute() runs on the browser's main event loop, so use a
+    // cooperative per-revision fallback to let rendering/input proceed
+    // between historical workbook scans.
+    if (kIsWeb) {
+      final revisions = <RosterRevisionShifts>[];
+      final warnings = <String>[];
+      for (final document in revisionDocuments) {
+        final parsed = _parseDocument(document);
+        revisions.add(parsed.revision);
+        warnings.addAll(parsed.warnings);
+        await Future<void>.delayed(const Duration(milliseconds: 1));
       }
-      final parsed = _parseDocument(document);
-      revisions.add(parsed.revision);
-      warnings.addAll(parsed.warnings);
-      processed++;
+      return RosterTimelineGenerationReport(
+        timelines: buildRosterAssignmentTimelines(revisions),
+        warnings: List.unmodifiable(warnings),
+      );
     }
-    return RosterTimelineGenerationReport(
-      timelines: buildRosterAssignmentTimelines(revisions),
-      warnings: List.unmodifiable(warnings),
+
+    return compute(
+      _generateTimelineReportInBackground,
+      _TimelineGenerationRequest(
+        documents: revisionDocuments,
+        templates: templates,
+      ),
+      debugLabel: 'roster-timeline-history',
     );
   }
 
@@ -171,4 +188,23 @@ class RosterTimelineGenerator {
     );
     return generateFromDocuments(documents);
   }
+}
+
+
+class _TimelineGenerationRequest {
+  const _TimelineGenerationRequest({
+    required this.documents,
+    required this.templates,
+  });
+
+  final List<RosterRevisionDocument> documents;
+  final List<ShiftTemplate> templates;
+}
+
+RosterTimelineGenerationReport _generateTimelineReportInBackground(
+  _TimelineGenerationRequest request,
+) {
+  return RosterTimelineGenerator(
+    shiftTemplates: request.templates,
+  ).generateFromDocumentsWithDiagnostics(request.documents);
 }

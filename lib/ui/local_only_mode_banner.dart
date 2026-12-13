@@ -1,19 +1,34 @@
 import 'package:flutter/material.dart';
 
-/// Explains that data stays on this device when no shared API is configured.
+/// Explains which data remains local when no shared Schedule API is configured.
 class LocalOnlyModeBanner extends StatelessWidget {
-  const LocalOnlyModeBanner({super.key});
+  const LocalOnlyModeBanner({
+    super.key,
+    this.shiftPayBackendConfigured = false,
+  });
+
+  final bool shiftPayBackendConfigured;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final isThai = Localizations.localeOf(context).languageCode == 'th';
-    final fullMessage = isThai
-        ? 'โหมดใช้งานในเครื่อง: ตารางเวรและการตั้งค่าจะบันทึกไว้ในอุปกรณ์นี้เท่านั้น ฟังก์ชันองค์กรและข้อมูลส่วนกลางยังไม่พร้อมใช้งาน'
-        : 'Local-only mode: schedules and settings are stored on this device. Organization and shared-server features are unavailable.';
-    final shortMessage = isThai
-        ? 'โหมดใช้งานในเครื่อง · ข้อมูลอยู่ในอุปกรณ์นี้เท่านั้น'
-        : 'Local-only mode · Data stays on this device';
+    final fullMessage = switch ((isThai, shiftPayBackendConfigured)) {
+      (true, true) =>
+        'โหมดตารางในเครื่อง: ตารางเวรและการตั้งค่าตารางยังอยู่ในอุปกรณ์นี้ และตั้งค่าปลายทาง Backend สำหรับข้อมูลค่าตอบแทนและการยืนยันการปฏิบัติงานแล้ว',
+      (true, false) =>
+        'โหมดใช้งานในเครื่อง: ตารางเวรและการตั้งค่าจะบันทึกไว้ในอุปกรณ์นี้เท่านั้น ฟังก์ชันองค์กรและข้อมูลส่วนกลางยังไม่พร้อมใช้งาน',
+      (false, true) =>
+        'Local Schedule mode: schedules and schedule settings stay on this device. A shared backend endpoint is configured for compensation and work confirmations; successful connection is confirmed when requests complete.',
+      (false, false) =>
+        'Local-only mode: schedules and settings are stored on this device. Organization and shared-server features are unavailable.',
+    };
+    final shortMessage = switch ((isThai, shiftPayBackendConfigured)) {
+      (true, true) => 'ตารางในเครื่อง · เงินเวรตั้งค่า Backend แล้ว',
+      (true, false) => 'โหมดใช้งานในเครื่อง · ข้อมูลอยู่ในอุปกรณ์นี้เท่านั้น',
+      (false, true) => 'Local schedules · Shift Pay backend configured',
+      (false, false) => 'Local-only mode · Data stays on this device',
+    };
 
     return Tooltip(
       message: fullMessage,
@@ -28,7 +43,9 @@ class LocalOnlyModeBanner extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    Icons.cloud_off_outlined,
+                    shiftPayBackendConfigured
+                        ? Icons.cloud_done_outlined
+                        : Icons.cloud_off_outlined,
                     color: colors.onTertiaryContainer,
                     size: 14,
                   ),
