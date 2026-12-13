@@ -405,6 +405,63 @@ void main() {
     },
   );
 
+  test(
+    'blocks a conflicting descriptive month pair in a vertical XLSX roster',
+    () {
+      final excelWorkbook = Excel.createExcel();
+      excelWorkbook.rename('Sheet1', 'Vertical Clinic');
+      final sheet = excelWorkbook['Vertical Clinic'];
+      const title =
+          'US Clinic ประจำเดือน มิถุนายน-กรกฎาคม พ.ศ. 2569 '
+          '(16 กรกฎาคม 2569 - 15 สิงหาคม 2569)';
+      sheet.appendRow([
+        TextCellValue('วันที่'),
+        TextCellValue('US Clinic'),
+      ]);
+      sheet.appendRow([TextCellValue(title)]);
+      final days = [
+        ...List<int>.generate(7, (index) => index + 16),
+        ...List<int>.generate(8, (index) => index + 24),
+        ...List<int>.generate(15, (index) => index + 1),
+      ];
+      for (final day in days) {
+        sheet.appendRow([
+          IntCellValue(day),
+          TextCellValue('STAFF_001'),
+        ]);
+      }
+
+      final service = ExcelReaderService();
+      final workbook = service.openWorkbook(
+        ImportFile(
+          name: 'vertical-month-heading-mismatch.xlsx',
+          bytes: Uint8List.fromList(excelWorkbook.encode()!),
+        ),
+      );
+      final report = scanner.scan(
+        workbook: workbook,
+        readWorksheet: service.readWorksheetForImport,
+      );
+      final section = report.sections.singleWhere(
+        (item) => item.orientation == RosterGridOrientation.datesDownRows,
+      );
+
+      expect(section.startDate, DateTime(2026, 7, 16));
+      expect(section.endDate, DateTime(2026, 8, 15));
+      expect(section.dateColumns, hasLength(30));
+      expect(section.assignments, hasLength(30));
+      final mismatch = section.dateAnomalies.singleWhere(
+        (anomaly) => anomaly.code == 'heading_month_mismatch',
+      );
+      expect(mismatch.rowIndex, 1);
+      expect(mismatch.columnIndex, 0);
+      expect(
+        section.dateAnomalies.map((anomaly) => anomaly.code),
+        contains('missing_dates'),
+      );
+    },
+  );
+
   test('scans nested merged headers from an actual XLSX workbook', () {
     final excelWorkbook = Excel.createExcel();
     excelWorkbook.rename('Sheet1', 'Vertical');
