@@ -823,6 +823,153 @@ void main() {
     expect(adapter.sourceFingerprint(file), adapter.sourceFingerprint(file));
     expect(adapter.sourceFingerprint(file), startsWith('sha256:'));
   });
+  test('scans a redacted source-derived PORTABLE, X-OPD and US Clinic workbook through the XLSX adapter', () {
+    const compressedFixture = [
+      'H4sIAAAAAAAC/+1cbaslRxH+K4fzSeHuZar6/X67N2YlYMyym4iwHJawe4lBcxbubvSDCAoBk3xV0CgENYZEIaAx6tl/c36K029T',
+      'zzlTsxslbBDul7u9Mz3dNU9XVz1V1XN+un708O2r+5f3fvjm9sH6bH11+eD1+48vH9xrlx9cXr3548sH65P1ox9cXj6+t339rcux',
+      'G/nVfvfhfvenlU83yI3/+e1+9874n7Hj1cOf3Lv/8O3t4/WZjyfr+w9/9PZb237FmHGkx1dvbt94tD67u97vfr/ffbTf/W2/e3e/',
+      '+8f+yc/3u1/vd//e7z7b7z5Y9Wn+vN99Wnp8sd/9Yr/7fJw43x7vnY53TlfsfFrdWHVB/j7e3O8+KR3f2e/+eNhxFPHWK7dfPb/4',
+      'zotjs0w5dv0ot3fvlr+flb8f1r/j7KXxafn719phHLo0PumT/Wa/++f+SX78Fq3KmO/vn7xXu9159fzmzXvDQNBmaBtoW2g7aHto',
+      'B2jHPCMvzZikTQO0QRICSQgkoSzJLbMwMoFsBLIRyEYR2gV1uzAag2xMDcPd70Y861rDXZCWQVq2DQf9KVfeZeEmiM8gPscmsv5U',
+      '6mKO6vqvUSvllhm6LPNb1ECFW2WKec/8oi/d+lb9e4xbuXQo1wuvrmr32lhA2hjoMRvgxdv93+PH28XDJ0r3ed8+lW13jx86eN1p',
+      '+5WN/XHp9stpX/X++q0+kasCLnWTKUDOFWXY38+d8v8/WPVeeYBVOB2GG3H885QRjgbAbquXb79UB3yvGJDPi4H7RTFf7z7D5H15',
+      'e/eNFT21dzOKZnh2r2+O0meZyR69UocY9ogJrfN+94f97sloXschYVua2O6/chsugiWyeX+svn/jla6l/0cgFanhVfJ+fvn85eIL',
+      'Rk/zq1OwrBZAifn6t1/87vj3tTur0vfjMskH5e87ZfIvymuO8/+lYpshOF1lNftanORrp3dO4W3A2lrwUhY8gfVtJx7sl/9leb+W',
+      'Fx4ln2/q8eIL37vTLYxo/IrXm8J1Mo+5O5zcvUsjs1mfDJvN5mRs9/9T+T+f5D75/1zu5pYp13PLji1TWm5s2dLyY8uVVhhbvrTi',
+      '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'
+    ].join();
+    final fixture = jsonDecode(
+      utf8.decode(gzip.decode(base64.decode(compressedFixture))),
+    ) as Map<String, dynamic>;
+    final excelWorkbook = Excel.createExcel();
+    final sheetName = fixture['sheet_name'] as String;
+    excelWorkbook.rename('Sheet1', sheetName);
+    final sheet = excelWorkbook[sheetName];
+
+    for (final range in fixture['merged_ranges'] as List<dynamic>) {
+      final endpoints = (range as String).split(':');
+      sheet.merge(
+        CellIndex.indexByString(endpoints.first),
+        CellIndex.indexByString(endpoints.last),
+      );
+    }
+
+    final strings = List<String>.from(fixture['strings'] as List<dynamic>);
+    for (final rowEntry in fixture['rows'] as List<dynamic>) {
+      final row = rowEntry as List<dynamic>;
+      final rowIndex = row[0] as int;
+      for (final cellEntry in row[1] as List<dynamic>) {
+        final cell = cellEntry as List<dynamic>;
+        final columnIndex = cell[0] as int;
+        final type = cell[1] as String;
+        final value = cell[2];
+        sheet
+            .cell(
+              CellIndex.indexByColumnRow(
+                columnIndex: columnIndex,
+                rowIndex: rowIndex,
+              ),
+            )
+            .value = switch (type) {
+          's' => TextCellValue(strings[value as int]),
+          'n' => IntCellValue(value as int),
+          _ => throw StateError('Unsupported source fixture cell type: $type'),
+        };
+      }
+    }
+
+    final service = ExcelReaderService();
+    final workbook = service.openWorkbook(
+      ImportFile(
+        name: 'redacted-source-derived-november-2569.xlsx',
+        bytes: Uint8List.fromList(excelWorkbook.encode()!),
+      ),
+    );
+    final report = scanner.scan(
+      workbook: workbook,
+      readWorksheet: service.readWorksheetForImport,
+    );
+
+    expect(workbook.worksheets.single.rowCount, 68);
+    expect(workbook.worksheets.single.columnCount, 33);
+    expect(report.sourceSheetCount, 1);
+    expect(report.sourceFingerprint, startsWith('sha256:'));
+    expect(report.sections, isNotEmpty);
+    expect(report.assignments, isNotEmpty);
+    expect(
+      report.assignments.every(
+        (assignment) =>
+            assignment.sourceCell.isNotEmpty &&
+            assignment.sourceLocation?.kind ==
+                RosterSourceLocationKind.originalGridCell,
+      ),
+      isTrue,
+    );
+    final sourceText = report.sections
+        .expand((section) => section.sourceCells)
+        .map((cell) => cell.text ?? '')
+        .join(' ');
+    expect(sourceText, contains('PORTABLE'));
+    expect(sourceText, contains('X-OPD'));
+    expect(sourceText, contains('US คลินิคพิเศษ ภปร. 4'));
+    expect(
+      report.sections.any(
+        (section) =>
+            section.startDate == DateTime(2026, 11, 16) &&
+            section.endDate == DateTime(2026, 12, 15),
+      ),
+      isTrue,
+    );
+    expect(
+      report.sections.any(
+        (section) =>
+            section.startDate == DateTime(2026, 11, 1) &&
+            section.endDate == DateTime(2026, 11, 30),
+      ),
+      isTrue,
+    );
+  });
+
 }
 
 List<ExcelRow> _validRows() {
