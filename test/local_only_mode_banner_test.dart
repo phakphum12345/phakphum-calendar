@@ -30,4 +30,29 @@ void main() {
 
     expect(find.textContaining('Local-only mode'), findsOneWidget);
   });
+  testWidgets(
+    'distinguishes configured Shift Pay endpoint from confirmed connectivity',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          locale: Locale('th'),
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: [Locale('th'), Locale('en')],
+          home: Scaffold(
+            body: LocalOnlyModeBanner(shiftPayBackendConfigured: true),
+          ),
+        ),
+      );
+
+      expect(
+        find.textContaining('ตารางในเครื่อง · เงินเวรตั้งค่า Backend แล้ว'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.cloud_done_outlined), findsOneWidget);
+      final tooltip = tester.widget<Tooltip>(find.byType(Tooltip));
+      expect(tooltip.message, contains('ตั้งค่าปลายทาง Backend'));
+      expect(tooltip.message, isNot(contains('บันทึกผ่าน Backend')));
+    },
+  );
+
 }
