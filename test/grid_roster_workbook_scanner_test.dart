@@ -1035,6 +1035,7 @@ void main() {
           section.headerRowIndex == 3,
     );
     expect(portableSection.dateColumns, hasLength(30));
+    expect(portableSection.hasBlockingDateAnomalies, isTrue);
     expect(
       portableSection.dateAnomalies.any(
         (anomaly) => anomaly.code == 'day_sequence_mismatch',
@@ -1050,6 +1051,8 @@ void main() {
     expect(usClinic.startDate, DateTime(2026, 7, 16));
     expect(usClinic.endDate, DateTime(2026, 8, 15));
     expect(usClinic.dateColumns, hasLength(30));
+    expect(usClinic.hasBlockingDateAnomalies, isTrue);
+    expect(report.hasBlockingDateAnomalies, isTrue);
     expect(
       usClinic.dateAnomalies.any((anomaly) => anomaly.code == 'missing_dates'),
       isTrue,
