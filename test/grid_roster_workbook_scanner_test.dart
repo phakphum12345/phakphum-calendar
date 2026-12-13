@@ -1057,6 +1057,15 @@ void main() {
     expect(
       usClinic.dateAnomalies.any(
         (anomaly) =>
+            anomaly.code == 'unmapped_assignment_column' &&
+            anomaly.rowIndex == 58 &&
+            anomaly.columnIndex == 8,
+      ),
+      isTrue,
+    );
+    expect(
+      usClinic.dateAnomalies.any(
+        (anomaly) =>
             anomaly.code == 'heading_month_mismatch' &&
             anomaly.rowIndex == 55 &&
             anomaly.columnIndex == 1,
