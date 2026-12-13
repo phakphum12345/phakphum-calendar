@@ -360,7 +360,7 @@ void main() {
     final observations = [
       RosterSourceObservation(
         id: 'scoped-date-1',
-        text: '01/11/26',
+        text: '๐๑/๑๑/๒๕๖๙',
         bounds: RosterSourceBounds(left: 0.10, top: 0.10, right: 0.30, bottom: 0.16),
       ),
       RosterSourceObservation(
