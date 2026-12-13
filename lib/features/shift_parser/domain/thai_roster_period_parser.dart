@@ -83,6 +83,31 @@ class ThaiRosterPeriodParser {
     throw FormatException('ไม่พบช่วงวันที่ในข้อความ: $text');
   }
 
+  /// Returns a descriptive month-pair label when it contradicts the
+  /// explicit date range. The explicit range remains authoritative; callers
+  /// should surface the mismatch for reviewer confirmation.
+  ({String startMonthLabel, String endMonthLabel})? monthRangeMismatch(
+    String heading,
+    ThaiRosterPeriod explicitPeriod,
+  ) {
+    final fullMonthNames = _months.keys
+        .where((name) => name.length > 3 && !name.contains('.'))
+        .toList(growable: false);
+    final monthPattern = fullMonthNames.map(RegExp.escape).join('|');
+    final match = RegExp(
+      '($monthPattern)\\s*(?:-|ถึง)\\s*($monthPattern)',
+    ).firstMatch(heading);
+    if (match == null) return null;
+
+    final startLabel = match.group(1)!;
+    final endLabel = match.group(2)!;
+    if (_months[startLabel] == explicitPeriod.start.month &&
+        _months[endLabel] == explicitPeriod.end.month) {
+      return null;
+    }
+    return (startMonthLabel: startLabel, endMonthLabel: endLabel);
+  }
+
   String _normalizeText(String text) {
     return text
         .replaceAll('พ.ศ.', '')
