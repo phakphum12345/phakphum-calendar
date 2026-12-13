@@ -3,12 +3,14 @@ set -euo pipefail
 
 FRONTEND_ORIGIN="https://${GITHUB_REPOSITORY_OWNER}.github.io"
 declare -A checked_origins=()
+checked_count=0
 
 for configured_origin in "${SHIFT_PAY_API_BASE_URL:-}" "${ORGANIZATION_API_BASE_URL:-}"; do
   API_BASE_URL="${configured_origin%/}"
   [[ -z "$API_BASE_URL" ]] && continue
   [[ -n "${checked_origins[$API_BASE_URL]:-}" ]] && continue
   checked_origins["$API_BASE_URL"]=1
+  checked_count=$((checked_count + 1))
 
   if [[ ! "$API_BASE_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
     echo "::error::Backend origins must be HTTPS origins without paths, query strings or credentials."
@@ -44,5 +46,10 @@ for configured_origin in "${SHIFT_PAY_API_BASE_URL:-}" "${ORGANIZATION_API_BASE_
     exit 1
   fi
 done
+
+if [[ "$checked_count" -eq 0 ]]; then
+  echo "No backend origin configured through Actions variables or secrets; runtime verification skipped." >> "$GITHUB_STEP_SUMMARY"
+  exit 0
+fi
 
 echo "ALL CONFIGURED LARAVEL BACKENDS: READINESS, AUTH AND CORS PASS" >> "$GITHUB_STEP_SUMMARY"
