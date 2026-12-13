@@ -1930,7 +1930,7 @@ class AppController extends ChangeNotifier implements ControllerState {
         warnings == 0
             ? 'ตรวจสอบแล้ว พร้อมยืนยันการซิงก์'
             : 'ตรวจสอบแล้ว พบคำเตือน $warnings รายการ พร้อมให้ผู้ใช้ยืนยัน',
-        if (timelineContextNotice != null) timelineContextNotice,
+        ?timelineContextNotice,
       ].join(' • ');
     });
   }
