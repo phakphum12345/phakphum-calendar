@@ -73,8 +73,8 @@ jobs:
           # owner's existing Google Web OAuth client for GitHub Pages.
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID || '667656026445-pffm0rtkaiunhfujgfv52dlfb6pbtnm2.apps.googleusercontent.com' }}
           GOOGLE_SERVER_CLIENT_ID: ${{ secrets.GOOGLE_SERVER_CLIENT_ID }}
-          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL }}
-          SHIFT_PAY_API_BASE_URL: ${{ vars.SHIFT_PAY_API_BASE_URL }}
+          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL || secrets.ORGANIZATION_API_BASE_URL || '' }}
+          SHIFT_PAY_API_BASE_URL: ${{ vars.SHIFT_PAY_API_BASE_URL || secrets.SHIFT_PAY_API_BASE_URL || '' }}
           WEB_PUSH_VAPID_PUBLIC_KEY: ${{ vars.WEB_PUSH_VAPID_PUBLIC_KEY }}
         run: |
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
@@ -90,10 +90,9 @@ jobs:
         run: bash -n .github/scripts/verify-laravel-backend.sh
 
       - name: Verify configured Laravel backend readiness and CORS
-        if: vars.SHIFT_PAY_API_BASE_URL != '' || vars.ORGANIZATION_API_BASE_URL != ''
         env:
-          SHIFT_PAY_API_BASE_URL: ${{ vars.SHIFT_PAY_API_BASE_URL }}
-          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL }}
+          SHIFT_PAY_API_BASE_URL: ${{ vars.SHIFT_PAY_API_BASE_URL || secrets.SHIFT_PAY_API_BASE_URL || '' }}
+          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL || secrets.ORGANIZATION_API_BASE_URL || '' }}
           GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
         shell: bash
         run: bash .github/scripts/verify-laravel-backend.sh
