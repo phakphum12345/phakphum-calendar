@@ -429,7 +429,11 @@ class MonthlyRosterSectionParser {
           sectionTitle: title,
         ),
       ];
-      final monthLabelMismatch = _monthLabelMismatch(title, period);
+      final monthLabelMismatch = _monthLabelMismatch(
+        title,
+        period,
+        sectionSourceCells,
+      );
       if (monthLabelMismatch != null) {
         dateAnomalies.add(monthLabelMismatch);
       }
@@ -817,6 +821,7 @@ class MonthlyRosterSectionParser {
   MonthlyRosterDateAnomaly? _monthLabelMismatch(
     String title,
     ThaiRosterPeriod explicitPeriod,
+    List<NormalizedCell> sourceCells,
   ) {
     // Some source headings include a month-pair label before the precise
     // day/month/year range. Keep the precise range as the date source, but
@@ -834,8 +839,15 @@ class MonthlyRosterSectionParser {
       return null;
     }
 
+    final headingCells = sourceCells
+        .where((cell) => cell.text?.trim() == title.trim())
+        .toList(growable: false);
+    final headingCell = headingCells.length == 1 ? headingCells.single : null;
+
     return MonthlyRosterDateAnomaly(
       code: 'heading_month_mismatch',
+      rowIndex: headingCell?.rowIndex,
+      columnIndex: headingCell?.columnIndex,
       message: 'ชื่อเดือนในหัวข้อระบุ '
           '${match.group(1)}-${match.group(2)} '
           'แต่ช่วงวันที่ที่ระบุชัดเจนคือ '
