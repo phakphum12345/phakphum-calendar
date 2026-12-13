@@ -1,6 +1,14 @@
 # Delivery Status
 
-## Current repository snapshot — 2026-12-10
+## Live repository snapshot — 2026-12-14 after PR #374
+
+- Verified production `main` SHA: `2727fc74a4cbb556fca27a47d6cecf16e494a4e1`.
+- PR #359, #371 and #374 are merged. Open PRs: #370 (Timeline isolation), #373 (this documentation update), #375 (full redacted 8-sheet workbook test). All three have been rebased onto the current main; exact-head checks are pending/running.
+- PR #374 prevents a newer workflow from cancelling a Pages deployment already submitted. The deploy action still has a 10-minute hard limit; no claim that this change extends it.
+- Previous main SHA `2a86e439...` Pages build and artifact upload passed; the Pages artifact was ~15 MB. Deploy stalled at `syncing_files` and timed out. New main Pages deploy and Final Gate must reach terminal success, and published `deployment.json` must match main before production web release is accepted.
+- No live Laravel production HTTPS origin/health/auth/CORS/database write acceptance, authorized Google Calendar write/read-back, non-owner OAuth, device notification receipt, signed clean-device installation or public deployed-SHA verification is claimed.
+- Production Calendar path is `calendar_engine`; provider `syncToken`/410 incremental recovery is not implemented. `SHIFT_PAY_API_BASE_URL` is separate from `ORGANIZATION_API_BASE_URL`; local Schedule data must not switch to remote mode before migration/export/restore acceptance.
+- The dated snapshots below are historical and must not override this live snapshot.
 
 - Verified production `main` SHA: `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`; the integration PR base matches this SHA.
 - Integration branch: `completion/full-e2e-2026`; PR #359 remains Open / Draft and is not merged. The exact current head is recorded in PR #359 and master tracker Issue #358; do not use prior-head checks as current evidence.

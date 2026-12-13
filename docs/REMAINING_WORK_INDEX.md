@@ -1,6 +1,6 @@
-# Master Work Index — live baseline 2026-12-13
+# Master Work Index — live baseline 2026-12-14
 
-> Current repository snapshot is bound to verified production `main` SHA `93065d42189bec569b3c5b390b002872d62a380a`. PR #359 and PR #367 are merged; the only open PR is #366 (Draft), whose exact-head CI is green but whose live Laravel readiness/authentication/CORS check is skipped because no backend origin is configured in GitHub Actions Variables or Secrets. Master tracker Issue #358 records the current execution state. Older dated checkpoints below are historical snapshots and must not be treated as current status.
+> **Authoritative live snapshot:** production `main` SHA `2727fc74a4cbb556fca27a47d6cecf16e494a4e1`. PR #359, #371 and #374 are merged. Open product/work PRs at this snapshot: #370 (Timeline isolation; rebased onto current main), #373 (this status reconciliation), and #375 (full redacted 8-sheet workbook regression; rebased onto current main). Issue #358 is the master tracker. Older dated checkpoints below are historical evidence only and are superseded by the latest live checkpoint near the end of this document.
 
 ## Repository inventory — verified 2026-12-10
 
@@ -698,3 +698,33 @@ These items were previously identified in repository audit documentation and sho
 - A successful Pages deployment does not imply shared-backend mode; record the exact published mode and deployed SHA.
 - Generated/de-identified fixtures do not replace the original workbook or prove all source OOXML fidelity.
 - No local canonical Schedule data, production secrets or backend deployment configuration were changed in this checkpoint.
+
+
+## Live repository checkpoint — 2026-12-14 (supersedes all earlier status snapshots)
+
+- Verified production `main`: `2a86e439fa36ee1122f3436f0858d6be14cfd148`.
+- PR #359 is merged at `7df0a7c764026fb6e5afbe7ac7f46e5d5f1bcb96`; PR #371 is merged and its merge commit is the current main SHA above.
+- PR #370 is the only open PR: base `2a86e439fa36ee1122f3436f0858d6be14cfd148`, head `3a74c0468d3ed2e5ba934dd0f343ff8ddc10e413`. It moves historical Timeline parsing off the UI isolate on native platforms and yields between revisions on Flutter Web. At the latest exact-head poll: Windows analysis/tests/build, Android release build, Web build, Linux build, Dependency Security, Dart Format Audit, Auto Detect CI, Linux POSIX runtime, Linux PowerShell launcher smoke and Windows CMD launcher smoke passed. macOS/iOS build, Windows PowerShell runtime, iOS advisory evidence and Pull Request Gate were still active/queued. No failures were reported at that poll; do not merge until every required check is terminal-success on the exact current head and review/mergeability are rechecked.
+- Post-merge workflows for #371: Windows, Android, iOS, macOS, Linux, Dependency Security, Dart Format Audit, POSIX/PowerShell runtime and Web build had passed at the latest poll; Pages deployment and Final Gate were still running. Re-fetch exact main-SHA workflows before claiming final post-merge completion.
+- Production Calendar implementation is composed through `lib/features/calendar_engine` in `AppDependencies`. The separate `lib/features/calendar_sync` generic adapter is not the production path and must not be wired without first hardening conditional update/delete and validating its callers.
+- Production Google Calendar listing currently uses paginated bounded time windows. Incremental `syncToken` and HTTP 410 full-resync recovery are not implemented; assess whether they are needed before adding them. Do not claim incremental provider sync.
+- `SHIFT_PAY_API_BASE_URL` is a separate compensation API configuration; do not set `ORGANIZATION_API_BASE_URL` until local Schedule data migration/export/restore is verified. Live Laravel production health/auth/CORS and database writes remain unverified because no production backend origin is configured in the current CI environment.
+- External acceptance remains BLOCKED/UNKNOWN until direct evidence exists: authorized live Google Calendar write/read-back; non-owner OAuth and tenant/role isolation; deployed Laravel HTTPS/database; real VAPID/device notification receipt; signed clean-device installation; public deployed-SHA verification.
+- Next dependency order: finish PR #370 exact-head checks and review; merge only when all required evidence passes; verify post-merge main workflows; continue provider sync-token/410 recovery assessment, bounded Timeline/current-roster parsing and performance tests, Roster Import original Workbook/image/PDF acceptance, Schedule multi-device/tenant sharing, duty transactions/Shift Pay, notification delivery, Docs/Backup, AI/security/UX, and production release acceptance.
+- Every status above is tied to the cited SHA and poll snapshot. Re-fetch GitHub state before the next action; CI green is not product acceptance.
+
+
+## Live repository checkpoint — 2026-12-14 after PR #374
+
+- Verified production `main`: `2727fc74a4cbb556fca27a47d6cecf16e494a4e1` (PR #374 merged).
+- Merged: #359, #371 and #374. PR #374 serializes GitHub Pages deployments by setting `cancel-in-progress: false`; it prevents newer commits cancelling a submitted deployment. It does not extend the `actions/deploy-pages` hard 10-minute timeout or fix a GitHub-side Pages service delay.
+- PR #370 (Timeline isolation) is rebased onto current main. It adds native worker-isolate parsing, cooperative Flutter Web processing, Chrome regression tests, and cooperative archive reads before each decode. Exact-head CI must complete before merge.
+- PR #375 (full workbook structural test) is rebased onto current main. Its compact redacted fixture preserves all 8 sheet names/dimensions/merged ranges and assignment occupancy while collapsing staff identities to `STAFF_X`. It is not an exact assignment-value oracle. Exact-head CI must complete before merge.
+- PR #373 (this documentation reconciliation) is rebased onto current main. Its checks must be re-run before merge.
+- The previous main SHA `2a86e439...` Final Gate failed because Pages remained in `syncing_files` and the action timed out. The artifact was ~15 MB and build/upload passed; this is not an oversized artifact. Verify the new main's Pages deployment and Final Gate after #374; no new deployed SHA is claimed until published `deployment.json` matches main.
+- Current Calendar production composition is `calendar_engine`. Provider `syncToken` and HTTP 410 full-resync recovery are not implemented; do not claim incremental provider sync.
+- `SHIFT_PAY_API_BASE_URL` is separate from `ORGANIZATION_API_BASE_URL`. Local Schedule data must not switch to remote mode until migration/export/restore acceptance. No production Laravel HTTPS origin, auth/CORS, database-write proof, non-owner OAuth, or live Google Calendar account write/read-back has been supplied.
+- Original private workbook has 8 worksheets, one empty. The existing embedded two-sheet source test is supplemented by PR #375's full redacted structural fixture; the original private file itself is not committed.
+- External acceptance still requires direct evidence for deployed Laravel HTTPS/database/auth/CORS, authorized Google Calendar write/read-back, tenant/role isolation, real VAPID/device receipt, signed clean-device install and public deployed-SHA verification.
+- Next order: complete #370 and #375 exact-head CI; merge only after required checks and review; verify post-merge workflows and Pages SHA; then continue remaining Schedule/Shift Pay/transactions/notifications/backup/security/UX and production E2E.
+- Re-fetch GitHub state before every merge or release decision. CI success is not product acceptance.
