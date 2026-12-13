@@ -513,7 +513,7 @@ bool _matchesCommand(
   CalendarSyncCommand command,
 ) {
   String normalize(String? value) =>
-      (value ?? '').replaceAll('\\r\\n', '\\n').trim();
+      (value ?? '').replaceAll('\r\n', '\n').trim();
   return event.syncId == command.syncId &&
       event.title.trim() == command.title.trim() &&
       event.start.isAtSameMomentAs(command.start) &&
