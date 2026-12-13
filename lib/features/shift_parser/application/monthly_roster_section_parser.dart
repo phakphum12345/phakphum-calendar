@@ -826,18 +826,8 @@ class MonthlyRosterSectionParser {
     // Some source headings include a month-pair label before the precise
     // day/month/year range. Keep the precise range as the date source, but
     // block review when the descriptive month pair contradicts it.
-    final monthPattern = _thaiMonths.keys.join('|');
-    final match = RegExp(
-      '($monthPattern)\\s*(?:-|ถึง)\\s*($monthPattern)',
-    ).firstMatch(title);
-    if (match == null) return null;
-
-    final labelledStartMonth = _thaiMonths[match.group(1)!]!;
-    final labelledEndMonth = _thaiMonths[match.group(2)!]!;
-    if (labelledStartMonth == explicitPeriod.start.month &&
-        labelledEndMonth == explicitPeriod.end.month) {
-      return null;
-    }
+    final mismatch = periodParser.monthRangeMismatch(title, explicitPeriod);
+    if (mismatch == null) return null;
 
     final headingCells = sourceCells
         .where((cell) => cell.text?.trim() == title.trim())
@@ -849,7 +839,7 @@ class MonthlyRosterSectionParser {
       rowIndex: headingCell?.rowIndex,
       columnIndex: headingCell?.columnIndex,
       message: 'ชื่อเดือนในหัวข้อระบุ '
-          '${match.group(1)}-${match.group(2)} '
+          '${mismatch.startMonthLabel}-${mismatch.endMonthLabel} '
           'แต่ช่วงวันที่ที่ระบุชัดเจนคือ '
           '${explicitPeriod.start.month}/${explicitPeriod.start.year} '
           'ถึง ${explicitPeriod.end.month}/${explicitPeriod.end.year}; '
