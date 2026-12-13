@@ -144,6 +144,35 @@ class VerticalMonthlyRosterSectionParser {
 
         final resolvedDates = <int, DateTime>{};
         final anomalies = <MonthlyRosterDateAnomaly>[];
+        final monthMismatch = periodParser.monthRangeMismatch(
+          sectionTitle,
+          period,
+        );
+        if (monthMismatch != null) {
+          final headingCells = input.cells
+              .where(
+                (cell) =>
+                    cell.rowIndex == periodEvidence?.rowIndex &&
+                    cell.text?.trim() == sectionTitle.trim(),
+              )
+              .toList(growable: false);
+          final headingCell =
+              headingCells.length == 1 ? headingCells.single : null;
+          anomalies.add(
+            MonthlyRosterDateAnomaly(
+              code: 'heading_month_mismatch',
+              rowIndex: headingCell?.rowIndex,
+              columnIndex: headingCell?.columnIndex,
+              message: 'ชื่อเดือนในหัวข้อระบุ '
+                  '${monthMismatch.startMonthLabel}-'
+                  '${monthMismatch.endMonthLabel} '
+                  'แต่ช่วงวันที่ที่ระบุชัดเจนคือ '
+                  '${period.start.month}/${period.start.year} '
+                  'ถึง ${period.end.month}/${period.end.year}; '
+                  'คงช่วงวันที่จากต้นฉบับและต้องให้ผู้ตรวจสอบยืนยัน',
+            ),
+          );
+        }
         var cursor = DateTime(
           period.start.year,
           period.start.month,
