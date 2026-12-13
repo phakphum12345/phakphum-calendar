@@ -1,4 +1,5 @@
 import 'package:http/http.dart' as http;
+import 'dart:isolate';
 
 import '../domain/entities/shift_template.dart';
 import '../features/shift_parser/application/monthly_roster_conversion_diagnostics.dart';
@@ -58,21 +59,18 @@ class RosterTimelineGenerator {
   generateFromDocumentsWithDiagnosticsAsync(
     Iterable<RosterRevisionDocument> documents,
   ) async {
-    final revisions = <RosterRevisionShifts>[];
-    final warnings = <String>[];
-    var processed = 0;
-    for (final document in documents) {
-      if (processed > 0 && processed % 4 == 0) {
-        await Future<void>.delayed(Duration.zero);
-      }
-      final parsed = _parseDocument(document);
-      revisions.add(parsed.revision);
-      warnings.addAll(parsed.warnings);
-      processed++;
-    }
-    return RosterTimelineGenerationReport(
-      timelines: buildRosterAssignmentTimelines(revisions),
-      warnings: List.unmodifiable(warnings),
+    final revisionDocuments = List<RosterRevisionDocument>.unmodifiable(
+      documents,
+    );
+    final templates = List<ShiftTemplate>.unmodifiable(shiftTemplates);
+
+    // Workbook scanning and shift conversion are CPU-bound. Run the complete
+    // historical parse off the UI isolate instead of merely yielding between
+    // synchronous parser calls.
+    return Isolate.run(
+      () => RosterTimelineGenerator(
+        shiftTemplates: templates,
+      ).generateFromDocumentsWithDiagnostics(revisionDocuments),
     );
   }
 
