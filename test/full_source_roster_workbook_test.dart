@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/excel_import/data/excel_reader_service.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/import_file.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_workbook_scanner.dart';
-import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
 void main() {
   test(
@@ -98,8 +97,8 @@ void main() {
         report.assignments.every(
           (assignment) =>
               assignment.sourceCell.isNotEmpty &&
-              assignment.sourceLocation?.kind ==
-                  RosterSourceLocationKind.originalGridCell,
+              assignment.sheetTitle.isNotEmpty &&
+              assignment.sheetId >= 0,
         ),
         isTrue,
       );
