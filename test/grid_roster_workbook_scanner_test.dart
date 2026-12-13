@@ -979,17 +979,19 @@ void main() {
     );
 
     expect(workbook.worksheets, hasLength(2));
+    expect(sourceSheets[0]['row_count'], 68);
+    expect(sourceSheets[1]['row_count'], 82);
     expect(
       workbook.worksheets.firstWhere(
         (sheet) => sheet.name == '16 พย 69-15 ธค 69',
       ).rowCount,
-      68,
+      67,
     );
     expect(
       workbook.worksheets.firstWhere(
         (sheet) => sheet.name == '16 ธค 69 - 15 มค 70',
       ).rowCount,
-      82,
+      81,
     );
     expect(report.sourceSheetCount, 2);
     expect(report.sections, isNotEmpty);
