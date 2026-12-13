@@ -244,6 +244,10 @@ void main() {
     expect(result.operations.single.providerEventId, 'provider-event-1');
     expect(result.operations.single.readBackVerified, isTrue);
     expect(result.operations.single.readBackEventId, 'provider-event-1');
+    expect(result.historyEntry.operations.single.readBackVerified, isTrue);
+    expect(result.historyEntry.operations.single.readBackEventId, 'provider-event-1');
+    expect(result.historyEntry.operations.single.readBackVerified, isTrue);
+    expect(result.historyEntry.operations.single.readBackEventId, 'provider-event-1');
     expect(result.historyEntry.status, SyncHistoryStatus.success);
     expect(result.historyEntry.inserted, 1);
     expect(result.historyEntry.failed, 0);
@@ -266,6 +270,8 @@ void main() {
     expect(result.operations.single.providerEventId, 'event-1');
     expect(result.operations.single.readBackVerified, isTrue);
     expect(result.operations.single.readBackEventId, 'event-1');
+    expect(result.historyEntry.operations.single.readBackVerified, isTrue);
+    expect(result.historyEntry.operations.single.readBackEventId, 'event-1');
     expect(result.historyEntry.status, SyncHistoryStatus.success);
     expect(result.historyEntry.inserted, 1);
     expect(result.historyEntry.failed, 0);
@@ -442,6 +448,8 @@ void main() {
     expect(result.completed, isTrue);
     expect(result.operations.single.readBackVerified, isTrue);
     expect(result.operations.single.readBackEventId, isNull);
+    expect(result.historyEntry.operations.single.readBackVerified, isTrue);
+    expect(result.historyEntry.operations.single.readBackEventId, isNull);
   });
 
   test('resume blocks when more than one event has the same sync ID', () async {
