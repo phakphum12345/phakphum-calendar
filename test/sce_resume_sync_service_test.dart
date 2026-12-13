@@ -246,8 +246,6 @@ void main() {
     expect(result.operations.single.readBackEventId, 'provider-event-1');
     expect(result.historyEntry.operations.single.readBackVerified, isTrue);
     expect(result.historyEntry.operations.single.readBackEventId, 'provider-event-1');
-    expect(result.historyEntry.operations.single.readBackVerified, isTrue);
-    expect(result.historyEntry.operations.single.readBackEventId, 'provider-event-1');
     expect(result.historyEntry.status, SyncHistoryStatus.success);
     expect(result.historyEntry.inserted, 1);
     expect(result.historyEntry.failed, 0);
@@ -419,6 +417,8 @@ void main() {
     expect(result.completed, isTrue);
     expect(result.operations.single.readBackVerified, isTrue);
     expect(result.operations.single.readBackEventId, 'provider-event-1');
+    expect(result.historyEntry.operations.single.readBackVerified, isTrue);
+    expect(result.historyEntry.operations.single.readBackEventId, 'provider-event-1');
   });
 
   test('resume verifies conditional delete with provider read-back', () async {
