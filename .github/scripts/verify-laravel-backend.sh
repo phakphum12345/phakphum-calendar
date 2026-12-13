@@ -94,7 +94,8 @@ for configured_origin in "$SHIFT_PAY_ORIGIN" "$ORGANIZATION_ORIGIN"; do
 done
 
 if [[ "$checked_count" -eq 0 ]]; then
-  echo "No backend origin configured through Actions variables or secrets; runtime verification skipped." >> "$GITHUB_STEP_SUMMARY"
+  echo "::warning::No backend origin configured through Actions variables or secrets; live readiness, authentication and CORS remain unverified."
+  echo "BACKEND VERIFICATION: SKIPPED — no API origin configured through Actions variables or secrets." >> "$GITHUB_STEP_SUMMARY"
   exit 0
 fi
 
