@@ -1036,14 +1036,11 @@ void main() {
           section.sourceSheetTitle == '16 พย 69-15 ธค 69' &&
           section.headerRowIndex == 3,
     );
+    expect(portableSection.startDate, DateTime(2026, 11, 16));
+    expect(portableSection.endDate, DateTime(2026, 12, 15));
     expect(portableSection.dateColumns, hasLength(30));
-    expect(portableSection.hasBlockingDateAnomalies, isTrue);
-    expect(
-      portableSection.dateAnomalies.any(
-        (anomaly) => anomaly.code == 'day_sequence_mismatch',
-      ),
-      isTrue,
-    );
+    expect(portableSection.dateAnomalies, isEmpty);
+    expect(portableSection.assignments, isNotEmpty);
 
     final usClinic = report.sections.firstWhere(
       (section) =>
