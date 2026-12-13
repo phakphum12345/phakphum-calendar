@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart' show compute;
 import 'package:http/http.dart' as http;
 
