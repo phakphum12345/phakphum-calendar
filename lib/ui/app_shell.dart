@@ -28,6 +28,7 @@ import '../features/dashboard/presentation/widgets/dashboard_summary_grid.dart';
 import '../features/shift_exchange/presentation/pages/shift_exchange_page.dart';
 import '../features/shift_exchange/presentation/controllers/shift_exchange_controller.dart';
 import '../features/shift_exchange/infrastructure/shift_transaction_api_client.dart';
+import '../features/shift_pay/infrastructure/shift_pay_backend_configuration.dart';
 import '../features/shift_pay/presentation/widgets/shift_pay_employment_profile_card.dart';
 import '../features/shift_pay/presentation/widgets/shift_work_confirmation_card.dart';
 import '../features/shift_pay/presentation/widgets/shift_pay_monthly_statement_card.dart';
@@ -71,6 +72,7 @@ import 'local_only_mode_banner.dart';
 
 const _organizationApiBaseUrl =
     String.fromEnvironment('ORGANIZATION_API_BASE_URL');
+const _shiftPayApiBaseUrl = String.fromEnvironment('SHIFT_PAY_API_BASE_URL');
 
 enum _UtilityPage {
   notifications,
@@ -132,6 +134,15 @@ class _AppShellState extends State<AppShell> {
   late final ShiftTransactionApiClient _shiftTransactionApiClient =
       ShiftTransactionApiClient(
         baseUrl: const String.fromEnvironment('ORGANIZATION_API_BASE_URL'),
+        idTokenProvider: () async =>
+            widget.controller.auth.account?.authentication.idToken,
+      );
+  late final ShiftTransactionApiClient _shiftPayApiClient =
+      ShiftTransactionApiClient(
+        baseUrl: ShiftPayBackendConfiguration.resolveBaseUrl(
+          shiftPayApiBaseUrl: _shiftPayApiBaseUrl,
+          organizationApiBaseUrl: _organizationApiBaseUrl,
+        ),
         idTokenProvider: () async =>
             widget.controller.auth.account?.authentication.idToken,
       );
@@ -219,6 +230,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     _shiftTransactionApiClient.close();
+    _shiftPayApiClient.close();
     _documentationApiClient.close();
     _webPushSubscriptionClient.close();
     widget.controller.removeListener(_handleControllerChanged);
@@ -506,7 +518,10 @@ class _AppShellState extends State<AppShell> {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
       if (edition == null) {
-        return _EditionSelectionPage(onSelected: _selectEdition);
+        return _EditionSelectionPage(
+          onSelected: _selectEdition,
+          shiftPayBackendConfigured: _shiftPayApiClient.isConfigured,
+        );
       }
       return LayoutBuilder(
         builder: (context, constraints) {
@@ -600,7 +615,7 @@ class _AppShellState extends State<AppShell> {
               changeEdition: _selectEdition,
               syncGoogleAccount: _startGoogleSync,
               openSetup: _openSetupFromSettings,
-              shiftPayApiClient: _shiftTransactionApiClient,
+              shiftPayApiClient: _shiftPayApiClient,
             ),
           ];
           assert(
@@ -915,7 +930,9 @@ class _AppShellState extends State<AppShell> {
             body: Column(
               children: [
                 if (_organizationApiBaseUrl.trim().isEmpty)
-                  const LocalOnlyModeBanner(),
+                  LocalOnlyModeBanner(
+                    shiftPayBackendConfigured: _shiftPayApiClient.isConfigured,
+                  ),
                 _PinnedToolsBar(
                   tools: controller.pinnedTools.toList(),
                   collapsed: _navigationLayout.pinnedToolsCollapsed,
@@ -6156,9 +6173,13 @@ class _SavedSheetCard extends StatelessWidget {
 }
 
 class _EditionSelectionPage extends StatelessWidget {
-  const _EditionSelectionPage({required this.onSelected});
+  const _EditionSelectionPage({
+    required this.onSelected,
+    this.shiftPayBackendConfigured = false,
+  });
 
   final Future<void> Function(AppEdition edition) onSelected;
+  final bool shiftPayBackendConfigured;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -6171,7 +6192,9 @@ class _EditionSelectionPage extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           children: [
             if (_organizationApiBaseUrl.trim().isEmpty)
-              const LocalOnlyModeBanner(),
+              LocalOnlyModeBanner(
+                shiftPayBackendConfigured: shiftPayBackendConfigured,
+              ),
             Text(
               'รูปแบบการใช้งาน',
               style: Theme.of(context).textTheme.headlineSmall,
