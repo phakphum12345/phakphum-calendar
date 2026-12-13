@@ -100,7 +100,10 @@ jobs:
     name: Deploy GitHub Pages
     needs: build-web
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # GitHub Pages can remain in syncing_files while the published site is
+    # propagated. Ten minutes caused the main Final Gate to fail on a healthy
+    # deployment that had not reached terminal status yet.
+    timeout-minutes: 30
     permissions:
       contents: read
       pages: write
