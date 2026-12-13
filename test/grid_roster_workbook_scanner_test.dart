@@ -357,6 +357,11 @@ void main() {
       );
       expect(section.startDate, DateTime(2026, 7, 16));
       expect(section.endDate, DateTime(2026, 8, 15));
+      expect(section.dateColumns, hasLength(30));
+      expect(
+        section.dateAnomalies.map((anomaly) => anomaly.code),
+        contains('missing_dates'),
+      );
       final headingMismatch = section.dateAnomalies.singleWhere(
         (anomaly) => anomaly.code == 'heading_month_mismatch',
       );
