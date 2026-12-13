@@ -23,9 +23,12 @@ on:
 permissions:
   contents: read
 
+# Never cancel a Pages deployment already submitted to GitHub. A replacement
+# workflow waits in the concurrency queue instead of orphaning an in-flight
+# deployment and causing the next request to be rejected as already in progress.
 concurrency:
   group: pages-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-web:
@@ -100,10 +103,9 @@ jobs:
     name: Deploy GitHub Pages
     needs: build-web
     runs-on: ubuntu-latest
-    # GitHub Pages can remain in syncing_files while the published site is
-    # propagated. Ten minutes caused the main Final Gate to fail on a healthy
-    # deployment that had not reached terminal status yet.
-    timeout-minutes: 30
+    # Leave room for setup and post-deploy verification around the action's
+    # own hard 10-minute polling limit.
+    timeout-minutes: 15
     permissions:
       contents: read
       pages: write
