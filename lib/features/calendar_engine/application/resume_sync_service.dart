@@ -421,6 +421,10 @@ class ResumeSyncService {
             ? 'All failed operations resumed successfully.'
             : '${remaining.length} operation(s) still failed.',
         serverRunId: lease?.runId ?? original.serverRunId,
+        operations: _mergeResumedHistoryOperations(
+          original.operations,
+          results,
+        ),
       );
       await _historyRepository.save(history);
       leaseStatus = remaining.isEmpty ? 'success' : 'partial_success';
@@ -507,6 +511,31 @@ FailedSyncOperation _failedOperationFromLedger(
 }
 
 
+
+
+List<SyncHistoryOperation> _mergeResumedHistoryOperations(
+  List<SyncHistoryOperation> original,
+  List<CalendarSyncOperationResult> resumed,
+) {
+  final operationsByKey = <String, SyncHistoryOperation>{
+    for (final operation in original)
+      '\${operation.type}:\${operation.referenceId}': operation,
+  };
+  for (final result in resumed) {
+    operationsByKey['\${result.type.name}:\${result.referenceId}'] =
+        SyncHistoryOperation(
+          type: result.type.name,
+          referenceId: result.referenceId,
+          success: result.success,
+          message: result.message,
+          providerEventId: result.providerEventId,
+          attempts: result.attempts,
+          readBackVerified: result.readBackVerified,
+          readBackEventId: result.readBackEventId,
+        );
+  }
+  return List.unmodifiable(operationsByKey.values);
+}
 
 bool _matchesCommand(
   ManagedCalendarEvent event,
