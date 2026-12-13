@@ -519,10 +519,10 @@ List<SyncHistoryOperation> _mergeResumedHistoryOperations(
 ) {
   final operationsByKey = <String, SyncHistoryOperation>{
     for (final operation in original)
-      '\${operation.type}:\${operation.referenceId}': operation,
+      '${operation.type}:${operation.referenceId}': operation,
   };
   for (final result in resumed) {
-    operationsByKey['\${result.type.name}:\${result.referenceId}'] =
+    operationsByKey['${result.type.name}:${result.referenceId}'] =
         SyncHistoryOperation(
           type: result.type.name,
           referenceId: result.referenceId,
