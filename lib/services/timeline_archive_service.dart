@@ -77,26 +77,33 @@ class TimelineArchiveService {
     final prefs = await SharedPreferences.getInstance();
     final scope = _scope(accountId, fileId);
     final ids = prefs.getStringList('$_indexPrefix$scope') ?? const <String>[];
-    final rawRecords = [
-      for (final id in ids)
-        _RawTimelineRevision(
-          revisionId: id,
-          raw: prefs.getString(_recordKey(scope, id)),
-        ),
-    ];
-
-    // SharedPreferences remains on the UI isolate. Native platforms decode
-    // the JSON/model graph in a worker isolate; Flutter Web's compute() uses
-    // the browser event loop, so decode cooperatively between browser frames.
+    // SharedPreferences remains on the UI isolate. Native platforms batch
+    // raw reads then decode the JSON/model graph in a worker isolate. On Web,
+    // both storage reads and decoding are interleaved with browser event-loop
+    // yields; building a giant raw-record list synchronously would still jank.
     final List<_TimelineArchiveReadResult> decoded;
     if (kIsWeb) {
       final results = <_TimelineArchiveReadResult>[];
-      for (final record in rawRecords) {
-        results.add(_decodeTimelineRevisionRecord(record));
+      for (final id in ids) {
         await Future<void>.delayed(const Duration(milliseconds: 1));
+        results.add(
+          _decodeTimelineRevisionRecord(
+            _RawTimelineRevision(
+              revisionId: id,
+              raw: prefs.getString(_recordKey(scope, id)),
+            ),
+          ),
+        );
       }
       decoded = results;
     } else {
+      final rawRecords = [
+        for (final id in ids)
+          _RawTimelineRevision(
+            revisionId: id,
+            raw: prefs.getString(_recordKey(scope, id)),
+          ),
+      ];
       decoded = await compute(
         _decodeTimelineRevisionRecords,
         rawRecords,
@@ -249,6 +256,14 @@ List<_TimelineArchiveReadResult> _decodeTimelineRevisionRecords(
 _TimelineArchiveReadResult _decodeTimelineRevisionRecord(
   _RawTimelineRevision record,
 ) {
+  if (record.raw == null) {
+    return _TimelineArchiveReadResult(
+      revisionId: record.revisionId,
+      errorType: 'StateError',
+      errorMessage:
+          'Timeline revision record is missing from the local archive.',
+    );
+  }
   try {
     final map = jsonDecode(record.raw!) as Map<String, dynamic>;
     final snapshots = (map['snapshots'] as List<dynamic>? ?? const [])

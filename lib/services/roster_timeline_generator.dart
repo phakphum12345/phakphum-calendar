@@ -72,10 +72,14 @@ class RosterTimelineGenerator {
       final revisions = <RosterRevisionShifts>[];
       final warnings = <String>[];
       for (final document in revisionDocuments) {
+        // Let the browser paint the loading state and process pending input
+        // before each synchronous workbook scan. A single very large workbook
+        // still has a bounded synchronous parse cost, but history no longer
+        // monopolizes the event loop across every revision.
+        await Future<void>.delayed(const Duration(milliseconds: 1));
         final parsed = _parseDocument(document);
         revisions.add(parsed.revision);
         warnings.addAll(parsed.warnings);
-        await Future<void>.delayed(const Duration(milliseconds: 1));
       }
       return RosterTimelineGenerationReport(
         timelines: buildRosterAssignmentTimelines(revisions),
