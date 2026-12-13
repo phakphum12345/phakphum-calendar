@@ -1,5 +1,7 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show compute;
 import 'package:http/http.dart' as http;
-import 'dart:isolate';
 
 import '../domain/entities/shift_template.dart';
 import '../features/shift_parser/application/monthly_roster_conversion_diagnostics.dart';
@@ -67,10 +69,13 @@ class RosterTimelineGenerator {
     // Workbook scanning and shift conversion are CPU-bound. Run the complete
     // historical parse off the UI isolate instead of merely yielding between
     // synchronous parser calls.
-    return Isolate.run(
-      () => RosterTimelineGenerator(
-        shiftTemplates: templates,
-      ).generateFromDocumentsWithDiagnostics(revisionDocuments),
+    return compute(
+      _generateTimelineReportInBackground,
+      _TimelineGenerationRequest(
+        documents: revisionDocuments,
+        templates: templates,
+      ),
+      debugLabel: 'roster-timeline-history',
     );
   }
 
@@ -169,4 +174,23 @@ class RosterTimelineGenerator {
     );
     return generateFromDocuments(documents);
   }
+}
+
+
+class _TimelineGenerationRequest {
+  const _TimelineGenerationRequest({
+    required this.documents,
+    required this.templates,
+  });
+
+  final List<RosterRevisionDocument> documents;
+  final List<ShiftTemplate> templates;
+}
+
+RosterTimelineGenerationReport _generateTimelineReportInBackground(
+  _TimelineGenerationRequest request,
+) {
+  return RosterTimelineGenerator(
+    shiftTemplates: request.templates,
+  ).generateFromDocumentsWithDiagnostics(request.documents);
 }
