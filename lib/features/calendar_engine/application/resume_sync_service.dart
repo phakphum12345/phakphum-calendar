@@ -244,8 +244,8 @@ class ResumeSyncService {
           if (item.type == CalendarSyncOperationType.insert) {
             final command = item.command;
             if (command == null) throw StateError('Insert command missing.');
-            var event = await insertReconciler.findExisting(command);
-            if (event == null) {
+            final existing = await insertReconciler.findExisting(command);
+            if (existing == null) {
               try {
                 await _gateway.insert(command);
               } catch (_) {
@@ -261,8 +261,9 @@ class ResumeSyncService {
                 'Resumed insert could not be confirmed by provider read-back.',
               );
             }
-            event = verified;
-            providerEventId = event.eventId.isEmpty ? null : event.eventId;
+            providerEventId = verified.eventId.isEmpty
+                ? null
+                : verified.eventId;
             readBackEventId = providerEventId;
             readBackVerified = true;
             inserted++;
