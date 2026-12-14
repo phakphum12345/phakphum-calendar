@@ -1,4 +1,5 @@
 import '../../excel_import/domain/worksheet_info.dart';
+import '../../google_sheets/domain/sheet_color.dart';
 import '../data/roster_analysis_api_client.dart';
 import '../domain/a1_notation.dart';
 import '../domain/monthly_roster_section.dart';
@@ -72,6 +73,7 @@ class RosterAnalysisWorkbookAdapter {
             rawValue: rawValue,
             formula: cell['data_type'] == 'f' ? rawValue?.toString() : null,
             sourceCellType: cell['data_type']?.toString(),
+            backgroundColor: _sheetColor(cell['background_color_value']),
             isMerged: cell['is_merged'] == true,
             mergedAnchorA1: cell['merged_anchor_coordinate']?.toString(),
           ),
@@ -136,6 +138,16 @@ class RosterAnalysisWorkbookAdapter {
       sheetSummaries: List.unmodifiable(summaries),
       sourceFingerprint: 'sha256:$fingerprint',
       regionCandidates: List.unmodifiable(regionCandidates),
+    );
+  }
+
+  SheetColor? _sheetColor(Object? value) {
+    if (value is! int) return null;
+    return SheetColor(
+      red: ((value >> 16) & 0xFF) / 255,
+      green: ((value >> 8) & 0xFF) / 255,
+      blue: (value & 0xFF) / 255,
+      alpha: ((value >> 24) & 0xFF) / 255,
     );
   }
 
