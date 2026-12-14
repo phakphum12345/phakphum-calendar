@@ -491,8 +491,9 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
                                   ? null
                                   : _openDelimitedGridRosterReview,
                             ),
-                          if ((kIsWeb ||
-                                  defaultTargetPlatform == TargetPlatform.iOS) &&
+                          if (((kIsWeb ||
+                                      defaultTargetPlatform == TargetPlatform.iOS) ||
+                                  widget.gridRosterWorkflow?.sourceAnalysisClient?.isConfigured == true) &&
                               widget.gridRosterWorkflow != null &&
                               widget.employeeRepository != null &&
                               widget.shiftTemplateControllerFactory != null)
@@ -842,7 +843,9 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
 
     final capture = await Navigator.of(context).push<CroppedImageRosterCapture>(
       MaterialPageRoute(
-        builder: (context) => const CroppedImageRosterImportPage(),
+        builder: (context) => CroppedImageRosterImportPage(
+          serverAnalysisClient: workflow.sourceAnalysisClient,
+        ),
       ),
     );
     if (!mounted || capture == null) return;
@@ -851,21 +854,13 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
     ShiftTemplateController? templateController;
     try {
       if (!await _ensureNoPendingRecovery(workflow) || !mounted) return;
-      final report = workflow.sourceAnalysisClient?.isConfigured == true &&
-              capture.croppedImageBytes != null &&
-              capture.ocrGeometryMatchesText
-          ? await workflow.inspectImageBytes(
-              bytes: capture.croppedImageBytes!,
-              filename: capture.sourceFileName,
-              imageProvenance: capture.imageProvenance,
-            )
-          : workflow.scanRecognizedImage(
-              recognizedText: capture.text,
-              sourceFingerprint: capture.sourceFingerprint,
-              sourceFileName: capture.sourceFileName,
-              sourceObservations: capture.currentTextSourceObservations,
-              imageProvenance: capture.imageProvenance,
-            );
+      final report = workflow.scanRecognizedImage(
+        recognizedText: capture.text,
+        sourceFingerprint: capture.sourceFingerprint,
+        sourceFileName: capture.sourceFileName,
+        sourceObservations: capture.currentTextSourceObservations,
+        imageProvenance: capture.imageProvenance,
+      );
       if (!mounted) return;
       if (report.assignments.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
