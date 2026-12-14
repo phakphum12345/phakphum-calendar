@@ -171,7 +171,7 @@ class GridRosterImportWorkflow {
 
     final rawLines = ocr['lines'];
     final recognizedText = rawLines is List
-        ? rawLines.whereType<Map>().map((line) => line['text']?.toString() ?? '').join('\\n')
+        ? rawLines.whereType<Map>().map((line) => line['text']?.toString() ?? '').join('\n')
         : ocr['text']?.toString() ?? '';
     final observations = <RosterSourceObservation>[];
     final rawTokens = ocr['tokens'];
