@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\CalendarSyncCoordinationController;
 use App\Http\Controllers\Api\V1\ClientErrorController;
+use App\Http\Controllers\Api\V1\ConfigurationDocumentController;
 use App\Http\Controllers\Api\V1\DocumentationBackupController;
 use App\Http\Controllers\Api\V1\DocumentationController;
 use App\Http\Controllers\Api\V1\DocumentationFolderController;
