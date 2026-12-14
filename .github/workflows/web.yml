@@ -66,6 +66,15 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Exercise the Flutter Web cooperative paths. A normal VM test uses a
+      # background isolate and cannot prove that browser event-loop yielding
+      # actually happens.
+      - name: Test Timeline cooperative processing in Chrome
+        run: >
+          flutter test --platform chrome
+          test/roster_timeline_generator_test.dart
+          test/timeline_archive_service_test.dart
+
       - name: Build web release
         env:
           # Web OAuth Client IDs are public identifiers, not client secrets.

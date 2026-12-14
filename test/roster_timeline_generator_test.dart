@@ -123,7 +123,7 @@ void main() {
     expect(result.warnings, isEmpty);
   });
 
-  test('does not build history from a malformed date block', () {
+  test('does not build history from a malformed date block', () async {
     final days = [
       ...List<int>.generate(16, (index) => index + 1),
       30,
@@ -153,6 +153,11 @@ void main() {
       result.warnings.join(' '),
       contains('30'),
     );
+
+    final asyncResult = await const RosterTimelineGenerator()
+        .generateFromDocumentsWithDiagnosticsAsync([revision]);
+    expect(asyncResult.timelines, result.timelines);
+    expect(asyncResult.warnings, result.warnings);
   });
 
   test('does not expose a Google Sheets link for synthetic revision metadata', () {
@@ -171,4 +176,27 @@ void main() {
 
     expect(shift.sourceUrl, isNull);
   });
+  test('yields to the browser event loop between historical revisions', () async {
+    final documents = [
+      for (var index = 0; index < 4; index++)
+        RosterRevisionDocument(
+          revisionId: 'browser-revision-$index',
+          modifiedAt: DateTime.utc(2026, 11, 1).add(Duration(days: index)),
+          snapshots: const [],
+        ),
+    ];
+    var eventLoopYielded = false;
+    final generation = const RosterTimelineGenerator()
+        .generateFromDocumentsWithDiagnosticsAsync(documents);
+    Future<void>.delayed(Duration.zero).then((_) {
+      eventLoopYielded = true;
+    });
+
+    final result = await generation;
+
+    expect(result.timelines, isEmpty);
+    expect(result.warnings, hasLength(4));
+    expect(eventLoopYielded, isTrue);
+  });
+
 }
