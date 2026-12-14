@@ -80,7 +80,7 @@ void main() {
         (sheet) => sheet.name == '16 พย 69-15 ธค 69',
       );
       final firstRows = service.readWorksheetForImport(firstSheet);
-      expect(firstRows[44].cells[27].value, isNull);
+      expect(firstRows[44].cells[27].value, 'ศ');
       expect(firstRows[45].cells[27].value, 27);
 
       final xOpd = report.sections.firstWhere(
