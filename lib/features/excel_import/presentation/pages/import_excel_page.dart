@@ -866,6 +866,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
               sourceObservations: capture.currentTextSourceObservations,
               imageProvenance: capture.imageProvenance,
             );
+      if (!mounted) return;
       if (report.assignments.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
