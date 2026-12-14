@@ -197,6 +197,7 @@ async def inspect_workbook(upload: UploadFile) -> dict[str, Any]:
                     is_merged = cell.coordinate in merged_anchors
                     if value is None and not is_merged:
                         continue
+                    fill_color = _fill_color_evidence(cell)
                     cells.append(
                         {
                             "coordinate": cell.coordinate,
@@ -205,8 +206,8 @@ async def inspect_workbook(upload: UploadFile) -> dict[str, Any]:
                             "raw_value": _json_value(value),
                             "data_type": cell.data_type,
                             "number_format": cell.number_format,
-                            "background_color_value": _fill_color_evidence(cell)["argb_value"],
-                            "fill_color": _fill_color_evidence(cell),
+                            "background_color_value": fill_color["argb_value"],
+                            "fill_color": fill_color,
                             "is_merged": is_merged,
                             "merged_anchor_coordinate": merged_anchors.get(cell.coordinate),
                         }
