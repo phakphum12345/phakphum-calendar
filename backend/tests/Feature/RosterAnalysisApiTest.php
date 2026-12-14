@@ -134,7 +134,7 @@ class RosterAnalysisApiTest extends TestCase
         $response = $this->post('/api/v1/roster-analysis/workbooks', [
             'upload' => UploadedFile::fake()->createWithContent('roster.xlsx', 'source bytes'),
         ], ['Authorization' => 'Bearer alice-token'])
-            ->assertBadGateway()
+            ->assertStatus(502)
             ->assertJsonPath('error.code', 'roster_analysis_failed');
 
         $this->assertStringNotContainsString('internal network', $response->getContent());
