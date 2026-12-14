@@ -151,6 +151,7 @@ class GridRosterImportWorkflow {
   Future<MonthlyRosterParseReport> inspectImageBytes({
     required List<int> bytes,
     required String filename,
+    RosterImageProvenance? imageProvenance,
   }) async {
     final client = sourceAnalysisClient;
     if (client == null || !client.isConfigured) {
@@ -215,21 +216,25 @@ class GridRosterImportWorkflow {
       }
     }
 
-    final safeFilename = source['filename']?.toString() ?? filename;
-    final provenance = RosterImageProvenance(
-      sourceFileName: safeFilename,
-      originalFingerprint: 'sha256:$fingerprint',
-      croppedFingerprint: 'sha256:$fingerprint',
-      originalWidth: width,
-      originalHeight: height,
-      croppedWidth: width,
-      croppedHeight: height,
-      cropRectInOriginalImage: null,
-    );
+    final sourceHash = 'sha256:' + fingerprint;
+    final provenance = imageProvenance ??
+        RosterImageProvenance(
+          sourceFileName: filename,
+          originalFingerprint: sourceHash,
+          croppedFingerprint: sourceHash,
+          originalWidth: width,
+          originalHeight: height,
+          croppedWidth: width,
+          croppedHeight: height,
+          cropRectInOriginalImage: null,
+        );
+    if (provenance.croppedFingerprint != sourceHash) {
+      throw StateError('OCR source fingerprint does not match the selected image crop.');
+    }
     return scanRecognizedImage(
       recognizedText: recognizedText,
-      sourceFingerprint: 'sha256:$fingerprint',
-      sourceFileName: safeFilename,
+      sourceFingerprint: sourceHash,
+      sourceFileName: provenance.sourceFileName,
       sourceObservations: List.unmodifiable(observations),
       imageProvenance: provenance,
     );
