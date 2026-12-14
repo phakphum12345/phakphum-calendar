@@ -38,14 +38,14 @@ class RosterAnalysisWorkbookAdapter {
     for (var sheetIndex = 0; sheetIndex < rawSheets.length; sheetIndex++) {
       final rawSheet = rawSheets[sheetIndex];
       if (rawSheet is! Map) {
-        warnings.add('Worksheet index ' + sheetIndex.toString() + ' has invalid metadata.');
+        warnings.add('Worksheet index $sheetIndex has invalid metadata.');
         continue;
       }
       final sheet = rawSheet.map((key, value) => MapEntry(key.toString(), value));
-      final title = sheet['sheet_name']?.toString() ?? 'Sheet ' + (sheetIndex + 1).toString();
+      final title = sheet['sheet_name']?.toString() ?? 'Sheet ${sheetIndex + 1}';
       final rawCells = sheet['cells'];
       if (rawCells is! List) {
-        warnings.add(title + ': source cell list is missing.');
+        warnings.add('$title: source cell list is missing.');
         continue;
       }
 
@@ -56,7 +56,7 @@ class RosterAnalysisWorkbookAdapter {
         final rowIndex = cell['row_index'];
         final columnIndex = cell['column_index'];
         if (rowIndex is! int || columnIndex is! int || rowIndex < 0 || columnIndex < 0) {
-          warnings.add(title + ': invalid source cell coordinate.');
+          warnings.add('$title: invalid source cell coordinate.');
           continue;
         }
         final rawValue = cell['raw_value'];
@@ -90,17 +90,15 @@ class RosterAnalysisWorkbookAdapter {
           : <int>[];
       final hiddenColumns = _expandHiddenColumnRanges(sheet['hidden_column_ranges']);
       if (visibility == WorksheetVisibility.unknown) {
-        warnings.add(title + ': worksheet visibility is unknown.');
+        warnings.add('$title: worksheet visibility is unknown.');
       } else if (visibility != WorksheetVisibility.visible) {
-        warnings.add(title + ': worksheet is hidden in the source workbook.');
+        warnings.add('$title: worksheet is hidden in the source workbook.');
       }
       if (hiddenRows.isNotEmpty) {
-        warnings.add(title + ': hidden source rows: ' +
-            hiddenRows.map((index) => (index + 1).toString()).join(', '));
+        warnings.add('$title: hidden source rows: ${hiddenRows.map((index) => index + 1).join(', ')}');
       }
       if (hiddenColumns.isNotEmpty) {
-        warnings.add(title + ': hidden source columns: ' +
-            hiddenColumns.map((index) => _columnLetters(index)).join(', '));
+        warnings.add('$title: hidden source columns: ${hiddenColumns.map(_columnLetters).join(', ')}');
       }
 
       final input = ShiftParserInput(
@@ -115,7 +113,7 @@ class RosterAnalysisWorkbookAdapter {
       final parsed = sectionParser.parse(input);
       sections.addAll(parsed.sections);
       regionCandidates.addAll(parsed.regionCandidates);
-      warnings.addAll(parsed.warnings.map((warning) => title + ': ' + warning));
+      warnings.addAll(parsed.warnings.map((warning) => '$title: $warning'));
       summaries.add(
         MonthlyRosterSheetScanSummary(
           sheetId: sheetIndex,
@@ -136,7 +134,7 @@ class RosterAnalysisWorkbookAdapter {
       warnings: List.unmodifiable(warnings),
       sourceSheetCount: rawSheets.length,
       sheetSummaries: List.unmodifiable(summaries),
-      sourceFingerprint: 'sha256:' + fingerprint,
+      sourceFingerprint: 'sha256:$fingerprint',
       regionCandidates: List.unmodifiable(regionCandidates),
     );
   }
