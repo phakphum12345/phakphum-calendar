@@ -64,6 +64,33 @@ def _fingerprint(contents: bytes) -> str:
     return hashlib.sha256(contents).hexdigest()
 
 
+def _fill_color_evidence(cell: Any) -> dict[str, Any]:
+    color = cell.fill.fgColor
+    color_type = color.type
+    rgb = color.rgb if color_type == "rgb" else None
+    indexed = color.indexed if color_type == "indexed" else None
+    theme = color.theme if color_type == "theme" else None
+    tint = color.tint
+    argb_value: int | None = None
+    if isinstance(rgb, str):
+        normalized = rgb.strip().lstrip("#")
+        if len(normalized) == 6:
+            normalized = "FF" + normalized
+        if len(normalized) == 8:
+            try:
+                argb_value = int(normalized, 16)
+            except ValueError:
+                argb_value = None
+    return {
+        "type": color_type,
+        "rgb": rgb,
+        "indexed": indexed,
+        "theme": theme,
+        "tint": tint,
+        "argb_value": argb_value,
+    }
+
+
 def _safe_filename(filename: str | None) -> str:
     return PurePosixPath((filename or "upload").replace("\\", "/")).name[:180]
 
@@ -178,6 +205,8 @@ async def inspect_workbook(upload: UploadFile) -> dict[str, Any]:
                             "raw_value": _json_value(value),
                             "data_type": cell.data_type,
                             "number_format": cell.number_format,
+                            "background_color_value": _fill_color_evidence(cell)["argb_value"],
+                            "fill_color": _fill_color_evidence(cell),
                             "is_merged": is_merged,
                             "merged_anchor_coordinate": merged_anchors.get(cell.coordinate),
                         }
