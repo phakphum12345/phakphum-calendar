@@ -474,6 +474,11 @@ class AppController extends ChangeNotifier implements ControllerState {
   Future<void> signOut() async {
     _timelineLoadGeneration++;
     timelineLoading = false;
+    _revisionTimelines = const {};
+    _revisionDocuments = const [];
+    _loadedRevisionCount = 0;
+    _loadedTimelineScope = null;
+    timelineWarning = null;
     await auth.signOut();
     _autoRefreshTimer?.cancel();
     _replaceLegacyShifts(const [], persist: false);
@@ -1257,6 +1262,7 @@ class AppController extends ChangeNotifier implements ControllerState {
                 ...mergedRevisions,
                 currentRevision,
               ]);
+          if (generation != _timelineLoadGeneration) return;
           _revisionTimelines = generatedTimeline.timelines;
           _loadedTimelineScope = timelineScope;
           if (mergedRevisions.isEmpty) {
@@ -1286,6 +1292,7 @@ class AppController extends ChangeNotifier implements ControllerState {
                 ...archivedRevisions,
                 currentRevision,
               ]);
+          if (generation != _timelineLoadGeneration) return;
           _revisionTimelines = fallbackTimeline.timelines;
           appendTimelineGenerationWarnings(fallbackTimeline.warnings);
           _loadedTimelineScope = timelineScope;
@@ -1307,6 +1314,7 @@ class AppController extends ChangeNotifier implements ControllerState {
         _loadedRevisionCount = 1;
         final currentTimeline = await timelineGenerator
             .generateFromDocumentsWithDiagnosticsAsync([currentRevision]);
+        if (generation != _timelineLoadGeneration) return;
         _revisionTimelines = currentTimeline.timelines;
         _loadedTimelineScope = timelineScope;
         timelineWarning =
