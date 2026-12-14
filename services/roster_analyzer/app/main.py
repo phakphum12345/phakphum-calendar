@@ -150,11 +150,25 @@ async def inspect_workbook(upload: UploadFile) -> dict[str, Any]:
             if total_cells > MAX_WORKBOOK_CELLS:
                 raise HTTPException(status_code=413, detail="workbook_cell_limit_exceeded")
 
+            merged_anchors: dict[str, str] = {}
+            for merged_range in worksheet.merged_cells.ranges:
+                anchor = worksheet.cell(
+                    row=merged_range.min_row,
+                    column=merged_range.min_col,
+                ).coordinate
+                for row_index, column_index in merged_range.cells:
+                    coordinate = worksheet.cell(
+                        row=row_index,
+                        column=column_index,
+                    ).coordinate
+                    merged_anchors[coordinate] = anchor
+
             cells: list[dict[str, Any]] = []
             for row in worksheet.iter_rows():
                 for cell in row:
                     value = cell.value
-                    if value is None:
+                    is_merged = cell.coordinate in merged_anchors
+                    if value is None and not is_merged:
                         continue
                     cells.append(
                         {
@@ -164,6 +178,8 @@ async def inspect_workbook(upload: UploadFile) -> dict[str, Any]:
                             "raw_value": _json_value(value),
                             "data_type": cell.data_type,
                             "number_format": cell.number_format,
+                            "is_merged": is_merged,
+                            "merged_anchor_coordinate": merged_anchors.get(cell.coordinate),
                         }
                     )
 
