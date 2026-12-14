@@ -180,27 +180,27 @@ void main() {
   test(
     'yields to the browser event loop between historical revisions',
     () async {
-    final documents = [
-      for (var index = 0; index < 4; index++)
-        RosterRevisionDocument(
-          revisionId: 'browser-revision-$index',
-          modifiedAt: DateTime.utc(2026, 11, 1).add(Duration(days: index)),
-          snapshots: const [],
-        ),
-    ];
-    var eventLoopYielded = false;
-    final generation = const RosterTimelineGenerator()
-        .generateFromDocumentsWithDiagnosticsAsync(documents);
-    Future<void>.delayed(Duration.zero).then((_) {
-      eventLoopYielded = true;
-    });
+      final documents = [
+        for (var index = 0; index < 4; index++)
+          RosterRevisionDocument(
+            revisionId: 'browser-revision-$index',
+            modifiedAt: DateTime.utc(2026, 11, 1).add(Duration(days: index)),
+            snapshots: const [],
+          ),
+      ];
+      var eventLoopYielded = false;
+      final generation = const RosterTimelineGenerator()
+          .generateFromDocumentsWithDiagnosticsAsync(documents);
+      Future<void>.delayed(Duration.zero).then((_) {
+        eventLoopYielded = true;
+      });
 
-    final result = await generation;
+      final result = await generation;
 
-    expect(result.timelines, isEmpty);
-    expect(result.warnings, hasLength(4));
-    expect(eventLoopYielded, isTrue);
-  },
+      expect(result.timelines, isEmpty);
+      expect(result.warnings, hasLength(4));
+      expect(eventLoopYielded, isTrue);
+    },
     // Native platforms use compute() in a worker isolate; only Web needs the
     // cooperative event-loop yield asserted by this browser-specific test.
     skip: !kIsWeb,
