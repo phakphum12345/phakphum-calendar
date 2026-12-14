@@ -700,7 +700,7 @@ These items were previously identified in repository audit documentation and sho
 - No local canonical Schedule data, production secrets or backend deployment configuration were changed in this checkpoint.
 
 
-## Live repository checkpoint — 2026-12-14 (supersedes all earlier status snapshots)
+## Historical repository checkpoint — 2026-12-14 (superseded by the later live checkpoints below)
 
 - Verified production `main`: `2a86e439fa36ee1122f3436f0858d6be14cfd148`.
 - PR #359 is merged at `7df0a7c764026fb6e5afbe7ac7f46e5d5f1bcb96`; PR #371 is merged and its merge commit is the current main SHA above.
