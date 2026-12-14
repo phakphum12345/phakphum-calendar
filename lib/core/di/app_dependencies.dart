@@ -70,6 +70,7 @@ import '../../features/shift_templates/application/shift_template_controller.dar
 import '../../features/shift_parser/application/grid_roster_import_workflow.dart';
 import '../../features/shift_parser/application/roster_template_catalog_service.dart';
 import '../../features/shift_parser/data/backend_grid_roster_import_journal_gateway.dart';
+import '../../features/shift_parser/data/roster_analysis_api_client.dart';
 import '../../features/shift_parser/data/grid_roster_bundle_journal.dart';
 import '../../features/shift_parser/infrastructure/shared_preferences_roster_template_catalog_repository.dart';
 import '../../features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
@@ -267,6 +268,14 @@ class AppDependencies {
   /// Uses the same configured backend origin as Schedule persistence.
   /// When no backend origin is configured, the existing local journal remains
   /// the only journal and all legacy local workflows continue unchanged.
+  /// Authenticated Flutter client for the Laravel roster-analysis proxy.
+  /// The private Python service URL/token are never shipped to the app.
+  late final RosterAnalysisApiClient rosterAnalysisApiClient =
+      RosterAnalysisApiClient(
+        baseUrl: const String.fromEnvironment('ORGANIZATION_API_BASE_URL'),
+        idTokenProvider: () async => googleAuthService.idToken,
+      );
+
   late final GridRosterImportJournalGateway? gridRosterImportJournalGateway = () {
     const baseUrl = String.fromEnvironment('ORGANIZATION_API_BASE_URL');
     if (baseUrl.trim().isEmpty) return null;
@@ -368,6 +377,7 @@ class AppDependencies {
         store: SharedPreferencesScheduleKeyValueStore(),
       ),
       remoteJournalGateway: gridRosterImportJournalGateway,
+      sourceAnalysisClient: rosterAnalysisApiClient,
       templateCatalogService: RosterTemplateCatalogService(
         // The workflow is created before sign-in at app startup. Resolve the
         // account lazily at each catalog operation so sign-in/account changes
