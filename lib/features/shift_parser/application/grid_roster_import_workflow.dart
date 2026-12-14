@@ -214,8 +214,9 @@ class GridRosterImportWorkflow {
       }
     }
 
+    final safeFilename = source['filename']?.toString() ?? filename;
     final provenance = RosterImageProvenance(
-      sourceFileName: filename,
+      sourceFileName: safeFilename,
       originalFingerprint: 'sha256:$fingerprint',
       croppedFingerprint: 'sha256:$fingerprint',
       originalWidth: width,
@@ -227,7 +228,7 @@ class GridRosterImportWorkflow {
     return scanRecognizedImage(
       recognizedText: recognizedText,
       sourceFingerprint: 'sha256:$fingerprint',
-      sourceFileName: filename,
+      sourceFileName: safeFilename,
       sourceObservations: List.unmodifiable(observations),
       imageProvenance: provenance,
     );
