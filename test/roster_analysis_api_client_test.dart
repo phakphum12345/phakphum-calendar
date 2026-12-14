@@ -56,6 +56,58 @@ void main() {
       expect(result.requestId, 'roster-request-1');
     });
 
+    test('posts image OCR to Laravel and retains pixel evidence', () async {
+      http.Request? captured;
+      final client = MockClient((request) async {
+        captured = request;
+        return http.Response(
+          jsonEncode({
+            'schema_version': '1.0',
+            'source': {
+              'kind': 'image',
+              'filename': 'roster-crop.png',
+              'sha256': 'a' * 64,
+              'width': 80,
+              'height': 40,
+            },
+            'ocr': {
+              'language': 'tha+eng',
+              'text': 'เวร เช้า',
+              'lines': [
+                {'source_line_index': 0, 'text': 'เวร เช้า'},
+              ],
+              'tokens': [
+                {
+                  'text': 'เวร',
+                  'confidence': 91.0,
+                  'box': {'left': 5, 'top': 8, 'width': 20, 'height': 12},
+                },
+              ],
+            },
+            'processing': {'role': 'ocr_evidence_extraction_only'},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      final api = RosterAnalysisApiClient(
+        baseUrl: 'https://api.example.test',
+        idTokenProvider: () async => 'google-id-token',
+        httpClient: client,
+      );
+
+      final result = await api.inspectImage(
+        bytes: [1, 2, 3],
+        filename: 'roster-crop.png',
+      );
+
+      expect(captured?.url.path, '/api/v1/roster-analysis/images');
+      expect(captured?.headers['authorization'], 'Bearer google-id-token');
+      expect(result.isImage, isTrue);
+      expect(result.evidence['text'], 'เวร เช้า');
+      expect((result.evidence['tokens'] as List).length, 1);
+    });
+
     test('rejects unsupported extensions before network access', () async {
       var sent = false;
       final api = RosterAnalysisApiClient(
