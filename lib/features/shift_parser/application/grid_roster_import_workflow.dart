@@ -233,7 +233,7 @@ class GridRosterImportWorkflow {
     );
   }
 
-  Future<MonthlyRosterParseReport> inspectWorkbookBytes({
+  Future<RosterSourceAnalysis> inspectWorkbookEvidenceBytes({
     required List<int> bytes,
     required String filename,
   }) async {
@@ -241,11 +241,7 @@ class GridRosterImportWorkflow {
     if (client == null || !client.isConfigured) {
       throw StateError('ยังไม่ได้ตั้งค่า API สำหรับวิเคราะห์ตารางเวร');
     }
-    final evidence = await client.inspectWorkbook(
-      bytes: bytes,
-      filename: filename,
-    );
-    return workbookScanner.scanSourceAnalysis(evidence);
+    return client.inspectWorkbook(bytes: bytes, filename: filename);
   }
 
   /// Converts corrected OCR text from a cropped image into the same
