@@ -15,6 +15,7 @@ import '../../google_sheets/domain/spreadsheet_snapshot.dart';
 import '../../../services/local_roster_file_service.dart';
 import '../../schedule/data/schedule_json_codec.dart';
 import '../data/backend_grid_roster_import_journal_gateway.dart';
+import '../data/roster_analysis_api_client.dart';
 import '../data/grid_roster_bundle_journal.dart';
 import 'grid_roster_workbook_scanner.dart';
 import '../domain/monthly_roster_section.dart';
@@ -119,6 +120,7 @@ class GridRosterImportWorkflow {
     this.canonicalConverter = const GridRosterCanonicalConverter(),
     this.scheduleCodec = const ScheduleJsonCodec(),
     this.templateCatalogService,
+    this.sourceAnalysisClient,
   });
 
   static final Map<String, Future<void>> _scheduleMutationTails = {};
@@ -136,6 +138,26 @@ class GridRosterImportWorkflow {
   /// Optional, authenticated personal layout-template catalog. Templates are
   /// suggestions only and never participate in source parsing or auto-approval.
   final RosterTemplateCatalogService? templateCatalogService;
+  /// Optional authenticated Laravel proxy for server-side source evidence.
+  final RosterAnalysisApiClient? sourceAnalysisClient;
+
+  /// Inspects an XLSX/XLSM through Laravel/Python, then sends the returned
+  /// original-coordinate evidence through the same local semantic parser.
+  /// No Schedule write occurs here; callers must continue through prepareReview.
+  Future<MonthlyRosterParseReport> inspectWorkbookBytes({
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    final client = sourceAnalysisClient;
+    if (client == null || !client.isConfigured) {
+      throw StateError('ยังไม่ได้ตั้งค่า API สำหรับวิเคราะห์ตารางเวร');
+    }
+    final evidence = await client.inspectWorkbook(
+      bytes: bytes,
+      filename: filename,
+    );
+    return workbookScanner.scanSourceAnalysis(evidence);
+  }
 
   /// Converts corrected OCR text from a cropped image into the same
   /// source-bound Grid report consumed by [prepareReview], [convert] and
