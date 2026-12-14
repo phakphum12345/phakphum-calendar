@@ -1,12 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_workbook_scanner.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/roster_analysis_api_client.dart';
-import 'package:phakphum_calendar/features/excel_import/domain/worksheet_info.dart';
 
 void main() {
-  group('GridRosterWorkbookScanner.scanSourceAnalysis', () {
-    test('retains workbook identity, worksheet visibility and source dimensions', () {
+  group('RosterSourceAnalysis', () {
+    test('retains workbook source coordinates, merge anchors and hidden metadata', () {
       final analysis = RosterSourceAnalysis.fromJson({
         'schema_version': '1.0',
         'source': {
@@ -55,30 +53,27 @@ void main() {
         'processing': {'role': 'source_evidence_extraction_only'},
       });
 
-      final report = const GridRosterWorkbookScanner().scanSourceAnalysis(analysis);
-
-      expect(report.sourceSheetCount, 1);
-      expect(report.sourceFingerprint, 'sha256:${'a' * 64}');
-      expect(report.sheetSummaries, hasLength(1));
-      final sheet = report.sheetSummaries.single;
-      expect(sheet.title, 'เวรประจำเดือน');
-      expect(sheet.visibility, WorksheetVisibility.hidden);
-      expect(sheet.hidden, isTrue);
-      expect(sheet.hiddenRowIndexes, [6]);
-      expect(sheet.hiddenColumnIndexes, [3, 4]);
+      expect(analysis.isWorkbook, isTrue);
+      expect(analysis.source['sha256'], 'a' * 64);
+      final sheets = analysis.evidence['sheets'] as List;
+      final sheet = sheets.single as Map;
+      expect(sheet['sheet_state'], 'hidden');
+      expect(sheet['hidden_row_indices'], [6]);
+      expect(sheet['hidden_column_ranges'], ['D:E']);
+      final cells = sheet['cells'] as List;
+      expect((cells.first as Map)['coordinate'], 'A1');
+      expect((cells.first as Map)['is_merged'], isTrue);
+      expect((cells.last as Map)['merged_anchor_coordinate'], 'A1');
     });
 
-    test('rejects image evidence instead of interpreting it as a workbook', () {
-      final analysis = RosterSourceAnalysis.fromJson({
-        'schema_version': '1.0',
-        'source': {'kind': 'image', 'filename': 'roster.png', 'sha256': 'b' * 64},
-        'ocr': {'text': 'เวรเช้า', 'lines': [], 'tokens': []},
-        'processing': {'role': 'ocr_evidence_extraction_only'},
-      });
-
+    test('rejects malformed evidence envelopes', () {
       expect(
-        () => const GridRosterWorkbookScanner().scanSourceAnalysis(analysis),
-        throwsArgumentError,
+        () => RosterSourceAnalysis.fromJson({
+          'schema_version': '1.0',
+          'source': {},
+          'processing': {},
+        }),
+        throwsFormatException,
       );
     });
   });
