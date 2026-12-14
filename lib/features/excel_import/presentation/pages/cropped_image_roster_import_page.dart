@@ -375,7 +375,7 @@ class _CroppedImageRosterImportPageState
       if (widget.serverAnalysisClient?.isConfigured == true) {
         ocrResult = await _recognizeWithServer(
           imageBytes: ocrBytes,
-          filename: fileName,
+          filename: 'roster-crop.png',
           width: uprightCrop.width,
           height: uprightCrop.height,
         );
