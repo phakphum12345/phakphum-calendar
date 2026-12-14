@@ -1,0 +1,279 @@
+from __future__ import annotations
+
+import hashlib
+import hmac
+import io
+import os
+import shutil
+from datetime import date, datetime
+from pathlib import PurePosixPath
+from typing import Any
+
+import openpyxl
+import pytesseract
+from fastapi import Depends, FastAPI, Header, HTTPException, UploadFile
+from openpyxl.utils import get_column_letter
+from PIL import Image, ImageOps, UnidentifiedImageError
+from pytesseract import Output
+
+SERVICE_VERSION = "0.1.0"
+MAX_UPLOAD_BYTES = int(os.getenv("ROSTER_ANALYZER_MAX_UPLOAD_BYTES", str(20 * 1024 * 1024)))
+MAX_WORKBOOK_CELLS = int(os.getenv("ROSTER_ANALYZER_MAX_WORKBOOK_CELLS", "250000"))
+MAX_IMAGE_PIXELS = int(os.getenv("ROSTER_ANALYZER_MAX_IMAGE_PIXELS", "40000000"))
+OCR_TIMEOUT_SECONDS = int(os.getenv("ROSTER_ANALYZER_OCR_TIMEOUT_SECONDS", "30"))
+INTERNAL_TOKEN = os.getenv("ROSTER_ANALYZER_INTERNAL_TOKEN", "")
+
+app = FastAPI(
+    title="Shift Tools Roster Evidence Service",
+    version=SERVICE_VERSION,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
+
+
+def _require_internal_token(authorization: str | None = Header(default=None)) -> None:
+    if not INTERNAL_TOKEN:
+        raise HTTPException(status_code=503, detail="processing_service_not_configured")
+    expected = f"Bearer {INTERNAL_TOKEN}"
+    if authorization is None or not hmac.compare_digest(authorization, expected):
+        raise HTTPException(status_code=401, detail="unauthorized")
+
+
+def _json_value(value: Any) -> Any:
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    return str(value)
+
+
+async def _read_bounded_upload(upload: UploadFile) -> bytes:
+    contents = await upload.read(MAX_UPLOAD_BYTES + 1)
+    if len(contents) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="upload_too_large")
+    if not contents:
+        raise HTTPException(status_code=400, detail="empty_upload")
+    return contents
+
+
+def _fingerprint(contents: bytes) -> str:
+    return hashlib.sha256(contents).hexdigest()
+
+
+def _safe_filename(filename: str | None) -> str:
+    return PurePosixPath((filename or "upload").replace("\\", "/")).name[:180]
+
+
+@app.get("/healthz")
+def health() -> dict[str, str]:
+    return {"status": "ok", "service": "roster-analyzer", "version": SERVICE_VERSION}
+
+
+@app.get("/readyz")
+def readiness() -> dict[str, Any]:
+    executable = shutil.which("tesseract")
+    if not executable:
+        raise HTTPException(status_code=503, detail="tesseract_not_installed")
+    try:
+        languages = sorted(pytesseract.get_languages(config=""))
+    except pytesseract.TesseractNotFoundError as error:
+        raise HTTPException(status_code=503, detail="tesseract_not_ready") from error
+    missing = sorted({"tha", "eng"} - set(languages))
+    if missing:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "ocr_languages_missing", "languages": missing},
+        )
+    return {
+        "status": "ready",
+        "service": "roster-analyzer",
+        "version": SERVICE_VERSION,
+        "ocr_languages": ["tha", "eng"],
+        "max_upload_bytes": MAX_UPLOAD_BYTES,
+    }
+
+
+@app.post("/internal/v1/inspect/workbook", dependencies=[Depends(_require_internal_token)])
+async def inspect_workbook(upload: UploadFile) -> dict[str, Any]:
+    filename = _safe_filename(upload.filename)
+    suffix = PurePosixPath(filename).suffix.lower()
+    if suffix not in {".xlsx", ".xlsm"}:
+        raise HTTPException(status_code=415, detail="unsupported_workbook_type")
+
+    contents = await _read_bounded_upload(upload)
+    try:
+        workbook = openpyxl.load_workbook(
+            io.BytesIO(contents),
+            read_only=False,
+            data_only=False,
+            keep_vba=suffix == ".xlsm",
+        )
+    except (ValueError, KeyError, OSError, openpyxl.utils.exceptions.InvalidFileException) as error:
+        raise HTTPException(status_code=422, detail="invalid_workbook") from error
+
+    sheets: list[dict[str, Any]] = []
+    total_cells = 0
+    date_system = "1904" if workbook.epoch.year == 1904 else "1900"
+    try:
+        for worksheet in workbook.worksheets:
+            row_count = worksheet.max_row or 0
+            column_count = worksheet.max_column or 0
+            total_cells += row_count * column_count
+            if total_cells > MAX_WORKBOOK_CELLS:
+                raise HTTPException(status_code=413, detail="workbook_cell_limit_exceeded")
+
+            cells: list[dict[str, Any]] = []
+            for row in worksheet.iter_rows():
+                for cell in row:
+                    value = cell.value
+                    if value is None:
+                        continue
+                    cells.append(
+                        {
+                            "coordinate": cell.coordinate,
+                            "row_index": cell.row - 1,
+                            "column_index": cell.column - 1,
+                            "raw_value": _json_value(value),
+                            "data_type": cell.data_type,
+                            "number_format": cell.number_format,
+                        }
+                    )
+
+            hidden_rows = [
+                int(index) - 1
+                for index, dimension in worksheet.row_dimensions.items()
+                if dimension.hidden
+            ]
+            hidden_columns = [
+                key
+                for key, dimension in worksheet.column_dimensions.items()
+                if dimension.hidden
+            ]
+            sheets.append(
+                {
+                    "sheet_name": worksheet.title,
+                    "sheet_state": worksheet.sheet_state,
+                    "row_count": row_count,
+                    "column_count": column_count,
+                    "cells": cells,
+                    "merged_ranges": sorted(str(item) for item in worksheet.merged_cells.ranges),
+                    "hidden_row_indices": sorted(hidden_rows),
+                    "hidden_column_ranges": sorted(hidden_columns),
+                }
+            )
+    finally:
+        workbook.close()
+
+    return {
+        "schema_version": "1.0",
+        "source": {
+            "filename": filename,
+            "media_type": upload.content_type,
+            "sha256": _fingerprint(contents),
+            "byte_length": len(contents),
+            "kind": "workbook",
+        },
+        "workbook": {"date_system": date_system, "sheet_count": len(sheets), "sheets": sheets},
+        "processing": {
+            "service_version": SERVICE_VERSION,
+            "role": "source_evidence_extraction_only",
+            "semantic_roster_interpretation": False,
+        },
+    }
+
+
+@app.post("/internal/v1/inspect/image", dependencies=[Depends(_require_internal_token)])
+async def inspect_image(upload: UploadFile) -> dict[str, Any]:
+    filename = _safe_filename(upload.filename)
+    contents = await _read_bounded_upload(upload)
+
+    try:
+        with Image.open(io.BytesIO(contents)) as source:
+            source.verify()
+        with Image.open(io.BytesIO(contents)) as source:
+            image = ImageOps.exif_transpose(source).convert("RGB")
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
+        raise HTTPException(status_code=422, detail="invalid_image") from error
+
+    width, height = image.size
+    if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
+        raise HTTPException(status_code=413, detail="image_pixel_limit_exceeded")
+
+    try:
+        ocr = pytesseract.image_to_data(
+            image,
+            lang="tha+eng",
+            config="--psm 6",
+            output_type=Output.DICT,
+            timeout=OCR_TIMEOUT_SECONDS,
+        )
+    except pytesseract.TesseractNotFoundError as error:
+        raise HTTPException(status_code=503, detail="tesseract_not_ready") from error
+    except pytesseract.TesseractError as error:
+        raise HTTPException(status_code=422, detail="ocr_failed") from error
+    except RuntimeError as error:
+        raise HTTPException(status_code=504, detail="ocr_timeout") from error
+
+    tokens: list[dict[str, Any]] = []
+    line_tokens: dict[tuple[int, int, int, int], list[str]] = {}
+    for index, raw_text in enumerate(ocr.get("text", [])):
+        text = str(raw_text).strip()
+        if not text:
+            continue
+        try:
+            confidence = float(ocr["conf"][index])
+        except (KeyError, TypeError, ValueError):
+            confidence = -1.0
+        token = {
+            "text": text,
+            "confidence": confidence,
+            "box": {
+                "left": int(ocr["left"][index]),
+                "top": int(ocr["top"][index]),
+                "width": int(ocr["width"][index]),
+                "height": int(ocr["height"][index]),
+            },
+            "line": {
+                "block": int(ocr["block_num"][index]),
+                "paragraph": int(ocr["par_num"][index]),
+                "line": int(ocr["line_num"][index]),
+            },
+        }
+        tokens.append(token)
+        line_key = (
+            token["line"]["block"],
+            token["line"]["paragraph"],
+            token["line"]["line"],
+            int(ocr["page_num"][index]),
+        )
+        line_tokens.setdefault(line_key, []).append(text)
+
+    lines = [
+        {"source_line_index": index, "text": " ".join(words)}
+        for index, words in enumerate(line_tokens.values())
+    ]
+    return {
+        "schema_version": "1.0",
+        "source": {
+            "filename": filename,
+            "media_type": upload.content_type,
+            "sha256": _fingerprint(contents),
+            "byte_length": len(contents),
+            "kind": "image",
+            "width": width,
+            "height": height,
+        },
+        "ocr": {
+            "language": "tha+eng",
+            "text": "\n".join(line["text"] for line in lines),
+            "lines": lines,
+            "tokens": tokens,
+        },
+        "processing": {
+            "service_version": SERVICE_VERSION,
+            "role": "ocr_evidence_extraction_only",
+            "semantic_roster_interpretation": False,
+            "source_coordinates_are_zero_based": True,
+        },
+    }
