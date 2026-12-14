@@ -69,7 +69,7 @@ void main() {
 
       final report = const RosterAnalysisWorkbookAdapter().parse(analysis);
       expect(report.sourceSheetCount, 1);
-      expect(report.sourceFingerprint, 'sha256:' + ('a' * 64));
+      expect(report.sourceFingerprint, 'sha256:${'a' * 64}');
       expect(report.sheetSummaries.single.visibility, WorksheetVisibility.hidden);
       expect(report.sheetSummaries.single.hiddenRowIndexes, [6]);
       expect(report.sheetSummaries.single.hiddenColumnIndexes, [3, 4]);
