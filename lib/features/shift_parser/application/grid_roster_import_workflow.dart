@@ -204,7 +204,7 @@ class GridRosterImportWorkflow {
             id: 'python-ocr-$index',
             text: text,
             confidence: confidence,
-            coordinateSpace: 'original_image_normalized_top_left',
+            coordinateSpace: 'cropped_image_normalized_top_left',
             bounds: RosterSourceBounds(
               left: left / width,
               top: top / height,
