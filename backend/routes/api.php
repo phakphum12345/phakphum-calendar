@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\NotificationPreferencesController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\ScheduleController;
 use App\Http\Controllers\Api\V1\ScheduleImportJournalController;
+use App\Http\Controllers\Api\V1\RosterAnalysisController;
 use App\Http\Controllers\Api\V1\ShiftPayCalculationController;
 use App\Http\Controllers\Api\V1\ShiftPayEmploymentProfileController;
 use App\Http\Controllers\Api\V1\ShiftPayMonthlyStatementController;
