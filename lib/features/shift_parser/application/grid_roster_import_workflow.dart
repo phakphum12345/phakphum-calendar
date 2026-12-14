@@ -216,7 +216,7 @@ class GridRosterImportWorkflow {
       }
     }
 
-    final sourceHash = 'sha256:' + fingerprint;
+    final sourceHash = 'sha256:$fingerprint';
     final provenance = imageProvenance ??
         RosterImageProvenance(
           sourceFileName: filename,
