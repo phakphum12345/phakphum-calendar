@@ -24,6 +24,10 @@ def _workbook_bytes() -> bytes:
     sheet = workbook.active
     sheet.title = "ตารางเวร"
     sheet["A1"] = "ชื่อ"
+    sheet["A1"].fill = openpyxl.styles.PatternFill(
+        fill_type="solid",
+        fgColor="FFFFFF00",
+    )
     sheet["C1"] = "วันที่"
     sheet["C2"] = "01/12/2569"
     sheet.merge_cells("A3:B3")
@@ -75,6 +79,12 @@ def test_workbook_inspection_preserves_sheet_coordinates_and_merges(
     assert sheet["cells"][1]["coordinate"] == "C1"
     assert sheet["cells"][1]["column_index"] == 2
     assert "A3:B3" in sheet["merged_ranges"]
+    cells = {cell["coordinate"]: cell for cell in sheet["cells"]}
+    assert cells["A1"]["background_color_value"] == 0xFFFFFF00
+    assert cells["A1"]["fill_color"]["rgb"] == "FFFFFF00"
+    assert cells["A3"]["is_merged"] is True
+    assert cells["B3"]["raw_value"] is None
+    assert cells["B3"]["merged_anchor_coordinate"] == "A3"
     assert payload["processing"]["semantic_roster_interpretation"] is False
     assert len(payload["source"]["sha256"]) == 64
 
