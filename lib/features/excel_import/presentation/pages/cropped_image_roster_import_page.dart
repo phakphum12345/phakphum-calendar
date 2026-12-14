@@ -46,7 +46,8 @@ class CroppedImageRosterCapture {
   final Uint8List? croppedImageBytes;
 }
 
-/// Selects, orientation-normalizes, crops and locally recognizes a roster image.
+/// Selects, orientation-normalizes, crops and recognizes a roster image using
+/// the configured private server or the existing local Web/iOS OCR provider.
 ///
 /// Crop bounds come from crop_your_image's measured ImageBasedRect. The same
 /// EXIF-normalized image parser is used by the crop widget and by the dimension
@@ -448,7 +449,7 @@ class _CroppedImageRosterImportPageState
           children: [
             const Text(
               'เลือกภาพตารางเวร แล้วปรับกรอบคร็อปให้เหลือเฉพาะตาราง '
-              'ระบบจะอ่านข้อความในเครื่องและให้แก้ไขก่อนส่งเข้าหน้าตรวจสอบ',
+              'ระบบจะอ่านข้อความและให้แก้ไขก่อนส่งเข้าหน้าตรวจสอบ',
             ),
             const SizedBox(height: 12),
             Wrap(
