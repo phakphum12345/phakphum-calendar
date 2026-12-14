@@ -34,8 +34,8 @@ void main() {
         }
         expect(query['syncToken'], 'cursor-1');
         expect(query['showDeleted'], 'true');
-        expect(query, isNot(contains('timeMin')));
-        expect(query, isNot(contains('timeMax')));
+        expect(query.containsKey('timeMin'), isFalse);
+        expect(query.containsKey('timeMax'), isFalse);
         return _json({
           'items': [
             _event('event-a', 'sync-a', 'Updated title'),
