@@ -81,6 +81,8 @@ pytest
 - No automatic roster interpretation, correction, approval, or Calendar writes.
 - No deletion or migration of the current Flutter parser/OCR paths.
 
+The workbook extractor deliberately emits original worksheet coordinates rather than compacting blank rows or columns. OCR geometry remains in original image-pixel coordinates. These are evidence records, not trusted schedule assignments.
+
 The next integration step is a Laravel authenticated proxy endpoint with
 request-size enforcement, timeout handling, request correlation, and mocked
 service contract tests. Only after that should Flutter receive a typed client
