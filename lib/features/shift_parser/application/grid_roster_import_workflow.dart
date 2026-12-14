@@ -144,6 +144,95 @@ class GridRosterImportWorkflow {
   /// Inspects an XLSX/XLSM through Laravel/Python, then sends the returned
   /// original-coordinate evidence through the same local semantic parser.
   /// No Schedule write occurs here; callers must continue through prepareReview.
+  /// Runs Thai/English server OCR and feeds its text into the existing
+  /// source-aware image parser. Word boxes remain separate observations and
+  /// are normalized against the exact uploaded image dimensions.
+  Future<MonthlyRosterParseReport> inspectImageBytes({
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    final client = sourceAnalysisClient;
+    if (client == null || !client.isConfigured) {
+      throw StateError('ยังไม่ได้ตั้งค่า API สำหรับวิเคราะห์ตารางเวร');
+    }
+    final evidence = await client.inspectImage(bytes: bytes, filename: filename);
+    if (!evidence.isImage) {
+      throw const FormatException('Expected image OCR evidence.');
+    }
+    final ocr = evidence.evidence;
+    final source = evidence.source;
+    final width = source['width'];
+    final height = source['height'];
+    final fingerprint = source['sha256']?.toString();
+    if (width is! int || height is! int || width <= 0 || height <= 0 ||
+        fingerprint == null || fingerprint.isEmpty) {
+      throw const FormatException('Image evidence has invalid source dimensions or fingerprint.');
+    }
+
+    final rawLines = ocr['lines'];
+    final recognizedText = rawLines is List
+        ? rawLines.whereType<Map>().map((line) => line['text']?.toString() ?? '').join('\\n')
+        : ocr['text']?.toString() ?? '';
+    final observations = <RosterSourceObservation>[];
+    final rawTokens = ocr['tokens'];
+    if (rawTokens is List) {
+      for (var index = 0; index < rawTokens.length; index++) {
+        final rawToken = rawTokens[index];
+        if (rawToken is! Map) continue;
+        final token = rawToken.map((key, value) => MapEntry(key.toString(), value));
+        final box = token['box'];
+        if (box is! Map) continue;
+        final left = box['left'];
+        final top = box['top'];
+        final boxWidth = box['width'];
+        final boxHeight = box['height'];
+        if (left is! int || top is! int || boxWidth is! int || boxHeight is! int ||
+            left < 0 || top < 0 || boxWidth <= 0 || boxHeight <= 0 ||
+            left + boxWidth > width || top + boxHeight > height) {
+          continue;
+        }
+        final text = token['text']?.toString() ?? '';
+        if (text.trim().isEmpty) continue;
+        final rawConfidence = token['confidence'];
+        final confidence = rawConfidence is num && rawConfidence >= 0 && rawConfidence <= 100
+            ? rawConfidence.toDouble()
+            : null;
+        observations.add(
+          RosterSourceObservation(
+            id: 'python-ocr-$index',
+            text: text,
+            confidence: confidence,
+            coordinateSpace: 'original_image_normalized_top_left',
+            bounds: RosterSourceBounds(
+              left: left / width,
+              top: top / height,
+              right: (left + boxWidth) / width,
+              bottom: (top + boxHeight) / height,
+            ),
+          ),
+        );
+      }
+    }
+
+    final provenance = RosterImageProvenance(
+      sourceFileName: filename,
+      originalFingerprint: 'sha256:$fingerprint',
+      croppedFingerprint: 'sha256:$fingerprint',
+      originalWidth: width,
+      originalHeight: height,
+      croppedWidth: width,
+      croppedHeight: height,
+      cropRectInOriginalImage: null,
+    );
+    return scanRecognizedImage(
+      recognizedText: recognizedText,
+      sourceFingerprint: 'sha256:$fingerprint',
+      sourceFileName: filename,
+      sourceObservations: List.unmodifiable(observations),
+      imageProvenance: provenance,
+    );
+  }
+
   Future<MonthlyRosterParseReport> inspectWorkbookBytes({
     required List<int> bytes,
     required String filename,
