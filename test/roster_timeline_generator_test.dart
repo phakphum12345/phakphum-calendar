@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/models/shift.dart';
 import 'package:phakphum_calendar/domain/entities/shift_template.dart';
@@ -176,7 +177,9 @@ void main() {
 
     expect(shift.sourceUrl, isNull);
   });
-  test('yields to the browser event loop between historical revisions', () async {
+  test(
+    'yields to the browser event loop between historical revisions',
+    () async {
     final documents = [
       for (var index = 0; index < 4; index++)
         RosterRevisionDocument(
@@ -197,6 +200,9 @@ void main() {
     expect(result.timelines, isEmpty);
     expect(result.warnings, hasLength(4));
     expect(eventLoopYielded, isTrue);
-  });
-
+  },
+    // Native platforms use compute() in a worker isolate; only Web needs the
+    // cooperative event-loop yield asserted by this browser-specific test.
+    skip: !kIsWeb,
+  );
 }
