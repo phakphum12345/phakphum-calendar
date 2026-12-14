@@ -39,9 +39,11 @@ class ConfigurationDocumentController
 
     public function showOrganization(Request $request, string $organizationId, string $configKey): JsonResponse
     {
-        $this->lockOrganizationMembership($request, $organizationId, false, false);
+        return DB::transaction(function () use ($request, $organizationId, $configKey): JsonResponse {
+            $this->lockOrganizationMembership($request, $organizationId, false, false);
 
-        return $this->showDocument('organization', $organizationId, $configKey);
+            return $this->showDocument('organization', $organizationId, $configKey);
+        });
     }
 
     public function updateOrganization(Request $request, string $organizationId, string $configKey): JsonResponse
@@ -61,9 +63,11 @@ class ConfigurationDocumentController
 
     public function organizationRevisions(Request $request, string $organizationId, string $configKey): JsonResponse
     {
-        $this->lockOrganizationMembership($request, $organizationId, false, false);
+        return DB::transaction(function () use ($request, $organizationId, $configKey): JsonResponse {
+            $this->lockOrganizationMembership($request, $organizationId, false, false);
 
-        return $this->showRevisions('organization', $organizationId, $configKey);
+            return $this->showRevisions('organization', $organizationId, $configKey);
+        });
     }
 
     private function showDocument(string $scopeType, string $scopeId, string $configKey): JsonResponse
