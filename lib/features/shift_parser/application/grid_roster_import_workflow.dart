@@ -228,8 +228,10 @@ class GridRosterImportWorkflow {
           croppedHeight: height,
           cropRectInOriginalImage: null,
         );
-    if (provenance.croppedFingerprint != sourceHash) {
-      throw StateError('OCR source fingerprint does not match the selected image crop.');
+    if (provenance.croppedFingerprint != sourceHash ||
+        provenance.croppedWidth != width ||
+        provenance.croppedHeight != height) {
+      throw StateError('OCR source fingerprint or dimensions do not match the selected image crop.');
     }
     return scanRecognizedImage(
       recognizedText: recognizedText,
