@@ -56,7 +56,7 @@ Unauthenticated operational endpoints:
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | Process liveness |
 | `GET` | `/api/v1/ready` | Database readiness |
-| `POST` | `/api/v1/diagnostics/client-errors` | Rate-limited, validated client error report |
+| `POST` | `/api/v1/diagnostics/client-errors` | Rate-limited, validated client error report |\n| `POST` | `/api/v1/roster-analysis/workbooks` | Authenticated XLSX/XLSM evidence extraction through the private Python service |\n| `POST` | `/api/v1/roster-analysis/images` | Authenticated Thai/English OCR through the private Python service |
 
 Google ID token required in `Authorization: Bearer <id-token>`:
 
