@@ -67,7 +67,7 @@ class SharedPreferencesCalendarSyncStateRepository
       await preferences.remove(key);
       return null;
     } on ArgumentError {
-      await _preferences.remove(key);
+      await preferences.remove(key);
       return null;
     }
   }
