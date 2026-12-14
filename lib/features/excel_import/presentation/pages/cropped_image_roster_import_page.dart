@@ -237,7 +237,7 @@ class _CroppedImageRosterImportPageState
       throw const FormatException('The processing service did not return image OCR evidence.');
     }
     final source = analysis.source;
-    final expectedFingerprint = 'sha256:' + sha256.convert(imageBytes).toString();
+    final expectedFingerprint = 'sha256:${sha256.convert(imageBytes)}';
     if (source['sha256']?.toString() != expectedFingerprint.substring(7) ||
         source['width'] != width ||
         source['height'] != height) {
