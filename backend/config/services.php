@@ -44,6 +44,12 @@ return [
         'userinfo_url' => env('GOOGLE_USERINFO_URL', 'https://openidconnect.googleapis.com/v1/userinfo'),
     ],
 
+    'roster_analyzer' => [
+        'url' => env('ROSTER_ANALYZER_URL'),
+        'token' => env('ROSTER_ANALYZER_INTERNAL_TOKEN'),
+        'timeout' => (int) env('ROSTER_ANALYZER_TIMEOUT', 45),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

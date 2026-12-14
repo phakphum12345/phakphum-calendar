@@ -15,8 +15,10 @@ import '../../google_sheets/domain/spreadsheet_snapshot.dart';
 import '../../../services/local_roster_file_service.dart';
 import '../../schedule/data/schedule_json_codec.dart';
 import '../data/backend_grid_roster_import_journal_gateway.dart';
+import '../data/roster_analysis_api_client.dart';
 import '../data/grid_roster_bundle_journal.dart';
 import 'grid_roster_workbook_scanner.dart';
+import 'roster_analysis_workbook_adapter.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/grid_roster_import_provenance.dart';
 import '../domain/roster_source_location.dart';
@@ -119,6 +121,7 @@ class GridRosterImportWorkflow {
     this.canonicalConverter = const GridRosterCanonicalConverter(),
     this.scheduleCodec = const ScheduleJsonCodec(),
     this.templateCatalogService,
+    this.sourceAnalysisClient,
   });
 
   static final Map<String, Future<void>> _scheduleMutationTails = {};
@@ -136,6 +139,20 @@ class GridRosterImportWorkflow {
   /// Optional, authenticated personal layout-template catalog. Templates are
   /// suggestions only and never participate in source parsing or auto-approval.
   final RosterTemplateCatalogService? templateCatalogService;
+  /// Optional authenticated Laravel proxy for server-side source evidence.
+  final RosterAnalysisApiClient? sourceAnalysisClient;
+
+  Future<MonthlyRosterParseReport> inspectWorkbookBytes({
+    required List<int> bytes,
+    required String filename,
+  }) async {
+    final client = sourceAnalysisClient;
+    if (client == null || !client.isConfigured) {
+      throw StateError('ยังไม่ได้ตั้งค่า API สำหรับวิเคราะห์ตารางเวร');
+    }
+    final evidence = await client.inspectWorkbook(bytes: bytes, filename: filename);
+    return const RosterAnalysisWorkbookAdapter().parse(evidence);
+  }
 
   /// Converts corrected OCR text from a cropped image into the same
   /// source-bound Grid report consumed by [prepareReview], [convert] and

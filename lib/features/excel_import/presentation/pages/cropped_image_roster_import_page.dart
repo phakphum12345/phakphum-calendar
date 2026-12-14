@@ -14,6 +14,7 @@ import '../../application/roster_ocr_layout_candidate.dart';
 import '../../../shift_parser/application/roster_crop_measurement.dart';
 import '../../../shift_parser/domain/roster_crop_geometry.dart';
 import '../../../shift_parser/domain/roster_source_location.dart';
+import '../../../shift_parser/data/roster_analysis_api_client.dart';
 
 class CroppedImageRosterCapture {
   const CroppedImageRosterCapture({
@@ -45,14 +46,17 @@ class CroppedImageRosterCapture {
   final Uint8List? croppedImageBytes;
 }
 
-/// Selects, orientation-normalizes, crops and locally recognizes a roster image.
+/// Selects, orientation-normalizes, crops and recognizes a roster image using
+/// the configured private server or the existing local Web/iOS OCR provider.
 ///
 /// Crop bounds come from crop_your_image's measured ImageBasedRect. The same
 /// EXIF-normalized image parser is used by the crop widget and by the dimension
 /// audit, so the recorded rectangle and the actual crop share one coordinate
 /// space. No crop dimensions are inferred from the output bitmap.
 class CroppedImageRosterImportPage extends StatefulWidget {
-  const CroppedImageRosterImportPage({super.key});
+  const CroppedImageRosterImportPage({this.serverAnalysisClient, super.key});
+
+  final RosterAnalysisApiClient? serverAnalysisClient;
 
   @override
   State<CroppedImageRosterImportPage> createState() =>
@@ -124,7 +128,9 @@ class _CroppedImageRosterImportPageState
       _textController.clear();
     });
     try {
-      if (!kIsWeb && defaultTargetPlatform != TargetPlatform.iOS) {
+      if (!kIsWeb &&
+          defaultTargetPlatform != TargetPlatform.iOS &&
+          !(widget.serverAnalysisClient?.isConfigured ?? false)) {
         throw UnsupportedError(
           'รุ่นทดลองนี้รองรับ OCR ภาษาไทยบนเว็บ และ iPhone/iPad เท่านั้น',
         );
@@ -213,6 +219,84 @@ class _CroppedImageRosterImportPageState
     }
   }
 
+  Future<RosterOcrResult> _recognizeWithServer({
+    required Uint8List imageBytes,
+    required String filename,
+    required int width,
+    required int height,
+  }) async {
+    final client = widget.serverAnalysisClient;
+    if (client == null || !client.isConfigured) {
+      throw StateError('Private roster OCR service is not configured.');
+    }
+    final analysis = await client.inspectImage(
+      bytes: imageBytes,
+      filename: filename,
+    );
+    if (!analysis.isImage) {
+      throw const FormatException('The processing service did not return image OCR evidence.');
+    }
+    final source = analysis.source;
+    final expectedFingerprint = 'sha256:${sha256.convert(imageBytes)}';
+    if (source['sha256']?.toString() != expectedFingerprint.substring(7) ||
+        source['width'] != width ||
+        source['height'] != height) {
+      throw StateError('Server OCR evidence does not match the selected crop.');
+    }
+
+    final ocr = analysis.evidence;
+    final text = ocr['text']?.toString() ?? '';
+    final rawTokens = ocr['tokens'];
+    final observations = <RosterOcrObservation>[];
+    if (rawTokens is List) {
+      for (var index = 0; index < rawTokens.length; index++) {
+        final rawToken = rawTokens[index];
+        if (rawToken is! Map) continue;
+        final token = rawToken.map((key, value) => MapEntry(key.toString(), value));
+        final box = token['box'];
+        if (box is! Map) continue;
+        final left = box['left'];
+        final top = box['top'];
+        final boxWidth = box['width'];
+        final boxHeight = box['height'];
+        if (left is! int ||
+            top is! int ||
+            boxWidth is! int ||
+            boxHeight is! int ||
+            left < 0 ||
+            top < 0 ||
+            boxWidth <= 0 ||
+            boxHeight <= 0 ||
+            left + boxWidth > width ||
+            top + boxHeight > height) {
+          continue;
+        }
+        final tokenText = token['text']?.toString() ?? '';
+        if (tokenText.trim().isEmpty) continue;
+        final rawConfidence = token['confidence'];
+        final confidence = rawConfidence is num &&
+                rawConfidence >= 0 &&
+                rawConfidence <= 100
+            ? rawConfidence.toDouble()
+            : null;
+        observations.add(
+          RosterOcrObservation(
+            id: 'python-ocr-$index',
+            text: tokenText,
+            confidence: confidence,
+            bounds: RosterSourceBounds(
+              left: left / width,
+              top: top / height,
+              right: (left + boxWidth) / width,
+              bottom: (top + boxHeight) / height,
+            ),
+          ),
+        );
+      }
+    }
+    return RosterOcrResult(text: text, observations: observations);
+  }
+
   Future<void> _recognizeCroppedImage(Uint8List cropOutputBytes) async {
     try {
       final originalBytes = _originalBytes;
@@ -288,16 +372,21 @@ class _CroppedImageRosterImportPageState
       });
 
       final RosterOcrResult ocrResult;
-      if (kIsWeb) {
+      if (widget.serverAnalysisClient?.isConfigured == true) {
+        ocrResult = await _recognizeWithServer(
+          imageBytes: ocrBytes,
+          filename: 'roster-crop.png',
+          width: uprightCrop.width,
+          height: uprightCrop.height,
+        );
+      } else if (kIsWeb) {
         ocrResult = await recognizeRosterImageWithGeometry(ocrBytes);
       } else if (defaultTargetPlatform == TargetPlatform.iOS) {
         final payload = await const IosVisionOcr()
             .recognizeTextWithGeometryBytes(ocrBytes);
         ocrResult = RosterOcrResult.fromMap(Map<String, dynamic>.from(payload));
       } else {
-        throw UnsupportedError(
-          'OCR รุ่นทดลองรองรับ Web และ iOS 17 ขึ้นไปเท่านั้น',
-        );
+        throw UnsupportedError('OCR ต้องใช้ Backend หรือ Web/iOS Vision');
       }
       if (!mounted) return;
       _ocrResult = ocrResult;
@@ -360,7 +449,7 @@ class _CroppedImageRosterImportPageState
           children: [
             const Text(
               'เลือกภาพตารางเวร แล้วปรับกรอบคร็อปให้เหลือเฉพาะตาราง '
-              'ระบบจะอ่านข้อความในเครื่องและให้แก้ไขก่อนส่งเข้าหน้าตรวจสอบ',
+              'ระบบจะอ่านข้อความและให้แก้ไขก่อนส่งเข้าหน้าตรวจสอบ',
             ),
             const SizedBox(height: 12),
             Wrap(

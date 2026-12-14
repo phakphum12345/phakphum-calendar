@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\NotificationDeliveryController;
 use App\Http\Controllers\Api\V1\NotificationPreferencesController;
 use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Controllers\Api\V1\RosterAnalysisController;
 use App\Http\Controllers\Api\V1\ScheduleController;
 use App\Http\Controllers\Api\V1\ScheduleImportJournalController;
 use App\Http\Controllers\Api\V1\ShiftPayCalculationController;
@@ -35,6 +36,10 @@ Route::prefix('v1')->group(function (): void {
         ->name('api.v1.diagnostics.client-errors');
 
     Route::middleware(['throttle:120,1', 'google.account'])->group(function (): void {
+        Route::post('/roster-analysis/workbooks', [RosterAnalysisController::class, 'inspectWorkbook'])
+            ->name('api.v1.roster-analysis.workbooks.inspect');
+        Route::post('/roster-analysis/images', [RosterAnalysisController::class, 'inspectImage'])
+            ->name('api.v1.roster-analysis.images.inspect');
         Route::get('/documentation/backup/export', [DocumentationBackupController::class, 'export'])->name('api.v1.documentation.backup.export');
         Route::post('/documentation/backup/restore', [DocumentationBackupController::class, 'restore'])->name('api.v1.documentation.backup.restore');
         Route::get('/documentation/folders', [DocumentationFolderController::class, 'index'])->name('api.v1.documentation.folders.index');

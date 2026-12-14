@@ -491,8 +491,9 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
                                   ? null
                                   : _openDelimitedGridRosterReview,
                             ),
-                          if ((kIsWeb ||
-                                  defaultTargetPlatform == TargetPlatform.iOS) &&
+                          if (((kIsWeb ||
+                                      defaultTargetPlatform == TargetPlatform.iOS) ||
+                                  widget.gridRosterWorkflow?.sourceAnalysisClient?.isConfigured == true) &&
                               widget.gridRosterWorkflow != null &&
                               widget.employeeRepository != null &&
                               widget.shiftTemplateControllerFactory != null)
@@ -647,10 +648,15 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
     try {
       if (!await _ensureNoPendingRecovery(workflow) || !mounted) return;
 
-      final report = workflow.scanWorkbook(
-        workbook: workbook,
-        readWorksheet: controller.readAllRows,
-      );
+      final report = workflow.sourceAnalysisClient?.isConfigured == true
+          ? await workflow.inspectWorkbookBytes(
+              bytes: workbook.file.bytes,
+              filename: workbook.file.name,
+            )
+          : workflow.scanWorkbook(
+              workbook: workbook,
+              readWorksheet: controller.readAllRows,
+            );
 
       final employeeResult = await employeeRepository.findAll(
         activeOnly: true,
@@ -837,7 +843,9 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
 
     final capture = await Navigator.of(context).push<CroppedImageRosterCapture>(
       MaterialPageRoute(
-        builder: (context) => const CroppedImageRosterImportPage(),
+        builder: (context) => CroppedImageRosterImportPage(
+          serverAnalysisClient: workflow.sourceAnalysisClient,
+        ),
       ),
     );
     if (!mounted || capture == null) return;
@@ -853,6 +861,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
         sourceObservations: capture.currentTextSourceObservations,
         imageProvenance: capture.imageProvenance,
       );
+      if (!mounted) return;
       if (report.assignments.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
