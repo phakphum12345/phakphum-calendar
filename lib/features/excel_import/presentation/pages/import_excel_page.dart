@@ -857,6 +857,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
           ? await workflow.inspectImageBytes(
               bytes: capture.croppedImageBytes!,
               filename: capture.sourceFileName,
+              imageProvenance: capture.imageProvenance,
             )
           : workflow.scanRecognizedImage(
               recognizedText: capture.text,
