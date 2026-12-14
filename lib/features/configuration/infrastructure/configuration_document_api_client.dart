@@ -184,8 +184,8 @@ class ConfigurationDocumentApiClient {
       'expected_version': version,
       'schema_version': schema,
       'payload': payload,
-      if (from != null) 'effective_from': from,
-      if (to != null) 'effective_to': to,
+      if (from case final effectiveFrom?) 'effective_from': effectiveFrom,
+      if (to case final effectiveTo?) 'effective_to': effectiveTo,
     };
   }
 
