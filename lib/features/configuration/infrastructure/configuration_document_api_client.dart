@@ -65,7 +65,7 @@ class ConfigurationDocumentRevision {
     required Map<String, Object?> payload,
     required this.actorUserId,
     required this.createdAt,
-    this.previousPayload,
+    Map<String, Object?>? previousPayload,
     this.effectiveFrom,
     this.effectiveTo,
   }) : payload = Map.unmodifiable(jsonDecode(jsonEncode(payload)) as Map<String, dynamic>),
