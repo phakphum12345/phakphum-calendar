@@ -43,9 +43,9 @@ Git, build logs, client-side Flutter defines, or checked-in files.
 | `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Production database credentials; use provider TLS options where required |
 | `WEB_PUSH_VAPID_PUBLIC_KEY` | Public VAPID key matching the private key |
 | `WEB_PUSH_VAPID_PRIVATE_KEY` | Secret VAPID private key |
-| `WEB_PUSH_VAPID_SUBJECT` | Valid operational contact URI |
+| `WEB_PUSH_VAPID_SUBJECT` | Valid operational contact URI |\n| `ROSTER_ANALYZER_URL` | Private network URL for the Python evidence service; not a public Flutter endpoint |\n| `ROSTER_ANALYZER_INTERNAL_TOKEN` | High-entropy shared secret stored only in Laravel/Python secret managers |\n| `ROSTER_ANALYZER_TIMEOUT` | Bounded upstream request timeout in seconds (default 45) |
 
-Use the provider's secure secret store for credentials. Do not reuse the
+Keep the Python roster analyzer on a private network with no public ingress. Laravel is its only intended caller; configure the same generated high-entropy internal token in the Laravel and Python service secret stores. Do not place the token in Git, Flutter build variables, logs, or client responses. Deploy the Python image from `services/roster_analyzer/Dockerfile` with Thai and English Tesseract language data. Its readiness endpoint verifies those language packs. A healthy Python service does not by itself enable roster analysis: the Laravel proxy must be configured and the Flutter reviewed-import integration must pass its own acceptance tests.\n\nUse the provider's secure secret store for credentials. Do not reuse the
 repository's example values or a development `APP_KEY`. The Laravel key is
 also used to decrypt encrypted Schedule payloads; losing or changing it without
 a planned data re-encryption procedure can make existing data unreadable.
