@@ -1,0 +1,150 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Contracts\GoogleIdentityTokenVerifier;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\Fakes\FakeGoogleIdentityTokenVerifier;
+use Tests\TestCase;
+
+class ConfigurationDocumentApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->app->instance(GoogleIdentityTokenVerifier::class, new FakeGoogleIdentityTokenVerifier([
+            'owner-token' => ['sub' => 'google-owner', 'email' => 'owner@example.com', 'email_verified' => true, 'name' => 'Owner'],
+            'member-token' => ['sub' => 'google-member', 'email' => 'member@example.com', 'email_verified' => true, 'name' => 'Member'],
+            'outsider-token' => ['sub' => 'google-outsider', 'email' => 'outsider@example.com', 'email_verified' => true, 'name' => 'Outsider'],
+        ]));
+        foreach (['owner-token', 'member-token', 'outsider-token'] as $token) {
+            $this->getJson('/api/v1/me', $this->auth($token))->assertOk();
+        }
+    }
+
+    public function test_personal_configuration_is_persisted_and_each_change_creates_an_immutable_revision(): void
+    {
+        $path = '/api/v1/configuration/roster.shift-labels';
+        $this->getJson($path, $this->auth('owner-token'))
+            ->assertOk()
+            ->assertJsonPath('data.version', 0)
+            ->assertJsonPath('data.payload', null);
+
+        $firstPayload = ['labels' => [['source' => 'P4 เช้า', 'shift_type_id' => 'morning-p4']]];
+        $this->putJson($path, [
+            'expected_version' => 0,
+            'schema_version' => 1,
+            'payload' => $firstPayload,
+            'effective_from' => '2026-12-01',
+        ], $this->auth('owner-token'))->assertOk()
+            ->assertJsonPath('data.version', 1)
+            ->assertJsonPath('data.payload.labels.0.source', 'P4 เช้า');
+
+        $secondPayload = ['labels' => [['source' => 'P4 เช้า', 'shift_type_id' => 'morning-p4-v2']]];
+        $this->putJson($path, [
+            'expected_version' => 1,
+            'payload' => $secondPayload,
+            'effective_from' => '2027-01-01',
+        ], $this->auth('owner-token'))->assertOk()
+            ->assertJsonPath('data.version', 2)
+            ->assertJsonPath('data.payload.labels.0.shift_type_id', 'morning-p4-v2');
+
+        $this->putJson($path, [
+            'expected_version' => 1,
+            'payload' => ['labels' => []],
+        ], $this->auth('owner-token'))->assertStatus(409);
+
+        $this->getJson($path, $this->auth('owner-token'))
+            ->assertOk()
+            ->assertJsonPath('data.version', 2)
+            ->assertJsonPath('data.payload.labels.0.shift_type_id', 'morning-p4-v2');
+
+        $this->getJson($path.'/revisions', $this->auth('owner-token'))
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.1.version', 1)
+            ->assertJsonPath('data.1.payload.labels.0.shift_type_id', 'morning-p4')
+            ->assertJsonPath('data.0.previous_payload.labels.0.shift_type_id', 'morning-p4');
+
+        $userId = DB::table('users')->where('email', 'owner@example.com')->value('id');
+        $this->assertDatabaseHas('configuration_documents', [
+            'scope_type' => 'personal',
+            'scope_id' => (string) $userId,
+            'config_key' => 'roster.shift-labels',
+            'version' => 2,
+        ]);
+        $this->assertDatabaseCount('configuration_document_revisions', 2);
+    }
+
+    public function test_organization_configuration_is_readable_by_members_but_writable_only_by_owner_or_admin(): void
+    {
+        $organization = $this->organization();
+        $memberId = DB::table('users')->where('email', 'member@example.com')->value('id');
+        DB::table('organization_memberships')->insert([
+            'organization_id' => $organization['id'],
+            'user_id' => $memberId,
+            'employee_id' => 'EMP-MEMBER',
+            'role' => 'staff',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $path = "/api/v1/organizations/{$organization['id']}/configuration/shift.defaults";
+
+        $this->putJson($path, [
+            'expected_version' => 0,
+            'payload' => ['time_zone' => 'Asia/Bangkok'],
+        ], $this->auth('owner-token'))->assertOk()
+            ->assertJsonPath('data.version', 1);
+
+        $this->getJson($path, $this->auth('member-token'))
+            ->assertOk()
+            ->assertJsonPath('data.payload.time_zone', 'Asia/Bangkok');
+
+        $this->putJson($path, [
+            'expected_version' => 1,
+            'payload' => ['time_zone' => 'UTC'],
+        ], $this->auth('member-token'))->assertForbidden();
+
+        $this->getJson($path, $this->auth('outsider-token'))->assertForbidden();
+
+        $this->getJson($path, $this->auth('owner-token'))
+            ->assertOk()
+            ->assertJsonPath('data.payload.time_zone', 'Asia/Bangkok');
+    }
+
+    public function test_configuration_rejects_invalid_effective_intervals_and_oversized_payloads(): void
+    {
+        $path = '/api/v1/configuration/shift.policy';
+        $this->putJson($path, [
+            'expected_version' => 0,
+            'payload' => ['enabled' => true],
+            'effective_from' => '2027-02-01',
+            'effective_to' => '2027-01-01',
+        ], $this->auth('owner-token'))->assertUnprocessable();
+
+        $this->putJson($path, [
+            'expected_version' => 0,
+            'payload' => ['value' => str_repeat('x', 70000)],
+        ], $this->auth('owner-token'))->assertUnprocessable();
+
+        $this->assertDatabaseCount('configuration_documents', 0);
+        $this->assertDatabaseCount('configuration_document_revisions', 0);
+    }
+
+    private function organization(): array
+    {
+        return $this->postJson('/api/v1/organizations', [
+            'name' => 'Radiology',
+            'employee_id' => 'EMP-OWNER',
+        ], $this->auth('owner-token'))->assertCreated()->json('data');
+    }
+
+    private function auth(string $token): array
+    {
+        return ['Authorization' => 'Bearer '.$token];
+    }
+}
