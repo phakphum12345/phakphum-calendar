@@ -256,10 +256,10 @@ class GridRosterWorkbookScanner {
   final GridRosterExcelInputAdapter inputAdapter;
   final MonthlyRosterSectionParser sectionParser;
 
+
   /// Parses source-preserving workbook evidence returned by Laravel/Python.
-  /// The server extracts cells only; the existing deterministic roster parser
-  /// remains the sole semantic interpreter and the existing review/commit
-  /// workflow remains the only path to canonical Schedule writes.
+  /// Python extracts cells only; this deterministic parser remains the semantic
+  /// interpreter and the reviewed workflow remains the only Schedule writer.
   MonthlyRosterParseReport scanSourceAnalysis(RosterSourceAnalysis analysis) {
     if (!analysis.isWorkbook) {
       throw ArgumentError('Expected workbook source evidence.');
@@ -268,7 +268,6 @@ class GridRosterWorkbookScanner {
     if (rawSheets is! List) {
       throw const FormatException('Workbook evidence has no worksheet list.');
     }
-
     final fingerprint = analysis.source['sha256']?.toString();
     if (fingerprint == null || fingerprint.isEmpty) {
       throw const FormatException('Workbook evidence has no source fingerprint.');
@@ -282,14 +281,14 @@ class GridRosterWorkbookScanner {
     for (var sheetIndex = 0; sheetIndex < rawSheets.length; sheetIndex++) {
       final rawSheet = rawSheets[sheetIndex];
       if (rawSheet is! Map) {
-        warnings.add('Worksheet ลำดับ ${sheetIndex + 1} มีข้อมูล metadata ไม่ถูกต้อง');
+        warnings.add('Worksheet index ' + sheetIndex.toString() + ' has invalid metadata.');
         continue;
       }
       final sheet = rawSheet.map((key, value) => MapEntry(key.toString(), value));
-      final title = sheet['sheet_name']?.toString() ?? 'Sheet ${sheetIndex + 1}';
+      final title = sheet['sheet_name']?.toString() ?? 'Sheet ' + (sheetIndex + 1).toString();
       final rawCells = sheet['cells'];
       if (rawCells is! List) {
-        warnings.add('$title: ไม่พบรายการเซลล์ต้นฉบับ');
+        warnings.add(title + ': source cell list is missing.');
         continue;
       }
 
@@ -300,25 +299,21 @@ class GridRosterWorkbookScanner {
         final rowIndex = cell['row_index'];
         final columnIndex = cell['column_index'];
         if (rowIndex is! int || columnIndex is! int || rowIndex < 0 || columnIndex < 0) {
-          warnings.add('$title: พบพิกัดเซลล์ต้นฉบับที่ไม่ถูกต้อง');
+          warnings.add(title + ': invalid source cell coordinate.');
           continue;
         }
         final rawValue = cell['raw_value'];
-        final formula = cell['data_type'] == 'f' ? rawValue?.toString() : null;
         cells.add(
           NormalizedCell(
             sheetId: sheetIndex,
             sheetTitle: title,
             a1: cell['coordinate']?.toString() ??
-                A1Notation.fromZeroBased(
-                  rowIndex: rowIndex,
-                  columnIndex: columnIndex,
-                ),
+                A1Notation.fromZeroBased(rowIndex: rowIndex, columnIndex: columnIndex),
             rowIndex: rowIndex,
             columnIndex: columnIndex,
             text: rawValue?.toString(),
             rawValue: rawValue,
-            formula: formula,
+            formula: cell['data_type'] == 'f' ? rawValue?.toString() : null,
             sourceCellType: cell['data_type']?.toString(),
             isMerged: cell['is_merged'] == true,
             mergedAnchorA1: cell['merged_anchor_coordinate']?.toString(),
@@ -326,27 +321,32 @@ class GridRosterWorkbookScanner {
         );
       }
 
-      final sheetState = sheet['sheet_state']?.toString() ?? 'unknown';
-      final visibility = switch (sheetState) {
+      final state = sheet['sheet_state']?.toString() ?? 'unknown';
+      final visibility = switch (state) {
         'visible' => WorksheetVisibility.visible,
         'hidden' => WorksheetVisibility.hidden,
         'veryHidden' => WorksheetVisibility.veryHidden,
         _ => WorksheetVisibility.unknown,
       };
-      final hiddenRows = (sheet['hidden_row_indices'] is List)
+      final hiddenRows = sheet['hidden_row_indices'] is List
           ? (sheet['hidden_row_indices'] as List).whereType<int>().toList()
           : <int>[];
       final hiddenColumns = _expandHiddenColumnRanges(sheet['hidden_column_ranges']);
       if (visibility == WorksheetVisibility.unknown) {
-        warnings.add('$title: ไม่สามารถยืนยันสถานะการซ่อน Worksheet จากต้นฉบับได้');
+        warnings.add(title + ': worksheet visibility is unknown.');
       } else if (visibility != WorksheetVisibility.visible) {
-        warnings.add('$title: Worksheet ถูกซ่อนใน Workbook แต่ยังคงนำมาแสดงเพื่อตรวจสอบ');
+        warnings.add(title + ': worksheet is hidden in the source workbook.');
       }
       if (hiddenRows.isNotEmpty) {
-        warnings.add('$title: มีแถวซ่อนอยู่ ${hiddenRows.map((index) => index + 1).join(', ')}');
+        warnings.add(title + ': hidden source rows: ' +
+            hiddenRows.map((index) => (index + 1).toString()).join(', '));
       }
       if (hiddenColumns.isNotEmpty) {
-        warnings.add('$title: มีคอลัมน์ซ่อนอยู่ ${hiddenColumns.map((index) => A1Notation.fromZeroBased(rowIndex: 0, columnIndex: index).replaceAll(RegExp(r'\\d'), '')).join(', ')}');
+        warnings.add(title + ': hidden source columns: ' +
+            hiddenColumns.map((index) => A1Notation.fromZeroBased(
+              rowIndex: 0,
+              columnIndex: index,
+            ).replaceAll(RegExp(r'\\d'), '')).join(', '));
       }
 
       final input = ShiftParserInput(
@@ -361,7 +361,7 @@ class GridRosterWorkbookScanner {
       final parsed = sectionParser.parse(input);
       sections.addAll(parsed.sections);
       regionCandidates.addAll(parsed.regionCandidates);
-      warnings.addAll(parsed.warnings.map((warning) => '$title: $warning'));
+      warnings.addAll(parsed.warnings.map((warning) => title + ': ' + warning));
       summaries.add(
         MonthlyRosterSheetScanSummary(
           sheetId: sheetIndex,
@@ -382,7 +382,7 @@ class GridRosterWorkbookScanner {
       warnings: List.unmodifiable(warnings),
       sourceSheetCount: rawSheets.length,
       sheetSummaries: List.unmodifiable(summaries),
-      sourceFingerprint: 'sha256:$fingerprint',
+      sourceFingerprint: 'sha256:' + fingerprint,
       regionCandidates: List.unmodifiable(regionCandidates),
     );
   }
@@ -405,7 +405,8 @@ class GridRosterWorkbookScanner {
 
   int? _columnNumber(String value) {
     final letters = value.trim().toUpperCase();
-    if (!RegExp(r'^[A-Z]{1,3}    required List<SheetSnapshot> snapshots,
+    if (!RegExp(r'^[A-Z]+
+    required List<SheetSnapshot> snapshots,
     required String spreadsheetTitle,
     required String sourceFingerprint,
     String? timeZone,
