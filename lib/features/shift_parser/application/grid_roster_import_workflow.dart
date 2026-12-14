@@ -18,6 +18,7 @@ import '../data/backend_grid_roster_import_journal_gateway.dart';
 import '../data/roster_analysis_api_client.dart';
 import '../data/grid_roster_bundle_journal.dart';
 import 'grid_roster_workbook_scanner.dart';
+import 'roster_analysis_workbook_adapter.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/grid_roster_import_provenance.dart';
 import '../domain/roster_source_location.dart';
@@ -234,7 +235,7 @@ class GridRosterImportWorkflow {
     );
   }
 
-  Future<RosterSourceAnalysis> inspectWorkbookEvidenceBytes({
+  Future<MonthlyRosterParseReport> inspectWorkbookBytes({
     required List<int> bytes,
     required String filename,
   }) async {
@@ -242,7 +243,8 @@ class GridRosterImportWorkflow {
     if (client == null || !client.isConfigured) {
       throw StateError('ยังไม่ได้ตั้งค่า API สำหรับวิเคราะห์ตารางเวร');
     }
-    return client.inspectWorkbook(bytes: bytes, filename: filename);
+    final evidence = await client.inspectWorkbook(bytes: bytes, filename: filename);
+    return const RosterAnalysisWorkbookAdapter().parse(evidence);
   }
 
   /// Converts corrected OCR text from a cropped image into the same
