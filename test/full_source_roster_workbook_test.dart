@@ -76,12 +76,39 @@ void main() {
       expect(emptySheet.rowCount, 0);
       expect(emptySheet.columnCount, 0);
 
-      final firstSheet = workbook.worksheets.singleWhere(
-        (sheet) => sheet.name == '16 พย 69-15 ธค 69',
-      );
-      final firstRows = service.readWorksheetForImport(firstSheet);
-      expect(firstRows[44].cells[27].value, 'ศ');
-      expect(firstRows[45].cells[27].value, 27);
+      // Verify source fidelity from each fixture cell's own declared type and
+      // value. Do not bind this contract to a particular worksheet, coordinate,
+      // weekday marker, date number, or roster layout.
+      for (final sourceSheet in sourceSheets.cast<Map<String, dynamic>>()) {
+        final sheetName = sourceSheet['sheet_name'] as String;
+        final sourceWorksheet = workbook.worksheets.singleWhere(
+          (sheet) => sheet.name == sheetName,
+        );
+        final importedRows = service.readWorksheetForImport(sourceWorksheet);
+        final sourceRows = sourceSheet['rows'] as List<dynamic>;
+        for (final rowEntry in sourceRows) {
+          final row = rowEntry as List<dynamic>;
+          final rowIndex = row[0] as int;
+          for (final cellEntry in row[1] as List<dynamic>) {
+            final cell = cellEntry as List<dynamic>;
+            final columnIndex = cell[0] as int;
+            final type = cell[1] as String;
+            final rawValue = cell[2];
+            final expectedValue = switch (type) {
+              's' => strings[rawValue as int],
+              'n' => rawValue as int,
+              _ => throw StateError('Unsupported fixture cell type: $type'),
+            };
+            expect(
+              importedRows[rowIndex].cells[columnIndex].value,
+              expectedValue,
+              reason:
+                  'Source cell fidelity failed at '
+                  '$sheetName!R${rowIndex + 1}C${columnIndex + 1}.',
+            );
+          }
+        }
+      }
 
       final xOpd = report.sections.firstWhere(
         (section) =>
