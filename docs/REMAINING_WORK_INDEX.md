@@ -1,6 +1,6 @@
 # Master Work Index — live baseline 2026-12-14
 
-> **Authoritative live snapshot:** production `main` SHA `2727fc74a4cbb556fca27a47d6cecf16e494a4e1`. PR #359, #371 and #374 are merged. Open product/work PRs at this snapshot: #370 (Timeline isolation; rebased onto current main), #373 (this status reconciliation), and #375 (full redacted 8-sheet workbook regression; rebased onto current main). Issue #358 is the master tracker. Older dated checkpoints below are historical evidence only and are superseded by the latest live checkpoint near the end of this document.
+> **Authoritative live snapshot:** production `main` SHA `12bf15571d676fcf305fc27e73f194ec3df65bb5`. PR #359, #371, #374, #370 and #375 are merged. PR #373 is the remaining open documentation-reconciliation PR. Issue #358 remains the master tracker. Older dated checkpoints below are historical evidence only and are superseded by the latest live checkpoint near the end of this document.
 
 ## Repository inventory — verified 2026-12-10
 
@@ -728,3 +728,15 @@ These items were previously identified in repository audit documentation and sho
 - External acceptance still requires direct evidence for deployed Laravel HTTPS/database/auth/CORS, authorized Google Calendar write/read-back, tenant/role isolation, real VAPID/device receipt, signed clean-device install and public deployed-SHA verification.
 - Next order: complete #370 and #375 exact-head CI; merge only after required checks and review; verify post-merge workflows and Pages SHA; then continue remaining Schedule/Shift Pay/transactions/notifications/backup/security/UX and production E2E.
 - Re-fetch GitHub state before every merge or release decision. CI success is not product acceptance.
+
+
+## Live repository checkpoint — 2026-12-14 after PR #370 and #375
+
+- Verified production `main`: `12bf15571d676fcf305fc27e73f194ec3df65bb5` (PR #375 merged after PR #370).
+- Merged work now includes #370 Timeline isolation/session-race protection and #375 full redacted 8-sheet workbook structural/source-cell regression.
+- PR #375 exact-head CI completed with 21 successful checks and 3 skipped checks; no failed or active checks were present at the pre-merge poll. Its test validates every populated fixture cell from fixture-provided type/value metadata, preserves all eight worksheets including one empty sheet, and checks source-cell provenance. It does not prove original private workbook OOXML fidelity or replace real-source app acceptance.
+- PR #370 exact-head CI completed with 36 successful checks and 5 skipped checks; no failed or active checks were present at the pre-merge poll. The PR was merged at `958d09925ddced5876a5b7041a9da0d03480175d`.
+- Post-merge workflows for current main must be re-fetched by exact SHA; queued jobs are not passes. Verify Pages `deployment.json` against the current published main SHA before claiming web deployment acceptance.
+- PR #373 is the remaining open documentation reconciliation. Its previous live snapshot referenced a superseded main SHA and stale PR inventory; this PR updates those live references. Re-run exact-head CI and re-check mergeability/reviews after these edits before merging.
+- Production acceptance remains separate from CI: no live Laravel HTTPS/auth/CORS/database write, authorized Google Calendar write/read-back, non-owner OAuth/tenant isolation, actual VAPID device receipt, signed clean-device installation or public deployed-SHA verification is claimed.
+- Preserve the safety boundary between `SHIFT_PAY_API_BASE_URL` and `ORGANIZATION_API_BASE_URL`; do not switch local Schedule persistence to remote mode before migration/export/restore acceptance.
