@@ -51,10 +51,18 @@ also used to decrypt encrypted Schedule payloads; losing or changing it without
 a planned data re-encryption procedure can make existing data unreadable.
 
 For Flutter Web, configure the GitHub repository variable
-`ORGANIZATION_API_BASE_URL` to the API's HTTPS origin. The value is a build-time
-public origin, not a secret. The Flutter build must reject non-HTTPS production
-origins. Leave it empty only for the explicitly labelled Personal/local-only
-web publication.
+`ORGANIZATION_API_BASE_URL` to the API's HTTPS origin when enabling the full
+shared organization backend. The value is a build-time public origin, not a
+secret. The Flutter build must reject non-HTTPS production origins.
+
+For compensation-only backend integration, configure the separate GitHub
+repository variable `SHIFT_PAY_API_BASE_URL` to the same Laravel API's HTTPS
+origin. This enables employment/compensation profiles, shift-pay rules, work
+confirmations, calculation snapshots, personal estimates, and monthly/personal
+statements without switching Schedule storage away from local
+SharedPreferences. When `SHIFT_PAY_API_BASE_URL` is empty, the app reuses
+`ORGANIZATION_API_BASE_URL` for backward compatibility. Do not put credentials
+or bearer tokens in either frontend variable.
 
 ## 2A. Existing local Schedule data — migration gate
 
@@ -64,6 +72,11 @@ production dependency graph: `AppDependencies` selects
 `SharedPreferencesScheduleRepository`. The current startup path loads the
 configured repository; it does not enumerate and copy existing local
 SharedPreferences Schedule records to Laravel.
+
+The separate `SHIFT_PAY_API_BASE_URL` variable does not change the
+Schedule repository selection and therefore does not trigger this Schedule
+migration gate. It only configures the Shift Pay/organization API client used
+by compensation and work-confirmation screens.
 
 - Existing local Schedule data is not deleted by this switch. It remains in
   the device's SharedPreferences namespace, but it is no longer the selected

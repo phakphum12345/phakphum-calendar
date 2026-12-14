@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/shift.dart';
@@ -76,52 +77,52 @@ class TimelineArchiveService {
     final prefs = await SharedPreferences.getInstance();
     final scope = _scope(accountId, fileId);
     final ids = prefs.getStringList('$_indexPrefix$scope') ?? const <String>[];
-    final documents = <RosterRevisionDocument>[];
-    for (var index = 0; index < ids.length; index++) {
-      if (index > 0 && index % 8 == 0) {
-        // Yield periodically so large local archives do not monopolize the UI
-        // isolate while JSON snapshots are decoded.
-        await Future<void>.delayed(Duration.zero);
-      }
-      final id = ids[index];
-      final raw = prefs.getString(_recordKey(scope, id));
-      if (raw == null) {
-        onRevisionSkipped?.call(
-          id,
-          StateError('Timeline revision record is missing from the local archive.'),
+    // SharedPreferences remains on the UI isolate. Native platforms batch
+    // raw reads then decode the JSON/model graph in a worker isolate. On Web,
+    // both storage reads and decoding are interleaved with browser event-loop
+    // yields; building a giant raw-record list synchronously would still jank.
+    final List<_TimelineArchiveReadResult> decoded;
+    if (kIsWeb) {
+      final results = <_TimelineArchiveReadResult>[];
+      for (final id in ids) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+        results.add(
+          _decodeTimelineRevisionRecord(
+            _RawTimelineRevision(
+              revisionId: id,
+              raw: prefs.getString(_recordKey(scope, id)),
+            ),
+          ),
         );
+      }
+      decoded = results;
+    } else {
+      final rawRecords = [
+        for (final id in ids)
+          _RawTimelineRevision(
+            revisionId: id,
+            raw: prefs.getString(_recordKey(scope, id)),
+          ),
+      ];
+      decoded = await compute(
+        _decodeTimelineRevisionRecords,
+        rawRecords,
+        debugLabel: 'timeline-archive-decode',
+      );
+    }
+    final documents = <RosterRevisionDocument>[];
+    for (final result in decoded) {
+      final document = result.document;
+      if (document != null) {
+        documents.add(document);
         continue;
       }
-      try {
-        final map = jsonDecode(raw) as Map<String, dynamic>;
-        final snapshots = (map['snapshots'] as List<dynamic>? ?? const [])
-            .map((item) {
-          final value = item as Map<String, dynamic>;
-          return SheetSnapshot(
-            title: value['title'] as String? ?? '',
-            spreadsheetId: value['spreadsheetId'] as String?,
-            sheetId: value['sheetId'] as int?,
-            hidden: value['hidden'] as bool? ?? false,
-            rows: (value['rows'] as List<dynamic>? ?? const [])
-                .map((row) => (row as List<dynamic>).cast<Object?>())
-                .toList(),
-            backgroundColors:
-                (value['backgroundColors'] as List<dynamic>? ?? const [])
-                    .map((row) => (row as List<dynamic>)
-                        .map((cell) => cell as int?)
-                        .toList())
-                    .toList(),
-          );
-        }).toList();
-        documents.add(RosterRevisionDocument(
-          revisionId: map['revisionId'] as String,
-          modifiedAt: DateTime.parse(map['modifiedAt'] as String),
-          snapshots: snapshots,
-        ));
-      } on Object catch (error) {
-        onRevisionSkipped?.call(id, error);
-        continue;
-      }
+      final message = result.errorMessage ?? 'Unknown archive decoding error.';
+      final error = switch (result.errorType) {
+        'FormatException' => FormatException(message),
+        _ => StateError(message),
+      };
+      onRevisionSkipped?.call(result.revisionId, error);
     }
     documents.sort((a, b) => a.modifiedAt.compareTo(b.modifiedAt));
     return documents;
@@ -211,5 +212,94 @@ class TimelineArchiveService {
       return value;
     }
     return value.toString();
+  }
+}
+
+class _RawTimelineRevision {
+  const _RawTimelineRevision({required this.revisionId, required this.raw});
+
+  final String revisionId;
+  final String? raw;
+}
+
+class _TimelineArchiveReadResult {
+  const _TimelineArchiveReadResult({
+    required this.revisionId,
+    this.document,
+    this.errorType,
+    this.errorMessage,
+  });
+
+  final String revisionId;
+  final RosterRevisionDocument? document;
+  final String? errorType;
+  final String? errorMessage;
+}
+
+List<_TimelineArchiveReadResult> _decodeTimelineRevisionRecords(
+  List<_RawTimelineRevision> records,
+) {
+  return [
+    for (final record in records)
+      if (record.raw == null)
+        _TimelineArchiveReadResult(
+          revisionId: record.revisionId,
+          errorType: 'StateError',
+          errorMessage:
+              'Timeline revision record is missing from the local archive.',
+        )
+      else
+        _decodeTimelineRevisionRecord(record),
+  ];
+}
+
+_TimelineArchiveReadResult _decodeTimelineRevisionRecord(
+  _RawTimelineRevision record,
+) {
+  if (record.raw == null) {
+    return _TimelineArchiveReadResult(
+      revisionId: record.revisionId,
+      errorType: 'StateError',
+      errorMessage:
+          'Timeline revision record is missing from the local archive.',
+    );
+  }
+  try {
+    final map = jsonDecode(record.raw!) as Map<String, dynamic>;
+    final snapshots = (map['snapshots'] as List<dynamic>? ?? const [])
+        .map((item) {
+      final value = item as Map<String, dynamic>;
+      return SheetSnapshot(
+        title: value['title'] as String? ?? '',
+        spreadsheetId: value['spreadsheetId'] as String?,
+        sheetId: value['sheetId'] as int?,
+        hidden: value['hidden'] as bool? ?? false,
+        rows: (value['rows'] as List<dynamic>? ?? const [])
+            .map((row) => List<Object?>.from(row as List<dynamic>))
+            .toList(),
+        backgroundColors:
+            (value['backgroundColors'] as List<dynamic>? ?? const [])
+                .map(
+                  (row) => (row as List<dynamic>)
+                      .map((cell) => cell as int?)
+                      .toList(),
+                )
+                .toList(),
+      );
+    }).toList();
+    return _TimelineArchiveReadResult(
+      revisionId: record.revisionId,
+      document: RosterRevisionDocument(
+        revisionId: map['revisionId'] as String,
+        modifiedAt: DateTime.parse(map['modifiedAt'] as String),
+        snapshots: snapshots,
+      ),
+    );
+  } on Object catch (error) {
+    return _TimelineArchiveReadResult(
+      revisionId: record.revisionId,
+      errorType: error.runtimeType.toString(),
+      errorMessage: error.toString(),
+    );
   }
 }

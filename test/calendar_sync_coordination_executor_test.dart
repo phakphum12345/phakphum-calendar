@@ -179,7 +179,27 @@ void main() {
         scheduleId: 'schedule-2',
         serverRunId: 'remote-run-2',
       );
-    final gateway = _FakeCalendarGateway();
+    final gateway = _FakeCalendarGateway()
+      ..events.addAll([
+        ManagedCalendarEvent(
+          eventId: 'provider-update',
+          syncId: 'sync-update',
+          title: 'Original OPD',
+          start: DateTime(2026, 11, 26, 8),
+          end: DateTime(2026, 11, 26, 16),
+          etag: 'etag-update-original',
+          providerSyncId: 'sync-update',
+        ),
+        ManagedCalendarEvent(
+          eventId: 'provider-delete',
+          syncId: 'sync-delete',
+          title: 'Delete OPD',
+          start: DateTime(2026, 11, 26, 8),
+          end: DateTime(2026, 11, 26, 16),
+          etag: 'etag-delete-original',
+          providerSyncId: 'sync-delete',
+        ),
+      ]);
     final coordination = _FakeCoordinationGateway()
       ..runRecord = CalendarSyncRunRecord(
         runId: 'remote-run-2',
@@ -560,8 +580,13 @@ void main() {
   });
 }
 
-class _FakeCalendarGateway implements CalendarSyncGateway, ConditionalCalendarSyncGateway {
+class _FakeCalendarGateway
+    implements
+        CalendarSyncGateway,
+        ConditionalCalendarSyncGateway,
+        CalendarEventReadBackGateway {
   int insertCount = 0;
+  final events = <ManagedCalendarEvent>[];
   final updatedEtags = <String>[];
   final deletedEtags = <String>[];
   final updatedSyncIds = <String?>[];
@@ -570,13 +595,19 @@ class _FakeCalendarGateway implements CalendarSyncGateway, ConditionalCalendarSy
   @override
   Future<ManagedCalendarEvent> insert(CalendarSyncCommand command) async {
     insertCount++;
-    return ManagedCalendarEvent(
+    final event = ManagedCalendarEvent(
       eventId: 'provider-event-1',
       syncId: command.syncId,
       title: command.title,
       start: command.start,
       end: command.end,
+      description: command.description,
+      colorId: command.colorId,
+      etag: 'etag-insert-result',
+      providerSyncId: command.syncId,
     );
+    events.add(event);
+    return event;
   }
 
   @override
@@ -588,15 +619,26 @@ class _FakeCalendarGateway implements CalendarSyncGateway, ConditionalCalendarSy
   }) async {
     updatedEtags.add(expectedEtag);
     updatedSyncIds.add(expectedSyncId);
-    return ManagedCalendarEvent(
+    final index = events.indexWhere((event) => event.eventId == eventId);
+    if (index < 0) throw StateError('Provider event was not found.');
+    final existing = events[index];
+    if (existing.etag != expectedEtag ||
+        existing.syncId != expectedSyncId) {
+      throw StateError('Provider event precondition is stale.');
+    }
+    final updated = ManagedCalendarEvent(
       eventId: eventId,
       syncId: command.syncId,
       title: command.title,
       start: command.start,
       end: command.end,
+      description: command.description,
+      colorId: command.colorId,
       etag: 'etag-update-result',
-      providerSyncId: expectedSyncId,
+      providerSyncId: command.syncId,
     );
+    events[index] = updated;
+    return updated;
   }
 
   @override
@@ -608,6 +650,25 @@ class _FakeCalendarGateway implements CalendarSyncGateway, ConditionalCalendarSy
   }) async {
     deletedEtags.add(expectedEtag);
     deletedSyncIds.add(expectedSyncId);
+    final index = events.indexWhere((event) => event.eventId == eventId);
+    if (index < 0) return;
+    final existing = events[index];
+    if (existing.etag != expectedEtag ||
+        existing.syncId != expectedSyncId) {
+      throw StateError('Provider event precondition is stale.');
+    }
+    events.removeAt(index);
+  }
+
+  @override
+  Future<ManagedCalendarEvent?> getEventById({
+    required String eventId,
+    required String calendarId,
+  }) async {
+    for (final event in events) {
+      if (event.eventId == eventId) return event;
+    }
+    return null;
   }
 
   @override
@@ -629,7 +690,12 @@ class _FakeCalendarGateway implements CalendarSyncGateway, ConditionalCalendarSy
     required DateTime timeMin,
     required DateTime timeMax,
     String calendarId = 'primary',
-  }) async => const [];
+  }) async => events
+      .where(
+        (event) =>
+            !event.start.isBefore(timeMin) && event.start.isBefore(timeMax),
+      )
+      .toList(growable: false);
 }
 
 class _FakeCoordinationGateway implements CalendarSyncCoordinationGateway {

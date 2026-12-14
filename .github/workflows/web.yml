@@ -66,6 +66,15 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Exercise the Flutter Web cooperative paths. A normal VM test uses a
+      # background isolate and cannot prove that browser event-loop yielding
+      # actually happens.
+      - name: Test Timeline cooperative processing in Chrome
+        run: >
+          flutter test --platform chrome
+          test/roster_timeline_generator_test.dart
+          test/timeline_archive_service_test.dart
+
       - name: Build web release
         env:
           # Web OAuth Client IDs are public identifiers, not client secrets.
@@ -73,7 +82,8 @@ jobs:
           # owner's existing Google Web OAuth client for GitHub Pages.
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID || '667656026445-pffm0rtkaiunhfujgfv52dlfb6pbtnm2.apps.googleusercontent.com' }}
           GOOGLE_SERVER_CLIENT_ID: ${{ secrets.GOOGLE_SERVER_CLIENT_ID }}
-          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL }}
+          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL || secrets.ORGANIZATION_API_BASE_URL || '' }}
+          SHIFT_PAY_API_BASE_URL: ${{ vars.SHIFT_PAY_API_BASE_URL || secrets.SHIFT_PAY_API_BASE_URL || '' }}
           WEB_PUSH_VAPID_PUBLIC_KEY: ${{ vars.WEB_PUSH_VAPID_PUBLIC_KEY }}
         run: |
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
@@ -81,7 +91,20 @@ jobs:
             --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID" \
             --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" \
             --dart-define=ORGANIZATION_API_BASE_URL="$ORGANIZATION_API_BASE_URL" \
+            --dart-define=SHIFT_PAY_API_BASE_URL="$SHIFT_PAY_API_BASE_URL" \
             --dart-define=WEB_PUSH_VAPID_PUBLIC_KEY="$WEB_PUSH_VAPID_PUBLIC_KEY"
+
+      - name: Validate Laravel backend verification script syntax
+        shell: bash
+        run: bash -n .github/scripts/verify-laravel-backend.sh
+
+      - name: Verify configured Laravel backend readiness and CORS
+        env:
+          SHIFT_PAY_API_BASE_URL: ${{ vars.SHIFT_PAY_API_BASE_URL || secrets.SHIFT_PAY_API_BASE_URL || '' }}
+          ORGANIZATION_API_BASE_URL: ${{ vars.ORGANIZATION_API_BASE_URL || secrets.ORGANIZATION_API_BASE_URL || '' }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+        shell: bash
+        run: bash .github/scripts/verify-laravel-backend.sh
 
       - name: Verify web output
         shell: bash

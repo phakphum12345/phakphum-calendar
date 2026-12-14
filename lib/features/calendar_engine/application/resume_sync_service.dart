@@ -10,6 +10,7 @@ import '../domain/calendar_sync_command.dart';
 import '../domain/calendar_sync_operation_result.dart';
 import '../domain/failed_sync_operation.dart';
 import '../domain/failed_sync_repository.dart';
+import '../domain/managed_calendar_event.dart';
 import 'calendar_sync_insert_reconciler.dart';
 
 class ResumeSyncResult {
@@ -238,20 +239,34 @@ class ResumeSyncService {
         }
 
         String? providerEventId;
+        String? readBackEventId;
+        var readBackVerified = false;
         try {
           if (item.type == CalendarSyncOperationType.insert) {
             final command = item.command;
             if (command == null) throw StateError('Insert command missing.');
-            var event = await insertReconciler.findExisting(command);
-            if (event == null) {
+            final existing = await insertReconciler.findExisting(command);
+            if (existing == null) {
               try {
-                event = await _gateway.insert(command);
+                await _gateway.insert(command);
               } catch (_) {
-                event = await insertReconciler.findExisting(command);
-                if (event == null) rethrow;
+                // The provider may have accepted the insert even if the
+                // response was lost. Reconcile by deterministic Sync ID.
+                final reconciled = await insertReconciler.findExisting(command);
+                if (reconciled == null) rethrow;
               }
             }
-            providerEventId = event.eventId.isEmpty ? null : event.eventId;
+            final verified = await insertReconciler.findExisting(command);
+            if (verified == null || !_matchesCommand(verified, command)) {
+              throw StateError(
+                'Resumed insert could not be confirmed by provider read-back.',
+              );
+            }
+            providerEventId = verified.eventId.isEmpty
+                ? null
+                : verified.eventId;
+            readBackEventId = providerEventId;
+            readBackVerified = true;
             inserted++;
           } else if (item.type == CalendarSyncOperationType.update) {
             final command = item.command;
@@ -259,49 +274,82 @@ class ResumeSyncService {
             if (command == null || eventId == null) {
               throw StateError('Update payload incomplete.');
             }
-            if (_gateway is ConditionalCalendarSyncGateway) {
-              final etag = item.expectedEtag;
-              final syncId = item.expectedSyncId;
-              if (etag == null) {
-                throw StateError(
-                  'Cannot resume a stale Calendar update without its original provider ETag.',
-                );
-              }
-              await (_gateway as ConditionalCalendarSyncGateway)
-                  .updateConditionally(
-                    eventId: eventId,
-                    expectedEtag: etag,
-                    expectedSyncId: syncId,
-                    command: command,
-                  );
-            } else {
-              await _gateway.update(eventId: eventId, command: command);
+            if (_gateway is! ConditionalCalendarSyncGateway) {
+              throw StateError(
+                'Cannot resume a Calendar update without conditional ETag support.',
+              );
             }
+            if (_gateway is! CalendarEventReadBackGateway) {
+              throw StateError(
+                'Cannot resume a Calendar update without provider read-back support.',
+              );
+            }
+            final etag = item.expectedEtag;
+            if (etag == null || etag.trim().isEmpty) {
+              throw StateError(
+                'Cannot resume a Calendar update without its original provider ETag.',
+              );
+            }
+            await (_gateway as ConditionalCalendarSyncGateway)
+                .updateConditionally(
+                  eventId: eventId,
+                  expectedEtag: etag,
+                  expectedSyncId: item.expectedSyncId,
+                  command: command,
+                );
+            final verified = await (_gateway as CalendarEventReadBackGateway)
+                .getEventById(
+                  eventId: eventId,
+                  calendarId: command.calendarId,
+                );
+            if (verified == null ||
+                verified.eventId != eventId ||
+                !_matchesCommand(verified, command)) {
+              throw StateError(
+                'Resumed Calendar update was not confirmed by provider read-back.',
+              );
+            }
+            providerEventId = verified.eventId;
+            readBackEventId = verified.eventId;
+            readBackVerified = true;
             updated++;
           } else {
             final eventId = item.eventId;
             if (eventId == null) throw StateError('Delete event ID missing.');
-            if (_gateway is ConditionalCalendarSyncGateway) {
-              final etag = item.expectedEtag;
-              final syncId = item.expectedSyncId;
-              if (etag == null) {
-                throw StateError(
-                  'Cannot resume a stale Calendar delete without its original provider ETag.',
-                );
-              }
-              await (_gateway as ConditionalCalendarSyncGateway)
-                  .deleteConditionally(
-                    eventId: eventId,
-                    calendarId: item.calendarId,
-                    expectedEtag: etag,
-                    expectedSyncId: syncId,
-                  );
-            } else {
-              await _gateway.delete(
-                eventId: eventId,
-                calendarId: item.calendarId,
+            if (_gateway is! ConditionalCalendarSyncGateway) {
+              throw StateError(
+                'Cannot resume a Calendar delete without conditional ETag support.',
               );
             }
+            if (_gateway is! CalendarEventReadBackGateway) {
+              throw StateError(
+                'Cannot resume a Calendar delete without provider read-back support.',
+              );
+            }
+            final etag = item.expectedEtag;
+            if (etag == null || etag.trim().isEmpty) {
+              throw StateError(
+                'Cannot resume a Calendar delete without its original provider ETag.',
+              );
+            }
+            await (_gateway as ConditionalCalendarSyncGateway)
+                .deleteConditionally(
+                  eventId: eventId,
+                  calendarId: item.calendarId,
+                  expectedEtag: etag,
+                  expectedSyncId: item.expectedSyncId,
+                );
+            final verified = await (_gateway as CalendarEventReadBackGateway)
+                .getEventById(
+                  eventId: eventId,
+                  calendarId: item.calendarId,
+                );
+            if (verified != null) {
+              throw StateError(
+                'Resumed Calendar delete was not confirmed by provider read-back.',
+              );
+            }
+            readBackVerified = true;
             deleted++;
           }
           if (coordination != null && lease != null) {
@@ -320,6 +368,8 @@ class ResumeSyncService {
               success: true,
               providerEventId: providerEventId,
               attempts: item.attempts + 1,
+              readBackVerified: readBackVerified,
+              readBackEventId: readBackEventId,
             ),
           );
         } catch (error) {
@@ -372,6 +422,10 @@ class ResumeSyncService {
             ? 'All failed operations resumed successfully.'
             : '${remaining.length} operation(s) still failed.',
         serverRunId: lease?.runId ?? original.serverRunId,
+        operations: _mergeResumedHistoryOperations(
+          original.operations,
+          results,
+        ),
       );
       await _historyRepository.save(history);
       leaseStatus = remaining.isEmpty ? 'success' : 'partial_success';
@@ -455,6 +509,47 @@ FailedSyncOperation _failedOperationFromLedger(
     expectedEtag: payload['expected_etag']?.toString(),
     expectedSyncId: payload['expected_sync_id']?.toString(),
   );
+}
+
+
+
+
+List<SyncHistoryOperation> _mergeResumedHistoryOperations(
+  List<SyncHistoryOperation> original,
+  List<CalendarSyncOperationResult> resumed,
+) {
+  final operationsByKey = <String, SyncHistoryOperation>{
+    for (final operation in original)
+      '${operation.type}:${operation.referenceId}': operation,
+  };
+  for (final result in resumed) {
+    operationsByKey['${result.type.name}:${result.referenceId}'] =
+        SyncHistoryOperation(
+          type: result.type.name,
+          referenceId: result.referenceId,
+          success: result.success,
+          message: result.message,
+          providerEventId: result.providerEventId,
+          attempts: result.attempts,
+          readBackVerified: result.readBackVerified,
+          readBackEventId: result.readBackEventId,
+        );
+  }
+  return List.unmodifiable(operationsByKey.values);
+}
+
+bool _matchesCommand(
+  ManagedCalendarEvent event,
+  CalendarSyncCommand command,
+) {
+  String normalize(String? value) =>
+      (value ?? '').replaceAll('\r\n', '\n').trim();
+  return event.syncId == command.syncId &&
+      event.title.trim() == command.title.trim() &&
+      event.start.isAtSameMomentAs(command.start) &&
+      event.end.isAtSameMomentAs(command.end) &&
+      normalize(event.description) == normalize(command.description) &&
+      event.colorId == command.colorId;
 }
 
 String _ledgerOperationKey(CalendarSyncOperationType type, String referenceId) {
