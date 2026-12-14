@@ -32,7 +32,10 @@ void main() {
         idTokenProvider: () async => 'google-token',
         httpClient: MockClient((value) async {
           request = value;
-          return http.Response(jsonEncode({'data': document()}), 200);
+          return http.Response.bytes(
+            utf8.encode(jsonEncode({'data': document()})),
+            200,
+          );
         }),
       );
 
@@ -55,7 +58,10 @@ void main() {
         idTokenProvider: () async => 'token',
         httpClient: MockClient((value) async {
           request = value;
-          return http.Response(jsonEncode({'data': document(version: 2)}), 200);
+          return http.Response.bytes(
+            utf8.encode(jsonEncode({'data': document(version: 2)})),
+            200,
+          );
         }),
       );
 
@@ -97,10 +103,13 @@ void main() {
               'effective_to': null,
             }]}), 200);
           }
-          return http.Response(jsonEncode({'data': document(
-            scope: 'organization',
-            scopeId: 'org-1',
-          )}), 200);
+          return http.Response.bytes(
+            utf8.encode(jsonEncode({'data': document(
+              scope: 'organization',
+              scopeId: 'org-1',
+            )})),
+            200,
+          );
         }),
       );
 
