@@ -1,11 +1,12 @@
 # Delivery Status
 
-## Live repository snapshot — 2026-12-14 after PR #374
+## Live repository snapshot — 2026-12-14 after PR #370 and #375
 
-- Verified production `main` SHA: `2727fc74a4cbb556fca27a47d6cecf16e494a4e1`.
-- PR #359, #371 and #374 are merged. Open PRs: #370 (Timeline isolation), #373 (this documentation update), #375 (full redacted 8-sheet workbook test). All three have been rebased onto the current main; exact-head checks are pending/running.
-- PR #374 prevents a newer workflow from cancelling a Pages deployment already submitted. The deploy action still has a 10-minute hard limit; no claim that this change extends it.
-- Previous main SHA `2a86e439...` Pages build and artifact upload passed; the Pages artifact was ~15 MB. Deploy stalled at `syncing_files` and timed out. New main Pages deploy and Final Gate must reach terminal success, and published `deployment.json` must match main before production web release is accepted.
+- Verified production `main` SHA: `12bf15571d676fcf305fc27e73f194ec3df65bb5`.
+- Merged: #359, #371, #374, #370 and #375. Remaining open work PR: #373 (this documentation reconciliation). Re-fetch exact-head CI and review state before any later merge.
+- PR #370 isolates historical Timeline work from routine roster refresh, guards async results against stale sessions, and clears cached history on sign-out. Its PR-head checks passed before merge; post-merge workflows must be checked against the current main SHA.
+- PR #375 adds a redacted 8-sheet source-derived workbook regression fixture. It checks source-cell fidelity against fixture-declared types/values, retains an empty worksheet, and verifies scanner/source provenance without binding assertions to fixed coordinates. This supplements, but does not replace, permissioned acceptance against the private original workbook.
+- PR #374 serializes Pages deployments without cancelling active runs; it does not extend the `actions/deploy-pages` hard timeout. Verify published `deployment.json` against the current main SHA before claiming production web release.
 - No live Laravel production HTTPS origin/health/auth/CORS/database write acceptance, authorized Google Calendar write/read-back, non-owner OAuth, device notification receipt, signed clean-device installation or public deployed-SHA verification is claimed.
 - Production Calendar path is `calendar_engine`; provider `syncToken`/410 incremental recovery is not implemented. `SHIFT_PAY_API_BASE_URL` is separate from `ORGANIZATION_API_BASE_URL`; local Schedule data must not switch to remote mode before migration/export/restore acceptance.
 - The dated snapshots below are historical and must not override this live snapshot.
