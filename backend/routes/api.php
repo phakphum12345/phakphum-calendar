@@ -90,6 +90,24 @@ Route::prefix('v1')->group(function (): void {
             ->name('api.v1.me.timezone.show');
         Route::put('/me/timezone', [TimezoneController::class, 'updatePersonal'])
             ->name('api.v1.me.timezone.update');
+        Route::get('/configuration/{configKey}', [ConfigurationDocumentController::class, 'showPersonal'])
+            ->where('configKey', '[A-Za-z0-9._:-]{1,160}')
+            ->name('api.v1.configuration.personal.show');
+        Route::put('/configuration/{configKey}', [ConfigurationDocumentController::class, 'updatePersonal'])
+            ->where('configKey', '[A-Za-z0-9._:-]{1,160}')
+            ->name('api.v1.configuration.personal.update');
+        Route::get('/configuration/{configKey}/revisions', [ConfigurationDocumentController::class, 'personalRevisions'])
+            ->where('configKey', '[A-Za-z0-9._:-]{1,160}')
+            ->name('api.v1.configuration.personal.revisions');
+        Route::get('/organizations/{organizationId}/configuration/{configKey}', [ConfigurationDocumentController::class, 'showOrganization'])
+            ->whereUuid('organizationId')->where('configKey', '[A-Za-z0-9._:-]{1,160}')
+            ->name('api.v1.organizations.configuration.show');
+        Route::put('/organizations/{organizationId}/configuration/{configKey}', [ConfigurationDocumentController::class, 'updateOrganization'])
+            ->whereUuid('organizationId')->where('configKey', '[A-Za-z0-9._:-]{1,160}')
+            ->name('api.v1.organizations.configuration.update');
+        Route::get('/organizations/{organizationId}/configuration/{configKey}/revisions', [ConfigurationDocumentController::class, 'organizationRevisions'])
+            ->whereUuid('organizationId')->where('configKey', '[A-Za-z0-9._:-]{1,160}')
+            ->name('api.v1.organizations.configuration.revisions');
         Route::get('/organizations/{organizationId}/roster-timezone', [TimezoneController::class, 'showOrganizationRoster'])
             ->whereUuid('organizationId')
             ->name('api.v1.organizations.roster-timezone.show');
