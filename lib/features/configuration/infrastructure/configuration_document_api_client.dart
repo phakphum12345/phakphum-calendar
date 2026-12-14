@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../../../features/api/application/api_request_context.dart';
-import '../../../features/api/domain/api_contract.dart';
+import '../../api/application/api_request_context.dart';
+import '../../api/domain/api_contract.dart';
 
 class ConfigurationApiException implements Exception {
   const ConfigurationApiException(this.statusCode, this.code, this.message, {this.requestId});
