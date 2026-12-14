@@ -5,6 +5,7 @@ import hmac
 import io
 import os
 import shutil
+import zipfile
 from datetime import date, datetime
 from pathlib import PurePosixPath
 from typing import Any
@@ -12,13 +13,15 @@ from typing import Any
 import openpyxl
 import pytesseract
 from fastapi import Depends, FastAPI, Header, HTTPException, UploadFile
-from openpyxl.utils import get_column_letter
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pytesseract import Output
 
 SERVICE_VERSION = "0.1.0"
 MAX_UPLOAD_BYTES = int(os.getenv("ROSTER_ANALYZER_MAX_UPLOAD_BYTES", str(20 * 1024 * 1024)))
 MAX_WORKBOOK_CELLS = int(os.getenv("ROSTER_ANALYZER_MAX_WORKBOOK_CELLS", "250000"))
+MAX_WORKBOOK_EXPANDED_BYTES = int(
+    os.getenv("ROSTER_ANALYZER_MAX_WORKBOOK_EXPANDED_BYTES", str(150 * 1024 * 1024))
+)
 MAX_IMAGE_PIXELS = int(os.getenv("ROSTER_ANALYZER_MAX_IMAGE_PIXELS", "40000000"))
 OCR_TIMEOUT_SECONDS = int(os.getenv("ROSTER_ANALYZER_OCR_TIMEOUT_SECONDS", "30"))
 INTERNAL_TOKEN = os.getenv("ROSTER_ANALYZER_INTERNAL_TOKEN", "")
@@ -65,6 +68,23 @@ def _safe_filename(filename: str | None) -> str:
     return PurePosixPath((filename or "upload").replace("\\", "/")).name[:180]
 
 
+def _validate_workbook_archive(contents: bytes) -> None:
+    try:
+        with zipfile.ZipFile(io.BytesIO(contents)) as archive:
+            entries = archive.infolist()
+            expanded_bytes = sum(entry.file_size for entry in entries)
+            if len(entries) > 10_000 or expanded_bytes > MAX_WORKBOOK_EXPANDED_BYTES:
+                raise HTTPException(status_code=413, detail="workbook_archive_limit_exceeded")
+            if any(
+                entry.file_size > 0
+                and (entry.compress_size == 0 or entry.file_size / entry.compress_size > 1000)
+                for entry in entries
+            ):
+                raise HTTPException(status_code=413, detail="workbook_compression_ratio_exceeded")
+    except zipfile.BadZipFile as error:
+        raise HTTPException(status_code=422, detail="invalid_workbook") from error
+
+
 @app.get("/healthz")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "roster-analyzer", "version": SERVICE_VERSION}
@@ -72,8 +92,7 @@ def health() -> dict[str, str]:
 
 @app.get("/readyz")
 def readiness() -> dict[str, Any]:
-    executable = shutil.which("tesseract")
-    if not executable:
+    if not shutil.which("tesseract"):
         raise HTTPException(status_code=503, detail="tesseract_not_installed")
     try:
         languages = sorted(pytesseract.get_languages(config=""))
@@ -102,6 +121,7 @@ async def inspect_workbook(upload: UploadFile) -> dict[str, Any]:
         raise HTTPException(status_code=415, detail="unsupported_workbook_type")
 
     contents = await _read_bounded_upload(upload)
+    _validate_workbook_archive(contents)
     try:
         workbook = openpyxl.load_workbook(
             io.BytesIO(contents),
@@ -109,7 +129,14 @@ async def inspect_workbook(upload: UploadFile) -> dict[str, Any]:
             data_only=False,
             keep_vba=suffix == ".xlsm",
         )
-    except (ValueError, KeyError, OSError, openpyxl.utils.exceptions.InvalidFileException) as error:
+    except (
+        ValueError,
+        KeyError,
+        OSError,
+        EOFError,
+        zipfile.BadZipFile,
+        openpyxl.utils.exceptions.InvalidFileException,
+    ) as error:
         raise HTTPException(status_code=422, detail="invalid_workbook") from error
 
     sheets: list[dict[str, Any]] = []
