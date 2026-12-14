@@ -36,6 +36,9 @@ class GoogleCalendarSyncGateway
   final http.Client _client;
   final Duration requestTimeout;
 
+  /// Authenticated HTTP transport shared with the incremental read adapter.
+  http.Client get clientForIncrementalReads => _client;
+
   @override
   Future<List<ManagedCalendarEvent>> listManagedEvents({
     required DateTime timeMin,

@@ -36,6 +36,9 @@ import '../../features/calendar_engine/application/resume_sync_service.dart';
 import '../../features/calendar_engine/domain/calendar_sync_coordination_gateway.dart';
 import '../../features/calendar_engine/infrastructure/backend_calendar_sync_coordination_gateway.dart';
 import '../../features/calendar_engine/domain/calendar_sync_gateway.dart';
+import '../../features/calendar_engine/domain/calendar_sync_state_repository.dart';
+import '../../features/calendar_engine/infrastructure/shared_preferences_calendar_sync_state_repository.dart';
+import '../../features/calendar_engine/infrastructure/incremental_google_calendar_sync_gateway.dart';
 import '../../features/calendar_engine/domain/failed_sync_repository.dart';
 import '../../features/calendar_engine/infrastructure/google_calendar_sync_gateway.dart';
 import '../../features/calendar_engine/infrastructure/shared_preferences_failed_sync_repository.dart';
@@ -114,6 +117,7 @@ class AppDependencies {
     Iterable<legacy_rules.ScheduleRule>? legacyScheduleRules,
     SyncHistoryRepository? syncHistoryRepository,
     FailedSyncRepository? failedSyncRepository,
+    CalendarSyncStateRepository? calendarSyncStateRepository,
     CalendarSyncGateway Function(GoogleApiClient)? calendarSyncGatewayFactory,
     MonthlyScheduleReportService? monthlyScheduleReportService,
     ReportOutputGateway? reportOutputGateway,
@@ -171,6 +175,8 @@ class AppDependencies {
          failedSyncRepository,
          SharedPreferencesFailedSyncRepository.new,
        ),
+       calendarSyncStateRepository =
+           calendarSyncStateRepository ?? SharedPreferencesCalendarSyncStateRepository(),
        calendarSyncGatewayFactory =
            calendarSyncGatewayFactory ??
            ((client) => GoogleCalendarSyncGateway(client)),
@@ -215,6 +221,7 @@ class AppDependencies {
   final List<legacy_rules.ScheduleRule> legacyScheduleRules;
   final SyncHistoryRepository Function() _syncHistoryRepositoryFactory;
   final FailedSyncRepository Function() _failedSyncRepositoryFactory;
+  final CalendarSyncStateRepository calendarSyncStateRepository;
   late final SyncHistoryRepository syncHistoryRepository =
       _syncHistoryRepositoryFactory();
   late final FailedSyncRepository failedSyncRepository =
@@ -554,6 +561,21 @@ class AppDependencies {
     return ScheduleValidationService(engine: createRuleEngine());
   }
 
+  CalendarSyncGateway _calendarGatewayForAccount(
+    GoogleApiClient client,
+    String accountId,
+  ) {
+    final gateway = calendarSyncGatewayFactory(client);
+    if (gateway is GoogleCalendarSyncGateway) {
+      return IncrementalGoogleCalendarSyncGateway(
+        accountId: accountId,
+        stateRepository: calendarSyncStateRepository,
+        delegate: gateway,
+      );
+    }
+    return gateway;
+  }
+
   /// Creates the explicit durable-history recovery controller.
   SyncHistoryController createSyncHistoryController() {
     return SyncHistoryController(
@@ -563,10 +585,17 @@ class AppDependencies {
         if (coordination == null) {
           throw StateError('History recovery requires a configured shared backend.');
         }
+        final account = googleAuthService.account;
+        if (account == null) {
+          throw StateError('กรุณาเชื่อมต่อบัญชี Google ก่อนกู้คืนประวัติ');
+        }
         final client = await googleAuthService.clientFor(GoogleScopes.calendarWrite);
         try {
+          if (googleAuthService.account?.id != account.id) {
+            throw StateError('บัญชี Google เปลี่ยนระหว่างกู้คืนประวัติ');
+          }
           final service = ResumeSyncService(
-            gateway: calendarSyncGatewayFactory(client),
+            gateway: _calendarGatewayForAccount(client, account.id),
             historyRepository: syncHistoryRepository,
             failedRepository: failedSyncRepository,
             coordinationGateway: coordination,
@@ -637,8 +666,13 @@ class AppDependencies {
       const <String, String>{},
       scopedClient,
     );
+    final accountId = googleAuthService.account?.id;
+    if (accountId == null || accountId.isEmpty) {
+      client.close();
+      throw StateError('บัญชี Google เปลี่ยนระหว่างเปิด Calendar');
+    }
     return createShiftCalendarWorkflowController(
-      calendarSyncGatewayFactory(client),
+      _calendarGatewayForAccount(client, accountId),
       onDispose: client.close,
     );
   }
