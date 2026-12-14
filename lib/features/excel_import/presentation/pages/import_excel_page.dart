@@ -647,10 +647,15 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
     try {
       if (!await _ensureNoPendingRecovery(workflow) || !mounted) return;
 
-      final report = workflow.scanWorkbook(
-        workbook: workbook,
-        readWorksheet: controller.readAllRows,
-      );
+      final report = workflow.sourceAnalysisClient?.isConfigured == true
+          ? await workflow.inspectWorkbookBytes(
+              bytes: workbook.file.bytes,
+              filename: workbook.file.name,
+            )
+          : workflow.scanWorkbook(
+              workbook: workbook,
+              readWorksheet: controller.readAllRows,
+            );
 
       final employeeResult = await employeeRepository.findAll(
         activeOnly: true,
