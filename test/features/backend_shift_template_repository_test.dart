@@ -144,6 +144,32 @@ void main() {
     client.close();
   });
 
+  test('rejects shift migration if the reviewed snapshot changes before approval', () async {
+    final localKey = '$cachePrefix${sha256.convert(utf8.encode(owner))}';
+    SharedPreferences.setMockInitialValues({
+      localKey: codec.encode([sample(id: 'reviewed', code: 'R')]),
+    });
+    final client = MockClient((request) async {
+      fail('A stale migration preview must be rejected before network access.');
+    });
+    final repo = repository(client);
+    final candidate = await repo.loadMigrationCandidate();
+    final reviewed = (candidate as Success<List<ShiftTemplate>>).value;
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      localKey,
+      codec.encode([sample(id: 'changed', code: 'C')]),
+    );
+
+    final result = await repo.migrateLocalData(
+      explicitlyApproved: true,
+      expectedTemplates: reviewed,
+    );
+
+    expect(result, isA<Failure<void>>());
+    client.close();
+  });
+
   test('fails closed when account cache and legacy snapshot differ', () async {
     final localKey = '$cachePrefix${sha256.convert(utf8.encode(owner))}';
     SharedPreferences.setMockInitialValues({

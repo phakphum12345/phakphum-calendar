@@ -209,6 +209,30 @@ void main() {
     client.close();
   });
 
+  test('rejects roster migration if the reviewed catalog changes before approval', () async {
+    final preview = catalog(title: 'Reviewed');
+    final changed = catalog(title: 'Changed');
+    final local = MemoryRosterTemplateCatalogRepository(preview);
+    var requests = 0;
+    final client = MockClient((request) async {
+      requests++;
+      fail('A stale migration preview must be rejected before network access.');
+    });
+    final repository = createRepository(client, local);
+    await local.save(changed);
+
+    await expectLater(
+      repository.migrateLocalData(
+        explicitlyApproved: true,
+        expectedCatalog: preview,
+      ),
+      throwsStateError,
+    );
+
+    expect(requests, 0);
+    client.close();
+  });
+
   test('records a CAS conflict and preserves the pending catalog', () async {
     final remoteCatalog = catalog();
     final local = MemoryRosterTemplateCatalogRepository(
