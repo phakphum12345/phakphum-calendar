@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:phakphum_calendar/features/admin/domain/organization_admin_gateway.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/roster_template_catalog_service.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_template_catalog.dart';
@@ -161,6 +163,15 @@ void main() {
         '$namespace:${scope.scopeId}',
         () => _MemoryCatalogRepository(RosterTemplateCatalog(const [])),
       ),
+      organizationMembershipsProvider: () async => const [
+        OrganizationMembership(
+          id: 'org-42',
+          name: 'Hospital',
+          slug: 'hospital',
+          employeeId: 'staff-1',
+          role: 'owner',
+        ),
+      ],
       clock: () => DateTime.utc(2026, 12, 9, 12),
     );
     const organizationScope = RosterTemplateScope(
