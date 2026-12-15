@@ -378,7 +378,7 @@ void main() {
         throw const SocketException('connection lost after request');
       }
       gets++;
-      if (gets <= 2) {
+      if (gets <= 3) {
         return response(document(
           version: 1,
           payload: jsonDecode(codec.encode(remote)),
@@ -400,6 +400,16 @@ void main() {
       configKey: BackendShiftTemplateRepository.configKey,
     );
     expect(pending?.state, ConfigurationSyncState.ambiguousWrite);
+
+    // A routine reload must not downgrade an ambiguous write to pending upload.
+    await repo.findAll(activeOnly: false);
+    final afterReload = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendShiftTemplateRepository.configKey,
+    );
+    expect(afterReload?.state, ConfigurationSyncState.ambiguousWrite);
 
     final recovered = await repo.recoverAmbiguousWrite();
 

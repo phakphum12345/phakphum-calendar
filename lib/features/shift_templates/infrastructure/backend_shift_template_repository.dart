@@ -104,6 +104,12 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
     }
 
     final metadata = await _readMetadata(owner);
+    if (metadata?.state == ConfigurationSyncState.ambiguousWrite ||
+        metadata?.state == ConfigurationSyncState.conflict) {
+      // Ordinary reads must not resolve or downgrade an uncertain write.
+      // Recovery/comparison has dedicated, read-only user-invoked paths.
+      return Success(_filter(localValues, activeOnly));
+    }
     final remotePayload = remote.payload;
     final remoteValues = remotePayload == null
         ? const <ShiftTemplate>[]
@@ -628,6 +634,14 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
           metadata?.lastErrorCode != null) {
         // The local snapshot is durably saved. Remote upload is intentionally
         // deferred until the user approves the first migration.
+        await _writeMetadata(
+          owner,
+          metadata?.remoteVersion ?? 0,
+          metadata?.confirmedPayloadDigest,
+          ConfigurationSyncState.pendingUpload,
+          pendingDigest: policy.digest(_payload(values)),
+          errorCode: metadata?.lastErrorCode,
+        );
         return true;
       }
       if (metadata?.state == ConfigurationSyncState.conflict ||

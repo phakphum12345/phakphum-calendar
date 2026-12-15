@@ -85,6 +85,12 @@ class BackendRosterTemplateCatalogRepository
     }
 
     final metadata = await _readMetadata();
+    if (metadata?.state == ConfigurationSyncState.ambiguousWrite ||
+        metadata?.state == ConfigurationSyncState.conflict) {
+      // Keep the exact pending/conflict state until the user explicitly
+      // compares snapshots or runs the GET-only ambiguous-write recovery.
+      return local;
+    }
     final remotePayload = remote.payload;
     final remoteCatalog = remotePayload == null
         ? RosterTemplateCatalog(const [])

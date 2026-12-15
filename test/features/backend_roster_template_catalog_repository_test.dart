@@ -424,7 +424,7 @@ void main() {
         throw const SocketException('connection lost after request');
       }
       gets++;
-      if (gets <= 2) {
+      if (gets <= 3) {
         return response(document(
           version: 1,
           payload: jsonDecode(codec.encode(remoteCatalog)),
@@ -452,6 +452,16 @@ void main() {
       configKey: BackendRosterTemplateCatalogRepository.configKey,
     );
     expect(metadata?.state, ConfigurationSyncState.ambiguousWrite);
+
+    // Ordinary reload preserves the uncertain write until explicit recovery.
+    await repository.load();
+    final afterReload = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendRosterTemplateCatalogRepository.configKey,
+    );
+    expect(afterReload?.state, ConfigurationSyncState.ambiguousWrite);
 
     final recovered = await repository.recoverAmbiguousWrite();
 
