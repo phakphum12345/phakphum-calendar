@@ -263,6 +263,17 @@ class BackendRosterTemplateCatalogRepository
     final remote = await _getRemote();
     _ensureOwner();
     _validateRemote(remote);
+    final metadata = await _readMetadata();
+    if (metadata?.state == ConfigurationSyncState.conflict ||
+        metadata?.state == ConfigurationSyncState.ambiguousWrite) {
+      await _writeMetadata(
+        remote.version,
+        metadata?.confirmedPayloadDigest,
+        metadata!.state,
+        pendingDigest: metadata.pendingPayloadDigest,
+        errorCode: metadata.lastErrorCode,
+      );
+    }
     return remote.payload == null
         ? RosterTemplateCatalog(const [])
         : codec.decode(jsonEncode(remote.payload));
@@ -280,6 +291,18 @@ class BackendRosterTemplateCatalogRepository
       final remote = await _getRemote();
       _ensureOwner();
       _validateRemote(remote);
+      if (remote.version != metadata!.remoteVersion) {
+        await _writeMetadata(
+          remote.version,
+          metadata.confirmedPayloadDigest,
+          ConfigurationSyncState.conflict,
+          pendingDigest: metadata.pendingPayloadDigest,
+          errorCode: 'configuration_changed_after_review',
+        );
+        throw StateError(
+          'The remote roster catalog changed after comparison. Reload both snapshots before resolving.',
+        );
+      }
       if (useRemote) {
         final remoteCatalog = remote.payload == null
             ? RosterTemplateCatalog(const [])
