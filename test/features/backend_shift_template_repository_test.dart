@@ -109,6 +109,12 @@ void main() {
     expect(result, isA<Success<List<ShiftTemplate>>>());
     expect((result as Success<List<ShiftTemplate>>).value.single.id, 'custom-1');
     expect(puts, 0);
+
+    // Reloading must not erase the explicit-migration approval requirement.
+    final reloaded = await repo.findAll(activeOnly: false);
+    expect(reloaded, isA<Success<List<ShiftTemplate>>>());
+    expect(puts, 0);
+
     final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
       ownerNamespace: owner,
       scopeType: 'personal',

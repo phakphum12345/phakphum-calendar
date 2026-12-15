@@ -158,6 +158,7 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
           metadata?.confirmedPayloadDigest,
           ConfigurationSyncState.pendingUpload,
           pendingDigest: decision.localDigest,
+          errorCode: metadata?.lastErrorCode,
         );
         return Success(_filter(localValues, activeOnly));
       case ConfigurationReconciliationAction.conflict:

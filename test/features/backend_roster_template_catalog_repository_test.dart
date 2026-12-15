@@ -135,7 +135,9 @@ void main() {
     final repository = createRepository(client, local);
 
     final loaded = await repository.load();
-    final saved = await repository.save(loaded);
+    final reloaded = await repository.load();
+    expect(reloaded.templates.single.id, 'layout-1');
+    final saved = await repository.save(reloaded);
 
     expect(saved.templates.single.id, 'layout-1');
     expect(puts, 0);

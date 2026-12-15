@@ -130,6 +130,7 @@ class BackendRosterTemplateCatalogRepository
           metadata?.confirmedPayloadDigest,
           ConfigurationSyncState.pendingUpload,
           pendingDigest: decision.localDigest,
+          errorCode: metadata?.lastErrorCode,
         );
         return local;
       case ConfigurationReconciliationAction.conflict:
