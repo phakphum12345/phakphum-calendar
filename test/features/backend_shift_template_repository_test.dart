@@ -13,7 +13,6 @@ import 'package:phakphum_calendar/features/configuration/infrastructure/configur
 import 'package:phakphum_calendar/features/configuration/domain/configuration_sync_metadata.dart';
 import 'package:phakphum_calendar/features/configuration/infrastructure/shared_preferences_configuration_sync_metadata_store.dart';
 import 'package:phakphum_calendar/features/shift_templates/infrastructure/backend_shift_template_repository.dart';
-import 'package:phakphum_calendar/features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
 import 'package:phakphum_calendar/features/shift_templates/infrastructure/shift_template_json_codec.dart';
 
 void main() {
