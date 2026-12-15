@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/result/result.dart';
 import '../../../domain/entities/shift_template.dart';
 import '../../../domain/repositories/shift_template_repository.dart';
+import '../../configuration/domain/configuration_sync_metadata.dart';
 import '../infrastructure/backend_shift_template_repository.dart';
 
 /// Owns configurable shift-template state and persistence.
@@ -14,6 +15,8 @@ class ShiftTemplateController extends ChangeNotifier {
   bool _loading = false;
   String? _error;
   List<ShiftTemplate> _migrationCandidate = const [];
+  ConfigurationSyncMetadata? _syncMetadata;
+  List<ShiftTemplate> _remoteConflictSnapshot = const [];
 
   List<ShiftTemplate> get templates => _templates;
 
@@ -22,6 +25,10 @@ class ShiftTemplateController extends ChangeNotifier {
   String? get error => _error;
 
   List<ShiftTemplate> get migrationCandidate => _migrationCandidate;
+
+  ConfigurationSyncMetadata? get syncMetadata => _syncMetadata;
+
+  List<ShiftTemplate> get remoteConflictSnapshot => _remoteConflictSnapshot;
 
   /// Loads templates and creates the standard editable defaults once.
   Future<void> load() async {
@@ -47,6 +54,9 @@ class ShiftTemplateController extends ChangeNotifier {
         case Failure<List<ShiftTemplate>>():
           _error = candidate.message;
       }
+      _syncMetadata = await currentRepository.loadSyncMetadata();
+    } else {
+      _syncMetadata = null;
     }
     _loading = false;
     notifyListeners();
@@ -73,6 +83,70 @@ class ShiftTemplateController extends ChangeNotifier {
     }
   }
 
+  /// Loads the current server snapshot for a user-reviewed comparison.
+  Future<bool> loadRemoteConflictSnapshot() async {
+    final backend = repository;
+    if (backend is! BackendShiftTemplateRepository) return false;
+    _setLoading();
+    final result = await backend.loadRemoteSnapshot();
+    switch (result) {
+      case Success<List<ShiftTemplate>>(value: final values):
+        _remoteConflictSnapshot = _ordered(values);
+        _loading = false;
+        notifyListeners();
+        return true;
+      case Failure<List<ShiftTemplate>>():
+        _error = result.message;
+        _loading = false;
+        notifyListeners();
+        return false;
+    }
+  }
+
+  /// Applies the explicit use-remote / keep-local decision.
+  Future<bool> resolveSyncConflict({required bool useRemote}) async {
+    final backend = repository;
+    if (backend is! BackendShiftTemplateRepository) return false;
+    _setLoading();
+    final result = await backend.resolveConflict(useRemote: useRemote);
+    switch (result) {
+      case Success<void>():
+        _remoteConflictSnapshot = const [];
+        _loading = false;
+        notifyListeners();
+        await load();
+        return true;
+      case Failure<void>():
+        _error = result.message;
+        _syncMetadata = await backend.loadSyncMetadata();
+        _loading = false;
+        notifyListeners();
+        return false;
+    }
+  }
+
+  /// Reconciles an ambiguous write using a read only; no retry is attempted.
+  Future<bool> recoverAmbiguousWrite() async {
+    final backend = repository;
+    if (backend is! BackendShiftTemplateRepository) return false;
+    _setLoading();
+    final result = await backend.recoverAmbiguousWrite();
+    switch (result) {
+      case Success<void>():
+        _remoteConflictSnapshot = const [];
+        _loading = false;
+        notifyListeners();
+        await load();
+        return true;
+      case Failure<void>():
+        _error = result.message;
+        _syncMetadata = await backend.loadSyncMetadata();
+        _loading = false;
+        notifyListeners();
+        return false;
+    }
+  }
+
   /// Creates or updates one template.
   Future<bool> save(ShiftTemplate template) async {
     _setLoading();
@@ -89,6 +163,10 @@ class ShiftTemplateController extends ChangeNotifier {
         _templates = _ordered(values);
       case Failure<ShiftTemplate>():
         _error = result.message;
+    }
+    final currentRepository = repository;
+    if (currentRepository is BackendShiftTemplateRepository) {
+      _syncMetadata = await currentRepository.loadSyncMetadata();
     }
     _loading = false;
     notifyListeners();
