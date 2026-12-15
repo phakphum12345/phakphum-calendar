@@ -361,8 +361,22 @@ class BackendEmployeeRepository implements EmployeeRepository {
         ConfigurationSyncState.synchronized,
       );
       return Success(List.unmodifiable(employees));
-    } on ConfigurationApiException catch (error) {
+    } on ConfigurationApiException catch (error, stackTrace) {
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        return NetworkFailure(
+          error.message,
+          statusCode: error.statusCode,
+          cause: error,
+          stackTrace: stackTrace,
+        );
+      }
+      _ensureOwner(owner);
       await _recordPending(owner, employees, error);
+      if (error.statusCode == 409) {
+        return const PersistenceFailure(
+          'ทำเนียบพนักงานบนเซิร์ฟเวอร์เปลี่ยนไปแล้ว ข้อมูลในเครื่องยังคงอยู่และต้องตรวจสอบก่อน',
+        );
+      }
       return Success(List.unmodifiable(employees));
     } on Object catch (error, stackTrace) {
       return PersistenceFailure(
@@ -680,6 +694,7 @@ class BackendEmployeeRepository implements EmployeeRepository {
     ConfigurationApiException error,
   ) async {
     final metadata = await _readMetadata(owner);
+    _ensureOwner(owner);
     await _writeMetadata(
       owner,
       metadata?.remoteVersion ?? 0,

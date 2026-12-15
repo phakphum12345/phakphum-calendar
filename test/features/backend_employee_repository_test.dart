@@ -238,6 +238,38 @@ void main() {
       }
     });
 
+    test('does not report a backend save as successful after 401 or 403', () async {
+      for (final statusCode in [401, 403]) {
+        final client = ConfigurationDocumentApiClient(
+          baseUrl: 'https://calendar.example.test',
+          idTokenProvider: () async => 'token',
+          httpClient: MockClient((request) async {
+            if (request.method == 'GET') {
+              return http.Response(
+                jsonEncode({'data': document(version: 0)}),
+                200,
+              );
+            }
+            return http.Response(
+              jsonEncode({'message': 'Not authorized'}),
+              statusCode,
+            );
+          }),
+        );
+        final repository = BackendEmployeeRepository(
+          api: client,
+          ownerNamespaceProvider: () => 'account-1',
+        );
+        final saved = await repository.saveAll([employee]);
+        expect(saved, isA<NetworkFailure<List<Employee>>>());
+        expect(
+          (saved as NetworkFailure<List<Employee>>).statusCode,
+          statusCode,
+        );
+        client.close();
+      }
+    });
+
     test('separates local caches by authenticated account', () async {
       var owner = 'account-a';
       final client = ConfigurationDocumentApiClient(
