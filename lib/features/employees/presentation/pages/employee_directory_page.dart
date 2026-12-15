@@ -89,6 +89,14 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                 icon: const Icon(Icons.cloud_sync_outlined),
                 label: const Text('ซิงค์ข้ามอุปกรณ์'),
               ),
+              if (controller.supportsLegacyDirectoryMigration)
+                OutlinedButton.icon(
+                  onPressed: controller.loading
+                      ? null
+                      : () => _migrateLegacyDirectory(context),
+                  icon: const Icon(Icons.move_to_inbox_outlined),
+                  label: const Text('ตรวจสอบข้อมูลเดิมในอุปกรณ์'),
+                ),
               OutlinedButton.icon(
                 onPressed: controller.loading
                     ? null
@@ -240,6 +248,74 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
       );
     },
   );
+
+
+  Future<void> _migrateLegacyDirectory(BuildContext context) async {
+    try {
+      final candidate = await controller.loadLegacyMigrationCandidate();
+      if (!context.mounted) return;
+      if (candidate.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ไม่พบทำเนียบพนักงานเดิมในอุปกรณ์นี้')),
+        );
+        return;
+      }
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('ตรวจสอบและย้ายทำเนียบพนักงานเดิม'),
+          content: SizedBox(
+            width: 460,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('พบข้อมูล ' + candidate.length.toString() + ' รายการในอุปกรณ์นี้'),
+                const SizedBox(height: 8),
+                const Text(
+                  'ข้อมูลในอุปกรณ์อาจยังไม่ได้ผูกกับบัญชี Google ใดโดยอัตโนมัติ '
+                  'โปรดย้ายเฉพาะเมื่อยืนยันว่าเป็นทำเนียบของบัญชีที่กำลังใช้งาน '
+                  'ระบบจะไม่ลบข้อมูลต้นฉบับ และจะไม่เขียนทับข้อมูลที่มีอยู่บนเซิร์ฟเวอร์',
+                ),
+                const SizedBox(height: 12),
+                for (final employee in candidate.take(5))
+                  Text('• ' + employee.displayName + ' (' + employee.employeeCode + ')'),
+                if (candidate.length > 5)
+                  Text('และอีก ' + (candidate.length - 5).toString() + ' รายการ'),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('ยกเลิก'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('ยืนยันย้ายข้อมูลนี้'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+      final migrated = await controller.migrateLegacyDirectory(candidate);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            migrated
+                ? 'ย้ายทำเนียบพนักงานแล้ว ข้อมูลต้นฉบับในอุปกรณ์ยังคงอยู่'
+                : controller.error ?? 'ย้ายข้อมูลไม่สำเร็จ',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ตรวจสอบข้อมูลเดิมไม่สำเร็จ: ' + error.toString())),
+      );
+    }
+  }
 
   Future<void> _syncDirectory(BuildContext context) async {
     final confirmed = await _confirmAction(

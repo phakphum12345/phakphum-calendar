@@ -9,6 +9,7 @@ import '../../../../services/google_auth_service.dart';
 import '../../../../services/google_api_client.dart';
 import '../../application/employee_directory_service.dart';
 import '../../infrastructure/google_employee_sync_service.dart';
+import '../../infrastructure/backend_employee_repository.dart';
 
 /// Controls search and filtering for the employee directory.
 class EmployeeDirectoryController extends ChangeNotifier {
@@ -124,6 +125,44 @@ class EmployeeDirectoryController extends ChangeNotifier {
     }
     _loading = false;
     notifyListeners();
+  }
+
+
+  /// Whether this repository can offer an explicit migration from the old device-wide store.
+  bool get supportsLegacyDirectoryMigration =>
+      _repository is BackendEmployeeRepository;
+
+  /// Reads local data only after the user explicitly requests a preview.
+  Future<List<Employee>> loadLegacyMigrationCandidate() async {
+    final repository = _repository;
+    if (repository is! BackendEmployeeRepository) return const [];
+    final result = await repository.loadMigrationCandidate();
+    return switch (result) {
+      Success<List<Employee>>(value: final employees) => employees,
+      Failure<List<Employee>>() => throw StateError(result.message),
+    };
+  }
+
+  /// Migrates only the exact previewed snapshot after UI confirmation.
+  Future<bool> migrateLegacyDirectory(List<Employee> expectedEmployees) async {
+    final repository = _repository;
+    if (repository is! BackendEmployeeRepository) return false;
+    _loading = true;
+    _error = null;
+    notifyListeners();
+    final result = await repository.migrateLocalData(
+      expectedEmployees: expectedEmployees,
+      explicitlyApproved: true,
+    );
+    switch (result) {
+      case Success<List<Employee>>(value: final employees):
+        _repositoryEmployees = employees;
+      case Failure<List<Employee>>():
+        _error = result.message;
+    }
+    _loading = false;
+    notifyListeners();
+    return result.isSuccess;
   }
 
   /// Creates or replaces an employee through the repository.
