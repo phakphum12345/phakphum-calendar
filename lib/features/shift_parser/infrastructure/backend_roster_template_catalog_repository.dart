@@ -192,6 +192,15 @@ class BackendRosterTemplateCatalogRepository
           metadata?.confirmedPayloadDigest == null &&
           metadata?.lastErrorCode != null) {
         // Preserve local edits while an existing catalog awaits explicit migration.
+        // Keep the durable pending digest aligned with the exact local snapshot.
+        final payload = _payload(savedLocal);
+        await _writeMetadata(
+          metadata?.remoteVersion ?? 0,
+          metadata?.confirmedPayloadDigest,
+          ConfigurationSyncState.pendingUpload,
+          pendingDigest: policy.digest(payload),
+          errorCode: metadata?.lastErrorCode,
+        );
         return savedLocal;
       }
 

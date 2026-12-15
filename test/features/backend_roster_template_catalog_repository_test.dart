@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:phakphum_calendar/features/configuration/domain/configuration_sync_metadata.dart';
 import 'package:phakphum_calendar/features/configuration/infrastructure/configuration_document_api_client.dart';
+import 'package:phakphum_calendar/features/configuration/infrastructure/configuration_document_sync_policy.dart';
 import 'package:phakphum_calendar/features/configuration/infrastructure/shared_preferences_configuration_sync_metadata_store.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_template_catalog.dart';
@@ -153,9 +154,10 @@ void main() {
     expect(loaded.templates.single.id, 'layout-1');
     final reloaded = await repository.load();
     expect(reloaded.templates.single.id, 'layout-1');
-    final saved = await repository.save(reloaded);
+    final editedCatalog = catalog(title: 'Edited while awaiting migration');
+    final saved = await repository.save(editedCatalog);
 
-    expect(saved.templates.single.id, 'layout-1');
+    expect(saved.templates.single.title, 'Edited while awaiting migration');
     expect(puts, 0);
     final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
       ownerNamespace: owner,
@@ -165,7 +167,12 @@ void main() {
     );
     expect(metadata?.state, ConfigurationSyncState.pendingUpload);
     expect(metadata?.confirmedPayloadDigest, isNull);
-    expect(metadata?.pendingPayloadDigest, isNotNull);
+    expect(
+      metadata?.pendingPayloadDigest,
+      ConfigurationDocumentSyncPolicy().digest(
+        jsonDecode(codec.encode(editedCatalog)) as Map<String, Object?>,
+      ),
+    );
     expect(metadata?.lastErrorCode, 'migration_approval_required');
     client.close();
   });
