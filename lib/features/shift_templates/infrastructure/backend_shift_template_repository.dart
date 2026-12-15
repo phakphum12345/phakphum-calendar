@@ -410,6 +410,18 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
       final remote = await api.personal(configKey);
       _ensureOwner(owner);
       _validateRemote(remote);
+      final metadata = await _readMetadata(owner);
+      if (metadata?.state == ConfigurationSyncState.conflict ||
+          metadata?.state == ConfigurationSyncState.ambiguousWrite) {
+        await _writeMetadata(
+          owner,
+          remote.version,
+          metadata?.confirmedPayloadDigest,
+          metadata!.state,
+          pendingDigest: metadata.pendingPayloadDigest,
+          errorCode: metadata.lastErrorCode,
+        );
+      }
       final values = remote.payload == null
           ? const <ShiftTemplate>[]
           : codec.decode(jsonEncode(remote.payload));
@@ -448,6 +460,19 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
         final remote = await api.personal(configKey);
         _ensureOwner(owner);
         _validateRemote(remote);
+        if (remote.version != metadata!.remoteVersion) {
+          await _writeMetadata(
+            owner,
+            remote.version,
+            metadata.confirmedPayloadDigest,
+            ConfigurationSyncState.conflict,
+            pendingDigest: metadata.pendingPayloadDigest,
+            errorCode: 'configuration_changed_after_review',
+          );
+          return const ValidationFailure(
+            'ข้อมูลเซิร์ฟเวอร์เปลี่ยนหลังจากเปิดหน้าตรวจเทียบ กรุณาโหลดและเปรียบเทียบใหม่',
+          );
+        }
         if (useRemote) {
           final remoteValues = remote.payload == null
               ? const <ShiftTemplate>[]
