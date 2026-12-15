@@ -126,10 +126,12 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
             ConfigurationSyncState.synchronized);
         return const Success(<ShiftTemplate>[]);
       case ConfigurationReconciliationAction.stageFirstMigration:
+        // The local digest is pending data, not a server-confirmed digest.
+        // Keep the confirmed digest null until an approved migration succeeds.
         await _writeMetadata(
           owner,
           remote.version,
-          decision.localDigest,
+          null,
           ConfigurationSyncState.pendingUpload,
           pendingDigest: decision.localDigest,
           errorCode: 'migration_approval_required',

@@ -146,6 +146,8 @@ void main() {
       configKey: BackendRosterTemplateCatalogRepository.configKey,
     );
     expect(metadata?.state, ConfigurationSyncState.pendingUpload);
+    expect(metadata?.confirmedPayloadDigest, isNull);
+    expect(metadata?.pendingPayloadDigest, isNotNull);
     expect(metadata?.lastErrorCode, 'migration_approval_required');
     client.close();
   });

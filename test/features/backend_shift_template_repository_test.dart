@@ -116,7 +116,23 @@ void main() {
       configKey: BackendShiftTemplateRepository.configKey,
     );
     expect(metadata?.state, ConfigurationSyncState.pendingUpload);
+    expect(metadata?.confirmedPayloadDigest, isNull);
+    expect(metadata?.pendingPayloadDigest, isNotNull);
     expect(metadata?.lastErrorCode, 'migration_approval_required');
+
+    // An ordinary edit while the legacy snapshot awaits approval stays local.
+    final saveResult = await repo.save(sample(id: 'custom-2', code: 'Y'));
+    expect(saveResult, isA<Success<ShiftTemplate>>());
+    expect(puts, 0);
+    final staged = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendShiftTemplateRepository.configKey,
+    );
+    expect(staged?.confirmedPayloadDigest, isNull);
+    expect(staged?.pendingPayloadDigest, isNotNull);
+    expect(staged?.lastErrorCode, 'migration_approval_required');
     client.close();
   });
 
