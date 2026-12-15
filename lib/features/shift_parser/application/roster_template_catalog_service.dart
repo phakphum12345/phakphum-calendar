@@ -206,10 +206,12 @@ class RosterTemplateCatalogService {
         if (scope.scopeId.trim() != userNamespace) {
           throw StateError('A personal roster catalog must belong to the signed-in account.');
         }
+        break;
       case RosterTemplateScopeType.organization:
         if (scopedRepositoryFactory == null) {
           throw StateError('Organization roster catalogs require an authorized backend repository.');
         }
+        break;
       case RosterTemplateScopeType.clinic:
       case RosterTemplateScopeType.unit:
       case RosterTemplateScopeType.department:
