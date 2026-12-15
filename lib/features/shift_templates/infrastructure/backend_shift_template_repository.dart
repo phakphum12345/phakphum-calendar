@@ -12,6 +12,7 @@ import '../../configuration/infrastructure/configuration_document_api_client.dar
 import '../../configuration/infrastructure/configuration_document_sync_policy.dart';
 import '../../configuration/infrastructure/shared_preferences_configuration_sync_metadata_store.dart';
 import 'shift_template_json_codec.dart';
+import 'shared_preferences_shift_template_repository.dart';
 
 /// Account-scoped offline cache backed by Laravel's versioned configuration API.
 ///
@@ -25,10 +26,12 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
     ConfigurationSyncMetadataStore? metadataStore,
     this.codec = const ShiftTemplateJsonCodec(),
     this.policy = const ConfigurationDocumentSyncPolicy(),
+    ShiftTemplateRepository? legacyRepository,
     DateTime Function()? clock,
   }) : _providedPreferences = preferences,
        _metadataStore = metadataStore ??
            SharedPreferencesConfigurationSyncMetadataStore(),
+       _legacyRepository = legacyRepository ?? SharedPreferencesShiftTemplateRepository(),
        clock = clock ?? DateTime.now;
 
   static const configKey = 'shift.templates.v1';
@@ -39,6 +42,7 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
   final String? Function() ownerNamespaceProvider;
   final SharedPreferencesAsync? _providedPreferences;
   final ConfigurationSyncMetadataStore _metadataStore;
+  final ShiftTemplateRepository _legacyRepository;
   final ShiftTemplateJsonCodec codec;
   final ConfigurationDocumentSyncPolicy policy;
   final DateTime Function() clock;
@@ -255,6 +259,11 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
     });
   }
 
+  /// Reads the old unscoped local catalog for a migration preview only.
+  /// The returned data is not attached to the signed-in account or uploaded.
+  Future<Result<List<ShiftTemplate>>> loadLegacyMigrationCandidate() =>
+      _legacyRepository.findAll(activeOnly: false);
+
   /// Uploads the preserved local snapshot only after an explicit user approval.
   Future<Result<void>> migrateLocalData({required bool explicitlyApproved}) async {
     if (!explicitlyApproved) {
@@ -269,7 +278,16 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
       if (local case Failure<List<ShiftTemplate>>()) {
         return PersistenceFailure(local.message, cause: local);
       }
-      final values = (local as Success<List<ShiftTemplate>>).value;
+      var values = (local as Success<List<ShiftTemplate>>).value;
+      if (values.isEmpty) {
+        final legacy = await _legacyRepository.findAll(activeOnly: false);
+        if (legacy case Success<List<ShiftTemplate>>(value: final legacyValues)) {
+          values = legacyValues;
+          if (values.isNotEmpty) await _writeCache(owner, values);
+        } else if (legacy case Failure<List<ShiftTemplate>>()) {
+          return PersistenceFailure(legacy.message, cause: legacy);
+        }
+      }
       if (values.isEmpty) {
         return const ValidationFailure('ไม่มีข้อมูลในเครื่องให้ย้าย');
       }
@@ -324,7 +342,9 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
     try {
       final metadata = await _readMetadata(owner);
       if (metadata?.state == ConfigurationSyncState.pendingUpload &&
-          metadata?.lastErrorCode == 'migration_approval_required') {
+          metadata?.remoteVersion == 0 &&
+          metadata?.confirmedPayloadDigest == null &&
+          metadata?.lastErrorCode != null) {
         return false;
       }
       if (metadata?.state == ConfigurationSyncState.conflict ||
@@ -374,8 +394,20 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
           ConfigurationSyncState.synchronized);
       return true;
     } on ConfigurationApiException catch (error) {
-      await _recordPending(owner, values, error,
-          ambiguous: error.statusCode == 0);
+      if (error.statusCode == 409) {
+        final previous = await _readMetadata(owner);
+        await _writeMetadata(
+          owner,
+          previous?.remoteVersion ?? 0,
+          previous?.confirmedPayloadDigest,
+          ConfigurationSyncState.conflict,
+          pendingDigest: policy.digest(_payload(values)),
+          errorCode: 'configuration_conflict',
+        );
+      } else {
+        await _recordPending(owner, values, error,
+            ambiguous: error.statusCode == 0);
+      }
       return false;
     } on Object catch (error) {
       await _recordPending(
