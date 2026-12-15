@@ -69,11 +69,16 @@ import '../../features/shift_exchange/presentation/controllers/shift_exchange_co
 import '../../features/shift_templates/application/shift_template_controller.dart';
 import '../../features/shift_parser/application/grid_roster_import_workflow.dart';
 import '../../features/shift_parser/application/roster_template_catalog_service.dart';
+import '../../features/shift_parser/domain/roster_template_catalog.dart';
+import '../../features/admin/infrastructure/http_organization_admin_gateway.dart';
 import '../../features/shift_parser/data/backend_grid_roster_import_journal_gateway.dart';
 import '../../features/shift_parser/data/roster_analysis_api_client.dart';
 import '../../features/shift_parser/data/grid_roster_bundle_journal.dart';
 import '../../features/shift_parser/infrastructure/shared_preferences_roster_template_catalog_repository.dart';
+import '../../features/shift_parser/infrastructure/backend_roster_template_catalog_repository.dart';
 import '../../features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
+import '../../features/shift_templates/infrastructure/backend_shift_template_repository.dart';
+import '../../features/configuration/infrastructure/configuration_document_api_client.dart';
 import '../../features/workflow/application/calendar_sync_coordinator.dart';
 import '../../features/workflow/application/shift_calendar_workflow_controller.dart';
 import '../../features/workflow/application/workflow_preview_builder.dart';
@@ -188,9 +193,7 @@ class AppDependencies {
        reportClock = reportClock ?? DateTime.now,
        employeeRepository =
            employeeRepository ?? SharedPreferencesEmployeeRepository(),
-       shiftTemplateRepository =
-           shiftTemplateRepository ??
-           SharedPreferencesShiftTemplateRepository(),
+       _providedShiftTemplateRepository = shiftTemplateRepository,
        _providedScheduleRepository = scheduleRepository,
        workflowMessageProvider =
            workflowMessageProviderOverride ??
@@ -235,7 +238,29 @@ class AppDependencies {
   final String? Function(String key) workflowMessageProvider;
 
   final EmployeeRepository employeeRepository;
-  final ShiftTemplateRepository shiftTemplateRepository;
+  final ShiftTemplateRepository? _providedShiftTemplateRepository;
+
+  /// Shared authenticated configuration client for personal configuration documents.
+  late final ConfigurationDocumentApiClient? configurationDocumentApiClient = () {
+    const baseUrl = String.fromEnvironment('ORGANIZATION_API_BASE_URL');
+    if (baseUrl.trim().isEmpty) return null;
+    return ConfigurationDocumentApiClient(
+      baseUrl: baseUrl,
+      idTokenProvider: () async => googleAuthService.idToken,
+    );
+  }();
+
+  late final ShiftTemplateRepository shiftTemplateRepository =
+      _providedShiftTemplateRepository ?? _createDefaultShiftTemplateRepository();
+
+  ShiftTemplateRepository _createDefaultShiftTemplateRepository() {
+    final api = configurationDocumentApiClient;
+    if (api == null) return SharedPreferencesShiftTemplateRepository();
+    return BackendShiftTemplateRepository(
+      api: api,
+      ownerNamespaceProvider: () => googleAuthService.account?.id,
+    );
+  }
   final ScheduleRepository? _providedScheduleRepository;
 
   /// Server-side coordination is enabled only when an authenticated backend is configured.
@@ -383,10 +408,56 @@ class AppDependencies {
         // account lazily at each catalog operation so sign-in/account changes
         // never reuse another user's local template namespace.
         userNamespaceProvider: () => googleAuthService.account?.id,
-        repositoryFactory: (userNamespace) =>
-            SharedPreferencesRosterTemplateCatalogRepository(
-              userNamespace: userNamespace,
-            ),
+        repositoryFactory: (userNamespace) {
+          final localRepository =
+              SharedPreferencesRosterTemplateCatalogRepository(
+                userNamespace: userNamespace,
+              );
+          final api = configurationDocumentApiClient;
+          if (api == null) return localRepository;
+          return BackendRosterTemplateCatalogRepository(
+            api: api,
+            ownerNamespace: userNamespace,
+            ownerNamespaceProvider: () => googleAuthService.account?.id,
+            localRepository: localRepository,
+          );
+        },
+        scopedRepositoryFactory: (userNamespace, scope) {
+          if (scope.type != RosterTemplateScopeType.organization) {
+            throw StateError('Only organization-scoped catalog documents are supported remotely.');
+          }
+          final api = configurationDocumentApiClient;
+          if (api == null) {
+            throw StateError('Organization roster catalogs require the authenticated Laravel backend.');
+          }
+          final scopedNamespace =
+              '$userNamespace:organization:${scope.scopeId}';
+          final localRepository =
+              SharedPreferencesRosterTemplateCatalogRepository(
+                userNamespace: scopedNamespace,
+              );
+          return BackendRosterTemplateCatalogRepository(
+            api: api,
+            ownerNamespace: userNamespace,
+            ownerNamespaceProvider: () => googleAuthService.account?.id,
+            localRepository: localRepository,
+            scopeType: 'organization',
+            scopeId: scope.scopeId,
+          );
+        },
+        organizationMembershipsProvider: () async {
+          const baseUrl = String.fromEnvironment('ORGANIZATION_API_BASE_URL');
+          if (baseUrl.trim().isEmpty) return const [];
+          final gateway = HttpOrganizationAdminGateway(
+            baseUrl: baseUrl,
+            idToken: () async => googleAuthService.idToken,
+          );
+          try {
+            return await gateway.organizations();
+          } finally {
+            gateway.close();
+          }
+        },
       ),
     );
   }

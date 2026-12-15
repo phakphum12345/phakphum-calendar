@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../domain/entities/shift_template.dart';
+import '../../configuration/domain/configuration_sync_metadata.dart';
 import '../../../l10n/l10n.dart';
 import '../application/shift_template_controller.dart';
 
@@ -45,6 +46,43 @@ class _ShiftTemplatesPageState extends State<ShiftTemplatesPage> {
         padding: const EdgeInsets.all(20),
         children: [
           Text(context.l10n.shiftTemplatesDescription),
+          if (controller.migrationCandidate.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            MaterialBanner(
+              content: Text(
+                'พบข้อมูลเวรเดิมในอุปกรณ์ ${controller.migrationCandidate.length} รายการ '
+                'ตรวจสอบรายละเอียดก่อนย้ายไปยังบัญชีที่ลงชื่อเข้าใช้',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: controller.loading ? null : _reviewMigration,
+                  child: const Text('ตรวจสอบและย้ายข้อมูล'),
+                ),
+              ],
+            ),
+          ],
+          if (controller.syncMetadata?.state == ConfigurationSyncState.conflict ||
+              controller.syncMetadata?.state == ConfigurationSyncState.ambiguousWrite) ...[
+            const SizedBox(height: 12),
+            MaterialBanner(
+              content: Text(
+                controller.syncMetadata?.state == ConfigurationSyncState.ambiguousWrite
+                    ? 'ผลการบันทึกยังไม่แน่ชัด ระบบจะไม่ส่งข้อมูลซ้ำเอง กรุณาตรวจสอบสถานะกับเซิร์ฟเวอร์'
+                    : 'ข้อมูลเวรในเครื่องและเซิร์ฟเวอร์ไม่ตรงกัน ข้อมูลยังไม่ถูกเขียนทับ กรุณาเลือกฝั่งที่ต้องการใช้',
+              ),
+              actions: [
+                if (controller.syncMetadata?.state == ConfigurationSyncState.ambiguousWrite)
+                  TextButton(
+                    onPressed: controller.loading ? null : _recoverAmbiguousWrite,
+                    child: const Text('ตรวจสอบผลการบันทึก'),
+                  ),
+                TextButton(
+                  onPressed: controller.loading ? null : _reviewConflict,
+                  child: const Text('เปรียบเทียบและเลือกข้อมูล'),
+                ),
+              ],
+            ),
+          ],
           if (controller.loading) ...[
             const SizedBox(height: 12),
             const LinearProgressIndicator(),
@@ -106,6 +144,185 @@ class _ShiftTemplatesPageState extends State<ShiftTemplatesPage> {
     ),
   );
 
+  Future<void> _reviewMigration() async {
+    final candidate = List<ShiftTemplate>.unmodifiable(
+      controller.migrationCandidate,
+    );
+    if (candidate.isEmpty) return;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ตรวจสอบข้อมูลเวรเดิมก่อนย้าย'),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('จะย้ายข้อมูล ${candidate.length} รายการไปยังบัญชีที่ลงชื่อเข้าใช้'),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 320,
+                child: ListView.builder(
+                  itemCount: candidate.length,
+                  itemBuilder: (context, index) {
+                    final item = candidate[index];
+                    return ListTile(
+                      dense: true,
+                      leading: CircleAvatar(
+                        backgroundColor: Color(item.color),
+                        child: Text(item.code),
+                      ),
+                      title: Text(item.name),
+                      subtitle: Text(
+                        '${item.code} · ${_time(item.startTime)}–${_time(item.endTime)}'
+                        ' · ${_hours(item.workingHours)} h · ${item.rate}',
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'ข้อมูลเดิมจะไม่ถูกลบ และจะไม่มีการย้ายจนกว่าจะยืนยัน',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('ยืนยันการย้าย'),
+          ),
+        ],
+      ),
+    );
+    if (approved != true || !mounted) return;
+    final succeeded = await controller.migrateLocalData(
+      expectedTemplates: candidate,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          succeeded
+              ? 'ย้ายข้อมูลเวรสำเร็จและตรวจสอบการบันทึกกับเซิร์ฟเวอร์แล้ว'
+              : controller.error ?? 'ไม่สามารถย้ายข้อมูลได้',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _recoverAmbiguousWrite() async {
+    final recovered = await controller.recoverAmbiguousWrite();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          recovered
+              ? 'ยืนยันผลการบันทึกจากข้อมูลที่อ่านกลับจากเซิร์ฟเวอร์แล้ว'
+              : controller.error ?? 'ยังยืนยันผลการบันทึกไม่ได้',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _reviewConflict() async {
+    final loaded = await controller.loadRemoteConflictSnapshot();
+    if (!mounted) return;
+    if (!loaded) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(controller.error ?? 'อ่านข้อมูลจากเซิร์ฟเวอร์ไม่สำเร็จ')),
+      );
+      return;
+    }
+    final local = controller.templates;
+    final remote = controller.remoteConflictSnapshot;
+    final choice = await showDialog<_ShiftTemplateConflictChoice>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('เปรียบเทียบการตั้งค่าเวร'),
+        content: SizedBox(
+          width: 560,
+          height: 360,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('ในอุปกรณ์นี้: ${local.length} รายการ'),
+              Text('บนเซิร์ฟเวอร์: ${remote.length} รายการ'),
+              const SizedBox(height: 10),
+              Expanded(
+                child: ListView(
+                  children: [
+                    const Text('ข้อมูลในอุปกรณ์', style: TextStyle(fontWeight: FontWeight.w700)),
+                    for (final item in local)
+                      ListTile(
+                        dense: true,
+                        title: Text(item.name),
+                        subtitle: Text('${item.code} · ${_time(item.startTime)}–${_time(item.endTime)}'),
+                      ),
+                    const Divider(),
+                    const Text('ข้อมูลบนเซิร์ฟเวอร์', style: TextStyle(fontWeight: FontWeight.w700)),
+                    for (final item in remote)
+                      ListTile(
+                        dense: true,
+                        title: Text(item.name),
+                        subtitle: Text('${item.code} · ${_time(item.startTime)}–${_time(item.endTime)}'),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'เลือกข้อมูลเซิร์ฟเวอร์เพื่อแทนที่ Cache ในเครื่อง หรือเลือกข้อมูลในเครื่องเพื่อเขียนทับเวอร์ชันล่าสุดด้วย CAS',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(context.l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(
+              dialogContext,
+              _ShiftTemplateConflictChoice.useRemote,
+            ),
+            child: const Text('ใช้ข้อมูลเซิร์ฟเวอร์'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(
+              dialogContext,
+              _ShiftTemplateConflictChoice.keepLocal,
+            ),
+            child: const Text('เก็บข้อมูลในเครื่อง'),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final resolved = await controller.resolveSyncConflict(
+      useRemote: choice == _ShiftTemplateConflictChoice.useRemote,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          resolved
+              ? choice == _ShiftTemplateConflictChoice.useRemote
+                  ? 'ใช้ข้อมูลจากเซิร์ฟเวอร์แล้ว'
+                  : 'บันทึกข้อมูลในเครื่องเป็นเวอร์ชันใหม่แล้ว'
+              : controller.error ?? 'แก้ไข Conflict ไม่สำเร็จ',
+        ),
+      ),
+    );
+  }
+
   Future<void> _edit([ShiftTemplate? template]) async {
     final value = await showDialog<ShiftTemplate>(
       context: context,
@@ -128,6 +345,8 @@ class _ShiftTemplatesPageState extends State<ShiftTemplatesPage> {
 }
 
 enum _TemplateAction { edit, deactivate }
+
+enum _ShiftTemplateConflictChoice { useRemote, keepLocal }
 
 class _ShiftTemplateDialog extends StatefulWidget {
   const _ShiftTemplateDialog({this.template, required this.nextOrder});

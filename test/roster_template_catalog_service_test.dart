@@ -1,13 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:phakphum_calendar/features/admin/domain/organization_admin_gateway.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/roster_template_catalog_service.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_template_catalog.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_template_catalog_repository.dart';
 
 class _MemoryCatalogRepository implements RosterTemplateCatalogRepository {
-  RosterTemplateCatalog catalog = RosterTemplateCatalog(const []);
+  _MemoryCatalogRepository([
+    RosterTemplateCatalog? initialCatalog,
+  ]) : catalog = initialCatalog ?? RosterTemplateCatalog(const []);
+
+  RosterTemplateCatalog catalog;
   int saveCount = 0;
   Completer<RosterTemplateCatalog>? loadCompleter;
   Completer<void>? loadStarted;
@@ -141,6 +147,82 @@ void main() {
         templates: catalog.templates,
       ),
       isEmpty,
+    );
+  });
+
+  test('organization catalogs use an isolated scoped repository', () async {
+    final organizationRepositories = <String, _MemoryCatalogRepository>{};
+    final scopedService = RosterTemplateCatalogService(
+      userNamespaceProvider: () => activeUser,
+      repositoryFactory: (namespace) => repositories.putIfAbsent(
+        namespace,
+        _MemoryCatalogRepository.new,
+      ),
+      scopedRepositoryFactory: (namespace, scope) =>
+          organizationRepositories.putIfAbsent(
+        '$namespace:${scope.scopeId}',
+        () => _MemoryCatalogRepository(RosterTemplateCatalog(const [])),
+      ),
+      organizationMembershipsProvider: () async => const [
+        OrganizationMembership(
+          id: 'org-42',
+          name: 'Hospital',
+          slug: 'hospital',
+          employeeId: 'staff-1',
+          role: 'owner',
+        ),
+      ],
+      clock: () => DateTime.utc(2026, 12, 9, 12),
+    );
+    const organizationScope = RosterTemplateScope(
+      type: RosterTemplateScopeType.organization,
+      scopeId: 'org-42',
+    );
+
+    final promotion = await scopedService.promoteReviewedSection(
+      section: _section(),
+      sourceFingerprint: 'organization-source',
+      title: 'Organization layout',
+      explicitlyApproved: true,
+      scope: organizationScope,
+    );
+    final organizationCatalog = await scopedService.loadOrganizationCatalog(
+      organizationId: 'org-42',
+    );
+    final personalCatalog = await scopedService.loadPersonalCatalog();
+
+    expect(promotion.template.scope, organizationScope);
+    expect(organizationCatalog.templates.single.scope, organizationScope);
+    expect(personalCatalog.templates, isEmpty);
+    expect(organizationRepositories.keys.toSet(), {'authenticated-user-a:org-42'});
+  });
+
+  test('revoked organization membership blocks cached catalog access', () async {
+    var repositoryCreated = false;
+    final revokedService = RosterTemplateCatalogService(
+      userNamespaceProvider: () => activeUser,
+      repositoryFactory: (namespace) => repositories.putIfAbsent(
+        namespace,
+        _MemoryCatalogRepository.new,
+      ),
+      scopedRepositoryFactory: (namespace, scope) {
+        repositoryCreated = true;
+        return _MemoryCatalogRepository();
+      },
+      organizationMembershipsProvider: () async => const [],
+    );
+
+    await expectLater(
+      revokedService.loadOrganizationCatalog(organizationId: 'org-42'),
+      throwsStateError,
+    );
+    expect(repositoryCreated, isFalse);
+  });
+
+  test('organization scope fails closed without an authorized repository', () async {
+    await expectLater(
+      service.loadOrganizationCatalog(organizationId: 'org-42'),
+      throwsStateError,
     );
   });
 

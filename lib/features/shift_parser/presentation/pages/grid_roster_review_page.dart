@@ -7,6 +7,7 @@ import '../../../../core/result/result.dart';
 import '../../../../domain/entities/employee.dart';
 import '../../../../domain/entities/schedule.dart';
 import '../../../../domain/entities/shift_template.dart';
+import '../../../admin/domain/organization_admin_gateway.dart';
 import '../../application/grid_roster_canonical_converter.dart';
 import '../../application/grid_roster_import_workflow.dart';
 import '../../application/grid_roster_review_session.dart';
@@ -20,6 +21,7 @@ import '../../domain/roster_grid_axis_mapping.dart';
 import '../../domain/roster_region_candidate.dart';
 import '../../domain/roster_source_location.dart';
 import '../../domain/roster_template_catalog.dart';
+import '../../../configuration/domain/configuration_sync_metadata.dart';
 import '../../domain/shift_parser_input.dart';
 import '../widgets/roster_image_cell_bounds_editor.dart';
 
@@ -84,6 +86,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, String> _selectedOcrGeometryRoleBySection = {};
   final Map<String, Map<String, RosterSourceBounds>> _ocrCellBoundsByAssignment = {};
   List<RosterTemplateRecord> _personalTemplates = const [];
+  List<RosterTemplateRecord> _organizationTemplates = const [];
+  List<OrganizationMembership> _organizations = const [];
+  ConfigurationSyncMetadata? _personalSyncMetadata;
+  ConfigurationSyncMetadata? _organizationSyncMetadata;
+  String? _selectedOrganizationId;
   String? _loadedTemplateUserNamespace;
   bool _loadingPersonalTemplates = false;
   String? _templateCatalogError;
@@ -271,16 +278,98 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Template ส่วนตัวในอุปกรณ์นี้ (ใช้เป็นคำแนะนำเท่านั้น)',
+                              'Template ส่วนตัว (ใช้เป็นคำแนะนำเท่านั้น)',
                               style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 4),
                             const Text(
-                              'เก็บแยกตามบัญชี Google ในอุปกรณ์นี้ ระบบอ่านและวิเคราะห์ต้นฉบับก่อนเสมอ Template ไม่ล็อกแนวตาราง '
+                              'เก็บแยกตามบัญชีผู้ใช้ ระบบอ่านและวิเคราะห์ต้นฉบับก่อนเสมอ Template ไม่ล็อกแนวตาราง '
                               'ไม่เติมข้อมูลที่ไม่พบ และไม่เปลี่ยนผลการอ่านโดยอัตโนมัติ',
                             ),
+                            if (_organizations.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              DropdownButtonFormField<String?>(
+                                initialValue: _selectedOrganizationId,
+                                decoration: const InputDecoration(
+                                  labelText: 'ขอบเขต Template',
+                                  border: OutlineInputBorder(),
+                                ),
+                                items: [
+                                  const DropdownMenuItem<String?>(
+                                    value: null,
+                                    child: Text('ส่วนตัว'),
+                                  ),
+                                  for (final organization in _organizations)
+                                    DropdownMenuItem<String?>(
+                                      value: organization.id,
+                                      child: Text(
+                                        '${organization.name} · ${organization.role}',
+                                      ),
+                                    ),
+                                ],
+                                onChanged: _loadingPersonalTemplates
+                                    ? null
+                                    : _selectTemplateOrganization,
+                              ),
+                            ],
                             const SizedBox(height: 6),
-                            Text('พบ ${_visiblePersonalTemplates.length} Template ส่วนตัวในอุปกรณ์นี้'),
+                            Text(
+                              'พบ ${_visiblePersonalTemplates.length} Template '
+                              '${_selectedOrganizationId == null ? 'ส่วนตัว' : 'องค์กร'}',
+                            ),
+                            if (_selectedOrganization != null &&
+                                !_selectedOrganization!.canReviewRequests)
+                              const Text(
+                                'บัญชีนี้อ่าน Template องค์กรได้ แต่การบันทึกต้องมีบทบาท owner หรือ admin',
+                              ),
+                            if (_selectedCatalogSyncMetadata?.state ==
+                                    ConfigurationSyncState.pendingUpload &&
+                                _selectedCatalogSyncMetadata?.remoteVersion == 0 &&
+                                _selectedCatalogSyncMetadata?.lastErrorCode ==
+                                    'migration_approval_required')
+                              MaterialBanner(
+                                content: Text(
+                                  'พบ Catalog ที่บันทึกไว้ ${_visiblePersonalTemplates.length} รายการ '
+                                  'ยังไม่เคยย้ายขึ้นเซิร์ฟเวอร์ ตรวจสอบก่อนอนุมัติได้',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: _loadingPersonalTemplates ||
+                                            !_canPromoteSelectedScope
+                                        ? null
+                                        : _reviewCatalogMigration,
+                                    child: const Text('ตรวจสอบและย้าย Catalog'),
+                                  ),
+                                ],
+                              ),
+                            if (_selectedCatalogSyncMetadata?.state ==
+                                    ConfigurationSyncState.conflict ||
+                                _selectedCatalogSyncMetadata?.state ==
+                                    ConfigurationSyncState.ambiguousWrite)
+                              MaterialBanner(
+                                content: Text(
+                                  _selectedCatalogSyncMetadata?.state ==
+                                          ConfigurationSyncState.ambiguousWrite
+                                      ? 'ผลการบันทึก Catalog ยังไม่แน่ชัด ระบบจะไม่ส่งซ้ำเอง'
+                                      : 'Catalog ในเครื่องและเซิร์ฟเวอร์ไม่ตรงกัน ต้องเลือกข้อมูลที่ต้องการใช้',
+                                ),
+                                actions: [
+                                  if (_selectedCatalogSyncMetadata?.state ==
+                                      ConfigurationSyncState.ambiguousWrite)
+                                    TextButton(
+                                      onPressed: _loadingPersonalTemplates
+                                          ? null
+                                          : _recoverCatalogAmbiguousWrite,
+                                      child: const Text('ตรวจสอบผลการบันทึก'),
+                                    ),
+                                  TextButton(
+                                    onPressed: _loadingPersonalTemplates
+                                        ? null
+                                        : _reviewCatalogConflict,
+                                    child: const Text('เปรียบเทียบและเลือก'),
+                                  ),
+                                ],
+                              ),
                             if (_templateCatalogError != null)
                               Text(
                                 _templateCatalogError!,
@@ -302,7 +391,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                                         ),
                                       )
                                     : const Icon(Icons.refresh),
-                                label: const Text('โหลด/รีเฟรช Template ในอุปกรณ์นี้'),
+                                label: const Text('โหลด/รีเฟรช Template'),
                               ),
                             ),
                           ],
@@ -943,8 +1032,36 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         activeNamespace != _loadedTemplateUserNamespace) {
       return const [];
     }
-    return _personalTemplates;
+    return _selectedOrganizationId == null
+        ? _personalTemplates
+        : _organizationTemplates;
   }
+
+  OrganizationMembership? get _selectedOrganization {
+    final id = _selectedOrganizationId;
+    if (id == null) return null;
+    for (final organization in _organizations) {
+      if (organization.id == id) return organization;
+    }
+    return null;
+  }
+
+  RosterTemplateScope? get _selectedTemplateScope {
+    final id = _selectedOrganizationId;
+    if (id == null) return null;
+    return RosterTemplateScope(
+      type: RosterTemplateScopeType.organization,
+      scopeId: id,
+    );
+  }
+
+  bool get _canPromoteSelectedScope =>
+      _selectedOrganization?.canReviewRequests ?? _selectedOrganizationId == null;
+
+  ConfigurationSyncMetadata? get _selectedCatalogSyncMetadata =>
+      _selectedOrganizationId == null
+      ? _personalSyncMetadata
+      : _organizationSyncMetadata;
 
   Future<void> _loadPersonalTemplates() async {
     final service = widget.workflow.templateCatalogService;
@@ -961,25 +1078,304 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         );
       }
       final catalog = await service.loadPersonalCatalog();
+      final personalMetadata = await service.loadSyncMetadata();
+      List<OrganizationMembership> organizations = const [];
+      String? organizationsError;
+      try {
+        organizations = await service.loadAvailableOrganizations();
+      } on Object catch (error) {
+        // An organization-list outage must not hide a valid personal catalog.
+        organizationsError = error.toString();
+      }
       if (!mounted) return;
       if (service.authenticatedUserNamespace != requestedNamespace) {
         throw StateError(
           'บัญชีผู้ใช้เปลี่ยนระหว่างโหลด Template กรุณาโหลดรายการอีกครั้ง',
         );
       }
+      final selectedId = _selectedOrganizationId;
+      final selectedStillAvailable = selectedId == null ||
+          organizations.any((organization) => organization.id == selectedId);
       setState(() {
         _personalTemplates = catalog.templates;
+        _personalSyncMetadata = personalMetadata;
+        _organizations = organizations;
+        _templateCatalogError = organizationsError;
         _loadedTemplateUserNamespace = requestedNamespace;
+        if (!selectedStillAvailable) {
+          _selectedOrganizationId = null;
+          _organizationTemplates = const [];
+          _organizationSyncMetadata = null;
+        }
       });
+      if (selectedStillAvailable && selectedId != null) {
+        await _loadOrganizationTemplates(selectedId);
+      }
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
         _personalTemplates = const [];
+        _organizationTemplates = const [];
+        _organizations = const [];
         _loadedTemplateUserNamespace = null;
         _templateCatalogError = error.toString();
       });
     } finally {
       if (mounted) setState(() => _loadingPersonalTemplates = false);
+    }
+  }
+
+  Future<void> _selectTemplateOrganization(String? organizationId) async {
+    setState(() {
+      _selectedOrganizationId = organizationId;
+      _organizationTemplates = const [];
+      _organizationSyncMetadata = null;
+      _templateCatalogError = null;
+    });
+    if (organizationId != null) {
+      await _loadOrganizationTemplates(organizationId);
+    }
+  }
+
+  Future<void> _loadOrganizationTemplates(String organizationId) async {
+    final service = widget.workflow.templateCatalogService;
+    if (service == null) return;
+    final requestedNamespace = service.authenticatedUserNamespace;
+    if (requestedNamespace == null) return;
+    setState(() {
+      _loadingPersonalTemplates = true;
+      _templateCatalogError = null;
+    });
+    try {
+      final scope = RosterTemplateScope(
+        type: RosterTemplateScopeType.organization,
+        scopeId: organizationId,
+      );
+      final catalog = await service.loadOrganizationCatalog(
+        organizationId: organizationId,
+      );
+      final metadata = await service.loadSyncMetadata(scope: scope);
+      if (!mounted) return;
+      if (service.authenticatedUserNamespace != requestedNamespace ||
+          _selectedOrganizationId != organizationId ||
+          !_organizations.any((organization) => organization.id == organizationId)) {
+        throw StateError(
+          'สิทธิ์หรือบัญชีองค์กรเปลี่ยนระหว่างโหลด Template กรุณาโหลดรายการใหม่',
+        );
+      }
+      setState(() {
+        _organizationTemplates = catalog.templates;
+        _organizationSyncMetadata = metadata;
+        _loadedTemplateUserNamespace = requestedNamespace;
+      });
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _organizationTemplates = const [];
+        _organizationSyncMetadata = null;
+        _templateCatalogError = error.toString();
+      });
+    } finally {
+      if (mounted) setState(() => _loadingPersonalTemplates = false);
+    }
+  }
+
+  Future<void> _reviewCatalogMigration() async {
+    final service = widget.workflow.templateCatalogService;
+    if (service == null || !_canPromoteSelectedScope) return;
+    final templates = _visiblePersonalTemplates;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ตรวจสอบ Catalog ก่อนย้าย'),
+        content: SizedBox(
+          width: 520,
+          height: 360,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('จะย้าย Template ${templates.length} รายการในขอบเขตที่เลือก'),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView(
+                  children: [
+                    for (final template in templates)
+                      ListTile(
+                        dense: true,
+                        title: Text(template.title),
+                        subtitle: Text(
+                          '${template.revisions.length} Revision · '
+                          '${template.current.layout.orientation.name}',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const Text('ไม่มีการย้ายข้อมูลจนกว่าจะกดยืนยัน และข้อมูลต้นฉบับในเครื่องจะไม่ถูกลบ'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('ยกเลิก'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('อนุมัติการย้าย'),
+          ),
+        ],
+      ),
+    );
+    if (approved != true || !mounted) return;
+    try {
+      await service.migrateLocalData(
+        scope: _selectedTemplateScope,
+        explicitlyApproved: true,
+        expectedCatalog: RosterTemplateCatalog(templates),
+      );
+      await _loadPersonalTemplates();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ย้าย Catalog สำเร็จและตรวจสอบการบันทึกกับเซิร์ฟเวอร์แล้ว')),
+      );
+    } on Object catch (error) {
+      await _loadPersonalTemplates();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ย้าย Catalog ไม่สำเร็จ: $error')),
+      );
+    }
+  }
+
+  Future<void> _recoverCatalogAmbiguousWrite() async {
+    final service = widget.workflow.templateCatalogService;
+    if (service == null) return;
+    try {
+      final recovered = await service.recoverAmbiguousWrite(
+        scope: _selectedTemplateScope,
+      );
+      if (recovered) await _loadPersonalTemplates();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            recovered
+                ? 'ยืนยันผลการบันทึก Catalog จากข้อมูลที่อ่านกลับแล้ว'
+                : 'ยังยืนยันผลไม่ได้ ระบบไม่ได้ส่งข้อมูลซ้ำ กรุณาเปรียบเทียบข้อมูลทั้งสองฝั่ง',
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ตรวจสอบผลการบันทึกไม่สำเร็จ: $error')),
+      );
+    }
+  }
+
+  Future<void> _reviewCatalogConflict() async {
+    final service = widget.workflow.templateCatalogService;
+    if (service == null) return;
+    final List<RosterTemplateRecord> remote;
+    try {
+      final snapshot = await service.loadRemoteSnapshot(
+        scope: _selectedTemplateScope,
+      );
+      remote = snapshot.templates;
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('อ่าน Catalog จากเซิร์ฟเวอร์ไม่สำเร็จ: $error')),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final local = _visiblePersonalTemplates;
+    final choice = await showDialog<_RosterTemplateConflictChoice>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('เปรียบเทียบ Catalog'),
+        content: SizedBox(
+          width: 560,
+          height: 360,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('ในอุปกรณ์นี้: ${local.length} Template'),
+              Text('บนเซิร์ฟเวอร์: ${remote.length} Template'),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView(
+                  children: [
+                    const Text('ในอุปกรณ์', style: TextStyle(fontWeight: FontWeight.w700)),
+                    for (final template in local)
+                      ListTile(
+                        dense: true,
+                        title: Text(template.title),
+                        subtitle: Text('${template.revisions.length} Revision'),
+                      ),
+                    const Divider(),
+                    const Text('บนเซิร์ฟเวอร์', style: TextStyle(fontWeight: FontWeight.w700)),
+                    for (final template in remote)
+                      ListTile(
+                        dense: true,
+                        title: Text(template.title),
+                        subtitle: Text('${template.revisions.length} Revision'),
+                      ),
+                  ],
+                ),
+              ),
+              const Text('เลือกใช้ข้อมูลเซิร์ฟเวอร์ หรือเขียนข้อมูลในเครื่องเป็นเวอร์ชันใหม่'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(
+              dialogContext,
+              _RosterTemplateConflictChoice.useRemote,
+            ),
+            child: const Text('ใช้ข้อมูลเซิร์ฟเวอร์'),
+          ),
+          if (_canPromoteSelectedScope)
+            FilledButton(
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                _RosterTemplateConflictChoice.keepLocal,
+              ),
+              child: const Text('เก็บข้อมูลในเครื่อง'),
+            ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    try {
+      await service.resolveConflict(
+        scope: _selectedTemplateScope,
+        useRemote: choice == _RosterTemplateConflictChoice.useRemote,
+      );
+      await _loadPersonalTemplates();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            choice == _RosterTemplateConflictChoice.useRemote
+                ? 'ใช้ Catalog จากเซิร์ฟเวอร์แล้ว'
+                : 'บันทึก Catalog ในเครื่องเป็นเวอร์ชันใหม่แล้ว',
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      await _loadPersonalTemplates();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('แก้ Conflict ของ Catalog ไม่สำเร็จ: $error')),
+      );
     }
   }
 
@@ -993,11 +1389,13 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       section: section,
       sourceFingerprint: sourceFingerprint,
       templates: _visiblePersonalTemplates,
+      scope: _selectedTemplateScope,
     );
     final canPromote =
         section.dateAnomalies.isEmpty &&
         section.dateColumns.isNotEmpty &&
-        section.rosterRows.isNotEmpty;
+        section.rosterRows.isNotEmpty &&
+        _canPromoteSelectedScope;
 
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -1027,7 +1425,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         sourceFingerprint,
                       ),
                 icon: const Icon(Icons.bookmark_add_outlined),
-                label: const Text('บันทึกโครงสร้างนี้เป็น Template ส่วนตัวในอุปกรณ์นี้'),
+                label: Text(
+                  _selectedOrganization == null
+                      ? 'บันทึกโครงสร้างนี้เป็น Template ส่วนตัว'
+                      : 'บันทึกโครงสร้างนี้เป็น Template ขององค์กร ${_selectedOrganization!.name}',
+                ),
               ),
             ),
         ],
@@ -1053,7 +1455,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       ),
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('บันทึก Layout เป็น Template ส่วนตัวในอุปกรณ์นี้'),
+          title: Text(
+            _selectedOrganization == null
+                ? 'บันทึก Layout เป็น Template ส่วนตัว'
+                : 'บันทึก Layout เป็น Template ขององค์กร ${_selectedOrganization!.name}',
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1074,7 +1480,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 ),
                 title: const Text(
                   'ยืนยันว่าตรวจโครงสร้างจากต้นฉบับนี้แล้ว '
-                  'และอนุญาตให้บันทึกไว้เป็น Template ส่วนตัวในอุปกรณ์นี้',
+                  'และอนุญาตให้บันทึกไว้ในขอบเขต Template ที่เลือก',
                 ),
               ),
             ],
@@ -1117,12 +1523,13 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sourceFingerprint: sourceFingerprint,
         title: title,
         explicitlyApproved: true,
+        scope: _selectedTemplateScope,
       );
       await _loadPersonalTemplates();
       if (!mounted) return;
       final message = switch (promotion.status) {
         RosterTemplatePromotionStatus.promoted =>
-          'บันทึก Template ส่วนตัวแล้ว: ${promotion.template.title}',
+          'บันทึก Template แล้ว: ${promotion.template.title}',
         RosterTemplatePromotionStatus.revised =>
           'เพิ่ม Revision ของ Template แล้ว: ${promotion.template.title}',
         RosterTemplatePromotionStatus.duplicate =>
@@ -1132,6 +1539,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         SnackBar(content: Text(message)),
       );
     } on Object catch (error) {
+      await _loadPersonalTemplates();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('บันทึก Template ไม่สำเร็จ: $error')),
@@ -2554,3 +2962,5 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         '${value.inMinutes.remainder(60).toString().padLeft(2, '0')}';
   }
 }
+
+enum _RosterTemplateConflictChoice { useRemote, keepLocal }
