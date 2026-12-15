@@ -397,10 +397,20 @@ class BackendEmployeeRepository implements EmployeeRepository {
     _ensureOwner(owner);
     if (cached case Failure<List<Employee>>()) return cached;
     final values = (cached as Success<List<Employee>>).value;
-    if (values.isNotEmpty) return Success(values);
     final legacy = await _legacyRepository.findAll(activeOnly: false);
     _ensureOwner(owner);
-    return legacy;
+    if (legacy case Failure<List<Employee>>()) {
+      return PersistenceFailure(legacy.message, cause: legacy);
+    }
+    final legacyValues = (legacy as Success<List<Employee>>).value;
+    if (values.isNotEmpty &&
+        legacyValues.isNotEmpty &&
+        codec.encode(values) != codec.encode(legacyValues)) {
+      return const PersistenceFailure(
+        'พบข้อมูลทั้งในสำเนาของบัญชีและข้อมูลเดิมในอุปกรณ์ที่ไม่ตรงกัน ต้องตรวจสอบและรวมข้อมูลก่อนย้าย',
+      );
+    }
+    return Success(values.isNotEmpty ? values : legacyValues);
   }
 
   /// Migrates the exact previewed local snapshot to an empty remote document.
@@ -420,15 +430,21 @@ class BackendEmployeeRepository implements EmployeeRepository {
     if (cached case Failure<List<Employee>>()) {
       return PersistenceFailure(cached.message, cause: cached);
     }
-    var source = (cached as Success<List<Employee>>).value;
-    if (source.isEmpty) {
-      final legacy = await _legacyRepository.findAll(activeOnly: false);
-      _ensureOwner(owner);
-      if (legacy case Failure<List<Employee>>()) {
-        return PersistenceFailure(legacy.message, cause: legacy);
-      }
-      source = (legacy as Success<List<Employee>>).value;
+    final cachedValues = (cached as Success<List<Employee>>).value;
+    final legacy = await _legacyRepository.findAll(activeOnly: false);
+    _ensureOwner(owner);
+    if (legacy case Failure<List<Employee>>()) {
+      return PersistenceFailure(legacy.message, cause: legacy);
     }
+    final legacyValues = (legacy as Success<List<Employee>>).value;
+    if (cachedValues.isNotEmpty &&
+        legacyValues.isNotEmpty &&
+        codec.encode(cachedValues) != codec.encode(legacyValues)) {
+      return const PersistenceFailure(
+        'พบข้อมูลทั้งในสำเนาของบัญชีและข้อมูลเดิมในอุปกรณ์ที่ไม่ตรงกัน ต้องตรวจสอบและรวมข้อมูลก่อนย้าย',
+      );
+    }
+    final source = cachedValues.isNotEmpty ? cachedValues : legacyValues;
     if (codec.encode(source) != codec.encode(expectedEmployees)) {
       return const PersistenceFailure(
         'ข้อมูลทำเนียบพนักงานเปลี่ยนหลังจากแสดงตัวอย่าง กรุณาตรวจสอบใหม่',

@@ -150,19 +150,25 @@ class EmployeeDirectoryController extends ChangeNotifier {
     _loading = true;
     _error = null;
     notifyListeners();
-    final result = await repository.migrateLocalData(
-      expectedEmployees: expectedEmployees,
-      explicitlyApproved: true,
-    );
-    switch (result) {
-      case Success<List<Employee>>(value: final employees):
-        _repositoryEmployees = employees;
-      case Failure<List<Employee>>():
-        _error = result.message;
+    try {
+      final result = await repository.migrateLocalData(
+        expectedEmployees: expectedEmployees,
+        explicitlyApproved: true,
+      );
+      switch (result) {
+        case Success<List<Employee>>(value: final employees):
+          _repositoryEmployees = employees;
+        case Failure<List<Employee>>():
+          _error = result.message;
+      }
+      return result.isSuccess;
+    } catch (error) {
+      _error = 'ย้ายทำเนียบพนักงานไม่สำเร็จ: ' + error.toString();
+      return false;
+    } finally {
+      _loading = false;
+      notifyListeners();
     }
-    _loading = false;
-    notifyListeners();
-    return result.isSuccess;
   }
 
   /// Creates or replaces an employee through the repository.
