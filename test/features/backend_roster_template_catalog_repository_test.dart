@@ -15,7 +15,12 @@ import 'package:phakphum_calendar/features/shift_parser/infrastructure/shared_pr
 
 const owner = 'google-account-1';
 
-RosterTemplateCatalog catalog({String id = 'layout-1', String title = 'Layout'}) {
+RosterTemplateCatalog catalog({
+  String id = 'layout-1',
+  String title = 'Layout',
+  RosterTemplateScopeType scopeType = RosterTemplateScopeType.personal,
+  String scopeId = owner,
+}) {
   final layout = RosterTemplateLayout(
     orientation: RosterGridOrientation.datesAcrossColumns,
     dateAxisOffsets: [0, 1],
@@ -34,18 +39,23 @@ RosterTemplateCatalog catalog({String id = 'layout-1', String title = 'Layout'})
     RosterTemplateRecord(
       id: id,
       title: title,
-      scope: const RosterTemplateScope(
-        type: RosterTemplateScopeType.personal,
-        scopeId: owner,
+      scope: RosterTemplateScope(
+        type: scopeType,
+        scopeId: scopeId,
       ),
       revisions: [revision],
     ),
   ]);
 }
 
-Map<String, Object?> document({int version = 0, Object? payload}) => {
-  'scope_type': 'personal',
-  'scope_id': 'server-user-9',
+Map<String, Object?> document({
+  int version = 0,
+  Object? payload,
+  String scopeType = 'personal',
+  String scopeId = 'server-user-9',
+}) => {
+  'scope_type': scopeType,
+  'scope_id': scopeId,
   'config_key': BackendRosterTemplateCatalogRepository.configKey,
   'schema_version': 1,
   'version': version,
@@ -81,6 +91,8 @@ void main() {
     MockClient client,
     MemoryRosterTemplateCatalogRepository local, {
     String? Function()? accountProvider,
+    String scopeType = 'personal',
+    String? scopeId,
   }) {
     return BackendRosterTemplateCatalogRepository(
       api: ConfigurationDocumentApiClient(
@@ -91,6 +103,8 @@ void main() {
       ownerNamespace: owner,
       ownerNamespaceProvider: accountProvider ?? () => owner,
       localRepository: local,
+      scopeType: scopeType,
+      scopeId: scopeId,
       metadataStore: SharedPreferencesConfigurationSyncMetadataStore(),
     );
   }
@@ -225,6 +239,80 @@ void main() {
     );
     expect(metadata?.state, ConfigurationSyncState.conflict);
     expect(metadata?.pendingPayloadDigest, isNotNull);
+    client.close();
+  });
+
+  test('uses organization API route and isolates metadata by organization ID', () async {
+    const organizationId = 'org-42';
+    final remoteCatalog = catalog(
+      scopeType: RosterTemplateScopeType.organization,
+      scopeId: organizationId,
+    );
+    final local = MemoryRosterTemplateCatalogRepository(
+      RosterTemplateCatalog(const []),
+    );
+    var getPath = '';
+    final client = MockClient((request) async {
+      getPath = request.url.path;
+      expect(request.method, 'GET');
+      return response(document(
+        version: 2,
+        payload: jsonDecode(codec.encode(remoteCatalog)),
+        scopeType: 'organization',
+        scopeId: organizationId,
+      ));
+    });
+    final repository = createRepository(
+      client,
+      local,
+      scopeType: 'organization',
+      scopeId: organizationId,
+    );
+
+    final loaded = await repository.load();
+
+    expect(getPath, contains('/organizations/$organizationId/configuration/'));
+    expect(loaded.templates.single.scope.type, RosterTemplateScopeType.organization);
+    expect(loaded.templates.single.scope.scopeId, organizationId);
+    final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'organization',
+      scopeId: organizationId,
+      configKey: BackendRosterTemplateCatalogRepository.configKey,
+    );
+    expect(metadata?.remoteVersion, 2);
+    client.close();
+  });
+
+  test('does not expose cached organization catalog after membership is revoked', () async {
+    const organizationId = 'org-revoked';
+    final localCatalog = catalog(
+      scopeType: RosterTemplateScopeType.organization,
+      scopeId: organizationId,
+    );
+    final local = MemoryRosterTemplateCatalogRepository(localCatalog);
+    final client = MockClient((request) async => http.Response(
+      jsonEncode({'message': 'organization membership is required'}),
+      403,
+    ));
+    final repository = createRepository(
+      client,
+      local,
+      scopeType: 'organization',
+      scopeId: organizationId,
+    );
+
+    await expectLater(
+      repository.load(),
+      throwsA(isA<ConfigurationApiException>()),
+    );
+    expect(local.value.templates.single.scope.scopeId, organizationId);
+    expect(await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'organization',
+      scopeId: organizationId,
+      configKey: BackendRosterTemplateCatalogRepository.configKey,
+    ), isNull);
     client.close();
   });
 
