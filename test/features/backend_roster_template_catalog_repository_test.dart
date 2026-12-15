@@ -351,7 +351,10 @@ void main() {
     });
     final repository = createRepository(client, local);
     await repository.load();
-    await local.save(catalog(title: 'Local'));
+    await expectLater(
+      repository.save(catalog(title: 'Local')),
+      throwsStateError,
+    );
 
     final loaded = await repository.load();
     expect(loaded.templates.single.title, 'Local');
