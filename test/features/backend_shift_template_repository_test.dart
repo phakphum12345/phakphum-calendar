@@ -219,7 +219,7 @@ void main() {
 
     final denied = await repo.migrateLocalData(
       explicitlyApproved: false,
-      expectedTemplates: [sample(id: 'custom-1', code: 'A')],
+      expectedTemplates: local,
     );
     expect(denied, isA<Failure<void>>());
     expect(puts, 0);
@@ -378,7 +378,7 @@ void main() {
         throw const SocketException('connection lost after request');
       }
       gets++;
-      if (gets <= 3) {
+      if (gets <= 2) {
         return response(document(
           version: 1,
           payload: jsonDecode(codec.encode(remote)),
