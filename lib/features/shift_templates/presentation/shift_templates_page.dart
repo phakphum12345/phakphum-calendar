@@ -136,9 +136,9 @@ class _ShiftTemplatesPageState extends State<ShiftTemplatesPage> {
             children: [
               Text('จะย้ายข้อมูล ${candidate.length} รายการไปยังบัญชีที่ลงชื่อเข้าใช้'),
               const SizedBox(height: 12),
-              Flexible(
+              SizedBox(
+                height: 320,
                 child: ListView.builder(
-                  shrinkWrap: true,
                   itemCount: candidate.length,
                   itemBuilder: (context, index) {
                     final item = candidate[index];
