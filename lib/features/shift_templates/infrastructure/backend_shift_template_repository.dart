@@ -388,6 +388,18 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
     });
   }
 
+  Future<ConfigurationSyncMetadata?> loadSyncMetadata() async {
+    final owner = _owner;
+    if (owner == null) return null;
+    try {
+      final metadata = await _readMetadata(owner);
+      _ensureOwner(owner);
+      return metadata;
+    } on Object {
+      return null;
+    }
+  }
+
   /// Reads the latest remote snapshot for an explicit conflict comparison.
   Future<Result<List<ShiftTemplate>>> loadRemoteSnapshot() async {
     final owner = _owner;
