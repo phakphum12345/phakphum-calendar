@@ -1239,6 +1239,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         const SnackBar(content: Text('ย้าย Catalog สำเร็จและตรวจสอบการบันทึกกับเซิร์ฟเวอร์แล้ว')),
       );
     } on Object catch (error) {
+      await _loadPersonalTemplates();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('ย้าย Catalog ไม่สำเร็จ: $error')),
@@ -1369,6 +1370,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         ),
       );
     } on Object catch (error) {
+      await _loadPersonalTemplates();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('แก้ Conflict ของ Catalog ไม่สำเร็จ: $error')),
@@ -1536,6 +1538,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         SnackBar(content: Text(message)),
       );
     } on Object catch (error) {
+      await _loadPersonalTemplates();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('บันทึก Template ไม่สำเร็จ: $error')),
