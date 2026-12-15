@@ -256,7 +256,7 @@ class BackendRosterTemplateCatalogRepository
       if (local.templates.isEmpty) {
         throw StateError('There is no local roster catalog to migrate.');
       }
-      final remote = await api.personal(configKey);
+      final remote = await _getRemote();
       _ensureOwner();
       _validateRemote(remote);
       if (remote.version != 0 || remote.payload != null) {
@@ -397,7 +397,7 @@ class BackendRosterTemplateCatalogRepository
   }
 
   Future<T> _withLock<T>(Future<T> Function() action) async {
-    final key = ownerNamespace.trim();
+    final key = '${ownerNamespace.trim()}|$scopeType|$scopeId';
     final previous = _mutationTails[key] ?? Future<void>.value();
     final completer = Completer<void>();
     final next = completer.future;
