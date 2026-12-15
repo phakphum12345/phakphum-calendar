@@ -1022,7 +1022,14 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         );
       }
       final catalog = await service.loadPersonalCatalog();
-      final organizations = await service.loadAvailableOrganizations();
+      List<OrganizationMembership> organizations = const [];
+      String? organizationsError;
+      try {
+        organizations = await service.loadAvailableOrganizations();
+      } on Object catch (error) {
+        // An organization-list outage must not hide a valid personal catalog.
+        organizationsError = error.toString();
+      }
       if (!mounted) return;
       if (service.authenticatedUserNamespace != requestedNamespace) {
         throw StateError(
@@ -1035,6 +1042,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       setState(() {
         _personalTemplates = catalog.templates;
         _organizations = organizations;
+        _templateCatalogError = organizationsError;
         _loadedTemplateUserNamespace = requestedNamespace;
         if (!selectedStillAvailable) {
           _selectedOrganizationId = null;
