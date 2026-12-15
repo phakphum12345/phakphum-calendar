@@ -270,7 +270,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('พบข้อมูล ' + candidate.length.toString() + ' รายการในอุปกรณ์นี้'),
+                Text('พบข้อมูล ${candidate.length} รายการในอุปกรณ์นี้'),
                 const SizedBox(height: 8),
                 const Text(
                   'ข้อมูลในอุปกรณ์อาจยังไม่ได้ผูกกับบัญชี Google ใดโดยอัตโนมัติ '
@@ -279,9 +279,9 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                 ),
                 const SizedBox(height: 12),
                 for (final employee in candidate.take(5))
-                  Text('• ' + employee.displayName + ' (' + employee.employeeCode + ')'),
+                  Text('• ${employee.displayName} (${employee.employeeCode})'),
                 if (candidate.length > 5)
-                  Text('และอีก ' + (candidate.length - 5).toString() + ' รายการ'),
+                  Text('และอีก ${candidate.length - 5} รายการ'),
               ],
             ),
           ),
@@ -312,7 +312,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('ตรวจสอบข้อมูลเดิมไม่สำเร็จ: ' + error.toString())),
+        SnackBar(content: Text('ตรวจสอบข้อมูลเดิมไม่สำเร็จ: ${error}')),
       );
     }
   }
