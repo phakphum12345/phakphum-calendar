@@ -250,6 +250,114 @@ class BackendRosterTemplateCatalogRepository
     });
   }
 
+  Future<ConfigurationSyncMetadata?> loadSyncMetadata() async {
+    _ensureOwner();
+    final metadata = await _readMetadata();
+    _ensureOwner();
+    return metadata;
+  }
+
+  /// Reads the latest server snapshot for an explicit user comparison.
+  Future<RosterTemplateCatalog> loadRemoteSnapshot() async {
+    _ensureOwner();
+    final remote = await _getRemote();
+    _ensureOwner();
+    _validateRemote(remote);
+    return remote.payload == null
+        ? RosterTemplateCatalog(const [])
+        : codec.decode(jsonEncode(remote.payload));
+  }
+
+  /// Resolves conflict only after a user selects the authoritative snapshot.
+  Future<void> resolveConflict({required bool useRemote}) async {
+    _ensureOwner();
+    await _withLock(() async {
+      final metadata = await _readMetadata();
+      if (metadata?.state != ConfigurationSyncState.conflict &&
+          metadata?.state != ConfigurationSyncState.ambiguousWrite) {
+        throw StateError('There is no roster catalog conflict to resolve.');
+      }
+      final remote = await _getRemote();
+      _ensureOwner();
+      _validateRemote(remote);
+      if (useRemote) {
+        final remoteCatalog = remote.payload == null
+            ? RosterTemplateCatalog(const [])
+            : codec.decode(jsonEncode(remote.payload));
+        await localRepository.save(remoteCatalog);
+        _ensureOwner();
+        await _writeMetadata(
+          remote.version,
+          remote.payload == null ? null : policy.digest(remote.payload!),
+          ConfigurationSyncState.synchronized,
+        );
+        return;
+      }
+
+      final local = await localRepository.load();
+      _ensureOwner();
+      final payload = _payload(local);
+      try {
+        final saved = await _saveRemote(
+          expectedVersion: remote.version,
+          payload: payload,
+        );
+        _ensureOwner();
+        _validateSaved(saved, payload, expectedVersion: remote.version);
+        await _writeMetadata(
+          saved.version,
+          policy.digest(payload),
+          ConfigurationSyncState.synchronized,
+        );
+      } on ConfigurationApiException catch (error) {
+        if (error.statusCode == 409) {
+          await _writeMetadata(
+            remote.version,
+            metadata?.confirmedPayloadDigest,
+            ConfigurationSyncState.conflict,
+            pendingDigest: policy.digest(payload),
+            errorCode: 'configuration_conflict',
+          );
+        } else {
+          await _recordPending(
+            local,
+            error,
+            ambiguous: error.statusCode == 0,
+          );
+        }
+        rethrow;
+      }
+    });
+  }
+
+  /// Reconciles an ambiguous write with a read-only GET; it never retries PUT.
+  Future<bool> recoverAmbiguousWrite() async {
+    _ensureOwner();
+    final metadata = await _readMetadata();
+    if (metadata?.state != ConfigurationSyncState.ambiguousWrite ||
+        metadata?.pendingPayloadDigest == null) {
+      throw StateError('There is no ambiguous roster catalog write to recover.');
+    }
+    final remote = await _getRemote();
+    _ensureOwner();
+    _validateRemote(remote);
+    final remoteDigest = remote.payload == null
+        ? null
+        : policy.digest(remote.payload!);
+    if (remoteDigest != metadata!.pendingPayloadDigest) return false;
+    final local = await localRepository.load();
+    _ensureOwner();
+    if (policy.digest(_payload(local)) != metadata.pendingPayloadDigest) {
+      return false;
+    }
+    await _writeMetadata(
+      remote.version,
+      remoteDigest,
+      ConfigurationSyncState.synchronized,
+    );
+    return true;
+  }
+
   /// Uploads the complete preserved local catalog after explicit approval.
   Future<void> migrateLocalData({required bool explicitlyApproved}) async {
     if (!explicitlyApproved) {
