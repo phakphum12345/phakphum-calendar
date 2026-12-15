@@ -303,7 +303,10 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
   }
 
   /// Uploads the preserved local snapshot only after an explicit user approval.
-  Future<Result<void>> migrateLocalData({required bool explicitlyApproved}) async {
+  Future<Result<void>> migrateLocalData({
+    required bool explicitlyApproved,
+    required List<ShiftTemplate> expectedTemplates,
+  }) async {
     if (!explicitlyApproved) {
       return const ValidationFailure('ต้องได้รับอนุมัติการย้ายข้อมูลจากผู้ใช้ก่อน');
     }
@@ -336,6 +339,12 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
       }
       if (values.isEmpty) {
         return const ValidationFailure('ไม่มีข้อมูลในเครื่องให้ย้าย');
+      }
+      if (policy.digest(_payload(values)) !=
+          policy.digest(_payload(expectedTemplates))) {
+        return const ValidationFailure(
+          'ข้อมูลในเครื่องเปลี่ยนหลังจากแสดงตัวอย่าง กรุณาโหลดและตรวจสอบรายการใหม่ก่อนอนุมัติ',
+        );
       }
       try {
         final remote = await api.personal(configKey);
