@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -333,6 +334,99 @@ void main() {
     );
     expect(metadata?.state, ConfigurationSyncState.synchronized);
     expect(metadata?.remoteVersion, 1);
+    client.close();
+  });
+
+  test('explicit remote resolution adopts server catalog after a conflict', () async {
+    final initial = catalog(title: 'Initial');
+    final remote = catalog(title: 'Remote');
+    final local = MemoryRosterTemplateCatalogRepository(RosterTemplateCatalog(const []));
+    var gets = 0;
+    final client = MockClient((request) async {
+      gets++;
+      return response(document(
+        version: gets == 1 ? 1 : 2,
+        payload: jsonDecode(codec.encode(gets == 1 ? initial : remote)),
+      ));
+    });
+    final repository = createRepository(client, local);
+    await repository.load();
+    await local.save(catalog(title: 'Local'));
+
+    final loaded = await repository.load();
+    expect(loaded.templates.single.title, 'Local');
+    final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendRosterTemplateCatalogRepository.configKey,
+    );
+    expect(metadata?.state, ConfigurationSyncState.conflict);
+
+    await repository.resolveConflict(useRemote: true);
+    expect(local.value.templates.single.title, 'Remote');
+    final resolved = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendRosterTemplateCatalogRepository.configKey,
+    );
+    expect(resolved?.state, ConfigurationSyncState.synchronized);
+    client.close();
+  });
+
+  test('ambiguous roster catalog write is recovered with GET and never retried', () async {
+    final localCatalog = catalog(title: 'Local');
+    final remoteCatalog = catalog(title: 'Remote');
+    final local = MemoryRosterTemplateCatalogRepository(remoteCatalog);
+    var gets = 0;
+    var puts = 0;
+    final client = MockClient((request) async {
+      if (request.method == 'PUT') {
+        puts++;
+        throw const SocketException('connection lost after request');
+      }
+      gets++;
+      if (gets == 1) {
+        return response(document(
+          version: 1,
+          payload: jsonDecode(codec.encode(remoteCatalog)),
+        ));
+      }
+      return response(document(
+        version: 2,
+        payload: jsonDecode(codec.encode(localCatalog)),
+      ));
+    });
+    final repository = createRepository(client, local);
+    await repository.load();
+    await local.save(localCatalog);
+    try {
+      await repository.save(localCatalog);
+    } on ConfigurationApiException {
+      // The write may have reached the server; recover by GET only.
+    } on Object {
+      // A transport exception is expected and must remain ambiguous.
+    }
+    final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendRosterTemplateCatalogRepository.configKey,
+    );
+    expect(metadata?.state, ConfigurationSyncState.ambiguousWrite);
+
+    final recovered = await repository.recoverAmbiguousWrite();
+
+    expect(recovered, isTrue);
+    expect(puts, 1);
+    final resolved = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendRosterTemplateCatalogRepository.configKey,
+    );
+    expect(resolved?.state, ConfigurationSyncState.synchronized);
     client.close();
   });
 
