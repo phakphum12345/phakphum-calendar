@@ -382,7 +382,10 @@ class BackendRosterTemplateCatalogRepository
   }
 
   /// Uploads the complete preserved local catalog after explicit approval.
-  Future<void> migrateLocalData({required bool explicitlyApproved}) async {
+  Future<void> migrateLocalData({
+    required bool explicitlyApproved,
+    required RosterTemplateCatalog expectedCatalog,
+  }) async {
     if (!explicitlyApproved) {
       throw StateError('Explicit user approval is required for roster catalog migration.');
     }
@@ -392,6 +395,12 @@ class BackendRosterTemplateCatalogRepository
       _ensureOwner();
       if (local.templates.isEmpty) {
         throw StateError('There is no local roster catalog to migrate.');
+      }
+      if (policy.digest(_payload(local)) !=
+          policy.digest(_payload(expectedCatalog))) {
+        throw StateError(
+          'The local roster catalog changed after preview. Reload and review it before approving migration.',
+        );
       }
       final remote = await _getRemote();
       _ensureOwner();

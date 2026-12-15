@@ -190,7 +190,10 @@ void main() {
     );
     expect(puts, 0);
 
-    await repository.migrateLocalData(explicitlyApproved: true);
+    await repository.migrateLocalData(
+      explicitlyApproved: true,
+      expectedCatalog: localCatalog,
+    );
     expect(puts, 1);
     final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
       ownerNamespace: owner,

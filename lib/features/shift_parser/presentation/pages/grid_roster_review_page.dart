@@ -1232,6 +1232,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       await service.migrateLocalData(
         scope: _selectedTemplateScope,
         explicitlyApproved: true,
+        expectedCatalog: RosterTemplateCatalog(templates),
       );
       await _loadPersonalTemplates();
       if (!mounted) return;

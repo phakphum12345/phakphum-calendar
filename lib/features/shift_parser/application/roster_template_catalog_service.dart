@@ -109,6 +109,7 @@ class RosterTemplateCatalogService {
   Future<RosterTemplateCatalog> migrateLocalData({
     RosterTemplateScope? scope,
     required bool explicitlyApproved,
+    required RosterTemplateCatalog expectedCatalog,
   }) async {
     final userNamespace = _requireUserNamespace();
     final resolvedScope = _scopeForUser(userNamespace, scope);
@@ -119,6 +120,7 @@ class RosterTemplateCatalogService {
     }
     await repository.migrateLocalData(
       explicitlyApproved: explicitlyApproved,
+      expectedCatalog: expectedCatalog,
     );
     _ensureUserNamespaceUnchanged(userNamespace);
     return loadCatalog(scope: resolvedScope);
