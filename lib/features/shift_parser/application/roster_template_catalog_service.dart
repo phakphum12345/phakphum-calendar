@@ -5,6 +5,8 @@ import '../../admin/domain/organization_admin_gateway.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/roster_template_catalog.dart';
 import '../domain/roster_template_catalog_repository.dart';
+import '../../configuration/domain/configuration_sync_metadata.dart';
+import '../infrastructure/backend_roster_template_catalog_repository.dart';
 
 /// Source-first, personal-scope template discovery and explicit promotion.
 ///
@@ -73,6 +75,77 @@ class RosterTemplateCatalogService {
     final catalog = await _repositoryForScope(userNamespace, resolvedScope).load();
     _ensureUserNamespaceUnchanged(userNamespace);
     return RosterTemplateCatalog(catalog.visibleTo(resolvedScope));
+  }
+
+  Future<ConfigurationSyncMetadata?> loadSyncMetadata({
+    RosterTemplateScope? scope,
+  }) async {
+    final userNamespace = _requireUserNamespace();
+    final resolvedScope = _scopeForUser(userNamespace, scope);
+    final repository = _repositoryForScope(userNamespace, resolvedScope);
+    if (repository is! BackendRosterTemplateCatalogRepository) return null;
+    final metadata = await repository.loadSyncMetadata();
+    _ensureUserNamespaceUnchanged(userNamespace);
+    return metadata;
+  }
+
+  Future<RosterTemplateCatalog> loadRemoteSnapshot({
+    RosterTemplateScope? scope,
+  }) async {
+    final userNamespace = _requireUserNamespace();
+    final resolvedScope = _scopeForUser(userNamespace, scope);
+    final repository = _repositoryForScope(userNamespace, resolvedScope);
+    if (repository is! BackendRosterTemplateCatalogRepository) {
+      throw StateError('Remote conflict comparison requires the Laravel backend.');
+    }
+    final remote = await repository.loadRemoteSnapshot();
+    _ensureUserNamespaceUnchanged(userNamespace);
+    return remote.visibleTo(resolvedScope);
+  }
+
+  Future<RosterTemplateCatalog> migrateLocalData({
+    RosterTemplateScope? scope,
+    required bool explicitlyApproved,
+  }) async {
+    final userNamespace = _requireUserNamespace();
+    final resolvedScope = _scopeForUser(userNamespace, scope);
+    final repository = _repositoryForScope(userNamespace, resolvedScope);
+    if (repository is! BackendRosterTemplateCatalogRepository) {
+      throw StateError('Roster catalog migration requires the Laravel backend.');
+    }
+    await repository.migrateLocalData(
+      explicitlyApproved: explicitlyApproved,
+    );
+    _ensureUserNamespaceUnchanged(userNamespace);
+    return loadCatalog(scope: resolvedScope);
+  }
+
+  Future<void> resolveConflict({
+    RosterTemplateScope? scope,
+    required bool useRemote,
+  }) async {
+    final userNamespace = _requireUserNamespace();
+    final resolvedScope = _scopeForUser(userNamespace, scope);
+    final repository = _repositoryForScope(userNamespace, resolvedScope);
+    if (repository is! BackendRosterTemplateCatalogRepository) {
+      throw StateError('Roster catalog conflict resolution requires the Laravel backend.');
+    }
+    await repository.resolveConflict(useRemote: useRemote);
+    _ensureUserNamespaceUnchanged(userNamespace);
+  }
+
+  Future<bool> recoverAmbiguousWrite({
+    RosterTemplateScope? scope,
+  }) async {
+    final userNamespace = _requireUserNamespace();
+    final resolvedScope = _scopeForUser(userNamespace, scope);
+    final repository = _repositoryForScope(userNamespace, resolvedScope);
+    if (repository is! BackendRosterTemplateCatalogRepository) {
+      throw StateError('Roster catalog recovery requires the Laravel backend.');
+    }
+    final recovered = await repository.recoverAmbiguousWrite();
+    _ensureUserNamespaceUnchanged(userNamespace);
+    return recovered;
   }
 
   /// Returns exact semantic matches without applying or mutating any template.
