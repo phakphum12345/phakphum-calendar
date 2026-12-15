@@ -9,7 +9,7 @@ import '../domain/roster_template_catalog.dart';
 import '../domain/roster_template_catalog_repository.dart';
 import 'shared_preferences_roster_template_catalog_repository.dart';
 
-/// Remote-backed personal roster catalog with an account-scoped offline cache.
+/// Remote-backed personal or organization roster catalog with an isolated offline cache.
 ///
 /// The existing local catalog is preserved on a missing remote document. Its
 /// first upload is exposed only through [migrateLocalData] with explicit
@@ -21,13 +21,23 @@ class BackendRosterTemplateCatalogRepository
     required this.ownerNamespace,
     required this.ownerNamespaceProvider,
     required this.localRepository,
+    this.scopeType = 'personal',
+    String? scopeId,
     ConfigurationSyncMetadataStore? metadataStore,
     this.codec = const RosterTemplateCatalogCodec(),
     this.policy = const ConfigurationDocumentSyncPolicy(),
     DateTime Function()? clock,
-  }) : _metadataStore = metadataStore ??
+  }) : scopeId = (scopeId ?? ownerNamespace).trim(),
+       _metadataStore = metadataStore ??
            SharedPreferencesConfigurationSyncMetadataStore(),
-       clock = clock ?? DateTime.now;
+       clock = clock ?? DateTime.now {
+    if (scopeType != 'personal' && scopeType != 'organization') {
+      throw ArgumentError.value(scopeType, 'scopeType');
+    }
+    if (this.scopeId.isEmpty) {
+      throw ArgumentError.value(this.scopeId, 'scopeId');
+    }
+  }
 
   static const configKey = 'roster.template-catalog.v1';
   static final Map<String, Future<void>> _mutationTails = {};
@@ -36,6 +46,8 @@ class BackendRosterTemplateCatalogRepository
   final String ownerNamespace;
   final String? Function() ownerNamespaceProvider;
   final RosterTemplateCatalogRepository localRepository;
+  final String scopeType;
+  final String scopeId;
   final ConfigurationSyncMetadataStore _metadataStore;
   final RosterTemplateCatalogCodec codec;
   final ConfigurationDocumentSyncPolicy policy;
@@ -55,7 +67,7 @@ class BackendRosterTemplateCatalogRepository
 
     final ConfigurationDocument remote;
     try {
-      remote = await api.personal(configKey);
+      remote = await _getRemote();
       _ensureOwner();
       _validateRemote(remote);
     } on ConfigurationApiException catch (error) {
@@ -172,7 +184,7 @@ class BackendRosterTemplateCatalogRepository
       }
 
       try {
-        final remote = await api.personal(configKey);
+        final remote = await _getRemote();
         _ensureOwner();
         _validateRemote(remote);
         final remoteDigest = remote.payload == null
@@ -199,8 +211,7 @@ class BackendRosterTemplateCatalogRepository
           ConfigurationSyncState.pendingUpload,
           pendingDigest: policy.digest(payload),
         );
-        final savedRemote = await api.savePersonal(
-          configKey: configKey,
+        final savedRemote = await _saveRemote(
           expectedVersion: remote.version,
           payload: payload,
         );
@@ -259,8 +270,7 @@ class BackendRosterTemplateCatalogRepository
         explicitlyApproved: explicitlyApproved,
       );
       try {
-        final saved = await api.savePersonal(
-          configKey: configKey,
+        final saved = await _saveRemote(
           expectedVersion: 0,
           payload: payload,
         );
@@ -285,10 +295,34 @@ class BackendRosterTemplateCatalogRepository
   Map<String, Object?> _payload(RosterTemplateCatalog catalog) =>
       jsonDecode(codec.encode(catalog)) as Map<String, Object?>;
 
+  Future<ConfigurationDocument> _getRemote() {
+    if (scopeType == 'personal') return api.personal(configKey);
+    return api.organization(organizationId: scopeId, configKey: configKey);
+  }
+
+  Future<ConfigurationDocument> _saveRemote({
+    required int expectedVersion,
+    required Map<String, Object?> payload,
+  }) {
+    if (scopeType == 'personal') {
+      return api.savePersonal(
+        configKey: configKey,
+        expectedVersion: expectedVersion,
+        payload: payload,
+      );
+    }
+    return api.saveOrganization(
+      organizationId: scopeId,
+      configKey: configKey,
+      expectedVersion: expectedVersion,
+      payload: payload,
+    );
+  }
+
   Future<ConfigurationSyncMetadata?> _readMetadata() => _metadataStore.read(
     ownerNamespace: ownerNamespace,
-    scopeType: 'personal',
-    scopeId: ownerNamespace,
+    scopeType: scopeType,
+    scopeId: scopeId,
     configKey: configKey,
   );
 
@@ -300,8 +334,8 @@ class BackendRosterTemplateCatalogRepository
     String? errorCode,
   }) => _metadataStore.write(ConfigurationSyncMetadata(
     ownerNamespace: ownerNamespace,
-    scopeType: 'personal',
-    scopeId: ownerNamespace,
+    scopeType: scopeType,
+    scopeId: scopeId,
     configKey: configKey,
     payloadFormatVersion: RosterTemplateCatalogCodec.formatVersion,
     remoteVersion: version,
@@ -330,7 +364,8 @@ class BackendRosterTemplateCatalogRepository
   }
 
   void _validateRemote(ConfigurationDocument document) {
-    if (document.scopeType != 'personal' ||
+    if (document.scopeType != scopeType ||
+        document.scopeId != scopeId ||
         document.configKey != configKey ||
         document.version < 0 ||
         (document.version == 0 && document.payload != null) ||
