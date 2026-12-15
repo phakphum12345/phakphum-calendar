@@ -71,6 +71,12 @@ class BackendRosterTemplateCatalogRepository
       _ensureOwner();
       _validateRemote(remote);
     } on ConfigurationApiException catch (error) {
+      // A revoked organization membership is an authorization decision, not
+      // an offline condition. Never expose an organization cache after 403.
+      if (error.statusCode == 401 ||
+          (scopeType == 'organization' && error.statusCode == 403)) {
+        rethrow;
+      }
       if (local.templates.isNotEmpty) {
         await _recordPending(local, error);
         return local;
@@ -365,7 +371,7 @@ class BackendRosterTemplateCatalogRepository
 
   void _validateRemote(ConfigurationDocument document) {
     if (document.scopeType != scopeType ||
-        document.scopeId != scopeId ||
+        (scopeType == 'organization' && document.scopeId != scopeId) ||
         document.configKey != configKey ||
         document.version < 0 ||
         (document.version == 0 && document.payload != null) ||
