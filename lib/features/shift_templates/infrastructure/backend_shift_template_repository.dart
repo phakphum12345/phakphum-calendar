@@ -278,10 +278,13 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
         return const Success(<ShiftTemplate>[]);
       }
       final local = await _readCache(owner);
+      _ensureOwner(owner);
       if (local case Failure<List<ShiftTemplate>>()) return local;
       final values = (local as Success<List<ShiftTemplate>>).value;
       if (values.isNotEmpty) return Success(_filter(values, false));
-      return _legacyRepository.findAll(activeOnly: false);
+      final legacy = await _legacyRepository.findAll(activeOnly: false);
+      _ensureOwner(owner);
+      return legacy;
     } on Object catch (error, stackTrace) {
       return PersistenceFailure(
         'ไม่สามารถอ่านข้อมูลเวรเดิมเพื่อแสดงตัวอย่างการย้ายได้',
@@ -310,6 +313,7 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
       if (legacy case Failure<List<ShiftTemplate>>()) {
         return PersistenceFailure(legacy.message, cause: legacy);
       }
+      _ensureOwner(owner);
       final legacyValues = (legacy as Success<List<ShiftTemplate>>).value;
       if (values.isNotEmpty &&
           legacyValues.isNotEmpty &&
