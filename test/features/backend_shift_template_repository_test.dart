@@ -191,7 +191,7 @@ void main() {
     });
     final repo = repository(client);
     await repo.findAll(activeOnly: false);
-    final result = await repo.save(sample(id: 'local'));
+    final result = await repo.save(sample(id: 'local', code: 'Y'));
     expect(result, isA<Failure<ShiftTemplate>>());
     expect(puts, 1);
     final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
