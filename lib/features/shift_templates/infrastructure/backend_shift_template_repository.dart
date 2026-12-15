@@ -36,6 +36,8 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
 
   static const configKey = 'shift.templates.v1';
   static const _cachePrefix = 'shift_tools.shift_templates.account.v1.';
+  static const _legacyMigrationMarkerPrefix =
+      'shift_tools.shift_templates.legacy_migrated.v1.';
   static final Map<String, Future<void>> _mutationTails = <String, Future<void>>{};
 
   final ConfigurationDocumentApiClient api;
@@ -260,10 +262,34 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
     });
   }
 
-  /// Reads the old unscoped local catalog for a migration preview only.
-  /// The returned data is not attached to the signed-in account or uploaded.
-  Future<Result<List<ShiftTemplate>>> loadLegacyMigrationCandidate() =>
-      _legacyRepository.findAll(activeOnly: false);
+  String _legacyMigrationMarkerKey(String owner) =>
+      '$_legacyMigrationMarkerPrefix${sha256.convert(utf8.encode(owner))}';
+
+  /// Returns the exact account-local snapshot that an approved first migration
+  /// would upload. Existing unscoped data is only read as a candidate.
+  Future<Result<List<ShiftTemplate>>> loadMigrationCandidate() async {
+    final owner = _owner;
+    if (owner == null) {
+      return const PersistenceFailure('กรุณาเข้าสู่ระบบก่อนตรวจสอบข้อมูลที่ต้องย้าย');
+    }
+    try {
+      final store = await _preferences;
+      if (store.getBool(_legacyMigrationMarkerKey(owner)) == true) {
+        return const Success(<ShiftTemplate>[]);
+      }
+      final local = await _readCache(owner);
+      if (local case Failure<List<ShiftTemplate>>()) return local;
+      final values = (local as Success<List<ShiftTemplate>>).value;
+      if (values.isNotEmpty) return Success(_filter(values, false));
+      return _legacyRepository.findAll(activeOnly: false);
+    } on Object catch (error, stackTrace) {
+      return PersistenceFailure(
+        'ไม่สามารถอ่านข้อมูลเวรเดิมเพื่อแสดงตัวอย่างการย้ายได้',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
 
   /// Uploads the preserved local snapshot only after an explicit user approval.
   Future<Result<void>> migrateLocalData({required bool explicitlyApproved}) async {
@@ -280,14 +306,21 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
         return PersistenceFailure(local.message, cause: local);
       }
       var values = (local as Success<List<ShiftTemplate>>).value;
+      final legacy = await _legacyRepository.findAll(activeOnly: false);
+      if (legacy case Failure<List<ShiftTemplate>>()) {
+        return PersistenceFailure(legacy.message, cause: legacy);
+      }
+      final legacyValues = (legacy as Success<List<ShiftTemplate>>).value;
+      if (values.isNotEmpty &&
+          legacyValues.isNotEmpty &&
+          policy.digest(_payload(values)) != policy.digest(_payload(legacyValues))) {
+        return const PersistenceFailure(
+          'ข้อมูลเวรในบัญชีและข้อมูลเดิมในอุปกรณ์ไม่ตรงกัน ต้องตรวจสอบทั้งสองชุดก่อนย้าย',
+        );
+      }
       if (values.isEmpty) {
-        final legacy = await _legacyRepository.findAll(activeOnly: false);
-        if (legacy case Success<List<ShiftTemplate>>(value: final legacyValues)) {
-          values = legacyValues;
-          if (values.isNotEmpty) await _writeCache(owner, values);
-        } else if (legacy case Failure<List<ShiftTemplate>>()) {
-          return PersistenceFailure(legacy.message, cause: legacy);
-        }
+        values = legacyValues;
+        if (values.isNotEmpty) await _writeCache(owner, values);
       }
       if (values.isEmpty) {
         return const ValidationFailure('ไม่มีข้อมูลในเครื่องให้ย้าย');
@@ -315,6 +348,14 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
         _validateSaved(saved, payload, expectedVersion: 0);
         await _writeMetadata(owner, saved.version, policy.digest(payload),
             ConfigurationSyncState.synchronized);
+        final preferences = await _preferences;
+        final markerKey = _legacyMigrationMarkerKey(owner);
+        final markerSaved = await preferences.setBool(markerKey, true);
+        if (!markerSaved || preferences.getBool(markerKey) != true) {
+          return const PersistenceFailure(
+            'เซิร์ฟเวอร์ยืนยันการย้ายข้อมูลแล้ว แต่บันทึกสถานะการย้ายในอุปกรณ์ไม่สำเร็จ โปรดโหลดสถานะใหม่ก่อนดำเนินการซ้ำ',
+          );
+        }
         return const Success<void>(null);
       } on ConfigurationApiException catch (error, stackTrace) {
         await _recordPending(owner, values, error,

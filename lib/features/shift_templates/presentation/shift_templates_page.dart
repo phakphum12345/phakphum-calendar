@@ -45,6 +45,21 @@ class _ShiftTemplatesPageState extends State<ShiftTemplatesPage> {
         padding: const EdgeInsets.all(20),
         children: [
           Text(context.l10n.shiftTemplatesDescription),
+          if (controller.migrationCandidate.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            MaterialBanner(
+              content: Text(
+                'พบข้อมูลเวรเดิมในอุปกรณ์ ${controller.migrationCandidate.length} รายการ '
+                'ตรวจสอบรายละเอียดก่อนย้ายไปยังบัญชีที่ลงชื่อเข้าใช้',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: controller.loading ? null : _reviewMigration,
+                  child: const Text('ตรวจสอบและย้ายข้อมูล'),
+                ),
+              ],
+            ),
+          ],
           if (controller.loading) ...[
             const SizedBox(height: 12),
             const LinearProgressIndicator(),
@@ -105,6 +120,75 @@ class _ShiftTemplatesPageState extends State<ShiftTemplatesPage> {
       ),
     ),
   );
+
+  Future<void> _reviewMigration() async {
+    final candidate = controller.migrationCandidate;
+    if (candidate.isEmpty) return;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ตรวจสอบข้อมูลเวรเดิมก่อนย้าย'),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('จะย้ายข้อมูล ${candidate.length} รายการไปยังบัญชีที่ลงชื่อเข้าใช้'),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: candidate.length,
+                  itemBuilder: (context, index) {
+                    final item = candidate[index];
+                    return ListTile(
+                      dense: true,
+                      leading: CircleAvatar(
+                        backgroundColor: Color(item.color),
+                        child: Text(item.code),
+                      ),
+                      title: Text(item.name),
+                      subtitle: Text(
+                        '${item.code} · ${_time(item.startTime)}–${_time(item.endTime)}'
+                        ' · ${_hours(item.workingHours)} h · ${item.rate}',
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'ข้อมูลเดิมจะไม่ถูกลบ และจะไม่มีการย้ายจนกว่าจะยืนยัน',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('ยืนยันการย้าย'),
+          ),
+        ],
+      ),
+    );
+    if (approved != true || !mounted) return;
+    final succeeded = await controller.migrateLocalData();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          succeeded
+              ? 'ย้ายข้อมูลเวรสำเร็จและตรวจสอบการบันทึกกับเซิร์ฟเวอร์แล้ว'
+              : controller.error ?? 'ไม่สามารถย้ายข้อมูลได้',
+        ),
+      ),
+    );
+  }
 
   Future<void> _edit([ShiftTemplate? template]) async {
     final value = await showDialog<ShiftTemplate>(

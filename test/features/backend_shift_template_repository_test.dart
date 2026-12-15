@@ -168,6 +168,9 @@ void main() {
     final approved = await repo.migrateLocalData(explicitlyApproved: true);
     expect(approved, isA<Success<void>>());
     expect(puts, 1);
+    final candidate = await repo.loadMigrationCandidate();
+    expect(candidate, isA<Success<List<ShiftTemplate>>>());
+    expect((candidate as Success<List<ShiftTemplate>>).value, isEmpty);
     client.close();
   });
 

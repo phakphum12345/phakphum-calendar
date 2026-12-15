@@ -13,12 +13,15 @@ class ShiftTemplateController extends ChangeNotifier {
   List<ShiftTemplate> _templates = const [];
   bool _loading = false;
   String? _error;
+  List<ShiftTemplate> _migrationCandidate = const [];
 
   List<ShiftTemplate> get templates => _templates;
 
   bool get loading => _loading;
 
   String? get error => _error;
+
+  List<ShiftTemplate> get migrationCandidate => _migrationCandidate;
 
   /// Loads templates and creates the standard editable defaults once.
   Future<void> load() async {
@@ -35,8 +38,35 @@ class ShiftTemplateController extends ChangeNotifier {
       case Failure<List<ShiftTemplate>>():
         _error = result.message;
     }
+    if (repository is BackendShiftTemplateRepository) {
+      final candidate = await repository.loadMigrationCandidate();
+      if (candidate case Success<List<ShiftTemplate>>(value: final values)) {
+        _migrationCandidate = _ordered(values);
+      }
+    }
     _loading = false;
     notifyListeners();
+  }
+
+  /// Migrates the reviewed local snapshot only after the user explicitly approves.
+  Future<bool> migrateLocalData() async {
+    final backend = repository;
+    if (backend is! BackendShiftTemplateRepository) return false;
+    _setLoading();
+    final result = await backend.migrateLocalData(explicitlyApproved: true);
+    switch (result) {
+      case Success<void>():
+        _migrationCandidate = const [];
+        _loading = false;
+        notifyListeners();
+        await load();
+        return true;
+      case Failure<void>():
+        _error = result.message;
+        _loading = false;
+        notifyListeners();
+        return false;
+    }
   }
 
   /// Creates or updates one template.
