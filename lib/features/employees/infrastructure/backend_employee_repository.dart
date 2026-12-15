@@ -89,6 +89,16 @@ class BackendEmployeeRepository implements EmployeeRepository {
         throw const FormatException('Invalid remote employee directory document.');
       }
     } on ConfigurationApiException catch (error, stackTrace) {
+      // Authentication and authorization failures must never make a stale
+      // account cache look like data confirmed for the current identity.
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        return NetworkFailure(
+          error.message,
+          statusCode: error.statusCode,
+          cause: error,
+          stackTrace: stackTrace,
+        );
+      }
       if (local.isNotEmpty) return Success(_filter(local, activeOnly));
       return NetworkFailure(
         error.message,

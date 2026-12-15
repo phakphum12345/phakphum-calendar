@@ -200,6 +200,44 @@ void main() {
       client.close();
     });
 
+    test('does not show stale cache after authentication or authorization failure', () async {
+      final offlineClient = ConfigurationDocumentApiClient(
+        baseUrl: '',
+        idTokenProvider: () async => null,
+      );
+      final offlineRepository = BackendEmployeeRepository(
+        api: offlineClient,
+        ownerNamespaceProvider: () => 'account-1',
+      );
+      final saved = await offlineRepository.saveAll([employee]);
+      expect(saved, isA<Success<List<Employee>>>());
+      offlineClient.close();
+
+      for (final statusCode in [401, 403]) {
+        final client = ConfigurationDocumentApiClient(
+          baseUrl: 'https://calendar.example.test',
+          idTokenProvider: () async => 'token',
+          httpClient: MockClient(
+            (_) async => http.Response(
+              jsonEncode({'message': 'Not authorized'}),
+              statusCode,
+            ),
+          ),
+        );
+        final repository = BackendEmployeeRepository(
+          api: client,
+          ownerNamespaceProvider: () => 'account-1',
+        );
+        final loaded = await repository.findAll(activeOnly: false);
+        expect(loaded, isA<NetworkFailure<List<Employee>>>());
+        expect(
+          (loaded as NetworkFailure<List<Employee>>).statusCode,
+          statusCode,
+        );
+        client.close();
+      }
+    });
+
     test('separates local caches by authenticated account', () async {
       var owner = 'account-a';
       final client = ConfigurationDocumentApiClient(
