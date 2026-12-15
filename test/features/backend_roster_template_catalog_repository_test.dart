@@ -171,7 +171,8 @@ void main() {
   });
 
   test('requires explicit approval before first catalog migration', () async {
-    final local = MemoryRosterTemplateCatalogRepository(catalog());
+    final localCatalog = catalog();
+    final local = MemoryRosterTemplateCatalogRepository(localCatalog);
     var puts = 0;
     final client = MockClient((request) async {
       if (request.method == 'PUT') {

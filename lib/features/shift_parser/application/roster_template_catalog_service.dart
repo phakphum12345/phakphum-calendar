@@ -103,7 +103,7 @@ class RosterTemplateCatalogService {
     }
     final remote = await repository.loadRemoteSnapshot();
     _ensureUserNamespaceUnchanged(userNamespace);
-    return remote.visibleTo(resolvedScope);
+    return RosterTemplateCatalog(remote.visibleTo(resolvedScope));
   }
 
   Future<RosterTemplateCatalog> migrateLocalData({

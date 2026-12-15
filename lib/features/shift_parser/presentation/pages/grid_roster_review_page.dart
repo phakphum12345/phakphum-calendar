@@ -289,7 +289,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                             if (_organizations.isNotEmpty) ...[
                               const SizedBox(height: 10),
                               DropdownButtonFormField<String?>(
-                                value: _selectedOrganizationId,
+                                initialValue: _selectedOrganizationId,
                                 decoration: const InputDecoration(
                                   labelText: 'ขอบเขต Template',
                                   border: OutlineInputBorder(),
