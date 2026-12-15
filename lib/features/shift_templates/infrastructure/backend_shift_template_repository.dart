@@ -1,0 +1,517 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/result/result.dart';
+import '../../../domain/entities/shift_template.dart';
+import '../../../domain/repositories/shift_template_repository.dart';
+import '../../configuration/domain/configuration_sync_metadata.dart';
+import '../../configuration/infrastructure/configuration_document_api_client.dart';
+import '../../configuration/infrastructure/configuration_document_sync_policy.dart';
+import '../../configuration/infrastructure/shared_preferences_configuration_sync_metadata_store.dart';
+import 'shift_template_json_codec.dart';
+
+/// Account-scoped offline cache backed by Laravel's versioned configuration API.
+///
+/// Existing unscoped preferences are deliberately not imported here: their
+/// owner cannot be proven. They remain untouched for an explicit migration UI.
+class BackendShiftTemplateRepository implements ShiftTemplateRepository {
+  BackendShiftTemplateRepository({
+    required this.api,
+    required this.ownerNamespaceProvider,
+    SharedPreferencesAsync? preferences,
+    ConfigurationSyncMetadataStore? metadataStore,
+    this.codec = const ShiftTemplateJsonCodec(),
+    this.policy = const ConfigurationDocumentSyncPolicy(),
+    DateTime Function()? clock,
+  }) : _providedPreferences = preferences,
+       _metadataStore = metadataStore ??
+           SharedPreferencesConfigurationSyncMetadataStore(),
+       clock = clock ?? DateTime.now;
+
+  static const configKey = 'shift.templates.v1';
+  static const _cachePrefix = 'shift_tools.shift_templates.account.v1.';
+  static final Map<String, Future<void>> _mutationTails = <String, Future<void>>{};
+
+  final ConfigurationDocumentApiClient api;
+  final String? Function() ownerNamespaceProvider;
+  final SharedPreferencesAsync? _providedPreferences;
+  final ConfigurationSyncMetadataStore _metadataStore;
+  final ShiftTemplateJsonCodec codec;
+  final ConfigurationDocumentSyncPolicy policy;
+  final DateTime Function() clock;
+
+  Future<SharedPreferencesAsync>? _preferencesFuture;
+
+  Future<SharedPreferencesAsync> get _preferences async =>
+      _providedPreferences ??
+      (_preferencesFuture ??= Future<SharedPreferencesAsync>.value(
+        SharedPreferencesAsync(),
+      ));
+
+  String? get _owner {
+    final value = ownerNamespaceProvider()?.trim();
+    return value == null || value.isEmpty ? null : value;
+  }
+
+  String _cacheKey(String owner) =>
+      '$_cachePrefix${sha256.convert(utf8.encode(owner))}';
+
+  @override
+  Future<Result<List<ShiftTemplate>>> findAll({bool activeOnly = true}) async {
+    final owner = _owner;
+    if (owner == null) {
+      return const PersistenceFailure(
+        'กรุณาเข้าสู่ระบบก่อนโหลดการตั้งค่าเวรส่วนตัว',
+      );
+    }
+    final local = await _readCache(owner);
+    if (local case Failure<List<ShiftTemplate>>()) return local;
+    final localValues = (local as Success<List<ShiftTemplate>>).value;
+
+    if (!api.isConfigured) {
+      return Success(_filter(localValues, activeOnly));
+    }
+
+    final ConfigurationDocument remote;
+    try {
+      remote = await api.personal(configKey);
+      _ensureOwner(owner);
+      _validateRemote(remote);
+    } on ConfigurationApiException catch (error, stackTrace) {
+      if (localValues.isNotEmpty) {
+        await _recordPending(owner, localValues, error);
+        return Success(_filter(localValues, activeOnly));
+      }
+      return NetworkFailure(
+        error.message,
+        statusCode: error.statusCode == 0 ? null : error.statusCode,
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    } on Object catch (error, stackTrace) {
+      return PersistenceFailure(
+        'ไม่สามารถตรวจสอบการตั้งค่าเวรจากเซิร์ฟเวอร์ได้',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final metadata = await _readMetadata(owner);
+    final remotePayload = remote.payload;
+    final remoteValues = remotePayload == null
+        ? const <ShiftTemplate>[]
+        : codec.decode(jsonEncode(remotePayload));
+    final localPayload = localValues.isEmpty ? null : _payload(localValues);
+    final confirmedDigest = metadata?.confirmedPayloadDigest;
+    final decision = policy.reconcile(
+      localPayload: localPayload,
+      remotePayload: remotePayload,
+      remoteVersion: remote.version,
+      lastConfirmedRemoteVersion: metadata?.remoteVersion ?? 0,
+      lastConfirmedRemoteDigest: confirmedDigest,
+      hasPendingLocalChanges:
+          metadata?.state == ConfigurationSyncState.pendingUpload ||
+          metadata?.state == ConfigurationSyncState.ambiguousWrite ||
+          metadata?.state == ConfigurationSyncState.conflict,
+    );
+
+    switch (decision.action) {
+      case ConfigurationReconciliationAction.useEmpty:
+        await _writeMetadata(owner, remote.version, null,
+            ConfigurationSyncState.synchronized);
+        return const Success(<ShiftTemplate>[]);
+      case ConfigurationReconciliationAction.stageFirstMigration:
+        await _writeMetadata(
+          owner,
+          remote.version,
+          decision.localDigest,
+          ConfigurationSyncState.pendingUpload,
+          pendingDigest: decision.localDigest,
+          errorCode: 'migration_approval_required',
+        );
+        return Success(_filter(localValues, activeOnly));
+      case ConfigurationReconciliationAction.adoptRemote:
+        await _writeCache(owner, remoteValues);
+        _ensureOwner(owner);
+        await _writeMetadata(owner, remote.version, decision.remoteDigest,
+            ConfigurationSyncState.synchronized);
+        return Success(_filter(remoteValues, activeOnly));
+      case ConfigurationReconciliationAction.refreshRemote:
+        if (decision.remoteDigest != decision.localDigest) {
+          await _writeCache(owner, remoteValues);
+          _ensureOwner(owner);
+        }
+        await _writeMetadata(owner, remote.version, decision.remoteDigest,
+            ConfigurationSyncState.synchronized);
+        return Success(_filter(remoteValues, activeOnly));
+      case ConfigurationReconciliationAction.keepLocalPending:
+        await _writeMetadata(
+          owner,
+          metadata?.remoteVersion ?? remote.version,
+          metadata?.confirmedPayloadDigest,
+          ConfigurationSyncState.pendingUpload,
+          pendingDigest: decision.localDigest,
+        );
+        return Success(_filter(localValues, activeOnly));
+      case ConfigurationReconciliationAction.conflict:
+        await _writeMetadata(
+          owner,
+          remote.version,
+          metadata?.confirmedPayloadDigest,
+          ConfigurationSyncState.conflict,
+          pendingDigest: decision.localDigest,
+          errorCode: 'configuration_conflict',
+        );
+        return const PersistenceFailure(
+          'การตั้งค่าเวรในเครื่องและเซิร์ฟเวอร์ไม่ตรงกัน ข้อมูลทั้งสองฝั่งยังคงอยู่และต้องตรวจสอบก่อนบันทึก',
+        );
+    }
+  }
+
+  @override
+  Future<Result<ShiftTemplate?>> findById(String id) async {
+    final result = await findAll(activeOnly: false);
+    return switch (result) {
+      Success<List<ShiftTemplate>>(value: final values) =>
+        Success(values.where((item) => item.id == id).firstOrNull),
+      Failure<List<ShiftTemplate>>() =>
+        PersistenceFailure(result.message, cause: result),
+    };
+  }
+
+  @override
+  Future<Result<ShiftTemplate>> save(ShiftTemplate template) async {
+    if (template.id.trim().isEmpty ||
+        template.code.trim().isEmpty ||
+        template.name.trim().isEmpty) {
+      return const ValidationFailure('Shift template data is incomplete.');
+    }
+    final owner = _owner;
+    if (owner == null) {
+      return const PersistenceFailure(
+        'กรุณาเข้าสู่ระบบก่อนบันทึกการตั้งค่าเวรส่วนตัว',
+      );
+    }
+    return _withLock(owner, () async {
+      final loaded = await _readCache(owner);
+      if (loaded case Failure<List<ShiftTemplate>>()) {
+        return PersistenceFailure(loaded.message, cause: loaded);
+      }
+      final values = List<ShiftTemplate>.of(
+        (loaded as Success<List<ShiftTemplate>>).value,
+      );
+      final location = _normalizeLocation(template.location);
+      if (values.any((item) =>
+          item.id != template.id &&
+          _normalizeLocation(item.location) == location &&
+          item.code.trim().toLowerCase() == template.code.trim().toLowerCase())) {
+        return ValidationFailure(
+          'Shift code "${template.code}" is already in use.',
+        );
+      }
+      final index = values.indexWhere((item) => item.id == template.id);
+      if (index == -1) {
+        values.add(template);
+      } else {
+        values[index] = template;
+      }
+      await _writeCache(owner, values);
+      _ensureOwner(owner);
+      final synced = await _syncExplicitEdit(owner, values);
+      return synced
+          ? Success(template)
+          : const PersistenceFailure(
+              'บันทึกไว้ในเครื่องแล้ว แต่ยังซิงค์เซิร์ฟเวอร์ไม่สำเร็จ โปรดตรวจสอบสถานะก่อนลองอีกครั้ง',
+            );
+    });
+  }
+
+  @override
+  Future<Result<void>> delete(String id) async {
+    final owner = _owner;
+    if (owner == null) {
+      return const PersistenceFailure(
+        'กรุณาเข้าสู่ระบบก่อนแก้ไขการตั้งค่าเวรส่วนตัว',
+      );
+    }
+    return _withLock(owner, () async {
+      final loaded = await _readCache(owner);
+      if (loaded case Failure<List<ShiftTemplate>>()) {
+        return PersistenceFailure(loaded.message, cause: loaded);
+      }
+      final values = (loaded as Success<List<ShiftTemplate>>)
+          .value.where((item) => item.id != id).toList();
+      await _writeCache(owner, values);
+      _ensureOwner(owner);
+      final synced = await _syncExplicitEdit(owner, values);
+      return synced
+          ? const Success<void>(null)
+          : const PersistenceFailure<void>(
+              'ลบจากรายการในเครื่องแล้ว แต่เซิร์ฟเวอร์ยังไม่ยืนยันการเปลี่ยนแปลง',
+            );
+    });
+  }
+
+  /// Uploads the preserved local snapshot only after an explicit user approval.
+  Future<Result<void>> migrateLocalData({required bool explicitlyApproved}) async {
+    if (!explicitlyApproved) {
+      return const ValidationFailure('ต้องได้รับอนุมัติการย้ายข้อมูลจากผู้ใช้ก่อน');
+    }
+    final owner = _owner;
+    if (owner == null) {
+      return const PersistenceFailure('กรุณาเข้าสู่ระบบก่อนย้ายข้อมูล');
+    }
+    return _withLock(owner, () async {
+      final local = await _readCache(owner);
+      if (local case Failure<List<ShiftTemplate>>()) {
+        return PersistenceFailure(local.message, cause: local);
+      }
+      final values = (local as Success<List<ShiftTemplate>>).value;
+      if (values.isEmpty) {
+        return const ValidationFailure('ไม่มีข้อมูลในเครื่องให้ย้าย');
+      }
+      try {
+        final remote = await api.personal(configKey);
+        _ensureOwner(owner);
+        _validateRemote(remote);
+        if (remote.version != 0 || remote.payload != null) {
+          return const PersistenceFailure(
+            'เซิร์ฟเวอร์มีข้อมูลอยู่แล้ว จึงไม่สามารถใช้การย้ายครั้งแรกได้',
+          );
+        }
+        final payload = policy.explicitFirstMigration(
+          localPayload: _payload(values),
+          remoteVersion: remote.version,
+          explicitlyApproved: explicitlyApproved,
+        );
+        final saved = await api.savePersonal(
+          configKey: configKey,
+          expectedVersion: 0,
+          payload: payload,
+        );
+        _ensureOwner(owner);
+        _validateSaved(saved, payload, expectedVersion: 0);
+        await _writeMetadata(owner, saved.version, policy.digest(payload),
+            ConfigurationSyncState.synchronized);
+        return const Success<void>(null);
+      } on ConfigurationApiException catch (error, stackTrace) {
+        await _recordPending(owner, values, error,
+            ambiguous: error.statusCode == 0);
+        return NetworkFailure(
+          error.message,
+          statusCode: error.statusCode == 0 ? null : error.statusCode,
+          cause: error,
+          stackTrace: stackTrace,
+        );
+      } on Object catch (error, stackTrace) {
+        return PersistenceFailure(
+          'ไม่สามารถย้ายข้อมูลเวรไปยังเซิร์ฟเวอร์ได้',
+          cause: error,
+          stackTrace: stackTrace,
+        );
+      }
+    });
+  }
+
+  Future<bool> _syncExplicitEdit(
+    String owner,
+    List<ShiftTemplate> values,
+  ) async {
+    if (!api.isConfigured) return true;
+    try {
+      final metadata = await _readMetadata(owner);
+      if (metadata?.state == ConfigurationSyncState.pendingUpload &&
+          metadata?.lastErrorCode == 'migration_approval_required') {
+        return false;
+      }
+      if (metadata?.state == ConfigurationSyncState.conflict ||
+          metadata?.state == ConfigurationSyncState.ambiguousWrite) {
+        return false;
+      }
+      final remote = await api.personal(configKey);
+      _ensureOwner(owner);
+      _validateRemote(remote);
+      final currentDigest = remote.payload == null
+          ? null
+          : policy.digest(remote.payload!);
+      if (metadata != null &&
+          metadata.confirmedPayloadDigest != null &&
+          (remote.version != metadata.remoteVersion ||
+              currentDigest != metadata.confirmedPayloadDigest)) {
+        await _writeMetadata(
+          owner,
+          remote.version,
+          metadata.confirmedPayloadDigest,
+          ConfigurationSyncState.conflict,
+          pendingDigest: policy.digest(_payload(values)),
+          errorCode: 'configuration_conflict',
+        );
+        return false;
+      }
+      if (remote.version == 0 && remote.payload == null &&
+          metadata?.lastErrorCode == 'migration_approval_required') {
+        return false;
+      }
+      final payload = _payload(values);
+      await _writeMetadata(
+        owner,
+        remote.version,
+        metadata?.confirmedPayloadDigest,
+        ConfigurationSyncState.pendingUpload,
+        pendingDigest: policy.digest(payload),
+      );
+      final saved = await api.savePersonal(
+        configKey: configKey,
+        expectedVersion: remote.version,
+        payload: payload,
+      );
+      _ensureOwner(owner);
+      _validateSaved(saved, payload, expectedVersion: remote.version);
+      await _writeMetadata(owner, saved.version, policy.digest(payload),
+          ConfigurationSyncState.synchronized);
+      return true;
+    } on ConfigurationApiException catch (error) {
+      await _recordPending(owner, values, error,
+          ambiguous: error.statusCode == 0);
+      return false;
+    } on Object catch (error) {
+      await _recordPending(
+        owner,
+        values,
+        ConfigurationApiException(0, 'local_sync_error', '$error'),
+      );
+      return false;
+    }
+  }
+
+  Future<Result<List<ShiftTemplate>>> _readCache(String owner) async {
+    try {
+      final source = await (await _preferences).getString(_cacheKey(owner));
+      return Success(source == null ? const [] : codec.decode(source));
+    } on Object catch (error, stackTrace) {
+      return PersistenceFailure(
+        'Could not load the account-scoped shift-template cache.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  Future<void> _writeCache(String owner, List<ShiftTemplate> values) async {
+    final store = await _preferences;
+    final key = _cacheKey(owner);
+    final encoded = codec.encode(values);
+    await store.setString(key, encoded);
+    final readBack = await store.getString(key);
+    if (readBack != encoded) {
+      throw StateError('Shift-template cache read-back failed.');
+    }
+    codec.decode(readBack!);
+  }
+
+  Map<String, Object?> _payload(List<ShiftTemplate> values) =>
+      jsonDecode(codec.encode(values)) as Map<String, Object?>;
+
+  Future<ConfigurationSyncMetadata?> _readMetadata(String owner) =>
+      _metadataStore.read(
+        ownerNamespace: owner,
+        scopeType: 'personal',
+        scopeId: owner,
+        configKey: configKey,
+      );
+
+  Future<void> _writeMetadata(
+    String owner,
+    int version,
+    String? confirmedDigest,
+    ConfigurationSyncState state, {
+    String? pendingDigest,
+    String? errorCode,
+  }) =>
+      _metadataStore.write(ConfigurationSyncMetadata(
+        ownerNamespace: owner,
+        scopeType: 'personal',
+        scopeId: owner,
+        configKey: configKey,
+        payloadFormatVersion: ShiftTemplateJsonCodec.formatVersion,
+        remoteVersion: version,
+        state: state,
+        confirmedPayloadDigest: confirmedDigest,
+        pendingPayloadDigest: pendingDigest,
+        lastErrorCode: errorCode,
+        updatedAt: clock().toUtc(),
+      ));
+
+  Future<void> _recordPending(
+    String owner,
+    List<ShiftTemplate> values,
+    ConfigurationApiException error, {
+    bool ambiguous = false,
+  }) async {
+    final old = await _readMetadata(owner);
+    await _writeMetadata(
+      owner,
+      old?.remoteVersion ?? 0,
+      old?.confirmedPayloadDigest,
+      ambiguous
+          ? ConfigurationSyncState.ambiguousWrite
+          : ConfigurationSyncState.pendingUpload,
+      pendingDigest: policy.digest(_payload(values)),
+      errorCode: ambiguous ? 'ambiguous_write' : error.code,
+    );
+  }
+
+  void _validateRemote(ConfigurationDocument document) {
+    if (document.scopeType != 'personal' ||
+        document.configKey != configKey ||
+        document.version < 0 ||
+        (document.version == 0 && document.payload != null) ||
+        (document.version > 0 && document.payload == null)) {
+      throw const FormatException('เซิร์ฟเวอร์ส่งเอกสารตั้งค่าเวรที่ไม่สอดคล้องกัน');
+    }
+    if (document.payload != null) codec.decode(jsonEncode(document.payload));
+  }
+
+  void _validateSaved(
+    ConfigurationDocument document,
+    Map<String, Object?> expectedPayload, {
+    required int expectedVersion,
+  }) {
+    _validateRemote(document);
+    if (document.version != expectedVersion + 1 ||
+        document.payload == null ||
+        policy.digest(document.payload!) != policy.digest(expectedPayload)) {
+      throw const FormatException('Server read-back does not match the saved shift templates.');
+    }
+  }
+
+  void _ensureOwner(String expected) {
+    if (_owner != expected) {
+      throw StateError('The signed-in account changed during shift-template sync.');
+    }
+  }
+
+  List<ShiftTemplate> _filter(List<ShiftTemplate> values, bool activeOnly) =>
+      List.unmodifiable(values.where((item) => !activeOnly || item.active));
+
+  String _normalizeLocation(String? value) => value?.trim().toLowerCase() ?? '';
+
+  Future<T> _withLock<T>(String owner, Future<T> Function() action) async {
+    final previous = _mutationTails[owner] ?? Future<void>.value();
+    final completer = Completer<void>();
+    final next = completer.future;
+    _mutationTails[owner] = next;
+    await previous;
+    try {
+      return await action();
+    } finally {
+      completer.complete();
+      if (identical(_mutationTails[owner], next)) {
+        _mutationTails.remove(owner);
+      }
+    }
+  }
+}

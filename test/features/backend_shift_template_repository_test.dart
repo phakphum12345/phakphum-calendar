@@ -1,0 +1,226 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:phakphum_calendar/core/result/result.dart';
+import 'package:phakphum_calendar/domain/entities/shift_template.dart';
+import 'package:phakphum_calendar/features/configuration/infrastructure/configuration_document_api_client.dart';
+import 'package:phakphum_calendar/features/configuration/domain/configuration_sync_metadata.dart';
+import 'package:phakphum_calendar/features/configuration/infrastructure/shared_preferences_configuration_sync_metadata_store.dart';
+import 'package:phakphum_calendar/features/shift_templates/infrastructure/backend_shift_template_repository.dart';
+import 'package:phakphum_calendar/features/shift_templates/infrastructure/shift_template_json_codec.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  const owner = 'google-account-1';
+  const cachePrefix = 'shift_tools.shift_templates.account.v1.';
+  const codec = ShiftTemplateJsonCodec();
+
+  ShiftTemplate sample({String id = 'custom-1', String code = 'X'}) =>
+      ShiftTemplate(
+        id: id,
+        code: code,
+        name: 'Custom shift',
+        shortName: code,
+        startTime: const Duration(hours: 7),
+        endTime: const Duration(hours: 15),
+        color: 0xFF123456,
+        workingHours: 8,
+        rate: 1250,
+      );
+
+  Map<String, Object?> document({
+    int version = 0,
+    Object? payload,
+  }) => {
+    'scope_type': 'personal',
+    'scope_id': 'server-user-9',
+    'config_key': BackendShiftTemplateRepository.configKey,
+    'schema_version': 1,
+    'version': version,
+    'payload': payload,
+  };
+
+  http.Response response(Map<String, Object?> data, {int status = 200}) =>
+      http.Response.bytes(utf8.encode(jsonEncode({'data': data})), status);
+
+  BackendShiftTemplateRepository repository(
+    MockClient httpClient, {
+    String? Function()? accountProvider,
+  }) {
+    final api = ConfigurationDocumentApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: httpClient,
+    );
+    return BackendShiftTemplateRepository(
+      api: api,
+      ownerNamespaceProvider: accountProvider ?? () => owner,
+      metadataStore: SharedPreferencesConfigurationSyncMetadataStore(),
+    );
+  }
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('adopts a remote document into an account-scoped offline cache', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      return response(document(
+        version: 2,
+        payload: jsonDecode(codec.encode([sample()])),
+      ));
+    });
+    final repo = repository(client);
+
+    final result = await repo.findAll(activeOnly: false);
+
+    expect(result, isA<Success<List<ShiftTemplate>>>());
+    expect((result as Success<List<ShiftTemplate>>).value.single.code, 'X');
+    final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendShiftTemplateRepository.configKey,
+    );
+    expect(metadata?.remoteVersion, 2);
+    expect(metadata?.state, ConfigurationSyncState.synchronized);
+    client.close();
+  });
+
+  test('preserves local data and stages migration without an automatic PUT', () async {
+    final local = [sample()];
+    final key = '$cachePrefix${sha256.convert(utf8.encode(owner))}';
+    SharedPreferences.setMockInitialValues({
+      key: codec.encode(local),
+    });
+    var puts = 0;
+    final client = MockClient((request) async {
+      if (request.method == 'PUT') puts++;
+      return response(document());
+    });
+    final repo = repository(client);
+
+    final result = await repo.findAll(activeOnly: false);
+
+    expect(result, isA<Success<List<ShiftTemplate>>>());
+    expect((result as Success<List<ShiftTemplate>>).value.single.id, 'custom-1');
+    expect(puts, 0);
+    final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendShiftTemplateRepository.configKey,
+    );
+    expect(metadata?.state, ConfigurationSyncState.pendingUpload);
+    expect(metadata?.lastErrorCode, 'migration_approval_required');
+    client.close();
+  });
+
+  test('requires explicit approval before migrating the local snapshot', () async {
+    final local = [sample()];
+    final key = '$cachePrefix${sha256.convert(utf8.encode(owner))}';
+    SharedPreferences.setMockInitialValues({key: codec.encode(local)});
+    var puts = 0;
+    final client = MockClient((request) async {
+      if (request.method == 'PUT') {
+        puts++;
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['expected_version'], 0);
+        return response(document(
+          version: 1,
+          payload: body['payload'],
+        ));
+      }
+      return response(document());
+    });
+    final repo = repository(client);
+
+    final denied = await repo.migrateLocalData(explicitlyApproved: false);
+    expect(denied, isA<Failure<void>>());
+    expect(puts, 0);
+
+    final approved = await repo.migrateLocalData(explicitlyApproved: true);
+    expect(approved, isA<Success<void>>());
+    expect(puts, 1);
+    client.close();
+  });
+
+  test('creates a new remote document using expected version zero after an empty read', () async {
+    var puts = 0;
+    final client = MockClient((request) async {
+      if (request.method == 'PUT') {
+        puts++;
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['expected_version'], 0);
+        return response(document(version: 1, payload: body['payload']));
+      }
+      return response(document());
+    });
+    final repo = repository(client);
+    expect(await repo.findAll(activeOnly: false), isA<Success<List<ShiftTemplate>>>());
+
+    final saved = await repo.save(sample());
+    expect(saved, isA<Success<ShiftTemplate>>());
+    expect(puts, 1);
+    final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendShiftTemplateRepository.configKey,
+    );
+    expect(metadata?.remoteVersion, 1);
+    expect(metadata?.state, ConfigurationSyncState.synchronized);
+    client.close();
+  });
+
+  test('keeps pending data and never retries a compare-and-swap conflict', () async {
+    var puts = 0;
+    final client = MockClient((request) async {
+      if (request.method == 'PUT') {
+        puts++;
+        return http.Response(
+          jsonEncode({'message': 'stale configuration'}),
+          409,
+        );
+      }
+      return response(document(version: 1, payload: jsonDecode(codec.encode([sample(id: 'remote')]))));
+    });
+    final repo = repository(client);
+    await repo.findAll(activeOnly: false);
+    final result = await repo.save(sample(id: 'local'));
+    expect(result, isA<Failure<ShiftTemplate>>());
+    expect(puts, 1);
+    final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendShiftTemplateRepository.configKey,
+    );
+    expect(metadata?.state, ConfigurationSyncState.conflict);
+    expect(metadata?.pendingPayloadDigest, isNotNull);
+    client.close();
+  });
+
+  test('discards an in-flight result when the authenticated account changes', () async {
+    var currentOwner = owner;
+    final client = MockClient((request) async {
+      currentOwner = 'google-account-2';
+      return response(document(version: 1, payload: jsonDecode(codec.encode([sample()]))));
+    });
+    final repo = repository(client, accountProvider: () => currentOwner);
+
+    final result = await repo.findAll(activeOnly: false);
+    expect(result, isA<Failure<List<ShiftTemplate>>>());
+    expect(await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendShiftTemplateRepository.configKey,
+    ), isNull);
+    client.close();
+  });
+}

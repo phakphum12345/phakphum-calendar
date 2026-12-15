@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/result/result.dart';
 import '../../../domain/entities/shift_template.dart';
 import '../../../domain/repositories/shift_template_repository.dart';
+import '../infrastructure/backend_shift_template_repository.dart';
 
 /// Owns configurable shift-template state and persistence.
 class ShiftTemplateController extends ChangeNotifier {
@@ -26,7 +27,7 @@ class ShiftTemplateController extends ChangeNotifier {
     final result = await repository.findAll(activeOnly: false);
     switch (result) {
       case Success<List<ShiftTemplate>>(value: final templates):
-        if (templates.isEmpty) {
+        if (templates.isEmpty && repository is! BackendShiftTemplateRepository) {
           await _seedDefaults();
         } else {
           _templates = _ordered(templates);

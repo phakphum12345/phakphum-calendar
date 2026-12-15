@@ -74,6 +74,8 @@ import '../../features/shift_parser/data/roster_analysis_api_client.dart';
 import '../../features/shift_parser/data/grid_roster_bundle_journal.dart';
 import '../../features/shift_parser/infrastructure/shared_preferences_roster_template_catalog_repository.dart';
 import '../../features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
+import '../../features/shift_templates/infrastructure/backend_shift_template_repository.dart';
+import '../../features/configuration/infrastructure/configuration_document_api_client.dart';
 import '../../features/workflow/application/calendar_sync_coordinator.dart';
 import '../../features/workflow/application/shift_calendar_workflow_controller.dart';
 import '../../features/workflow/application/workflow_preview_builder.dart';
@@ -188,9 +190,7 @@ class AppDependencies {
        reportClock = reportClock ?? DateTime.now,
        employeeRepository =
            employeeRepository ?? SharedPreferencesEmployeeRepository(),
-       shiftTemplateRepository =
-           shiftTemplateRepository ??
-           SharedPreferencesShiftTemplateRepository(),
+       _providedShiftTemplateRepository = shiftTemplateRepository,
        _providedScheduleRepository = scheduleRepository,
        workflowMessageProvider =
            workflowMessageProviderOverride ??
@@ -235,7 +235,21 @@ class AppDependencies {
   final String? Function(String key) workflowMessageProvider;
 
   final EmployeeRepository employeeRepository;
-  final ShiftTemplateRepository shiftTemplateRepository;
+  final ShiftTemplateRepository? _providedShiftTemplateRepository;
+  late final ShiftTemplateRepository shiftTemplateRepository =
+      _providedShiftTemplateRepository ?? _createDefaultShiftTemplateRepository();
+
+  ShiftTemplateRepository _createDefaultShiftTemplateRepository() {
+    const baseUrl = String.fromEnvironment('ORGANIZATION_API_BASE_URL');
+    if (baseUrl.trim().isEmpty) return SharedPreferencesShiftTemplateRepository();
+    return BackendShiftTemplateRepository(
+      api: ConfigurationDocumentApiClient(
+        baseUrl: baseUrl,
+        idTokenProvider: () async => googleAuthService.idToken,
+      ),
+      ownerNamespaceProvider: () => googleAuthService.account?.id,
+    );
+  }
   final ScheduleRepository? _providedScheduleRepository;
 
   /// Server-side coordination is enabled only when an authenticated backend is configured.
