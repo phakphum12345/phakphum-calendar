@@ -261,11 +261,8 @@ void main() {
           ownerNamespaceProvider: () => 'account-1',
         );
         final saved = await repository.saveAll([employee]);
-        expect(saved, isA<NetworkFailure<List<Employee>>>());
-        expect(
-          (saved as NetworkFailure<List<Employee>>).statusCode,
-          statusCode,
-        );
+        expect(saved, isA<PersistenceFailure<List<Employee>>>());
+        expect(saved.message, contains('ยืนยันการย้ายข้อมูลก่อน'));
         client.close();
       }
     });

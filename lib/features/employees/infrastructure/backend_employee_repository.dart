@@ -288,7 +288,9 @@ class BackendEmployeeRepository implements EmployeeRepository {
           pendingDigest: policy.digest(_payload(employees)),
           errorCode: 'migration_approval_required',
         );
-        return Success(List.unmodifiable(employees));
+        return const PersistenceFailure(
+          'ยังไม่มีทำเนียบพนักงานบนเซิร์ฟเวอร์ ต้องใช้ขั้นตอนตรวจสอบและยืนยันการย้ายข้อมูลก่อน',
+        );
       }
 
       final remoteDigest = policy.digest(remote.payload!);
