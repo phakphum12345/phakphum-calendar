@@ -73,6 +73,7 @@ import '../../features/shift_parser/data/backend_grid_roster_import_journal_gate
 import '../../features/shift_parser/data/roster_analysis_api_client.dart';
 import '../../features/shift_parser/data/grid_roster_bundle_journal.dart';
 import '../../features/shift_parser/infrastructure/shared_preferences_roster_template_catalog_repository.dart';
+import '../../features/shift_parser/infrastructure/backend_roster_template_catalog_repository.dart';
 import '../../features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
 import '../../features/shift_templates/infrastructure/backend_shift_template_repository.dart';
 import '../../features/configuration/infrastructure/configuration_document_api_client.dart';
@@ -236,17 +237,25 @@ class AppDependencies {
 
   final EmployeeRepository employeeRepository;
   final ShiftTemplateRepository? _providedShiftTemplateRepository;
+
+  /// Shared authenticated configuration client for personal configuration documents.
+  late final ConfigurationDocumentApiClient? configurationDocumentApiClient = () {
+    const baseUrl = String.fromEnvironment('ORGANIZATION_API_BASE_URL');
+    if (baseUrl.trim().isEmpty) return null;
+    return ConfigurationDocumentApiClient(
+      baseUrl: baseUrl,
+      idTokenProvider: () async => googleAuthService.idToken,
+    );
+  }();
+
   late final ShiftTemplateRepository shiftTemplateRepository =
       _providedShiftTemplateRepository ?? _createDefaultShiftTemplateRepository();
 
   ShiftTemplateRepository _createDefaultShiftTemplateRepository() {
-    const baseUrl = String.fromEnvironment('ORGANIZATION_API_BASE_URL');
-    if (baseUrl.trim().isEmpty) return SharedPreferencesShiftTemplateRepository();
+    final api = configurationDocumentApiClient;
+    if (api == null) return SharedPreferencesShiftTemplateRepository();
     return BackendShiftTemplateRepository(
-      api: ConfigurationDocumentApiClient(
-        baseUrl: baseUrl,
-        idTokenProvider: () async => googleAuthService.idToken,
-      ),
+      api: api,
       ownerNamespaceProvider: () => googleAuthService.account?.id,
     );
   }
@@ -397,10 +406,20 @@ class AppDependencies {
         // account lazily at each catalog operation so sign-in/account changes
         // never reuse another user's local template namespace.
         userNamespaceProvider: () => googleAuthService.account?.id,
-        repositoryFactory: (userNamespace) =>
-            SharedPreferencesRosterTemplateCatalogRepository(
-              userNamespace: userNamespace,
-            ),
+        repositoryFactory: (userNamespace) {
+          final localRepository =
+              SharedPreferencesRosterTemplateCatalogRepository(
+                userNamespace: userNamespace,
+              );
+          final api = configurationDocumentApiClient;
+          if (api == null) return localRepository;
+          return BackendRosterTemplateCatalogRepository(
+            api: api,
+            ownerNamespace: userNamespace,
+            ownerNamespaceProvider: () => googleAuthService.account?.id,
+            localRepository: localRepository,
+          );
+        },
       ),
     );
   }
