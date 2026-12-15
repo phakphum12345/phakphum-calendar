@@ -1750,7 +1750,7 @@ void main() {
       await openTemplateDialog();
       final approval = find.text(
         'ยืนยันว่าตรวจโครงสร้างจากต้นฉบับนี้แล้ว '
-        'และอนุญาตให้บันทึกไว้เป็น Template ส่วนตัว',
+        'และอนุญาตให้บันทึกไว้ในขอบเขต Template ที่เลือก',
       );
       await tester.tap(approval);
       await tester.pumpAndSettle();
@@ -1759,7 +1759,7 @@ void main() {
 
       expect(repository.catalog.templates, hasLength(1));
       expect(
-        find.text('บันทึก Template ส่วนตัวแล้ว: GEN layout'),
+        find.text('บันทึก Template แล้ว: GEN layout'),
         findsOneWidget,
       );
     },
