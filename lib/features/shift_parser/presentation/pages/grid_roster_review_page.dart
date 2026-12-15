@@ -278,12 +278,12 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Template ส่วนตัวในอุปกรณ์นี้ (ใช้เป็นคำแนะนำเท่านั้น)',
+                              'Template ส่วนตัว (ใช้เป็นคำแนะนำเท่านั้น)',
                               style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 4),
                             const Text(
-                              'เก็บแยกตามบัญชี Google ในอุปกรณ์นี้ ระบบอ่านและวิเคราะห์ต้นฉบับก่อนเสมอ Template ไม่ล็อกแนวตาราง '
+                              'เก็บแยกตามบัญชีผู้ใช้ ระบบอ่านและวิเคราะห์ต้นฉบับก่อนเสมอ Template ไม่ล็อกแนวตาราง '
                               'ไม่เติมข้อมูลที่ไม่พบ และไม่เปลี่ยนผลการอ่านโดยอัตโนมัติ',
                             ),
                             if (_organizations.isNotEmpty) ...[
@@ -329,7 +329,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                                     'migration_approval_required')
                               MaterialBanner(
                                 content: Text(
-                                  'พบ Catalog ในอุปกรณ์ ${_visiblePersonalTemplates.length} รายการ '
+                                  'พบ Catalog ที่บันทึกไว้ ${_visiblePersonalTemplates.length} รายการ '
                                   'ยังไม่เคยย้ายขึ้นเซิร์ฟเวอร์ ตรวจสอบก่อนอนุมัติได้',
                                 ),
                                 actions: [
@@ -391,7 +391,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                                         ),
                                       )
                                     : const Icon(Icons.refresh),
-                                label: const Text('โหลด/รีเฟรช Template ในอุปกรณ์นี้'),
+                                label: const Text('โหลด/รีเฟรช Template'),
                               ),
                             ),
                           ],
