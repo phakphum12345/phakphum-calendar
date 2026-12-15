@@ -197,6 +197,28 @@ void main() {
     expect(organizationRepositories.keys.toSet(), {'authenticated-user-a:org-42'});
   });
 
+  test('revoked organization membership blocks cached catalog access', () async {
+    var repositoryCreated = false;
+    final revokedService = RosterTemplateCatalogService(
+      userNamespaceProvider: () => activeUser,
+      repositoryFactory: (namespace) => repositories.putIfAbsent(
+        namespace,
+        _MemoryCatalogRepository.new,
+      ),
+      scopedRepositoryFactory: (namespace, scope) {
+        repositoryCreated = true;
+        return _MemoryCatalogRepository();
+      },
+      organizationMembershipsProvider: () async => const [],
+    );
+
+    await expectLater(
+      revokedService.loadOrganizationCatalog(organizationId: 'org-42'),
+      throwsStateError,
+    );
+    expect(repositoryCreated, isFalse);
+  });
+
   test('organization scope fails closed without an authorized repository', () async {
     await expectLater(
       service.loadOrganizationCatalog(organizationId: 'org-42'),
