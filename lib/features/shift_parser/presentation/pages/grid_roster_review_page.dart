@@ -322,6 +322,54 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                               const Text(
                                 'บัญชีนี้อ่าน Template องค์กรได้ แต่การบันทึกต้องมีบทบาท owner หรือ admin',
                               ),
+                            if (_selectedCatalogSyncMetadata?.state ==
+                                    ConfigurationSyncState.pendingUpload &&
+                                _selectedCatalogSyncMetadata?.remoteVersion == 0 &&
+                                _selectedCatalogSyncMetadata?.lastErrorCode ==
+                                    'migration_approval_required')
+                              MaterialBanner(
+                                content: Text(
+                                  'พบ Catalog ในอุปกรณ์ ${_visiblePersonalTemplates.length} รายการ '
+                                  'ยังไม่เคยย้ายขึ้นเซิร์ฟเวอร์ ตรวจสอบก่อนอนุมัติได้',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: _loadingPersonalTemplates ||
+                                            !_canPromoteSelectedScope
+                                        ? null
+                                        : _reviewCatalogMigration,
+                                    child: const Text('ตรวจสอบและย้าย Catalog'),
+                                  ),
+                                ],
+                              ),
+                            if (_selectedCatalogSyncMetadata?.state ==
+                                    ConfigurationSyncState.conflict ||
+                                _selectedCatalogSyncMetadata?.state ==
+                                    ConfigurationSyncState.ambiguousWrite)
+                              MaterialBanner(
+                                content: Text(
+                                  _selectedCatalogSyncMetadata?.state ==
+                                          ConfigurationSyncState.ambiguousWrite
+                                      ? 'ผลการบันทึก Catalog ยังไม่แน่ชัด ระบบจะไม่ส่งซ้ำเอง'
+                                      : 'Catalog ในเครื่องและเซิร์ฟเวอร์ไม่ตรงกัน ต้องเลือกข้อมูลที่ต้องการใช้',
+                                ),
+                                actions: [
+                                  if (_selectedCatalogSyncMetadata?.state ==
+                                      ConfigurationSyncState.ambiguousWrite)
+                                    TextButton(
+                                      onPressed: _loadingPersonalTemplates
+                                          ? null
+                                          : _recoverCatalogAmbiguousWrite,
+                                      child: const Text('ตรวจสอบผลการบันทึก'),
+                                    ),
+                                  TextButton(
+                                    onPressed: _loadingPersonalTemplates
+                                        ? null
+                                        : _reviewCatalogConflict,
+                                    child: const Text('เปรียบเทียบและเลือก'),
+                                  ),
+                                ],
+                              ),
                             if (_templateCatalogError != null)
                               Text(
                                 _templateCatalogError!,
@@ -1129,6 +1177,202 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       });
     } finally {
       if (mounted) setState(() => _loadingPersonalTemplates = false);
+    }
+  }
+
+  Future<void> _reviewCatalogMigration() async {
+    final service = widget.workflow.templateCatalogService;
+    if (service == null || !_canPromoteSelectedScope) return;
+    final templates = _visiblePersonalTemplates;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ตรวจสอบ Catalog ก่อนย้าย'),
+        content: SizedBox(
+          width: 520,
+          height: 360,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('จะย้าย Template ${templates.length} รายการในขอบเขตที่เลือก'),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView(
+                  children: [
+                    for (final template in templates)
+                      ListTile(
+                        dense: true,
+                        title: Text(template.title),
+                        subtitle: Text(
+                          '${template.revisions.length} Revision · '
+                          '${template.current.layout.orientation.name}',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const Text('ไม่มีการย้ายข้อมูลจนกว่าจะกดยืนยัน และข้อมูลต้นฉบับในเครื่องจะไม่ถูกลบ'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('ยกเลิก'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('อนุมัติการย้าย'),
+          ),
+        ],
+      ),
+    );
+    if (approved != true || !mounted) return;
+    try {
+      await service.migrateLocalData(
+        scope: _selectedTemplateScope,
+        explicitlyApproved: true,
+      );
+      await _loadPersonalTemplates();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ย้าย Catalog สำเร็จและตรวจสอบการบันทึกกับเซิร์ฟเวอร์แล้ว')),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ย้าย Catalog ไม่สำเร็จ: $error')),
+      );
+    }
+  }
+
+  Future<void> _recoverCatalogAmbiguousWrite() async {
+    final service = widget.workflow.templateCatalogService;
+    if (service == null) return;
+    try {
+      final recovered = await service.recoverAmbiguousWrite(
+        scope: _selectedTemplateScope,
+      );
+      if (recovered) await _loadPersonalTemplates();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            recovered
+                ? 'ยืนยันผลการบันทึก Catalog จากข้อมูลที่อ่านกลับแล้ว'
+                : 'ยังยืนยันผลไม่ได้ ระบบไม่ได้ส่งข้อมูลซ้ำ กรุณาเปรียบเทียบข้อมูลทั้งสองฝั่ง',
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('ตรวจสอบผลการบันทึกไม่สำเร็จ: $error')),
+      );
+    }
+  }
+
+  Future<void> _reviewCatalogConflict() async {
+    final service = widget.workflow.templateCatalogService;
+    if (service == null) return;
+    final List<RosterTemplateRecord> remote;
+    try {
+      final snapshot = await service.loadRemoteSnapshot(
+        scope: _selectedTemplateScope,
+      );
+      remote = snapshot.templates;
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('อ่าน Catalog จากเซิร์ฟเวอร์ไม่สำเร็จ: $error')),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final local = _visiblePersonalTemplates;
+    final choice = await showDialog<_RosterTemplateConflictChoice>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('เปรียบเทียบ Catalog'),
+        content: SizedBox(
+          width: 560,
+          height: 360,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('ในอุปกรณ์นี้: ${local.length} Template'),
+              Text('บนเซิร์ฟเวอร์: ${remote.length} Template'),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView(
+                  children: [
+                    const Text('ในอุปกรณ์', style: TextStyle(fontWeight: FontWeight.w700)),
+                    for (final template in local)
+                      ListTile(
+                        dense: true,
+                        title: Text(template.title),
+                        subtitle: Text('${template.revisions.length} Revision'),
+                      ),
+                    const Divider(),
+                    const Text('บนเซิร์ฟเวอร์', style: TextStyle(fontWeight: FontWeight.w700)),
+                    for (final template in remote)
+                      ListTile(
+                        dense: true,
+                        title: Text(template.title),
+                        subtitle: Text('${template.revisions.length} Revision'),
+                      ),
+                  ],
+                ),
+              ),
+              const Text('เลือกใช้ข้อมูลเซิร์ฟเวอร์ หรือเขียนข้อมูลในเครื่องเป็นเวอร์ชันใหม่'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(
+              dialogContext,
+              _RosterTemplateConflictChoice.useRemote,
+            ),
+            child: const Text('ใช้ข้อมูลเซิร์ฟเวอร์'),
+          ),
+          if (_canPromoteSelectedScope)
+            FilledButton(
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                _RosterTemplateConflictChoice.keepLocal,
+              ),
+              child: const Text('เก็บข้อมูลในเครื่อง'),
+            ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    try {
+      await service.resolveConflict(
+        scope: _selectedTemplateScope,
+        useRemote: choice == _RosterTemplateConflictChoice.useRemote,
+      );
+      await _loadPersonalTemplates();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            choice == _RosterTemplateConflictChoice.useRemote
+                ? 'ใช้ Catalog จากเซิร์ฟเวอร์แล้ว'
+                : 'บันทึก Catalog ในเครื่องเป็นเวอร์ชันใหม่แล้ว',
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('แก้ Conflict ของ Catalog ไม่สำเร็จ: $error')),
+      );
     }
   }
 
