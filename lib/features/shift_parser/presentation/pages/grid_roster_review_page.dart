@@ -21,6 +21,7 @@ import '../../domain/roster_grid_axis_mapping.dart';
 import '../../domain/roster_region_candidate.dart';
 import '../../domain/roster_source_location.dart';
 import '../../domain/roster_template_catalog.dart';
+import '../../../configuration/domain/configuration_sync_metadata.dart';
 import '../../domain/shift_parser_input.dart';
 import '../widgets/roster_image_cell_bounds_editor.dart';
 
@@ -87,6 +88,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   List<RosterTemplateRecord> _personalTemplates = const [];
   List<RosterTemplateRecord> _organizationTemplates = const [];
   List<OrganizationMembership> _organizations = const [];
+  ConfigurationSyncMetadata? _personalSyncMetadata;
+  ConfigurationSyncMetadata? _organizationSyncMetadata;
   String? _selectedOrganizationId;
   String? _loadedTemplateUserNamespace;
   bool _loadingPersonalTemplates = false;
@@ -1006,6 +1009,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
 
   bool get _canPromoteSelectedScope =>
       _selectedOrganization?.canReviewRequests ?? _selectedOrganizationId == null;
+
+  ConfigurationSyncMetadata? get _selectedCatalogSyncMetadata =>
+      _selectedOrganizationId == null
+      ? _personalSyncMetadata
+      : _organizationSyncMetadata;
 
   Future<void> _loadPersonalTemplates() async {
     final service = widget.workflow.templateCatalogService;
