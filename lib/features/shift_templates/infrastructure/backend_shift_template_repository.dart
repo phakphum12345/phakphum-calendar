@@ -22,7 +22,7 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
   BackendShiftTemplateRepository({
     required this.api,
     required this.ownerNamespaceProvider,
-    SharedPreferencesAsync? preferences,
+    SharedPreferences? preferences,
     ConfigurationSyncMetadataStore? metadataStore,
     this.codec = const ShiftTemplateJsonCodec(),
     this.policy = const ConfigurationDocumentSyncPolicy(),
