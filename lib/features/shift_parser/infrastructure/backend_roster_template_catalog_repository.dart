@@ -202,7 +202,7 @@ class BackendRosterTemplateCatalogRepository
                 remoteDigest != metadata.confirmedPayloadDigest)) {
           await _writeMetadata(
             remote.version,
-            metadata?.confirmedPayloadDigest,
+            metadata.confirmedPayloadDigest,
             ConfigurationSyncState.conflict,
             pendingDigest: policy.digest(_payload(savedLocal)),
             errorCode: 'configuration_conflict',
@@ -233,7 +233,7 @@ class BackendRosterTemplateCatalogRepository
         if (error.statusCode == 409) {
           await _writeMetadata(
             metadata?.remoteVersion ?? 0,
-            metadata.confirmedPayloadDigest,
+            metadata?.confirmedPayloadDigest,
             ConfigurationSyncState.conflict,
             pendingDigest: policy.digest(_payload(savedLocal)),
             errorCode: 'configuration_conflict',
