@@ -226,7 +226,7 @@ void main() {
 
     final approved = await repo.migrateLocalData(
       explicitlyApproved: true,
-      expectedTemplates: [sample(id: 'custom-1', code: 'A')],
+      expectedTemplates: local,
     );
     expect(approved, isA<Success<void>>());
     expect(puts, 1);
@@ -386,7 +386,7 @@ void main() {
       }
       return response(document(
         version: 2,
-        payload: jsonDecode(codec.encode([local])),
+        payload: jsonDecode(codec.encode([...remote, local])),
       ));
     });
     final repo = repository(client);
