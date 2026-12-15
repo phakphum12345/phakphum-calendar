@@ -1,0 +1,375 @@
+import 'dart:async';
+import 'dart:convert';
+
+import '../../../core/result/result.dart';
+import '../../configuration/domain/configuration_sync_metadata.dart';
+import '../../configuration/infrastructure/configuration_document_api_client.dart';
+import '../../configuration/infrastructure/configuration_document_sync_policy.dart';
+import '../../configuration/infrastructure/shared_preferences_configuration_sync_metadata_store.dart';
+import '../domain/roster_template_catalog.dart';
+import '../domain/roster_template_catalog_repository.dart';
+import 'shared_preferences_roster_template_catalog_repository.dart';
+
+/// Remote-backed personal roster catalog with an account-scoped offline cache.
+///
+/// The existing local catalog is preserved on a missing remote document. Its
+/// first upload is exposed only through [migrateLocalData] with explicit
+/// approval; ordinary reads and catalog edits never silently migrate it.
+class BackendRosterTemplateCatalogRepository
+    implements RosterTemplateCatalogRepository {
+  BackendRosterTemplateCatalogRepository({
+    required this.api,
+    required this.ownerNamespace,
+    required this.ownerNamespaceProvider,
+    required this.localRepository,
+    ConfigurationSyncMetadataStore? metadataStore,
+    this.codec = const RosterTemplateCatalogCodec(),
+    this.policy = const ConfigurationDocumentSyncPolicy(),
+    DateTime Function()? clock,
+  }) : _metadataStore = metadataStore ??
+           SharedPreferencesConfigurationSyncMetadataStore(),
+       clock = clock ?? DateTime.now;
+
+  static const configKey = 'roster.template-catalog.v1';
+  static final Map<String, Future<void>> _mutationTails = {};
+
+  final ConfigurationDocumentApiClient api;
+  final String ownerNamespace;
+  final String? Function() ownerNamespaceProvider;
+  final RosterTemplateCatalogRepository localRepository;
+  final ConfigurationSyncMetadataStore _metadataStore;
+  final RosterTemplateCatalogCodec codec;
+  final ConfigurationDocumentSyncPolicy policy;
+  final DateTime Function() clock;
+
+  String? get _currentOwner {
+    final value = ownerNamespaceProvider()?.trim();
+    return value == null || value.isEmpty ? null : value;
+  }
+
+  @override
+  Future<RosterTemplateCatalog> load() async {
+    _ensureOwner();
+    final local = await localRepository.load();
+    _ensureOwner();
+    if (!api.isConfigured) return local;
+
+    final ConfigurationDocument remote;
+    try {
+      remote = await api.personal(configKey);
+      _ensureOwner();
+      _validateRemote(remote);
+    } on ConfigurationApiException catch (error) {
+      if (local.templates.isNotEmpty) {
+        await _recordPending(local, error);
+        return local;
+      }
+      rethrow;
+    }
+
+    final metadata = await _readMetadata();
+    final remotePayload = remote.payload;
+    final remoteCatalog = remotePayload == null
+        ? RosterTemplateCatalog(const [])
+        : codec.decode(jsonEncode(remotePayload));
+    final localPayload = local.templates.isEmpty ? null : _payload(local);
+    final decision = policy.reconcile(
+      localPayload: localPayload,
+      remotePayload: remotePayload,
+      remoteVersion: remote.version,
+      lastConfirmedRemoteVersion: metadata?.remoteVersion ?? 0,
+      lastConfirmedRemoteDigest: metadata?.confirmedPayloadDigest,
+      hasPendingLocalChanges:
+          metadata?.state == ConfigurationSyncState.pendingUpload ||
+          metadata?.state == ConfigurationSyncState.ambiguousWrite ||
+          metadata?.state == ConfigurationSyncState.conflict,
+    );
+
+    switch (decision.action) {
+      case ConfigurationReconciliationAction.useEmpty:
+        await _writeMetadata(
+          remote.version,
+          null,
+          ConfigurationSyncState.synchronized,
+        );
+        return local;
+      case ConfigurationReconciliationAction.stageFirstMigration:
+        await _writeMetadata(
+          remote.version,
+          decision.localDigest,
+          ConfigurationSyncState.pendingUpload,
+          pendingDigest: decision.localDigest,
+          errorCode: 'migration_approval_required',
+        );
+        return local;
+      case ConfigurationReconciliationAction.adoptRemote:
+        await localRepository.save(remoteCatalog);
+        _ensureOwner();
+        await _writeMetadata(
+          remote.version,
+          decision.remoteDigest,
+          ConfigurationSyncState.synchronized,
+        );
+        return remoteCatalog;
+      case ConfigurationReconciliationAction.refreshRemote:
+        if (decision.remoteDigest != decision.localDigest) {
+          await localRepository.save(remoteCatalog);
+          _ensureOwner();
+        }
+        await _writeMetadata(
+          remote.version,
+          decision.remoteDigest,
+          ConfigurationSyncState.synchronized,
+        );
+        return remoteCatalog;
+      case ConfigurationReconciliationAction.keepLocalPending:
+        await _writeMetadata(
+          metadata?.remoteVersion ?? remote.version,
+          metadata?.confirmedPayloadDigest,
+          ConfigurationSyncState.pendingUpload,
+          pendingDigest: decision.localDigest,
+        );
+        return local;
+      case ConfigurationReconciliationAction.conflict:
+        await _writeMetadata(
+          remote.version,
+          metadata?.confirmedPayloadDigest,
+          ConfigurationSyncState.conflict,
+          pendingDigest: decision.localDigest,
+          errorCode: 'configuration_conflict',
+        );
+        throw StateError(
+          'Local and remote roster catalogs conflict. Both snapshots were preserved.',
+        );
+    }
+  }
+
+  @override
+  Future<RosterTemplateCatalog> save(RosterTemplateCatalog catalog) async {
+    _ensureOwner();
+    return _withLock(() async {
+      _ensureOwner();
+      final savedLocal = await localRepository.save(catalog);
+      _ensureOwner();
+      if (!api.isConfigured) return savedLocal;
+
+      final metadata = await _readMetadata();
+      if (metadata?.state == ConfigurationSyncState.conflict ||
+          metadata?.state == ConfigurationSyncState.ambiguousWrite) {
+        throw StateError(
+          'Roster catalog synchronization requires conflict or ambiguous-write resolution.',
+        );
+      }
+      if (metadata?.state == ConfigurationSyncState.pendingUpload &&
+          metadata?.remoteVersion == 0 &&
+          metadata?.confirmedPayloadDigest == null &&
+          metadata?.lastErrorCode != null) {
+        // Preserve local edits while an existing catalog awaits explicit migration.
+        return savedLocal;
+      }
+
+      try {
+        final remote = await api.personal(configKey);
+        _ensureOwner();
+        _validateRemote(remote);
+        final remoteDigest = remote.payload == null
+            ? null
+            : policy.digest(remote.payload!);
+        if (metadata != null &&
+            metadata.confirmedPayloadDigest != null &&
+            (remote.version != metadata.remoteVersion ||
+                remoteDigest != metadata.confirmedPayloadDigest)) {
+          await _writeMetadata(
+            remote.version,
+            metadata.confirmedPayloadDigest,
+            ConfigurationSyncState.conflict,
+            pendingDigest: policy.digest(_payload(savedLocal)),
+            errorCode: 'configuration_conflict',
+          );
+          throw StateError('Remote roster catalog changed. Reload before saving.');
+        }
+
+        final payload = _payload(savedLocal);
+        await _writeMetadata(
+          remote.version,
+          metadata?.confirmedPayloadDigest,
+          ConfigurationSyncState.pendingUpload,
+          pendingDigest: policy.digest(payload),
+        );
+        final savedRemote = await api.savePersonal(
+          configKey: configKey,
+          expectedVersion: remote.version,
+          payload: payload,
+        );
+        _ensureOwner();
+        _validateSaved(savedRemote, payload, expectedVersion: remote.version);
+        await _writeMetadata(
+          savedRemote.version,
+          policy.digest(payload),
+          ConfigurationSyncState.synchronized,
+        );
+        return savedLocal;
+      } on ConfigurationApiException catch (error) {
+        if (error.statusCode == 409) {
+          await _writeMetadata(
+            metadata?.remoteVersion ?? 0,
+            metadata?.confirmedPayloadDigest,
+            ConfigurationSyncState.conflict,
+            pendingDigest: policy.digest(_payload(savedLocal)),
+            errorCode: 'configuration_conflict',
+          );
+        } else {
+          await _recordPending(
+            savedLocal,
+            error,
+            ambiguous: error.statusCode == 0,
+          );
+        }
+        rethrow;
+      }
+    });
+  }
+
+  /// Uploads the complete preserved local catalog after explicit approval.
+  Future<void> migrateLocalData({required bool explicitlyApproved}) async {
+    if (!explicitlyApproved) {
+      throw StateError('Explicit user approval is required for roster catalog migration.');
+    }
+    _ensureOwner();
+    await _withLock(() async {
+      final local = await localRepository.load();
+      _ensureOwner();
+      if (local.templates.isEmpty) {
+        throw StateError('There is no local roster catalog to migrate.');
+      }
+      final remote = await api.personal(configKey);
+      _ensureOwner();
+      _validateRemote(remote);
+      if (remote.version != 0 || remote.payload != null) {
+        throw StateError(
+          'The remote roster catalog already exists; first migration is no longer valid.',
+        );
+      }
+      final payload = policy.explicitFirstMigration(
+        localPayload: _payload(local),
+        remoteVersion: remote.version,
+        explicitlyApproved: explicitlyApproved,
+      );
+      try {
+        final saved = await api.savePersonal(
+          configKey: configKey,
+          expectedVersion: 0,
+          payload: payload,
+        );
+        _ensureOwner();
+        _validateSaved(saved, payload, expectedVersion: 0);
+        await _writeMetadata(
+          saved.version,
+          policy.digest(payload),
+          ConfigurationSyncState.synchronized,
+        );
+      } on ConfigurationApiException catch (error) {
+        await _recordPending(
+          local,
+          error,
+          ambiguous: error.statusCode == 0,
+        );
+        rethrow;
+      }
+    });
+  }
+
+  Map<String, Object?> _payload(RosterTemplateCatalog catalog) =>
+      jsonDecode(codec.encode(catalog)) as Map<String, Object?>;
+
+  Future<ConfigurationSyncMetadata?> _readMetadata() => _metadataStore.read(
+    ownerNamespace: ownerNamespace,
+    scopeType: 'personal',
+    scopeId: ownerNamespace,
+    configKey: configKey,
+  );
+
+  Future<void> _writeMetadata(
+    int version,
+    String? confirmedDigest,
+    ConfigurationSyncState state, {
+    String? pendingDigest,
+    String? errorCode,
+  }) => _metadataStore.write(ConfigurationSyncMetadata(
+    ownerNamespace: ownerNamespace,
+    scopeType: 'personal',
+    scopeId: ownerNamespace,
+    configKey: configKey,
+    payloadFormatVersion: RosterTemplateCatalogCodec.formatVersion,
+    remoteVersion: version,
+    state: state,
+    confirmedPayloadDigest: confirmedDigest,
+    pendingPayloadDigest: pendingDigest,
+    lastErrorCode: errorCode,
+    updatedAt: clock().toUtc(),
+  ));
+
+  Future<void> _recordPending(
+    RosterTemplateCatalog catalog,
+    ConfigurationApiException error, {
+    bool ambiguous = false,
+  }) async {
+    final old = await _readMetadata();
+    await _writeMetadata(
+      old?.remoteVersion ?? 0,
+      old?.confirmedPayloadDigest,
+      ambiguous
+          ? ConfigurationSyncState.ambiguousWrite
+          : ConfigurationSyncState.pendingUpload,
+      pendingDigest: policy.digest(_payload(catalog)),
+      errorCode: ambiguous ? 'ambiguous_write' : error.code,
+    );
+  }
+
+  void _validateRemote(ConfigurationDocument document) {
+    if (document.scopeType != 'personal' ||
+        document.configKey != configKey ||
+        document.version < 0 ||
+        (document.version == 0 && document.payload != null) ||
+        (document.version > 0 && document.payload == null)) {
+      throw const FormatException('Invalid remote roster template catalog document.');
+    }
+    if (document.payload != null) codec.decode(jsonEncode(document.payload));
+  }
+
+  void _validateSaved(
+    ConfigurationDocument document,
+    Map<String, Object?> expectedPayload, {
+    required int expectedVersion,
+  }) {
+    _validateRemote(document);
+    if (document.version != expectedVersion + 1 ||
+        document.payload == null ||
+        policy.digest(document.payload!) != policy.digest(expectedPayload)) {
+      throw const FormatException('Roster catalog server read-back does not match the saved snapshot.');
+    }
+  }
+
+  void _ensureOwner() {
+    if (_currentOwner != ownerNamespace.trim()) {
+      throw StateError(
+        'The authenticated account changed during roster catalog synchronization.',
+      );
+    }
+  }
+
+  Future<T> _withLock<T>(Future<T> Function() action) async {
+    final key = ownerNamespace.trim();
+    final previous = _mutationTails[key] ?? Future<void>.value();
+    final completer = Completer<void>();
+    final next = completer.future;
+    _mutationTails[key] = next;
+    await previous;
+    try {
+      return await action();
+    } finally {
+      completer.complete();
+      if (identical(_mutationTails[key], next)) _mutationTails.remove(key);
+    }
+  }
+}
