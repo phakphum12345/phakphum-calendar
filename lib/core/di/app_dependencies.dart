@@ -69,6 +69,7 @@ import '../../features/shift_exchange/presentation/controllers/shift_exchange_co
 import '../../features/shift_templates/application/shift_template_controller.dart';
 import '../../features/shift_parser/application/grid_roster_import_workflow.dart';
 import '../../features/shift_parser/application/roster_template_catalog_service.dart';
+import '../../features/shift_parser/domain/roster_template_catalog.dart';
 import '../../features/shift_parser/data/backend_grid_roster_import_journal_gateway.dart';
 import '../../features/shift_parser/data/roster_analysis_api_client.dart';
 import '../../features/shift_parser/data/grid_roster_bundle_journal.dart';
@@ -418,6 +419,29 @@ class AppDependencies {
             ownerNamespace: userNamespace,
             ownerNamespaceProvider: () => googleAuthService.account?.id,
             localRepository: localRepository,
+          );
+        },
+        scopedRepositoryFactory: (userNamespace, scope) {
+          if (scope.type != RosterTemplateScopeType.organization) {
+            throw StateError('Only organization-scoped catalog documents are supported remotely.');
+          }
+          final api = configurationDocumentApiClient;
+          if (api == null) {
+            throw StateError('Organization roster catalogs require the authenticated Laravel backend.');
+          }
+          final scopedNamespace =
+              '$userNamespace:organization:${scope.scopeId}';
+          final localRepository =
+              SharedPreferencesRosterTemplateCatalogRepository(
+                userNamespace: scopedNamespace,
+              );
+          return BackendRosterTemplateCatalogRepository(
+            api: api,
+            ownerNamespace: userNamespace,
+            ownerNamespaceProvider: () => googleAuthService.account?.id,
+            localRepository: localRepository,
+            scopeType: 'organization',
+            scopeId: scope.scopeId,
           );
         },
       ),
