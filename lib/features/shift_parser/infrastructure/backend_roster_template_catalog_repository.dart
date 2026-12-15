@@ -93,9 +93,12 @@ class BackendRosterTemplateCatalogRepository
         );
         return local;
       case ConfigurationReconciliationAction.stageFirstMigration:
+        // The local digest is pending data, not a server-confirmed digest.
+        // Keeping confirmedPayloadDigest null prevents ordinary saves from
+        // misclassifying the version-zero remote document as a conflict.
         await _writeMetadata(
           remote.version,
-          decision.localDigest,
+          null,
           ConfigurationSyncState.pendingUpload,
           pendingDigest: decision.localDigest,
           errorCode: 'migration_approval_required',
