@@ -179,7 +179,7 @@ void main() {
     expect(promotion.template.scope, organizationScope);
     expect(organizationCatalog.templates.single.scope, organizationScope);
     expect(personalCatalog.templates, isEmpty);
-    expect(organizationRepositories.keys, {'authenticated-user-a:org-42'});
+    expect(organizationRepositories.keys.toSet(), {'authenticated-user-a:org-42'});
   });
 
   test('organization scope fails closed without an authorized repository', () async {
