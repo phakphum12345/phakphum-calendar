@@ -626,7 +626,9 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
           metadata?.remoteVersion == 0 &&
           metadata?.confirmedPayloadDigest == null &&
           metadata?.lastErrorCode != null) {
-        return false;
+        // The local snapshot is durably saved. Remote upload is intentionally
+        // deferred until the user approves the first migration.
+        return true;
       }
       if (metadata?.state == ConfigurationSyncState.conflict ||
           metadata?.state == ConfigurationSyncState.ambiguousWrite) {

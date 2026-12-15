@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/shift_template.dart';
+import 'package:phakphum_calendar/domain/repositories/shift_template_repository.dart';
 import 'package:phakphum_calendar/features/configuration/infrastructure/configuration_document_api_client.dart';
 import 'package:phakphum_calendar/features/configuration/domain/configuration_sync_metadata.dart';
 import 'package:phakphum_calendar/features/configuration/infrastructure/shared_preferences_configuration_sync_metadata_store.dart';
@@ -53,6 +54,7 @@ void main() {
   BackendShiftTemplateRepository repository(
     MockClient httpClient, {
     String? Function()? accountProvider,
+    ShiftTemplateRepository? legacyRepository,
   }) {
     final api = ConfigurationDocumentApiClient(
       baseUrl: 'https://calendar.example.test',
@@ -62,6 +64,7 @@ void main() {
     return BackendShiftTemplateRepository(
       api: api,
       ownerNamespaceProvider: accountProvider ?? () => owner,
+      legacyRepository: legacyRepository,
       metadataStore: SharedPreferencesConfigurationSyncMetadataStore(),
     );
   }
@@ -152,7 +155,10 @@ void main() {
     final client = MockClient((request) async {
       fail('A stale migration preview must be rejected before network access.');
     });
-    final repo = repository(client);
+    final repo = repository(
+      client,
+      legacyRepository: _MemoryShiftTemplateRepository(const []),
+    );
     final candidate = await repo.loadMigrationCandidate();
     final reviewed = (candidate as Success<List<ShiftTemplate>>).value;
     final preferences = await SharedPreferences.getInstance();
@@ -175,12 +181,13 @@ void main() {
     SharedPreferences.setMockInitialValues({
       localKey: codec.encode([sample(id: 'account-local', code: 'A')]),
     });
-    await SharedPreferencesAsync().setString(
-      SharedPreferencesShiftTemplateRepository.storageKey,
-      codec.encode([sample(id: 'legacy-local', code: 'L')]),
-    );
     final client = MockClient((request) async => response(document()));
-    final repo = repository(client);
+    final repo = repository(
+      client,
+      legacyRepository: _MemoryShiftTemplateRepository([
+        sample(id: 'legacy-local', code: 'L'),
+      ]),
+    );
 
     final candidate = await repo.loadMigrationCandidate();
 
@@ -206,7 +213,10 @@ void main() {
       }
       return response(document());
     });
-    final repo = repository(client);
+    final repo = repository(
+      client,
+      legacyRepository: _MemoryShiftTemplateRepository(const []),
+    );
 
     final denied = await repo.migrateLocalData(
       explicitlyApproved: false,
@@ -369,7 +379,7 @@ void main() {
         throw const SocketException('connection lost after request');
       }
       gets++;
-      if (gets == 1) {
+      if (gets <= 2) {
         return response(document(
           version: 1,
           payload: jsonDecode(codec.encode(remote)),
@@ -425,4 +435,33 @@ void main() {
     ), isNull);
     client.close();
   });
+}
+
+
+class _MemoryShiftTemplateRepository implements ShiftTemplateRepository {
+  _MemoryShiftTemplateRepository(List<ShiftTemplate> values)
+      : _values = List<ShiftTemplate>.of(values);
+
+  List<ShiftTemplate> _values;
+
+  @override
+  Future<Result<List<ShiftTemplate>>> findAll({bool activeOnly = true}) async =>
+      Success(List.unmodifiable(_values.where((item) => !activeOnly || item.active)));
+
+  @override
+  Future<Result<ShiftTemplate?>> findById(String id) async =>
+      Success(_values.where((item) => item.id == id).firstOrNull);
+
+  @override
+  Future<Result<ShiftTemplate>> save(ShiftTemplate template) async {
+    final index = _values.indexWhere((item) => item.id == template.id);
+    if (index < 0) { _values.add(template); } else { _values[index] = template; }
+    return Success(template);
+  }
+
+  @override
+  Future<Result<void>> delete(String id) async {
+    _values = _values.where((item) => item.id != id).toList();
+    return const Success<void>(null);
+  }
 }

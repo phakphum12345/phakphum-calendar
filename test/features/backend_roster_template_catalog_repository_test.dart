@@ -424,7 +424,7 @@ void main() {
         throw const SocketException('connection lost after request');
       }
       gets++;
-      if (gets == 1) {
+      if (gets <= 2) {
         return response(document(
           version: 1,
           payload: jsonDecode(codec.encode(remoteCatalog)),

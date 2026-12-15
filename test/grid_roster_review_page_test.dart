@@ -1713,10 +1713,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Template ส่วนตัวในอุปกรณ์นี้ (ใช้เป็นคำแนะนำเท่านั้น)'),
+        find.text('Template ส่วนตัว (ใช้เป็นคำแนะนำเท่านั้น)'),
         findsOneWidget,
       );
-      final saveLayout = find.text('บันทึกโครงสร้างนี้เป็น Template ส่วนตัวในอุปกรณ์นี้');
+      final saveLayout = find.text('บันทึกโครงสร้างนี้เป็น Template ส่วนตัว');
       final reviewList = find.byKey(
         const ValueKey('grid-roster-review-list'),
       );
@@ -1735,7 +1735,7 @@ void main() {
         await tester.tap(saveLayout);
         await tester.pumpAndSettle();
         expect(
-          find.text('บันทึก Layout เป็น Template ส่วนตัวในอุปกรณ์นี้'),
+          find.text('บันทึก Layout เป็น Template ส่วนตัว'),
           findsOneWidget,
         );
       }
@@ -1750,7 +1750,7 @@ void main() {
       await openTemplateDialog();
       final approval = find.text(
         'ยืนยันว่าตรวจโครงสร้างจากต้นฉบับนี้แล้ว '
-        'และอนุญาตให้บันทึกไว้เป็น Template ส่วนตัวในอุปกรณ์นี้',
+        'และอนุญาตให้บันทึกไว้เป็น Template ส่วนตัว',
       );
       await tester.tap(approval);
       await tester.pumpAndSettle();
