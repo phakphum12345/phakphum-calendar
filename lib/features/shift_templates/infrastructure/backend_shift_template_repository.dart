@@ -388,6 +388,187 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
     });
   }
 
+  /// Reads the latest remote snapshot for an explicit conflict comparison.
+  Future<Result<List<ShiftTemplate>>> loadRemoteSnapshot() async {
+    final owner = _owner;
+    if (owner == null) {
+      return const PersistenceFailure('กรุณาเข้าสู่ระบบก่อนตรวจสอบการตั้งค่าเวร');
+    }
+    try {
+      final remote = await api.personal(configKey);
+      _ensureOwner(owner);
+      _validateRemote(remote);
+      final values = remote.payload == null
+          ? const <ShiftTemplate>[]
+          : codec.decode(jsonEncode(remote.payload));
+      return Success(_filter(values, false));
+    } on ConfigurationApiException catch (error, stackTrace) {
+      return NetworkFailure(
+        error.message,
+        statusCode: error.statusCode == 0 ? null : error.statusCode,
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    } on Object catch (error, stackTrace) {
+      return PersistenceFailure(
+        'ไม่สามารถอ่านข้อมูลเวรจากเซิร์ฟเวอร์เพื่อเปรียบเทียบได้',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// Resolves a conflict only after an explicit user choice.
+  /// Keeping local performs one fresh CAS write; using remote replaces only
+  /// the account-scoped cache after validating the current remote document.
+  Future<Result<void>> resolveConflict({required bool useRemote}) async {
+    final owner = _owner;
+    if (owner == null) {
+      return const PersistenceFailure('กรุณาเข้าสู่ระบบก่อนแก้ไข Conflict');
+    }
+    return _withLock(owner, () async {
+      final metadata = await _readMetadata(owner);
+      if (metadata?.state != ConfigurationSyncState.conflict &&
+          metadata?.state != ConfigurationSyncState.ambiguousWrite) {
+        return const ValidationFailure('ไม่มี Conflict หรือ Ambiguous Write ที่รอการตัดสินใจ');
+      }
+      try {
+        final remote = await api.personal(configKey);
+        _ensureOwner(owner);
+        _validateRemote(remote);
+        if (useRemote) {
+          final remoteValues = remote.payload == null
+              ? const <ShiftTemplate>[]
+              : codec.decode(jsonEncode(remote.payload));
+          await _writeCache(owner, remoteValues);
+          _ensureOwner(owner);
+          await _writeMetadata(
+            owner,
+            remote.version,
+            remote.payload == null ? null : policy.digest(remote.payload!),
+            ConfigurationSyncState.synchronized,
+          );
+          return const Success<void>(null);
+        }
+
+        if (remote.version == 0 &&
+            remote.payload == null &&
+            metadata?.lastErrorCode == 'migration_approval_required') {
+          return const ValidationFailure(
+            'ข้อมูลนี้ยังอยู่ในขั้นรออนุมัติย้ายข้อมูลครั้งแรก กรุณาใช้ขั้นตอนย้ายข้อมูลแทนการแก้ Conflict',
+          );
+        }
+        final local = await _readCache(owner);
+        if (local case Failure<List<ShiftTemplate>>()) {
+          return PersistenceFailure(local.message, cause: local);
+        }
+        final localValues = (local as Success<List<ShiftTemplate>>).value;
+        final payload = _payload(localValues);
+        final saved = await api.savePersonal(
+          configKey: configKey,
+          expectedVersion: remote.version,
+          payload: payload,
+        );
+        _ensureOwner(owner);
+        _validateSaved(saved, payload, expectedVersion: remote.version);
+        await _writeMetadata(
+          owner,
+          saved.version,
+          policy.digest(payload),
+          ConfigurationSyncState.synchronized,
+        );
+        return const Success<void>(null);
+      } on ConfigurationApiException catch (error, stackTrace) {
+        if (error.statusCode == 409) {
+          final latest = await _readMetadata(owner);
+          await _writeMetadata(
+            owner,
+            latest?.remoteVersion ?? 0,
+            latest?.confirmedPayloadDigest,
+            ConfigurationSyncState.conflict,
+            pendingDigest: latest?.pendingPayloadDigest,
+            errorCode: 'configuration_conflict',
+          );
+        } else if (error.statusCode == 0) {
+          final local = await _readCache(owner);
+          if (local case Success<List<ShiftTemplate>>(value: final values)) {
+            await _recordPending(owner, values, error, ambiguous: true);
+          }
+        }
+        return NetworkFailure<void>(
+          error.message,
+          statusCode: error.statusCode == 0 ? null : error.statusCode,
+          cause: error,
+          stackTrace: stackTrace,
+        );
+      } on Object catch (error, stackTrace) {
+        return PersistenceFailure(
+          'ไม่สามารถแก้ Conflict ของการตั้งค่าเวรได้',
+          cause: error,
+          stackTrace: stackTrace,
+        );
+      }
+    });
+  }
+
+  /// Reconciles an ambiguous PUT by reading the server; it never retries a write.
+  Future<Result<void>> recoverAmbiguousWrite() async {
+    final owner = _owner;
+    if (owner == null) {
+      return const PersistenceFailure('กรุณาเข้าสู่ระบบก่อนตรวจสอบผลการบันทึก');
+    }
+    final metadata = await _readMetadata(owner);
+    if (metadata?.state != ConfigurationSyncState.ambiguousWrite ||
+        metadata?.pendingPayloadDigest == null) {
+      return const ValidationFailure('ไม่มีการบันทึกที่ไม่ทราบผลให้ตรวจสอบ');
+    }
+    try {
+      final remote = await api.personal(configKey);
+      _ensureOwner(owner);
+      _validateRemote(remote);
+      final remoteDigest = remote.payload == null
+          ? null
+          : policy.digest(remote.payload!);
+      if (remoteDigest != metadata!.pendingPayloadDigest) {
+        return const ValidationFailure(
+          'เซิร์ฟเวอร์ยังไม่ยืนยันข้อมูลชุดที่ค้างอยู่ ระบบจะไม่ส่งซ้ำอัตโนมัติ กรุณาเปรียบเทียบข้อมูลทั้งสองฝั่ง',
+        );
+      }
+      final local = await _readCache(owner);
+      if (local case Failure<List<ShiftTemplate>>()) {
+        return PersistenceFailure(local.message, cause: local);
+      }
+      final localDigest = policy.digest(
+        _payload((local as Success<List<ShiftTemplate>>).value),
+      );
+      if (localDigest != metadata.pendingPayloadDigest) {
+        return const ValidationFailure(
+          'ข้อมูลในเครื่องเปลี่ยนไปจากรายการที่ส่งครั้งก่อน ต้องตรวจสอบก่อนยืนยัน',
+        );
+      }
+      await _writeMetadata(
+        owner,
+        remote.version,
+        remoteDigest,
+        ConfigurationSyncState.synchronized,
+      );
+      return const Success<void>(null);
+    } on ConfigurationApiException catch (error, stackTrace) {
+      return NetworkFailure(
+        error.message,
+        statusCode: error.statusCode == 0 ? null : error.statusCode,
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    } on Object catch (error, stackTrace) {
+      return PersistenceFailure(
+        'ไม่สามารถตรวจสอบผลการบันทึกที่ไม่ทราบผลได้',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
   Future<bool> _syncExplicitEdit(
     String owner,
     List<ShiftTemplate> values,
