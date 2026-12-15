@@ -30,6 +30,7 @@ import '../../features/employees/infrastructure/google_employee_sync_service.dar
 import '../../features/google_drive/infrastructure/google_drive_gateway.dart';
 import '../../features/employees/presentation/controllers/employee_directory_controller.dart';
 import '../../features/employees/infrastructure/shared_preferences_employee_repository.dart';
+import '../../features/employees/infrastructure/backend_employee_repository.dart';
 import '../../features/calendar_engine/application/calendar_sync_plan_builder.dart';
 import '../../features/calendar_engine/application/resilient_calendar_sync_executor.dart';
 import '../../features/calendar_engine/application/resume_sync_service.dart';
@@ -191,8 +192,7 @@ class AppDependencies {
        reportOutputGateway =
            reportOutputGateway ?? const PrintingReportOutputGateway(),
        reportClock = reportClock ?? DateTime.now,
-       employeeRepository =
-           employeeRepository ?? SharedPreferencesEmployeeRepository(),
+       _providedEmployeeRepository = employeeRepository,
        _providedShiftTemplateRepository = shiftTemplateRepository,
        _providedScheduleRepository = scheduleRepository,
        workflowMessageProvider =
@@ -237,7 +237,19 @@ class AppDependencies {
   final DateTime Function() reportClock;
   final String? Function(String key) workflowMessageProvider;
 
-  final EmployeeRepository employeeRepository;
+  final EmployeeRepository? _providedEmployeeRepository;
+  late final EmployeeRepository employeeRepository =
+      _providedEmployeeRepository ?? _createDefaultEmployeeRepository();
+
+  EmployeeRepository _createDefaultEmployeeRepository() {
+    final api = configurationDocumentApiClient;
+    if (api == null) return SharedPreferencesEmployeeRepository();
+    return BackendEmployeeRepository(
+      api: api,
+      ownerNamespaceProvider: () => googleAuthService.account?.id,
+    );
+  }
+
   final ShiftTemplateRepository? _providedShiftTemplateRepository;
 
   /// Shared authenticated configuration client for personal configuration documents.
