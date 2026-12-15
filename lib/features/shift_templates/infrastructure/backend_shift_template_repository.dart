@@ -40,20 +40,18 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
 
   final ConfigurationDocumentApiClient api;
   final String? Function() ownerNamespaceProvider;
-  final SharedPreferencesAsync? _providedPreferences;
+  final SharedPreferences? _providedPreferences;
   final ConfigurationSyncMetadataStore _metadataStore;
   final ShiftTemplateRepository _legacyRepository;
   final ShiftTemplateJsonCodec codec;
   final ConfigurationDocumentSyncPolicy policy;
   final DateTime Function() clock;
 
-  Future<SharedPreferencesAsync>? _preferencesFuture;
+  Future<SharedPreferences>? _preferencesFuture;
 
-  Future<SharedPreferencesAsync> get _preferences async =>
+  Future<SharedPreferences> get _preferences async =>
       _providedPreferences ??
-      (_preferencesFuture ??= Future<SharedPreferencesAsync>.value(
-        SharedPreferencesAsync(),
-      ));
+      (_preferencesFuture ??= SharedPreferences.getInstance());
 
   String? get _owner {
     final value = ownerNamespaceProvider()?.trim();
@@ -421,7 +419,7 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
 
   Future<Result<List<ShiftTemplate>>> _readCache(String owner) async {
     try {
-      final source = await (await _preferences).getString(_cacheKey(owner));
+      final source = (await _preferences).getString(_cacheKey(owner));
       return Success(source == null ? const [] : codec.decode(source));
     } on Object catch (error, stackTrace) {
       return PersistenceFailure(
@@ -437,7 +435,7 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
     final key = _cacheKey(owner);
     final encoded = codec.encode(values);
     await store.setString(key, encoded);
-    final readBack = await store.getString(key);
+    final readBack = store.getString(key);
     if (readBack != encoded) {
       throw StateError('Shift-template cache read-back failed.');
     }
