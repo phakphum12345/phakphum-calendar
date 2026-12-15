@@ -10,6 +10,7 @@ import 'package:phakphum_calendar/domain/entities/employee.dart';
 import 'package:phakphum_calendar/domain/repositories/employee_repository.dart';
 import 'package:phakphum_calendar/features/configuration/infrastructure/configuration_document_api_client.dart';
 import 'package:phakphum_calendar/features/employees/infrastructure/backend_employee_repository.dart';
+import 'package:phakphum_calendar/features/employees/infrastructure/employee_json_codec.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -245,8 +246,11 @@ void main() {
           idTokenProvider: () async => 'token',
           httpClient: MockClient((request) async {
             if (request.method == 'GET') {
+              final payload = Map<String, Object?>.from(
+                jsonDecode(const EmployeeJsonCodec().encode([employee])) as Map,
+              );
               return http.Response(
-                jsonEncode({'data': document(version: 0)}),
+                jsonEncode({'data': document(version: 1, payload: payload)}),
                 200,
               );
             }
@@ -261,8 +265,11 @@ void main() {
           ownerNamespaceProvider: () => 'account-1',
         );
         final saved = await repository.saveAll([employee]);
-        expect(saved, isA<PersistenceFailure<List<Employee>>>());
-        expect(saved.message, contains('ยืนยันการย้ายข้อมูลก่อน'));
+        expect(saved, isA<NetworkFailure<List<Employee>>>());
+        expect(
+          (saved as NetworkFailure<List<Employee>>).statusCode,
+          statusCode,
+        );
         client.close();
       }
     });
