@@ -144,6 +144,51 @@ void main() {
     );
   });
 
+  test('organization catalogs use an isolated scoped repository', () async {
+    final organizationRepositories = <String, _MemoryCatalogRepository>{};
+    final scopedService = RosterTemplateCatalogService(
+      userNamespaceProvider: () => activeUser,
+      repositoryFactory: (namespace) => repositories.putIfAbsent(
+        namespace,
+        _MemoryCatalogRepository.new,
+      ),
+      scopedRepositoryFactory: (namespace, scope) =>
+          organizationRepositories.putIfAbsent(
+        '$namespace:${scope.scopeId}',
+        () => _MemoryCatalogRepository(RosterTemplateCatalog(const [])),
+      ),
+      clock: () => DateTime.utc(2026, 12, 9, 12),
+    );
+    const organizationScope = RosterTemplateScope(
+      type: RosterTemplateScopeType.organization,
+      scopeId: 'org-42',
+    );
+
+    final promotion = await scopedService.promoteReviewedSection(
+      section: _section(),
+      sourceFingerprint: 'organization-source',
+      title: 'Organization layout',
+      explicitlyApproved: true,
+      scope: organizationScope,
+    );
+    final organizationCatalog = await scopedService.loadOrganizationCatalog(
+      organizationId: 'org-42',
+    );
+    final personalCatalog = await scopedService.loadPersonalCatalog();
+
+    expect(promotion.template.scope, organizationScope);
+    expect(organizationCatalog.templates.single.scope, organizationScope);
+    expect(personalCatalog.templates, isEmpty);
+    expect(organizationRepositories.keys, {'authenticated-user-a:org-42'});
+  });
+
+  test('organization scope fails closed without an authorized repository', () async {
+    await expectLater(
+      service.loadOrganizationCatalog(organizationId: 'org-42'),
+      throwsStateError,
+    );
+  });
+
   test('semantic duplicate promotion does not create another template', () async {
     final section = _section();
     final first = await service.promoteReviewedSection(
