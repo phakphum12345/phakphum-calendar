@@ -312,7 +312,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('ตรวจสอบข้อมูลเดิมไม่สำเร็จ: ${error}')),
+        SnackBar(content: Text('ตรวจสอบข้อมูลเดิมไม่สำเร็จ: $error')),
       );
     }
   }

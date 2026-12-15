@@ -163,7 +163,7 @@ class EmployeeDirectoryController extends ChangeNotifier {
       }
       return result.isSuccess;
     } catch (error) {
-      _error = 'ย้ายทำเนียบพนักงานไม่สำเร็จ: ' + error.toString();
+      _error = 'ย้ายทำเนียบพนักงานไม่สำเร็จ: ${error}';
       return false;
     } finally {
       _loading = false;
