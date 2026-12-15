@@ -499,7 +499,7 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
 
         if (remote.version == 0 &&
             remote.payload == null &&
-            metadata?.lastErrorCode == 'migration_approval_required') {
+            metadata.lastErrorCode == 'migration_approval_required') {
           return const ValidationFailure(
             'ข้อมูลนี้ยังอยู่ในขั้นรออนุมัติย้ายข้อมูลครั้งแรก กรุณาใช้ขั้นตอนย้ายข้อมูลแทนการแก้ Conflict',
           );
