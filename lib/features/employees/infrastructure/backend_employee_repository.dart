@@ -70,8 +70,11 @@ class BackendEmployeeRepository implements EmployeeRepository {
       );
     }
     final cached = await _readCache(owner);
+    _ensureOwner(owner);
     if (cached case Failure<List<Employee>>()) return cached;
     final local = (cached as Success<List<Employee>>).value;
+    final hasLocalCache = await _hasCache(owner);
+    _ensureOwner(owner);
     if (!api.isConfigured) return Success(_filter(local, activeOnly));
 
     final ConfigurationDocument remote;
@@ -102,6 +105,7 @@ class BackendEmployeeRepository implements EmployeeRepository {
     }
 
     final metadata = await _readMetadata(owner);
+    _ensureOwner(owner);
     if (metadata?.state == ConfigurationSyncState.conflict ||
         metadata?.state == ConfigurationSyncState.ambiguousWrite) {
       return Success(_filter(local, activeOnly));
@@ -110,7 +114,7 @@ class BackendEmployeeRepository implements EmployeeRepository {
     final remoteEmployees = remote.payload == null
         ? const <Employee>[]
         : codec.decode(jsonEncode(remote.payload));
-    final localPayload = local.isEmpty ? null : _payload(local);
+    final localPayload = hasLocalCache ? _payload(local) : null;
     final decision = policy.reconcile(
       localPayload: localPayload,
       remotePayload: remote.payload,
@@ -264,6 +268,7 @@ class BackendEmployeeRepository implements EmployeeRepository {
       }
 
       final metadata = await _readMetadata(owner);
+      _ensureOwner(owner);
       if (remote.version == 0) {
         await _writeMetadata(
           owner,
@@ -389,10 +394,13 @@ class BackendEmployeeRepository implements EmployeeRepository {
       return const PersistenceFailure('กรุณาเข้าสู่ระบบก่อนตรวจสอบข้อมูลเดิม');
     }
     final cached = await _readCache(owner);
+    _ensureOwner(owner);
     if (cached case Failure<List<Employee>>()) return cached;
     final values = (cached as Success<List<Employee>>).value;
     if (values.isNotEmpty) return Success(values);
-    return _legacyRepository.findAll(activeOnly: false);
+    final legacy = await _legacyRepository.findAll(activeOnly: false);
+    _ensureOwner(owner);
+    return legacy;
   }
 
   /// Migrates the exact previewed local snapshot to an empty remote document.
@@ -408,12 +416,14 @@ class BackendEmployeeRepository implements EmployeeRepository {
       return const PersistenceFailure('กรุณาเข้าสู่ระบบก่อนย้ายข้อมูล');
     }
     final cached = await _readCache(owner);
+    _ensureOwner(owner);
     if (cached case Failure<List<Employee>>()) {
       return PersistenceFailure(cached.message, cause: cached);
     }
     var source = (cached as Success<List<Employee>>).value;
     if (source.isEmpty) {
       final legacy = await _legacyRepository.findAll(activeOnly: false);
+      _ensureOwner(owner);
       if (legacy case Failure<List<Employee>>()) {
         return PersistenceFailure(legacy.message, cause: legacy);
       }
@@ -585,6 +595,11 @@ class BackendEmployeeRepository implements EmployeeRepository {
         stackTrace: stackTrace,
       );
     }
+  }
+
+  Future<bool> _hasCache(String owner) async {
+    final preferences = await _preferences;
+    return preferences.containsKey(_cacheKey(owner));
   }
 
   Future<void> _writeCache(String owner, List<Employee> employees) async {

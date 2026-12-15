@@ -152,6 +152,54 @@ void main() {
       client.close();
     });
 
+    test('persists an intentionally empty directory instead of restoring deleted rows', () async {
+      var version = 0;
+      Map<String, Object?>? remotePayload;
+      var puts = 0;
+      final client = ConfigurationDocumentApiClient(
+        baseUrl: 'https://calendar.example.test',
+        idTokenProvider: () async => 'token',
+        httpClient: MockClient((request) async {
+          if (request.method == 'PUT') {
+            puts++;
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            expect(body['expected_version'], version);
+            version++;
+            remotePayload = Map<String, Object?>.from(body['payload'] as Map);
+          }
+          return http.Response(
+            jsonEncode({
+              'data': document(version: version, payload: remotePayload),
+            }),
+            200,
+          );
+        }),
+      );
+      final repository = BackendEmployeeRepository(
+        api: client,
+        ownerNamespaceProvider: () => 'account-1',
+        legacyRepository: _MemoryEmployeeRepository([employee]),
+      );
+
+      final initial = await repository.findAll(activeOnly: false);
+      expect((initial as Success<List<Employee>>).value, isEmpty);
+      final migrationCandidate = await repository.loadMigrationCandidate();
+      final migrated = await repository.migrateLocalData(
+        expectedEmployees:
+            (migrationCandidate as Success<List<Employee>>).value,
+        explicitlyApproved: true,
+      );
+      expect(migrated, isA<Success<List<Employee>>>());
+
+      final deleted = await repository.saveAll(const []);
+      expect(deleted, isA<Success<List<Employee>>>());
+      final reloaded = await repository.findAll(activeOnly: false);
+      expect((reloaded as Success<List<Employee>>).value, isEmpty);
+      expect(puts, 2);
+      expect(remotePayload!['employees'], isEmpty);
+      client.close();
+    });
+
     test('separates local caches by authenticated account', () async {
       var owner = 'account-a';
       final client = ConfigurationDocumentApiClient(
