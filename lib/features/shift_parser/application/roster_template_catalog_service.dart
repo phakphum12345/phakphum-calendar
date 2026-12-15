@@ -72,6 +72,7 @@ class RosterTemplateCatalogService {
   }) async {
     final userNamespace = _requireUserNamespace();
     final resolvedScope = _scopeForUser(userNamespace, scope);
+    await _ensureScopeMembership(userNamespace, resolvedScope);
     final catalog = await _repositoryForScope(userNamespace, resolvedScope).load();
     _ensureUserNamespaceUnchanged(userNamespace);
     return RosterTemplateCatalog(catalog.visibleTo(resolvedScope));
@@ -82,6 +83,7 @@ class RosterTemplateCatalogService {
   }) async {
     final userNamespace = _requireUserNamespace();
     final resolvedScope = _scopeForUser(userNamespace, scope);
+    await _ensureScopeMembership(userNamespace, resolvedScope);
     final repository = _repositoryForScope(userNamespace, resolvedScope);
     if (repository is! BackendRosterTemplateCatalogRepository) return null;
     final metadata = await repository.loadSyncMetadata();
@@ -94,6 +96,7 @@ class RosterTemplateCatalogService {
   }) async {
     final userNamespace = _requireUserNamespace();
     final resolvedScope = _scopeForUser(userNamespace, scope);
+    await _ensureScopeMembership(userNamespace, resolvedScope);
     final repository = _repositoryForScope(userNamespace, resolvedScope);
     if (repository is! BackendRosterTemplateCatalogRepository) {
       throw StateError('Remote conflict comparison requires the Laravel backend.');
@@ -109,6 +112,7 @@ class RosterTemplateCatalogService {
   }) async {
     final userNamespace = _requireUserNamespace();
     final resolvedScope = _scopeForUser(userNamespace, scope);
+    await _ensureScopeMembership(userNamespace, resolvedScope);
     final repository = _repositoryForScope(userNamespace, resolvedScope);
     if (repository is! BackendRosterTemplateCatalogRepository) {
       throw StateError('Roster catalog migration requires the Laravel backend.');
@@ -126,6 +130,7 @@ class RosterTemplateCatalogService {
   }) async {
     final userNamespace = _requireUserNamespace();
     final resolvedScope = _scopeForUser(userNamespace, scope);
+    await _ensureScopeMembership(userNamespace, resolvedScope);
     final repository = _repositoryForScope(userNamespace, resolvedScope);
     if (repository is! BackendRosterTemplateCatalogRepository) {
       throw StateError('Roster catalog conflict resolution requires the Laravel backend.');
@@ -139,6 +144,7 @@ class RosterTemplateCatalogService {
   }) async {
     final userNamespace = _requireUserNamespace();
     final resolvedScope = _scopeForUser(userNamespace, scope);
+    await _ensureScopeMembership(userNamespace, resolvedScope);
     final repository = _repositoryForScope(userNamespace, resolvedScope);
     if (repository is! BackendRosterTemplateCatalogRepository) {
       throw StateError('Roster catalog recovery requires the Laravel backend.');
@@ -202,6 +208,7 @@ class RosterTemplateCatalogService {
         reviewedAt: reviewedAt,
       );
       final resolvedScope = _scopeForUser(userNamespace, scope);
+      await _ensureScopeMembership(userNamespace, resolvedScope);
       final catalogRepository = _repositoryForScope(userNamespace, resolvedScope);
       final catalog = await catalogRepository.load();
       _ensureUserNamespaceUnchanged(userNamespace);
@@ -308,6 +315,24 @@ class RosterTemplateCatalogService {
         throw StateError('This roster catalog scope is not supported by the current backend API.');
     }
     return scope;
+  }
+
+  Future<void> _ensureScopeMembership(
+    String userNamespace,
+    RosterTemplateScope scope,
+  ) async {
+    if (scope.type != RosterTemplateScopeType.organization) return;
+    final provider = organizationMembershipsProvider;
+    if (provider == null) {
+      throw StateError('Organization membership could not be verified.');
+    }
+    final memberships = await provider();
+    _ensureUserNamespaceUnchanged(userNamespace);
+    if (!memberships.any((membership) => membership.id == scope.scopeId)) {
+      throw StateError(
+        'บัญชีนี้ไม่มีสิทธิ์เข้าถึง Catalog ขององค์กรที่เลือกแล้ว',
+      );
+    }
   }
 
   RosterTemplateCatalogRepository _repositoryForScope(
