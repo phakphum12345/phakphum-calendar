@@ -284,6 +284,58 @@ void main() {
     client.close();
   });
 
+  test('migrates organization catalog through organization CAS endpoint', () async {
+    const organizationId = 'org-migrate';
+    final localCatalog = catalog(
+      scopeType: RosterTemplateScopeType.organization,
+      scopeId: organizationId,
+    );
+    final local = MemoryRosterTemplateCatalogRepository(localCatalog);
+    var getCount = 0;
+    var putCount = 0;
+    final client = MockClient((request) async {
+      if (request.method == 'GET') {
+        getCount++;
+        expect(request.url.path, contains('/organizations/$organizationId/configuration/'));
+        return response(document(
+          scopeType: 'organization',
+          scopeId: organizationId,
+        ));
+      }
+      putCount++;
+      expect(request.method, 'PUT');
+      expect(request.url.path, contains('/organizations/$organizationId/configuration/'));
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['expected_version'], 0);
+      return response(document(
+        version: 1,
+        payload: body['payload'],
+        scopeType: 'organization',
+        scopeId: organizationId,
+      ));
+    });
+    final repository = createRepository(
+      client,
+      local,
+      scopeType: 'organization',
+      scopeId: organizationId,
+    );
+
+    await repository.migrateLocalData(explicitlyApproved: true);
+
+    expect(getCount, 1);
+    expect(putCount, 1);
+    final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'organization',
+      scopeId: organizationId,
+      configKey: BackendRosterTemplateCatalogRepository.configKey,
+    );
+    expect(metadata?.state, ConfigurationSyncState.synchronized);
+    expect(metadata?.remoteVersion, 1);
+    client.close();
+  });
+
   test('does not expose cached organization catalog after membership is revoked', () async {
     const organizationId = 'org-revoked';
     final localCatalog = catalog(
