@@ -1030,6 +1030,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         );
       }
       final catalog = await service.loadPersonalCatalog();
+      final personalMetadata = await service.loadSyncMetadata();
       List<OrganizationMembership> organizations = const [];
       String? organizationsError;
       try {
@@ -1049,12 +1050,14 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           organizations.any((organization) => organization.id == selectedId);
       setState(() {
         _personalTemplates = catalog.templates;
+        _personalSyncMetadata = personalMetadata;
         _organizations = organizations;
         _templateCatalogError = organizationsError;
         _loadedTemplateUserNamespace = requestedNamespace;
         if (!selectedStillAvailable) {
           _selectedOrganizationId = null;
           _organizationTemplates = const [];
+          _organizationSyncMetadata = null;
         }
       });
       if (selectedStillAvailable && selectedId != null) {
@@ -1078,6 +1081,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     setState(() {
       _selectedOrganizationId = organizationId;
       _organizationTemplates = const [];
+      _organizationSyncMetadata = null;
       _templateCatalogError = null;
     });
     if (organizationId != null) {
@@ -1095,9 +1099,14 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       _templateCatalogError = null;
     });
     try {
+      final scope = RosterTemplateScope(
+        type: RosterTemplateScopeType.organization,
+        scopeId: organizationId,
+      );
       final catalog = await service.loadOrganizationCatalog(
         organizationId: organizationId,
       );
+      final metadata = await service.loadSyncMetadata(scope: scope);
       if (!mounted) return;
       if (service.authenticatedUserNamespace != requestedNamespace ||
           _selectedOrganizationId != organizationId ||
@@ -1108,12 +1117,14 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       }
       setState(() {
         _organizationTemplates = catalog.templates;
+        _organizationSyncMetadata = metadata;
         _loadedTemplateUserNamespace = requestedNamespace;
       });
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
         _organizationTemplates = const [];
+        _organizationSyncMetadata = null;
         _templateCatalogError = error.toString();
       });
     } finally {
