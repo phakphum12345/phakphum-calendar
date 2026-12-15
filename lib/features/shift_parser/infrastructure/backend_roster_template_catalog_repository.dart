@@ -159,9 +159,9 @@ class BackendRosterTemplateCatalogRepository
           pendingDigest: decision.localDigest,
           errorCode: 'configuration_conflict',
         );
-        throw StateError(
-          'Local and remote roster catalogs conflict. Both snapshots were preserved.',
-        );
+        // Keep the local snapshot visible so the reviewer can compare both
+        // sides and choose an explicit resolution in the review UI.
+        return local;
     }
   }
 
