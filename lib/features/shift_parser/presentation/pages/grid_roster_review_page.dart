@@ -7,6 +7,7 @@ import '../../../../core/result/result.dart';
 import '../../../../domain/entities/employee.dart';
 import '../../../../domain/entities/schedule.dart';
 import '../../../../domain/entities/shift_template.dart';
+import '../../../admin/domain/organization_admin_gateway.dart';
 import '../../application/grid_roster_canonical_converter.dart';
 import '../../application/grid_roster_import_workflow.dart';
 import '../../application/grid_roster_review_session.dart';
@@ -84,6 +85,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, String> _selectedOcrGeometryRoleBySection = {};
   final Map<String, Map<String, RosterSourceBounds>> _ocrCellBoundsByAssignment = {};
   List<RosterTemplateRecord> _personalTemplates = const [];
+  List<RosterTemplateRecord> _organizationTemplates = const [];
+  List<OrganizationMembership> _organizations = const [];
+  String? _selectedOrganizationId;
   String? _loadedTemplateUserNamespace;
   bool _loadingPersonalTemplates = false;
   String? _templateCatalogError;
@@ -279,8 +283,42 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                               'เก็บแยกตามบัญชี Google ในอุปกรณ์นี้ ระบบอ่านและวิเคราะห์ต้นฉบับก่อนเสมอ Template ไม่ล็อกแนวตาราง '
                               'ไม่เติมข้อมูลที่ไม่พบ และไม่เปลี่ยนผลการอ่านโดยอัตโนมัติ',
                             ),
+                            if (_organizations.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              DropdownButtonFormField<String?>(
+                                value: _selectedOrganizationId,
+                                decoration: const InputDecoration(
+                                  labelText: 'ขอบเขต Template',
+                                  border: OutlineInputBorder(),
+                                ),
+                                items: [
+                                  const DropdownMenuItem<String?>(
+                                    value: null,
+                                    child: Text('ส่วนตัว'),
+                                  ),
+                                  for (final organization in _organizations)
+                                    DropdownMenuItem<String?>(
+                                      value: organization.id,
+                                      child: Text(
+                                        '${organization.name} · ${organization.role}',
+                                      ),
+                                    ),
+                                ],
+                                onChanged: _loadingPersonalTemplates
+                                    ? null
+                                    : _selectTemplateOrganization,
+                              ),
+                            ],
                             const SizedBox(height: 6),
-                            Text('พบ ${_visiblePersonalTemplates.length} Template ส่วนตัวในอุปกรณ์นี้'),
+                            Text(
+                              'พบ ${_visiblePersonalTemplates.length} Template '
+                              '${_selectedOrganizationId == null ? 'ส่วนตัว' : 'องค์กร'}',
+                            ),
+                            if (_selectedOrganization != null &&
+                                !_selectedOrganization!.canReviewRequests)
+                              const Text(
+                                'บัญชีนี้อ่าน Template องค์กรได้ แต่การบันทึกต้องมีบทบาท owner หรือ admin',
+                              ),
                             if (_templateCatalogError != null)
                               Text(
                                 _templateCatalogError!,
@@ -943,8 +981,31 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         activeNamespace != _loadedTemplateUserNamespace) {
       return const [];
     }
-    return _personalTemplates;
+    return _selectedOrganizationId == null
+        ? _personalTemplates
+        : _organizationTemplates;
   }
+
+  OrganizationMembership? get _selectedOrganization {
+    final id = _selectedOrganizationId;
+    if (id == null) return null;
+    for (final organization in _organizations) {
+      if (organization.id == id) return organization;
+    }
+    return null;
+  }
+
+  RosterTemplateScope? get _selectedTemplateScope {
+    final id = _selectedOrganizationId;
+    if (id == null) return null;
+    return RosterTemplateScope(
+      type: RosterTemplateScopeType.organization,
+      scopeId: id,
+    );
+  }
+
+  bool get _canPromoteSelectedScope =>
+      _selectedOrganization?.canReviewRequests ?? _selectedOrganizationId == null;
 
   Future<void> _loadPersonalTemplates() async {
     final service = widget.workflow.templateCatalogService;
@@ -961,21 +1022,82 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         );
       }
       final catalog = await service.loadPersonalCatalog();
+      final organizations = await service.loadAvailableOrganizations();
       if (!mounted) return;
       if (service.authenticatedUserNamespace != requestedNamespace) {
         throw StateError(
           'บัญชีผู้ใช้เปลี่ยนระหว่างโหลด Template กรุณาโหลดรายการอีกครั้ง',
         );
       }
+      final selectedId = _selectedOrganizationId;
+      final selectedStillAvailable = selectedId == null ||
+          organizations.any((organization) => organization.id == selectedId);
       setState(() {
         _personalTemplates = catalog.templates;
+        _organizations = organizations;
+        _loadedTemplateUserNamespace = requestedNamespace;
+        if (!selectedStillAvailable) {
+          _selectedOrganizationId = null;
+          _organizationTemplates = const [];
+        }
+      });
+      if (selectedStillAvailable && selectedId != null) {
+        await _loadOrganizationTemplates(selectedId);
+      }
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _personalTemplates = const [];
+        _organizationTemplates = const [];
+        _organizations = const [];
+        _loadedTemplateUserNamespace = null;
+        _templateCatalogError = error.toString();
+      });
+    } finally {
+      if (mounted) setState(() => _loadingPersonalTemplates = false);
+    }
+  }
+
+  Future<void> _selectTemplateOrganization(String? organizationId) async {
+    setState(() {
+      _selectedOrganizationId = organizationId;
+      _organizationTemplates = const [];
+      _templateCatalogError = null;
+    });
+    if (organizationId != null) {
+      await _loadOrganizationTemplates(organizationId);
+    }
+  }
+
+  Future<void> _loadOrganizationTemplates(String organizationId) async {
+    final service = widget.workflow.templateCatalogService;
+    if (service == null) return;
+    final requestedNamespace = service.authenticatedUserNamespace;
+    if (requestedNamespace == null) return;
+    setState(() {
+      _loadingPersonalTemplates = true;
+      _templateCatalogError = null;
+    });
+    try {
+      final catalog = await service.loadOrganizationCatalog(
+        organizationId: organizationId,
+      );
+      if (!mounted) return;
+      if (service.authenticatedUserNamespace != requestedNamespace ||
+          _selectedOrganizationId != organizationId ||
+          !_organizations.any((organization) => organization.id == organizationId)) {
+        throw StateError(
+          'สิทธิ์หรือบัญชีองค์กรเปลี่ยนระหว่างโหลด Template กรุณาโหลดรายการใหม่',
+        );
+      }
+      setState(() {
+        _organizationTemplates = catalog.templates;
         _loadedTemplateUserNamespace = requestedNamespace;
       });
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
-        _personalTemplates = const [];
-        _loadedTemplateUserNamespace = null;
+        _organizationTemplates = const [];
         _templateCatalogError = error.toString();
       });
     } finally {
@@ -993,11 +1115,13 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       section: section,
       sourceFingerprint: sourceFingerprint,
       templates: _visiblePersonalTemplates,
+      scope: _selectedTemplateScope,
     );
     final canPromote =
         section.dateAnomalies.isEmpty &&
         section.dateColumns.isNotEmpty &&
-        section.rosterRows.isNotEmpty;
+        section.rosterRows.isNotEmpty &&
+        _canPromoteSelectedScope;
 
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -1027,7 +1151,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         sourceFingerprint,
                       ),
                 icon: const Icon(Icons.bookmark_add_outlined),
-                label: const Text('บันทึกโครงสร้างนี้เป็น Template ส่วนตัวในอุปกรณ์นี้'),
+                label: Text(
+                  _selectedOrganization == null
+                      ? 'บันทึกโครงสร้างนี้เป็น Template ส่วนตัว'
+                      : 'บันทึกโครงสร้างนี้เป็น Template ขององค์กร ${_selectedOrganization!.name}',
+                ),
               ),
             ),
         ],
@@ -1053,7 +1181,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       ),
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('บันทึก Layout เป็น Template ส่วนตัวในอุปกรณ์นี้'),
+          title: Text(
+            _selectedOrganization == null
+                ? 'บันทึก Layout เป็น Template ส่วนตัว'
+                : 'บันทึก Layout เป็น Template ขององค์กร ${_selectedOrganization!.name}',
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1074,7 +1206,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 ),
                 title: const Text(
                   'ยืนยันว่าตรวจโครงสร้างจากต้นฉบับนี้แล้ว '
-                  'และอนุญาตให้บันทึกไว้เป็น Template ส่วนตัวในอุปกรณ์นี้',
+                  'และอนุญาตให้บันทึกไว้ในขอบเขต Template ที่เลือก',
                 ),
               ),
             ],
@@ -1117,12 +1249,13 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sourceFingerprint: sourceFingerprint,
         title: title,
         explicitlyApproved: true,
+        scope: _selectedTemplateScope,
       );
       await _loadPersonalTemplates();
       if (!mounted) return;
       final message = switch (promotion.status) {
         RosterTemplatePromotionStatus.promoted =>
-          'บันทึก Template ส่วนตัวแล้ว: ${promotion.template.title}',
+          'บันทึก Template แล้ว: ${promotion.template.title}',
         RosterTemplatePromotionStatus.revised =>
           'เพิ่ม Revision ของ Template แล้ว: ${promotion.template.title}',
         RosterTemplatePromotionStatus.duplicate =>
