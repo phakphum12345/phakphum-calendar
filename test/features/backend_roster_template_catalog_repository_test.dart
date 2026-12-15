@@ -185,7 +185,10 @@ void main() {
     final repository = createRepository(client, local);
 
     await expectLater(
-      repository.migrateLocalData(explicitlyApproved: false),
+      repository.migrateLocalData(
+        explicitlyApproved: false,
+        expectedCatalog: localCatalog,
+      ),
       throwsStateError,
     );
     expect(puts, 0);
@@ -325,7 +328,10 @@ void main() {
       scopeId: organizationId,
     );
 
-    await repository.migrateLocalData(explicitlyApproved: true);
+    await repository.migrateLocalData(
+      explicitlyApproved: true,
+      expectedCatalog: localCatalog,
+    );
 
     expect(getCount, 1);
     expect(putCount, 1);
