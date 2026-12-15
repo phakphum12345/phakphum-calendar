@@ -63,11 +63,16 @@ class ShiftTemplateController extends ChangeNotifier {
   }
 
   /// Migrates the reviewed local snapshot only after the user explicitly approves.
-  Future<bool> migrateLocalData() async {
+  Future<bool> migrateLocalData({
+    required List<ShiftTemplate> expectedTemplates,
+  }) async {
     final backend = repository;
     if (backend is! BackendShiftTemplateRepository) return false;
     _setLoading();
-    final result = await backend.migrateLocalData(explicitlyApproved: true);
+    final result = await backend.migrateLocalData(
+      explicitlyApproved: true,
+      expectedTemplates: expectedTemplates,
+    );
     switch (result) {
       case Success<void>():
         _migrationCandidate = const [];

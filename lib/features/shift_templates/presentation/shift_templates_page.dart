@@ -145,7 +145,9 @@ class _ShiftTemplatesPageState extends State<ShiftTemplatesPage> {
   );
 
   Future<void> _reviewMigration() async {
-    final candidate = controller.migrationCandidate;
+    final candidate = List<ShiftTemplate>.unmodifiable(
+      controller.migrationCandidate,
+    );
     if (candidate.isEmpty) return;
     final approved = await showDialog<bool>(
       context: context,
@@ -200,7 +202,9 @@ class _ShiftTemplatesPageState extends State<ShiftTemplatesPage> {
       ),
     );
     if (approved != true || !mounted) return;
-    final succeeded = await controller.migrateLocalData();
+    final succeeded = await controller.migrateLocalData(
+      expectedTemplates: candidate,
+    );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

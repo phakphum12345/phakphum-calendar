@@ -182,11 +182,17 @@ void main() {
     });
     final repo = repository(client);
 
-    final denied = await repo.migrateLocalData(explicitlyApproved: false);
+    final denied = await repo.migrateLocalData(
+      explicitlyApproved: false,
+      expectedTemplates: [sample(id: 'custom-1', code: 'A')],
+    );
     expect(denied, isA<Failure<void>>());
     expect(puts, 0);
 
-    final approved = await repo.migrateLocalData(explicitlyApproved: true);
+    final approved = await repo.migrateLocalData(
+      explicitlyApproved: true,
+      expectedTemplates: [sample(id: 'custom-1', code: 'A')],
+    );
     expect(approved, isA<Success<void>>());
     expect(puts, 1);
     final candidate = await repo.loadMigrationCandidate();
