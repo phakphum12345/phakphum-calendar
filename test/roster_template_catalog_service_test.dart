@@ -7,7 +7,11 @@ import 'package:phakphum_calendar/features/shift_parser/domain/roster_template_c
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_template_catalog_repository.dart';
 
 class _MemoryCatalogRepository implements RosterTemplateCatalogRepository {
-  RosterTemplateCatalog catalog = RosterTemplateCatalog(const []);
+  _MemoryCatalogRepository([
+    RosterTemplateCatalog? initialCatalog,
+  ]) : catalog = initialCatalog ?? RosterTemplateCatalog(const []);
+
+  RosterTemplateCatalog catalog;
   int saveCount = 0;
   Completer<RosterTemplateCatalog>? loadCompleter;
   Completer<void>? loadStarted;
