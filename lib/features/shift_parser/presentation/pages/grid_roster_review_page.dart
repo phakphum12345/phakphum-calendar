@@ -2958,3 +2958,5 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         '${value.inMinutes.remainder(60).toString().padLeft(2, '0')}';
   }
 }
+
+enum _RosterTemplateConflictChoice { useRemote, keepLocal }
