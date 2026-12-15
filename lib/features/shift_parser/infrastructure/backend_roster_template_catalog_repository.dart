@@ -336,7 +336,7 @@ class BackendRosterTemplateCatalogRepository
         if (error.statusCode == 409) {
           await _writeMetadata(
             remote.version,
-            metadata?.confirmedPayloadDigest,
+            metadata.confirmedPayloadDigest,
             ConfigurationSyncState.conflict,
             pendingDigest: policy.digest(payload),
             errorCode: 'configuration_conflict',
