@@ -1,19 +1,18 @@
 # Master Work Index — live baseline 2026-12-13
 
-> Current repository snapshot is bound to verified production `main` SHA `93065d42189bec569b3c5b390b002872d62a380a`. PR #359 and PR #367 are merged; the only open PR is #366 (Draft), whose exact-head CI is green but whose live Laravel readiness/authentication/CORS check is skipped because no backend origin is configured in GitHub Actions Variables or Secrets. Master tracker Issue #358 records the current execution state. Older dated checkpoints below are historical snapshots and must not be treated as current status.
+> Current repository snapshot is bound to verified production `main` SHA `0efcdcd8ba2935fbf96380f87348355574abbe33` as of 2026-12-15. PR #377–#381 are merged; PR #383 is this documentation reconciliation and PR #382 is the active Draft application PR. Issue #376 is completed by PR #377. Master tracker Issue #358 has a current checkpoint comment, while older dated checkpoints below are historical snapshots and must not be treated as current status.
 
-## Repository inventory — verified 2026-12-10
+## Repository inventory — verified 2026-12-15
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Production main / PR #359 base: `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`; no merge into main has occurred in this integration effort.
-- Integration branch: `completion/full-e2e-2026`; PR #359 remains Open / Draft, with base `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`. Re-fetch the PR head, review submissions, inline review threads and exact-head checks before every merge decision.
-- The latest exact-head check inventory and outcomes are maintained in master tracker Issue #358. Historical green checks from earlier SHAs are not current evidence.
-- `main` was re-read from GitHub and remains exactly `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`; no merge or direct main write has occurred.
-- Exhaustive GitHub REST pagination on 2026-12-10 returned 358 PR records: 314 merged, 43 closed-unmerged and one open Draft PR (#359). All 378 branch refs and all 259 Issues-endpoint records were paged; the repository has `has_issues=true` and #358 is the only non-PR issue record.
-- All 43 closed-unmerged PR heads were compared with current main. PR #19 is already an ancestor of main; #163 has no tree diff; the remaining heads diverge by ancestry, so they are not automatically safe to merge. Selected feature-level checks confirm that the major roster, Calendar, Shift Pay, notifications, history, request-correlation and governance changes are superseded by later main commits. See [Branch and Pull Request Reference Inventory](governance/BRANCH_REFERENCE_INVENTORY_2026-12-10.md).
-- The 26 branch refs not matching a current PR head were classified in the inventory. Key request-correlation, X-OPD, skipped-revision and Calendar-verification work is already present on main; experimental Research OS, stale devcontainer and historical automation branches remain preserved and are not adopted.
-- The current PR includes measured crop-to-original geometry for the cropper path, structured OCR word/line observations through review/provenance/journal, reviewer-selected OCR header axes and assignment-level observation mapping, region evidence propagation and reviewer-confirmed per-sheet region splitting, a source-first device-local personal template catalog, and owner-scoped notification preference/history APIs and UI. OCR word/line observations are not yet full source-derived cell rectangles; clinic/unit/department/organization template scopes remain backend work.
-- No live Google Calendar account write/read-back, non-owner OAuth acceptance, deployed shared Laravel backend/database, real notification delivery to a device, signed clean-device installation, or current public deployed-SHA verification is claimed.
+- Verified production `main` SHA: `0efcdcd8ba2935fbf96380f87348355574abbe33`. Do not infer current state from historical snapshots below.
+- Current open PR inventory: only PR #382 is open (Draft), targeting `main`; current recorded head at this checkpoint is `c5b7105676452829bd4eb62979cb62ddf4a24a18`. Re-fetch exact head/checks before every decision.
+- Recent production merges include #377 (Calendar incremental sync), #378 (roster evidence service), #379 (user-configurable platform contract), #380 (durable Laravel configuration documents), and #381 (typed Flutter configuration API client). Their merge commits are recorded in GitHub; verify source and exact-head CI rather than carrying forward historical claims.
+- PR #377 merged as `c257b88a3dca9679aad6a4b366e669ae7f43bb60`; all 26 observed check runs on exact head `4d3ed0bb0e7914d4256163029c2e706e0a7b61e7` were terminal-success. It adds account/calendar-scoped incremental Google Calendar reads, durable `nextSyncToken` plus event snapshot, pagination, update/deletion tombstones and HTTP 410 recovery. Issue #376 was closed as completed on 2026-12-15. This is automated/mock-provider evidence, not live Google-account acceptance.
+- PR #382 is the active CFG-04 slice: durable user configuration sync foundation, Laravel-backed Shift Templates and personal Roster Template Catalog. CFG-04D remains open: explicit migration preview/approval and conflict resolution UI, organization-scope catalog access with membership/role enforcement, offline restart/account-switch/409/ambiguous-write/membership-revocation E2E coverage, and final cross-platform validation.
+- PR #382 exact-head CI on `4a899e3b4d196c67bbd90731b13df8ed52b41229` exposed a false-conflict bug: local pending migration digest was recorded as server-confirmed. Fixes were committed on the PR branch; repeated-load review also found migration-approval state could be cleared on reload. Regression coverage now verifies pending digest/confirmed digest separation and no silent upload across repeated loads. The intermediate head `c5b7105676452829bd4eb62979cb62ddf4a24a18` exposed an unused local in the new regression test; that analyzer issue was corrected in commit `72f151f337b822faf777b01f5125b951b325d5c0`. The latest exact head at this checkpoint is `72f151f337b822faf777b01f5125b951b325d5c0`; its exact-head CI is running and must be re-read before merge.
+- Open non-PR tracker: Issue #358 (master E2E tracker). Its earlier historical references to production main `4a5e915...`, PR #359 and the old integration branch are stale; a 2026-12-15 checkpoint comment records the current state. Reconcile the tracker body and canonical documents as follow-up governance work.
+- No live Google Calendar write/read-back, non-owner OAuth acceptance, production Laravel deployment/database acceptance, real notification delivery, signed clean-device installation, or public deployed-SHA verification is claimed.
 - Do not delete branches, force-update refs, change repository security settings, or deploy production as part of inventory reconciliation.
 
 ## Active execution record
@@ -66,7 +65,7 @@
 6. **CAL-01 — Google Calendar provider lifecycle (production engine implemented; live acceptance pending)**
    - The production composition in `AppDependencies` wires `calendar_engine`: deterministic provider event IDs, ETag-bound conditional PUT/DELETE with provider-identity checks, 412 stale-precondition handling, insert/update/delete ambiguous-outcome reconciliation, bounded provider timeouts, per-event results, and a server lease plus durable operation ledger with recovery.
    - Focused gateway, resilient-executor, ledger, workflow and roster-to-calendar E2E tests cover ETag races, deterministic insert adoption, interrupted-operation recovery, lease rejection and provider event IDs.
-   - Current listing uses paginated bounded time windows; incremental `syncToken` / 410 recovery is not implemented or claimed. Decide whether incremental sync is required before adding it.
+   - Incremental `syncToken` / HTTP 410 recovery is implemented in `IncrementalGoogleCalendarSyncGateway` and wired through production `AppDependencies`; the provider cursor and managed-event snapshot are persisted together per authenticated account and Calendar ID. Exact PR #377 CI passed, but live Google OAuth/provider acceptance remains separate and open.
    - `lib/features/calendar_sync` is a separate generic adapter and is not wired by the production `AppDependencies` composition. Its Google repository currently has unguarded update/delete methods; keep this alternate path out of production and harden or retire it before wiring.
    - Remaining: authorized live Google Calendar account write/read-back and ordinary non-owner OAuth acceptance, including post-write provider verification. Keep deterministic HTTP mock tests separate from live-account acceptance.
 
@@ -88,6 +87,14 @@
     - Owner-controlled HTTPS configuration, secrets, database, monitoring, backup/restore, rollback and deployment.
     - Verify the public deployed SHA, production health and post-merge workflows.
     - Keep production-only items BLOCKED/UNKNOWN until direct evidence is available.
+
+## CFG-04 — configurable shift and roster settings persistence (PARTIAL)
+
+- CFG-04A safety foundation, CFG-04B Shift Templates backend repository, and CFG-04C personal Roster Template Catalog backend repository are implemented in Draft PR #382.
+- The Laravel API stores versioned personal and organization configuration documents with CAS, immutable revisions and active-membership / owner-admin authorization for organization writes. Flutter uses an account-scoped local cache, explicit first migration, read-back validation, and conflict/ambiguous-write states.
+- Confirmed settings must never be silently overwritten by import or migration. Local data is preserved while awaiting explicit approval. Pending migration digests are not server-confirmed digests, and the approval requirement must survive repeated loads/restarts.
+- Remaining CFG-04D: user-facing migration preview/approval; explicit conflict resolution for use-remote / keep-local and ambiguous-write recovery; organization-scope catalog repository and user-facing scope selection; tests for offline restart, account switching, CAS 409, ambiguous writes, migration and organization membership revocation; exact-head cross-platform validation.
+- Do not merge or claim complete until CFG-04D and the full release gate pass on the exact final head.
 
 ## Execution protocol
 
