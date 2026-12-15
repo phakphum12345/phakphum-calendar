@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -247,6 +248,130 @@ void main() {
     );
     expect(metadata?.state, ConfigurationSyncState.conflict);
     expect(metadata?.pendingPayloadDigest, isNotNull);
+    client.close();
+  });
+
+  test('explicit use-remote resolution adopts the latest server snapshot', () async {
+    var puts = 0;
+    var gets = 0;
+    final remoteValues = [sample(id: 'remote', code: 'R')];
+    final client = MockClient((request) async {
+      if (request.method == 'PUT') {
+        puts++;
+        return http.Response(
+          jsonEncode({'message': 'stale configuration'}),
+          409,
+        );
+      }
+      gets++;
+      return response(document(
+        version: 1,
+        payload: jsonDecode(codec.encode(remoteValues)),
+      ));
+    });
+    final repo = repository(client);
+    await repo.findAll(activeOnly: false);
+    final failed = await repo.save(sample(id: 'local', code: 'L'));
+    expect(failed, isA<Failure<ShiftTemplate>>());
+
+    final resolved = await repo.resolveConflict(useRemote: true);
+    expect(resolved, isA<Success<void>>());
+    final loaded = await repo.findAll(activeOnly: false);
+
+    expect((loaded as Success<List<ShiftTemplate>>).value.single.id, 'remote');
+    expect(puts, 1);
+    expect(gets, greaterThanOrEqualTo(3));
+    client.close();
+  });
+
+  test('explicit keep-local resolution performs one fresh CAS write', () async {
+    var puts = 0;
+    final local = sample(id: 'local', code: 'L');
+    final remote = [sample(id: 'remote', code: 'R')];
+    final client = MockClient((request) async {
+      if (request.method == 'PUT') {
+        puts++;
+        if (puts == 1) {
+          return http.Response(
+            jsonEncode({'message': 'stale configuration'}),
+            409,
+          );
+        }
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['expected_version'], 1);
+        return response(document(version: 2, payload: body['payload']));
+      }
+      return response(document(
+        version: 1,
+        payload: jsonDecode(codec.encode(remote)),
+      ));
+    });
+    final repo = repository(client);
+    await repo.findAll(activeOnly: false);
+    final failed = await repo.save(local);
+    expect(failed, isA<Failure<ShiftTemplate>>());
+
+    final resolved = await repo.resolveConflict(useRemote: false);
+
+    expect(resolved, isA<Success<void>>());
+    expect(puts, 2);
+    final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendShiftTemplateRepository.configKey,
+    );
+    expect(metadata?.state, ConfigurationSyncState.synchronized);
+    expect(metadata?.remoteVersion, 2);
+    client.close();
+  });
+
+  test('ambiguous write recovery reads server and never sends a second PUT', () async {
+    var puts = 0;
+    var gets = 0;
+    final local = sample(id: 'local', code: 'L');
+    final remote = [sample(id: 'remote', code: 'R')];
+    final client = MockClient((request) async {
+      if (request.method == 'PUT') {
+        puts++;
+        throw const SocketException('connection lost after request');
+      }
+      gets++;
+      if (gets == 1) {
+        return response(document(
+          version: 1,
+          payload: jsonDecode(codec.encode(remote)),
+        ));
+      }
+      return response(document(
+        version: 2,
+        payload: jsonDecode(codec.encode([local])),
+      ));
+    });
+    final repo = repository(client);
+    await repo.findAll(activeOnly: false);
+    final failed = await repo.save(local);
+    expect(failed, isA<Failure<ShiftTemplate>>());
+    final pending = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendShiftTemplateRepository.configKey,
+    );
+    expect(pending?.state, ConfigurationSyncState.ambiguousWrite);
+
+    final recovered = await repo.recoverAmbiguousWrite();
+
+    expect(recovered, isA<Success<void>>());
+    expect(puts, 1);
+    final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendShiftTemplateRepository.configKey,
+    );
+    expect(metadata?.state, ConfigurationSyncState.synchronized);
+    expect(metadata?.remoteVersion, 2);
     client.close();
   });
 
