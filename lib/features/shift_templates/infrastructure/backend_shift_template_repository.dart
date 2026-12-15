@@ -281,10 +281,18 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
       _ensureOwner(owner);
       if (local case Failure<List<ShiftTemplate>>()) return local;
       final values = (local as Success<List<ShiftTemplate>>).value;
-      if (values.isNotEmpty) return Success(_filter(values, false));
       final legacy = await _legacyRepository.findAll(activeOnly: false);
       _ensureOwner(owner);
-      return legacy;
+      if (legacy case Failure<List<ShiftTemplate>>()) return legacy;
+      final legacyValues = (legacy as Success<List<ShiftTemplate>>).value;
+      if (values.isNotEmpty &&
+          legacyValues.isNotEmpty &&
+          policy.digest(_payload(values)) != policy.digest(_payload(legacyValues))) {
+        return const ValidationFailure(
+          'ข้อมูลเวรในบัญชีและข้อมูลเดิมในอุปกรณ์ไม่ตรงกัน ต้องตรวจสอบทั้งสองชุดก่อนย้าย',
+        );
+      }
+      return Success(_filter(values.isNotEmpty ? values : legacyValues, false));
     } on Object catch (error, stackTrace) {
       return PersistenceFailure(
         'ไม่สามารถอ่านข้อมูลเวรเดิมเพื่อแสดงตัวอย่างการย้ายได้',

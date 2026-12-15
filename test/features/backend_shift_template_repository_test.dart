@@ -142,6 +142,25 @@ void main() {
     client.close();
   });
 
+  test('fails closed when account cache and legacy snapshot differ', () async {
+    final localKey = '$cachePrefix${sha256.convert(utf8.encode(owner))}';
+    SharedPreferences.setMockInitialValues({
+      localKey: codec.encode([sample(id: 'account-local', code: 'A')]),
+    });
+    await SharedPreferencesAsync().setString(
+      SharedPreferencesShiftTemplateRepository.storageKey,
+      codec.encode([sample(id: 'legacy-local', code: 'L')]),
+    );
+    final client = MockClient((request) async => response(document()));
+    final repo = repository(client);
+
+    final candidate = await repo.loadMigrationCandidate();
+
+    expect(candidate, isA<Failure<List<ShiftTemplate>>>());
+    expect((candidate as Failure<List<ShiftTemplate>>).message, contains('ไม่ตรงกัน'));
+    client.close();
+  });
+
   test('requires explicit approval before migrating the local snapshot', () async {
     final local = [sample()];
     final key = '$cachePrefix${sha256.convert(utf8.encode(owner))}';

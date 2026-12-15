@@ -40,8 +40,11 @@ class ShiftTemplateController extends ChangeNotifier {
     }
     if (repository is BackendShiftTemplateRepository) {
       final candidate = await repository.loadMigrationCandidate();
-      if (candidate case Success<List<ShiftTemplate>>(value: final values)) {
-        _migrationCandidate = _ordered(values);
+      switch (candidate) {
+        case Success<List<ShiftTemplate>>(value: final values):
+          _migrationCandidate = _ordered(values);
+        case Failure<List<ShiftTemplate>>():
+          _error = candidate.message;
       }
     }
     _loading = false;
