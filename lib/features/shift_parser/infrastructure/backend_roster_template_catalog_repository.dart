@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import '../../../core/result/result.dart';
 import '../../configuration/domain/configuration_sync_metadata.dart';
 import '../../configuration/infrastructure/configuration_document_api_client.dart';
 import '../../configuration/infrastructure/configuration_document_sync_policy.dart';
