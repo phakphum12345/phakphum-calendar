@@ -13,12 +13,17 @@ class RosterTemplateCatalogService {
   RosterTemplateCatalogService({
     required this.userNamespaceProvider,
     required this.repositoryFactory,
+    this.scopedRepositoryFactory,
     DateTime Function()? clock,
   }) : clock = clock ?? DateTime.now;
 
   final String? Function() userNamespaceProvider;
   final RosterTemplateCatalogRepository Function(String userNamespace)
   repositoryFactory;
+  final RosterTemplateCatalogRepository Function(
+    String userNamespace,
+    RosterTemplateScope scope,
+  )? scopedRepositoryFactory;
   final DateTime Function() clock;
 
   static final Map<String, Future<void>> _mutationTails = {};
@@ -30,13 +35,27 @@ class RosterTemplateCatalogService {
 
   bool get isAvailable => authenticatedUserNamespace != null;
 
-  Future<RosterTemplateCatalog> loadPersonalCatalog() async {
+  Future<RosterTemplateCatalog> loadPersonalCatalog() =>
+      loadCatalog();
+
+  Future<RosterTemplateCatalog> loadOrganizationCatalog({
+    required String organizationId,
+  }) => loadCatalog(
+    scope: RosterTemplateScope(
+      type: RosterTemplateScopeType.organization,
+      scopeId: organizationId,
+    ),
+  );
+
+  /// Loads a catalog only through the repository bound to its exact scope.
+  Future<RosterTemplateCatalog> loadCatalog({
+    RosterTemplateScope? scope,
+  }) async {
     final userNamespace = _requireUserNamespace();
-    final catalog = await repositoryFactory(userNamespace).load();
+    final resolvedScope = _scopeForUser(userNamespace, scope);
+    final catalog = await _repositoryForScope(userNamespace, resolvedScope).load();
     _ensureUserNamespaceUnchanged(userNamespace);
-    return RosterTemplateCatalog(
-      catalog.visibleTo(_personalScope(userNamespace)),
-    );
+    return RosterTemplateCatalog(catalog.visibleTo(resolvedScope));
   }
 
   /// Returns exact semantic matches without applying or mutating any template.
@@ -44,6 +63,7 @@ class RosterTemplateCatalogService {
     required MonthlyRosterSection section,
     required String sourceFingerprint,
     required Iterable<RosterTemplateRecord> templates,
+    RosterTemplateScope? scope,
   }) {
     final userNamespace = authenticatedUserNamespace;
     if (userNamespace == null) return const [];
@@ -61,11 +81,11 @@ class RosterTemplateCatalogService {
       return const [];
     }
 
-    final scope = _personalScope(userNamespace);
+    final resolvedScope = _scopeForUser(userNamespace, scope);
     return List.unmodifiable(
       templates.where(
         (template) =>
-            template.scope == scope &&
+            template.scope == resolvedScope &&
             template.current.semanticFingerprint ==
                 candidate.semanticFingerprint,
       ),
@@ -79,6 +99,7 @@ class RosterTemplateCatalogService {
     required String title,
     required bool explicitlyApproved,
     String? existingTemplateId,
+    RosterTemplateScope? scope,
   }) async {
     final userNamespace = _requireUserNamespace();
     return _withUserMutationLock(userNamespace, () async {
@@ -90,8 +111,8 @@ class RosterTemplateCatalogService {
         userNamespace: userNamespace,
         reviewedAt: reviewedAt,
       );
-      final scope = _personalScope(userNamespace);
-      final catalogRepository = repositoryFactory(userNamespace);
+      final resolvedScope = _scopeForUser(userNamespace, scope);
+      final catalogRepository = _repositoryForScope(userNamespace, resolvedScope);
       final catalog = await catalogRepository.load();
       _ensureUserNamespaceUnchanged(userNamespace);
       final templateId =
@@ -100,7 +121,7 @@ class RosterTemplateCatalogService {
       final promotion = catalog.promote(
         templateId: templateId,
         title: title,
-        scope: scope,
+        scope: resolvedScope,
         candidate: candidate,
         reviewedBy: userNamespace,
         reviewedAt: reviewedAt,
@@ -171,4 +192,39 @@ class RosterTemplateCatalogService {
         type: RosterTemplateScopeType.personal,
         scopeId: userNamespace,
       );
+
+  RosterTemplateScope _scopeForUser(
+    String userNamespace,
+    RosterTemplateScope? requested,
+  ) {
+    final scope = requested ?? _personalScope(userNamespace);
+    if (!scope.isValid) {
+      throw ArgumentError.value(scope.scopeId, 'scope.scopeId');
+    }
+    switch (scope.type) {
+      case RosterTemplateScopeType.personal:
+        if (scope.scopeId.trim() != userNamespace) {
+          throw StateError('A personal roster catalog must belong to the signed-in account.');
+        }
+      case RosterTemplateScopeType.organization:
+        if (scopedRepositoryFactory == null) {
+          throw StateError('Organization roster catalogs require an authorized backend repository.');
+        }
+      case RosterTemplateScopeType.clinic:
+      case RosterTemplateScopeType.unit:
+      case RosterTemplateScopeType.department:
+        throw StateError('This roster catalog scope is not supported by the current backend API.');
+    }
+    return scope;
+  }
+
+  RosterTemplateCatalogRepository _repositoryForScope(
+    String userNamespace,
+    RosterTemplateScope scope,
+  ) {
+    if (scope.type == RosterTemplateScopeType.personal) {
+      return repositoryFactory(userNamespace);
+    }
+    return scopedRepositoryFactory!(userNamespace, scope);
+  }
 }
