@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../admin/domain/organization_admin_gateway.dart';
+
 import '../domain/monthly_roster_section.dart';
 import '../domain/roster_template_catalog.dart';
 import '../domain/roster_template_catalog_repository.dart';
@@ -14,6 +16,7 @@ class RosterTemplateCatalogService {
     required this.userNamespaceProvider,
     required this.repositoryFactory,
     this.scopedRepositoryFactory,
+    this.organizationMembershipsProvider,
     DateTime Function()? clock,
   }) : clock = clock ?? DateTime.now;
 
@@ -24,6 +27,8 @@ class RosterTemplateCatalogService {
     String userNamespace,
     RosterTemplateScope scope,
   )? scopedRepositoryFactory;
+  final Future<List<OrganizationMembership>> Function()?
+  organizationMembershipsProvider;
   final DateTime Function() clock;
 
   static final Map<String, Future<void>> _mutationTails = {};
@@ -37,6 +42,18 @@ class RosterTemplateCatalogService {
 
   Future<RosterTemplateCatalog> loadPersonalCatalog() =>
       loadCatalog();
+
+  /// Lists only active organization memberships returned by the authenticated API.
+  Future<List<OrganizationMembership>> loadAvailableOrganizations() async {
+    final userNamespace = _requireUserNamespace();
+    final provider = organizationMembershipsProvider;
+    if (provider == null) return const [];
+    final organizations = await provider();
+    _ensureUserNamespaceUnchanged(userNamespace);
+    return List.unmodifiable(
+      organizations.where((organization) => organization.id.trim().isNotEmpty),
+    );
+  }
 
   Future<RosterTemplateCatalog> loadOrganizationCatalog({
     required String organizationId,

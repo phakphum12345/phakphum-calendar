@@ -70,6 +70,7 @@ import '../../features/shift_templates/application/shift_template_controller.dar
 import '../../features/shift_parser/application/grid_roster_import_workflow.dart';
 import '../../features/shift_parser/application/roster_template_catalog_service.dart';
 import '../../features/shift_parser/domain/roster_template_catalog.dart';
+import '../../features/admin/infrastructure/http_organization_admin_gateway.dart';
 import '../../features/shift_parser/data/backend_grid_roster_import_journal_gateway.dart';
 import '../../features/shift_parser/data/roster_analysis_api_client.dart';
 import '../../features/shift_parser/data/grid_roster_bundle_journal.dart';
@@ -443,6 +444,19 @@ class AppDependencies {
             scopeType: 'organization',
             scopeId: scope.scopeId,
           );
+        },
+        organizationMembershipsProvider: () async {
+          const baseUrl = String.fromEnvironment('ORGANIZATION_API_BASE_URL');
+          if (baseUrl.trim().isEmpty) return const [];
+          final gateway = HttpOrganizationAdminGateway(
+            baseUrl: baseUrl,
+            idToken: () async => googleAuthService.idToken,
+          );
+          try {
+            return await gateway.organizations();
+          } finally {
+            gateway.close();
+          }
         },
       ),
     );
