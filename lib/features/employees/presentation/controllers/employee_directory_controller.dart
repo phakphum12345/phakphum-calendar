@@ -9,8 +9,8 @@ import '../../../../services/google_auth_service.dart';
 import '../../../../services/google_api_client.dart';
 import '../../application/employee_directory_service.dart';
 import '../../infrastructure/google_employee_sync_service.dart';
-import '../../infrastructure/backend_employee_repository.dart';
 import '../../../admin/domain/organization_admin_gateway.dart';
+import '../../infrastructure/backend_employee_repository.dart';
 
 /// Controls search and filtering for the employee directory.
 class EmployeeDirectoryController extends ChangeNotifier {
@@ -33,11 +33,12 @@ class EmployeeDirectoryController extends ChangeNotifier {
   EmployeeDirectoryController._(
     this._schedule,
     this._service,
-    this._repository,
+    EmployeeRepository? repository,
     this._googleAuth,
     this._organizationMembershipsProvider,
     this._organizationRepositoryFactory,
-  ) : _personalRepository = _repository;
+  ) : _repository = repository,
+      _personalRepository = repository;
 
   Schedule _schedule;
   final EmployeeDirectoryService _service;
