@@ -67,7 +67,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                 ),
               ),
               FilledButton.icon(
-                onPressed: controller.loading
+                onPressed: controller.loading || !controller.canEditDirectory
                     ? null
                     : () => _editEmployee(context),
                 icon: const Icon(Icons.person_add_outlined),
@@ -235,7 +235,8 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                           employees[index].department.name,
                         ].where((value) => value.trim().isNotEmpty).join(' • '),
                       ),
-                      trailing: employees[index].active
+                      trailing: employees[index].active &&
+                              controller.canEditDirectory
                           ? PopupMenuButton<_EmployeeAction>(
                               onSelected: (action) {
                                 if (action == _EmployeeAction.edit) {
