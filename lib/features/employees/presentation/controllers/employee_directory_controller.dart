@@ -8,6 +8,7 @@ import '../../../../domain/repositories/employee_repository.dart';
 import '../../../../services/google_auth_service.dart';
 import '../../../../services/google_api_client.dart';
 import '../../application/employee_directory_service.dart';
+import '../../application/employee_directory_scope_service.dart';
 import '../../infrastructure/google_employee_sync_service.dart';
 import '../../../admin/domain/organization_admin_gateway.dart';
 import '../../infrastructure/backend_employee_repository.dart';
@@ -20,6 +21,7 @@ class EmployeeDirectoryController extends ChangeNotifier {
     GoogleAuthGateway? googleAuth,
     Future<List<OrganizationMembership>> Function()? organizationMembershipsProvider,
     EmployeeRepository Function(String organizationId)? organizationRepositoryFactory,
+    EmployeeDirectoryScopeService? scopeService,
     EmployeeDirectoryService service = const EmployeeDirectoryService(),
   }) : this._(
          schedule,
@@ -28,6 +30,7 @@ class EmployeeDirectoryController extends ChangeNotifier {
          googleAuth,
          organizationMembershipsProvider,
          organizationRepositoryFactory,
+         scopeService,
        );
 
   EmployeeDirectoryController._(
@@ -37,8 +40,10 @@ class EmployeeDirectoryController extends ChangeNotifier {
     this._googleAuth,
     this._organizationMembershipsProvider,
     this._organizationRepositoryFactory,
+    this._scopeService,
   ) : _repository = repository,
-      _personalRepository = repository;
+      _personalRepository = repository,
+      _selectedOrganizationId = _scopeService?.selectedOrganizationId;
 
   Schedule _schedule;
   final EmployeeDirectoryService _service;
@@ -49,6 +54,7 @@ class EmployeeDirectoryController extends ChangeNotifier {
   _organizationMembershipsProvider;
   final EmployeeRepository Function(String organizationId)?
   _organizationRepositoryFactory;
+  final EmployeeDirectoryScopeService? _scopeService;
   List<OrganizationMembership> _organizationMemberships = const [];
   String? _selectedOrganizationId;
   List<Employee> _repositoryEmployees = const [];
@@ -180,18 +186,24 @@ class EmployeeDirectoryController extends ChangeNotifier {
                 (membership) => membership.id == selectedOrganizationId,
               )) {
             _selectedOrganizationId = null;
+            _scopeService?.selectOrganization(null);
             _repository = _personalRepository;
             _repositoryEmployees = const [];
             _error = 'สิทธิ์เข้าถึงองค์กรนี้สิ้นสุดแล้ว กลับไปใช้ทำเนียบส่วนตัว';
           } else if (selectedOrganizationId != null &&
               _organizationRepositoryFactory != null) {
-            // Rebuild the repository against the currently signed-in account.
+            // Drop the previous account's snapshot before rebuilding the repo.
+            _repositoryEmployees = const [];
             _repository = _organizationRepositoryFactory(
               selectedOrganizationId,
             );
           }
         } catch (error) {
-          // Personal directory remains usable if organization discovery is offline.
+          // Never show personal records under an organization scope label.
+          if (_selectedOrganizationId != null) {
+            _repository = null;
+            _repositoryEmployees = const [];
+          }
           _error = 'โหลดรายชื่อองค์กรไม่สำเร็จ: $error';
         }
       }
@@ -241,6 +253,7 @@ class EmployeeDirectoryController extends ChangeNotifier {
       _setLoading(true);
       _repository = nextRepository;
       _selectedOrganizationId = organizationId;
+      _scopeService?.selectOrganization(organizationId);
       _repositoryEmployees = const [];
       _departmentId = null;
       final result = await nextRepository.findAll(activeOnly: false);

@@ -10,6 +10,7 @@ import 'package:phakphum_calendar/domain/entities/shift_type.dart';
 import 'package:phakphum_calendar/domain/repositories/employee_repository.dart';
 import 'package:phakphum_calendar/features/admin/domain/organization_admin_gateway.dart';
 import 'package:phakphum_calendar/features/employees/application/employee_directory_service.dart';
+import 'package:phakphum_calendar/features/employees/application/employee_directory_scope_service.dart';
 import 'package:phakphum_calendar/features/employees/presentation/controllers/employee_directory_controller.dart';
 
 void main() {
@@ -208,6 +209,152 @@ void main() {
     expect(controller.error, contains('สิ้นสุดแล้ว'));
   });
 
+
+  test('directory scope selection is shared with import snapshot provider', () async {
+    const organizationEmployee = Employee(
+      id: 'org-e1',
+      employeeCode: 'ORG-001',
+      firstName: 'Organization',
+      lastName: 'Employee',
+      nickname: '',
+      department: Department(
+        id: 'org-dept',
+        code: 'ORG',
+        name: 'Organization',
+      ),
+      position: 'Staff',
+    );
+    final personal = _EmployeeRepository([]);
+    final organization = _EmployeeRepository([organizationEmployee]);
+    final scopeService = EmployeeDirectoryScopeService(
+      personalRepository: personal,
+      membershipsProvider: () async => const [
+        OrganizationMembership(
+          id: 'org-1',
+          name: 'Clinic One',
+          slug: 'clinic-one',
+          employeeId: 'staff-1',
+          role: 'staff',
+        ),
+      ],
+      organizationRepositoryFactory: (_) => organization,
+      ownerNamespaceProvider: () => 'account-1',
+    );
+    final controller = EmployeeDirectoryController(
+      schedule: _schedule(),
+      repository: personal,
+      organizationMembershipsProvider: () async => const [
+        OrganizationMembership(
+          id: 'org-1',
+          name: 'Clinic One',
+          slug: 'clinic-one',
+          employeeId: 'staff-1',
+          role: 'staff',
+        ),
+      ],
+      organizationRepositoryFactory: (_) => organization,
+      scopeService: scopeService,
+    );
+    addTearDown(controller.dispose);
+    addTearDown(scopeService.dispose);
+
+    await controller.load();
+    expect(await controller.selectOrganization('org-1'), isTrue);
+    final snapshotResult = await scopeService.loadSnapshot();
+
+    expect(snapshotResult, isA<Success<EmployeeDirectoryScopeSnapshot>>());
+    final snapshot =
+        (snapshotResult as Success<EmployeeDirectoryScopeSnapshot>).value;
+    expect(snapshot.organizationId, 'org-1');
+    expect(snapshot.employees.map((employee) => employee.id), ['org-e1']);
+  });
+
+  test('organization directory fails closed if membership discovery goes offline', () async {
+    final personal = _EmployeeRepository([]);
+    final organization = _EmployeeRepository([
+      const Employee(
+        id: 'org-e1',
+        employeeCode: 'ORG-001',
+        firstName: 'Organization',
+        lastName: 'Employee',
+        nickname: '',
+        department: Department(id: 'org-dept', code: 'ORG', name: 'Organization'),
+        position: 'Staff',
+      ),
+    ]);
+    var failMemberships = false;
+    final controller = EmployeeDirectoryController(
+      schedule: _schedule(),
+      repository: personal,
+      organizationMembershipsProvider: () async {
+        if (failMemberships) throw StateError('offline');
+        return const [
+          OrganizationMembership(
+            id: 'org-1',
+            name: 'Clinic One',
+            slug: 'clinic-one',
+            employeeId: 'staff-1',
+            role: 'staff',
+          ),
+        ];
+      },
+      organizationRepositoryFactory: (_) => organization,
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+    expect(await controller.selectOrganization('org-1'), isTrue);
+    failMemberships = true;
+    await controller.load();
+
+    expect(controller.selectedOrganizationId, 'org-1');
+    expect(controller.employees, isEmpty);
+    expect(controller.error, contains('offline'));
+  });
+
+
+  test('clears the previous organization snapshot before a failed account refresh', () async {
+    const oldAccountEmployee = Employee(
+      id: 'old-org-employee',
+      employeeCode: 'OLD-001',
+      firstName: 'Old Account',
+      lastName: 'Employee',
+      nickname: '',
+      department: Department(id: 'dept-old', code: 'OLD', name: 'Old'),
+      position: 'Staff',
+    );
+    var generation = 0;
+    final controller = EmployeeDirectoryController(
+      schedule: _schedule(),
+      repository: _EmployeeRepository([]),
+      organizationMembershipsProvider: () async => const [
+        OrganizationMembership(
+          id: 'org-1',
+          name: 'Clinic One',
+          slug: 'clinic-one',
+          employeeId: 'staff-1',
+          role: 'staff',
+        ),
+      ],
+      organizationRepositoryFactory: (_) {
+        generation++;
+        return generation == 1
+            ? _EmployeeRepository([oldAccountEmployee])
+            : _FailingEmployeeRepository();
+      },
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+    await controller.selectOrganization('org-1');
+    expect(controller.employees.map((employee) => employee.id), ['old-org-employee']);
+
+    await controller.load();
+
+    expect(controller.employees, isEmpty);
+    expect(controller.error, 'organization repository unavailable');
+  });
+
   test('directory refuses an organization not in verified membership list', () async {
     final controller = EmployeeDirectoryController(
       schedule: _schedule(),
@@ -347,4 +494,28 @@ class _EmployeeRepository implements EmployeeRepository {
   @override
   Future<Result<List<Employee>>> search(String query) async =>
       Success(employees.where((employee) => employee.matches(query)).toList());
+}
+
+class _FailingEmployeeRepository implements EmployeeRepository {
+  @override
+  Future<Result<void>> delete(String id) async => const Success(null);
+
+  @override
+  Future<Result<List<Employee>>> findAll({bool activeOnly = true}) async =>
+      const PersistenceFailure('organization repository unavailable');
+
+  @override
+  Future<Result<Employee?>> findById(String id) async => const Success(null);
+
+  @override
+  Future<Result<Employee>> save(Employee employee) async =>
+      const PersistenceFailure('organization repository unavailable');
+
+  @override
+  Future<Result<List<Employee>>> saveAll(List<Employee> employees) async =>
+      const PersistenceFailure('organization repository unavailable');
+
+  @override
+  Future<Result<List<Employee>>> search(String query) async =>
+      const PersistenceFailure('organization repository unavailable');
 }

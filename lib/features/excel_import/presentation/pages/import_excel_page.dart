@@ -34,6 +34,7 @@ import 'column_mapping_page.dart';
 import 'import_summary_page.dart';
 import '../../../shift_parser/application/grid_roster_import_workflow.dart';
 import '../../../shift_parser/presentation/pages/grid_roster_review_page.dart';
+import '../../../employees/application/employee_directory_scope_service.dart';
 import '../widgets/empty_import_view.dart';
 import '../widgets/excel_import_button.dart';
 import '../widgets/excel_preview_table.dart';
@@ -57,6 +58,7 @@ class ImportExcelPage extends StatefulWidget {
     this.scheduleSaver,
     this.existingScheduleLoader,
     this.employeeRepository,
+    this.employeeDirectoryScopeService,
     this.shiftTemplateControllerFactory,
     this.gridRosterWorkflow,
     this.delimitedRosterSource,
@@ -80,6 +82,7 @@ class ImportExcelPage extends StatefulWidget {
   final Future<Result<Schedule>> Function(Schedule)? scheduleSaver;
   final Future<Result<Schedule?>> Function()? existingScheduleLoader;
   final EmployeeRepository? employeeRepository;
+  final EmployeeDirectoryScopeService? employeeDirectoryScopeService;
   final ShiftTemplateController Function()? shiftTemplateControllerFactory;
   final GridRosterImportWorkflow? gridRosterWorkflow;
   final LocalDelimitedRosterSource? delimitedRosterSource;
@@ -630,6 +633,41 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
     }
   }
 
+
+  Future<({List<Employee> employees, EmployeeDirectoryScopeSnapshot? scopeSnapshot})>
+  _loadEmployeeDirectory(EmployeeRepository fallbackRepository) async {
+    final scopeService = widget.employeeDirectoryScopeService;
+    if (scopeService != null) {
+      final result = await scopeService.loadSnapshot(activeOnly: true);
+      if (result case Failure<EmployeeDirectoryScopeSnapshot>()) {
+        throw StateError(result.message);
+      }
+      final snapshot =
+          (result as Success<EmployeeDirectoryScopeSnapshot>).value;
+      return (employees: snapshot.employees, scopeSnapshot: snapshot);
+    }
+    final result = await fallbackRepository.findAll(activeOnly: true);
+    if (result case Failure<List<Employee>>()) {
+      throw StateError(result.message);
+    }
+    return (
+      employees: (result as Success<List<Employee>>).value,
+      scopeSnapshot: null,
+    );
+  }
+
+  Future<bool> _validateEmployeeScopeSelection(
+    EmployeeDirectoryScopeSnapshot snapshot,
+    Set<String> selectedEmployeeIds,
+  ) async {
+    final scopeService = widget.employeeDirectoryScopeService;
+    if (scopeService == null) return false;
+    return scopeService.validateReviewSelection(
+      snapshot: snapshot,
+      selectedEmployeeIds: selectedEmployeeIds,
+    );
+  }
+
   Future<void> _openGridRosterReview() async {
     final workbook = controller.workbook;
     final workflow = widget.gridRosterWorkflow;
@@ -658,18 +696,9 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
               readWorksheet: controller.readAllRows,
             );
 
-      final employeeResult = await employeeRepository.findAll(
-        activeOnly: true,
-      );
+      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
       if (!mounted) return;
-      if (employeeResult case Failure<List<Employee>>()) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(employeeResult.message)),
-        );
-        return;
-      }
-      final employees =
-          (employeeResult as Success<List<Employee>>).value;
+      final employees = employeeDirectory.employees;
 
       templateController = templateFactory();
       await templateController.load();
@@ -707,6 +736,8 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
+            employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
+            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
           ),
         ),
       );
@@ -762,15 +793,9 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
         return;
       }
 
-      final employeeResult = await employeeRepository.findAll(activeOnly: true);
+      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
       if (!mounted) return;
-      if (employeeResult case Failure<List<Employee>>()) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(employeeResult.message)),
-        );
-        return;
-      }
-      final employees = (employeeResult as Success<List<Employee>>).value;
+      final employees = employeeDirectory.employees;
 
       templateController = templateFactory();
       await templateController.load();
@@ -808,6 +833,8 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
+            employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
+            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
             sourceLabel: 'Google Sheets: ${info.title}',
           ),
         ),
@@ -875,17 +902,9 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
         return;
       }
 
-      final employeeResult = await employeeRepository.findAll(
-        activeOnly: true,
-      );
+      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
       if (!mounted) return;
-      if (employeeResult case Failure<List<Employee>>()) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(employeeResult.message)),
-        );
-        return;
-      }
-      final employees = (employeeResult as Success<List<Employee>>).value;
+      final employees = employeeDirectory.employees;
 
       templateController = templateFactory();
       await templateController.load();
@@ -923,6 +942,8 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
+            employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
+            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
             sourceLabel: 'OCR: ${capture.sourceFileName}',
             sourceImageBytes: capture.croppedImageBytes,
           ),
@@ -987,15 +1008,9 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
         return;
       }
 
-      final employeeResult = await employeeRepository.findAll(activeOnly: true);
+      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
       if (!mounted) return;
-      if (employeeResult case Failure<List<Employee>>()) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(employeeResult.message)),
-        );
-        return;
-      }
-      final employees = (employeeResult as Success<List<Employee>>).value;
+      final employees = employeeDirectory.employees;
 
       templateController = templateFactory();
       await templateController.load();
@@ -1033,6 +1048,8 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
+            employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
+            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
             sourceLabel: 'PDF: ${capture.sourceFileName}',
             pdfPageImages: {
               for (final page in capture.pageImages) page.pageIndex: page,
@@ -1081,17 +1098,9 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
 
       if (!await _ensureNoPendingRecovery(workflow) || !mounted) return;
 
-      final employeeResult = await employeeRepository.findAll(
-        activeOnly: true,
-      );
+      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
       if (!mounted) return;
-      if (employeeResult case Failure<List<Employee>>()) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(employeeResult.message)),
-        );
-        return;
-      }
-      final employees = (employeeResult as Success<List<Employee>>).value;
+      final employees = employeeDirectory.employees;
 
       templateController = templateFactory();
       await templateController.load();
@@ -1129,6 +1138,8 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
+            employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
+            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
           ),
         ),
       );

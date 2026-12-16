@@ -22,6 +22,7 @@ import '../../domain/roster_region_candidate.dart';
 import '../../domain/roster_source_location.dart';
 import '../../domain/roster_template_catalog.dart';
 import '../../../configuration/domain/configuration_sync_metadata.dart';
+import '../../../employees/application/employee_directory_scope_service.dart';
 import '../../domain/shift_parser_input.dart';
 import '../widgets/roster_image_cell_bounds_editor.dart';
 
@@ -36,6 +37,8 @@ class GridRosterReviewPage extends StatefulWidget {
     required this.employees,
     required this.shiftTemplates,
     this.sourceLabel,
+    this.employeeScopeSnapshot,
+    this.validateEmployeeScopeSelection,
     this.sourceImageBytes,
     this.pdfPageImages = const {},
     super.key,
@@ -46,6 +49,11 @@ class GridRosterReviewPage extends StatefulWidget {
   final List<Employee> employees;
   final List<ShiftTemplate> shiftTemplates;
   final String? sourceLabel;
+  final EmployeeDirectoryScopeSnapshot? employeeScopeSnapshot;
+  final Future<bool> Function(
+    EmployeeDirectoryScopeSnapshot snapshot,
+    Set<String> selectedEmployeeIds,
+  )? validateEmployeeScopeSelection;
   /// Exact cropped image used by OCR; kept in memory and never journaled.
   final Uint8List? sourceImageBytes;
   /// Rasterized PDF pages retained in memory and keyed by zero-based page index.
@@ -2894,6 +2902,27 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     if (includedCount == 0) {
       setState(() => _error = 'ต้องเลือกรายการอย่างน้อย 1 รายการก่อนบันทึก');
       return;
+    }
+
+    final scopeSnapshot = widget.employeeScopeSnapshot;
+    if (scopeSnapshot != null) {
+      final validator = widget.validateEmployeeScopeSelection;
+      final selectedEmployeeIds = decisions.values
+          .where((decision) => decision.include)
+          .map((decision) => decision.employeeId)
+          .whereType<String>()
+          .toSet();
+      final scopeIsCurrent = validator != null &&
+          await validator(scopeSnapshot, selectedEmployeeIds);
+      if (!mounted) return;
+      if (!scopeIsCurrent) {
+        setState(() {
+          _error =
+              'ทำเนียบพนักงานหรือสิทธิ์เข้าถึงเปลี่ยนหลังเปิด Preview '
+              'กรุณาโหลดต้นฉบับและตรวจสอบรายการใหม่ก่อนบันทึก';
+        });
+        return;
+      }
     }
 
     setState(() {
