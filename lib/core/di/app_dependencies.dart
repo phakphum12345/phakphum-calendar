@@ -516,7 +516,8 @@ class AppDependencies {
     return BackendOrganizationEmployeeRepository(
       api: api,
       organizationId: organizationId,
-      ownerNamespaceProvider: () => googleAuthService.account?.id,
+      ownerNamespaceProvider: () =>
+          googleAuthService.account?.id == owner ? owner : null,
       membershipVerifier: (requestedOrganizationId) async {
         final currentOwner = googleAuthService.account?.id;
         if (currentOwner == null || currentOwner != owner) return false;
