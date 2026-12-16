@@ -174,6 +174,16 @@ class EmployeeDirectoryController extends ChangeNotifier {
       if (membershipsProvider != null) {
         try {
           _organizationMemberships = await membershipsProvider();
+          final selectedOrganizationId = _selectedOrganizationId;
+          if (selectedOrganizationId != null &&
+              !_organizationMemberships.any(
+                (membership) => membership.id == selectedOrganizationId,
+              )) {
+            _selectedOrganizationId = null;
+            _repository = _personalRepository;
+            _repositoryEmployees = const [];
+            _error = 'สิทธิ์เข้าถึงองค์กรนี้สิ้นสุดแล้ว กลับไปใช้ทำเนียบส่วนตัว';
+          }
         } catch (error) {
           // Personal directory remains usable if organization discovery is offline.
           _error = 'โหลดรายชื่อองค์กรไม่สำเร็จ: $error';
