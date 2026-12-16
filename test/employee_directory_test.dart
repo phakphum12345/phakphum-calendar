@@ -111,6 +111,49 @@ void main() {
     expect(controller.employees.any((employee) => employee.id == 'org-e1'), isFalse);
   });
 
+  test('directory returns to personal scope after membership is revoked', () async {
+    const membership = OrganizationMembership(
+      id: 'org-1',
+      name: 'Clinic One',
+      slug: 'clinic-one',
+      employeeId: 'staff-1',
+      role: 'staff',
+    );
+    const organizationEmployee = Employee(
+      id: 'org-e1',
+      employeeCode: 'ORG-001',
+      firstName: 'Organization',
+      lastName: 'Employee',
+      nickname: '',
+      department: Department(
+        id: 'org-dept',
+        code: 'ORG',
+        name: 'Organization',
+      ),
+      position: 'Staff',
+    );
+    var memberships = const [membership];
+    final controller = EmployeeDirectoryController(
+      schedule: _schedule(),
+      repository: _EmployeeRepository([]),
+      organizationMembershipsProvider: () async => memberships,
+      organizationRepositoryFactory: (_) =>
+          _EmployeeRepository([organizationEmployee]),
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+    expect(await controller.selectOrganization('org-1'), isTrue);
+    memberships = const [];
+
+    await controller.load();
+
+    expect(controller.selectedOrganizationId, isNull);
+    expect(controller.isOrganizationScope, isFalse);
+    expect(controller.employees.any((employee) => employee.id == 'org-e1'), isFalse);
+    expect(controller.error, contains('สิ้นสุดแล้ว'));
+  });
+
   test('directory refuses an organization not in verified membership list', () async {
     final controller = EmployeeDirectoryController(
       schedule: _schedule(),
