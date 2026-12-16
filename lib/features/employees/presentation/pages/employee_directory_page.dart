@@ -84,7 +84,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: DropdownButtonFormField<String?>(
-                  value: controller.selectedOrganizationId,
+                  value: controller.selectedOrganizationId ?? '',
                   decoration: const InputDecoration(
                     labelText: 'แหล่งทำเนียบพนักงาน',
                     prefixIcon: Icon(Icons.groups_outlined),
@@ -92,7 +92,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                   ),
                   items: [
                     const DropdownMenuItem<String?>(
-                      value: null,
+                      value: '',
                       child: Text('ทำเนียบส่วนตัว'),
                     ),
                     for (final organization in controller.organizationMemberships)
@@ -103,7 +103,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                   ],
                   onChanged: controller.loading
                       ? null
-                      : (value) => controller.selectOrganization(value),
+                      : (value) => controller.selectOrganization(value?.isEmpty == true ? null : value),
                 ),
               ),
             ),
