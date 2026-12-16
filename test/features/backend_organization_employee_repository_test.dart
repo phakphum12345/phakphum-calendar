@@ -127,6 +127,58 @@ void main() {
     client.close();
   });
 
+  test('fails closed when the account changes during membership verification', () async {
+    var owner = 'account-1';
+    final client = ConfigurationDocumentApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'token',
+      httpClient: MockClient((request) async {
+        fail('No API request should be made after an account switch.');
+      }),
+    );
+    final repository = BackendOrganizationEmployeeRepository(
+      api: client,
+      organizationId: 'organization-1',
+      ownerNamespaceProvider: () => owner,
+      membershipVerifier: (_) async {
+        owner = 'account-2';
+        return true;
+      },
+      localRepository: _MemoryEmployeeRepository(),
+      metadataStore: _MemoryConfigurationSyncMetadataStore(),
+    );
+
+    final result = await repository.findAll(activeOnly: false);
+
+    expect(result, isA<PersistenceFailure<List<Employee>>>());
+    client.close();
+  });
+
+  test('does not expose organization cache when membership verification is offline', () async {
+    final local = _MemoryEmployeeRepository();
+    await local.save(employee);
+    final client = ConfigurationDocumentApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'token',
+      httpClient: MockClient((request) async {
+        fail('The backend must not be queried when membership cannot be verified.');
+      }),
+    );
+    final repository = BackendOrganizationEmployeeRepository(
+      api: client,
+      organizationId: 'organization-1',
+      ownerNamespaceProvider: () => 'account-1',
+      membershipVerifier: (_) async => throw StateError('offline'),
+      localRepository: local,
+      metadataStore: _MemoryConfigurationSyncMetadataStore(),
+    );
+
+    final result = await repository.findAll(activeOnly: false);
+
+    expect(result, isA<PersistenceFailure<List<Employee>>>());
+    client.close();
+  });
+
   test('blocks access when the membership verifier denies the organization', () async {
     final client = ConfigurationDocumentApiClient(
       baseUrl: 'https://calendar.example.test',
