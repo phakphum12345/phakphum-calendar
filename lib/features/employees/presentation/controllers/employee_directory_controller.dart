@@ -186,7 +186,7 @@ class EmployeeDirectoryController extends ChangeNotifier {
           } else if (selectedOrganizationId != null &&
               _organizationRepositoryFactory != null) {
             // Rebuild the repository against the currently signed-in account.
-            _repository = _organizationRepositoryFactory!(
+            _repository = _organizationRepositoryFactory(
               selectedOrganizationId,
             );
           }
