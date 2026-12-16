@@ -414,6 +414,24 @@ class BackendOrganizationEmployeeRepository implements EmployeeRepository {
           stackTrace: stackTrace,
         );
       }
+      if (error.statusCode == 409) {
+        final owner = _owner;
+        if (owner != null) {
+          final metadata = await _readMetadata(owner);
+          _ensureOwner(owner);
+          await _writeMetadata(
+            owner,
+            metadata?.remoteVersion ?? 0,
+            metadata?.confirmedPayloadDigest,
+            ConfigurationSyncState.conflict,
+            pendingDigest: policy.digest(_payload(employees)),
+            errorCode: 'configuration_conflict',
+          );
+        }
+        return const PersistenceFailure(
+          'ข้อมูลทำเนียบองค์กรเปลี่ยนไปพร้อมกับการบันทึก ข้อมูลในเครื่องยังคงอยู่และต้องตรวจสอบก่อน',
+        );
+      }
       return NetworkFailure(
         error.message,
         statusCode: error.statusCode == 0 ? null : error.statusCode,
