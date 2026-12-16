@@ -70,6 +70,16 @@ class EmployeeDirectoryController extends ChangeNotifier {
 
   bool get isOrganizationScope => _selectedOrganizationId != null;
 
+  /// Only organization owners and admins can change the shared directory.
+  bool get canEditDirectory {
+    if (!isOrganizationScope) return true;
+    return _organizationMemberships.any(
+      (membership) =>
+          membership.id == _selectedOrganizationId &&
+          membership.canReviewRequests,
+    );
+  }
+
   bool get supportsOrganizationScope =>
       _organizationMembershipsProvider != null &&
       _organizationRepositoryFactory != null;
@@ -112,6 +122,18 @@ class EmployeeDirectoryController extends ChangeNotifier {
       List.unmodifiable(_allEmployees.where((employee) => employee.active));
 
   List<Employee> get _allEmployees {
+    if (isOrganizationScope) {
+      final values = List<Employee>.of(_repositoryEmployees)
+        ..sort((left, right) {
+          final department = left.department.name.compareTo(
+            right.department.name,
+          );
+          if (department != 0) return department;
+          final name = left.displayName.compareTo(right.displayName);
+          return name != 0 ? name : left.id.compareTo(right.id);
+        });
+      return List.unmodifiable(values);
+    }
     final persistedByCode = {
       for (final employee in _repositoryEmployees)
         if (_normalize(employee.employeeCode).isNotEmpty)
