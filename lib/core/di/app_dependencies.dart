@@ -31,6 +31,8 @@ import '../../features/google_drive/infrastructure/google_drive_gateway.dart';
 import '../../features/employees/presentation/controllers/employee_directory_controller.dart';
 import '../../features/employees/infrastructure/shared_preferences_employee_repository.dart';
 import '../../features/employees/infrastructure/backend_employee_repository.dart';
+import '../../features/employees/infrastructure/backend_organization_employee_repository.dart';
+import '../../features/employees/infrastructure/scoped_organization_employee_key_value_store.dart';
 import '../../features/calendar_engine/application/calendar_sync_plan_builder.dart';
 import '../../features/calendar_engine/application/resilient_calendar_sync_executor.dart';
 import '../../features/calendar_engine/application/resume_sync_service.dart';
@@ -71,6 +73,7 @@ import '../../features/shift_templates/application/shift_template_controller.dar
 import '../../features/shift_parser/application/grid_roster_import_workflow.dart';
 import '../../features/shift_parser/application/roster_template_catalog_service.dart';
 import '../../features/shift_parser/domain/roster_template_catalog.dart';
+import '../../features/admin/domain/organization_admin_gateway.dart';
 import '../../features/admin/infrastructure/http_organization_admin_gateway.dart';
 import '../../features/shift_parser/data/backend_grid_roster_import_journal_gateway.dart';
 import '../../features/shift_parser/data/roster_analysis_api_client.dart';
@@ -80,6 +83,7 @@ import '../../features/shift_parser/infrastructure/backend_roster_template_catal
 import '../../features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
 import '../../features/shift_templates/infrastructure/backend_shift_template_repository.dart';
 import '../../features/configuration/infrastructure/configuration_document_api_client.dart';
+import '../../features/configuration/infrastructure/shared_preferences_configuration_sync_metadata_store.dart';
 import '../../features/workflow/application/calendar_sync_coordinator.dart';
 import '../../features/workflow/application/shift_calendar_workflow_controller.dart';
 import '../../features/workflow/application/workflow_preview_builder.dart';
@@ -487,6 +491,55 @@ class AppDependencies {
     return ColumnMappingController();
   }
 
+  /// Creates an organization-scoped employee repository with an isolated
+  /// local cache and authoritative membership verification.
+  EmployeeRepository createOrganizationEmployeeRepository(
+    String organizationId,
+  ) {
+    final api = configurationDocumentApiClient;
+    if (api == null) {
+      throw StateError(
+        'ทำเนียบพนักงานองค์กรต้องเชื่อมต่อ Laravel backend ก่อน',
+      );
+    }
+    final owner = googleAuthService.account?.id;
+    if (owner == null || owner.trim().isEmpty) {
+      throw StateError('กรุณาเข้าสู่ระบบก่อนเปิดทำเนียบพนักงานองค์กร');
+    }
+    final scopedStore = ScopedOrganizationEmployeeKeyValueStore(
+      ownerNamespace: owner,
+      organizationId: organizationId,
+    );
+    final localRepository = SharedPreferencesEmployeeRepository(
+      store: scopedStore,
+    );
+    return BackendOrganizationEmployeeRepository(
+      api: api,
+      organizationId: organizationId,
+      ownerNamespaceProvider: () => googleAuthService.account?.id,
+      membershipVerifier: (requestedOrganizationId) async {
+        final currentOwner = googleAuthService.account?.id;
+        if (currentOwner == null || currentOwner != owner) return false;
+        const baseUrl = String.fromEnvironment('ORGANIZATION_API_BASE_URL');
+        final gateway = HttpOrganizationAdminGateway(
+          baseUrl: baseUrl,
+          idToken: () async => googleAuthService.idToken,
+        );
+        try {
+          final memberships = await gateway.organizations();
+          return googleAuthService.account?.id == owner &&
+              memberships.any(
+                (membership) => membership.id == requestedOrganizationId,
+              );
+        } finally {
+          gateway.close();
+        }
+      },
+      localRepository: localRepository,
+      metadataStore: SharedPreferencesConfigurationSyncMetadataStore(),
+    );
+  }
+
   /// Creates one independently owned employee-directory controller.
   EmployeeDirectoryController createEmployeeDirectoryController(
     Schedule schedule,
@@ -495,7 +548,30 @@ class AppDependencies {
       schedule: schedule,
       repository: employeeRepository,
       googleAuth: googleAuthService,
+      organizationMembershipsProvider: _loadOrganizationMemberships,
+      organizationRepositoryFactory: createOrganizationEmployeeRepository,
     );
+  }
+
+  Future<List<OrganizationMembership>> _loadOrganizationMemberships() async {
+    const baseUrl = String.fromEnvironment('ORGANIZATION_API_BASE_URL');
+    if (baseUrl.trim().isEmpty || !googleAuthService.isSignedIn) {
+      return const [];
+    }
+    final owner = googleAuthService.account?.id;
+    final gateway = HttpOrganizationAdminGateway(
+      baseUrl: baseUrl,
+      idToken: () async => googleAuthService.idToken,
+    );
+    try {
+      final memberships = await gateway.organizations();
+      if (googleAuthService.account?.id != owner) {
+        throw StateError('บัญชีเปลี่ยนระหว่างโหลดรายชื่อองค์กร');
+      }
+      return List.unmodifiable(memberships);
+    } finally {
+      gateway.close();
+    }
   }
 
   /// Creates one independently owned exchange workspace controller.
