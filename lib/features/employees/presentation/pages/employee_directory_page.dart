@@ -77,18 +77,50 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
           ),
           const SizedBox(height: 6),
           Text(context.l10n.employeeDirectoryDescription),
+          if (controller.supportsOrganizationScope) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: DropdownButtonFormField<String?>(
+                  value: controller.selectedOrganizationId,
+                  decoration: const InputDecoration(
+                    labelText: 'แหล่งทำเนียบพนักงาน',
+                    prefixIcon: Icon(Icons.groups_outlined),
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('ทำเนียบส่วนตัว'),
+                    ),
+                    for (final organization in controller.organizationMemberships)
+                      DropdownMenuItem<String?>(
+                        value: organization.id,
+                        child: Text(organization.name),
+                      ),
+                  ],
+                  onChanged: controller.loading
+                      ? null
+                      : (value) => controller.selectOrganization(value),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              OutlinedButton.icon(
-                onPressed: controller.loading
-                    ? null
-                    : () => _syncDirectory(context),
-                icon: const Icon(Icons.cloud_sync_outlined),
-                label: const Text('ซิงค์ข้ามอุปกรณ์'),
-              ),
+              if (!controller.isOrganizationScope)
+                OutlinedButton.icon(
+                  onPressed: controller.loading
+                      ? null
+                      : () => _syncDirectory(context),
+                  icon: const Icon(Icons.cloud_sync_outlined),
+                  label: const Text('ซิงค์ข้ามอุปกรณ์'),
+                ),
               if (controller.supportsLegacyDirectoryMigration)
                 OutlinedButton.icon(
                   onPressed: controller.loading
@@ -97,22 +129,24 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                   icon: const Icon(Icons.move_to_inbox_outlined),
                   label: const Text('ตรวจสอบข้อมูลเดิมในอุปกรณ์'),
                 ),
-              OutlinedButton.icon(
-                onPressed: controller.loading
-                    ? null
-                    : () => _importGoogleContacts(context),
-                icon: const Icon(Icons.contact_page_outlined),
-                label: const Text('นำเข้าจาก Google Contacts'),
-              ),
-              OutlinedButton.icon(
-                onPressed:
-                    controller.loading ||
-                        controller.contactExportCandidates.isEmpty
-                    ? null
-                    : () => _exportGoogleContacts(context),
-                icon: const Icon(Icons.upload_outlined),
-                label: const Text('ส่งออกไป Google Contacts'),
-              ),
+              if (!controller.isOrganizationScope) ...[
+                OutlinedButton.icon(
+                  onPressed: controller.loading
+                      ? null
+                      : () => _importGoogleContacts(context),
+                  icon: const Icon(Icons.contact_page_outlined),
+                  label: const Text('นำเข้าจาก Google Contacts'),
+                ),
+                OutlinedButton.icon(
+                  onPressed:
+                      controller.loading ||
+                          controller.contactExportCandidates.isEmpty
+                      ? null
+                      : () => _exportGoogleContacts(context),
+                  icon: const Icon(Icons.upload_outlined),
+                  label: const Text('ส่งออกไป Google Contacts'),
+                ),
+              ],
             ],
           ),
           if (controller.error case final error?) ...[
