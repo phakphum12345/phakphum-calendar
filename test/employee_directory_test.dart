@@ -111,6 +111,60 @@ void main() {
     expect(controller.employees.any((employee) => employee.id == 'org-e1'), isFalse);
   });
 
+  test('directory rebuilds selected organization repository on account refresh', () async {
+    const firstAccountEmployee = Employee(
+      id: 'org-a',
+      employeeCode: 'A-001',
+      firstName: 'Account A',
+      lastName: 'Employee',
+      nickname: '',
+      department: Department(id: 'dept-a', code: 'A', name: 'A'),
+      position: 'Staff',
+    );
+    const secondAccountEmployee = Employee(
+      id: 'org-b',
+      employeeCode: 'B-001',
+      firstName: 'Account B',
+      lastName: 'Employee',
+      nickname: '',
+      department: Department(id: 'dept-b', code: 'B', name: 'B'),
+      position: 'Staff',
+    );
+    var repositoryGeneration = 0;
+    final controller = EmployeeDirectoryController(
+      schedule: _schedule(),
+      repository: _EmployeeRepository([]),
+      organizationMembershipsProvider: () async => const [
+        OrganizationMembership(
+          id: 'org-1',
+          name: 'Clinic One',
+          slug: 'clinic-one',
+          employeeId: 'staff-1',
+          role: 'staff',
+        ),
+      ],
+      organizationRepositoryFactory: (_) {
+        repositoryGeneration++;
+        return _EmployeeRepository(
+          repositoryGeneration == 1
+              ? [firstAccountEmployee]
+              : [secondAccountEmployee],
+        );
+      },
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+    await controller.selectOrganization('org-1');
+    expect(controller.employees.any((employee) => employee.id == 'org-a'), isTrue);
+
+    await controller.load();
+
+    expect(repositoryGeneration, 2);
+    expect(controller.employees.any((employee) => employee.id == 'org-a'), isFalse);
+    expect(controller.employees.any((employee) => employee.id == 'org-b'), isTrue);
+  });
+
   test('directory returns to personal scope after membership is revoked', () async {
     const membership = OrganizationMembership(
       id: 'org-1',
