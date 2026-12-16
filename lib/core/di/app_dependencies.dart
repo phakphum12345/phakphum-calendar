@@ -29,6 +29,7 @@ import '../../features/calendar_engine/infrastructure/google_calendar_gateway.da
 import '../../features/employees/infrastructure/google_employee_sync_service.dart';
 import '../../features/google_drive/infrastructure/google_drive_gateway.dart';
 import '../../features/employees/presentation/controllers/employee_directory_controller.dart';
+import '../../features/employees/application/employee_directory_scope_service.dart';
 import '../../features/employees/infrastructure/shared_preferences_employee_repository.dart';
 import '../../features/employees/infrastructure/backend_employee_repository.dart';
 import '../../features/employees/infrastructure/backend_organization_employee_repository.dart';
@@ -541,6 +542,15 @@ class AppDependencies {
     );
   }
 
+  /// Shared selected scope used by the directory UI and roster imports.
+  late final EmployeeDirectoryScopeService employeeDirectoryScopeService =
+      EmployeeDirectoryScopeService(
+        personalRepository: employeeRepository,
+        membershipsProvider: _loadOrganizationMemberships,
+        organizationRepositoryFactory: createOrganizationEmployeeRepository,
+        ownerNamespaceProvider: () => googleAuthService.account?.id,
+      );
+
   /// Creates one independently owned employee-directory controller.
   EmployeeDirectoryController createEmployeeDirectoryController(
     Schedule schedule,
@@ -551,6 +561,7 @@ class AppDependencies {
       googleAuth: googleAuthService,
       organizationMembershipsProvider: _loadOrganizationMemberships,
       organizationRepositoryFactory: createOrganizationEmployeeRepository,
+      scopeService: employeeDirectoryScopeService,
     );
   }
 

@@ -199,6 +199,8 @@ class _ShiftToolsAppState extends State<ShiftToolsApp> {
           scheduleSaver: dependencies.saveImportedSchedule,
           existingScheduleLoader: dependencies.loadImportedSchedule,
           employeeRepository: dependencies.employeeRepository,
+          employeeDirectoryScopeService:
+              dependencies.employeeDirectoryScopeService,
           shiftTemplateControllerFactory:
               dependencies.createShiftTemplateController,
           gridRosterWorkflow: dependencies.createGridRosterImportWorkflow(),
