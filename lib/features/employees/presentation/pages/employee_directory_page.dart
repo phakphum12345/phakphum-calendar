@@ -108,6 +108,13 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
               ),
             ),
           ],
+          if (controller.isOrganizationScope && !controller.canEditDirectory)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                'คุณมีสิทธิ์ดูทำเนียบองค์กรเท่านั้น การเพิ่ม แก้ไข หรือปิดใช้งานรายชื่อให้เจ้าของหรือผู้ดูแลองค์กรดำเนินการ',
+              ),
+            ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
