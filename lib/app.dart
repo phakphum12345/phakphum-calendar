@@ -223,6 +223,8 @@ class _ShiftToolsAppState extends State<ShiftToolsApp> {
         syncHistoryControllerFactory: dependencies.createSyncHistoryController,
         gridRosterImportWorkflowFactory:
             dependencies.createGridRosterImportWorkflow,
+        employeeDirectoryScopeService:
+            dependencies.employeeDirectoryScopeService,
       ),
     );
   }
