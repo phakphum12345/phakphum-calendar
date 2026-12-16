@@ -84,7 +84,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: DropdownButtonFormField<String?>(
-                  value: controller.selectedOrganizationId ?? '',
+                  initialValue: controller.selectedOrganizationId ?? '',
                   decoration: const InputDecoration(
                     labelText: 'แหล่งทำเนียบพนักงาน',
                     prefixIcon: Icon(Icons.groups_outlined),
