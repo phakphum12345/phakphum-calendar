@@ -192,7 +192,8 @@ class EmployeeDirectoryController extends ChangeNotifier {
             _error = 'สิทธิ์เข้าถึงองค์กรนี้สิ้นสุดแล้ว กลับไปใช้ทำเนียบส่วนตัว';
           } else if (selectedOrganizationId != null &&
               _organizationRepositoryFactory != null) {
-            // Rebuild the repository against the currently signed-in account.
+            // Drop the previous account's snapshot before rebuilding the repo.
+            _repositoryEmployees = const [];
             _repository = _organizationRepositoryFactory(
               selectedOrganizationId,
             );

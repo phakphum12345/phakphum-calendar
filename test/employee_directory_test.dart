@@ -313,6 +313,49 @@ void main() {
     expect(controller.error, contains('offline'));
   });
 
+
+  test('clears the previous organization snapshot before a failed account refresh', () async {
+    const oldAccountEmployee = Employee(
+      id: 'old-org-employee',
+      employeeCode: 'OLD-001',
+      firstName: 'Old Account',
+      lastName: 'Employee',
+      nickname: '',
+      department: Department(id: 'dept-old', code: 'OLD', name: 'Old'),
+      position: 'Staff',
+    );
+    var generation = 0;
+    final controller = EmployeeDirectoryController(
+      schedule: _schedule(),
+      repository: _EmployeeRepository([]),
+      organizationMembershipsProvider: () async => const [
+        OrganizationMembership(
+          id: 'org-1',
+          name: 'Clinic One',
+          slug: 'clinic-one',
+          employeeId: 'staff-1',
+          role: 'staff',
+        ),
+      ],
+      organizationRepositoryFactory: (_) {
+        generation++;
+        return generation == 1
+            ? _EmployeeRepository([oldAccountEmployee])
+            : _FailingEmployeeRepository();
+      },
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+    await controller.selectOrganization('org-1');
+    expect(controller.employees.map((employee) => employee.id), ['old-org-employee']);
+
+    await controller.load();
+
+    expect(controller.employees, isEmpty);
+    expect(controller.error, 'organization repository unavailable');
+  });
+
   test('directory refuses an organization not in verified membership list', () async {
     final controller = EmployeeDirectoryController(
       schedule: _schedule(),
@@ -452,4 +495,28 @@ class _EmployeeRepository implements EmployeeRepository {
   @override
   Future<Result<List<Employee>>> search(String query) async =>
       Success(employees.where((employee) => employee.matches(query)).toList());
+}
+
+class _FailingEmployeeRepository implements EmployeeRepository {
+  @override
+  Future<Result<void>> delete(String id) async => const Success(null);
+
+  @override
+  Future<Result<List<Employee>>> findAll({bool activeOnly = true}) async =>
+      const PersistenceFailure('organization repository unavailable');
+
+  @override
+  Future<Result<Employee?>> findById(String id) async => const Success(null);
+
+  @override
+  Future<Result<Employee>> save(Employee employee) async =>
+      const PersistenceFailure('organization repository unavailable');
+
+  @override
+  Future<Result<List<Employee>>> saveAll(List<Employee> employees) async =>
+      const PersistenceFailure('organization repository unavailable');
+
+  @override
+  Future<Result<List<Employee>>> search(String query) async =>
+      const PersistenceFailure('organization repository unavailable');
 }
