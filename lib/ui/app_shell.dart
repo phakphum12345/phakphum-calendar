@@ -14,6 +14,7 @@ import '../features/history/application/roster_history_restore_workflow.dart';
 import '../features/google_drive/application/multi_sheet_picker_selection.dart';
 import '../domain/entities/schedule.dart';
 import '../domain/entities/employee.dart';
+import '../domain/entities/employee.dart';
 import '../features/reports/presentation/controllers/monthly_schedule_report_controller.dart';
 import '../features/reports/presentation/pages/monthly_schedule_report_page.dart';
 import '../features/admin/presentation/admin_access_page.dart';
@@ -24,6 +25,7 @@ import '../features/edition/domain/app_edition.dart';
 import '../features/roster_names/presentation/roster_name_list_page.dart';
 import '../features/employees/presentation/pages/employee_directory_page.dart';
 import '../features/employees/presentation/controllers/employee_directory_controller.dart';
+import '../features/employees/application/employee_directory_scope_service.dart';
 import '../features/dashboard/application/dashboard_summary_service.dart';
 import '../features/dashboard/presentation/widgets/dashboard_summary_grid.dart';
 import '../features/shift_exchange/presentation/pages/shift_exchange_page.dart';
@@ -101,6 +103,7 @@ class AppShell extends StatefulWidget {
     required this.scheduleControllerFactory,
     required this.syncHistoryControllerFactory,
     this.gridRosterImportWorkflowFactory,
+    this.employeeDirectoryScopeService,
   });
 
   final AppController controller;
@@ -116,6 +119,7 @@ class AppShell extends StatefulWidget {
   final Future<ScheduleController> Function(Schedule) scheduleControllerFactory;
   final SyncHistoryController Function() syncHistoryControllerFactory;
   final GridRosterImportWorkflow Function()? gridRosterImportWorkflowFactory;
+  final EmployeeDirectoryScopeService? employeeDirectoryScopeService;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -1102,7 +1106,25 @@ class _AppShellState extends State<AppShell> {
         return;
       }
 
-      final employees = employeeController.employees;
+      final scopeService = widget.employeeDirectoryScopeService;
+      EmployeeDirectoryScopeSnapshot? employeeScopeSnapshot;
+      late final List<Employee> employees;
+      if (scopeService == null) {
+        employees = employeeController.employees;
+      } else {
+        final scopeResult = await scopeService.loadSnapshot(activeOnly: true);
+        if (!mounted) return;
+        if (scopeResult case Failure<EmployeeDirectoryScopeSnapshot>()) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(scopeResult.message)),
+          );
+          return;
+        }
+        final snapshot =
+            (scopeResult as Success<EmployeeDirectoryScopeSnapshot>).value;
+        employeeScopeSnapshot = snapshot;
+        employees = snapshot.employees;
+      }
       final templates = templateController.templates
           .where((template) => template.active)
           .toList(growable: false);
@@ -1133,6 +1155,14 @@ class _AppShellState extends State<AppShell> {
             employees: employees,
             shiftTemplates: templates,
             sourceLabel: 'Drive revision ${revision.revisionId}',
+            employeeScopeSnapshot: employeeScopeSnapshot,
+            validateEmployeeScopeSelection: scopeService == null
+                ? null
+                : (snapshot, selectedEmployeeIds) =>
+                    scopeService.validateReviewSelection(
+                      snapshot: snapshot,
+                      selectedEmployeeIds: selectedEmployeeIds,
+                    ),
           ),
         ),
       );
