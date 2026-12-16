@@ -8,6 +8,7 @@ import 'package:phakphum_calendar/domain/entities/schedule_month.dart';
 import 'package:phakphum_calendar/domain/entities/shift_assignment.dart';
 import 'package:phakphum_calendar/domain/entities/shift_type.dart';
 import 'package:phakphum_calendar/domain/repositories/employee_repository.dart';
+import 'package:phakphum_calendar/features/admin/domain/organization_admin_gateway.dart';
 import 'package:phakphum_calendar/features/employees/application/employee_directory_service.dart';
 import 'package:phakphum_calendar/features/employees/presentation/controllers/employee_directory_controller.dart';
 
@@ -58,6 +59,177 @@ void main() {
     expect(controller.activeOnly, isTrue);
     expect(controller.departmentId, isNull);
     expect(controller.query, isEmpty);
+  });
+
+  test('directory switches between personal and verified organization scope', () async {
+    const organizationEmployee = Employee(
+      id: 'org-e1',
+      employeeCode: 'ORG-001',
+      firstName: 'Organization',
+      lastName: 'Employee',
+      nickname: '',
+      department: Department(
+        id: 'org-dept',
+        code: 'ORG',
+        name: 'Organization',
+      ),
+      position: 'Staff',
+    );
+    final personal = _EmployeeRepository([]);
+    final organization = _EmployeeRepository([organizationEmployee]);
+    final controller = EmployeeDirectoryController(
+      schedule: _schedule(),
+      repository: personal,
+      organizationMembershipsProvider: () async => const [
+        OrganizationMembership(
+          id: 'org-1',
+          name: 'Clinic One',
+          slug: 'clinic-one',
+          employeeId: 'staff-1',
+          role: 'staff',
+        ),
+      ],
+      organizationRepositoryFactory: (id) {
+        expect(id, 'org-1');
+        return organization;
+      },
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+    expect(controller.organizationMemberships, hasLength(1));
+    expect(await controller.selectOrganization('org-1'), isTrue);
+    expect(controller.selectedOrganizationId, 'org-1');
+    expect(controller.canEditDirectory, isFalse);
+    expect(controller.employees.any((employee) => employee.id == 'org-e1'), isTrue);
+    expect(controller.employees.any((employee) => employee.id == 'e1'), isFalse);
+    expect(await controller.saveEmployee(organizationEmployee), isFalse);
+
+    expect(await controller.selectOrganization(null), isTrue);
+    expect(controller.selectedOrganizationId, isNull);
+    expect(controller.canEditDirectory, isTrue);
+    expect(controller.employees.any((employee) => employee.id == 'org-e1'), isFalse);
+  });
+
+  test('directory rebuilds selected organization repository on account refresh', () async {
+    const firstAccountEmployee = Employee(
+      id: 'org-a',
+      employeeCode: 'A-001',
+      firstName: 'Account A',
+      lastName: 'Employee',
+      nickname: '',
+      department: Department(id: 'dept-a', code: 'A', name: 'A'),
+      position: 'Staff',
+    );
+    const secondAccountEmployee = Employee(
+      id: 'org-b',
+      employeeCode: 'B-001',
+      firstName: 'Account B',
+      lastName: 'Employee',
+      nickname: '',
+      department: Department(id: 'dept-b', code: 'B', name: 'B'),
+      position: 'Staff',
+    );
+    var repositoryGeneration = 0;
+    final controller = EmployeeDirectoryController(
+      schedule: _schedule(),
+      repository: _EmployeeRepository([]),
+      organizationMembershipsProvider: () async => const [
+        OrganizationMembership(
+          id: 'org-1',
+          name: 'Clinic One',
+          slug: 'clinic-one',
+          employeeId: 'staff-1',
+          role: 'staff',
+        ),
+      ],
+      organizationRepositoryFactory: (_) {
+        repositoryGeneration++;
+        return _EmployeeRepository(
+          repositoryGeneration == 1
+              ? [firstAccountEmployee]
+              : [secondAccountEmployee],
+        );
+      },
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+    await controller.selectOrganization('org-1');
+    expect(controller.employees.any((employee) => employee.id == 'org-a'), isTrue);
+
+    await controller.load();
+
+    expect(repositoryGeneration, 2);
+    expect(controller.employees.any((employee) => employee.id == 'org-a'), isFalse);
+    expect(controller.employees.any((employee) => employee.id == 'org-b'), isTrue);
+  });
+
+  test('directory returns to personal scope after membership is revoked', () async {
+    const membership = OrganizationMembership(
+      id: 'org-1',
+      name: 'Clinic One',
+      slug: 'clinic-one',
+      employeeId: 'staff-1',
+      role: 'staff',
+    );
+    const organizationEmployee = Employee(
+      id: 'org-e1',
+      employeeCode: 'ORG-001',
+      firstName: 'Organization',
+      lastName: 'Employee',
+      nickname: '',
+      department: Department(
+        id: 'org-dept',
+        code: 'ORG',
+        name: 'Organization',
+      ),
+      position: 'Staff',
+    );
+    var memberships = const [membership];
+    final controller = EmployeeDirectoryController(
+      schedule: _schedule(),
+      repository: _EmployeeRepository([]),
+      organizationMembershipsProvider: () async => memberships,
+      organizationRepositoryFactory: (_) =>
+          _EmployeeRepository([organizationEmployee]),
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+    expect(await controller.selectOrganization('org-1'), isTrue);
+    memberships = const [];
+
+    await controller.load();
+
+    expect(controller.selectedOrganizationId, isNull);
+    expect(controller.isOrganizationScope, isFalse);
+    expect(controller.employees.any((employee) => employee.id == 'org-e1'), isFalse);
+    expect(controller.error, contains('สิ้นสุดแล้ว'));
+  });
+
+  test('directory refuses an organization not in verified membership list', () async {
+    final controller = EmployeeDirectoryController(
+      schedule: _schedule(),
+      repository: _EmployeeRepository([]),
+      organizationMembershipsProvider: () async => const [
+        OrganizationMembership(
+          id: 'org-1',
+          name: 'Clinic One',
+          slug: 'clinic-one',
+          employeeId: 'staff-1',
+          role: 'staff',
+        ),
+      ],
+      organizationRepositoryFactory: (_) => _EmployeeRepository([]),
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+
+    expect(await controller.selectOrganization('org-unrelated'), isFalse);
+    expect(controller.selectedOrganizationId, isNull);
+    expect(controller.error, contains('ไม่มีสิทธิ์'));
   });
 
   test(

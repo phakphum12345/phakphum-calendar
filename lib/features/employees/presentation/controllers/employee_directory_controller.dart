@@ -9,6 +9,7 @@ import '../../../../services/google_auth_service.dart';
 import '../../../../services/google_api_client.dart';
 import '../../application/employee_directory_service.dart';
 import '../../infrastructure/google_employee_sync_service.dart';
+import '../../../admin/domain/organization_admin_gateway.dart';
 import '../../infrastructure/backend_employee_repository.dart';
 
 /// Controls search and filtering for the employee directory.
@@ -17,20 +18,39 @@ class EmployeeDirectoryController extends ChangeNotifier {
     required Schedule schedule,
     EmployeeRepository? repository,
     GoogleAuthGateway? googleAuth,
+    Future<List<OrganizationMembership>> Function()? organizationMembershipsProvider,
+    EmployeeRepository Function(String organizationId)? organizationRepositoryFactory,
     EmployeeDirectoryService service = const EmployeeDirectoryService(),
-  }) : this._(schedule, service, repository, googleAuth);
+  }) : this._(
+         schedule,
+         service,
+         repository,
+         googleAuth,
+         organizationMembershipsProvider,
+         organizationRepositoryFactory,
+       );
 
   EmployeeDirectoryController._(
     this._schedule,
     this._service,
-    this._repository,
+    EmployeeRepository? repository,
     this._googleAuth,
-  );
+    this._organizationMembershipsProvider,
+    this._organizationRepositoryFactory,
+  ) : _repository = repository,
+      _personalRepository = repository;
 
   Schedule _schedule;
   final EmployeeDirectoryService _service;
-  final EmployeeRepository? _repository;
+  EmployeeRepository? _repository;
+  final EmployeeRepository? _personalRepository;
   final GoogleAuthGateway? _googleAuth;
+  final Future<List<OrganizationMembership>> Function()?
+  _organizationMembershipsProvider;
+  final EmployeeRepository Function(String organizationId)?
+  _organizationRepositoryFactory;
+  List<OrganizationMembership> _organizationMemberships = const [];
+  String? _selectedOrganizationId;
   List<Employee> _repositoryEmployees = const [];
   String _query = '';
   String? _departmentId;
@@ -40,6 +60,29 @@ class EmployeeDirectoryController extends ChangeNotifier {
 
   /// Whether repository work is running.
   bool get loading => _loading;
+
+  /// Available organizations for the current signed-in account.
+  List<OrganizationMembership> get organizationMemberships =>
+      List.unmodifiable(_organizationMemberships);
+
+  /// Selected organization, or null when using the personal directory.
+  String? get selectedOrganizationId => _selectedOrganizationId;
+
+  bool get isOrganizationScope => _selectedOrganizationId != null;
+
+  /// Only organization owners and admins can change the shared directory.
+  bool get canEditDirectory {
+    if (!isOrganizationScope) return true;
+    return _organizationMemberships.any(
+      (membership) =>
+          membership.id == _selectedOrganizationId &&
+          membership.canReviewRequests,
+    );
+  }
+
+  bool get supportsOrganizationScope =>
+      _organizationMembershipsProvider != null &&
+      _organizationRepositoryFactory != null;
 
   /// Controlled repository error, if any.
   String? get error => _error;
@@ -79,6 +122,18 @@ class EmployeeDirectoryController extends ChangeNotifier {
       List.unmodifiable(_allEmployees.where((employee) => employee.active));
 
   List<Employee> get _allEmployees {
+    if (isOrganizationScope) {
+      final values = List<Employee>.of(_repositoryEmployees)
+        ..sort((left, right) {
+          final department = left.department.name.compareTo(
+            right.department.name,
+          );
+          if (department != 0) return department;
+          final name = left.displayName.compareTo(right.displayName);
+          return name != 0 ? name : left.id.compareTo(right.id);
+        });
+      return List.unmodifiable(values);
+    }
     final persistedByCode = {
       for (final employee in _repositoryEmployees)
         if (_normalize(employee.employeeCode).isNotEmpty)
@@ -112,25 +167,99 @@ class EmployeeDirectoryController extends ChangeNotifier {
 
   /// Loads the durable employee directory when configured.
   Future<void> load() async {
-    final repository = _repository;
-    if (repository == null || _loading) return;
+    if (_loading) return;
     _setLoading(true);
-    notifyListeners();
-    final result = await repository.findAll(activeOnly: false);
-    switch (result) {
-      case Success<List<Employee>>(value: final employees):
-        _repositoryEmployees = employees;
-      case Failure<List<Employee>>():
-        _error = result.message;
+    try {
+      final membershipsProvider = _organizationMembershipsProvider;
+      if (membershipsProvider != null) {
+        try {
+          _organizationMemberships = await membershipsProvider();
+          final selectedOrganizationId = _selectedOrganizationId;
+          if (selectedOrganizationId != null &&
+              !_organizationMemberships.any(
+                (membership) => membership.id == selectedOrganizationId,
+              )) {
+            _selectedOrganizationId = null;
+            _repository = _personalRepository;
+            _repositoryEmployees = const [];
+            _error = 'สิทธิ์เข้าถึงองค์กรนี้สิ้นสุดแล้ว กลับไปใช้ทำเนียบส่วนตัว';
+          } else if (selectedOrganizationId != null &&
+              _organizationRepositoryFactory != null) {
+            // Rebuild the repository against the currently signed-in account.
+            _repository = _organizationRepositoryFactory(
+              selectedOrganizationId,
+            );
+          }
+        } catch (error) {
+          // Personal directory remains usable if organization discovery is offline.
+          _error = 'โหลดรายชื่อองค์กรไม่สำเร็จ: $error';
+        }
+      }
+      final repository = _repository;
+      if (repository == null) return;
+      final result = await repository.findAll(activeOnly: false);
+      switch (result) {
+        case Success<List<Employee>>(value: final employees):
+          _repositoryEmployees = employees;
+        case Failure<List<Employee>>():
+          _error = result.message;
+      }
+    } finally {
+      _loading = false;
+      notifyListeners();
     }
-    _loading = false;
-    notifyListeners();
   }
 
 
   /// Whether this repository can offer an explicit migration from the old device-wide store.
   bool get supportsLegacyDirectoryMigration =>
-      _repository is BackendEmployeeRepository;
+      !isOrganizationScope && _repository is BackendEmployeeRepository;
+
+  /// Switches between personal and an explicitly selected organization directory.
+  /// Only organizations returned by the authenticated membership endpoint are selectable.
+  Future<bool> selectOrganization(String? organizationId) async {
+    if (_loading || organizationId == _selectedOrganizationId) return false;
+    final repositoryFactory = _organizationRepositoryFactory;
+    if (organizationId != null &&
+        (repositoryFactory == null ||
+            !_organizationMemberships.any(
+              (membership) => membership.id == organizationId,
+            ))) {
+      _error = 'บัญชีนี้ไม่มีสิทธิ์เข้าถึงองค์กรที่เลือก';
+      notifyListeners();
+      return false;
+    }
+    try {
+      final nextRepository = organizationId == null
+          ? _personalRepository
+          : repositoryFactory!(organizationId);
+      if (nextRepository == null) {
+        _error = 'ยังไม่ได้ตั้งค่าที่เก็บข้อมูลทำเนียบส่วนตัว';
+        notifyListeners();
+        return false;
+      }
+      _setLoading(true);
+      _repository = nextRepository;
+      _selectedOrganizationId = organizationId;
+      _repositoryEmployees = const [];
+      _departmentId = null;
+      final result = await nextRepository.findAll(activeOnly: false);
+      switch (result) {
+        case Success<List<Employee>>(value: final employees):
+          _repositoryEmployees = employees;
+          _error = null;
+        case Failure<List<Employee>>():
+          _error = result.message;
+      }
+      return result.isSuccess;
+    } catch (error) {
+      _error = 'เปิดทำเนียบพนักงานไม่สำเร็จ: $error';
+      return false;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
 
   /// Reads local data only after the user explicitly requests a preview.
   Future<List<Employee>> loadLegacyMigrationCandidate() async {
@@ -173,6 +302,11 @@ class EmployeeDirectoryController extends ChangeNotifier {
 
   /// Creates or replaces an employee through the repository.
   Future<bool> saveEmployee(Employee employee) async {
+    if (!canEditDirectory) {
+      _error = 'เฉพาะเจ้าขององค์กรหรือผู้ดูแลองค์กรเท่านั้นที่แก้ไขทำเนียบร่วมได้';
+      notifyListeners();
+      return false;
+    }
     final repository = _repository;
     if (repository == null) {
       _error = 'Employee persistence is not configured.';
@@ -206,6 +340,9 @@ class EmployeeDirectoryController extends ChangeNotifier {
   Future<String> syncWithGoogle() async {
     final repository = _repository;
     final auth = _googleAuth;
+    if (isOrganizationScope) {
+      throw StateError('ทำเนียบองค์กรใช้การซิงค์ผ่าน Laravel ไม่ใช้ Google Drive ส่วนตัว');
+    }
     if (repository == null || auth == null || !auth.isSignedIn) {
       throw StateError('กรุณาเข้าสู่ระบบ Google ก่อนซิงค์รายชื่อ');
     }
@@ -268,6 +405,9 @@ class EmployeeDirectoryController extends ChangeNotifier {
   /// Reads Google Contacts for a user-reviewed import preview.
   Future<List<Employee>> previewGoogleContactsImport() async {
     final auth = _googleAuth;
+    if (isOrganizationScope) {
+      throw StateError('การนำเข้า Google Contacts ต้องทำผ่านทำเนียบส่วนตัวก่อน');
+    }
     if (auth == null || !auth.isSignedIn) {
       throw StateError('กรุณาเข้าสู่ระบบ Google ก่อนอ่าน Google Contacts');
     }
@@ -288,6 +428,9 @@ class EmployeeDirectoryController extends ChangeNotifier {
 
   /// Imports a previously previewed set and persists it on this device.
   Future<int> importGoogleContacts(List<Employee> incoming) async {
+    if (isOrganizationScope) {
+      throw StateError('นำเข้า Google Contacts ได้เฉพาะทำเนียบส่วนตัว');
+    }
     final repository = _repository;
     if (repository == null) {
       throw StateError('ยังไม่ได้ตั้งค่าที่เก็บข้อมูลรายชื่อ');
@@ -333,6 +476,9 @@ class EmployeeDirectoryController extends ChangeNotifier {
   /// Exports confirmed active directory entries to Google Contacts.
   Future<GoogleContactTransferResult> exportGoogleContacts() async {
     final auth = _googleAuth;
+    if (isOrganizationScope) {
+      throw StateError('การส่งออก Google Contacts ใช้ได้เฉพาะทำเนียบส่วนตัว');
+    }
     if (auth == null || !auth.isSignedIn) {
       throw StateError('กรุณาเข้าสู่ระบบ Google ก่อนส่งออก Google Contacts');
     }
