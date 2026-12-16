@@ -24,9 +24,9 @@ class EmployeeMatchResult {
 
 /// Resolves imported roster names against the user's employee directory.
 ///
-/// Matching is deliberately exact-first and conservative: duplicate names
-/// remain ambiguous, department can narrow exact-name matches, and partial
-/// matches are returned as review suggestions without selecting an employee.
+/// Matching is exact-first and conservative. Inactive employees are excluded,
+/// user-maintained alternate names are valid identity evidence, and department
+/// conflicts never fall back to a cross-department automatic match.
 class EmployeeMatchResolver {
   const EmployeeMatchResolver();
 
@@ -44,7 +44,9 @@ class EmployeeMatchResolver {
       );
     }
 
-    final directory = employees.toList(growable: false);
+    final directory = employees
+        .where((employee) => employee.active)
+        .toList(growable: false);
     final codeMatches = directory
         .where((employee) => _normalize(employee.employeeCode) == query)
         .toList(growable: false);
@@ -70,33 +72,49 @@ class EmployeeMatchResolver {
 
     if (exactNameMatches.isNotEmpty) {
       final departmentQuery = _normalize(department ?? '');
-      final departmentMatches = departmentQuery.isEmpty
-          ? <Employee>[]
-          : exactNameMatches
-                .where(
-                  (employee) =>
-                      _normalize(employee.department.name) == departmentQuery ||
-                      _normalize(employee.department.code) == departmentQuery ||
-                      _normalize(employee.department.id) == departmentQuery,
-                )
-                .toList(growable: false);
-      final narrowed = departmentMatches.isNotEmpty
-          ? departmentMatches
-          : exactNameMatches;
+      if (departmentQuery.isNotEmpty) {
+        final departmentMatches = exactNameMatches
+            .where(
+              (employee) =>
+                  _normalize(employee.department.name) == departmentQuery ||
+                  _normalize(employee.department.code) == departmentQuery ||
+                  _normalize(employee.department.id) == departmentQuery,
+            )
+            .toList(growable: false);
 
-      if (narrowed.length == 1) {
+        if (departmentMatches.isEmpty) {
+          return EmployeeMatchResult(
+            status: EmployeeMatchStatus.ambiguous,
+            candidates: exactNameMatches,
+            reason: 'Exact name found, but department does not match',
+          );
+        }
+        if (departmentMatches.length == 1) {
+          return EmployeeMatchResult(
+            status: EmployeeMatchStatus.matched,
+            candidates: departmentMatches,
+            employee: departmentMatches.single,
+            reason: 'Exact name and department',
+          );
+        }
+        return EmployeeMatchResult(
+          status: EmployeeMatchStatus.ambiguous,
+          candidates: departmentMatches,
+          reason: 'More than one employee has this name in the department',
+        );
+      }
+
+      if (exactNameMatches.length == 1) {
         return EmployeeMatchResult(
           status: EmployeeMatchStatus.matched,
-          candidates: narrowed,
-          employee: narrowed.single,
-          reason: departmentMatches.isNotEmpty
-              ? 'Exact name and department'
-              : 'Exact name',
+          candidates: exactNameMatches,
+          employee: exactNameMatches.single,
+          reason: 'Exact name',
         );
       }
       return EmployeeMatchResult(
         status: EmployeeMatchStatus.ambiguous,
-        candidates: narrowed,
+        candidates: exactNameMatches,
         reason: 'More than one employee has this name',
       );
     }
@@ -127,6 +145,7 @@ class EmployeeMatchResolver {
       _normalize(employee.fullName),
       _normalize(employee.displayName),
       _normalize(employee.nickname),
+      for (final alias in employee.aliases) _normalize(alias),
     }..remove('');
   }
 
