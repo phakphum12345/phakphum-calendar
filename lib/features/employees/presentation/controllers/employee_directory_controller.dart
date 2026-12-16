@@ -183,6 +183,12 @@ class EmployeeDirectoryController extends ChangeNotifier {
             _repository = _personalRepository;
             _repositoryEmployees = const [];
             _error = 'สิทธิ์เข้าถึงองค์กรนี้สิ้นสุดแล้ว กลับไปใช้ทำเนียบส่วนตัว';
+          } else if (selectedOrganizationId != null &&
+              _organizationRepositoryFactory != null) {
+            // Rebuild the repository against the currently signed-in account.
+            _repository = _organizationRepositoryFactory!(
+              selectedOrganizationId,
+            );
           }
         } catch (error) {
           // Personal directory remains usable if organization discovery is offline.
