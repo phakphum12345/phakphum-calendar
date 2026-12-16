@@ -286,6 +286,11 @@ class EmployeeDirectoryController extends ChangeNotifier {
 
   /// Creates or replaces an employee through the repository.
   Future<bool> saveEmployee(Employee employee) async {
+    if (!canEditDirectory) {
+      _error = 'เฉพาะเจ้าขององค์กรหรือผู้ดูแลองค์กรเท่านั้นที่แก้ไขทำเนียบร่วมได้';
+      notifyListeners();
+      return false;
+    }
     final repository = _repository;
     if (repository == null) {
       _error = 'Employee persistence is not configured.';
@@ -407,6 +412,9 @@ class EmployeeDirectoryController extends ChangeNotifier {
 
   /// Imports a previously previewed set and persists it on this device.
   Future<int> importGoogleContacts(List<Employee> incoming) async {
+    if (isOrganizationScope) {
+      throw StateError('นำเข้า Google Contacts ได้เฉพาะทำเนียบส่วนตัว');
+    }
     final repository = _repository;
     if (repository == null) {
       throw StateError('ยังไม่ได้ตั้งค่าที่เก็บข้อมูลรายชื่อ');
