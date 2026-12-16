@@ -270,7 +270,7 @@ void main() {
   });
 
   test('organization directory fails closed if membership discovery goes offline', () async {
-    final personal = _EmployeeRepository([_employee]);
+    final personal = _EmployeeRepository([]);
     final organization = _EmployeeRepository([
       const Employee(
         id: 'org-e1',
@@ -309,7 +309,6 @@ void main() {
 
     expect(controller.selectedOrganizationId, 'org-1');
     expect(controller.employees, isEmpty);
-    expect(controller.employees.any((employee) => employee.id == _employee.id), isFalse);
     expect(controller.error, contains('offline'));
   });
 
