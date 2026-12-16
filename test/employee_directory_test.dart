@@ -100,10 +100,13 @@ void main() {
     expect(controller.organizationMemberships, hasLength(1));
     expect(await controller.selectOrganization('org-1'), isTrue);
     expect(controller.selectedOrganizationId, 'org-1');
+    expect(controller.canEditDirectory, isFalse);
     expect(controller.employees.any((employee) => employee.id == 'org-e1'), isTrue);
+    expect(await controller.saveEmployee(organizationEmployee), isFalse);
 
     expect(await controller.selectOrganization(null), isTrue);
     expect(controller.selectedOrganizationId, isNull);
+    expect(controller.canEditDirectory, isTrue);
     expect(controller.employees.any((employee) => employee.id == 'org-e1'), isFalse);
   });
 
