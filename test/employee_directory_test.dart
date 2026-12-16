@@ -102,6 +102,7 @@ void main() {
     expect(controller.selectedOrganizationId, 'org-1');
     expect(controller.canEditDirectory, isFalse);
     expect(controller.employees.any((employee) => employee.id == 'org-e1'), isTrue);
+    expect(controller.employees.any((employee) => employee.id == 'e1'), isFalse);
     expect(await controller.saveEmployee(organizationEmployee), isFalse);
 
     expect(await controller.selectOrganization(null), isTrue);
