@@ -330,11 +330,29 @@ void main() {
         recovered!.provenance.lifecycle,
         GridRosterImportLifecycle.committed,
       );
-      expect(recovered.provenance.assignments, hasLength(1));
       expect(
-        recovered.provenance.assignments.single.sourceCellReference,
+        recovered.provenance.assignments,
+        hasLength(context.session.assignments.length),
+        reason: 'The committed journal retains evidence for every reviewed source assignment.',
+      );
+      final includedProvenance = recovered.provenance.assignments
+          .where(
+            (assignment) =>
+                assignment.reviewDecision == GridRosterReviewDecision.include,
+          )
+          .toList(growable: false);
+      expect(includedProvenance, hasLength(1));
+      expect(
+        includedProvenance.single.sourceCellReference,
         validReview.source.sourceCell,
       );
+      final canonicalAssignmentCount = recovered.schedule.months
+          .expand((month) => month.days)
+          .fold<int>(
+            0,
+            (count, day) => count + day.assignments.length,
+          );
+      expect(canonicalAssignmentCount, 1);
       expect(
         const ScheduleJsonCodec().encode(recovered.schedule),
         const ScheduleJsonCodec().encode(repository.value!),
