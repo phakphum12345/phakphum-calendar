@@ -37,6 +37,7 @@ void main() {
                 bottom: 0.2,
               ),
               pageIndex: pageIndex,
+              coordinateSpace: 'pdf_page_${pageIndex}_normalized_top_left',
             ),
           ],
         ),
@@ -59,6 +60,10 @@ void main() {
     expect(report.sourceFingerprint, sourceFingerprint);
     expect(report.sourceSheetCount, 2);
     expect(report.sourceObservations.map((item) => item.pageIndex), [0, 1]);
+    expect(
+      report.sourceObservations.map((item) => item.coordinateSpace),
+      ['pdf_page_0_normalized_top_left', 'pdf_page_1_normalized_top_left'],
+    );
     expect(report.sourceObservations.map((item) => item.id), [
       'pdf-page-1:page-0-observation',
       'pdf-page-2:page-1-observation',
@@ -136,6 +141,10 @@ void main() {
       0,
       1,
     ]);
+    expect(
+      recovered.provenance.sourceObservations.map((item) => item.coordinateSpace),
+      ['pdf_page_0_normalized_top_left', 'pdf_page_1_normalized_top_left'],
+    );
     expect(
       recovered.provenance.sections.map((section) => section.sourcePageIndex),
       [0, 1],
