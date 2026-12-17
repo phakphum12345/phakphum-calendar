@@ -384,7 +384,10 @@ void main() {
       (item) => item.reviewDecision == GridRosterReviewDecision.include,
     );
     expect(included.sourcePageIndex, 0);
-    expect(included.sourcePageFingerprint, 'sha256:positive-pdf-page-0');
+    expect(
+      recovered.provenance.sections.single.sourcePageFingerprint,
+      'sha256:positive-pdf-page-0',
+    );
     expect(included.ocrCellMapping!.dateObservationIds, ['pdf-page-1:date']);
     expect(included.ocrCellMapping!.coordinateSpace, coordinateSpace);
     expect(
