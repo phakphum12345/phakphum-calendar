@@ -1,5 +1,7 @@
 # PR Delivery Tracker — 2026-11-25
 
+> **Historical snapshot only.** Its main SHA, PR inventory and merge evidence are point-in-time records from 2026-11-25. Use [REMAINING_WORK_INDEX.md](REMAINING_WORK_INDEX.md) and master tracker Issue #358 for current status and exact-head checks.
+
 - Repository: `phakphum12345/phakphum-calendar`
 - Main SHA at snapshot: `aed2f1177bdfc85f6ff53bb200116812a51bd9e3`
 - Merge method used: Squash
