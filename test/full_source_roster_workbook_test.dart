@@ -4,15 +4,29 @@ import 'dart:typed_data';
 
 import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phakphum_calendar/core/result/result.dart';
+import 'package:phakphum_calendar/domain/entities/department.dart';
+import 'package:phakphum_calendar/domain/entities/employee.dart';
+import 'package:phakphum_calendar/domain/entities/schedule.dart';
+import 'package:phakphum_calendar/domain/entities/schedule_month.dart';
+import 'package:phakphum_calendar/domain/repositories/conditional_schedule_writer.dart';
+import 'package:phakphum_calendar/domain/repositories/schedule_repository.dart';
+import 'package:phakphum_calendar/domain/repositories/schedule_revision_source.dart';
 import 'package:phakphum_calendar/features/excel_import/data/excel_reader_service.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/import_file.dart';
+import 'package:phakphum_calendar/features/schedule/data/schedule_json_codec.dart';
+import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_import_workflow.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_workbook_scanner.dart';
+import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
 void main() {
   test(
     'scans all eight source-derived worksheets without losing blank headers or inventing dates',
-    () {
+    () async {
       final fixture = jsonDecode(
         utf8.decode(gzip.decode(base64.decode(_compressedFixtureChunks.join()))),
       ) as Map<String, dynamic>;
@@ -145,17 +159,281 @@ void main() {
               .where((name) => name != 'ชีต482'),
         ),
       );
+      final usClinic = report.sections.firstWhere(
+        (section) =>
+            section.sourceSheetTitle == '16 ธค 69 - 15 มค 70' &&
+            section.title.contains('US คลินิคพิเศษ ภปร. 4'),
+      );
+      expect(usClinic.startDate, DateTime(2026, 7, 16));
+      expect(usClinic.endDate, DateTime(2026, 8, 15));
+      expect(usClinic.hasBlockingDateAnomalies, isTrue);
       expect(
-        report.sections.any(
-          (section) =>
-              section.sourceSheetTitle == '16 ธค 69 - 15 มค 70' &&
-              section.title.contains('US คลินิคพิเศษ ภปร. 4') &&
-              section.hasBlockingDateAnomalies,
-        ),
+        usClinic.dateAnomalies.any((anomaly) => anomaly.code == 'missing_dates'),
         isTrue,
+      );
+
+      // The source has no day-23 header in column I. Keep the three staff
+      // values in their original I-column coordinates and never shift them
+      // into the next date column.
+      final unmappedColumnIAnomalies = usClinic.dateAnomalies.where(
+        (anomaly) =>
+            anomaly.code == 'unmapped_assignment_column' &&
+            anomaly.columnIndex == 8,
+      );
+      expect(
+        unmappedColumnIAnomalies.map((anomaly) => anomaly.rowIndex).toSet(),
+        containsAll({58, 59, 60}),
+      );
+      expect(
+        usClinic.sourceCells
+            .where((cell) => const {'I59', 'I60', 'I61'}.contains(cell.a1))
+            .map((cell) => cell.a1)
+            .toSet(),
+        {'I59', 'I60', 'I61'},
+      );
+      expect(
+        report.assignments.where(
+          (assignment) =>
+              assignment.sheetTitle == '16 ธค 69 - 15 มค 70' &&
+              const {'I59', 'I60', 'I61'}.contains(assignment.sourceCell),
+        ),
+        isEmpty,
+        reason: 'Assignments under a blank date header must not be shifted.',
+      );
+
+      // Exercise the same workflow used by the app: review snapshot, explicit
+      // per-assignment decisions, canonical conversion, conditional save and
+      // journal read-back. Only one independently valid X-OPD assignment is
+      // included; the blocked US Clinic section remains excluded.
+      final store = _MemoryStore();
+      final journal = GridRosterBundleJournal(store: store);
+      final repository = _MemoryScheduleRepository();
+      final workflow = GridRosterImportWorkflow(
+        scheduleRepository: repository,
+        journal: journal,
+      );
+      final reviewResult = await workflow.prepareReview(
+        report: report,
+        targetScheduleId: 'full-source-workbook-e2e',
+        targetScheduleName: 'Full source workbook E2E',
+        employees: const [],
+        shiftTemplates: const [],
+      );
+      expect(reviewResult, isA<Success<GridRosterImportReviewContext>>());
+      final context =
+          (reviewResult as Success<GridRosterImportReviewContext>).value;
+      final blockedReview = context.session.assignments.firstWhere(
+        (review) =>
+            review.sectionBlocked &&
+            review.source.sheetTitle == '16 ธค 69 - 15 มค 70' &&
+            review.source.sectionTitle.contains('US คลินิคพิเศษ ภปร. 4'),
+      );
+      final validReview = context.session.assignments.firstWhere(
+        (review) =>
+            !review.sectionBlocked &&
+            review.source.sheetTitle == '16 พย 69-15 ธค 69' &&
+            review.source.sectionTitle.contains('X-OPD'),
+      );
+      final reviewedAtUtc = DateTime.utc(2026, 12, 17);
+      final decisions = <String, GridRosterAssignmentDecision>{
+        for (final review in context.session.assignments)
+          GridRosterCanonicalConverter.assignmentId(
+            context.session.sourceFingerprint,
+            review.source,
+          ): GridRosterAssignmentDecision(
+            include: false,
+            reviewerId: 'source-workbook-reviewer',
+            reviewedAtUtc: reviewedAtUtc,
+          ),
+      };
+      final blockedId = GridRosterCanonicalConverter.assignmentId(
+        context.session.sourceFingerprint,
+        blockedReview.source,
+      );
+      decisions[blockedId] = GridRosterAssignmentDecision(
+        include: true,
+        employeeId: 'source-workbook-employee',
+        reviewerId: 'source-workbook-reviewer',
+        reviewedAtUtc: reviewedAtUtc,
+        startTime: const Duration(hours: 7),
+        endTime: const Duration(hours: 8),
+      );
+      expect(
+        () => workflow.canonicalConverter.convert(
+          session: context.session,
+          targetSchedule: context.targetSchedule,
+          employees: const [],
+          shiftTemplates: const [],
+          decisions: decisions,
+          importRunId: 'full-source-blocked-run',
+          parserVersion: 'full-source-workbook/1',
+          createdAtUtc: reviewedAtUtc,
+        ),
+        throwsA(isA<GridRosterCanonicalConversionException>()),
+      );
+
+      decisions[blockedId] = GridRosterAssignmentDecision(
+        include: false,
+        reviewerId: 'source-workbook-reviewer',
+        reviewedAtUtc: reviewedAtUtc,
+      );
+      final validId = GridRosterCanonicalConverter.assignmentId(
+        context.session.sourceFingerprint,
+        validReview.source,
+      );
+      final employee = Employee(
+        id: 'source-workbook-employee',
+        employeeCode: 'SOURCE-001',
+        firstName: validReview.source.workerName,
+        lastName: '',
+        nickname: validReview.source.workerName,
+        department: const Department(
+          id: 'source-department',
+          code: 'SOURCE',
+          name: 'Source fixture',
+        ),
+        position: 'Staff',
+      );
+      decisions[validId] = GridRosterAssignmentDecision(
+        include: true,
+        employeeId: employee.id,
+        reviewerId: 'source-workbook-reviewer',
+        reviewedAtUtc: reviewedAtUtc,
+        startTime: const Duration(hours: 7),
+        endTime: const Duration(hours: 8),
+      );
+      final conversionResult = workflow.convert(
+        context: context,
+        employees: [employee],
+        shiftTemplates: const [],
+        decisions: decisions,
+        importRunId: 'full-source-workbook-accepted-run',
+        parserVersion: 'full-source-workbook/1',
+        createdAtUtc: reviewedAtUtc,
+      );
+      expect(
+        conversionResult,
+        isA<Success<GridRosterCanonicalConversionResult>>(),
+      );
+      final conversion =
+          (conversionResult as Success<GridRosterCanonicalConversionResult>)
+              .value;
+      expect(conversion.includedAssignmentCount, 1);
+      final committed = await workflow.commit(
+        context: context,
+        conversion: conversion,
+      );
+      expect(committed, isA<Success<Schedule>>());
+      final recovered = await journal.recover('full-source-workbook-e2e');
+      expect(recovered, isNotNull);
+      expect(
+        recovered!.provenance.lifecycle,
+        GridRosterImportLifecycle.committed,
+      );
+      expect(
+        recovered.provenance.assignments,
+        hasLength(context.session.assignments.length),
+        reason: 'The committed journal retains evidence for every reviewed source assignment.',
+      );
+      final includedProvenance = recovered.provenance.assignments
+          .where(
+            (assignment) =>
+                assignment.reviewDecision == GridRosterReviewDecision.include,
+          )
+          .toList(growable: false);
+      expect(includedProvenance, hasLength(1));
+      expect(
+        includedProvenance.single.sourceCellReference,
+        validReview.source.sourceCell,
+      );
+      final canonicalAssignmentCount = recovered.schedule.months
+          .expand((month) => month.days)
+          .fold<int>(
+            0,
+            (count, day) => count + day.assignments.length,
+          );
+      expect(canonicalAssignmentCount, 1);
+      expect(
+        const ScheduleJsonCodec().encode(recovered.schedule),
+        const ScheduleJsonCodec().encode(repository.value!),
       );
     },
   );
+}
+
+class _MemoryStore implements ScheduleKeyValueStore, ScheduleKeyEnumerator {
+  final values = <String, String>{};
+
+  @override
+  Future<Set<String>> getKeys() async => values.keys.toSet();
+
+  @override
+  Future<String?> getString(String key) async => values[key];
+
+  @override
+  Future<void> remove(String key) async {
+    values.remove(key);
+  }
+
+  @override
+  Future<void> setString(String key, String value) async {
+    values[key] = value;
+  }
+}
+
+class _MemoryScheduleRepository
+    implements ScheduleRepository, ScheduleRevisionSource, ConditionalScheduleWriter {
+  Schedule? _value;
+  int _generation = 0;
+
+  Schedule? get value => _value;
+
+  @override
+  String? currentRevisionFor(String scheduleId) =>
+      _value == null ? 'absent:$scheduleId' : 'v$_generation';
+
+  @override
+  String? revisionForSnapshot(Schedule schedule) =>
+      _value != null && _value!.id == schedule.id ? 'v$_generation' : null;
+
+  @override
+  String? revisionForAbsentSchedule(String scheduleId) =>
+      _value == null ? 'absent:$scheduleId' : null;
+
+  @override
+  Future<Result<Schedule?>> findById(String id) async => Success(_value);
+
+  @override
+  Future<Result<ScheduleMonth?>> loadMonth(
+    String scheduleId,
+    DateTime month,
+  ) async =>
+      Success(_value?.month(month));
+
+  @override
+  Future<Result<Schedule>> saveIfRevision(
+    Schedule schedule,
+    String expectedRevision,
+  ) async {
+    if (currentRevisionFor(schedule.id) != expectedRevision) {
+      return const ValidationFailure('conditional revision conflict');
+    }
+    return save(schedule);
+  }
+
+  @override
+  Future<Result<Schedule>> save(Schedule schedule) async {
+    _value = schedule;
+    _generation++;
+    return Success(schedule);
+  }
+
+  @override
+  Future<Result<void>> delete(String id) async {
+    _value = null;
+    _generation++;
+    return const Success(null);
+  }
 }
 
 const List<String> _compressedFixtureChunks = [
