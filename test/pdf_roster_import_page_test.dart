@@ -97,6 +97,11 @@ void main() {
     expect(result!.pageImages, hasLength(2));
     expect(result!.pages.map((page) => page.pageIndex), [0, 1]);
     expect(result!.pages.first.sourceObservations, hasLength(1));
+    expect(
+      result!.pages.first.sourceObservations.single.coordinateSpace,
+      'pdf_page_0_normalized_top_left',
+    );
+    expect(result!.pages.first.sourceObservations.single.pageIndex, 0);
     expect(result!.pages.last.sourceObservations, isEmpty);
     expect(result!.sourceFingerprint, startsWith('sha256:'));
   });
