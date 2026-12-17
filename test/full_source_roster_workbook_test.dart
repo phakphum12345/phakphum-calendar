@@ -14,17 +14,19 @@ import 'package:phakphum_calendar/domain/repositories/schedule_repository.dart';
 import 'package:phakphum_calendar/domain/repositories/schedule_revision_source.dart';
 import 'package:phakphum_calendar/features/excel_import/data/excel_reader_service.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/import_file.dart';
+import 'package:phakphum_calendar/features/schedule/data/schedule_json_codec.dart';
 import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_import_workflow.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_workbook_scanner.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
 void main() {
   test(
     'scans all eight source-derived worksheets without losing blank headers or inventing dates',
-    () {
+    () async {
       final fixture = jsonDecode(
         utf8.decode(gzip.decode(base64.decode(_compressedFixtureChunks.join()))),
       ) as Map<String, dynamic>;
