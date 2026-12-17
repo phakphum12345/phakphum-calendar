@@ -1,8 +1,8 @@
 # Roster Configuration & Intelligent Sync Roadmap
 
-- Status: Active target roadmap; delivery evidence and remaining gaps are tracked in section 17.
+- Status: Normative target roadmap; implementation evidence and live delivery status are tracked in [REMAINING_WORK_INDEX.md](REMAINING_WORK_INDEX.md) and section 17.
 - Repository: `phakphum12345/phakphum-calendar`
-- Evidence baseline refreshed: `main@19a28843fa379c16417acff5fcdd691fc4f9818f` (2026-11-18)
+- Historical evidence baseline: `main@19a28843fa379c16417acff5fcdd691fc4f9818f` (2026-11-18); do not treat this SHA as current implementation state.
 - Execution rule: READ → ANALYZE → MODIFY → TEST → AUDIT
 - Release rule: do not merge a PR while any required check is failing, pending, or otherwise unverified
 
