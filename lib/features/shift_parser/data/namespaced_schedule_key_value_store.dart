@@ -5,6 +5,7 @@ class NamespacedScheduleKeyValueStore
     implements ScheduleKeyValueStore, ScheduleKeyEnumerator {
   NamespacedScheduleKeyValueStore({
     required this.delegate,
+    required this.enumerator,
     required this.namespace,
   }) {
     if (namespace.trim().isEmpty) {
@@ -13,7 +14,7 @@ class NamespacedScheduleKeyValueStore
   }
 
   final ScheduleKeyValueStore delegate;
-  final ScheduleKeyEnumerator _enumerator;
+  final ScheduleKeyEnumerator enumerator;
   final String namespace;
 
   String _key(String key) => '$namespace.$key';
@@ -31,7 +32,7 @@ class NamespacedScheduleKeyValueStore
   @override
   Future<Set<String>> getKeys() async {
     final prefix = '$namespace.';
-    final keys = await _enumerator.getKeys();
+    final keys = await enumerator.getKeys();
     return keys
         .where((key) => key.startsWith(prefix))
         .map((key) => key.substring(prefix.length))
