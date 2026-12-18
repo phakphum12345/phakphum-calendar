@@ -467,13 +467,13 @@ void main() {
     expect(find.text('ยืนยันแยกพื้นที่ตาราง'), findsOneWidget);
     await tester.tap(find.text('ยกเลิก'));
     await tester.pumpAndSettle();
-    expect(find.text('ยืนยันแยกเป็น Section อิสระ'), findsOneWidget);
+    expect(find.text('ยืนยันแยกทุกพื้นที่เป็น Section'), findsOneWidget);
     expect(
       find.text('แยกเป็น Section อิสระแล้ว — กรุณาตรวจ Context ของแต่ละส่วน'),
       findsNothing,
     );
 
-    await tester.tap(find.text('ยืนยันแยกเป็น Section อิสระ'));
+    await tester.tap(find.text('ยืนยันแยกทุกพื้นที่เป็น Section'));
     await tester.pumpAndSettle();
     expect(find.text('ยืนยันแยกพื้นที่ตาราง'), findsOneWidget);
     await tester.tap(find.text('ยืนยันแยกพื้นที่'));
