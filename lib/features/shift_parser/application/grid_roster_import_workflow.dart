@@ -122,6 +122,7 @@ class GridRosterImportWorkflow {
     this.scheduleCodec = const ScheduleJsonCodec(),
     this.templateCatalogService,
     this.sourceAnalysisClient,
+    this.localOnly = false,
   });
 
   static final Map<String, Future<void>> _scheduleMutationTails = {};
@@ -141,6 +142,9 @@ class GridRosterImportWorkflow {
   final RosterTemplateCatalogService? templateCatalogService;
   /// Optional authenticated Laravel proxy for server-side source evidence.
   final RosterAnalysisApiClient? sourceAnalysisClient;
+  /// True when this workflow can only read/write device-local data.
+  /// Google Sheets, remote analysis and remote journal actions are disabled.
+  final bool localOnly;
 
   Future<MonthlyRosterParseReport> inspectWorkbookBytes({
     required List<int> bytes,
