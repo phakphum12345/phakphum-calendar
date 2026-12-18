@@ -1600,6 +1600,22 @@ class AppController extends ChangeNotifier implements ControllerState {
       } else {
         legacyCandidates = allWorkerParsed;
       }
+      if (personalRoster && searchNames.isNotEmpty) {
+        // The legacy parser's configured-name API may use substring matching.
+        // Once the resolver has selected a source identity, only exact
+        // normalized identities may be relabeled as the personal owner.
+        final exactTargetKeys = searchNames
+            .map(_compactRosterWorkerName)
+            .where((value) => value.isNotEmpty)
+            .toSet();
+        legacyCandidates = legacyCandidates
+            .where(
+              (shift) => exactTargetKeys.contains(
+                _compactRosterWorkerName(shift.assignedName),
+              ),
+            )
+            .toList(growable: false);
+      }
 
       final List<Shift> legacyParsed = personalRoster
           ? legacyCandidates
@@ -1652,14 +1668,12 @@ class AppController extends ChangeNotifier implements ControllerState {
         monthlyShifts: monthlyParsed,
       );
       final parsed = smartAnalysis.mergedShifts;
-      if (personalRoster &&
-          parsedMonthlyAll.sections.isEmpty &&
-          legacyParsed.isEmpty &&
-          monthlyRosterConversion.shifts.isEmpty) {
-        // Do not replace a usable Schedule with an empty result when this file
-        // could not be interpreted by either local roster reader.
+      if (personalRoster && parsed.isEmpty) {
+        // A detected monthly section is not evidence that any assignment was
+        // converted. Never persist an empty personal Schedule just because
+        // the scanner found a section whose rows have no active template map.
         status =
-            'ยังไม่พบรายการเวรที่แปลงเป็นตารางส่วนตัวได้ กรุณาตรวจหัววันที่/หัวเวรและไฟล์ต้นฉบับ; ตารางเดิมยังคงอยู่';
+            'ยังไม่พบรายการเวรที่แปลงเป็นตารางส่วนตัวได้ กรุณาตรวจหัววันที่/หัวเวร การกำหนดแม่แบบ และไฟล์ต้นฉบับ; ตารางเดิมยังคงอยู่';
         await _addAudit(
           'local_file.personal_review_required',
           'ไฟล์ตารางส่วนตัวไม่มีรายการที่แปลงได้; ไม่เปลี่ยน Schedule ปัจจุบัน',
@@ -1727,18 +1741,22 @@ class AppController extends ChangeNotifier implements ControllerState {
   String _compactRosterWorkerName(String value) =>
       value.trim().replaceAll(RegExp(r'\s+'), '').toLowerCase();
 
-  bool _isRosterAssignmentMarker(String value) => const {
-    '✓',
-    '✔',
-    '☑',
-    '☒',
-    '✅',
-    '✕',
-    '✖',
-    '×',
-    'x',
-    'X',
-  }.contains(value.trim());
+  bool _isRosterAssignmentMarker(String value) {
+    // Excel/Office commonly appends U+FE0F to emoji-style checkmarks.
+    final normalized = value.trim().replaceAll(RegExp(r'[\\uFE0E\\uFE0F]'), '');
+    return const {
+      '✓',
+      '✔',
+      '☑',
+      '☒',
+      '✅',
+      '✕',
+      '✖',
+      '×',
+      'x',
+      'X',
+    }.contains(normalized);
+  }
 
   Future<void> loadMonthlyRoster() async {
     final sourceUrl = currentSourceUrl;
