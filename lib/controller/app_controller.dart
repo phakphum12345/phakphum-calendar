@@ -32,6 +32,7 @@ import '../features/shift_exchange/infrastructure/shift_transaction_api_client.d
 import '../features/shift_exchange/application/shift_transaction_calendar_sync_preview.dart';
 import '../features/shift_exchange/application/shift_transaction_calendar_sync_mapper.dart';
 import '../features/shift_parser/application/monthly_roster_conversion_diagnostics.dart';
+import '../features/shift_parser/application/roster_import_target_resolver.dart';
 import '../features/shift_parser/application/smart_roster_analyze_generator.dart';
 import '../features/shift_parser/domain/monthly_roster_section.dart';
 import '../features/shift_parser/domain/roster_sync_period_filter.dart';
@@ -1357,33 +1358,87 @@ class AppController extends ChangeNotifier implements ControllerState {
     }
   }
 
-  Future<void> importLocalRosterFile() async {
-    final searchNames = rosterSearchNames;
-    if (searchNames.isEmpty) {
-      throw const FormatException(
-        'กรุณากรอกชื่อที่ต้องค้นหา หรือล็อกอินเพื่อใช้ชื่อโปรไฟล์ Google',
-      );
-    }
+  Future<void> importLocalRosterFile({bool personalRoster = false}) async {
     await _run('เลือกและอ่านไฟล์ตารางเวรในเครื่อง', () async {
       final document = await _localFileService.pickAndRead();
       if (document == null) {
         status = 'ยกเลิกการเลือกไฟล์';
         return;
       }
-      final legacyParsed = _parseRosterSnapshots(
-        document.snapshots,
-        searchNames: searchNames,
-      );
       final parsedMonthlyAll = _parseMonthlyRosterSnapshots(
         document.snapshots,
-        spreadsheetId: 'local-${document.extension}',
+        spreadsheetId: 'local-' + document.extension,
         applyPeriodFilter: false,
       );
+      final allWorkerParsed = _parseAllRosterSnapshots(
+        document.snapshots,
+        fallback: const [],
+      );
+      final targetResolution = const RosterImportTargetResolver().resolve(
+        configuredTargetNames: rosterSearchNames,
+        observedWorkerNames: [
+          ...allWorkerParsed.map((shift) => shift.assignedName),
+          ...parsedMonthlyAll.sections
+              .expand((section) => section.assignments)
+              .map((assignment) => assignment.workerName),
+        ],
+      );
+
+      if (!personalRoster && !targetResolution.hasTarget) {
+        final reviewReport = parsedMonthlyAll.sections.isEmpty
+            ? MonthlyRosterParseReport.fromShifts(allWorkerParsed)
+            : parsedMonthlyAll;
+        _allMonthlyRoster = reviewReport;
+        monthlyRoster = _filterMonthlyReportToSelectedPeriods(reviewReport);
+        monthlyRosterConversion = MonthlyRosterConversionReport(
+          shifts: const [],
+          unconvertedAssignments: [
+            for (final section in reviewReport.sections)
+              if (!section.hasBlockingDateAnomalies) ...section.assignments,
+          ],
+          blockingDateAnomalies: reviewReport.blockingDateAnomalies,
+        );
+        sheetTitles = document.snapshots.map((sheet) => sheet.title).toList();
+        lastRefresh = DateTime.now();
+        status = targetResolution.requiresSelection
+            ? 'อ่านไฟล์แล้วพบรายชื่อหลายคน กรุณากรอกชื่อบุคลากรที่ต้องการนำเข้าในช่องชื่อ แล้วนำเข้าอีกครั้ง (ไม่ต้องลงชื่อ Google); ยังไม่ได้เขียนทับตารางปัจจุบัน'
+            : 'อ่านไฟล์แล้วแต่ไม่พบชื่อบุคลากรที่ใช้จับคู่ หากเป็นตารางส่วนตัวให้เลือก “นำเข้าตารางส่วนตัว”; หากเป็นตารางกลุ่มให้กรอกชื่อผู้ปฏิบัติงานก่อน (ไม่ต้องลงชื่อ Google)';
+        await _addAudit(
+          'local_file.review_required',
+          'สแกนไฟล์ในเครื่องแล้ว แต่ยังไม่เลือกเจ้าของรายการ; '
+              'ไม่เปลี่ยน Schedule ปัจจุบันและไม่บันทึกชื่อหรือเนื้อหาไฟล์',
+          true,
+        );
+        return;
+      }
+
+      final personalDisplayName = settings.targetName.trim().isNotEmpty
+          ? settings.targetName.trim()
+          : auth.account?.displayName?.trim().isNotEmpty == true
+          ? auth.account!.displayName!.trim()
+          : 'ส่วนตัว';
+      final searchNames = targetResolution.targetNames;
+      final legacyParsed = personalRoster
+          ? parsedMonthlyAll.sections.isEmpty
+                ? allWorkerParsed
+                    .map(
+                      (shift) => shift.copyWith(
+                        assignedName: personalDisplayName,
+                      ),
+                    )
+                    .toList(growable: false)
+                : const <Shift>[]
+          : _parseRosterSnapshots(
+              document.snapshots,
+              searchNames: searchNames,
+            );
       final monthlyConversion = const MonthlyRosterShiftAdapter()
           .parseForWorkersWithDiagnostics(
             parsedMonthlyAll,
-            targetNames: searchNames,
+            targetNames: personalRoster ? const [] : searchNames,
             shiftTemplates: _shiftTemplates,
+            includeAllAssignments: personalRoster,
+            personalDisplayName: personalRoster ? personalDisplayName : null,
           );
       monthlyRosterConversion = MonthlyRosterConversionReport(
         shifts: List.unmodifiable(
@@ -1393,8 +1448,8 @@ class AppController extends ChangeNotifier implements ControllerState {
         blockingDateAnomalies: monthlyConversion.blockingDateAnomalies,
       );
       final monthlyParsed = monthlyRosterConversion.shifts;
-      // Use the same analyzer for local imports as for Google Sheets so a
-      // partially successful legacy parse cannot hide monthly-only records.
+      // Group imports keep the selected person filter. Explicit personal mode
+      // maps every reviewed source assignment to one local owner label.
       final smartAnalysis = const SmartRosterAnalyzeGenerator().analyze(
         legacyShifts: legacyParsed,
         monthlyShifts: monthlyParsed,
@@ -1411,10 +1466,12 @@ class AppController extends ChangeNotifier implements ControllerState {
       _syncRangeCustomized = false;
       _setDefaultSyncDateRange(parsed);
       final rangedParsed = _filterToSyncDateRange(parsed);
-      _currentAllRosterShifts = _parseAllRosterSnapshots(
-        document.snapshots,
-        fallback: rangedParsed,
-      );
+      _currentAllRosterShifts = personalRoster
+          ? rangedParsed
+          : _parseAllRosterSnapshots(
+              document.snapshots,
+              fallback: rangedParsed,
+            );
       _currentAllRosterShifts = _filterToSyncDateRange(_currentAllRosterShifts);
       _revisionTimelines = const {};
       _revisionDocuments = const [];
@@ -1426,20 +1483,32 @@ class AppController extends ChangeNotifier implements ControllerState {
         ),
       );
       sheetTitles = document.snapshots.map((sheet) => sheet.title).toList();
-      localSourceLabel = 'ไฟล์ .${document.extension} ในเครื่อง';
+      localSourceLabel = personalRoster
+          ? 'ตารางส่วนตัวจากไฟล์ .' + document.extension
+          : 'ไฟล์ .' + document.extension + ' ในเครื่อง';
       existingKeys = {};
       calendarPeriods = [];
       _autoRefreshTimer?.cancel();
       _rebuildAlerts(applyDecisions: true);
       lastRefresh = DateTime.now();
-      status =
-          'อ่านไฟล์ .${document.extension} ${document.snapshots.length} แท็บ '
-          'พบ ${rangedParsed.length} เวรในช่วงที่กำหนด; ไฟล์ไม่ถูกอัปโหลด';
+      status = personalRoster
+          ? 'นำเข้าตารางส่วนตัวจากไฟล์ .' + document.extension + ' จำนวน ' +
+                document.snapshots.length.toString() + ' แท็บ พบ ' +
+                rangedParsed.length.toString() +
+                ' เวร; ไม่ต้องลงชื่อ Google และไฟล์ไม่ถูกอัปโหลด'
+          : 'อ่านไฟล์ .' + document.extension + ' ' +
+                document.snapshots.length.toString() + ' แท็บ พบ ' +
+                rangedParsed.length.toString() +
+                ' เวรที่ตรงกับชื่อที่เลือก; ไฟล์ไม่ถูกอัปโหลด';
       await _addAudit(
-        'local_file.read',
-        'อ่านไฟล์ .${document.extension} ในหน่วยความจำ '
-            '${document.snapshots.length} แท็บ พบ ${rangedParsed.length} เวร; '
-            'ไม่บันทึกชื่อไฟล์หรือเนื้อหาใน Audit log',
+        personalRoster ? 'local_file.personal_import' : 'local_file.read',
+        personalRoster
+            ? 'นำเข้าตารางส่วนตัวจากไฟล์ .' + document.extension +
+                  ' พบ ' + rangedParsed.length.toString() +
+                  ' เวร; ไม่บันทึกชื่อหรือเนื้อหาไฟล์ใน Audit log'
+            : 'อ่านไฟล์ .' + document.extension +
+                  ' พบ ' + rangedParsed.length.toString() +
+                  ' เวรสำหรับชื่อที่เลือก; ไม่บันทึกชื่อหรือเนื้อหาไฟล์ใน Audit log',
         true,
       );
     });
