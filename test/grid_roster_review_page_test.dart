@@ -376,7 +376,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final reviewScrollable = find.byType(Scrollable).first;
+    final reviewList = find.byKey(
+      const ValueKey('grid-roster-review-list'),
+    );
+    final reviewScrollable = find.descendant(
+      of: reviewList,
+      matching: find.byType(Scrollable),
+    ).first;
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
     await tester.scrollUntilVisible(
       includeAssignment,
@@ -402,10 +408,7 @@ void main() {
       160,
       scrollable: reviewScrollable,
     );
-    await tester.dragFrom(
-      tester.getTopLeft(boundsCanvas) + const Offset(20, 20),
-      const Offset(80, 20),
-    );
+    await tester.drag(boundsCanvas, const Offset(80, 20));
     await tester.pumpAndSettle();
     expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
 
@@ -447,7 +450,7 @@ void main() {
     await tester.scrollUntilVisible(
       replacementLayout,
       180,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: reviewScrollable,
     );
     await tester.pumpAndSettle();
     expect(
@@ -672,7 +675,7 @@ void main() {
     await tester.scrollUntilVisible(
       sectionLayoutHeading,
       320,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: reviewScrollable,
     );
     await tester.pumpAndSettle();
 
@@ -1125,7 +1128,7 @@ void main() {
     await tester.scrollUntilVisible(
       assignmentTitle,
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: reviewScrollable,
     );
     await tester.pumpAndSettle();
 
@@ -1612,7 +1615,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final reviewScrollable = find.byType(Scrollable).first;
+    final reviewList = find.byKey(
+      const ValueKey('grid-roster-review-list'),
+    );
+    final reviewScrollable = find.descendant(
+      of: reviewList,
+      matching: find.byType(Scrollable),
+    ).first;
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
     await tester.scrollUntilVisible(
       includeAssignment,
@@ -1648,10 +1657,7 @@ void main() {
       160,
       scrollable: reviewScrollable,
     );
-    await tester.dragFrom(
-      tester.getTopLeft(boundsCanvas) + const Offset(20, 20),
-      const Offset(80, 20),
-    );
+    await tester.drag(boundsCanvas, const Offset(80, 20));
     await tester.pumpAndSettle();
     expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
 
@@ -1780,7 +1786,7 @@ void main() {
     await tester.scrollUntilVisible(
       anomalyHeading,
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: reviewScrollable,
     );
     await tester.pumpAndSettle();
     final correction = find.byKey(
