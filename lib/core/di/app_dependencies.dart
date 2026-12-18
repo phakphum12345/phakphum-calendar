@@ -31,6 +31,8 @@ import '../../features/google_drive/infrastructure/google_drive_gateway.dart';
 import '../../features/employees/presentation/controllers/employee_directory_controller.dart';
 import '../../features/employees/application/employee_directory_scope_service.dart';
 import '../../features/employees/infrastructure/shared_preferences_employee_repository.dart';
+import '../../features/employees/infrastructure/namespaced_employee_key_value_store.dart';
+import '../../features/shift_parser/data/namespaced_schedule_key_value_store.dart';
 import '../../features/employees/infrastructure/backend_employee_repository.dart';
 import '../../features/employees/infrastructure/backend_organization_employee_repository.dart';
 import '../../features/employees/infrastructure/scoped_organization_employee_key_value_store.dart';
@@ -246,6 +248,22 @@ class AppDependencies {
   late final EmployeeRepository employeeRepository =
       _providedEmployeeRepository ?? _createDefaultEmployeeRepository();
 
+  /// Guest Grid identities are stored separately from every account-owned
+  /// directory and are never copied into a signed-in employee cache.
+  late final EmployeeRepository guestGridEmployeeRepository =
+      SharedPreferencesEmployeeRepository(
+        store: NamespacedEmployeeKeyValueStore(
+          delegate: SharedPreferencesEmployeeKeyValueStore(),
+          namespace: 'shift_tools.guest_grid.employees.v1',
+        ),
+      );
+
+  EmployeeRepository get gridEmployeeRepository =>
+      gridImportIsLocalOnly ? guestGridEmployeeRepository : employeeRepository;
+
+  EmployeeDirectoryScopeService? get gridEmployeeDirectoryScopeService =>
+      gridImportIsLocalOnly ? null : employeeDirectoryScopeService;
+
   EmployeeRepository _createDefaultEmployeeRepository() {
     final api = configurationDocumentApiClient;
     if (api == null) return SharedPreferencesEmployeeRepository();
@@ -269,6 +287,23 @@ class AppDependencies {
 
   late final ShiftTemplateRepository shiftTemplateRepository =
       _providedShiftTemplateRepository ?? _createDefaultShiftTemplateRepository();
+
+  /// Local-only template catalog for unsigned Grid imports. This namespace is
+  /// independent from the account-backed templates and is not auto-migrated.
+  late final ShiftTemplateRepository guestGridShiftTemplateRepository =
+      SharedPreferencesShiftTemplateRepository(
+        storageKeyOverride: 'shift_tools.guest_grid.shift_templates.v1',
+      );
+
+  ShiftTemplateRepository get gridShiftTemplateRepository =>
+      gridImportIsLocalOnly
+      ? guestGridShiftTemplateRepository
+      : shiftTemplateRepository;
+
+  ShiftTemplateController Function() createGridShiftTemplateController() {
+    final repository = gridShiftTemplateRepository;
+    return () => ShiftTemplateController(repository: repository);
+  }
 
   ShiftTemplateRepository _createDefaultShiftTemplateRepository() {
     final api = configurationDocumentApiClient;
@@ -307,6 +342,19 @@ class AppDependencies {
 
   /// Grid imports share the same repository instance and snapshot revision cache.
   late final ScheduleRepository gridScheduleRepository = scheduleRepository;
+
+  /// Guest Grid imports use a separate local CAS namespace so they cannot
+  /// overwrite or expose account-owned imported schedules on a shared device.
+  late final SharedPreferencesScheduleRepository guestGridScheduleRepository =
+      SharedPreferencesScheduleRepository(
+        storageKeyPrefixOverride: 'shift_tools.guest_grid.schedules.v1.',
+      );
+
+  /// Auth account state is read when a file-import route is opened, not frozen
+  /// when the application dependency graph is first constructed.
+  /// Local files are always handled by a device-only workflow, even when
+  /// the user is signed in. Authenticated Google Sheets has its own workflow.
+  bool get gridImportIsLocalOnly => true;
   /// Uses the same configured backend origin as Schedule persistence.
   /// When no backend origin is configured, the existing local journal remains
   /// the only journal and all legacy local workflows continue unchanged.
@@ -412,15 +460,38 @@ class AppDependencies {
   }
 
   /// Creates the repository-backed Grid workbook import workflow.
-  GridRosterImportWorkflow createGridRosterImportWorkflow() {
+  /// Workflow for local files, OCR images, PDFs and delimited roster sources.
+  /// Its Schedule, employee directory, templates and recovery journal are
+  /// always isolated on this device and are never uploaded implicitly.
+  GridRosterImportWorkflow createGridRosterImportWorkflow() =>
+      _createGridRosterImportWorkflow(localOnly: true);
+
+  /// Authenticated workflow reserved for sources that the user explicitly
+  /// selects from Google Sheets. It stays separate even when this page was
+  /// constructed before the user signed in.
+  GridRosterImportWorkflow createAuthenticatedGridRosterImportWorkflow() =>
+      _createGridRosterImportWorkflow(localOnly: false);
+
+  GridRosterImportWorkflow _createGridRosterImportWorkflow({
+    required bool localOnly,
+  }) {
+    final sharedJournalStore = SharedPreferencesScheduleKeyValueStore();
+    final ScheduleKeyValueStore journalStore = localOnly
+        ? NamespacedScheduleKeyValueStore(
+            delegate: sharedJournalStore,
+            enumerator: sharedJournalStore,
+            namespace: 'shift_tools.guest_grid.journal.v1',
+          )
+        : sharedJournalStore;
     return GridRosterImportWorkflow(
-      scheduleRepository: gridScheduleRepository,
-      journal: GridRosterBundleJournal(
-        store: SharedPreferencesScheduleKeyValueStore(),
-      ),
-      remoteJournalGateway: gridRosterImportJournalGateway,
-      sourceAnalysisClient: rosterAnalysisApiClient,
-      templateCatalogService: RosterTemplateCatalogService(
+      scheduleRepository: localOnly
+          ? guestGridScheduleRepository
+          : gridScheduleRepository,
+      localOnly: localOnly,
+      journal: GridRosterBundleJournal(store: journalStore),
+      remoteJournalGateway: localOnly ? null : gridRosterImportJournalGateway,
+      sourceAnalysisClient: localOnly ? null : rosterAnalysisApiClient,
+      templateCatalogService: localOnly ? null : RosterTemplateCatalogService(
         // The workflow is created before sign-in at app startup. Resolve the
         // account lazily at each catalog operation so sign-in/account changes
         // never reuse another user's local template namespace.

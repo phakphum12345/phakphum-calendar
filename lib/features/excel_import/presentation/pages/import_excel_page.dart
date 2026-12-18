@@ -33,6 +33,8 @@ import '../controllers/excel_import_controller.dart';
 import 'column_mapping_page.dart';
 import 'import_summary_page.dart';
 import '../../../shift_parser/application/grid_roster_import_workflow.dart';
+import '../../../shift_parser/application/guest_grid_roster_preparation_service.dart';
+import '../../../shift_parser/domain/monthly_roster_section.dart';
 import '../../../shift_parser/presentation/pages/grid_roster_review_page.dart';
 import '../../../employees/application/employee_directory_scope_service.dart';
 import '../widgets/empty_import_view.dart';
@@ -61,6 +63,10 @@ class ImportExcelPage extends StatefulWidget {
     this.employeeDirectoryScopeService,
     this.shiftTemplateControllerFactory,
     this.gridRosterWorkflow,
+    this.googleSheetsGridRosterWorkflow,
+    this.googleSheetsEmployeeRepository,
+    this.googleSheetsEmployeeDirectoryScopeService,
+    this.googleSheetsShiftTemplateControllerFactory,
     this.delimitedRosterSource,
     super.key,
   });
@@ -84,11 +90,32 @@ class ImportExcelPage extends StatefulWidget {
   final EmployeeRepository? employeeRepository;
   final EmployeeDirectoryScopeService? employeeDirectoryScopeService;
   final ShiftTemplateController Function()? shiftTemplateControllerFactory;
+  /// Device-local workflow used only by local files and OCR sources.
   final GridRosterImportWorkflow? gridRosterWorkflow;
+  /// Dedicated authenticated workflow for Google Sheets imports.
+  final GridRosterImportWorkflow? googleSheetsGridRosterWorkflow;
+  final EmployeeRepository? googleSheetsEmployeeRepository;
+  final EmployeeDirectoryScopeService? googleSheetsEmployeeDirectoryScopeService;
+  final ShiftTemplateController Function()?
+  googleSheetsShiftTemplateControllerFactory;
   final LocalDelimitedRosterSource? delimitedRosterSource;
 
   @override
   State<ImportExcelPage> createState() => _ImportExcelPageState();
+}
+
+class _GridReviewInput {
+  const _GridReviewInput({
+    required this.report,
+    required this.employees,
+    this.scopeSnapshot,
+    this.defaultEmployeeId,
+  });
+
+  final MonthlyRosterParseReport report;
+  final List<Employee> employees;
+  final EmployeeDirectoryScopeSnapshot? scopeSnapshot;
+  final String? defaultEmployeeId;
 }
 
 class _ImportExcelPageState extends State<ImportExcelPage> {
@@ -635,8 +662,12 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
 
 
   Future<({List<Employee> employees, EmployeeDirectoryScopeSnapshot? scopeSnapshot})>
-  _loadEmployeeDirectory(EmployeeRepository fallbackRepository) async {
-    final scopeService = widget.employeeDirectoryScopeService;
+  _loadEmployeeDirectory(
+    EmployeeRepository fallbackRepository, {
+    EmployeeDirectoryScopeService? scopeServiceOverride,
+  }) async {
+    final scopeService =
+        scopeServiceOverride ?? widget.employeeDirectoryScopeService;
     if (scopeService != null) {
       final result = await scopeService.loadSnapshot(activeOnly: true);
       if (result case Failure<EmployeeDirectoryScopeSnapshot>()) {
@@ -668,6 +699,144 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
     );
   }
 
+  Future<bool> _validateGoogleSheetsEmployeeScopeSelection(
+    EmployeeDirectoryScopeSnapshot snapshot,
+    Set<String> selectedEmployeeIds,
+  ) async {
+    final scopeService =
+        widget.googleSheetsEmployeeDirectoryScopeService ??
+        widget.employeeDirectoryScopeService;
+    if (scopeService == null) return false;
+    return scopeService.validateReviewSelection(
+      snapshot: snapshot,
+      selectedEmployeeIds: selectedEmployeeIds,
+    );
+  }
+
+  Future<_GridReviewInput?> _prepareGridReviewInput({
+    required GridRosterImportWorkflow workflow,
+    required EmployeeRepository employeeRepository,
+    required MonthlyRosterParseReport report,
+  }) async {
+    if (!workflow.localOnly) {
+      final directory = await _loadEmployeeDirectory(employeeRepository);
+      return _GridReviewInput(
+        report: report,
+        employees: directory.employees,
+        scopeSnapshot: directory.scopeSnapshot,
+      );
+    }
+
+    final mode = await showDialog<GuestGridRosterMode>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ประเภทตารางจากไฟล์ในอุปกรณ์'),
+        content: const Text(
+          'เลือกตารางส่วนตัวเมื่อไฟล์เป็นเวรของคนเดียว '
+          'หรือเลือกตารางกลุ่มเมื่อต้องตรวจและกำหนดเจ้าของแต่ละรายการเอง',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('ยกเลิก'),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(
+              GuestGridRosterMode.group,
+            ),
+            child: const Text('ตารางกลุ่ม'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(
+              GuestGridRosterMode.personal,
+            ),
+            child: const Text('ตารางส่วนตัว'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || mode == null) return null;
+
+    final sourceNames = <String, String>{};
+    for (final assignment in report.assignments) {
+      final display = assignment.workerName.trim().replaceAll(
+        RegExp(r'\s+'),
+        ' ',
+      );
+      if (display.isEmpty) continue;
+      final key = display.replaceAll(RegExp(r'\s+'), '').toLowerCase();
+      sourceNames.putIfAbsent(key, () => display);
+    }
+    final names = sourceNames.values.toList(growable: false);
+    String? selectedWorkerName;
+    if (mode == GuestGridRosterMode.personal && names.length > 1) {
+      selectedWorkerName = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) {
+          String? selected;
+          return StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+              title: const Text('เลือกบุคลากรหนึ่งคนสำหรับตารางส่วนตัว'),
+              content: SizedBox(
+                width: 420,
+                child: SingleChildScrollView(
+                  child: RadioGroup<String>(
+                    groupValue: selected,
+                    onChanged: (value) =>
+                        setDialogState(() => selected = value),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final name in names)
+                          RadioListTile<String>(
+                            value: name,
+                            title: Text(name),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('ยกเลิก'),
+                ),
+                FilledButton(
+                  onPressed: selected == null
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(selected),
+                  child: const Text('ใช้ชื่อนี้'),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+      if (!mounted || selectedWorkerName == null) return null;
+    }
+
+    final result = await const GuestGridRosterPreparationService().prepare(
+      report: report,
+      employeeRepository: employeeRepository,
+      mode: mode,
+      selectedWorkerName: selectedWorkerName,
+    );
+    if (!mounted) return null;
+    if (result case Failure<GuestGridRosterPreparation>()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.message)),
+      );
+      return null;
+    }
+    final prepared = (result as Success<GuestGridRosterPreparation>).value;
+    return _GridReviewInput(
+      report: prepared.report,
+      employees: prepared.employees,
+      defaultEmployeeId: prepared.defaultEmployeeId,
+    );
+  }
+
   Future<void> _openGridRosterReview() async {
     final workbook = controller.workbook;
     final workflow = widget.gridRosterWorkflow;
@@ -696,9 +865,13 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
               readWorksheet: controller.readAllRows,
             );
 
-      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
-      if (!mounted) return;
-      final employees = employeeDirectory.employees;
+      final reviewInput = await _prepareGridReviewInput(
+        workflow: workflow,
+        employeeRepository: employeeRepository,
+        report: report,
+      );
+      if (!mounted || reviewInput == null) return;
+      final employees = reviewInput.employees;
 
       templateController = templateFactory();
       await templateController.load();
@@ -714,7 +887,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
           .toList(growable: false);
 
       final contextResult = await workflow.prepareReview(
-        report: report,
+        report: reviewInput.report,
         targetScheduleId: 'imported',
         targetScheduleName: 'Imported Roster',
         employees: employees,
@@ -736,8 +909,11 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
-            employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
-            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
+            employeeScopeSnapshot: reviewInput.scopeSnapshot,
+            validateEmployeeScopeSelection: reviewInput.scopeSnapshot == null
+                ? null
+                : _validateEmployeeScopeSelection,
+            defaultEmployeeId: reviewInput.defaultEmployeeId,
           ),
         ),
       );
@@ -760,9 +936,12 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
   }
 
   Future<void> _openGoogleSheetsGridRosterReview() async {
-    final workflow = widget.gridRosterWorkflow;
-    final employeeRepository = widget.employeeRepository;
-    final templateFactory = widget.shiftTemplateControllerFactory;
+    final workflow =
+        widget.googleSheetsGridRosterWorkflow ?? widget.gridRosterWorkflow;
+    final employeeRepository =
+        widget.googleSheetsEmployeeRepository ?? widget.employeeRepository;
+    final templateFactory = widget.googleSheetsShiftTemplateControllerFactory ??
+        widget.shiftTemplateControllerFactory;
     final snapshot = googleSheetsSource?.spreadsheetSnapshot;
     final info = googleSheetsInfo;
     if (workflow == null ||
@@ -793,7 +972,12 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
         return;
       }
 
-      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
+      final employeeDirectory = await _loadEmployeeDirectory(
+        employeeRepository,
+        scopeServiceOverride:
+            widget.googleSheetsEmployeeDirectoryScopeService ??
+            widget.employeeDirectoryScopeService,
+      );
       if (!mounted) return;
       final employees = employeeDirectory.employees;
 
@@ -834,7 +1018,8 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             employees: employees,
             shiftTemplates: templates,
             employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
-            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
+            validateEmployeeScopeSelection:
+                _validateGoogleSheetsEmployeeScopeSelection,
             sourceLabel: 'Google Sheets: ${info.title}',
           ),
         ),
@@ -902,9 +1087,13 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
         return;
       }
 
-      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
-      if (!mounted) return;
-      final employees = employeeDirectory.employees;
+      final reviewInput = await _prepareGridReviewInput(
+        workflow: workflow,
+        employeeRepository: employeeRepository,
+        report: report,
+      );
+      if (!mounted || reviewInput == null) return;
+      final employees = reviewInput.employees;
 
       templateController = templateFactory();
       await templateController.load();
@@ -920,7 +1109,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
           .toList(growable: false);
 
       final contextResult = await workflow.prepareReview(
-        report: report,
+        report: reviewInput.report,
         targetScheduleId: 'imported',
         targetScheduleName: 'Imported Roster',
         employees: employees,
@@ -942,8 +1131,11 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
-            employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
-            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
+            employeeScopeSnapshot: reviewInput.scopeSnapshot,
+            validateEmployeeScopeSelection: reviewInput.scopeSnapshot == null
+                ? null
+                : _validateEmployeeScopeSelection,
+            defaultEmployeeId: reviewInput.defaultEmployeeId,
             sourceLabel: 'OCR: ${capture.sourceFileName}',
             sourceImageBytes: capture.croppedImageBytes,
           ),
@@ -1008,9 +1200,13 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
         return;
       }
 
-      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
-      if (!mounted) return;
-      final employees = employeeDirectory.employees;
+      final reviewInput = await _prepareGridReviewInput(
+        workflow: workflow,
+        employeeRepository: employeeRepository,
+        report: report,
+      );
+      if (!mounted || reviewInput == null) return;
+      final employees = reviewInput.employees;
 
       templateController = templateFactory();
       await templateController.load();
@@ -1026,7 +1222,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
           .toList(growable: false);
 
       final contextResult = await workflow.prepareReview(
-        report: report,
+        report: reviewInput.report,
         targetScheduleId: 'imported',
         targetScheduleName: 'Imported Roster',
         employees: employees,
@@ -1048,8 +1244,11 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
-            employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
-            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
+            employeeScopeSnapshot: reviewInput.scopeSnapshot,
+            validateEmployeeScopeSelection: reviewInput.scopeSnapshot == null
+                ? null
+                : _validateEmployeeScopeSelection,
+            defaultEmployeeId: reviewInput.defaultEmployeeId,
             sourceLabel: 'PDF: ${capture.sourceFileName}',
             pdfPageImages: {
               for (final page in capture.pageImages) page.pageIndex: page,
@@ -1098,9 +1297,13 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
 
       if (!await _ensureNoPendingRecovery(workflow) || !mounted) return;
 
-      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
-      if (!mounted) return;
-      final employees = employeeDirectory.employees;
+      final reviewInput = await _prepareGridReviewInput(
+        workflow: workflow,
+        employeeRepository: employeeRepository,
+        report: report,
+      );
+      if (!mounted || reviewInput == null) return;
+      final employees = reviewInput.employees;
 
       templateController = templateFactory();
       await templateController.load();
@@ -1116,7 +1319,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
           .toList(growable: false);
 
       final contextResult = await workflow.prepareReview(
-        report: report,
+        report: reviewInput.report,
         targetScheduleId: 'imported',
         targetScheduleName: 'Imported Roster',
         employees: employees,
@@ -1138,8 +1341,11 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
-            employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
-            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
+            employeeScopeSnapshot: reviewInput.scopeSnapshot,
+            validateEmployeeScopeSelection: reviewInput.scopeSnapshot == null
+                ? null
+                : _validateEmployeeScopeSelection,
+            defaultEmployeeId: reviewInput.defaultEmployeeId,
           ),
         ),
       );

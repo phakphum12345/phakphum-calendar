@@ -4,6 +4,7 @@ import 'package:phakphum_calendar/domain/entities/department.dart';
 import 'package:phakphum_calendar/domain/entities/employee.dart';
 import 'package:phakphum_calendar/features/employees/infrastructure/employee_json_codec.dart';
 import 'package:phakphum_calendar/features/employees/infrastructure/shared_preferences_employee_repository.dart';
+import 'package:phakphum_calendar/features/employees/infrastructure/namespaced_employee_key_value_store.dart';
 
 void main() {
   const department = Department(
@@ -91,6 +92,35 @@ void main() {
       );
     },
   );
+
+  test('guest employee namespace does not reuse account-local employee records', () async {
+    final store = _MemoryEmployeeStore();
+    final accountRepository = SharedPreferencesEmployeeRepository(store: store);
+    final guestRepository = SharedPreferencesEmployeeRepository(
+      store: NamespacedEmployeeKeyValueStore(
+        delegate: store,
+        namespace: 'shift_tools.guest_grid.employees.v1',
+      ),
+    );
+
+    expect(await accountRepository.save(employee), isA<Success<Employee>>());
+    expect(
+      await guestRepository.save(employee.copyWith(nickname: 'ชื่อในอุปกรณ์')),
+      isA<Success<Employee>>(),
+    );
+
+    final account = await accountRepository.findById(employee.id);
+    final guest = await guestRepository.findById(employee.id);
+
+    expect((account as Success<Employee?>).value!.nickname, employee.nickname);
+    expect((guest as Success<Employee?>).value!.nickname, 'ชื่อในอุปกรณ์');
+    expect(
+      store.values.keys.any((key) => key.startsWith(
+        'shift_tools.guest_grid.employees.v1.',
+      )),
+      isTrue,
+    );
+  });
 
   test(
     'employee repository keeps last active slot when a staged write fails',

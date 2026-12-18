@@ -11,6 +11,7 @@ class SharedPreferencesShiftTemplateRepository
   SharedPreferencesShiftTemplateRepository({
     SharedPreferencesAsync? preferences,
     this.codec = const ShiftTemplateJsonCodec(),
+    this.storageKeyOverride,
   }) {
     if (preferences != null) _preferences = preferences;
   }
@@ -19,6 +20,9 @@ class SharedPreferencesShiftTemplateRepository
 
   SharedPreferencesAsync? _preferences;
   final ShiftTemplateJsonCodec codec;
+  final String? storageKeyOverride;
+
+  String get _effectiveStorageKey => storageKeyOverride ?? storageKey;
 
   SharedPreferencesAsync get _store =>
       _preferences ??= SharedPreferencesAsync();
@@ -108,7 +112,7 @@ class SharedPreferencesShiftTemplateRepository
 
   Future<Result<List<ShiftTemplate>>> _load() async {
     try {
-      final payload = await _store.getString(storageKey);
+      final payload = await _store.getString(_effectiveStorageKey);
       return Success(payload == null ? const [] : codec.decode(payload));
     } on ShiftTemplateCodecException catch (error, stackTrace) {
       return ValidationFailure(
@@ -129,8 +133,8 @@ class SharedPreferencesShiftTemplateRepository
     List<ShiftTemplate> values,
   ) async {
     try {
-      await _store.setString(storageKey, codec.encode(values));
-      final payload = await _store.getString(storageKey);
+      await _store.setString(_effectiveStorageKey, codec.encode(values));
+      final payload = await _store.getString(_effectiveStorageKey);
       if (payload == null) {
         return const PersistenceFailure(
           'The saved shift-template payload could not be read back.',

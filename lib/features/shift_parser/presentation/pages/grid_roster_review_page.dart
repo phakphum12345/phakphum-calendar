@@ -37,6 +37,7 @@ class GridRosterReviewPage extends StatefulWidget {
     required this.employees,
     required this.shiftTemplates,
     this.sourceLabel,
+    this.defaultEmployeeId,
     this.employeeScopeSnapshot,
     this.validateEmployeeScopeSelection,
     this.sourceImageBytes,
@@ -49,6 +50,9 @@ class GridRosterReviewPage extends StatefulWidget {
   final List<Employee> employees;
   final List<ShiftTemplate> shiftTemplates;
   final String? sourceLabel;
+  /// Preselects one guest-local owner in personal mode; assignments remain
+  /// excluded until the reviewer explicitly opts them in.
+  final String? defaultEmployeeId;
   final EmployeeDirectoryScopeSnapshot? employeeScopeSnapshot;
   final Future<bool> Function(
     EmployeeDirectoryScopeSnapshot snapshot,
@@ -108,6 +112,16 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   void initState() {
     super.initState();
     _reviewContext = widget.contextSnapshot;
+    final defaultEmployeeId = widget.defaultEmployeeId;
+    if (defaultEmployeeId != null) {
+      for (final review in _reviewContext.session.assignments) {
+        final sourceId = GridRosterCanonicalConverter.assignmentId(
+          _reviewContext.session.sourceFingerprint,
+          review.source,
+        );
+        _selectedEmployees[sourceId] = defaultEmployeeId;
+      }
+    }
     if (widget.workflow.templateCatalogService?.isAvailable ?? false) {
       unawaited(_loadPersonalTemplates());
     }
@@ -179,6 +193,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                             'รายการที่เลือกนำเข้า: $includedCount',
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
+                          if (widget.defaultEmployeeId != null)
+                            const Text(
+                              'โหมดตารางส่วนตัว: ระบบเตรียมเจ้าของรายการให้แล้ว '
+                              'แต่ยังไม่เลือกรายการใดเข้าตารางจนกว่าผู้ตรวจจะยืนยันเอง',
+                            ),
                           Text(
                             'Target: ${session.targetScheduleId} • '
                             '${session.targetScheduleRevision}',
