@@ -888,6 +888,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           section,
         ),
       );
+      _clearOcrCellMappingsForSection(section);
       contextIds.add(GridRosterSectionContext.idFor(section));
       for (final assignment in section.assignments) {
         assignmentIds.add(
@@ -1994,6 +1995,10 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           targetExisted: _reviewContext.targetExisted,
           sourceRevisionId: _reviewContext.sourceRevisionId,
         );
+        // Date corrections rebuild assignments at the same source cells.
+        // Their stable assignment IDs therefore survive the date change, so
+        // explicitly invalidate OCR text selections and drawn cell bounds.
+        _clearOcrCellMappingsForSection(section);
         _dateAnomalyChoices.clear();
         _error = null;
       });
@@ -2055,6 +2060,12 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
 
   void _clearOcrCellMappingsForSection(MonthlyRosterSection section) {
     final fingerprint = _reviewContext.session.sourceFingerprint;
+    final sectionId = GridRosterCanonicalConverter.sectionIdFor(
+      fingerprint,
+      section,
+    );
+    _selectedOcrGeometryAssignmentBySection.remove(sectionId);
+    _selectedOcrGeometryRoleBySection.remove(sectionId);
     for (final assignment in section.assignments) {
       final sourceId = GridRosterCanonicalConverter.assignmentId(
         fingerprint,
