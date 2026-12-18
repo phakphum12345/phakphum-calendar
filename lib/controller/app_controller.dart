@@ -1384,7 +1384,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       }
       final parsedMonthlyAll = _parseMonthlyRosterSnapshots(
         document.snapshots,
-        spreadsheetId: 'local-' + document.extension,
+        spreadsheetId: 'local-${document.extension}',
         applyPeriodFilter: false,
       );
       final allWorkerParsed = _parseAllRosterSnapshots(
@@ -1503,30 +1503,30 @@ class AppController extends ChangeNotifier implements ControllerState {
       );
       sheetTitles = document.snapshots.map((sheet) => sheet.title).toList();
       localSourceLabel = personalRoster
-          ? 'ตารางส่วนตัวจากไฟล์ .' + document.extension
-          : 'ไฟล์ .' + document.extension + ' ในเครื่อง';
+          ? 'ตารางส่วนตัวจากไฟล์ .${document.extension}'
+          : 'ไฟล์ .${document.extension} ในเครื่อง';
       existingKeys = {};
       calendarPeriods = [];
       _autoRefreshTimer?.cancel();
       _rebuildAlerts(applyDecisions: true);
       lastRefresh = DateTime.now();
       status = personalRoster
-          ? 'นำเข้าตารางส่วนตัวจากไฟล์ .' + document.extension + ' จำนวน ' +
-                document.snapshots.length.toString() + ' แท็บ พบ ' +
-                rangedParsed.length.toString() +
-                ' เวร; ไม่ต้องลงชื่อ Google และไฟล์ไม่ถูกอัปโหลด'
-          : 'อ่านไฟล์ .' + document.extension + ' ' +
-                document.snapshots.length.toString() + ' แท็บ พบ ' +
-                rangedParsed.length.toString() +
+          ? 'นำเข้าตารางส่วนตัวจากไฟล์ .${document.extension} จำนวน ' +
+                '${document.snapshots.length} แท็บ พบ ' +
+                '${rangedParsed.length} เวร;
+                'ไม่ต้องลงชื่อ Google และไฟล์ไม่ถูกอัปโหลด'
+          : 'อ่านไฟล์ .${document.extension} ' +
+                '${document.snapshots.length} แท็บ พบ ' +
+                '${rangedParsed.length} เวร;
                 ' เวรที่ตรงกับชื่อที่เลือก; ไฟล์ไม่ถูกอัปโหลด';
       await _addAudit(
         personalRoster ? 'local_file.personal_import' : 'local_file.read',
         personalRoster
-            ? 'นำเข้าตารางส่วนตัวจากไฟล์ .' + document.extension +
-                  ' พบ ' + rangedParsed.length.toString() +
+            ? 'นำเข้าตารางส่วนตัวจากไฟล์ .${document.extension} '
+                  ' พบ ' + '${rangedParsed.length} เวร;
                   ' เวร; ไม่บันทึกชื่อหรือเนื้อหาไฟล์ใน Audit log'
-            : 'อ่านไฟล์ .' + document.extension +
-                  ' พบ ' + rangedParsed.length.toString() +
+            : 'อ่านไฟล์ .${document.extension}
+                  ' พบ ' + '${rangedParsed.length} เวร;
                   ' เวรสำหรับชื่อที่เลือก; ไม่บันทึกชื่อหรือเนื้อหาไฟล์ใน Audit log',
         true,
       );
@@ -3467,7 +3467,7 @@ class AppController extends ChangeNotifier implements ControllerState {
         }
         _rebuildAlerts();
       case Failure<Schedule?>():
-        error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ' + result.message;
+        error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ${result.message}';
     }
     notifyListeners();
   }
@@ -3495,12 +3495,12 @@ class AppController extends ChangeNotifier implements ControllerState {
                 status = 'พบตารางส่วนตัวที่เก็บไว้ในอุปกรณ์; ยังไม่ได้อัปโหลดไปยังบัญชี Google';
               }
             case Failure<Schedule?>():
-              error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ' + local.message;
+              error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ${local.message}';
           }
         }
         _rebuildAlerts();
       case Failure<Schedule?>():
-        error ??= 'โหลดตารางหลักจาก Backend ไม่สำเร็จ: ' + result.message;
+        error ??= 'โหลดตารางหลักจาก Backend ไม่สำเร็จ: ${result.message}';
     }
     notifyListeners();
   }
