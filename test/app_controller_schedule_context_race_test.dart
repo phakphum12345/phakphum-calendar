@@ -100,6 +100,77 @@ void main() {
       expect(controller.canonicalSchedule.name, 'Account schedule');
     },
   );
+
+  test(
+    'personal import stays blocked when the signed-in Schedule cannot be loaded',
+    () async {
+      const scheduleId = 'legacy-runtime';
+      final guestRepository = SharedPreferencesScheduleRepository();
+      await guestRepository.findById(scheduleId);
+      final absentRevision = guestRepository.revisionForAbsentSchedule(
+        scheduleId,
+      );
+      final guestSchedule = Schedule(
+        id: scheduleId,
+        name: 'Guest schedule',
+      );
+      final seeded = await guestRepository.saveIfRevision(
+        guestSchedule,
+        absentRevision!,
+      );
+      expect(seeded, isA<Success<Schedule>>());
+
+      final auth = _ControllableGoogleAuthService();
+      final backend = _DelayedBackendScheduleRepository();
+      final localFiles = _CountingLocalRosterSource();
+      final controller = AppDependencies(
+        googleAuthService: auth,
+        scheduleRepository: backend,
+        localRosterFileService: localFiles,
+      ).createAppController();
+      addTearDown(() {
+        controller.dispose();
+        backend.close();
+      });
+
+      await controller.initialize();
+      backend
+        ..delayNextAccountRead = true
+        ..failAccountRead = true;
+      auth.signInAs('account-with-unavailable-schedule');
+      await backend.accountReadStarted.future.timeout(
+        const Duration(seconds: 5),
+      );
+      backend.releaseAccountRead();
+      await backend.accountReadFinished.future.timeout(
+        const Duration(seconds: 5),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      expect(controller.loading, isFalse);
+      expect(controller.success, isFalse);
+      await expectLater(
+        controller.importLocalRosterFile(personalRoster: true),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('ยังโหลดไม่ครบหรือไม่พร้อม'),
+          ),
+        ),
+      );
+      expect(localFiles.pickCalls, 0);
+
+      final guestAfterFailedAccountLoad = await guestRepository.findById(
+        scheduleId,
+      );
+      expect(
+        (guestAfterFailedAccountLoad as Success<Schedule?>).value?.name,
+        'Guest schedule',
+      );
+    },
+  );
+
 }
 
 class _ControllableGoogleAuthService extends GoogleAuthService {
@@ -144,6 +215,7 @@ class _DelayedBackendScheduleRepository extends BackendScheduleRepository {
   final Completer<void> accountReadFinished = Completer<void>();
   final Completer<void> _releaseAccountRead = Completer<void>();
   bool delayNextAccountRead = false;
+  bool failAccountRead = false;
 
   void releaseAccountRead() {
     _releaseAccountRead.complete();
@@ -156,6 +228,11 @@ class _DelayedBackendScheduleRepository extends BackendScheduleRepository {
       accountReadStarted.complete();
       await _releaseAccountRead.future;
       accountReadFinished.complete();
+      if (failAccountRead) {
+        return const PersistenceFailure<Schedule?>(
+          'simulated account Schedule read failure',
+        );
+      }
       return Success<Schedule?>(
         Schedule(id: id, name: 'Account schedule'),
       );
