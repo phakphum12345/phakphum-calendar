@@ -491,7 +491,7 @@ void main() {
             SheetSnapshot(
               title: 'ตารางส่วนตัว',
               rows: [
-                ['ตารางเวรส่วนตัว พฤศจิกายน 2569'],
+                ['เวรส่วนตัว ประจำเดือน พฤศจิกายน พ.ศ. 2569'],
                 ['วันที่', 1, 2, 3, 4, 5, 6, 7],
                 ['UNKNOWN-SHIFT', '✓', null, null, null, null, null, null],
               ],
@@ -880,7 +880,7 @@ class _MixedFormatRosterParser
 
 bool _isTestAssignmentMarker(String value) =>
     const {'✓', '✔', '☑', '☒', '✅', '✕', '✖', '×', 'x', 'X'}
-        .contains(value.trim().replaceAll(RegExp(r'[\\uFE0E\\uFE0F]'), ''));
+        .contains(value.trim().replaceAll(RegExp(r'[\uFE0E\uFE0F]'), ''));
 
 class _FixtureLocalRosterSource implements LocalRosterSource {
   const _FixtureLocalRosterSource(this.document);
