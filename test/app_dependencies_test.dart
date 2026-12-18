@@ -236,7 +236,14 @@ void main() {
     final local = dependencies.createGridRosterImportWorkflow();
     final authenticated =
         dependencies.createAuthenticatedGridRosterImportWorkflow();
+    final guestTemplateController =
+        dependencies.createGridShiftTemplateController();
+    addTearDown(guestTemplateController.dispose);
 
+    expect(
+      guestTemplateController.repository,
+      same(dependencies.guestGridShiftTemplateRepository),
+    );
     expect(local.localOnly, isTrue);
     expect(local.sourceAnalysisClient, isNull);
     expect(local.remoteJournalGateway, isNull);
