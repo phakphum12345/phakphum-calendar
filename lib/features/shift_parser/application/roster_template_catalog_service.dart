@@ -113,7 +113,11 @@ class RosterTemplateCatalogService {
   }) async {
     final userNamespace = _requireUserNamespace();
     final resolvedScope = _scopeForUser(userNamespace, scope);
-    await _ensureScopeMembership(userNamespace, resolvedScope);
+    await _ensureScopeMembership(
+      userNamespace,
+      resolvedScope,
+      requireManager: true,
+    );
     final repository = _repositoryForScope(userNamespace, resolvedScope);
     if (repository is! BackendRosterTemplateCatalogRepository) {
       throw StateError('Roster catalog migration requires the Laravel backend.');
@@ -132,7 +136,11 @@ class RosterTemplateCatalogService {
   }) async {
     final userNamespace = _requireUserNamespace();
     final resolvedScope = _scopeForUser(userNamespace, scope);
-    await _ensureScopeMembership(userNamespace, resolvedScope);
+    await _ensureScopeMembership(
+      userNamespace,
+      resolvedScope,
+      requireManager: !useRemote,
+    );
     final repository = _repositoryForScope(userNamespace, resolvedScope);
     if (repository is! BackendRosterTemplateCatalogRepository) {
       throw StateError('Roster catalog conflict resolution requires the Laravel backend.');
@@ -210,7 +218,11 @@ class RosterTemplateCatalogService {
         reviewedAt: reviewedAt,
       );
       final resolvedScope = _scopeForUser(userNamespace, scope);
-      await _ensureScopeMembership(userNamespace, resolvedScope);
+      await _ensureScopeMembership(
+        userNamespace,
+        resolvedScope,
+        requireManager: true,
+      );
       final catalogRepository = _repositoryForScope(userNamespace, resolvedScope);
       final catalog = await catalogRepository.load();
       _ensureUserNamespaceUnchanged(userNamespace);
@@ -229,6 +241,50 @@ class RosterTemplateCatalogService {
       await catalogRepository.save(catalog.apply(promotion));
       _ensureUserNamespaceUnchanged(userNamespace);
       return promotion;
+    });
+  }
+
+  /// Restores a reviewed historical layout by appending a new immutable
+  /// revision. The expected current revision and fingerprint prevent a stale
+  /// history dialog from replacing a newer template.
+  Future<RosterTemplateRecord> restoreRevision({
+    required String templateId,
+    required int targetRevision,
+    required int expectedCurrentRevision,
+    required String expectedCurrentSemanticFingerprint,
+    required bool explicitlyApproved,
+    RosterTemplateScope? scope,
+  }) async {
+    final userNamespace = _requireUserNamespace();
+    return _withUserMutationLock(userNamespace, () async {
+      _ensureUserNamespaceUnchanged(userNamespace);
+      final resolvedScope = _scopeForUser(userNamespace, scope);
+      await _ensureScopeMembership(
+        userNamespace,
+        resolvedScope,
+        requireManager: true,
+      );
+      final repository = _repositoryForScope(userNamespace, resolvedScope);
+      final catalog = await repository.load();
+      _ensureUserNamespaceUnchanged(userNamespace);
+      final restoredCatalog = catalog.restoreRevision(
+        templateId: templateId,
+        scope: resolvedScope,
+        targetRevision: targetRevision,
+        expectedCurrentRevision: expectedCurrentRevision,
+        expectedCurrentSemanticFingerprint:
+            expectedCurrentSemanticFingerprint,
+        restoredBy: userNamespace,
+        restoredAt: clock().toUtc(),
+        explicitlyApproved: explicitlyApproved,
+      );
+      final restored = restoredCatalog.templates.firstWhere(
+        (template) =>
+            template.id == templateId && template.scope == resolvedScope,
+      );
+      await repository.save(restoredCatalog);
+      _ensureUserNamespaceUnchanged(userNamespace);
+      return restored;
     });
   }
 
@@ -321,8 +377,9 @@ class RosterTemplateCatalogService {
 
   Future<void> _ensureScopeMembership(
     String userNamespace,
-    RosterTemplateScope scope,
-  ) async {
+    RosterTemplateScope scope, {
+    bool requireManager = false,
+  }) async {
     if (scope.type != RosterTemplateScopeType.organization) return;
     final provider = organizationMembershipsProvider;
     if (provider == null) {
@@ -330,9 +387,17 @@ class RosterTemplateCatalogService {
     }
     final memberships = await provider();
     _ensureUserNamespaceUnchanged(userNamespace);
-    if (!memberships.any((membership) => membership.id == scope.scopeId)) {
+    final membership = memberships
+        .where((item) => item.id == scope.scopeId)
+        .firstOrNull;
+    if (membership == null) {
       throw StateError(
         'บัญชีนี้ไม่มีสิทธิ์เข้าถึง Catalog ขององค์กรที่เลือกแล้ว',
+      );
+    }
+    if (requireManager && !membership.canReviewRequests) {
+      throw StateError(
+        'การแก้ไข Template ขององค์กรต้องใช้บทบาท owner หรือ admin',
       );
     }
   }
