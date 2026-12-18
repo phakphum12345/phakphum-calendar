@@ -181,6 +181,7 @@ class RosterTemplateRevision {
     required this.sourceFingerprint,
     required this.createdBy,
     required this.createdAt,
+    this.restoredFromRevision,
   });
 
   final int revision;
@@ -189,6 +190,8 @@ class RosterTemplateRevision {
   final String sourceFingerprint;
   final String createdBy;
   final DateTime createdAt;
+  /// The historical revision this new append-only revision restores, if any.
+  final int? restoredFromRevision;
 
   Map<String, Object?> toJson() => {
     'revision': revision,
@@ -197,6 +200,8 @@ class RosterTemplateRevision {
     'sourceFingerprint': sourceFingerprint,
     'createdBy': createdBy,
     'createdAt': createdAt.toUtc().toIso8601String(),
+    if (restoredFromRevision != null)
+      'restoredFromRevision': restoredFromRevision,
   };
 
   factory RosterTemplateRevision.fromJson(Map<String, Object?> json) {
@@ -205,6 +210,7 @@ class RosterTemplateRevision {
     final source = json['sourceFingerprint'];
     final author = json['createdBy'];
     final timestamp = DateTime.tryParse('${json['createdAt']}');
+    final restoredFromRevision = json['restoredFromRevision'];
     final rawLayout = json['layout'];
     if (revision is! int ||
         revision < 1 ||
@@ -215,6 +221,10 @@ class RosterTemplateRevision {
         author is! String ||
         author.isEmpty ||
         timestamp == null ||
+        (restoredFromRevision != null &&
+            (restoredFromRevision is! int ||
+                restoredFromRevision < 1 ||
+                restoredFromRevision >= revision)) ||
         rawLayout is! Map<String, Object?>) {
       throw const FormatException('Invalid roster template revision.');
     }
@@ -225,6 +235,7 @@ class RosterTemplateRevision {
       sourceFingerprint: source,
       createdBy: author,
       createdAt: timestamp.toUtc(),
+      restoredFromRevision: restoredFromRevision as int?,
     );
   }
 }
@@ -389,6 +400,72 @@ class RosterTemplateCatalog {
       }
       return this;
     }
+    return RosterTemplateCatalog(values);
+  }
+
+  /// Restores a historical layout by appending a new revision. Existing
+  /// revisions are immutable and the current revision is checked before the
+  /// restore is accepted, so a stale review cannot overwrite a newer edit.
+  RosterTemplateCatalog restoreRevision({
+    required String templateId,
+    required RosterTemplateScope scope,
+    required int targetRevision,
+    required int expectedCurrentRevision,
+    required String expectedCurrentSemanticFingerprint,
+    required String restoredBy,
+    required DateTime restoredAt,
+    required bool explicitlyApproved,
+  }) {
+    if (!explicitlyApproved) {
+      throw StateError('A reviewer must explicitly approve revision restoration.');
+    }
+    if (templateId.trim().isEmpty ||
+        !scope.isValid ||
+        targetRevision < 1 ||
+        expectedCurrentRevision < 1 ||
+        expectedCurrentSemanticFingerprint.trim().isEmpty ||
+        restoredBy.trim().isEmpty) {
+      throw ArgumentError('Revision restoration evidence is incomplete.');
+    }
+    final index = templates.indexWhere(
+      (item) => item.scope == scope && item.id == templateId,
+    );
+    if (index == -1) {
+      throw StateError('The roster template no longer exists in this scope.');
+    }
+    final current = templates[index];
+    if (current.current.revision != expectedCurrentRevision ||
+        current.current.semanticFingerprint !=
+            expectedCurrentSemanticFingerprint) {
+      throw StateError(
+        'The roster template changed after its revision history was reviewed.',
+      );
+    }
+    final target = current.revisions
+        .where((revision) => revision.revision == targetRevision)
+        .firstOrNull;
+    if (target == null || targetRevision >= current.current.revision) {
+      throw ArgumentError('Only an existing historical revision can be restored.');
+    }
+    if (target.semanticFingerprint !=
+        _rosterTemplateSemanticFingerprint(target.layout)) {
+      throw StateError('The historical revision has invalid semantic evidence.');
+    }
+    if (target.semanticFingerprint == current.current.semanticFingerprint) {
+      throw StateError('The selected revision already matches the current layout.');
+    }
+
+    final restored = RosterTemplateRevision(
+      revision: current.revisions.length + 1,
+      semanticFingerprint: target.semanticFingerprint,
+      layout: target.layout,
+      sourceFingerprint: target.sourceFingerprint,
+      createdBy: restoredBy.trim(),
+      createdAt: restoredAt.toUtc(),
+      restoredFromRevision: target.revision,
+    );
+    final values = List<RosterTemplateRecord>.of(templates);
+    values[index] = current.append(restored);
     return RosterTemplateCatalog(values);
   }
 
