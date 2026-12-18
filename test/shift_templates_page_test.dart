@@ -35,7 +35,7 @@ void main() {
     tester,
   ) async {
     final controller = _FakeShiftTemplateController(
-      _migrationCandidate: const [localTemplate],
+      migrationCandidate: const [localTemplate],
     );
     await _pumpPage(tester, controller);
 
@@ -57,7 +57,7 @@ void main() {
     tester,
   ) async {
     final controller = _FakeShiftTemplateController(
-      _migrationCandidate: const [localTemplate],
+      migrationCandidate: const [localTemplate],
     );
     await _pumpPage(tester, controller);
 
@@ -75,8 +75,8 @@ void main() {
     tester,
   ) async {
     final controller = _FakeShiftTemplateController(
-      _templates: const [localTemplate],
-      _syncMetadata: _metadata(ConfigurationSyncState.conflict),
+      templates: const [localTemplate],
+      syncMetadata: _metadata(ConfigurationSyncState.conflict),
       remoteSnapshot: const [remoteTemplate],
     );
     await _pumpPage(tester, controller);
@@ -100,7 +100,7 @@ void main() {
     tester,
   ) async {
     final controller = _FakeShiftTemplateController(
-      _syncMetadata: _metadata(ConfigurationSyncState.ambiguousWrite),
+      syncMetadata: _metadata(ConfigurationSyncState.ambiguousWrite),
     );
     await _pumpPage(tester, controller);
 
@@ -139,15 +139,18 @@ ConfigurationSyncMetadata _metadata(ConfigurationSyncState state) =>
 
 class _FakeShiftTemplateController extends ShiftTemplateController {
   _FakeShiftTemplateController({
-    this._templates = const [],
-    this._migrationCandidate = const [],
-    this._syncMetadata,
+    List<ShiftTemplate> templates = const [],
+    List<ShiftTemplate> migrationCandidate = const [],
+    ConfigurationSyncMetadata? syncMetadata,
     this.remoteSnapshot = const [],
-  }) : super(repository: _MemoryShiftTemplateRepository());
+  }) : templateValues = templates,
+       migrationCandidateValues = migrationCandidate,
+       syncMetadataValue = syncMetadata,
+       super(repository: _MemoryShiftTemplateRepository());
 
-  List<ShiftTemplate> _templates;
-  final List<ShiftTemplate> _migrationCandidate;
-  final ConfigurationSyncMetadata? _syncMetadata;
+  List<ShiftTemplate> templateValues;
+  final List<ShiftTemplate> migrationCandidateValues;
+  final ConfigurationSyncMetadata? syncMetadataValue;
   final List<ShiftTemplate> remoteSnapshot;
   int migrationCalls = 0;
   int remoteSnapshotLoads = 0;
@@ -157,13 +160,13 @@ class _FakeShiftTemplateController extends ShiftTemplateController {
   bool? lastUseRemoteChoice;
 
   @override
-  List<ShiftTemplate> get templates => _templates;
+  List<ShiftTemplate> get templates => templateValues;
 
   @override
-  List<ShiftTemplate> get migrationCandidate => _migrationCandidate;
+  List<ShiftTemplate> get migrationCandidate => migrationCandidateValues;
 
   @override
-  ConfigurationSyncMetadata? get syncMetadata => _syncMetadata;
+  ConfigurationSyncMetadata? get syncMetadata => syncMetadataValue;
 
   @override
   List<ShiftTemplate> get remoteConflictSnapshot => remoteSnapshot;
@@ -197,7 +200,7 @@ class _FakeShiftTemplateController extends ShiftTemplateController {
   Future<bool> resolveSyncConflict({required bool useRemote}) async {
     conflictResolutions++;
     lastUseRemoteChoice = useRemote;
-    _templates = useRemote ? remoteSnapshot : _templates;
+    templateValues = useRemote ? remoteSnapshot : templateValues;
     notifyListeners();
     return true;
   }
