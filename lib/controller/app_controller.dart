@@ -1476,7 +1476,12 @@ class AppController extends ChangeNotifier implements ControllerState {
       // legacy reader only supports parsing one configured person. Re-run
       // that reader with the resolved source identity so legacy-only tabs in
       // a mixed-format workbook are not discarded.
-      final resolvedLegacyParsed = searchNames.isEmpty ||
+      // A personal Grid can legitimately have no employee-name row; in
+      // that layout the monthly adapter is authoritative. Calling the legacy
+      // target-name parser with a shift label such as "GEN" would incorrectly
+      // treat the shift label as a person and throw "กรุณาระบุชื่อผู้ปฏิบัติงาน".
+      final resolvedLegacyParsed = personalRoster ||
+              searchNames.isEmpty ||
               configuredLegacyParsed.isNotEmpty
           ? configuredLegacyParsed
           : _parseRosterSnapshots(
@@ -1512,18 +1517,34 @@ class AppController extends ChangeNotifier implements ControllerState {
                 .toList(growable: false)
           : legacyCandidates;
 
+      final personalSourceHasMultipleWorkers =
+          personalRoster && targetResolution.availableNames.length > 1;
       final monthlyConversion = const MonthlyRosterShiftAdapter()
           .parseForWorkersWithDiagnostics(
             parsedMonthlyAll,
-            targetNames: searchNames,
+            targetNames: personalRoster
+                ? personalSourceHasMultipleWorkers
+                      ? searchNames
+                      : const []
+                : searchNames,
             shiftTemplates: _shiftTemplates,
-            includeAllAssignments: personalRoster && searchNames.isEmpty,
-            personalDisplayName: personalRoster ? personalDisplayName : null,
-            exactTargetMatch: searchNames.isNotEmpty,
+            includeAllAssignments: personalRoster &&
+                !personalSourceHasMultipleWorkers,
+            personalDisplayName: personalRoster &&
+                    !personalSourceHasMultipleWorkers
+                ? personalDisplayName
+                : null,
+            exactTargetMatch: personalSourceHasMultipleWorkers ||
+                (!personalRoster && searchNames.isNotEmpty),
           );
       monthlyRosterConversion = MonthlyRosterConversionReport(
         shifts: List.unmodifiable(
-          monthlyConversion.shifts.map(_applyShiftOverride),
+          monthlyConversion.shifts.map((shift) {
+            final withOverrides = _applyShiftOverride(shift);
+            return personalRoster
+                ? withOverrides.copyWith(assignedName: personalDisplayName)
+                : withOverrides;
+          }),
         ),
         unconvertedAssignments: monthlyConversion.unconvertedAssignments,
         blockingDateAnomalies: monthlyConversion.blockingDateAnomalies,
@@ -1537,6 +1558,21 @@ class AppController extends ChangeNotifier implements ControllerState {
         monthlyShifts: monthlyParsed,
       );
       final parsed = smartAnalysis.mergedShifts;
+      if (personalRoster &&
+          parsedMonthlyAll.sections.isEmpty &&
+          legacyParsed.isEmpty &&
+          monthlyRosterConversion.shifts.isEmpty) {
+        // Do not replace a usable Schedule with an empty result when this file
+        // could not be interpreted by either local roster reader.
+        status =
+            'ยังไม่พบรายการเวรที่แปลงเป็นตารางส่วนตัวได้ กรุณาตรวจหัววันที่/หัวเวรและไฟล์ต้นฉบับ; ตารางเดิมยังคงอยู่';
+        await _addAudit(
+          'local_file.personal_review_required',
+          'ไฟล์ตารางส่วนตัวไม่มีรายการที่แปลงได้; ไม่เปลี่ยน Schedule ปัจจุบัน',
+          true,
+        );
+        return;
+      }
       final monthlyReportSource = parsedMonthlyAll.sections.isEmpty
           ? MonthlyRosterParseReport.fromShifts(parsed)
           : parsedMonthlyAll;
