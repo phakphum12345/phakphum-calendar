@@ -1,0 +1,177 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:phakphum_calendar/core/di/app_dependencies.dart';
+import 'package:phakphum_calendar/core/result/result.dart';
+import 'package:phakphum_calendar/domain/entities/schedule.dart';
+import 'package:phakphum_calendar/features/schedule/data/backend_schedule_repository.dart';
+import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
+import 'package:phakphum_calendar/models/shift.dart';
+import 'package:phakphum_calendar/services/google_auth_service.dart';
+import 'package:phakphum_calendar/services/local_roster_file_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
+
+  test(
+    'personal import is blocked while the signed-in account Schedule is loading',
+    () async {
+      const scheduleId = 'legacy-runtime';
+      final guestRepository = SharedPreferencesScheduleRepository();
+      await guestRepository.findById(scheduleId);
+      final absentRevision = guestRepository.revisionForAbsentSchedule(
+        scheduleId,
+      );
+      expect(absentRevision, isNotNull);
+      final guestSchedule = Schedule(
+        id: scheduleId,
+        name: 'Guest schedule',
+      );
+      final seeded = await guestRepository.saveIfRevision(
+        guestSchedule,
+        absentRevision!,
+      );
+      expect(seeded, isA<Success<Schedule>>());
+
+      final auth = _ControllableGoogleAuthService();
+      final backend = _DelayedBackendScheduleRepository();
+      final localFiles = _CountingLocalRosterSource();
+      final dependencies = AppDependencies(
+        googleAuthService: auth,
+        scheduleRepository: backend,
+        localRosterFileService: localFiles,
+      );
+      final controller = dependencies.createAppController();
+      addTearDown(() {
+        controller.dispose();
+        auth.dispose();
+        backend.close();
+      });
+
+      await controller.initialize();
+      expect(auth.isSignedIn, isFalse);
+
+      backend.delayNextAccountRead = true;
+      auth.signInAs('account-123');
+      await backend.accountReadStarted.future.timeout(
+        const Duration(seconds: 5),
+      );
+
+      await expectLater(
+        controller.importLocalRosterFile(personalRoster: true),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('กำลังโหลดตารางของบัญชี'),
+          ),
+        ),
+      );
+      expect(localFiles.pickCalls, 0);
+
+      final guestAfterBlockedImport = await guestRepository.findById(
+        scheduleId,
+      );
+      expect(guestAfterBlockedImport, isA<Success<Schedule?>>());
+      expect(
+        (guestAfterBlockedImport as Success<Schedule?>).value?.name,
+        'Guest schedule',
+      );
+
+      backend.releaseAccountRead();
+      await backend.accountReadFinished.future.timeout(
+        const Duration(seconds: 5),
+      );
+      // Let the controller's identity-loader finally block publish readiness.
+      await Future<void>.delayed(Duration.zero);
+
+      // A subsequent attempt reaches the picker, proving the gate is released
+      // only after the new account's Schedule has been loaded.
+      await controller.importLocalRosterFile(personalRoster: true);
+      expect(localFiles.pickCalls, 1);
+      expect(controller.canonicalSchedule.name, 'Account schedule');
+    },
+  );
+}
+
+class _ControllableGoogleAuthService extends GoogleAuthService {
+  GoogleSignInAccount? _currentAccount;
+
+  @override
+  GoogleSignInAccount? get account => _currentAccount;
+
+  @override
+  bool get isSignedIn => _currentAccount != null;
+
+  @override
+  Future<void> initialize({String? webClientId}) async {}
+
+  void signInAs(String accountId) {
+    _currentAccount = _FakeGoogleAccount(accountId);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> signOut() async {
+    _currentAccount = null;
+    notifyListeners();
+  }
+}
+
+class _FakeGoogleAccount extends Fake implements GoogleSignInAccount {
+  _FakeGoogleAccount(this.id);
+
+  @override
+  final String id;
+}
+
+class _DelayedBackendScheduleRepository extends BackendScheduleRepository {
+  _DelayedBackendScheduleRepository()
+    : super(
+        baseUrl: 'http://127.0.0.1',
+        idTokenProvider: () async => 'test-token',
+      );
+
+  final Completer<void> accountReadStarted = Completer<void>();
+  final Completer<void> accountReadFinished = Completer<void>();
+  final Completer<void> _releaseAccountRead = Completer<void>();
+  bool delayNextAccountRead = false;
+
+  void releaseAccountRead() {
+    _releaseAccountRead.complete();
+  }
+
+  @override
+  Future<Result<Schedule?>> findById(String id) async {
+    if (delayNextAccountRead) {
+      delayNextAccountRead = false;
+      accountReadStarted.complete();
+      await _releaseAccountRead.future;
+      accountReadFinished.complete();
+      return Success<Schedule?>(
+        Schedule(id: id, name: 'Account schedule'),
+      );
+    }
+    return const Success<Schedule?>(null);
+  }
+}
+
+class _CountingLocalRosterSource implements LocalRosterSource {
+  int pickCalls = 0;
+
+  @override
+  Future<LocalRosterDocument?> pickAndRead() async {
+    pickCalls++;
+    return null;
+  }
+}

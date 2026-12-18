@@ -323,6 +323,8 @@ class AppController extends ChangeNotifier implements ControllerState {
   DateTime? lastRefresh;
   Timer? _autoRefreshTimer;
   String? _observedAccountId;
+  int _scheduleContextLoadGeneration = 0;
+  bool _scheduleContextLoading = false;
   String? localSourceLabel;
   String? localReferenceLabel;
   List<Shift> localReferenceShifts = [];
@@ -456,14 +458,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     _observedAccountId = auth.account?.id;
     auth.addListener(_onAuthChanged);
     await _loadShiftTemplatesForCurrentIdentity();
-    if (auth.account != null) {
-      await _loadCanonicalRuntimeSchedule();
-    } else if (_scheduleRepository is BackendScheduleRepository) {
-      _usingGuestScheduleRepository = true;
-      await _loadGuestCanonicalRuntimeSchedule();
-    } else {
-      await _loadCanonicalRuntimeSchedule();
-    }
+    await _loadScheduleForCurrentIdentity(auth.account?.id);
     initialized = true;
     notifyListeners();
   }
@@ -567,13 +562,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     _shiftOverrides.clear();
     recentSheetHistoryLoaded = false;
     lastRefresh = null;
-    if (_scheduleRepository is BackendScheduleRepository) {
-      _usingGuestScheduleRepository = true;
-      await _loadGuestCanonicalRuntimeSchedule();
-    } else {
-      _usingGuestScheduleRepository = false;
-      await _loadCanonicalRuntimeSchedule();
-    }
+    await _loadScheduleForCurrentIdentity(auth.account?.id);
     status = 'ออกจากระบบ Google แล้ว; ตารางส่วนตัวที่เก็บในอุปกรณ์ยังใช้งานได้';
     notifyListeners();
   }
@@ -1435,6 +1424,11 @@ class AppController extends ChangeNotifier implements ControllerState {
   }
 
   Future<void> importLocalRosterFile({bool personalRoster = false}) async {
+    if (_scheduleContextLoading) {
+      throw StateError(
+        'กำลังโหลดตารางของบัญชีปัจจุบัน กรุณาลองนำเข้าใหม่หลังโหลดเสร็จ',
+      );
+    }
     await _run('เลือกและอ่านไฟล์ตารางเวรในเครื่อง', () async {
       final document = await _localFileService.pickAndRead();
       if (document == null) {
@@ -3295,17 +3289,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       _shiftOverrides.clear();
       recentSheetHistoryLoaded = false;
       lastRefresh = null;
-      if (accountId != null && _scheduleRepository is ConditionalScheduleWriter) {
-        unawaited(_loadCanonicalRuntimeSchedule());
-      } else if (accountId == null) {
-        if (_scheduleRepository is BackendScheduleRepository) {
-          _usingGuestScheduleRepository = true;
-          unawaited(_loadGuestCanonicalRuntimeSchedule());
-        } else {
-          _usingGuestScheduleRepository = false;
-          unawaited(_loadCanonicalRuntimeSchedule());
-        }
-      }
+      unawaited(_loadScheduleForCurrentIdentity(accountId));
     }
     notifyListeners();
   }
@@ -3705,6 +3689,11 @@ class AppController extends ChangeNotifier implements ControllerState {
   }
 
   void _replaceLegacyShifts(List<Shift> next, {bool persist = true}) {
+    if (persist && _scheduleContextLoading) {
+      throw StateError(
+        'กำลังโหลดตารางของบัญชีปัจจุบัน กรุณาลองบันทึกหรือนำเข้าใหม่หลังโหลดเสร็จ',
+      );
+    }
     cancelShiftTransactionCalendarSyncPreview();
     final previousSchedule = _legacySchedule.schedule;
     final conversion = _legacyScheduleAdapter.toCanonical(
@@ -3746,6 +3735,40 @@ class AppController extends ChangeNotifier implements ControllerState {
             error = null;
             notifyListeners();
           });
+    }
+  }
+
+  /// Loads the canonical Schedule for one authentication identity.
+  ///
+  /// Imports and Schedule mutations are rejected until this read settles. This
+  /// prevents the previous identity's repository selection (especially the
+  /// guest-local repository) from being used while an account Schedule is
+  /// still loading after sign-in or sign-out.
+  Future<void> _loadScheduleForCurrentIdentity(String? accountId) async {
+    final generation = ++_scheduleContextLoadGeneration;
+    _scheduleContextLoading = true;
+    try {
+      if (auth.account?.id != accountId) return;
+      if (accountId != null &&
+          _scheduleRepository is ConditionalScheduleWriter) {
+        await _loadCanonicalRuntimeSchedule();
+      } else if (accountId == null &&
+          _scheduleRepository is BackendScheduleRepository) {
+        _usingGuestScheduleRepository = true;
+        await _loadGuestCanonicalRuntimeSchedule();
+      } else {
+        _usingGuestScheduleRepository = false;
+        await _loadCanonicalRuntimeSchedule();
+      }
+    } finally {
+      // A slower read from an older account must not unlock writes for a
+      // newer identity that is still loading.
+      if (!_isDisposed &&
+          generation == _scheduleContextLoadGeneration &&
+          auth.account?.id == accountId) {
+        _scheduleContextLoading = false;
+        notifyListeners();
+      }
     }
   }
 
