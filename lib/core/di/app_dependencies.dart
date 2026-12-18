@@ -476,7 +476,7 @@ class AppDependencies {
     required bool localOnly,
   }) {
     final sharedJournalStore = SharedPreferencesScheduleKeyValueStore();
-    final journalStore = localOnly
+    final ScheduleKeyValueStore journalStore = localOnly
         ? NamespacedScheduleKeyValueStore(
             delegate: sharedJournalStore,
             enumerator: sharedJournalStore,
