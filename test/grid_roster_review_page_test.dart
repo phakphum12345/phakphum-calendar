@@ -296,18 +296,47 @@ void main() {
     final report = MonthlyRosterParseReport(
       sections: [
         MonthlyRosterSection(
-          title: 'Whole source sheet',
+          title: 'GEN ประจำเดือน พฤศจิกายน พ.ศ. 2569',
           headerRowIndex: 2,
           sourceSpreadsheetId: 'book-1',
           sourceSheetId: 7,
           sourceSheetTitle: 'Sheet A',
           sourceCells: [...firstCells, ...secondCells],
-          assignments: const [],
+          assignments: [
+            MonthlyRosterAssignment(
+              sectionTitle: 'GEN ประจำเดือน พฤศจิกายน พ.ศ. 2569',
+              rowLabel: 'GEN',
+              rowIndex: 3,
+              workerName: 'นาย ก',
+              date: DateTime(2026, 11, 1),
+              sourceCell: 'B4',
+              spreadsheetId: 'book-1',
+              sheetId: 7,
+              sheetTitle: 'Sheet A',
+            ),
+          ],
         ),
       ],
       warnings: const [],
       sourceSheetCount: 1,
       sourceFingerprint: 'sha256:region-split-ui',
+      imageProvenance: RosterImageProvenance(
+        sourceFileName: 'split-roster.png',
+        originalFingerprint: 'sha256:split-original',
+        croppedFingerprint: 'sha256:region-split-ui',
+        originalWidth: 1600,
+        originalHeight: 1200,
+        croppedWidth: 800,
+        croppedHeight: 600,
+        cropRectInOriginalImage: null,
+      ),
+      sourceObservations: [
+        RosterSourceObservation(
+          id: 'split-observation',
+          text: 'นาย ก',
+          bounds: RosterSourceBounds(left: .10, top: .30, right: .25, bottom: .36),
+        ),
+      ],
       regionCandidates: candidates,
     );
     final session = const GridRosterReviewSessionBuilder().build(
@@ -337,18 +366,75 @@ void main() {
           ),
           employees: const [],
           shiftTemplates: const [],
+          sourceImageBytes: Uint8List.fromList(
+            base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+            ),
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
+    final reviewList = find.byKey(
+      const ValueKey('grid-roster-review-list'),
+    );
+
+    final includeAssignment = find.text('นำรายการนี้เข้า Schedule');
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: includeAssignment,
+      dragOffset: const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(includeAssignment);
+    await tester.pumpAndSettle();
+
+    final sectionLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: sectionLayoutHeading,
+      dragOffset: const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
+    final boundsCanvas = find.byKey(
+      const ValueKey('roster-image-cell-bounds-canvas'),
+    );
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: boundsCanvas,
+      dragOffset: const Offset(0, -160),
+    );
+    await tester.pumpAndSettle();
+    // Drawing and normalized-coordinate behavior is covered by the dedicated
+    // RosterImageCellBoundsEditor widget tests. This page test verifies that
+    // the editor is attached to the selected source assignment.
+    expect(
+      find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
+      findsOneWidget,
+    );
+
     final regionHeading = find.text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)');
-    await tester.ensureVisible(regionHeading);
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: regionHeading,
+      // The region card precedes the assignment editor in the lazy list.
+      dragOffset: const Offset(0, 180),
+    );
     await tester.tap(regionHeading);
     await tester.pumpAndSettle();
 
     final splitAction = find.text('ยืนยันแยกเป็น Section อิสระ');
-    await tester.ensureVisible(splitAction);
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: splitAction,
+      dragOffset: const Offset(0, 180),
+    );
     await tester.tap(splitAction);
     await tester.pumpAndSettle();
 
@@ -373,6 +459,19 @@ void main() {
     );
     expect(
       find.textContaining('แยกพื้นที่เป็น 2 Section แล้ว'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('กรอบที่ยืนยัน:'), findsNothing);
+    final replacementLayout = find.text('OCR Layout / Region ของ Section นี้');
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: replacementLayout,
+      dragOffset: const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
       findsOneWidget,
     );
   });
@@ -1466,6 +1565,38 @@ void main() {
       warnings: parsed.warnings,
       sourceSheetCount: 1,
       sourceFingerprint: 'sha256:source-correction-ui',
+      imageProvenance: RosterImageProvenance(
+        sourceFileName: 'correction-roster.png',
+        originalFingerprint: 'sha256:correction-original',
+        croppedFingerprint: 'sha256:source-correction-ui',
+        originalWidth: 1600,
+        originalHeight: 1200,
+        croppedWidth: 800,
+        croppedHeight: 600,
+        cropRectInOriginalImage: null,
+      ),
+      sourceObservations: [
+        RosterSourceObservation(
+          id: 'correction-date-1',
+          text: '01/11/2569',
+          bounds: RosterSourceBounds(left: .10, top: .10, right: .20, bottom: .16),
+        ),
+        RosterSourceObservation(
+          id: 'correction-date-2',
+          text: '02/11/2569',
+          bounds: RosterSourceBounds(left: .25, top: .10, right: .35, bottom: .16),
+        ),
+        RosterSourceObservation(
+          id: 'correction-person',
+          text: 'Somchai',
+          bounds: RosterSourceBounds(left: .10, top: .30, right: .25, bottom: .36),
+        ),
+        RosterSourceObservation(
+          id: 'correction-shift',
+          text: 'ก',
+          bounds: RosterSourceBounds(left: .25, top: .30, right: .35, bottom: .36),
+        ),
+      ],
     );
     final session = const GridRosterReviewSessionBuilder().build(
       report: report,
@@ -1491,26 +1622,74 @@ void main() {
           ),
           employees: const [],
           shiftTemplates: const [],
+          sourceImageBytes: Uint8List.fromList(
+            base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+            ),
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    // Sections are children of a lazy ListView. Scroll to the unique
-    // section-level heading first so its anomaly card and correction action
-    // are built before locating the action.
-    final anomalyHeading = find.text('พบจุดผิดในหัวตารางวันที่');
-    await tester.scrollUntilVisible(
-      anomalyHeading,
-      200,
-      scrollable: find.byType(Scrollable).first,
+    final reviewList = find.byKey(
+      const ValueKey('grid-roster-review-list'),
+    );
+
+    final includeAssignment = find.text('นำรายการนี้เข้า Schedule');
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: includeAssignment,
+      dragOffset: const Offset(0, -180),
     );
     await tester.pumpAndSettle();
+    await tester.tap(includeAssignment.first);
+    await tester.pumpAndSettle();
+
+    // Sections are lazy children. Resolve a live Scrollable for each move;
+    // date correction rebuilds the ListView between review steps.
+    final anomalyHeading = find.text('พบจุดผิดในหัวตารางวันที่');
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: anomalyHeading,
+      dragOffset: const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+    final ocrLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: ocrLayoutHeading,
+      dragOffset: const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
+    final boundsCanvas = find.byKey(
+      const ValueKey('roster-image-cell-bounds-canvas'),
+    );
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: boundsCanvas,
+      dragOffset: const Offset(0, -160),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
+      findsOneWidget,
+    );
+
     final firstCorrectionAction = find.byKey(
       const ValueKey('grid-roster-correct-date-1-1-5-duplicate_day'),
     );
     expect(firstCorrectionAction, findsOneWidget);
-    await tester.ensureVisible(firstCorrectionAction);
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: firstCorrectionAction,
+      dragOffset: const Offset(0, -180),
+    );
     await tester.pumpAndSettle();
     await tester.tap(firstCorrectionAction);
     await tester.pumpAndSettle();
@@ -1528,7 +1707,12 @@ void main() {
       const ValueKey('grid-roster-correct-date-1-1-7-duplicate_day'),
     );
     expect(secondCorrectionAction, findsOneWidget);
-    await tester.ensureVisible(secondCorrectionAction);
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: secondCorrectionAction,
+      dragOffset: const Offset(0, -180),
+    );
     await tester.pumpAndSettle();
     await tester.tap(secondCorrectionAction);
     await tester.pumpAndSettle();
@@ -1622,11 +1806,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final reviewList = find.byKey(
+      const ValueKey('grid-roster-review-list'),
+    );
+    final reviewScrollable = find.descendant(
+      of: reviewList,
+      matching: find.byType(Scrollable),
+    ).first;
     final anomalyHeading = find.text('พบจุดผิดในหัวตารางวันที่');
     await tester.scrollUntilVisible(
       anomalyHeading,
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: reviewScrollable,
     );
     await tester.pumpAndSettle();
     final correction = find.byKey(
@@ -1779,8 +1970,9 @@ Future<void> _dragListUntilTextExists(
     await tester.drag(list, dragOffset);
     await tester.pumpAndSettle();
   }
-  expect(target, findsOneWidget);
-  await tester.ensureVisible(target);
+  expect(target, findsWidgets);
+  // Wait until the lazy child is built before asking Flutter to reveal it.
+  await tester.ensureVisible(target.first);
   await tester.pumpAndSettle();
 }
 

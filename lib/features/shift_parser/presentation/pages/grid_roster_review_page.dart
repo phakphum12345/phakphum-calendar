@@ -907,6 +907,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           section,
         ),
       );
+      _clearOcrCellMappingsForSection(section);
       contextIds.add(GridRosterSectionContext.idFor(section));
       for (final assignment in section.assignments) {
         assignmentIds.add(
@@ -2013,6 +2014,14 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           targetExisted: _reviewContext.targetExisted,
           sourceRevisionId: _reviewContext.sourceRevisionId,
         );
+        // Date corrections rebuild assignments at the same source cells.
+        // Their stable assignment IDs therefore survive the date change, so
+        // explicitly invalidate OCR text selections and drawn cell bounds.
+        _clearOcrDateMappingsForAxis(
+          section,
+          axisIndex: axisIndex,
+          isVertical: isVertical,
+        );
         _dateAnomalyChoices.clear();
         _error = null;
       });
@@ -2072,8 +2081,55 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     );
   }
 
+  /// Invalidates only date-specific OCR evidence on the corrected source
+  /// row/column. Employee and shift observations/bounds remain valid because
+  /// the parser keeps those source cells at the same coordinates.
+  void _clearOcrDateMappingsForAxis(
+    MonthlyRosterSection section, {
+    required int axisIndex,
+    required bool isVertical,
+  }) {
+    final fingerprint = _reviewContext.session.sourceFingerprint;
+    final sectionId = GridRosterCanonicalConverter.sectionIdFor(
+      fingerprint,
+      section,
+    );
+    final selectedAssignmentId =
+        _selectedOcrGeometryAssignmentBySection[sectionId];
+    for (final assignment in section.assignments) {
+      final belongsToCorrectedAxis = isVertical
+          ? assignment.rowIndex == axisIndex
+          : assignment.columnIndex == axisIndex;
+      if (!belongsToCorrectedAxis) continue;
+      final sourceId = GridRosterCanonicalConverter.assignmentId(
+        fingerprint,
+        assignment,
+      );
+      _ocrDateObservationsByAssignment.remove(sourceId);
+      final bounds = _ocrCellBoundsByAssignment[sourceId];
+      if (bounds != null) {
+        bounds.remove('date');
+        if (bounds.isEmpty) {
+          _ocrCellBoundsByAssignment.remove(sourceId);
+        }
+      }
+      if (selectedAssignmentId == sourceId &&
+          _selectedOcrGeometryRoleBySection[sectionId] == 'date') {
+        // The date bound was cleared; keep the selected assignment but move
+        // the editor to a still-valid role so its dropdown reflects reality.
+        _selectedOcrGeometryRoleBySection[sectionId] = 'shift';
+      }
+    }
+  }
+
   void _clearOcrCellMappingsForSection(MonthlyRosterSection section) {
     final fingerprint = _reviewContext.session.sourceFingerprint;
+    final sectionId = GridRosterCanonicalConverter.sectionIdFor(
+      fingerprint,
+      section,
+    );
+    _selectedOcrGeometryAssignmentBySection.remove(sectionId);
+    _selectedOcrGeometryRoleBySection.remove(sectionId);
     for (final assignment in section.assignments) {
       final sourceId = GridRosterCanonicalConverter.assignmentId(
         fingerprint,
@@ -2342,7 +2398,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 'แต่ละบทบาทต้องมีกรอบของตนเอง และกรอบต้องครอบ Observation ที่เลือกไว้',
               ),
               DropdownButtonFormField<String>(
-                key: ValueKey('ocr-cell-geometry-assignment-$id'),
+                key: ValueKey(
+                  'ocr-cell-geometry-assignment-$id-$geometryAssignmentId',
+                ),
                 initialValue: geometryAssignmentId,
                 decoration: const InputDecoration(
                   labelText: 'รายการเวรที่กำลังกำหนดกรอบเซลล์',
@@ -2370,7 +2428,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                key: ValueKey('ocr-cell-geometry-role-$id'),
+                key: ValueKey('ocr-cell-geometry-role-$id-$geometryRole'),
                 initialValue: geometryRole,
                 decoration: const InputDecoration(
                   labelText: 'บทบาทของเซลล์ที่กำลังกำหนดกรอบ',
