@@ -376,40 +376,32 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Resolve the live Scrollable for each scroll operation. The review
-    // page rebuilds lazy Section cards while date corrections are committed.
-    final reviewScrollable = find.byType(Scrollable).first;
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
-    await tester.scrollUntilVisible(
-      includeAssignment,
-      180,
-      scrollable: reviewScrollable,
-    );
+    await tester.ensureVisible(includeAssignment);
     await tester.pumpAndSettle();
     await tester.tap(includeAssignment);
     await tester.pumpAndSettle();
 
     final sectionLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
-    await tester.scrollUntilVisible(
-      sectionLayoutHeading,
-      180,
-      scrollable: reviewScrollable,
-    );
+    await tester.ensureVisible(sectionLayoutHeading);
     await tester.pumpAndSettle();
     final boundsCanvas = find.byKey(
       const ValueKey('roster-image-cell-bounds-canvas'),
     );
-    await tester.scrollUntilVisible(
-      boundsCanvas,
-      160,
-      scrollable: reviewScrollable,
-    );
+    await tester.ensureVisible(boundsCanvas);
     await tester.ensureVisible(boundsCanvas);
     await tester.pumpAndSettle();
-    // Start from the center of the visible canvas and draw almost
-    // horizontally. This lets the cell editor win against the page's
-    // vertical ListView while still creating a non-zero cell rectangle.
-    await tester.drag(boundsCanvas, const Offset(220, 12));
+    // Start near the top-left of the canvas and draw mostly horizontally.
+    // The short vertical component is still large enough for a non-zero
+    // normalized rectangle, while the enclosing ListView remains idle.
+    final boundsBox = tester.renderObject<RenderBox>(boundsCanvas);
+    final boundsGesture = await tester.startGesture(
+      boundsBox.localToGlobal(const Offset(30, 15)),
+    );
+    await boundsGesture.moveTo(
+      boundsBox.localToGlobal(const Offset(120, 25)),
+    );
+    await boundsGesture.up();
     await tester.pumpAndSettle();
     expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
 
@@ -448,11 +440,7 @@ void main() {
     );
     expect(find.textContaining('กรอบที่ยืนยัน:'), findsNothing);
     final replacementLayout = find.text('OCR Layout / Region ของ Section นี้').first;
-    await tester.scrollUntilVisible(
-      replacementLayout,
-      180,
-      scrollable: reviewScrollable,
-    );
+    await tester.ensureVisible(replacementLayout);
     await tester.pumpAndSettle();
     expect(
       find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
@@ -1633,18 +1621,10 @@ void main() {
     // section-level heading first so its anomaly card and correction action
     // are built before locating the action.
     final anomalyHeading = find.text('พบจุดผิดในหัวตารางวันที่');
-    await tester.scrollUntilVisible(
-      anomalyHeading,
-      200,
-      scrollable: reviewScrollable,
-    );
+    await tester.ensureVisible(anomalyHeading);
     await tester.pumpAndSettle();
     final ocrLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
-    await tester.scrollUntilVisible(
-      ocrLayoutHeading,
-      180,
-      scrollable: reviewScrollable,
-    );
+    await tester.ensureVisible(ocrLayoutHeading);
     await tester.pumpAndSettle();
     final boundsCanvas = find.byKey(
       const ValueKey('roster-image-cell-bounds-canvas'),
@@ -1682,11 +1662,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('พบจุดผิดในหัวตารางวันที่'), findsOneWidget);
-    expect(find.textContaining('กรอบที่ยืนยัน:'), findsNothing);
-    expect(
-      find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
-      findsOneWidget,
-    );
+    // Correcting a date must retain unrelated employee/shift geometry.
+    expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
     // The second duplicate belongs to source column 8 (zero-based 7).
     // Target its stable source-coordinate key rather than relying on widget
     // order among identical action labels.
