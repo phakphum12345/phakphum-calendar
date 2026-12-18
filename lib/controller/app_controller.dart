@@ -381,7 +381,11 @@ class AppController extends ChangeNotifier implements ControllerState {
     final names = <String>{};
     final enteredName = settings.targetName.trim();
     if (enteredName.isNotEmpty) names.add(enteredName);
-    final displayName = auth.account?.displayName?.trim() ?? '';
+    // A cached account object can outlive sign-out. Never use its profile
+    // name to decide which person a local file import should select.
+    final displayName = auth.isSignedIn
+        ? auth.account?.displayName?.trim() ?? ''
+        : '';
     if (displayName.isNotEmpty) {
       names.add(displayName);
       names.addAll(
