@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/controller/app_controller.dart';
 import 'package:phakphum_calendar/core/di/app_dependencies.dart';
+import 'package:phakphum_calendar/features/schedule/data/backend_schedule_repository.dart';
+import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_command.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_gateway.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/failed_sync_operation.dart';
@@ -155,6 +157,52 @@ void main() {
       );
     },
   );
+
+  test('signed-out production backend stores a personal import locally', () async {
+    final backend = BackendScheduleRepository(
+      baseUrl: 'http://127.0.0.1',
+      idTokenProvider: () async => null,
+    );
+    final dependencies = AppDependencies(
+      scheduleRepository: backend,
+      localRosterFileService: _FixtureLocalRosterSource(
+        LocalRosterDocument(
+          extension: 'xlsx',
+          snapshots: [
+            SheetSnapshot(
+              title: 'ตารางส่วนตัว',
+              rows: [
+                ['เวรส่วนตัว ประจำเดือน พฤศจิกายน พ.ศ. 2569'],
+                ['วันที่', 1, 2, 3, 4, 5, 6, 7],
+                ['GEN', '✓', null, '✓', null, null, null, null],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    final controller = dependencies.createDemoAppController();
+    addTearDown(() {
+      controller.dispose();
+      backend.close();
+    });
+
+    await controller.initialize();
+    expect(controller.auth.isSignedIn, isFalse);
+    await controller.importLocalRosterFile(personalRoster: true);
+    await controller.flushSchedulePersistence();
+
+    expect(controller.error, isNull);
+    final stored = await SharedPreferencesScheduleRepository().findById(
+      controller.canonicalSchedule.id,
+    );
+    expect(stored, isA<Success<Schedule?>>());
+    expect((stored as Success<Schedule?>).value?.months, isNotEmpty);
+    expect(
+      controller.shifts.where((shift) => !shift.generated),
+      hasLength(2),
+    );
+  });
 
   test('local file import infers a sole worker without Google sign-in', () async {
     final scheduleRepository = InMemoryConditionalScheduleRepository();
