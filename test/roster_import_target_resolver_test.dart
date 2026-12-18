@@ -38,6 +38,29 @@ void main() {
     expect(result.requiresSelection, isFalse);
   });
 
+  test('does not guess when a configured short name matches multiple people', () {
+    final result = resolver.resolve(
+      configuredTargetNames: const ['Somchai'],
+      observedWorkerNames: const ['Somchai A', 'Somchai B'],
+    );
+
+    expect(result.targetNames, isEmpty);
+    expect(result.availableNames, ['Somchai A', 'Somchai B']);
+    expect(result.requiresSelection, isTrue);
+    expect(result.configuredTargetNotFound, isFalse);
+  });
+
+  test('reports a configured name that is absent from the source', () {
+    final result = resolver.resolve(
+      configuredTargetNames: const ['Person Not In File'],
+      observedWorkerNames: const ['Somchai A', 'Somchai B'],
+    );
+
+    expect(result.targetNames, isEmpty);
+    expect(result.requiresSelection, isTrue);
+    expect(result.configuredTargetNotFound, isTrue);
+  });
+
   test('reports missing identity evidence without requiring sign-in', () {
     final result = resolver.resolve(
       configuredTargetNames: const [],
