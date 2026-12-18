@@ -1606,8 +1606,9 @@ class MonthlyRosterShiftAdapter {
       for (final assignment in section.assignments) {
         final worker = assignment.workerName.trim();
         final normalizedWorker = _compact(worker);
-        if (!includeAllAssignments &&
-            (worker.isEmpty || !targets.any(normalizedWorker.contains))) {
+        final matchesTarget = worker.isNotEmpty &&
+            targets.any(normalizedWorker.contains);
+        if (!includeAllAssignments && !matchesTarget) {
           continue;
         }
 
@@ -1639,7 +1640,11 @@ class MonthlyRosterShiftAdapter {
         final shift = Shift(
           code: rule.code,
           rowLabel: assignment.rowLabel,
-          assignedName: includeAllAssignments ? personalName : worker,
+          assignedName: personalDisplayName?.trim().isNotEmpty == true
+              ? personalDisplayName!.trim()
+              : includeAllAssignments
+              ? personalName
+              : worker,
           start: start,
           end: end,
           sheetTitle: assignment.sheetTitle ?? assignment.sectionTitle,
