@@ -340,7 +340,7 @@ void main() {
     expect(visible.map((shift) => shift.assignedName).toSet(), {'นาย ทดสอบ'});
   });
 
-  test('personal local import converts a roster without employee rows or login', () async {
+  test('personal import ignores a stale group target when the source has no employee rows', () async {
     final scheduleRepository = InMemoryConditionalScheduleRepository();
     final templateRepository = await _seedShiftTemplate(
       id: 'personal-gen',
@@ -378,9 +378,15 @@ void main() {
     await controller.initialize();
     expect(controller.auth.isSignedIn, isFalse);
     expect(controller.settings.targetName, isEmpty);
+    // A remembered group-search name must not be mistaken for a worker
+    // identity requirement in an explicitly selected personal Grid import.
+    await controller.updateSettings(
+      controller.settings.copyWith(targetName: 'ชื่อกลุ่มเดิม'),
+    );
     await controller.importLocalRosterFile(personalRoster: true);
     await controller.flushSchedulePersistence();
 
+    expect(controller.settings.targetName, 'ชื่อกลุ่มเดิม');
     final imported = controller.shifts.where((shift) => !shift.generated);
     expect(imported, hasLength(2));
     expect(imported.map((shift) => shift.assignedName).toSet(), {'ส่วนตัว'});
