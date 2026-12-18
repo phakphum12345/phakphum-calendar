@@ -379,7 +379,9 @@ void main() {
     final reviewList = find.byKey(
       const ValueKey('grid-roster-review-list'),
     );
-    final reviewScrollable = find.descendant(
+    // The ListView is inside its Scrollable; find the stable ancestor
+    // rather than a descendant that can disappear as lazy children rebuild.
+    final reviewScrollable = find.ancestor(
       of: reviewList,
       matching: find.byType(Scrollable),
     ).first;
@@ -408,7 +410,14 @@ void main() {
       160,
       scrollable: reviewScrollable,
     );
-    await tester.drag(boundsCanvas, const Offset(80, 20));
+    final boundsBox = tester.renderObject<RenderBox>(boundsCanvas);
+    final boundsGesture = await tester.startGesture(
+      boundsBox.localToGlobal(const Offset(30, 15)),
+    );
+    await boundsGesture.moveTo(
+      boundsBox.localToGlobal(const Offset(240, 105)),
+    );
+    await boundsGesture.up();
     await tester.pumpAndSettle();
     expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
 
@@ -1618,7 +1627,9 @@ void main() {
     final reviewList = find.byKey(
       const ValueKey('grid-roster-review-list'),
     );
-    final reviewScrollable = find.descendant(
+    // The ListView is inside its Scrollable; find the stable ancestor
+    // rather than a descendant that can disappear as lazy children rebuild.
+    final reviewScrollable = find.ancestor(
       of: reviewList,
       matching: find.byType(Scrollable),
     ).first;
@@ -1657,7 +1668,14 @@ void main() {
       160,
       scrollable: reviewScrollable,
     );
-    await tester.drag(boundsCanvas, const Offset(80, 20));
+    final boundsBox = tester.renderObject<RenderBox>(boundsCanvas);
+    final boundsGesture = await tester.startGesture(
+      boundsBox.localToGlobal(const Offset(30, 15)),
+    );
+    await boundsGesture.moveTo(
+      boundsBox.localToGlobal(const Offset(240, 105)),
+    );
+    await boundsGesture.up();
     await tester.pumpAndSettle();
     expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
 
