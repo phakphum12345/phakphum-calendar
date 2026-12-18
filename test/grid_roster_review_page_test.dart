@@ -376,6 +376,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final includeAssignment = find.text('นำรายการนี้เข้า Schedule');
+    await tester.ensureVisible(includeAssignment);
+    await tester.tap(includeAssignment);
+    await tester.pumpAndSettle();
+
     final sectionLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
     await tester.scrollUntilVisible(
       sectionLayoutHeading,
@@ -1592,6 +1597,11 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+
+    final includeAssignment = find.text('นำรายการนี้เข้า Schedule');
+    await tester.ensureVisible(includeAssignment);
+    await tester.tap(includeAssignment);
     await tester.pumpAndSettle();
 
     // Sections are children of a lazy ListView. Scroll to the unique
