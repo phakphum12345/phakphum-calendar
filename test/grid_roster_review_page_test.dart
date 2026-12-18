@@ -379,12 +379,9 @@ void main() {
     final reviewList = find.byKey(
       const ValueKey('grid-roster-review-list'),
     );
-    // ListView builds its Scrollable child. Anchor the finder to the keyed
-    // ListView so it cannot accidentally select the page-level scrollable.
-    final reviewScrollable = find.descendant(
-      of: reviewList,
-      matching: find.byType(Scrollable),
-    ).first;
+    // Use the stable keyed viewport itself. Its descendant Scrollable can
+    // be replaced while lazy children build during a test scroll.
+    final reviewScrollable = reviewList;
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
     await tester.scrollUntilVisible(
       includeAssignment,
@@ -410,12 +407,14 @@ void main() {
       160,
       scrollable: reviewScrollable,
     );
+    await tester.ensureVisible(boundsCanvas);
+    await tester.pumpAndSettle();
     final boundsBox = tester.renderObject<RenderBox>(boundsCanvas);
     final boundsGesture = await tester.startGesture(
       boundsBox.localToGlobal(const Offset(30, 15)),
     );
     await boundsGesture.moveTo(
-      boundsBox.localToGlobal(const Offset(240, 105)),
+      boundsBox.localToGlobal(const Offset(140, 90)),
     );
     await boundsGesture.up();
     await tester.pumpAndSettle();
@@ -1627,12 +1626,9 @@ void main() {
     final reviewList = find.byKey(
       const ValueKey('grid-roster-review-list'),
     );
-    // ListView builds its Scrollable child. Anchor the finder to the keyed
-    // ListView so it cannot accidentally select the page-level scrollable.
-    final reviewScrollable = find.descendant(
-      of: reviewList,
-      matching: find.byType(Scrollable),
-    ).first;
+    // Use the stable keyed viewport itself. Its descendant Scrollable can
+    // be replaced while lazy children build during a test scroll.
+    final reviewScrollable = reviewList;
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
     await tester.scrollUntilVisible(
       includeAssignment,
@@ -1668,12 +1664,14 @@ void main() {
       160,
       scrollable: reviewScrollable,
     );
+    await tester.ensureVisible(boundsCanvas);
+    await tester.pumpAndSettle();
     final boundsBox = tester.renderObject<RenderBox>(boundsCanvas);
     final boundsGesture = await tester.startGesture(
       boundsBox.localToGlobal(const Offset(30, 15)),
     );
     await boundsGesture.moveTo(
-      boundsBox.localToGlobal(const Offset(240, 105)),
+      boundsBox.localToGlobal(const Offset(140, 90)),
     );
     await boundsGesture.up();
     await tester.pumpAndSettle();
