@@ -3,8 +3,10 @@ import 'package:phakphum_calendar/controller/app_controller.dart';
 import 'package:phakphum_calendar/core/di/app_dependencies.dart';
 import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/schedule.dart';
+import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/features/schedule/data/backend_schedule_repository.dart';
 import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
+import 'package:phakphum_calendar/features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_command.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_gateway.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/failed_sync_operation.dart';
@@ -169,8 +171,18 @@ void main() {
       baseUrl: 'http://127.0.0.1',
       idTokenProvider: () async => null,
     );
+    final templateRepository = await _seedShiftTemplate(
+      id: 'personal-gen',
+      code: 'UG',
+      name: 'GEN',
+      shortName: 'GEN',
+      startTime: const Duration(hours: 7, minutes: 30),
+      endTime: const Duration(hours: 12),
+      workingHours: 4.5,
+    );
     final dependencies = AppDependencies(
       scheduleRepository: backend,
+      shiftTemplateRepository: templateRepository,
       localRosterFileService: _FixtureLocalRosterSource(
         LocalRosterDocument(
           extension: 'xlsx',
@@ -187,27 +199,15 @@ void main() {
         ),
       ),
     );
-    final controller = dependencies.createDemoAppController();
+    final controller = dependencies.createAppController();
     addTearDown(() {
       controller.dispose();
       backend.close();
     });
-    final guestRepository = SharedPreferencesScheduleRepository();
-    final absent = await guestRepository.findById(
-      controller.canonicalSchedule.id,
-    );
-    expect(absent, isA<Success<Schedule?>>());
-    final absentRevision = guestRepository.revisionForAbsentSchedule(
-      controller.canonicalSchedule.id,
-    );
-    expect(absentRevision, isNotNull);
-    await guestRepository.saveIfRevision(
-      controller.canonicalSchedule,
-      absentRevision!,
-    );
 
     await controller.initialize();
     expect(controller.auth.isSignedIn, isFalse);
+    expect(controller.settings.targetName, isEmpty);
     await controller.importLocalRosterFile(personalRoster: true);
     await controller.flushSchedulePersistence();
 
@@ -221,6 +221,7 @@ void main() {
       controller.shifts.where((shift) => !shift.generated),
       hasLength(2),
     );
+    expect(controller.shifts.map((shift) => shift.assignedName).toSet(), {'ส่วนตัว'});
   });
 
   test('monthly roster file review supports a personal source without Google sign-in', () async {
@@ -229,17 +230,7 @@ void main() {
       syncHistoryRepository: InMemorySyncHistoryRepository(),
       failedSyncRepository: _MemoryFailedSyncRepository(),
       scheduleRepository: scheduleRepository,
-    );
-    final controller = AppController.demo(
-      auth: dependencies.googleAuthService,
-      settingsService: dependencies.legacySettingsService,
-      sheetsService: dependencies.legacySheetsService,
-      parser: dependencies.shiftParser,
-      alertService: dependencies.shiftAlertService,
-      calendarService: dependencies.legacyCalendarService,
-      archiveService: dependencies.driveArchiveService,
-      ownershipService: dependencies.driveOwnershipService,
-      localFileService: _FixtureLocalRosterSource(
+      localRosterFileService: _FixtureLocalRosterSource(
         LocalRosterDocument(
           extension: 'xlsx',
           snapshots: [
@@ -254,16 +245,11 @@ void main() {
           ],
         ),
       ),
-      scheduleRepository: dependencies.scheduleRepository,
-      shiftTemplateRepository: dependencies.shiftTemplateRepository,
-      legacyScheduleAdapter: dependencies.legacyScheduleAdapter,
-      calendarWorkflowControllerFactory: () async =>
-          dependencies.createShiftCalendarWorkflowController(
-            _MemoryCalendarSyncGateway(),
-          ),
     );
+    final controller = dependencies.createAppController();
     addTearDown(controller.dispose);
 
+    await controller.initialize();
     expect(controller.auth.isSignedIn, isFalse);
     expect(controller.settings.targetName, isEmpty);
     await controller.importLocalMonthlyRosterFile(personalRoster: true);
@@ -275,40 +261,35 @@ void main() {
     expect(controller.status, contains('ไม่ต้องลงชื่อ Google'));
   });
 
-  test('local file import infers a sole worker without Google sign-in', () async {
+  test('local file import infers the only source worker without Google sign-in', () async {
     final scheduleRepository = InMemoryConditionalScheduleRepository();
+    final templateRepository = await _seedShiftTemplate(
+      id: 'er-day',
+      code: 'ER',
+      name: 'ER',
+      shortName: 'ER',
+      startTime: const Duration(hours: 8),
+      endTime: const Duration(hours: 16),
+      workingHours: 8,
+    );
     final dependencies = AppDependencies(
       syncHistoryRepository: InMemorySyncHistoryRepository(),
       failedSyncRepository: _MemoryFailedSyncRepository(),
       scheduleRepository: scheduleRepository,
-    );
-    final controller = AppController.demo(
-      auth: dependencies.googleAuthService,
-      settingsService: dependencies.legacySettingsService,
-      sheetsService: dependencies.legacySheetsService,
-      parser: dependencies.shiftParser,
-      alertService: dependencies.shiftAlertService,
-      calendarService: dependencies.legacyCalendarService,
-      archiveService: dependencies.driveArchiveService,
-      ownershipService: dependencies.driveOwnershipService,
-      localFileService: _FixtureLocalRosterSource(
+      shiftTemplateRepository: templateRepository,
+      localRosterFileService: _FixtureLocalRosterSource(
         LocalRosterDocument(
           extension: 'xlsx',
           snapshots: [_novemberDecemberSnapshot()],
         ),
       ),
-      scheduleRepository: dependencies.scheduleRepository,
-      shiftTemplateRepository: dependencies.shiftTemplateRepository,
-      legacyScheduleAdapter: dependencies.legacyScheduleAdapter,
-      calendarWorkflowControllerFactory: () async =>
-          dependencies.createShiftCalendarWorkflowController(
-            _MemoryCalendarSyncGateway(),
-          ),
     );
-    scheduleRepository.seed(controller.canonicalSchedule);
+    final controller = dependencies.createAppController();
     addTearDown(controller.dispose);
 
+    await controller.initialize();
     expect(controller.auth.isSignedIn, isFalse);
+    expect(controller.settings.targetName, isEmpty);
     await controller.importLocalRosterFile();
     await controller.flushSchedulePersistence();
 
@@ -328,21 +309,21 @@ void main() {
 
   test('personal local import converts a roster without employee rows or login', () async {
     final scheduleRepository = InMemoryConditionalScheduleRepository();
+    final templateRepository = await _seedShiftTemplate(
+      id: 'personal-gen',
+      code: 'UG',
+      name: 'GEN',
+      shortName: 'GEN',
+      startTime: const Duration(hours: 7, minutes: 30),
+      endTime: const Duration(hours: 12),
+      workingHours: 4.5,
+    );
     final dependencies = AppDependencies(
       syncHistoryRepository: InMemorySyncHistoryRepository(),
       failedSyncRepository: _MemoryFailedSyncRepository(),
       scheduleRepository: scheduleRepository,
-    );
-    final controller = AppController.demo(
-      auth: dependencies.googleAuthService,
-      settingsService: dependencies.legacySettingsService,
-      sheetsService: dependencies.legacySheetsService,
-      parser: dependencies.shiftParser,
-      alertService: dependencies.shiftAlertService,
-      calendarService: dependencies.legacyCalendarService,
-      archiveService: dependencies.driveArchiveService,
-      ownershipService: dependencies.driveOwnershipService,
-      localFileService: _FixtureLocalRosterSource(
+      shiftTemplateRepository: templateRepository,
+      localRosterFileService: _FixtureLocalRosterSource(
         LocalRosterDocument(
           extension: 'xlsx',
           snapshots: [
@@ -357,17 +338,11 @@ void main() {
           ],
         ),
       ),
-      scheduleRepository: dependencies.scheduleRepository,
-      shiftTemplateRepository: dependencies.shiftTemplateRepository,
-      legacyScheduleAdapter: dependencies.legacyScheduleAdapter,
-      calendarWorkflowControllerFactory: () async =>
-          dependencies.createShiftCalendarWorkflowController(
-            _MemoryCalendarSyncGateway(),
-          ),
     );
-    scheduleRepository.seed(controller.canonicalSchedule);
+    final controller = dependencies.createAppController();
     addTearDown(controller.dispose);
 
+    await controller.initialize();
     expect(controller.auth.isSignedIn, isFalse);
     expect(controller.settings.targetName, isEmpty);
     await controller.importLocalRosterFile(personalRoster: true);
@@ -383,6 +358,7 @@ void main() {
     ]);
     expect(controller.auth.isSignedIn, isFalse);
   });
+
 
   test('rejects Calendar sync when the Schedule changes after preview', () async {
     final scheduleRepository = InMemoryConditionalScheduleRepository();
@@ -545,6 +521,32 @@ class _FixtureLocalRosterSource implements LocalRosterSource {
 
   @override
   Future<LocalRosterDocument?> pickAndRead() async => document;
+}
+
+Future<SharedPreferencesShiftTemplateRepository> _seedShiftTemplate({
+  required String id,
+  required String code,
+  required String name,
+  required String shortName,
+  required Duration startTime,
+  required Duration endTime,
+  required double workingHours,
+}) async {
+  final repository = SharedPreferencesShiftTemplateRepository();
+  final result = await repository.save(
+    ShiftTemplate(
+      id: id,
+      code: code,
+      name: name,
+      shortName: shortName,
+      startTime: startTime,
+      endTime: endTime,
+      color: 0xFF4527A0,
+      workingHours: workingHours,
+    ),
+  );
+  expect(result, isA<Success<ShiftTemplate>>());
+  return repository;
 }
 
 SheetSnapshot _novemberDecemberSnapshot() {
