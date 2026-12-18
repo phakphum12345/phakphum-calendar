@@ -7,6 +7,8 @@ import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/features/schedule/data/backend_schedule_repository.dart';
 import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
 import 'package:phakphum_calendar/features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
+import 'package:phakphum_calendar/features/shift_templates/infrastructure/backend_shift_template_repository.dart';
+import 'package:phakphum_calendar/features/configuration/infrastructure/configuration_document_api_client.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_command.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_gateway.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/failed_sync_operation.dart';
@@ -166,23 +168,22 @@ void main() {
     },
   );
 
-  test('signed-out production backend stores a personal import locally', () async {
+  test('signed-out production backend stores a personal import locally using guest templates', () async {
     final backend = BackendScheduleRepository(
       baseUrl: 'http://127.0.0.1',
       idTokenProvider: () async => null,
     );
-    final templateRepository = await _seedShiftTemplate(
-      id: 'personal-gen',
-      code: 'UG',
-      name: 'GEN',
-      shortName: 'GEN',
-      startTime: const Duration(hours: 7, minutes: 30),
-      endTime: const Duration(hours: 12),
-      workingHours: 4.5,
+    final templateApi = ConfigurationDocumentApiClient(
+      baseUrl: 'http://127.0.0.1',
+      idTokenProvider: () async => null,
+    );
+    final backendTemplateRepository = BackendShiftTemplateRepository(
+      api: templateApi,
+      ownerNamespaceProvider: () => null,
     );
     final dependencies = AppDependencies(
       scheduleRepository: backend,
-      shiftTemplateRepository: templateRepository,
+      shiftTemplateRepository: backendTemplateRepository,
       localRosterFileService: _FixtureLocalRosterSource(
         LocalRosterDocument(
           extension: 'xlsx',
@@ -199,15 +200,32 @@ void main() {
         ),
       ),
     );
+    final guestTemplate = await dependencies.guestGridShiftTemplateRepository
+        .save(
+          ShiftTemplate(
+            id: 'guest-personal-gen',
+            code: 'UG',
+            name: 'GEN',
+            shortName: 'GEN',
+            startTime: const Duration(hours: 7, minutes: 30),
+            endTime: const Duration(hours: 12),
+            workingHours: 4.5,
+            color: 0xff123456,
+            sortOrder: 1,
+          ),
+        );
+    expect(guestTemplate, isA<Success<ShiftTemplate>>());
     final controller = dependencies.createAppController();
     addTearDown(() {
       controller.dispose();
       backend.close();
+      templateApi.close();
     });
 
     await controller.initialize();
     expect(controller.auth.isSignedIn, isFalse);
     expect(controller.settings.targetName, isEmpty);
+    expect(controller.error, isNull);
     await controller.importLocalRosterFile(personalRoster: true);
     await controller.flushSchedulePersistence();
 
@@ -221,7 +239,26 @@ void main() {
       controller.shifts.where((shift) => !shift.generated),
       hasLength(2),
     );
-    expect(controller.shifts.map((shift) => shift.assignedName).toSet(), {'ส่วนตัว'});
+    expect(
+      controller.shifts.map((shift) => shift.assignedName).toSet(),
+      {'ส่วนตัว'},
+    );
+    expect(
+      controller.shifts
+          .where((shift) => !shift.generated)
+          .map((shift) => shift.code)
+          .toSet(),
+      {'UG'},
+    );
+    expect(
+      controller.shifts
+          .where((shift) => !shift.generated)
+          .map((shift) => shift.start),
+      [
+        DateTime(2026, 11, 1, 7, 30),
+        DateTime(2026, 11, 3, 7, 30),
+      ],
+    );
   });
 
   test('monthly roster file review supports a personal source without Google sign-in', () async {
