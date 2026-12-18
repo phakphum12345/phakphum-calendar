@@ -376,6 +376,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final sectionLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
+    await tester.scrollUntilVisible(
+      sectionLayoutHeading,
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     final boundsCanvas = find.byKey(
       const ValueKey('roster-image-cell-bounds-canvas'),
     );
@@ -418,9 +425,16 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('กรอบที่ยืนยัน:'), findsNothing);
+    final replacementLayout = find.text('OCR Layout / Region ของ Section นี้').first;
+    await tester.scrollUntilVisible(
+      replacementLayout,
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(
       find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
-      findsWidgets,
+      findsOneWidget,
     );
   });
 
