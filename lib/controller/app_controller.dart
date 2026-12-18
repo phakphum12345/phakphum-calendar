@@ -24,6 +24,7 @@ import '../domain/repositories/shift_template_repository.dart';
 import '../core/result/result.dart';
 import '../core/google/google_scopes.dart';
 import '../features/schedule/data/legacy_schedule_adapter.dart';
+import '../features/schedule/data/shared_preferences_schedule_repository.dart';
 import '../features/schedule/data/schedule_json_codec.dart';
 import '../features/shift_parser/application/monthly_roster_workbook_scanner.dart';
 import '../features/shift_parser/application/monthly_roster_section_parser.dart';
@@ -205,6 +206,9 @@ class AppController extends ChangeNotifier implements ControllerState {
   final DriveOwnershipGateway _ownershipService;
   final LocalRosterSource _localFileService;
   final ScheduleRepository _scheduleRepository;
+  final SharedPreferencesScheduleRepository _guestScheduleRepository =
+      SharedPreferencesScheduleRepository();
+  bool _usingGuestScheduleRepository = false;
   final LegacyScheduleAdapter _legacyScheduleAdapter;
   final Future<ShiftCalendarWorkflowController> Function()
   _calendarWorkflowControllerFactory;
@@ -454,6 +458,9 @@ class AppController extends ChangeNotifier implements ControllerState {
     await auth.initialize(webClientId: settings.googleWebClientId);
     if (auth.account != null) {
       await _loadCanonicalRuntimeSchedule();
+    } else {
+      _usingGuestScheduleRepository = true;
+      await _loadGuestCanonicalRuntimeSchedule();
     }
     initialized = true;
     notifyListeners();
@@ -498,7 +505,9 @@ class AppController extends ChangeNotifier implements ControllerState {
     _shiftOverrides.clear();
     recentSheetHistoryLoaded = false;
     lastRefresh = null;
-    status = 'ออกจากระบบ Google แล้ว';
+    _usingGuestScheduleRepository = true;
+    await _loadGuestCanonicalRuntimeSchedule();
+    status = 'ออกจากระบบ Google แล้ว; ตารางส่วนตัวที่เก็บในอุปกรณ์ยังใช้งานได้';
     notifyListeners();
   }
 
@@ -2956,6 +2965,9 @@ class AppController extends ChangeNotifier implements ControllerState {
       lastRefresh = null;
       if (accountId != null && _scheduleRepository is ConditionalScheduleWriter) {
         unawaited(_loadCanonicalRuntimeSchedule());
+      } else if (accountId == null) {
+        _usingGuestScheduleRepository = true;
+        unawaited(_loadGuestCanonicalRuntimeSchedule());
       }
     }
     notifyListeners();
@@ -3384,21 +3396,51 @@ class AppController extends ChangeNotifier implements ControllerState {
     }
   }
 
-  Future<void> _loadCanonicalRuntimeSchedule() async {
-    if (_scheduleRepository is! ConditionalScheduleWriter) return;
-    final result = await _scheduleRepository.findById(_runtimeScheduleId);
+  Future<void> _loadGuestCanonicalRuntimeSchedule() async {
+    final repository = _guestScheduleRepository;
+    final result = await repository.findById(_runtimeScheduleId);
     switch (result) {
       case Success<Schedule?>(value: final schedule):
         _lastPersistedSchedule = schedule;
-        // An absent local record must not erase an in-memory roster that
-        // has already been imported in this session. The initial controller
-        // state is already an empty canonical Schedule when no roster exists.
         if (schedule != null) {
           _legacySchedule = _legacyScheduleAdapter.wrapCanonical(schedule);
         }
         _rebuildAlerts();
       case Failure<Schedule?>():
-        error ??= 'โหลดตารางหลักจาก Backend ไม่สำเร็จ: ${result.message}';
+        error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ' + result.message;
+    }
+    notifyListeners();
+  }
+
+  Future<void> _loadCanonicalRuntimeSchedule() async {
+    if (_scheduleRepository is! ConditionalScheduleWriter) return;
+    final result = await _scheduleRepository.findById(_runtimeScheduleId);
+    switch (result) {
+      case Success<Schedule?>(value: final schedule):
+        if (schedule != null) {
+          _usingGuestScheduleRepository = false;
+          _lastPersistedSchedule = schedule;
+          _legacySchedule = _legacyScheduleAdapter.wrapCanonical(schedule);
+        } else {
+          // An account without a remote Schedule may still have a private
+          // device-only Schedule. Keep it local; never upload it implicitly
+          // merely because the user signed in.
+          final local = await _guestScheduleRepository.findById(_runtimeScheduleId);
+          switch (local) {
+            case Success<Schedule?>(value: final localSchedule):
+              _usingGuestScheduleRepository = localSchedule != null;
+              _lastPersistedSchedule = localSchedule;
+              if (localSchedule != null) {
+                _legacySchedule = _legacyScheduleAdapter.wrapCanonical(localSchedule);
+                status = 'พบตารางส่วนตัวที่เก็บไว้ในอุปกรณ์; ยังไม่ได้อัปโหลดไปยังบัญชี Google';
+              }
+            case Failure<Schedule?>():
+              error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ' + local.message;
+          }
+        }
+        _rebuildAlerts();
+      case Failure<Schedule?>():
+        error ??= 'โหลดตารางหลักจาก Backend ไม่สำเร็จ: ' + result.message;
     }
     notifyListeners();
   }
@@ -3407,7 +3449,9 @@ class AppController extends ChangeNotifier implements ControllerState {
     required Schedule next,
     required Schedule base,
   }) async {
-    final repository = _scheduleRepository;
+    final repository = auth.isSignedIn && !_usingGuestScheduleRepository
+        ? _scheduleRepository
+        : _guestScheduleRepository;
     if (repository is! ConditionalScheduleWriter ||
         repository is! ScheduleRevisionSource) {
       return const PersistenceFailure(
