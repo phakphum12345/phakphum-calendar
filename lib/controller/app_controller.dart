@@ -1455,12 +1455,13 @@ class AppController extends ChangeNotifier implements ControllerState {
                 ? const <String>[]
                 : [settings.targetName.trim()]
           : rosterSearchNames;
-      final allWorkerParsed = personalRoster
-          ? const <Shift>[]
-          : _parseAllRosterSnapshots(
-              document.snapshots,
-              fallback: const [],
-            );
+      // Discover source identities even in personal mode. A remembered
+      // group-search name is only a filter when the source actually contains
+      // employee identities; it must not block a no-name personal Grid.
+      final allWorkerParsed = _parseAllRosterSnapshots(
+        document.snapshots,
+        fallback: const [],
+      );
       // A no-name personal grid is converted by the monthly adapter using
       // confirmed shift templates. Do not invoke the legacy name-target
       // parser in this mode; it requires a worker identity in the sheet.
@@ -1471,15 +1472,32 @@ class AppController extends ChangeNotifier implements ControllerState {
               document.snapshots,
               searchNames: configuredSearchNames,
             );
+      final observedWorkerNames = [
+        ...allWorkerParsed.map((shift) => shift.assignedName),
+        ...configuredLegacyParsed.map((shift) => shift.assignedName),
+        ...parsedMonthlyAll.sections
+            .expand((section) => section.assignments)
+            .map((assignment) => assignment.workerName),
+      ];
+      final normalizedConfiguredNames = configuredSearchNames
+          .map(_compactRosterWorkerName)
+          .where((name) => name.isNotEmpty)
+          .toList(growable: false);
+      final hasConfiguredSourceMatch = observedWorkerNames.any((worker) {
+        final normalizedWorker = _compactRosterWorkerName(worker);
+        return normalizedConfiguredNames.any(
+          (target) => normalizedWorker == target || normalizedWorker.contains(target),
+        );
+      });
+      final configuredNamesForResolution = personalRoster &&
+              (observedWorkerNames.isEmpty ||
+                  (observedWorkerNames.length == 1 &&
+                      !hasConfiguredSourceMatch))
+          ? const <String>[]
+          : configuredSearchNames;
       final targetResolution = const RosterImportTargetResolver().resolve(
-        configuredTargetNames: configuredSearchNames,
-        observedWorkerNames: [
-          ...allWorkerParsed.map((shift) => shift.assignedName),
-          ...configuredLegacyParsed.map((shift) => shift.assignedName),
-          ...parsedMonthlyAll.sections
-              .expand((section) => section.assignments)
-              .map((assignment) => assignment.workerName),
-        ],
+        configuredTargetNames: configuredNamesForResolution,
+        observedWorkerNames: observedWorkerNames,
       );
 
       final needsTargetSelection = !targetResolution.hasTarget &&
@@ -1521,9 +1539,17 @@ class AppController extends ChangeNotifier implements ControllerState {
         return;
       }
 
-      final personalDisplayName = settings.targetName.trim().isNotEmpty
+      final personalDisplayName = personalRoster
+          ? targetResolution.targetNames.length == 1
+                ? targetResolution.targetNames.single
+                : auth.isSignedIn &&
+                      auth.account?.displayName?.trim().isNotEmpty == true
+                ? auth.account!.displayName!.trim()
+                : 'ส่วนตัว'
+          : settings.targetName.trim().isNotEmpty
           ? settings.targetName.trim()
-          : auth.account?.displayName?.trim().isNotEmpty == true
+          : auth.isSignedIn &&
+                auth.account?.displayName?.trim().isNotEmpty == true
           ? auth.account!.displayName!.trim()
           : 'ส่วนตัว';
       final searchNames = targetResolution.targetNames;
