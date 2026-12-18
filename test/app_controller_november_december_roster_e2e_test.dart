@@ -290,9 +290,13 @@ void main() {
     await controller.initialize();
     expect(controller.auth.isSignedIn, isFalse);
     expect(controller.settings.targetName, isEmpty);
+    await controller.updateSettings(
+      controller.settings.copyWith(targetName: 'ชื่อกลุ่มเดิม'),
+    );
     await controller.importLocalMonthlyRosterFile(personalRoster: true);
 
     expect(controller.auth.isSignedIn, isFalse);
+    expect(controller.settings.targetName, 'ชื่อกลุ่มเดิม');
     expect(controller.monthlyRoster.sections, hasLength(1));
     expect(controller.monthlyRoster.assignments, hasLength(2));
     expect(controller.localSourceLabel, contains('ตารางส่วนตัว'));
