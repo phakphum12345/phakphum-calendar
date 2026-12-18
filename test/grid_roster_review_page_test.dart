@@ -196,7 +196,33 @@ void main() {
     await tester.tap(regionHeading);
     await tester.pumpAndSettle();
 
-    final splitAction = find.text('ยืนยันแยกเป็น Section อิสระ');
+    // Candidate regions can be selected independently before any destructive
+    // grouping/splitting decision is confirmed.
+    for (final candidate in candidates) {
+      final candidateTile = find.widgetWithText(
+        CheckboxListTile,
+        candidate.id,
+      );
+      await tester.ensureVisible(candidateTile);
+      await tester.tap(candidateTile);
+      await tester.pumpAndSettle();
+    }
+    final mergeAction = find.text('รวมพื้นที่ที่เลือกเป็นกลุ่มเดียว (2)');
+    await tester.ensureVisible(mergeAction);
+    expect(mergeAction, findsOneWidget);
+    await tester.tap(mergeAction);
+    await tester.pumpAndSettle();
+    expect(find.text('ยืนยันรวมพื้นที่ตาราง'), findsOneWidget);
+    await tester.tap(find.text('ยกเลิก'));
+    await tester.pumpAndSettle();
+    // Cancel keeps the candidate selection intact and leaves the original
+    // review decisions untouched.
+    expect(
+      find.text('รวมพื้นที่ที่เลือกเป็นกลุ่มเดียว (2)'),
+      findsOneWidget,
+    );
+
+    final splitAction = find.text('ยืนยันแยกทุกพื้นที่เป็น Section');
     await tester.ensureVisible(splitAction);
     await tester.tap(splitAction);
     await tester.pumpAndSettle();
@@ -428,7 +454,7 @@ void main() {
     await tester.tap(regionHeading);
     await tester.pumpAndSettle();
 
-    final splitAction = find.text('ยืนยันแยกเป็น Section อิสระ');
+    final splitAction = find.text('ยืนยันแยกทุกพื้นที่เป็น Section');
     await _dragListUntilTextExists(
       tester,
       list: reviewList,
