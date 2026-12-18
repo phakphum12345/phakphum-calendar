@@ -13,6 +13,7 @@ import '../../application/grid_roster_import_workflow.dart';
 import '../../application/grid_roster_review_session.dart';
 import '../../../excel_import/application/roster_ocr_layout_candidate.dart';
 import '../../../excel_import/data/pdf_roster_page_rasterizer.dart';
+import '../../../excel_import/domain/worksheet_info.dart';
 import '../../application/monthly_roster_section_parser.dart';
 import '../../domain/monthly_roster_section.dart';
 import '../../domain/grid_roster_import_provenance.dart';
@@ -97,6 +98,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, String> _selectedOcrGeometryAssignmentBySection = {};
   final Map<String, String> _selectedOcrGeometryRoleBySection = {};
   final Map<String, Map<String, RosterSourceBounds>> _ocrCellBoundsByAssignment = {};
+  /// Hidden source components require independent reviewer approval.
+  final Set<String> _approvedHiddenSourceParts = {};
   List<RosterTemplateRecord> _personalTemplates = const [];
   List<RosterTemplateRecord> _organizationTemplates = const [];
   List<OrganizationMembership> _organizations = const [];
@@ -269,6 +272,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         ),
                       ),
                     ),
+                  if (_buildSourceVisibilityPolicyCard(session) != null)
+                    _buildSourceVisibilityPolicyCard(session)!,
                   if (session.regionCandidates.isNotEmpty)
                     Card(
                       child: ExpansionTile(
@@ -2423,6 +2428,147 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     );
   }
 
+  List<({String key, String label})> _hiddenSourceDependencies(
+    MonthlyRosterAssignment source,
+  ) {
+    final sheetId = source.sheetId;
+    if (sheetId == null) return const [];
+    final summary = _reviewContext.session.sheetSummaries
+        .where((item) => item.sheetId == sheetId)
+        .firstOrNull;
+    if (summary == null) return const [];
+    final dependencies = <({String key, String label})>[];
+    final sheetNeedsReview = summary.hidden ||
+        summary.visibility != WorksheetVisibility.visible;
+    if (sheetNeedsReview) {
+      final visibilityLabel = summary.hidden
+          ? 'ซ่อน'
+          : summary.visibility == WorksheetVisibility.unknown
+          ? 'ตรวจสอบสถานะไม่ได้'
+          : summary.visibility.name;
+      dependencies.add((
+        key: 'sheet:$sheetId',
+        label: 'Worksheet "${summary.title}" ($visibilityLabel)',
+      ));
+    }
+    if (summary.hiddenRowIndexes.contains(source.rowIndex)) {
+      dependencies.add((
+        key: 'row:$sheetId:${source.rowIndex}',
+        label: 'แถว ${source.rowIndex + 1} ใน "${summary.title}"',
+      ));
+    }
+    final columnIndex = source.columnIndex;
+    if (columnIndex != null &&
+        summary.hiddenColumnIndexes.contains(columnIndex)) {
+      dependencies.add((
+        key: 'column:$sheetId:$columnIndex',
+        label: 'คอลัมน์ ${columnIndex + 1} ใน "${summary.title}"',
+      ));
+    }
+    return dependencies;
+  }
+
+  Widget? _buildSourceVisibilityPolicyCard(GridRosterReviewSession session) {
+    final summaries = session.sheetSummaries.where((summary) =>
+        summary.hidden ||
+        summary.visibility != WorksheetVisibility.visible ||
+        summary.hiddenRowIndexes.isNotEmpty ||
+        summary.hiddenColumnIndexes.isNotEmpty).toList(growable: false);
+    if (summaries.isEmpty) return null;
+    return Card(
+      key: const ValueKey('grid-roster-hidden-source-policy'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'ข้อมูลที่ซ่อนใน Workbook — ยกเว้นไว้ก่อน',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'ระบบยังอ่านและเก็บตำแหน่งจากต้นฉบับไว้เพื่อให้ตรวจสอบได้ '
+              'แต่จะไม่นำ Worksheet/แถว/คอลัมน์ที่ซ่อนเข้าตารางจนกว่าผู้ตรวจ '
+              'จะเปิดใช้แต่ละส่วนอย่างชัดเจน',
+            ),
+            for (final summary in summaries) ...[
+              if (summary.hidden ||
+                  summary.visibility != WorksheetVisibility.visible)
+                CheckboxListTile(
+                  key: ValueKey('include-hidden-sheet-${summary.sheetId}'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  value: _approvedHiddenSourceParts.contains(
+                    'sheet:${summary.sheetId}',
+                  ),
+                  title: Text('Worksheet: ${summary.title}'),
+                  subtitle: Text(
+                    summary.hidden
+                        ? 'สถานะ: ซ่อน (${summary.visibility.name}) • '
+                            '${summary.assignmentCount} รายการจากต้นฉบับ'
+                        : 'สถานะการซ่อนไม่สามารถยืนยันได้ • '
+                            '${summary.assignmentCount} รายการจากต้นฉบับ',
+                  ),
+                  onChanged: (value) => setState(() {
+                    final key = 'sheet:${summary.sheetId}';
+                    if (value == true) {
+                      _approvedHiddenSourceParts.add(key);
+                    } else {
+                      _approvedHiddenSourceParts.remove(key);
+                    }
+                  }),
+                ),
+              for (final rowIndex in summary.hiddenRowIndexes.toSet().toList()..sort())
+                CheckboxListTile(
+                  key: ValueKey(
+                    'include-hidden-row-${summary.sheetId}-$rowIndex',
+                  ),
+                  contentPadding: const EdgeInsets.only(left: 20),
+                  dense: true,
+                  value: _approvedHiddenSourceParts.contains(
+                    'row:${summary.sheetId}:$rowIndex',
+                  ),
+                  title: Text('แถวที่ซ่อน: ${rowIndex + 1}'),
+                  subtitle: Text('Worksheet: ${summary.title}'),
+                  onChanged: (value) => setState(() {
+                    final key = 'row:${summary.sheetId}:$rowIndex';
+                    if (value == true) {
+                      _approvedHiddenSourceParts.add(key);
+                    } else {
+                      _approvedHiddenSourceParts.remove(key);
+                    }
+                  }),
+                ),
+              for (final columnIndex
+                  in summary.hiddenColumnIndexes.toSet().toList()..sort())
+                CheckboxListTile(
+                  key: ValueKey(
+                    'include-hidden-column-${summary.sheetId}-$columnIndex',
+                  ),
+                  contentPadding: const EdgeInsets.only(left: 20),
+                  dense: true,
+                  value: _approvedHiddenSourceParts.contains(
+                    'column:${summary.sheetId}:$columnIndex',
+                  ),
+                  title: Text('คอลัมน์ที่ซ่อน: ${columnIndex + 1}'),
+                  subtitle: Text('Worksheet: ${summary.title}'),
+                  onChanged: (value) => setState(() {
+                    final key = 'column:${summary.sheetId}:$columnIndex';
+                    if (value == true) {
+                      _approvedHiddenSourceParts.add(key);
+                    } else {
+                      _approvedHiddenSourceParts.remove(key);
+                    }
+                  }),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildAssignmentCard(
     BuildContext context,
     GridRosterAssignmentReview review,
@@ -2435,6 +2581,10 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     );
     final included = _included[sourceId] ?? false;
     final blocked = review.sectionBlocked;
+    final hiddenDependencies = _hiddenSourceDependencies(source);
+    final visibilityBlocked = hiddenDependencies.any(
+      (item) => !_approvedHiddenSourceParts.contains(item.key),
+    );
     final contextIsolationActive =
         _reviewContext.session.contextIsolationEnabled;
     final sectionContext = review.context;
@@ -2502,9 +2652,15 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 ? const Text('Section นี้ถูกบล็อกจากปัญหาวันที่')
                 : contextBlocked
                     ? const Text('ต้องกำหนด Context ของ Section นี้ก่อน')
+                    : visibilityBlocked
+                    ? Text(
+                        'รายการนี้มาจากข้อมูลที่ซ่อน/ตรวจสอบสถานะไม่ได้: '
+                        '${hiddenDependencies.where((item) => !_approvedHiddenSourceParts.contains(item.key)).map((item) => item.label).join(', ')} '
+                        'โปรดเปิดใช้ส่วนต้นฉบับด้านบนก่อน',
+                      )
                     : const Text('ไม่เลือก = บันทึกเป็นรายการยกเว้น'),
-            value: included && !blocked && !contextBlocked,
-            onChanged: blocked || contextBlocked
+            value: included && !blocked && !contextBlocked && !visibilityBlocked,
+            onChanged: blocked || contextBlocked || visibilityBlocked
                 ? null
                 : (value) => setState(
                     () => _included[sourceId] = value ?? false,
