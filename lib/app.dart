@@ -205,7 +205,7 @@ class _ShiftToolsAppState extends State<ShiftToolsApp> {
           employeeDirectoryScopeService:
               dependencies.gridEmployeeDirectoryScopeService,
           shiftTemplateControllerFactory:
-              dependencies.createGridShiftTemplateController,
+              dependencies.createGridShiftTemplateController(),
           gridRosterWorkflow: dependencies.createGridRosterImportWorkflow(),
           googleSheetsGridRosterWorkflow:
               dependencies.createAuthenticatedGridRosterImportWorkflow(),
