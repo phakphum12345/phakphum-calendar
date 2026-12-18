@@ -202,9 +202,11 @@ void main() {
       const ValueKey('grid-roster-review-list'),
     );
     for (final candidate in candidates) {
-      final candidateTile = find.widgetWithText(
-        CheckboxListTile,
-        candidate.id,
+      // The tile title includes the sheet label before the candidate ID;
+      // use a substring finder instead of widgetWithText's exact text match.
+      final candidateTile = find.ancestor(
+        of: find.textContaining(candidate.id),
+        matching: find.byType(CheckboxListTile),
       );
       await _dragListUntilTextExists(
         tester,
@@ -487,10 +489,17 @@ void main() {
     await tester.tap(find.text('ยืนยันแยกพื้นที่'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('แยกเป็น Section อิสระแล้ว — กรุณาตรวจ Context ของแต่ละส่วน'),
-      findsOneWidget,
+    final segmentedStatus = find.text(
+      'แยกเป็น Section อิสระแล้ว — กรุณาตรวจ Context ของแต่ละส่วน',
     );
+    // Rebuilds may evict an expanded ListView child; re-open its stable
+    // ExpansionTile before asserting the persistent split state.
+    if (segmentedStatus.evaluate().isEmpty) {
+      await tester.ensureVisible(regionHeading);
+      await tester.tap(regionHeading);
+      await tester.pumpAndSettle();
+    }
+    expect(segmentedStatus, findsOneWidget);
     expect(
       find.textContaining('แยกพื้นที่เป็น 2 Section แล้ว'),
       findsOneWidget,
@@ -731,9 +740,11 @@ void main() {
     // Select the two source regions explicitly before merging them. The
     // candidate checkboxes are lazy children, so scroll until each is mounted.
     for (final candidate in candidates) {
-      final candidateTile = find.widgetWithText(
-        CheckboxListTile,
-        candidate.id,
+      // The tile title includes the sheet label before the candidate ID;
+      // use a substring finder instead of widgetWithText's exact text match.
+      final candidateTile = find.ancestor(
+        of: find.textContaining(candidate.id),
+        matching: find.byType(CheckboxListTile),
       );
       await _dragListUntilTextExists(
         tester,
