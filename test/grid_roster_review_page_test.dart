@@ -1604,15 +1604,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Resolve the live Scrollable for each scroll operation. The review
-    // page rebuilds lazy Section cards while date corrections are committed.
-    final reviewScrollable = find.byType(Scrollable).first;
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
-    await tester.scrollUntilVisible(
-      includeAssignment,
-      180,
-      scrollable: reviewScrollable,
-    );
+    await tester.ensureVisible(includeAssignment);
     await tester.pumpAndSettle();
     await tester.tap(includeAssignment);
     await tester.pumpAndSettle();
@@ -1629,19 +1622,16 @@ void main() {
     final boundsCanvas = find.byKey(
       const ValueKey('roster-image-cell-bounds-canvas'),
     );
-    await tester.scrollUntilVisible(
-      boundsCanvas,
-      160,
-      scrollable: reviewScrollable,
-    );
     await tester.ensureVisible(boundsCanvas);
     await tester.pumpAndSettle();
     final boundsBox = tester.renderObject<RenderBox>(boundsCanvas);
     final boundsGesture = await tester.startGesture(
       boundsBox.localToGlobal(const Offset(30, 15)),
     );
+    // Keep the gesture horizontal so the enclosing vertical ListView cannot
+    // win the arena; 10 px still yields a non-zero normalized cell height.
     await boundsGesture.moveTo(
-      boundsBox.localToGlobal(const Offset(140, 90)),
+      boundsBox.localToGlobal(const Offset(120, 25)),
     );
     await boundsGesture.up();
     await tester.pumpAndSettle();
