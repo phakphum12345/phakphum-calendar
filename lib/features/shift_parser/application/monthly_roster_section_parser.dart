@@ -1590,6 +1590,7 @@ class MonthlyRosterShiftAdapter {
     Iterable<ShiftTemplate> shiftTemplates = const [],
     bool includeAllAssignments = false,
     String? personalDisplayName,
+    bool exactTargetMatch = false,
   }) {
     final targets = targetNames
         .map(_compact)
@@ -1607,7 +1608,9 @@ class MonthlyRosterShiftAdapter {
         final worker = assignment.workerName.trim();
         final normalizedWorker = _compact(worker);
         final matchesTarget = worker.isNotEmpty &&
-            targets.any(normalizedWorker.contains);
+            (exactTargetMatch
+                ? targets.contains(normalizedWorker)
+                : targets.any(normalizedWorker.contains));
         if (!includeAllAssignments && !matchesTarget) {
           continue;
         }
