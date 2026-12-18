@@ -13,6 +13,7 @@ import 'package:phakphum_calendar/features/rule_engine/domain/schedule_rule.dart
 import 'package:phakphum_calendar/features/rules/application/schedule_validation_service.dart';
 import 'package:phakphum_calendar/features/rules/domain/schedule_rules.dart';
 import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
+import 'package:phakphum_calendar/features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
 import 'package:phakphum_calendar/models/app_settings.dart';
 import 'package:phakphum_calendar/models/shift.dart';
 import 'package:phakphum_calendar/services/google_auth_service.dart';
@@ -265,6 +266,30 @@ void main() {
     );
   });
 
+  test('Grid template factory resolves the active identity at invocation', () {
+    final auth = _FakeGoogleAuthService();
+    final accountTemplates = SharedPreferencesShiftTemplateRepository(
+      storageKeyOverride: 'shift_tools.test_account.templates.v1',
+    );
+    final dependencies = AppDependencies(
+      googleAuthService: auth,
+      shiftTemplateRepository: accountTemplates,
+    );
+
+    final factory = dependencies.createGridShiftTemplateController();
+    final guestController = factory();
+    expect(
+      guestController.repository,
+      same(dependencies.guestGridShiftTemplateRepository),
+    );
+    guestController.dispose();
+
+    auth.signedIn = true;
+    final accountController = factory();
+    expect(accountController.repository, same(accountTemplates));
+    accountController.dispose();
+  });
+
   test('composition root constructs the production ScheduleRepository', () {
     final dependencies = AppDependencies.production();
 
@@ -346,6 +371,10 @@ void main() {
 
 class _FakeGoogleAuthService extends GoogleAuthService {
   int initializeCalls = 0;
+  bool signedIn = false;
+
+  @override
+  bool get isSignedIn => signedIn;
 
   @override
   Future<void> initialize({String? webClientId}) async {
