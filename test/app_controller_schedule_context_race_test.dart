@@ -318,7 +318,8 @@ class _DelayedBackendScheduleRepository extends BackendScheduleRepository {
 
 class _DelayedLocalRosterSource implements LocalRosterSource {
   final Completer<void> pickStarted = Completer<void>();
-  final Completer<LocalRosterDocument?> _document = Completer<LocalRosterDocument?>();
+  final Completer<LocalRosterDocument?> _document =
+      Completer<LocalRosterDocument?>();
 
   void releaseWith(LocalRosterDocument document) {
     _document.complete(document);
