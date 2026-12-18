@@ -422,7 +422,8 @@ void main() {
       tester,
       list: reviewList,
       target: regionHeading,
-      dragOffset: const Offset(0, -180),
+      // The region card precedes the assignment editor in the lazy list.
+      dragOffset: const Offset(0, 180),
     );
     await tester.tap(regionHeading);
     await tester.pumpAndSettle();
@@ -432,7 +433,7 @@ void main() {
       tester,
       list: reviewList,
       target: splitAction,
-      dragOffset: const Offset(0, -180),
+      dragOffset: const Offset(0, 180),
     );
     await tester.tap(splitAction);
     await tester.pumpAndSettle();
@@ -1643,7 +1644,7 @@ void main() {
       dragOffset: const Offset(0, -180),
     );
     await tester.pumpAndSettle();
-    await tester.tap(includeAssignment);
+    await tester.tap(includeAssignment.first);
     await tester.pumpAndSettle();
 
     // Sections are lazy children. Resolve a live Scrollable for each move;
