@@ -1382,6 +1382,7 @@ class AppController extends ChangeNotifier implements ControllerState {
         status = 'ยกเลิกการเลือกไฟล์';
         return;
       }
+
       final parsedMonthlyAll = _parseMonthlyRosterSnapshots(
         document.snapshots,
         spreadsheetId: 'local-${document.extension}',
@@ -1391,19 +1392,37 @@ class AppController extends ChangeNotifier implements ControllerState {
         document.snapshots,
         fallback: const [],
       );
+      final configuredSearchNames = rosterSearchNames;
+      // Run the configured parser before requiring FullRosterShiftParser.
+      // Some injected/legacy parsers can only resolve a known target person,
+      // but must still be allowed to import local files without Google login.
+      final configuredLegacyParsed = configuredSearchNames.isEmpty
+          ? const <Shift>[]
+          : _parseRosterSnapshots(
+              document.snapshots,
+              searchNames: configuredSearchNames,
+            );
       final targetResolution = const RosterImportTargetResolver().resolve(
-        configuredTargetNames: rosterSearchNames,
+        configuredTargetNames: configuredSearchNames,
         observedWorkerNames: [
           ...allWorkerParsed.map((shift) => shift.assignedName),
+          ...configuredLegacyParsed.map((shift) => shift.assignedName),
           ...parsedMonthlyAll.sections
               .expand((section) => section.assignments)
               .map((assignment) => assignment.workerName),
         ],
       );
 
-      if (!personalRoster && !targetResolution.hasTarget) {
+      final needsTargetSelection = !targetResolution.hasTarget &&
+          (!personalRoster ||
+              targetResolution.requiresSelection ||
+              targetResolution.configuredTargetNotFound);
+      if (needsTargetSelection) {
         final reviewReport = parsedMonthlyAll.sections.isEmpty
-            ? MonthlyRosterParseReport.fromShifts(allWorkerParsed)
+            ? MonthlyRosterParseReport.fromShifts([
+                ...allWorkerParsed,
+                ...configuredLegacyParsed,
+              ])
             : parsedMonthlyAll;
         _allMonthlyRoster = reviewReport;
         monthlyRoster = _filterMonthlyReportToSelectedPeriods(reviewReport);
@@ -1418,7 +1437,9 @@ class AppController extends ChangeNotifier implements ControllerState {
         sheetTitles = document.snapshots.map((sheet) => sheet.title).toList();
         lastRefresh = DateTime.now();
         status = targetResolution.requiresSelection
-            ? 'อ่านไฟล์แล้วพบรายชื่อหลายคน กรุณากรอกชื่อเต็มที่ตรงกับตาราง แล้วนำเข้าอีกครั้ง (ไม่ต้องลงชื่อ Google); ยังไม่ได้เขียนทับตารางปัจจุบัน'
+            ? personalRoster
+                ? 'ไฟล์นี้มีหลายคน กรุณาระบุชื่อเต็มของคนที่ต้องการในช่องชื่อก่อนนำเข้าตารางส่วนตัว; ยังไม่มีการเขียนทับตาราง'
+                : 'อ่านไฟล์แล้วพบรายชื่อหลายคน กรุณากรอกชื่อเต็มที่ตรงกับตาราง แล้วนำเข้าอีกครั้ง (ไม่ต้องลงชื่อ Google); ยังไม่ได้เขียนทับตารางปัจจุบัน'
             : targetResolution.configuredTargetNotFound
             ? 'ไม่พบชื่อที่ระบุในไฟล์ กรุณาตรวจชื่อหรือเลือกชื่อเต็มที่ตรงกับต้นฉบับ; ยังไม่ได้เขียนทับตารางปัจจุบัน'
             : 'ไม่พบชื่อบุคลากรในไฟล์ หากเป็นตารางส่วนตัวให้เลือก “นำเข้าตารางส่วนตัว”; หากเป็นตารางกลุ่มให้กรอกชื่อผู้ปฏิบัติงานก่อน (ไม่ต้องลงชื่อ Google)';
@@ -1437,26 +1458,41 @@ class AppController extends ChangeNotifier implements ControllerState {
           ? auth.account!.displayName!.trim()
           : 'ส่วนตัว';
       final searchNames = targetResolution.targetNames;
+      List<Shift> legacyCandidates;
+      if (configuredLegacyParsed.isNotEmpty) {
+        legacyCandidates = configuredLegacyParsed;
+      } else if (searchNames.isNotEmpty) {
+        final normalizedTargets = searchNames
+            .map(_compactRosterWorkerName)
+            .where((value) => value.isNotEmpty)
+            .toList(growable: false);
+        legacyCandidates = allWorkerParsed
+            .where((shift) {
+              final worker = _compactRosterWorkerName(shift.assignedName);
+              return worker.isNotEmpty &&
+                  normalizedTargets.any(worker.contains);
+            })
+            .toList(growable: false);
+      } else {
+        legacyCandidates = allWorkerParsed;
+      }
+
       final List<Shift> legacyParsed = personalRoster
-          ? parsedMonthlyAll.sections.isEmpty
-                ? allWorkerParsed
-                    .map(
-                      (shift) => shift.copyWith(
-                        assignedName: personalDisplayName,
-                      ),
-                    )
-                    .toList(growable: false)
-                : const <Shift>[]
-          : _parseRosterSnapshots(
-              document.snapshots,
-              searchNames: searchNames,
-            );
+          ? legacyCandidates
+                .map(
+                  (shift) => shift.copyWith(
+                    assignedName: personalDisplayName,
+                  ),
+                )
+                .toList(growable: false)
+          : legacyCandidates;
+
       final monthlyConversion = const MonthlyRosterShiftAdapter()
           .parseForWorkersWithDiagnostics(
             parsedMonthlyAll,
-            targetNames: personalRoster ? const [] : searchNames,
+            targetNames: searchNames,
             shiftTemplates: _shiftTemplates,
-            includeAllAssignments: personalRoster,
+            includeAllAssignments: personalRoster && searchNames.isEmpty,
             personalDisplayName: personalRoster ? personalDisplayName : null,
           );
       monthlyRosterConversion = MonthlyRosterConversionReport(
@@ -1467,8 +1503,9 @@ class AppController extends ChangeNotifier implements ControllerState {
         blockingDateAnomalies: monthlyConversion.blockingDateAnomalies,
       );
       final monthlyParsed = monthlyRosterConversion.shifts;
-      // Group imports keep the selected person filter. Explicit personal mode
-      // maps every reviewed source assignment to one local owner label.
+      // The monthly reader and legacy reader can cover different tabs or
+      // regions. Merge both and deduplicate only identical source identities;
+      // never drop legacy-only tabs because one monthly section was found.
       final smartAnalysis = const SmartRosterAnalyzeGenerator().analyze(
         legacyShifts: legacyParsed,
         monthlyShifts: monthlyParsed,
@@ -1530,6 +1567,9 @@ class AppController extends ChangeNotifier implements ControllerState {
       );
     });
   }
+
+  String _compactRosterWorkerName(String value) =>
+      value.trim().replaceAll(RegExp(r'\\s+'), '').toLowerCase();
 
   Future<void> loadMonthlyRoster() async {
     final sourceUrl = currentSourceUrl;
