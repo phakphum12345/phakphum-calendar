@@ -866,7 +866,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
       final reviewInput = await _prepareGridReviewInput(
         workflow: workflow,
         employeeRepository: employeeRepository,
-        report: reviewInput.report,
+        report: report,
       );
       if (!mounted || reviewInput == null) return;
       final employees = reviewInput.employees;
@@ -885,7 +885,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
           .toList(growable: false);
 
       final contextResult = await workflow.prepareReview(
-        report: report,
+        report: reviewInput.report,
         targetScheduleId: 'imported',
         targetScheduleName: 'Imported Roster',
         employees: employees,
@@ -1088,7 +1088,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
       final reviewInput = await _prepareGridReviewInput(
         workflow: workflow,
         employeeRepository: employeeRepository,
-        report: reviewInput.report,
+        report: report,
       );
       if (!mounted || reviewInput == null) return;
       final employees = reviewInput.employees;
@@ -1107,7 +1107,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
           .toList(growable: false);
 
       final contextResult = await workflow.prepareReview(
-        report: report,
+        report: reviewInput.report,
         targetScheduleId: 'imported',
         targetScheduleName: 'Imported Roster',
         employees: employees,
@@ -1201,7 +1201,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
       final reviewInput = await _prepareGridReviewInput(
         workflow: workflow,
         employeeRepository: employeeRepository,
-        report: reviewInput.report,
+        report: report,
       );
       if (!mounted || reviewInput == null) return;
       final employees = reviewInput.employees;
@@ -1220,7 +1220,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
           .toList(growable: false);
 
       final contextResult = await workflow.prepareReview(
-        report: report,
+        report: reviewInput.report,
         targetScheduleId: 'imported',
         targetScheduleName: 'Imported Roster',
         employees: employees,
@@ -1298,7 +1298,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
       final reviewInput = await _prepareGridReviewInput(
         workflow: workflow,
         employeeRepository: employeeRepository,
-        report: reviewInput.report,
+        report: report,
       );
       if (!mounted || reviewInput == null) return;
       final employees = reviewInput.employees;
@@ -1317,7 +1317,7 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
           .toList(growable: false);
 
       final contextResult = await workflow.prepareReview(
-        report: report,
+        report: reviewInput.report,
         targetScheduleId: 'imported',
         targetScheduleName: 'Imported Roster',
         employees: employees,
