@@ -270,6 +270,7 @@ void main() {
       scope: scope,
       candidate: candidate(
         labels: const ['เวรเช้าใหม่', 'เวรดึกใหม่'],
+        reviewer: 'reviewer-2',
         reviewedAt: DateTime.utc(2026, 12, 10),
       ),
       reviewedBy: 'reviewer-2',
