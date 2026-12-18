@@ -1815,19 +1815,60 @@ class AppController extends ChangeNotifier implements ControllerState {
       final allWorkerParsed = _parseAllRosterSnapshots(
         document.snapshots,
         fallback: const [],
+      ).where((shift) => !_isRosterAssignmentMarker(shift.assignedName))
+          .toList(growable: false);
+      final observedWorkerNamesByKey = <String, String>{};
+      for (final worker in [
+        ...allWorkerParsed.map((shift) => shift.assignedName),
+        ...parsedMonthly.sections
+            .expand((section) => section.assignments)
+            .map((assignment) => assignment.workerName),
+      ]) {
+        if (_isRosterAssignmentMarker(worker)) continue;
+        final normalizedWorker = _compactRosterWorkerName(worker);
+        if (normalizedWorker.isNotEmpty) {
+          observedWorkerNamesByKey.putIfAbsent(
+            normalizedWorker,
+            () => worker.trim(),
+          );
+        }
+      }
+      final observedWorkerNames = observedWorkerNamesByKey.values.toList(
+        growable: false,
       );
+      final configuredTargetNames = rosterSearchNames;
+      final normalizedConfiguredNames = configuredTargetNames
+          .map(_compactRosterWorkerName)
+          .where((name) => name.isNotEmpty)
+          .toList(growable: false);
+      final hasConfiguredSourceMatch = observedWorkerNames.any((worker) {
+        final normalizedWorker = _compactRosterWorkerName(worker);
+        return normalizedConfiguredNames.any(
+          (target) =>
+              normalizedWorker == target || normalizedWorker.contains(target),
+        );
+      });
+      final targetNamesForResolution = personalRoster &&
+              (observedWorkerNames.isEmpty ||
+                  (observedWorkerNames.length == 1 &&
+                      !hasConfiguredSourceMatch))
+          ? const <String>[]
+          : configuredTargetNames;
       final targetResolution = const RosterImportTargetResolver().resolve(
-        configuredTargetNames: rosterSearchNames,
-        observedWorkerNames: [
-          ...allWorkerParsed.map((shift) => shift.assignedName),
-          ...parsedMonthly.sections
-              .expand((section) => section.assignments)
-              .map((assignment) => assignment.workerName),
-        ],
+        configuredTargetNames: targetNamesForResolution,
+        observedWorkerNames: observedWorkerNames,
       );
-      final personalDisplayName = settings.targetName.trim().isNotEmpty
+      final personalDisplayName = personalRoster
+          ? targetResolution.targetNames.length == 1
+                ? targetResolution.targetNames.single
+                : auth.isSignedIn &&
+                      auth.account?.displayName?.trim().isNotEmpty == true
+                ? auth.account!.displayName!.trim()
+                : 'ส่วนตัว'
+          : settings.targetName.trim().isNotEmpty
           ? settings.targetName.trim()
-          : auth.account?.displayName?.trim().isNotEmpty == true
+          : auth.isSignedIn &&
+                auth.account?.displayName?.trim().isNotEmpty == true
           ? auth.account!.displayName!.trim()
           : 'ส่วนตัว';
       final targetNames = targetResolution.targetNames;
