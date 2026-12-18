@@ -334,7 +334,7 @@ void main() {
         namespace,
         _MemoryCatalogRepository.new,
       ),
-      scopedRepositoryFactory: (_, __) => organizationRepository,
+      scopedRepositoryFactory: (_, _) => organizationRepository,
       organizationMembershipsProvider: () async => const [
         OrganizationMembership(
           id: 'org-42',
