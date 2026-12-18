@@ -356,10 +356,10 @@ class AppController extends ChangeNotifier implements ControllerState {
   static const _runtimeScheduleName = 'Legacy runtime schedule';
 
   @override
-  bool get loading => busy;
+  bool get loading => busy || _scheduleContextLoading;
 
   @override
-  bool get success => initialized && !busy && error == null;
+  bool get success => initialized && !busy && !_scheduleContextLoading && error == null;
 
   @override
   String? get message => error ?? status;
@@ -457,8 +457,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     await auth.initialize(webClientId: settings.googleWebClientId);
     _observedAccountId = auth.account?.id;
     auth.addListener(_onAuthChanged);
-    await _loadShiftTemplatesForCurrentIdentity();
-    await _loadScheduleForCurrentIdentity(auth.account?.id);
+    await _loadIdentityContextForCurrentAccount(auth.account?.id);
     initialized = true;
     notifyListeners();
   }
@@ -562,7 +561,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     _shiftOverrides.clear();
     recentSheetHistoryLoaded = false;
     lastRefresh = null;
-    await _loadScheduleForCurrentIdentity(auth.account?.id);
+    await _loadIdentityContextForCurrentAccount(auth.account?.id);
     status = 'ออกจากระบบ Google แล้ว; ตารางส่วนตัวที่เก็บในอุปกรณ์ยังใช้งานได้';
     notifyListeners();
   }
@@ -3255,7 +3254,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       _timelineLoadGeneration++;
       timelineLoading = false;
       _observedAccountId = accountId;
-      unawaited(_loadShiftTemplatesForCurrentIdentity());
+      // The identity-scoped loader below waits for templates and Schedule.
       _shiftTransactions = const [];
       settings = settings.clearRosterSelection();
       _autoRefreshTimer?.cancel();
@@ -3289,7 +3288,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       _shiftOverrides.clear();
       recentSheetHistoryLoaded = false;
       lastRefresh = null;
-      unawaited(_loadScheduleForCurrentIdentity(accountId));
+      unawaited(_loadIdentityContextForCurrentAccount(accountId));
     }
     notifyListeners();
   }
@@ -3738,16 +3737,17 @@ class AppController extends ChangeNotifier implements ControllerState {
     }
   }
 
-  /// Loads the canonical Schedule for one authentication identity.
+  /// Loads both configuration and the canonical Schedule for one identity.
   ///
-  /// Imports and Schedule mutations are rejected until this read settles. This
-  /// prevents the previous identity's repository selection (especially the
-  /// guest-local repository) from being used while an account Schedule is
-  /// still loading after sign-in or sign-out.
-  Future<void> _loadScheduleForCurrentIdentity(String? accountId) async {
+  /// Imports and Schedule mutations are rejected until both identity-scoped
+  /// reads settle. This prevents stale guest/account repositories or shift
+  /// templates from being used while switching authentication identities.
+  Future<void> _loadIdentityContextForCurrentAccount(String? accountId) async {
     final generation = ++_scheduleContextLoadGeneration;
     _scheduleContextLoading = true;
     try {
+      if (auth.account?.id != accountId) return;
+      await _loadShiftTemplatesForCurrentIdentity();
       if (auth.account?.id != accountId) return;
       if (accountId != null &&
           _scheduleRepository is ConditionalScheduleWriter) {
