@@ -63,6 +63,10 @@ class ImportExcelPage extends StatefulWidget {
     this.employeeDirectoryScopeService,
     this.shiftTemplateControllerFactory,
     this.gridRosterWorkflow,
+    this.googleSheetsGridRosterWorkflow,
+    this.googleSheetsEmployeeRepository,
+    this.googleSheetsEmployeeDirectoryScopeService,
+    this.googleSheetsShiftTemplateControllerFactory,
     this.delimitedRosterSource,
     super.key,
   });
@@ -86,7 +90,14 @@ class ImportExcelPage extends StatefulWidget {
   final EmployeeRepository? employeeRepository;
   final EmployeeDirectoryScopeService? employeeDirectoryScopeService;
   final ShiftTemplateController Function()? shiftTemplateControllerFactory;
+  /// Device-local workflow used only by local files and OCR sources.
   final GridRosterImportWorkflow? gridRosterWorkflow;
+  /// Dedicated authenticated workflow for Google Sheets imports.
+  final GridRosterImportWorkflow? googleSheetsGridRosterWorkflow;
+  final EmployeeRepository? googleSheetsEmployeeRepository;
+  final EmployeeDirectoryScopeService? googleSheetsEmployeeDirectoryScopeService;
+  final ShiftTemplateController Function()?
+  googleSheetsShiftTemplateControllerFactory;
   final LocalDelimitedRosterSource? delimitedRosterSource;
 
   @override
@@ -651,8 +662,12 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
 
 
   Future<({List<Employee> employees, EmployeeDirectoryScopeSnapshot? scopeSnapshot})>
-  _loadEmployeeDirectory(EmployeeRepository fallbackRepository) async {
-    final scopeService = widget.employeeDirectoryScopeService;
+  _loadEmployeeDirectory(
+    EmployeeRepository fallbackRepository, {
+    EmployeeDirectoryScopeService? scopeServiceOverride,
+  }) async {
+    final scopeService =
+        scopeServiceOverride ?? widget.employeeDirectoryScopeService;
     if (scopeService != null) {
       final result = await scopeService.loadSnapshot(activeOnly: true);
       if (result case Failure<EmployeeDirectoryScopeSnapshot>()) {
@@ -677,6 +692,20 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
     Set<String> selectedEmployeeIds,
   ) async {
     final scopeService = widget.employeeDirectoryScopeService;
+    if (scopeService == null) return false;
+    return scopeService.validateReviewSelection(
+      snapshot: snapshot,
+      selectedEmployeeIds: selectedEmployeeIds,
+    );
+  }
+
+  Future<bool> _validateGoogleSheetsEmployeeScopeSelection(
+    EmployeeDirectoryScopeSnapshot snapshot,
+    Set<String> selectedEmployeeIds,
+  ) async {
+    final scopeService =
+        widget.googleSheetsEmployeeDirectoryScopeService ??
+        widget.employeeDirectoryScopeService;
     if (scopeService == null) return false;
     return scopeService.validateReviewSelection(
       snapshot: snapshot,
@@ -905,9 +934,12 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
   }
 
   Future<void> _openGoogleSheetsGridRosterReview() async {
-    final workflow = widget.gridRosterWorkflow;
-    final employeeRepository = widget.employeeRepository;
-    final templateFactory = widget.shiftTemplateControllerFactory;
+    final workflow =
+        widget.googleSheetsGridRosterWorkflow ?? widget.gridRosterWorkflow;
+    final employeeRepository =
+        widget.googleSheetsEmployeeRepository ?? widget.employeeRepository;
+    final templateFactory = widget.googleSheetsShiftTemplateControllerFactory ??
+        widget.shiftTemplateControllerFactory;
     final snapshot = googleSheetsSource?.spreadsheetSnapshot;
     final info = googleSheetsInfo;
     if (workflow == null ||
@@ -938,7 +970,12 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
         return;
       }
 
-      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
+      final employeeDirectory = await _loadEmployeeDirectory(
+        employeeRepository,
+        scopeServiceOverride:
+            widget.googleSheetsEmployeeDirectoryScopeService ??
+            widget.employeeDirectoryScopeService,
+      );
       if (!mounted) return;
       final employees = employeeDirectory.employees;
 
@@ -979,7 +1016,8 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             employees: employees,
             shiftTemplates: templates,
             employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
-            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
+            validateEmployeeScopeSelection:
+                _validateGoogleSheetsEmployeeScopeSelection,
             sourceLabel: 'Google Sheets: ${info.title}',
           ),
         ),
