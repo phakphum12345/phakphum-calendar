@@ -376,19 +376,27 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final reviewList = find.byKey(
+      const ValueKey('grid-roster-review-list'),
+    );
+    final reviewScrollable = find.descendant(
+      of: reviewList,
+      matching: find.byType(Scrollable),
+    ).first;
+
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
-    await tester.ensureVisible(includeAssignment);
+    await tester.scrollUntilVisible(includeAssignment, 180, scrollable: reviewScrollable);
     await tester.pumpAndSettle();
     await tester.tap(includeAssignment);
     await tester.pumpAndSettle();
 
     final sectionLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
-    await tester.ensureVisible(sectionLayoutHeading);
+    await tester.scrollUntilVisible(sectionLayoutHeading, 180, scrollable: reviewScrollable);
     await tester.pumpAndSettle();
     final boundsCanvas = find.byKey(
       const ValueKey('roster-image-cell-bounds-canvas'),
     );
-    await tester.ensureVisible(boundsCanvas);
+    await tester.scrollUntilVisible(boundsCanvas, 160, scrollable: reviewScrollable);
     await tester.pumpAndSettle();
     // Drawing and normalized-coordinate behavior is covered by the dedicated
     // RosterImageCellBoundsEditor widget tests. This page test verifies that
@@ -399,12 +407,12 @@ void main() {
     );
 
     final regionHeading = find.text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)');
-    await tester.ensureVisible(regionHeading);
+    await tester.scrollUntilVisible(regionHeading, 180, scrollable: reviewScrollable);
     await tester.tap(regionHeading);
     await tester.pumpAndSettle();
 
     final splitAction = find.text('ยืนยันแยกเป็น Section อิสระ');
-    await tester.ensureVisible(splitAction);
+    await tester.scrollUntilVisible(splitAction, 180, scrollable: reviewScrollable);
     await tester.tap(splitAction);
     await tester.pumpAndSettle();
 
@@ -433,7 +441,7 @@ void main() {
     );
     expect(find.textContaining('กรอบที่ยืนยัน:'), findsNothing);
     final replacementLayout = find.text('OCR Layout / Region ของ Section นี้').first;
-    await tester.ensureVisible(replacementLayout);
+    await tester.scrollUntilVisible(replacementLayout, 180, scrollable: reviewScrollable);
     await tester.pumpAndSettle();
     expect(
       find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
@@ -1597,8 +1605,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final reviewList = find.byKey(
+      const ValueKey('grid-roster-review-list'),
+    );
+    final reviewScrollable = find.descendant(
+      of: reviewList,
+      matching: find.byType(Scrollable),
+    ).first;
+
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
-    await tester.ensureVisible(includeAssignment);
+    await tester.scrollUntilVisible(includeAssignment, 180, scrollable: reviewScrollable);
     await tester.pumpAndSettle();
     await tester.tap(includeAssignment);
     await tester.pumpAndSettle();
@@ -1609,14 +1625,14 @@ void main() {
     await tester.scrollUntilVisible(
       anomalyHeading,
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: reviewScrollable,
     );
     await tester.pumpAndSettle();
     final ocrLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
     await tester.scrollUntilVisible(
       ocrLayoutHeading,
       180,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: reviewScrollable,
     );
     await tester.pumpAndSettle();
     final boundsCanvas = find.byKey(
@@ -1625,7 +1641,7 @@ void main() {
     await tester.scrollUntilVisible(
       boundsCanvas,
       160,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: reviewScrollable,
     );
     await tester.pumpAndSettle();
     expect(
@@ -1637,7 +1653,7 @@ void main() {
       const ValueKey('grid-roster-correct-date-1-1-5-duplicate_day'),
     );
     expect(firstCorrectionAction, findsOneWidget);
-    await tester.ensureVisible(firstCorrectionAction);
+    await tester.scrollUntilVisible(firstCorrectionAction, 180, scrollable: reviewScrollable);
     await tester.pumpAndSettle();
     await tester.tap(firstCorrectionAction);
     await tester.pumpAndSettle();
@@ -1655,7 +1671,7 @@ void main() {
       const ValueKey('grid-roster-correct-date-1-1-7-duplicate_day'),
     );
     expect(secondCorrectionAction, findsOneWidget);
-    await tester.ensureVisible(secondCorrectionAction);
+    await tester.scrollUntilVisible(secondCorrectionAction, 180, scrollable: reviewScrollable);
     await tester.pumpAndSettle();
     await tester.tap(secondCorrectionAction);
     await tester.pumpAndSettle();
