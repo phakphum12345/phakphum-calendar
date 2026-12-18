@@ -986,6 +986,17 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           'พื้นที่ที่รวมมี source identity ซ้ำกัน จึงไม่สามารถยืนยันโดยเสี่ยงนำเข้าซ้ำได้',
         );
       }
+      // The accepted sections now reference the synthetic grouped region ID.
+      // Replace only this sheet's original candidates in the session evidence;
+      // otherwise the durable provenance validator would see a section whose
+      // sourceRegionId has no matching candidate/bounds record.
+      final unaffectedRegionCandidates = currentSession.regionCandidates
+          .where((region) => _regionSourceKey(region) != sourceKey)
+          .toList(growable: false);
+      final nextRegionCandidates = [
+        ...unaffectedRegionCandidates,
+        ...parseRegions,
+      ];
       final report = MonthlyRosterParseReport(
         sections: nextSections,
         warnings: {...currentSession.warnings, ...parseWarnings}.toList(),
@@ -993,7 +1004,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sourceFingerprint: currentSession.sourceFingerprint,
         sourceObservations: currentSession.sourceObservations,
         imageProvenance: currentSession.imageProvenance,
-        regionCandidates: currentSession.regionCandidates,
+        regionCandidates: nextRegionCandidates,
       );
       final nextSession = widget.workflow.reviewSessionBuilder.build(
         report: report,
