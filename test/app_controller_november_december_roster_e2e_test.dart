@@ -543,6 +543,9 @@ void main() {
       );
       final controller = dependencies.createAppController();
       await controller.initialize();
+      await controller.updateSettings(
+        controller.settings.copyWith(targetName: marker),
+      );
 
       await controller.importLocalRosterFile(personalRoster: true);
       await controller.flushSchedulePersistence();
@@ -550,7 +553,7 @@ void main() {
       expect(
         controller.shifts.where((shift) => !shift.generated),
         isEmpty,
-        reason: '$marker must not be treated as a worker identity',
+        reason: '$marker must not be treated as a worker identity, including when configured as the target',
       );
       expect(controller.status, contains('ตารางเดิมยังคงอยู่'));
       expect(scheduleRepository.saved, isEmpty);
