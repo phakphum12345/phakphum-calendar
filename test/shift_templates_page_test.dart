@@ -57,7 +57,7 @@ void main() {
     tester,
   ) async {
     final controller = _FakeShiftTemplateController(
-      migrationCandidate: const [localTemplate],
+      _migrationCandidate: const [localTemplate],
     );
     await _pumpPage(tester, controller);
 
@@ -100,7 +100,7 @@ void main() {
     tester,
   ) async {
     final controller = _FakeShiftTemplateController(
-      syncMetadata: _metadata(ConfigurationSyncState.ambiguousWrite),
+      _syncMetadata: _metadata(ConfigurationSyncState.ambiguousWrite),
     );
     await _pumpPage(tester, controller);
 
