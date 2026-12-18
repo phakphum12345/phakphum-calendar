@@ -376,8 +376,20 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final reviewList = find.byKey(
+      const ValueKey('grid-roster-review-list'),
+    );
+    final reviewScrollable = find.descendant(
+      of: reviewList,
+      matching: find.byType(Scrollable),
+    ).first;
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
-    await tester.ensureVisible(includeAssignment);
+    await tester.scrollUntilVisible(
+      includeAssignment,
+      180,
+      scrollable: reviewScrollable,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(includeAssignment);
     await tester.pumpAndSettle();
 
@@ -385,7 +397,7 @@ void main() {
     await tester.scrollUntilVisible(
       sectionLayoutHeading,
       180,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: reviewScrollable,
     );
     await tester.pumpAndSettle();
     final boundsCanvas = find.byKey(
@@ -1599,8 +1611,20 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final reviewList = find.byKey(
+      const ValueKey('grid-roster-review-list'),
+    );
+    final reviewScrollable = find.descendant(
+      of: reviewList,
+      matching: find.byType(Scrollable),
+    ).first;
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
-    await tester.ensureVisible(includeAssignment);
+    await tester.scrollUntilVisible(
+      includeAssignment,
+      180,
+      scrollable: reviewScrollable,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(includeAssignment);
     await tester.pumpAndSettle();
 
@@ -1611,14 +1635,14 @@ void main() {
     await tester.scrollUntilVisible(
       anomalyHeading,
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: reviewScrollable,
     );
     await tester.pumpAndSettle();
     final ocrLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
     await tester.scrollUntilVisible(
       ocrLayoutHeading,
       180,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: reviewScrollable,
     );
     await tester.pumpAndSettle();
     final boundsCanvas = find.byKey(
