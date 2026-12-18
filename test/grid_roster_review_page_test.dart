@@ -376,9 +376,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final reviewList = find.byKey(
-      const ValueKey('grid-roster-review-list'),
-    );
     final reviewScrollable = find.byType(Scrollable).first;
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
     await tester.scrollUntilVisible(
