@@ -1437,7 +1437,7 @@ class AppController extends ChangeNotifier implements ControllerState {
           ? auth.account!.displayName!.trim()
           : 'ส่วนตัว';
       final searchNames = targetResolution.targetNames;
-      final legacyParsed = personalRoster
+      final List<Shift> legacyParsed = personalRoster
           ? parsedMonthlyAll.sections.isEmpty
                 ? allWorkerParsed
                     .map(
