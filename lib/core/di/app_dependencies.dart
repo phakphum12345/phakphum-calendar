@@ -350,6 +350,7 @@ class AppDependencies {
       localFileService: localRosterFileService,
       scheduleRepository: scheduleRepository,
       shiftTemplateRepository: shiftTemplateRepository,
+      guestShiftTemplateRepository: guestGridShiftTemplateRepository,
       legacyScheduleAdapter: legacyScheduleAdapter,
       calendarWorkflowControllerFactory:
           createAuthorizedCalendarWorkflowController,
@@ -371,6 +372,7 @@ class AppDependencies {
       scheduleRepository:
           _providedScheduleRepository ?? SharedPreferencesScheduleRepository(),
       shiftTemplateRepository: shiftTemplateRepository,
+      guestShiftTemplateRepository: guestGridShiftTemplateRepository,
       legacyScheduleAdapter: legacyScheduleAdapter,
       calendarWorkflowControllerFactory:
           createAuthorizedCalendarWorkflowController,
