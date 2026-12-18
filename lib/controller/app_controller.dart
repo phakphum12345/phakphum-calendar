@@ -1511,23 +1511,21 @@ class AppController extends ChangeNotifier implements ControllerState {
       _rebuildAlerts(applyDecisions: true);
       lastRefresh = DateTime.now();
       status = personalRoster
-          ? 'นำเข้าตารางส่วนตัวจากไฟล์ .${document.extension} จำนวน ' +
-                '${document.snapshots.length} แท็บ พบ ' +
-                '${rangedParsed.length} เวร;
+          ? 'นำเข้าตารางส่วนตัวจากไฟล์ .${document.extension} จำนวน '
+                '${document.snapshots.length} แท็บ พบ ${rangedParsed.length} เวร; '
                 'ไม่ต้องลงชื่อ Google และไฟล์ไม่ถูกอัปโหลด'
-          : 'อ่านไฟล์ .${document.extension} ' +
-                '${document.snapshots.length} แท็บ พบ ' +
-                '${rangedParsed.length} เวร;
-                ' เวรที่ตรงกับชื่อที่เลือก; ไฟล์ไม่ถูกอัปโหลด';
+          : 'อ่านไฟล์ .${document.extension} ${document.snapshots.length} แท็บ '
+                'พบ ${rangedParsed.length} เวรที่ตรงกับชื่อที่เลือก; '
+                'ไฟล์ไม่ถูกอัปโหลด';
       await _addAudit(
         personalRoster ? 'local_file.personal_import' : 'local_file.read',
         personalRoster
-            ? 'นำเข้าตารางส่วนตัวจากไฟล์ .${document.extension} '
-                  ' พบ ' + '${rangedParsed.length} เวร;
-                  ' เวร; ไม่บันทึกชื่อหรือเนื้อหาไฟล์ใน Audit log'
-            : 'อ่านไฟล์ .${document.extension}
-                  ' พบ ' + '${rangedParsed.length} เวร;
-                  ' เวรสำหรับชื่อที่เลือก; ไม่บันทึกชื่อหรือเนื้อหาไฟล์ใน Audit log',
+            ? 'นำเข้าตารางส่วนตัวจากไฟล์ .${document.extension} พบ '
+                  '${rangedParsed.length} เวร; '
+                  'ไม่บันทึกชื่อหรือเนื้อหาไฟล์ใน Audit log'
+            : 'อ่านไฟล์ .${document.extension} พบ ${rangedParsed.length} '
+                  'เวรสำหรับชื่อที่เลือก; '
+                  'ไม่บันทึกชื่อหรือเนื้อหาไฟล์ใน Audit log',
         true,
       );
     });
