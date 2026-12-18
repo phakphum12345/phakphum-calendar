@@ -209,6 +209,7 @@ class AppController extends ChangeNotifier implements ControllerState {
   RosterShiftParser _parser;
   final ShiftTemplateRepository? _shiftTemplateRepository;
   final ShiftTemplateRepository? _guestShiftTemplateRepository;
+  int _shiftTemplateLoadGeneration = 0;
   List<ShiftTemplate> _shiftTemplates = const [];
   final ShiftAlertPolicy _alertService;
   final LegacyCalendarGateway _calendarService;
@@ -451,8 +452,9 @@ class AppController extends ChangeNotifier implements ControllerState {
     } catch (caught) {
       error ??= 'ปรับข้อมูลแหล่งชีตเดิมไม่สำเร็จ: $caught';
     }
-    auth.addListener(_onAuthChanged);
     await auth.initialize(webClientId: settings.googleWebClientId);
+    _observedAccountId = auth.account?.id;
+    auth.addListener(_onAuthChanged);
     await _loadShiftTemplatesForCurrentIdentity();
     if (auth.account != null) {
       await _loadCanonicalRuntimeSchedule();
@@ -467,6 +469,7 @@ class AppController extends ChangeNotifier implements ControllerState {
   }
 
   Future<void> _loadShiftTemplatesForCurrentIdentity() async {
+    final generation = ++_shiftTemplateLoadGeneration;
     final accountId = auth.account?.id;
     final configuredRepository = _shiftTemplateRepository;
     if (configuredRepository == null) {
@@ -500,7 +503,8 @@ class AppController extends ChangeNotifier implements ControllerState {
 
       // Account changes while a local read is in flight must not leak one
       // namespace's template set into the other namespace.
-      if (auth.account?.id != accountId) return;
+      if (generation != _shiftTemplateLoadGeneration ||
+          auth.account?.id != accountId) return;
       switch (result) {
         case Success<List<ShiftTemplate>>(value: final templates):
           _shiftTemplates = List.unmodifiable(templates);
@@ -512,7 +516,8 @@ class AppController extends ChangeNotifier implements ControllerState {
         _parser = ShiftParser(shiftTemplates: _shiftTemplates);
       }
     } catch (caught) {
-      if (auth.account?.id == accountId) {
+      if (generation == _shiftTemplateLoadGeneration &&
+          auth.account?.id == accountId) {
         _shiftTemplates = const [];
         if (_parser is ShiftParser) _parser = ShiftParser();
         error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: \$caught';
