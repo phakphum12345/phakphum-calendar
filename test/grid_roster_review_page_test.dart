@@ -495,9 +495,18 @@ void main() {
     // Rebuilds may evict an expanded ListView child; re-open its stable
     // ExpansionTile before asserting the persistent split state.
     if (segmentedStatus.evaluate().isEmpty) {
-      await tester.ensureVisible(regionHeading);
-      await tester.tap(regionHeading);
-      await tester.pumpAndSettle();
+      // The source-region card itself is a lazy list child. Mount it before
+      // deciding whether its ExpansionTile needs to be reopened.
+      await _dragListUntilTextExists(
+        tester,
+        list: reviewList,
+        target: regionHeading,
+        dragOffset: const Offset(0, 180),
+      );
+      if (segmentedStatus.evaluate().isEmpty) {
+        await tester.tap(regionHeading);
+        await tester.pumpAndSettle();
+      }
     }
     expect(segmentedStatus, findsOneWidget);
     expect(
@@ -770,10 +779,25 @@ void main() {
     await tester.tap(find.text('ยืนยันรวมพื้นที่'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('รวมพื้นที่ที่เลือกเป็นกลุ่มแล้ว — กรุณาตรวจ Context และพิกัดต้นฉบับ'),
-      findsOneWidget,
+    final groupedStatus = find.text(
+      'รวมพื้นที่ที่เลือกเป็นกลุ่มแล้ว — กรุณาตรวจ Context และพิกัดต้นฉบับ',
     );
+    if (groupedStatus.evaluate().isEmpty) {
+      // A setState after grouping may evict/collapse the lazy region card.
+      // Bring the card into the list before reopening it for the durable-state
+      // assertion; the grouping confirmation itself remains mandatory above.
+      await _dragListUntilTextExists(
+        tester,
+        list: reviewList,
+        target: regionHeading,
+        dragOffset: const Offset(0, 180),
+      );
+      if (groupedStatus.evaluate().isEmpty) {
+        await tester.tap(regionHeading);
+        await tester.pumpAndSettle();
+      }
+    }
+    expect(groupedStatus, findsOneWidget);
     expect(
       find.textContaining('รวมพื้นที่ที่เลือกเป็นกลุ่มเดียวแล้ว'),
       findsOneWidget,
