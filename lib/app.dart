@@ -198,11 +198,14 @@ class _ShiftToolsAppState extends State<ShiftToolsApp> {
               dependencies.createAuthorizedCalendarWorkflowController,
           scheduleSaver: dependencies.saveImportedSchedule,
           existingScheduleLoader: dependencies.loadImportedSchedule,
-          employeeRepository: dependencies.employeeRepository,
+          // The Grid intake route selects an isolated guest-local directory,
+          // template repository and Schedule/journal when no Google account is
+          // connected. Google Sheets still uses its separate authenticated path.
+          employeeRepository: dependencies.gridEmployeeRepository,
           employeeDirectoryScopeService:
-              dependencies.employeeDirectoryScopeService,
+              dependencies.gridEmployeeDirectoryScopeService,
           shiftTemplateControllerFactory:
-              dependencies.createShiftTemplateController,
+              dependencies.createGridShiftTemplateController,
           gridRosterWorkflow: dependencies.createGridRosterImportWorkflow(),
         ),
       },
