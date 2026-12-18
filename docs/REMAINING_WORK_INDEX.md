@@ -1,19 +1,45 @@
-# Master Work Index — live baseline 2026-12-18
+# Master Work Index — live baseline 2026-12-19
 
-> Current repository snapshot is bound to production `main` SHA `a87a1d79f62b750e1d756aef845bbf8257c89ab3` as of 2026-12-18. PR #390, #393 and #394 are merged. PR #395 is the only open code PR in the current inventory and is undergoing exact-head validation at `c4b8c70effd8943a63ee688577d24244528ada25`. Issue #358 remains the master E2E tracker. Historical checkpoints below are audit evidence only.
+> **Live repository snapshot (verified 2026-12-19, Asia/Bangkok):** production `main` is `8ce3c307e398b786ef2b04a0497da66043812c64` (PR #401). PR #401 and PR #403 are merged. The only open code PR is #402, head `087ea2d13bf3e845b5d88b137a5c928be875db93`, targeting `main` from a stale base snapshot `c3a793e0b13be5c0cdbc5fef2f74315efc25f396`. Its latest exact-head check-run snapshot contains 24 runs: 19 success, 2 failure, 3 skipped; macOS and iOS unsigned release jobs fail. **Do not merge #402** until it is reconciled with current main, both failures are fixed, regression tests are added, and all required checks pass on its final exact head. Issue #358 remains the master E2E tracker. All older dated checkpoints below are historical evidence only and must not override this live baseline.
 
-## Repository inventory — verified 2026-12-18
+## Repository inventory — verified 2026-12-19
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
-- Verified production `main` SHA: `a87a1d79f62b750e1d756aef845bbf8257c89ab3`. Re-fetch this ref before each merge/release decision.
-- Current open PR inventory: #395 only. It is a code + widget-test change to invalidate stale OCR selections and cell geometry after section replacement or date-axis correction. Exact head: `c4b8c70effd8943a63ee688577d24244528ada25`. At the latest poll, 3 of 13 workflows succeeded (format, dependency security and Xcode retry helper), 10 remained pending/in progress, and no failure was observed on this exact head. The earlier exact head `54e72f3...` failed four test/gate workflows; those failures traced to widget tests drawing OCR bounds before opting the assignment into Schedule. The tests were corrected to explicitly include the assignment before using the editor. Do not merge until all required checks on `c4b8c70...` reach terminal success.
-- PR #390 merged at `3fca9a958d17bc31fb1db15aa24c850a7fff8380`. It fixes PDF OCR observations to use page-native coordinate spaces and adds page-isolation plus Journal recovery E2E coverage. All exact-head required workflows succeeded before merge.
-- PR #393 merged at `a87a1d79f62b750e1d756aef845bbf8257c89ab3`. Its positive PDF assignment flow verifies one included assignment, one explicitly excluded assignment, canonical Schedule conversion, Journal commit/recovery and read-back/provenance. All 12 exact-head workflows succeeded before merge.
-- PR #394 merged at `9d75dcb4ac1f69d2b5c79bc6ec05322c35e442b4`; it refreshed the live index and marked older delivery/status snapshots historical. Its post-merge Auto Detect CI, Dependency Security and Cross-platform Runtime/documentation validation all succeeded. PR #393 subsequently advanced main to `a87a1d7...`.
-- PR #391 and #392 were closed unmerged as superseded; PR #390 and #393 are merged. Re-fetch open PR inventory before every subsequent merge.
-- Issue #358 is the master E2E tracker. Keep its exact main SHA, PR heads, CI evidence and external acceptance blockers synchronized.
-- No live Google Calendar provider read/write acceptance, ordinary non-owner OAuth acceptance, production Laravel deployment/database acceptance, real notification delivery, signed clean-device installation, or public deployed-SHA verification is claimed.
-- CI green is not installed-app, original-source, provider, production or release acceptance. Keep each evidence class separate.
+- Verified production `main` SHA: `8ce3c307e398b786ef2b04a0497da66043812c64`.
+- Current open PR inventory: **#402 only** — [personal roster file import without Google sign-in](https://github.com/phakphum12345/phakphum-calendar/pull/402). Current head: `087ea2d13bf3e845b5d88b137a5c928be875db93`; recorded base snapshot: `c3a793e0b13be5c0cdbc5fef2f74315efc25f396`; target branch: `main`.
+- PR #402 exact-head check-runs: **19 success / 2 failure / 3 skipped (24 total)**. Failed jobs: (1) macOS compile — `AppDependencies.guestGridShiftTemplateRepository` is referenced but undefined at `lib/core/di/app_dependencies.dart`; (2) iOS unsigned release — device-target build still requires Apple Development Team/provisioning despite `--no-codesign`. The iOS CI lane must prove a real simulator build and package a simulator artifact distinctly; signed device distribution remains separately gated on owner-provided signing credentials. Never add personal Apple signing secrets or weaken validation.
+- PR #402 must be reconciled with current `main` (which includes #403's guest repository composition and #401's OCR review correction), its full patch and DI graph re-audited, targeted regressions added, and complete exact-head CI/reviews re-run. Existing personal-vs-group import safety, local-only persistence while signed out, no implicit later upload, source provenance and Schedule safety must be retained.
+- PR #401 merged as `8ce3c307e398b786ef2b04a0497da66043812c64`; PR #403 is also merged and included in the current main history.
+- Current-main latest check-run snapshot for `8ce3c307e398b786ef2b04a0497da66043812c64`: {"skipped":6,"success":19}. This is CI evidence for that exact SHA only; retry/cancellation helper skips are not product acceptance.
+- Issue #358 is the master E2E tracker. Keep its live SHA, PR heads, exact-head check results, review state, workstream inventory, and external acceptance blockers synchronized.
+- Keep CI, installed-app acceptance, permissioned original-source acceptance, live provider acceptance, production deployment, and signed release acceptance separate. A green CI gate is not proof of a working installed app or production integration.
+- No live Google Calendar provider write/read-back, ordinary non-owner OAuth, production Laravel/database deployment, real notification delivery, signed clean-device installation, or deployed public SHA acceptance is claimed without direct evidence.
+
+## Immediate execution order
+
+1. **PR #402 — guest personal file import without Google sign-in:** reconcile with current main; fix macOS dependency wiring; convert iOS CI to a verified simulator build artifact while leaving device signing separate; add DI/guest-mode regression tests; run exact-head full CI; inspect reviews and unresolved threads; merge only when every required check passes; verify post-merge main.
+2. **RI-01b — arbitrary mixed-region selection/group/merge:** implement source-faithful selection and merge for mixed horizontal/vertical regions, retaining sheet/section/row/column/cell provenance and explicit reviewer decisions; cover split, combine, cancel, reorder and ambiguity paths with widget/workflow/E2E regressions.
+3. **RI-02 / RI-03 / RI-04 — native source fidelity, context-scoped semantics and review UX:** complete workbook metadata/drawings/formulas/multi-level headers/blank gaps and section context; preserve uncertainty and reviewer decisions; add accessibility and responsive tests.
+4. **RI-05 / RI-06 — image/PDF semantic acceptance and source revision reconciliation:** keep coordinate spaces page/crop/source-bound; reconcile selected OCR observations to date/person/shift values; invalidate stale geometry on text/source changes; retain revision lineage, explicit conflict resolution and Journal recovery.
+5. **RI-07 / CFG — template/catalog governance:** local personal templates plus authorized shared catalog; Laravel persistence, role/tenant controls, versioning, audit, rollback and non-destructive suggestion/promotion.
+6. **SCH — Schedule persistence/recovery/sharing:** export/migrate/restore local data safely before backend mode; CAS, tombstones, offline drafts, overrides, Given/Received/Cancelled and cross-device/MySQL concurrency.
+7. **CAL — Google Calendar lifecycle:** OAuth for ordinary non-owner accounts, least-privilege scopes, preview/explicit confirm, deterministic event IDs, ETag conflict handling, serialized writes, ledger/journal, read-back and delete/update safety.
+8. **TXN/PAY — Shift Pay evidence and statements:** contractor modes, rule configuration, verified work evidence, approval, snapshot history and monthly/personal statements through Laravel APIs.
+9. **API/SEC/ORG — backend readiness, security and organization:** deployed HTTPS Laravel, health/ready/auth/CORS, tenant isolation, migrations, backups, restore, audit, secret handling, rate limits, operational alerts and production rollback.
+10. **NOTIF/DOC/AI/UX — notifications, documentation, optional intelligence and UI:** real device delivery/acknowledgements; complete traceability; analysis stays behind the scenes; UI remains a normal user-facing project control panel; no AI-generated shift assignment without reviewer confirmation.
+11. **OPS/REL — installed and release acceptance:** repeatable clean install/upgrade/uninstall, web deployment, Windows/macOS/iOS/Android as supported, platform-specific signed-release credentials only from the owner, performance/accessibility, data migration and real-user workflow verification.
+
+## Execution and evidence protocol
+
+`READ → INVENTORY → DOCUMENT INGESTION → RECON → GAP ANALYSIS → DEPENDENCY PLAN → IMPLEMENT → TEST → SECURITY AUDIT → CREATE/UPDATE PR → CI → REVIEW → MERGE → POST-MERGE VERIFY → NEXT DEPENDENCY → FINAL DELIVERY`
+
+- Tie every code/test result to an immutable exact SHA. A skipped, pending, cancelled, failed, stale or unknown required check is not PASS.
+- On each failure, inspect the first actionable job log, source and coupled tests/workflows; fix root cause and add a regression before retesting.
+- Preserve user data, source provenance and confirmed user-defined configuration. Imports may suggest changes but must never silently overwrite confirmed shift/template/time/pay rules. Keep history, actor/time audit, rollback and conflict detection.
+- Routine personal file import must work without Google sign-in. Group/Drive/Sheets/Calendar actions remain separately authenticated and authorized. Signing in later must never implicitly upload a local personal schedule.
+- Do not merge an unreviewed or failing exact head. After every merge verify the actual main SHA and post-merge workflows before starting the next bounded dependency slice.
+- Record external blockers (original source permission/de-identification, live backend URL/credentials, Google OAuth consent/scopes, Apple signing, real devices) without stopping independent implementation.
+- CI/test success does not equal installed-app, original-source, live provider, production deployment, or signed release acceptance.
 
 ## Active execution record
 
@@ -705,3 +731,4 @@ These items were previously identified in repository audit documentation and sho
 - A successful Pages deployment does not imply shared-backend mode; record the exact published mode and deployed SHA.
 - Generated/de-identified fixtures do not replace the original workbook or prove all source OOXML fidelity.
 - No local canonical Schedule data, production secrets or backend deployment configuration were changed in this checkpoint.
+
