@@ -484,7 +484,7 @@ void main() {
       syncHistoryRepository: InMemorySyncHistoryRepository(),
       failedSyncRepository: _MemoryFailedSyncRepository(),
       scheduleRepository: scheduleRepository,
-      localFileService: _FixtureLocalRosterSource(
+      localRosterFileService: _FixtureLocalRosterSource(
         LocalRosterDocument(
           extension: 'xlsx',
           snapshots: [
@@ -531,7 +531,7 @@ void main() {
         failedSyncRepository: _MemoryFailedSyncRepository(),
         scheduleRepository: scheduleRepository,
         shiftParser: _MarkerRosterParser(marker),
-        localFileService: _FixtureLocalRosterSource(
+        localRosterFileService: _FixtureLocalRosterSource(
           LocalRosterDocument(
             extension: 'xlsx',
             snapshots: [
@@ -584,7 +584,7 @@ void main() {
       failedSyncRepository: _MemoryFailedSyncRepository(),
       scheduleRepository: scheduleRepository,
       shiftParser: _OverlappingNameRosterParser([ann, annette]),
-      localFileService: _FixtureLocalRosterSource(
+      localRosterFileService: _FixtureLocalRosterSource(
         LocalRosterDocument(
           extension: 'xlsx',
           snapshots: [
