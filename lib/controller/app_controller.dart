@@ -24,6 +24,7 @@ import '../domain/repositories/shift_template_repository.dart';
 import '../core/result/result.dart';
 import '../core/google/google_scopes.dart';
 import '../features/schedule/data/legacy_schedule_adapter.dart';
+import '../features/schedule/data/backend_schedule_repository.dart';
 import '../features/schedule/data/shared_preferences_schedule_repository.dart';
 import '../features/schedule/data/schedule_json_codec.dart';
 import '../features/shift_parser/application/monthly_roster_workbook_scanner.dart';
@@ -458,9 +459,11 @@ class AppController extends ChangeNotifier implements ControllerState {
     await auth.initialize(webClientId: settings.googleWebClientId);
     if (auth.account != null) {
       await _loadCanonicalRuntimeSchedule();
-    } else {
+    } else if (_scheduleRepository is BackendScheduleRepository) {
       _usingGuestScheduleRepository = true;
       await _loadGuestCanonicalRuntimeSchedule();
+    } else {
+      await _loadCanonicalRuntimeSchedule();
     }
     initialized = true;
     notifyListeners();
@@ -505,8 +508,13 @@ class AppController extends ChangeNotifier implements ControllerState {
     _shiftOverrides.clear();
     recentSheetHistoryLoaded = false;
     lastRefresh = null;
-    _usingGuestScheduleRepository = true;
-    await _loadGuestCanonicalRuntimeSchedule();
+    if (_scheduleRepository is BackendScheduleRepository) {
+      _usingGuestScheduleRepository = true;
+      await _loadGuestCanonicalRuntimeSchedule();
+    } else {
+      _usingGuestScheduleRepository = false;
+      await _loadCanonicalRuntimeSchedule();
+    }
     status = 'ออกจากระบบ Google แล้ว; ตารางส่วนตัวที่เก็บในอุปกรณ์ยังใช้งานได้';
     notifyListeners();
   }
@@ -2966,8 +2974,13 @@ class AppController extends ChangeNotifier implements ControllerState {
       if (accountId != null && _scheduleRepository is ConditionalScheduleWriter) {
         unawaited(_loadCanonicalRuntimeSchedule());
       } else if (accountId == null) {
-        _usingGuestScheduleRepository = true;
-        unawaited(_loadGuestCanonicalRuntimeSchedule());
+        if (_scheduleRepository is BackendScheduleRepository) {
+          _usingGuestScheduleRepository = true;
+          unawaited(_loadGuestCanonicalRuntimeSchedule());
+        } else {
+          _usingGuestScheduleRepository = false;
+          unawaited(_loadCanonicalRuntimeSchedule());
+        }
       }
     }
     notifyListeners();
@@ -3421,7 +3434,7 @@ class AppController extends ChangeNotifier implements ControllerState {
           _usingGuestScheduleRepository = false;
           _lastPersistedSchedule = schedule;
           _legacySchedule = _legacyScheduleAdapter.wrapCanonical(schedule);
-        } else {
+        } else if (_scheduleRepository is BackendScheduleRepository) {
           // An account without a remote Schedule may still have a private
           // device-only Schedule. Keep it local; never upload it implicitly
           // merely because the user signed in.
@@ -3449,9 +3462,11 @@ class AppController extends ChangeNotifier implements ControllerState {
     required Schedule next,
     required Schedule base,
   }) async {
-    final repository = auth.isSignedIn && !_usingGuestScheduleRepository
-        ? _scheduleRepository
-        : _guestScheduleRepository;
+    final useGuestRepository = _usingGuestScheduleRepository ||
+        (!auth.isSignedIn && _scheduleRepository is BackendScheduleRepository);
+    final repository = useGuestRepository
+        ? _guestScheduleRepository
+        : _scheduleRepository;
     if (repository is! ConditionalScheduleWriter ||
         repository is! ScheduleRevisionSource) {
       return const PersistenceFailure(
