@@ -1494,6 +1494,7 @@ class AppController extends ChangeNotifier implements ControllerState {
             shiftTemplates: _shiftTemplates,
             includeAllAssignments: personalRoster && searchNames.isEmpty,
             personalDisplayName: personalRoster ? personalDisplayName : null,
+            exactTargetMatch: searchNames.isNotEmpty,
           );
       monthlyRosterConversion = MonthlyRosterConversionReport(
         shifts: List.unmodifiable(
