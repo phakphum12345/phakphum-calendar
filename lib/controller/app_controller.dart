@@ -1669,9 +1669,17 @@ class AppController extends ChangeNotifier implements ControllerState {
       );
       final parsed = smartAnalysis.mergedShifts;
       if (personalRoster && parsed.isEmpty) {
-        // A detected monthly section is not evidence that any assignment was
-        // converted. Never persist an empty personal Schedule just because
-        // the scanner found a section whose rows have no active template map.
+        // Keep the parser diagnostics visible for reviewer correction, but
+        // never persist an empty personal Schedule just because a monthly
+        // section was detected without an active shift-template mapping.
+        _allMonthlyRoster = parsedMonthlyAll;
+        monthlyRoster = _filterMonthlyReportToSelectedPeriods(
+          _allMonthlyRoster,
+        );
+        sheetTitles = document.snapshots
+            .map((sheet) => sheet.title)
+            .toList(growable: false);
+        localSourceLabel = 'ไฟล์ .${document.extension} (ยังไม่ได้บันทึกตาราง)';
         status =
             'ยังไม่พบรายการเวรที่แปลงเป็นตารางส่วนตัวได้ กรุณาตรวจหัววันที่/หัวเวร การกำหนดแม่แบบ และไฟล์ต้นฉบับ; ตารางเดิมยังคงอยู่';
         await _addAudit(
