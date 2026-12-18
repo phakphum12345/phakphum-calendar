@@ -252,6 +252,112 @@ void main() {
     expect(saved.templates.single.revisions, hasLength(1));
   });
 
+  test('restoring a historical revision appends an audited immutable revision', () {
+    final empty = RosterTemplateCatalog(const []);
+    final first = empty.promote(
+      templateId: 'layout-a',
+      title: 'Layout A',
+      scope: scope,
+      candidate: candidate(),
+      reviewedBy: 'reviewer-1',
+      reviewedAt: DateTime.utc(2026, 12, 9),
+      explicitlyApproved: true,
+    );
+    final firstSnapshot = empty.apply(first);
+    final second = firstSnapshot.promote(
+      templateId: 'layout-a',
+      title: 'Layout A',
+      scope: scope,
+      candidate: candidate(
+        labels: const ['เวรเช้าใหม่', 'เวรดึกใหม่'],
+        reviewedAt: DateTime.utc(2026, 12, 10),
+      ),
+      reviewedBy: 'reviewer-2',
+      reviewedAt: DateTime.utc(2026, 12, 10),
+      explicitlyApproved: true,
+    );
+    final secondSnapshot = firstSnapshot.apply(second);
+    final current = secondSnapshot.templates.single.current;
+
+    final restored = secondSnapshot.restoreRevision(
+      templateId: 'layout-a',
+      scope: scope,
+      targetRevision: 1,
+      expectedCurrentRevision: 2,
+      expectedCurrentSemanticFingerprint: current.semanticFingerprint,
+      restoredBy: 'admin-1',
+      restoredAt: DateTime.utc(2026, 12, 11),
+      explicitlyApproved: true,
+    );
+    final record = restored.templates.single;
+    expect(record.revisions, hasLength(3));
+    expect(record.revisions.first, firstSnapshot.templates.single.current);
+    expect(record.revisions[1], secondSnapshot.templates.single.current);
+    expect(record.current.layout.shiftLabels, ['เวรเช้า', 'เวรบ่าย']);
+    expect(record.current.semanticFingerprint, firstSnapshot.templates.single.current.semanticFingerprint);
+    expect(record.current.restoredFromRevision, 1);
+    expect(record.current.createdBy, 'admin-1');
+    expect(record.current.createdAt, DateTime.utc(2026, 12, 11));
+
+    final decoded = RosterTemplateRevision.fromJson(record.current.toJson());
+    expect(decoded.restoredFromRevision, 1);
+  });
+
+  test('restoration requires approval and rejects stale current revisions', () {
+    final empty = RosterTemplateCatalog(const []);
+    final first = empty.promote(
+      templateId: 'layout-a',
+      title: 'Layout A',
+      scope: scope,
+      candidate: candidate(),
+      reviewedBy: 'reviewer-1',
+      reviewedAt: DateTime.utc(2026, 12, 9),
+      explicitlyApproved: true,
+    );
+    final firstSnapshot = empty.apply(first);
+    final second = firstSnapshot.promote(
+      templateId: 'layout-a',
+      title: 'Layout A',
+      scope: scope,
+      candidate: candidate(
+        labels: const ['เช้าใหม่', 'บ่ายใหม่'],
+        reviewedAt: DateTime.utc(2026, 12, 10),
+      ),
+      reviewedBy: 'reviewer-1',
+      reviewedAt: DateTime.utc(2026, 12, 10),
+      explicitlyApproved: true,
+    );
+    final snapshot = firstSnapshot.apply(second);
+    final current = snapshot.templates.single.current;
+
+    expect(
+      () => snapshot.restoreRevision(
+        templateId: 'layout-a',
+        scope: scope,
+        targetRevision: 1,
+        expectedCurrentRevision: 2,
+        expectedCurrentSemanticFingerprint: current.semanticFingerprint,
+        restoredBy: 'reviewer-1',
+        restoredAt: DateTime.utc(2026, 12, 11),
+        explicitlyApproved: false,
+      ),
+      throwsStateError,
+    );
+    expect(
+      () => snapshot.restoreRevision(
+        templateId: 'layout-a',
+        scope: scope,
+        targetRevision: 1,
+        expectedCurrentRevision: 1,
+        expectedCurrentSemanticFingerprint: current.semanticFingerprint,
+        restoredBy: 'reviewer-1',
+        restoredAt: DateTime.utc(2026, 12, 11),
+        explicitlyApproved: true,
+      ),
+      throwsStateError,
+    );
+  });
+
   test('promotion rejects a candidate with a forged semantic fingerprint', () {
     final valid = candidate();
     final forged = RosterTemplateCandidate(
