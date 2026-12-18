@@ -3481,10 +3481,18 @@ class AppController extends ChangeNotifier implements ControllerState {
       // into the guest device namespace (or vice versa).
       final repositoryForWrite = _scheduleRepositoryForCurrentContext();
       final accountIdForWrite = auth.account?.id;
-      final baseForWrite = _lastPersistedSchedule ?? previousSchedule;
       _pendingScheduleWrite = _pendingScheduleWrite
           .catchError((_) {})
           .then((_) async {
+            final writeContextStillMatches =
+                auth.account?.id == accountIdForWrite &&
+                identical(
+                  _scheduleRepositoryForCurrentContext(),
+                  repositoryForWrite,
+                );
+            final baseForWrite = writeContextStillMatches
+                ? (_lastPersistedSchedule ?? previousSchedule)
+                : previousSchedule;
             final result = await _saveCanonicalSchedule(
               next: conversion.schedule,
               base: baseForWrite,
