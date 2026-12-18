@@ -87,7 +87,7 @@ void main() {
   test('group mode creates source-observed candidates without preselecting one', () async {
     final repository = _MemoryEmployeeRepository();
     final result = await service.prepare(
-      report: report(const ['นาย ก', 'นาย ข', ' นาย ก ']),
+      report: report(const ['นาย ก', 'นาย ข', ' นาย ก ', 'นาย   ก']),
       employeeRepository: repository,
       mode: GuestGridRosterMode.group,
     );
@@ -96,7 +96,7 @@ void main() {
     final prepared = (result as Success<GuestGridRosterPreparation>).value;
     expect(prepared.employees, hasLength(2));
     expect(prepared.defaultEmployeeId, isNull);
-    expect(prepared.report.assignments, hasLength(3));
+    expect(prepared.report.assignments, hasLength(4));
     expect(repository.values, hasLength(2));
   });
 
