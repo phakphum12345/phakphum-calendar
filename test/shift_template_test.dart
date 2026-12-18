@@ -5,10 +5,14 @@ import 'package:phakphum_calendar/domain/repositories/shift_template_repository.
 import 'package:phakphum_calendar/features/shift_templates/application/shift_template_controller.dart';
 import 'package:phakphum_calendar/features/shift_templates/infrastructure/shift_template_json_codec.dart';
 import 'package:phakphum_calendar/features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({});
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
   const template = ShiftTemplate(
     id: 'night',
     code: 'N',
