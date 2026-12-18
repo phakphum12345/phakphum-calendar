@@ -675,7 +675,7 @@ void main() {
     await tester.scrollUntilVisible(
       sectionLayoutHeading,
       320,
-      scrollable: reviewScrollable,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
 
@@ -1128,7 +1128,7 @@ void main() {
     await tester.scrollUntilVisible(
       assignmentTitle,
       200,
-      scrollable: reviewScrollable,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
 
@@ -1786,7 +1786,7 @@ void main() {
     await tester.scrollUntilVisible(
       anomalyHeading,
       200,
-      scrollable: reviewScrollable,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
     final correction = find.byKey(
