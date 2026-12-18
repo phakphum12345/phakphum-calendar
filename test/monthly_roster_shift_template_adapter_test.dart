@@ -131,7 +131,6 @@ void main() {
     expect(result.shifts.single.start, DateTime(2026, 11, 17, 19, 30));
     expect(result.shifts.single.cell, 'B2');
   });
-  });
 
   test('does not use inactive templates to convert a custom label', () {
     final result = const MonthlyRosterShiftAdapter().parseForWorkersWithDiagnostics(
