@@ -7,7 +7,6 @@ import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/schedule.dart';
 import 'package:phakphum_calendar/features/schedule/data/backend_schedule_repository.dart';
 import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
-import 'package:phakphum_calendar/models/shift.dart';
 import 'package:phakphum_calendar/services/google_auth_service.dart';
 import 'package:phakphum_calendar/services/local_roster_file_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';

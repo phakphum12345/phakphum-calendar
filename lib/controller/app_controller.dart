@@ -3911,6 +3911,11 @@ class AppController extends ChangeNotifier implements ControllerState {
     Schedule schedule, {
     bool persist = true,
   }) async {
+    if (persist && _scheduleContextLoading) {
+      throw StateError(
+        'กำลังโหลดตารางของบัญชีปัจจุบัน กรุณาลองบันทึกใหม่หลังโหลดเสร็จ',
+      );
+    }
     await flushSchedulePersistence();
     cancelShiftTransactionCalendarSyncPreview();
     final previousSchedule = _lastPersistedSchedule ?? _legacySchedule.schedule;
