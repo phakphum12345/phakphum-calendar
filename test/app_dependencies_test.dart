@@ -236,8 +236,9 @@ void main() {
     final local = dependencies.createGridRosterImportWorkflow();
     final authenticated =
         dependencies.createAuthenticatedGridRosterImportWorkflow();
-    final guestTemplateController =
+    final guestTemplateControllerFactory =
         dependencies.createGridShiftTemplateController();
+    final guestTemplateController = guestTemplateControllerFactory();
     addTearDown(guestTemplateController.dispose);
 
     expect(
