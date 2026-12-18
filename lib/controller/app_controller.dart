@@ -26,6 +26,9 @@ import '../core/google/google_scopes.dart';
 import '../features/schedule/data/legacy_schedule_adapter.dart';
 import '../features/schedule/data/backend_schedule_repository.dart';
 import '../features/schedule/data/shared_preferences_schedule_repository.dart';
+import '../features/shift_templates/application/shift_template_controller.dart' show defaultShiftTemplates;
+import '../features/shift_templates/infrastructure/backend_shift_template_repository.dart';
+import '../features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
 import '../features/schedule/data/schedule_json_codec.dart';
 import '../features/shift_parser/application/monthly_roster_workbook_scanner.dart';
 import '../features/shift_parser/application/monthly_roster_section_parser.dart';
@@ -70,6 +73,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     required LocalRosterSource localFileService,
     required ScheduleRepository scheduleRepository,
     ShiftTemplateRepository? shiftTemplateRepository,
+    ShiftTemplateRepository? guestShiftTemplateRepository,
     required LegacyScheduleAdapter legacyScheduleAdapter,
     required Future<ShiftCalendarWorkflowController> Function()
     calendarWorkflowControllerFactory,
@@ -86,6 +90,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       localFileService: localFileService,
       scheduleRepository: scheduleRepository,
       shiftTemplateRepository: shiftTemplateRepository,
+      guestShiftTemplateRepository: guestShiftTemplateRepository,
       legacyScheduleAdapter: legacyScheduleAdapter,
       calendarWorkflowControllerFactory: calendarWorkflowControllerFactory,
     );
@@ -103,6 +108,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     required LocalRosterSource localFileService,
     required ScheduleRepository scheduleRepository,
     ShiftTemplateRepository? shiftTemplateRepository,
+    ShiftTemplateRepository? guestShiftTemplateRepository,
     required LegacyScheduleAdapter legacyScheduleAdapter,
     required Future<ShiftCalendarWorkflowController> Function()
     calendarWorkflowControllerFactory,
@@ -119,6 +125,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       localFileService: localFileService,
       scheduleRepository: scheduleRepository,
       shiftTemplateRepository: shiftTemplateRepository,
+      guestShiftTemplateRepository: guestShiftTemplateRepository,
       legacyScheduleAdapter: legacyScheduleAdapter,
       calendarWorkflowControllerFactory: calendarWorkflowControllerFactory,
     );
@@ -138,6 +145,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     required this._localFileService,
     required this._scheduleRepository,
     this._shiftTemplateRepository,
+    this._guestShiftTemplateRepository,
     required this._legacyScheduleAdapter,
     required this._calendarWorkflowControllerFactory,
   });
@@ -200,6 +208,7 @@ class AppController extends ChangeNotifier implements ControllerState {
   final RosterSheetsGateway _sheetsService;
   RosterShiftParser _parser;
   final ShiftTemplateRepository? _shiftTemplateRepository;
+  final ShiftTemplateRepository? _guestShiftTemplateRepository;
   List<ShiftTemplate> _shiftTemplates = const [];
   final ShiftAlertPolicy _alertService;
   final LegacyCalendarGateway _calendarService;
@@ -437,23 +446,6 @@ class AppController extends ChangeNotifier implements ControllerState {
         }
       }(),
     ]);
-    final templateRepository = _shiftTemplateRepository;
-    if (templateRepository != null) {
-      try {
-        final result = await templateRepository.findAll(activeOnly: false);
-        switch (result) {
-          case Success<List<ShiftTemplate>>(value: final templates):
-            _shiftTemplates = List.unmodifiable(templates);
-            if (_shiftTemplates.isNotEmpty && _parser is ShiftParser) {
-              _parser = ShiftParser(shiftTemplates: _shiftTemplates);
-            }
-          case Failure<List<ShiftTemplate>>():
-            error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: ${result.message}';
-        }
-      } catch (caught) {
-        error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: $caught';
-      }
-    }
     try {
       await _ensureActiveSavedSheetPerAccount();
     } catch (caught) {
@@ -461,6 +453,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     }
     auth.addListener(_onAuthChanged);
     await auth.initialize(webClientId: settings.googleWebClientId);
+    await _loadShiftTemplatesForCurrentIdentity();
     if (auth.account != null) {
       await _loadCanonicalRuntimeSchedule();
     } else if (_scheduleRepository is BackendScheduleRepository) {
@@ -470,6 +463,61 @@ class AppController extends ChangeNotifier implements ControllerState {
       await _loadCanonicalRuntimeSchedule();
     }
     initialized = true;
+    notifyListeners();
+  }
+
+  Future<void> _loadShiftTemplatesForCurrentIdentity() async {
+    final accountId = auth.account?.id;
+    final configuredRepository = _shiftTemplateRepository;
+    if (configuredRepository == null) {
+      _shiftTemplates = const [];
+      if (_parser is ShiftParser) _parser = ShiftParser();
+      return;
+    }
+
+    final useGuestRepository =
+        accountId == null &&
+        configuredRepository is BackendShiftTemplateRepository;
+    final repository = useGuestRepository
+        ? _guestShiftTemplateRepository ?? configuredRepository
+        : configuredRepository;
+    try {
+      var result = await repository.findAll(activeOnly: false);
+      if (result case Success<List<ShiftTemplate>>(value: final templates)
+          when templates.isEmpty &&
+              repository is SharedPreferencesShiftTemplateRepository) {
+        // Seed starter templates only into an empty local namespace. A saved
+        // guest/account template set is never overwritten by import-time load.
+        for (final template in defaultShiftTemplates) {
+          final savedResult = await repository.save(template);
+          if (savedResult case Failure<ShiftTemplate>()) {
+            error ??= 'เตรียมรูปแบบเวรในอุปกรณ์ไม่สำเร็จ: \${savedResult.message}';
+            break;
+          }
+        }
+        result = await repository.findAll(activeOnly: false);
+      }
+
+      // Account changes while a local read is in flight must not leak one
+      // namespace's template set into the other namespace.
+      if (auth.account?.id != accountId) return;
+      switch (result) {
+        case Success<List<ShiftTemplate>>(value: final templates):
+          _shiftTemplates = List.unmodifiable(templates);
+        case Failure<List<ShiftTemplate>>():
+          _shiftTemplates = const [];
+          error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: \${result.message}';
+      }
+      if (_parser is ShiftParser) {
+        _parser = ShiftParser(shiftTemplates: _shiftTemplates);
+      }
+    } catch (caught) {
+      if (auth.account?.id == accountId) {
+        _shiftTemplates = const [];
+        if (_parser is ShiftParser) _parser = ShiftParser();
+        error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: \$caught';
+      }
+    }
     notifyListeners();
   }
 
@@ -3085,6 +3133,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       _timelineLoadGeneration++;
       timelineLoading = false;
       _observedAccountId = accountId;
+      unawaited(_loadShiftTemplatesForCurrentIdentity());
       _shiftTransactions = const [];
       settings = settings.clearRosterSelection();
       _autoRefreshTimer?.cancel();
