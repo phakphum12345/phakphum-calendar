@@ -19,6 +19,7 @@ import 'package:phakphum_calendar/models/app_settings.dart';
 import 'package:phakphum_calendar/models/roster_period.dart';
 import 'package:phakphum_calendar/models/shift.dart';
 import 'package:phakphum_calendar/services/local_roster_file_service.dart';
+import 'package:phakphum_calendar/services/shift_parser.dart';
 import 'support/in_memory_conditional_schedule_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -340,6 +341,79 @@ void main() {
     expect(visible.map((shift) => shift.assignedName).toSet(), {'นาย ทดสอบ'});
   });
 
+  test('personal import merges legacy-only tabs with a no-name monthly Grid', () async {
+    final scheduleRepository = InMemoryConditionalScheduleRepository();
+    final templateRepository = await _seedShiftTemplate(
+      id: 'personal-gen-mixed',
+      code: 'UG',
+      name: 'GEN',
+      shortName: 'GEN',
+      startTime: const Duration(hours: 7, minutes: 30),
+      endTime: const Duration(hours: 12),
+      workingHours: 4.5,
+    );
+    final legacyShift = Shift(
+      code: 'LEG',
+      rowLabel: 'เวรเช้า',
+      assignedName: 'นาย ก',
+      start: DateTime(2026, 11, 2, 8),
+      end: DateTime(2026, 11, 2, 16),
+      sheetTitle: 'Legacy only',
+      cell: 'B3',
+      category: ShiftCategory.own,
+      sourceSpreadsheetId: 'local-xlsx',
+      sourceSheetId: 99,
+    );
+    final dependencies = AppDependencies(
+      syncHistoryRepository: InMemorySyncHistoryRepository(),
+      failedSyncRepository: _MemoryFailedSyncRepository(),
+      scheduleRepository: scheduleRepository,
+      shiftTemplateRepository: templateRepository,
+      shiftParser: _MixedFormatRosterParser(legacyShift),
+      localRosterFileService: _FixtureLocalRosterSource(
+        LocalRosterDocument(
+          extension: 'xlsx',
+          snapshots: [
+            SheetSnapshot(
+              title: 'ตารางส่วนตัว',
+              rows: [
+                ['เวรส่วนตัว ประจำเดือน พฤศจิกายน พ.ศ. 2569'],
+                ['วันที่', 1, 2, 3, 4, 5, 6, 7],
+                ['GEN', '✓', null, '✓', null, null, null, null],
+              ],
+            ),
+            SheetSnapshot(
+              title: 'Legacy only',
+              rows: [
+                ['Legacy roster'],
+                ['วันที่', 1, 2, 3, 4, 5, 6, 7],
+                ['เวรเช้า', 'นาย ก', null, null, null, null, null, null],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    final controller = dependencies.createAppController();
+    addTearDown(controller.dispose);
+
+    await controller.initialize();
+    expect(controller.auth.isSignedIn, isFalse);
+    await controller.importLocalRosterFile(personalRoster: true);
+    await controller.flushSchedulePersistence();
+
+    final imported = controller.shifts.where((shift) => !shift.generated);
+    expect(imported, hasLength(3));
+    expect(imported.map((shift) => shift.code).toSet(), {'UG', 'LEG'});
+    expect(imported.map((shift) => shift.assignedName).toSet(), {'นาย ก'});
+    expect(
+      imported.any((shift) => _isTestAssignmentMarker(shift.assignedName)),
+      isFalse,
+    );
+    expect(imported.any((shift) => shift.sheetTitle == 'Legacy only'), isTrue);
+    expect(controller.auth.isSignedIn, isFalse);
+  });
+
   test('personal import ignores a stale group target when the source has no employee rows', () async {
     final scheduleRepository = InMemoryConditionalScheduleRepository();
     final templateRepository = await _seedShiftTemplate(
@@ -552,6 +626,50 @@ class _MemoryCalendarSyncGateway implements CalendarSyncGateway {
     return event;
   }
 }
+
+class _MixedFormatRosterParser
+    implements RosterShiftParser, AllPeriodRosterShiftParser, FullRosterShiftParser {
+  const _MixedFormatRosterParser(this.legacyShift);
+
+  final Shift legacyShift;
+
+  bool _hasLegacySheet(List<SheetSnapshot> snapshots) =>
+      snapshots.any((snapshot) => snapshot.title == 'Legacy only');
+
+  @override
+  List<Shift> parse({
+    required List<SheetSnapshot> snapshots,
+    required String targetName,
+    Iterable<String> targetAliases = const [],
+    required int year,
+    required int month,
+  }) =>
+      _hasLegacySheet(snapshots) &&
+          legacyShift.assignedName.toLowerCase().contains(targetName.toLowerCase())
+      ? [legacyShift]
+      : const [];
+
+  @override
+  List<Shift> parseAllPeriods({
+    required List<SheetSnapshot> snapshots,
+    required String targetName,
+    Iterable<String> targetAliases = const [],
+  }) =>
+      _hasLegacySheet(snapshots) &&
+          legacyShift.assignedName.toLowerCase().contains(targetName.toLowerCase())
+      ? [legacyShift]
+      : const [];
+
+  @override
+  List<Shift> parseAllWorkersAllPeriods({
+    required List<SheetSnapshot> snapshots,
+  }) =>
+      _hasLegacySheet(snapshots) ? [legacyShift] : const [];
+}
+
+bool _isTestAssignmentMarker(String value) =>
+    const {'✓', '✔', '☑', '☒', '✅', '✕', '✖', '×', 'x', 'X'}
+        .contains(value.trim());
 
 class _FixtureLocalRosterSource implements LocalRosterSource {
   const _FixtureLocalRosterSource(this.document);
