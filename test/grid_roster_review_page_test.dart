@@ -376,7 +376,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final includeAssignment = find.text('นำรายการนี้เข้า Schedule');
+    final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
     await tester.ensureVisible(includeAssignment);
     await tester.tap(includeAssignment);
     await tester.pumpAndSettle();
@@ -1599,7 +1599,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final includeAssignment = find.text('นำรายการนี้เข้า Schedule');
+    final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
     await tester.ensureVisible(includeAssignment);
     await tester.tap(includeAssignment);
     await tester.pumpAndSettle();
