@@ -3475,12 +3475,20 @@ class AppController extends ChangeNotifier implements ControllerState {
     );
     _legacySchedule = conversion;
     if (persist) {
+      // Pin both repository and caller-owned snapshot before this write is
+      // queued. An auth change while waiting must never reroute account data
+      // into the guest device namespace (or vice versa).
+      final repositoryForWrite = _scheduleRepositoryForCurrentContext();
+      final accountIdForWrite = auth.account?.id;
+      final baseForWrite = _lastPersistedSchedule ?? previousSchedule;
       _pendingScheduleWrite = _pendingScheduleWrite
           .catchError((_) {})
           .then((_) async {
             final result = await _saveCanonicalSchedule(
               next: conversion.schedule,
-              base: _lastPersistedSchedule ?? previousSchedule,
+              base: baseForWrite,
+              repositoryOverride: repositoryForWrite,
+              expectedAccountId: accountIdForWrite,
             );
             if (_isDisposed) return;
             if (result case Failure<Schedule>()) {
@@ -3543,15 +3551,26 @@ class AppController extends ChangeNotifier implements ControllerState {
     notifyListeners();
   }
 
+  ScheduleRepository _scheduleRepositoryForCurrentContext() {
+    final useGuestRepository = _usingGuestScheduleRepository ||
+        (!auth.isSignedIn && _scheduleRepository is BackendScheduleRepository);
+    return useGuestRepository ? _guestScheduleRepository : _scheduleRepository;
+  }
+
   Future<Result<Schedule>> _saveCanonicalSchedule({
     required Schedule next,
     required Schedule base,
+    ScheduleRepository? repositoryOverride,
+    String? expectedAccountId,
   }) async {
-    final useGuestRepository = _usingGuestScheduleRepository ||
-        (!auth.isSignedIn && _scheduleRepository is BackendScheduleRepository);
-    final repository = useGuestRepository
-        ? _guestScheduleRepository
-        : _scheduleRepository;
+    if (expectedAccountId != null && auth.account?.id != expectedAccountId) {
+      return const PersistenceFailure(
+        'The authenticated account changed while this Schedule write was queued. '
+        'No data was redirected to the guest device store; reload before saving.',
+      );
+    }
+    final repository =
+        repositoryOverride ?? _scheduleRepositoryForCurrentContext();
     if (repository is! ConditionalScheduleWriter ||
         repository is! ScheduleRevisionSource) {
       return const PersistenceFailure(
