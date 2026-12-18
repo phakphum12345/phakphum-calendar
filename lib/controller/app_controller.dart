@@ -1472,13 +1472,25 @@ class AppController extends ChangeNotifier implements ControllerState {
               document.snapshots,
               searchNames: configuredSearchNames,
             );
-      final observedWorkerNames = [
+      final observedWorkerNamesByKey = <String, String>{};
+      for (final worker in [
         ...allWorkerParsed.map((shift) => shift.assignedName),
         ...configuredLegacyParsed.map((shift) => shift.assignedName),
         ...parsedMonthlyAll.sections
             .expand((section) => section.assignments)
             .map((assignment) => assignment.workerName),
-      ];
+      ]) {
+        final normalizedWorker = _compactRosterWorkerName(worker);
+        if (normalizedWorker.isNotEmpty) {
+          observedWorkerNamesByKey.putIfAbsent(
+            normalizedWorker,
+            () => worker.trim(),
+          );
+        }
+      }
+      final observedWorkerNames = observedWorkerNamesByKey.values.toList(
+        growable: false,
+      );
       final normalizedConfiguredNames = configuredSearchNames
           .map(_compactRosterWorkerName)
           .where((name) => name.isNotEmpty)
