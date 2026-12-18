@@ -1455,13 +1455,15 @@ class AppController extends ChangeNotifier implements ControllerState {
                 ? const <String>[]
                 : [settings.targetName.trim()]
           : rosterSearchNames;
-      // Discover source identities even in personal mode. A remembered
-      // group-search name is only a filter when the source actually contains
-      // employee identities; it must not block a no-name personal Grid.
-      final allWorkerParsed = _parseAllRosterSnapshots(
-        document.snapshots,
-        fallback: const [],
-      );
+      // The legacy all-worker parser treats cell values such as ✓ as
+      // employee names in a no-name Grid. Keep it on the group path only;
+      // monthly Grid assignments provide their own identity evidence.
+      final allWorkerParsed = personalRoster
+          ? const <Shift>[]
+          : _parseAllRosterSnapshots(
+              document.snapshots,
+              fallback: const [],
+            );
       // A no-name personal grid is converted by the monthly adapter using
       // confirmed shift templates. Do not invoke the legacy name-target
       // parser in this mode; it requires a worker identity in the sheet.
