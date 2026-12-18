@@ -403,7 +403,11 @@ void main() {
     final boundsCanvas = find.byKey(
       const ValueKey('roster-image-cell-bounds-canvas'),
     );
-    await tester.ensureVisible(boundsCanvas);
+    await tester.scrollUntilVisible(
+      boundsCanvas,
+      160,
+      scrollable: reviewScrollable,
+    );
     await tester.drag(boundsCanvas, const Offset(60, 60));
     await tester.pumpAndSettle();
     expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
@@ -1648,7 +1652,11 @@ void main() {
     final boundsCanvas = find.byKey(
       const ValueKey('roster-image-cell-bounds-canvas'),
     );
-    await tester.ensureVisible(boundsCanvas);
+    await tester.scrollUntilVisible(
+      boundsCanvas,
+      160,
+      scrollable: reviewScrollable,
+    );
     await tester.drag(boundsCanvas, const Offset(60, 60));
     await tester.pumpAndSettle();
     expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
