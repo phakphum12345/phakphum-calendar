@@ -1455,20 +1455,19 @@ class AppController extends ChangeNotifier implements ControllerState {
                 ? const <String>[]
                 : [settings.targetName.trim()]
           : rosterSearchNames;
-      // The legacy all-worker parser treats cell values such as ✓ as
-      // employee names in a no-name Grid. Keep it on the group path only;
-      // monthly Grid assignments provide their own identity evidence.
-      final allWorkerParsed = personalRoster
-          ? const <Shift>[]
-          : _parseAllRosterSnapshots(
-              document.snapshots,
-              fallback: const [],
-            );
-      // A no-name personal grid is converted by the monthly adapter using
-      // confirmed shift templates. Do not invoke the legacy name-target
-      // parser in this mode; it requires a worker identity in the sheet.
-      final configuredLegacyParsed =
-          personalRoster || configuredSearchNames.isEmpty
+      // Discover legacy-only tabs as well as monthly Grid regions. Some
+      // legacy readers expose checkmark cells as assigned names, so remove
+      // assignment markers before they participate in identity resolution
+      // or conversion.
+      final allWorkerParsed = _parseAllRosterSnapshots(
+        document.snapshots,
+        fallback: const [],
+      ).where((shift) => !_isRosterAssignmentMarker(shift.assignedName))
+          .toList(growable: false);
+      // A remembered target is only a candidate filter. A stale group name
+      // must not prevent an explicitly personal, no-name Grid from importing;
+      // the resolver below will ignore it when no source identity matches.
+      final configuredLegacyParsed = configuredSearchNames.isEmpty
           ? const <Shift>[]
           : _parseRosterSnapshots(
               document.snapshots,
@@ -1576,8 +1575,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       // that layout the monthly adapter is authoritative. Calling the legacy
       // target-name parser with a shift label such as "GEN" would incorrectly
       // treat the shift label as a person and throw "กรุณาระบุชื่อผู้ปฏิบัติงาน".
-      final resolvedLegacyParsed = personalRoster ||
-              searchNames.isEmpty ||
+      final resolvedLegacyParsed = searchNames.isEmpty ||
               configuredLegacyParsed.isNotEmpty
           ? configuredLegacyParsed
           : _parseRosterSnapshots(
