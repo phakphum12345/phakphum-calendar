@@ -1466,6 +1466,38 @@ void main() {
       warnings: parsed.warnings,
       sourceSheetCount: 1,
       sourceFingerprint: 'sha256:source-correction-ui',
+      imageProvenance: RosterImageProvenance(
+        sourceFileName: 'correction-roster.png',
+        originalFingerprint: 'sha256:correction-original',
+        croppedFingerprint: 'sha256:source-correction-ui',
+        originalWidth: 1600,
+        originalHeight: 1200,
+        croppedWidth: 800,
+        croppedHeight: 600,
+        cropRectInOriginalImage: null,
+      ),
+      sourceObservations: [
+        RosterSourceObservation(
+          id: 'correction-date-1',
+          text: '01/11/2569',
+          bounds: RosterSourceBounds(left: .10, top: .10, right: .20, bottom: .16),
+        ),
+        RosterSourceObservation(
+          id: 'correction-date-2',
+          text: '02/11/2569',
+          bounds: RosterSourceBounds(left: .25, top: .10, right: .35, bottom: .16),
+        ),
+        RosterSourceObservation(
+          id: 'correction-person',
+          text: 'Somchai',
+          bounds: RosterSourceBounds(left: .10, top: .30, right: .25, bottom: .36),
+        ),
+        RosterSourceObservation(
+          id: 'correction-shift',
+          text: 'ก',
+          bounds: RosterSourceBounds(left: .25, top: .30, right: .35, bottom: .36),
+        ),
+      ],
     );
     final session = const GridRosterReviewSessionBuilder().build(
       report: report,
@@ -1491,6 +1523,11 @@ void main() {
           ),
           employees: const [],
           shiftTemplates: const [],
+          sourceImageBytes: Uint8List.fromList(
+            base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+            ),
+          ),
         ),
       ),
     );
@@ -1506,6 +1543,21 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
+    final ocrLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
+    await tester.scrollUntilVisible(
+      ocrLayoutHeading,
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final boundsCanvas = find.byKey(
+      const ValueKey('roster-image-cell-bounds-canvas'),
+    );
+    await tester.ensureVisible(boundsCanvas);
+    await tester.drag(boundsCanvas, const Offset(60, 60));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
+
     final firstCorrectionAction = find.byKey(
       const ValueKey('grid-roster-correct-date-1-1-5-duplicate_day'),
     );
@@ -1521,6 +1573,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('พบจุดผิดในหัวตารางวันที่'), findsOneWidget);
+    expect(find.textContaining('กรอบที่ยืนยัน:'), findsNothing);
+    expect(
+      find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
+      findsOneWidget,
+    );
     // The second duplicate belongs to source column 8 (zero-based 7).
     // Target its stable source-coordinate key rather than relying on widget
     // order among identical action labels.
