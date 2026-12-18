@@ -33,6 +33,8 @@ import '../controllers/excel_import_controller.dart';
 import 'column_mapping_page.dart';
 import 'import_summary_page.dart';
 import '../../../shift_parser/application/grid_roster_import_workflow.dart';
+import '../../../shift_parser/application/guest_grid_roster_preparation_service.dart';
+import '../../../shift_parser/domain/monthly_roster_section.dart';
 import '../../../shift_parser/presentation/pages/grid_roster_review_page.dart';
 import '../../../employees/application/employee_directory_scope_service.dart';
 import '../widgets/empty_import_view.dart';
@@ -89,6 +91,20 @@ class ImportExcelPage extends StatefulWidget {
 
   @override
   State<ImportExcelPage> createState() => _ImportExcelPageState();
+}
+
+class _GridReviewInput {
+  const _GridReviewInput({
+    required this.report,
+    required this.employees,
+    this.scopeSnapshot,
+    this.defaultEmployeeId,
+  });
+
+  final MonthlyRosterParseReport report;
+  final List<Employee> employees;
+  final EmployeeDirectoryScopeSnapshot? scopeSnapshot;
+  final String? defaultEmployeeId;
 }
 
 class _ImportExcelPageState extends State<ImportExcelPage> {
@@ -665,6 +681,128 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
     return scopeService.validateReviewSelection(
       snapshot: snapshot,
       selectedEmployeeIds: selectedEmployeeIds,
+    );
+  }
+
+  Future<_GridReviewInput?> _prepareGridReviewInput({
+    required GridRosterImportWorkflow workflow,
+    required EmployeeRepository employeeRepository,
+    required MonthlyRosterParseReport report,
+  }) async {
+    if (!workflow.localOnly) {
+      final directory = await _loadEmployeeDirectory(employeeRepository);
+      return _GridReviewInput(
+        report: report,
+        employees: directory.employees,
+        scopeSnapshot: directory.scopeSnapshot,
+      );
+    }
+
+    final mode = await showDialog<GuestGridRosterMode>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ประเภทตารางจากไฟล์ในอุปกรณ์'),
+        content: const Text(
+          'เลือกตารางส่วนตัวเมื่อไฟล์เป็นเวรของคนเดียว '
+          'หรือเลือกตารางกลุ่มเมื่อต้องตรวจและกำหนดเจ้าของแต่ละรายการเอง',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('ยกเลิก'),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(
+              GuestGridRosterMode.group,
+            ),
+            child: const Text('ตารางกลุ่ม'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(
+              GuestGridRosterMode.personal,
+            ),
+            child: const Text('ตารางส่วนตัว'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || mode == null) return null;
+
+    final sourceNames = <String, String>{};
+    for (final assignment in report.assignments) {
+      final display = assignment.workerName.trim().replaceAll(
+        RegExp(r'\\s+'),
+        ' ',
+      );
+      if (display.isEmpty) continue;
+      final key = display.replaceAll(RegExp(r'\\s+'), '').toLowerCase();
+      sourceNames.putIfAbsent(key, () => display);
+    }
+    final names = sourceNames.values.toList(growable: false);
+    String? selectedWorkerName;
+    if (mode == GuestGridRosterMode.personal && names.length > 1) {
+      selectedWorkerName = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) {
+          String? selected;
+          return StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+              title: const Text('เลือกบุคลากรหนึ่งคนสำหรับตารางส่วนตัว'),
+              content: SizedBox(
+                width: 420,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final name in names)
+                        RadioListTile<String>(
+                          value: name,
+                          groupValue: selected,
+                          title: Text(name),
+                          onChanged: (value) =>
+                              setDialogState(() => selected = value),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('ยกเลิก'),
+                ),
+                FilledButton(
+                  onPressed: selected == null
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(selected),
+                  child: const Text('ใช้ชื่อนี้'),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+      if (!mounted || selectedWorkerName == null) return null;
+    }
+
+    final result = await const GuestGridRosterPreparationService().prepare(
+      report: report,
+      employeeRepository: employeeRepository,
+      mode: mode,
+      selectedWorkerName: selectedWorkerName,
+    );
+    if (!mounted) return null;
+    if (result case Failure<GuestGridRosterPreparation>()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.message)),
+      );
+      return null;
+    }
+    final prepared = (result as Success<GuestGridRosterPreparation>).value;
+    return _GridReviewInput(
+      report: prepared.report,
+      employees: prepared.employees,
+      defaultEmployeeId: prepared.defaultEmployeeId,
     );
   }
 
