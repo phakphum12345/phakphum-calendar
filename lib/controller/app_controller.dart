@@ -1591,7 +1591,9 @@ class AppController extends ChangeNotifier implements ControllerState {
     });
   }
 
-  Future<void> importLocalMonthlyRosterFile() async {
+  Future<void> importLocalMonthlyRosterFile({
+    bool personalRoster = false,
+  }) async {
     await _run('นำเข้าไฟล์ตารางเวรรายเดือน', () async {
       final document = await _localFileService.pickAndRead();
       if (document == null) {
@@ -1600,15 +1602,49 @@ class AppController extends ChangeNotifier implements ControllerState {
       }
       final parsedMonthly = _parseMonthlyRosterSnapshots(
         document.snapshots,
-        spreadsheetId: 'local-monthly-${document.extension}',
+        spreadsheetId: 'local-monthly-\${document.extension}',
         applyPeriodFilter: false,
       );
-      final legacyParsed = _parseAllRosterSnapshots(
+      final allWorkerParsed = _parseAllRosterSnapshots(
         document.snapshots,
         fallback: const [],
       );
+      final targetResolution = const RosterImportTargetResolver().resolve(
+        configuredTargetNames: rosterSearchNames,
+        observedWorkerNames: [
+          ...allWorkerParsed.map((shift) => shift.assignedName),
+          ...parsedMonthly.sections
+              .expand((section) => section.assignments)
+              .map((assignment) => assignment.workerName),
+        ],
+      );
+      final personalDisplayName = settings.targetName.trim().isNotEmpty
+          ? settings.targetName.trim()
+          : auth.account?.displayName?.trim().isNotEmpty == true
+          ? auth.account!.displayName!.trim()
+          : 'ส่วนตัว';
+      final targetNames = targetResolution.targetNames;
+      final List<Shift> legacyParsed = personalRoster
+          ? allWorkerParsed
+                .map(
+                  (shift) => shift.copyWith(
+                    assignedName: personalDisplayName,
+                  ),
+                )
+                .toList(growable: false)
+          : targetNames.isEmpty
+          ? allWorkerParsed
+          : _parseRosterSnapshots(
+              document.snapshots,
+              searchNames: targetNames,
+            );
       final monthlyParsed = const MonthlyRosterShiftAdapter()
-          .parseForWorkers(parsedMonthly, targetNames: rosterSearchNames)
+          .parseForWorkers(
+            parsedMonthly,
+            targetNames: personalRoster ? const [] : targetNames,
+            includeAllAssignments: personalRoster,
+            personalDisplayName: personalRoster ? personalDisplayName : null,
+          )
           .map(_applyShiftOverride)
           .toList(growable: false);
       final smartAnalysis = const SmartRosterAnalyzeGenerator().analyze(
@@ -1632,22 +1668,31 @@ class AppController extends ChangeNotifier implements ControllerState {
         _allMonthlyRoster,
       );
       sheetTitles = document.snapshots.map((sheet) => sheet.title).toList();
-      localSourceLabel = 'ไฟล์ .${document.extension} ในเครื่อง';
+      localSourceLabel = personalRoster
+          ? 'ตารางส่วนตัวจากไฟล์ .\${document.extension}'
+          : 'ไฟล์ .\${document.extension} ในเครื่อง';
       lastRefresh = DateTime.now();
       final emptySheetCount = monthlyRoster.sheetSummaries
           .where((sheet) => sheet.blockCount == 0)
           .length;
-      status =
-          'สแกน ${monthlyRoster.sourceSheetCount} แท็บ • '
-          'พบ ${monthlyRoster.sections.length} บล็อก '
-          '${monthlyRoster.assignments.length} ช่อง • '
+      final statusSummary =
+          'สแกน \${monthlyRoster.sourceSheetCount} แท็บ • '
+          'พบ \${monthlyRoster.sections.length} บล็อก '
+          '\${monthlyRoster.assignments.length} ช่อง • '
           'แท็บไม่พบบล็อก $emptySheetCount • '
-          'ตัวอ่านอัจฉริยะกู้คืนเพิ่ม ${smartAnalysis.recoveredCount} เวร; '
-          'ไฟล์ไม่ถูกอัปโหลด';
+          'ตัวอ่านอัจฉริยะกู้คืนเพิ่ม \${smartAnalysis.recoveredCount} เวร';
+      status = personalRoster
+          ? '$statusSummary • ตารางส่วนตัวจากไฟล์ในเครื่อง; ไม่ต้องลงชื่อ Google และไม่มีการอัปโหลด'
+          : '$statusSummary • ไฟล์ไม่ถูกอัปโหลด';
       await _addAudit(
-        'monthly_roster.local.read',
-        'อ่านไฟล์ตารางรายเดือนในหน่วยความจำ; '
-            'ไม่บันทึกชื่อไฟล์หรือเนื้อหาใน Audit log',
+        personalRoster
+            ? 'monthly_roster.local.personal_read'
+            : 'monthly_roster.local.read',
+        personalRoster
+            ? 'อ่านตารางส่วนตัวจากไฟล์ในหน่วยความจำ; '
+                  'ไม่บันทึกชื่อไฟล์หรือเนื้อหาใน Audit log'
+            : 'อ่านไฟล์ตารางรายเดือนในหน่วยความจำ; '
+                  'ไม่บันทึกชื่อไฟล์หรือเนื้อหาใน Audit log',
         true,
       );
     });
