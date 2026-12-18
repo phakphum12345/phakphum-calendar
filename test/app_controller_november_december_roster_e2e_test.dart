@@ -294,17 +294,13 @@ void main() {
     await controller.flushSchedulePersistence();
 
     expect(controller.auth.isSignedIn, isFalse);
-    expect(
-      controller.shifts.where((shift) => !shift.generated),
-      hasLength(61),
-    );
-    expect(
-      controller.shifts
-          .where((shift) => !shift.generated)
-          .map((shift) => shift.assignedName)
-          .toSet(),
-      {'นาย ทดสอบ'},
-    );
+    // Import retains every source month for later period selection. The
+    // currently selected sync window controls the visible Schedule projection.
+    expect(controller.loadedRosterShiftCount, 61);
+    expect(controller.monthlyRoster.assignments, hasLength(61));
+    final visible = controller.shifts.where((shift) => !shift.generated);
+    expect(visible, isNotEmpty);
+    expect(visible.map((shift) => shift.assignedName).toSet(), {'นาย ทดสอบ'});
   });
 
   test('personal local import converts a roster without employee rows or login', () async {
