@@ -1569,7 +1569,7 @@ class AppController extends ChangeNotifier implements ControllerState {
   }
 
   String _compactRosterWorkerName(String value) =>
-      value.trim().replaceAll(RegExp(r'\\s+'), '').toLowerCase();
+      value.trim().replaceAll(RegExp(r'\s+'), '').toLowerCase();
 
   Future<void> loadMonthlyRoster() async {
     final sourceUrl = currentSourceUrl;
