@@ -325,6 +325,7 @@ class AppController extends ChangeNotifier implements ControllerState {
   String? _observedAccountId;
   int _scheduleContextLoadGeneration = 0;
   bool _scheduleContextLoading = false;
+  bool _scheduleContextReady = false;
   String? localSourceLabel;
   String? localReferenceLabel;
   List<Shift> localReferenceShifts = [];
@@ -359,7 +360,7 @@ class AppController extends ChangeNotifier implements ControllerState {
   bool get loading => busy || _scheduleContextLoading;
 
   @override
-  bool get success => initialized && !busy && !_scheduleContextLoading && error == null;
+  bool get success => initialized && !busy && !_scheduleContextLoading && _scheduleContextReady && error == null;
 
   @override
   String? get message => error ?? status;
@@ -462,14 +463,14 @@ class AppController extends ChangeNotifier implements ControllerState {
     notifyListeners();
   }
 
-  Future<void> _loadShiftTemplatesForCurrentIdentity() async {
+  Future<bool> _loadShiftTemplatesForCurrentIdentity() async {
     final generation = ++_shiftTemplateLoadGeneration;
     final accountId = auth.account?.id;
     final configuredRepository = _shiftTemplateRepository;
     if (configuredRepository == null) {
       _shiftTemplates = const [];
       if (_parser is ShiftParser) _parser = ShiftParser();
-      return;
+      return true;
     }
 
     final useGuestRepository =
@@ -480,6 +481,7 @@ class AppController extends ChangeNotifier implements ControllerState {
         : configuredRepository;
     try {
       var result = await repository.findAll(activeOnly: false);
+      var seedSucceeded = true;
       if (result case Success<List<ShiftTemplate>>(value: final templates)
           when templates.isEmpty &&
               repository is SharedPreferencesShiftTemplateRepository) {
@@ -488,6 +490,7 @@ class AppController extends ChangeNotifier implements ControllerState {
         for (final template in defaultShiftTemplates) {
           final savedResult = await repository.save(template);
           if (savedResult case Failure<ShiftTemplate>()) {
+            seedSucceeded = false;
             error ??= 'เตรียมรูปแบบเวรในอุปกรณ์ไม่สำเร็จ: ${savedResult.message}';
             break;
           }
@@ -499,17 +502,22 @@ class AppController extends ChangeNotifier implements ControllerState {
       // namespace's template set into the other namespace.
       if (generation != _shiftTemplateLoadGeneration ||
           auth.account?.id != accountId) {
-        return;
+        return false;
       }
       switch (result) {
         case Success<List<ShiftTemplate>>(value: final templates):
           _shiftTemplates = List.unmodifiable(templates);
+          if (_parser is ShiftParser) {
+            _parser = ShiftParser(shiftTemplates: _shiftTemplates);
+          }
+          notifyListeners();
+          return seedSucceeded;
         case Failure<List<ShiftTemplate>>():
           _shiftTemplates = const [];
           error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: ${result.message}';
-      }
-      if (_parser is ShiftParser) {
-        _parser = ShiftParser(shiftTemplates: _shiftTemplates);
+          if (_parser is ShiftParser) _parser = ShiftParser();
+          notifyListeners();
+          return false;
       }
     } catch (caught) {
       if (generation == _shiftTemplateLoadGeneration &&
@@ -518,8 +526,8 @@ class AppController extends ChangeNotifier implements ControllerState {
         if (_parser is ShiftParser) _parser = ShiftParser();
         error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: $caught';
       }
+      return false;
     }
-    notifyListeners();
   }
 
   Future<void> signIn() => auth.signIn();
@@ -1423,9 +1431,9 @@ class AppController extends ChangeNotifier implements ControllerState {
   }
 
   Future<void> importLocalRosterFile({bool personalRoster = false}) async {
-    if (_scheduleContextLoading) {
+    if (_scheduleContextLoading || !_scheduleContextReady) {
       throw StateError(
-        'กำลังโหลดตารางของบัญชีปัจจุบัน กรุณาลองนำเข้าใหม่หลังโหลดเสร็จ',
+        'ข้อมูลของบัญชีปัจจุบันยังโหลดไม่ครบหรือไม่พร้อม กรุณาแก้ปัญหาแล้วลองนำเข้าใหม่',
       );
     }
     await _run('เลือกและอ่านไฟล์ตารางเวรในเครื่อง', () async {
@@ -3688,7 +3696,7 @@ class AppController extends ChangeNotifier implements ControllerState {
   }
 
   void _replaceLegacyShifts(List<Shift> next, {bool persist = true}) {
-    if (persist && _scheduleContextLoading) {
+    if (persist && (_scheduleContextLoading || !_scheduleContextReady)) {
       throw StateError(
         'กำลังโหลดตารางของบัญชีปัจจุบัน กรุณาลองบันทึกหรือนำเข้าใหม่หลังโหลดเสร็จ',
       );
@@ -3743,85 +3751,116 @@ class AppController extends ChangeNotifier implements ControllerState {
   /// reads settle. This prevents stale guest/account repositories or shift
   /// templates from being used while switching authentication identities.
   Future<void> _loadIdentityContextForCurrentAccount(String? accountId) async {
+    if (auth.account?.id != accountId) return;
     final generation = ++_scheduleContextLoadGeneration;
     _scheduleContextLoading = true;
+    _scheduleContextReady = false;
+    var contextReady = false;
     try {
-      if (auth.account?.id != accountId) return;
-      await _loadShiftTemplatesForCurrentIdentity();
-      if (generation != _scheduleContextLoadGeneration ||
+      final templatesReady = await _loadShiftTemplatesForCurrentIdentity();
+      if (!templatesReady ||
+          generation != _scheduleContextLoadGeneration ||
           auth.account?.id != accountId) {
         return;
       }
-      if (accountId != null &&
-          _scheduleRepository is ConditionalScheduleWriter) {
-        await _loadCanonicalRuntimeSchedule();
-      } else if (accountId == null &&
+
+      if (accountId == null &&
           _scheduleRepository is BackendScheduleRepository) {
         _usingGuestScheduleRepository = true;
-        await _loadGuestCanonicalRuntimeSchedule();
+        contextReady = await _loadGuestCanonicalRuntimeSchedule();
       } else {
-        _usingGuestScheduleRepository = false;
-        await _loadCanonicalRuntimeSchedule();
+        contextReady = await _loadCanonicalRuntimeSchedule();
       }
     } finally {
       // A slower read from an older account must not unlock writes for a
-      // newer identity that is still loading.
+      // newer identity that is still loading. A failed read also stays closed.
       if (!_isDisposed &&
           generation == _scheduleContextLoadGeneration &&
           auth.account?.id == accountId) {
+        _scheduleContextReady = contextReady;
         _scheduleContextLoading = false;
+        if (!contextReady) {
+          error ??= 'ยังไม่พร้อมนำเข้าหรือบันทึก: โหลดข้อมูลของบัญชีปัจจุบันไม่สำเร็จ กรุณาลองใหม่';
+        }
         notifyListeners();
       }
     }
   }
 
-  Future<void> _loadGuestCanonicalRuntimeSchedule() async {
-    final repository = _guestScheduleRepository;
-    final result = await repository.findById(_runtimeScheduleId);
-    switch (result) {
-      case Success<Schedule?>(value: final schedule):
-        _lastPersistedSchedule = schedule;
-        if (schedule != null) {
-          _legacySchedule = _legacyScheduleAdapter.wrapCanonical(schedule);
-        }
-        _rebuildAlerts();
-      case Failure<Schedule?>():
-        error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ${result.message}';
+  Future<bool> _loadGuestCanonicalRuntimeSchedule() async {
+    try {
+      final repository = _guestScheduleRepository;
+      final result = await repository.findById(_runtimeScheduleId);
+      switch (result) {
+        case Success<Schedule?>(value: final schedule):
+          _lastPersistedSchedule = schedule;
+          if (schedule != null) {
+            _legacySchedule = _legacyScheduleAdapter.wrapCanonical(schedule);
+          }
+          _rebuildAlerts();
+          notifyListeners();
+          return true;
+        case Failure<Schedule?>():
+          error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ${result.message}';
+          notifyListeners();
+          return false;
+      }
+    } catch (caught) {
+      error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: $caught';
+      notifyListeners();
+      return false;
     }
-    notifyListeners();
   }
 
-  Future<void> _loadCanonicalRuntimeSchedule() async {
-    if (_scheduleRepository is! ConditionalScheduleWriter) return;
-    final result = await _scheduleRepository.findById(_runtimeScheduleId);
-    switch (result) {
-      case Success<Schedule?>(value: final schedule):
-        if (schedule != null) {
-          _usingGuestScheduleRepository = false;
-          _lastPersistedSchedule = schedule;
-          _legacySchedule = _legacyScheduleAdapter.wrapCanonical(schedule);
-        } else if (_scheduleRepository is BackendScheduleRepository) {
-          // An account without a remote Schedule may still have a private
-          // device-only Schedule. Keep it local; never upload it implicitly
-          // merely because the user signed in.
-          final local = await _guestScheduleRepository.findById(_runtimeScheduleId);
-          switch (local) {
-            case Success<Schedule?>(value: final localSchedule):
-              _usingGuestScheduleRepository = localSchedule != null;
-              _lastPersistedSchedule = localSchedule;
-              if (localSchedule != null) {
-                _legacySchedule = _legacyScheduleAdapter.wrapCanonical(localSchedule);
-                status = 'พบตารางส่วนตัวที่เก็บไว้ในอุปกรณ์; ยังไม่ได้อัปโหลดไปยังบัญชี Google';
-              }
-            case Failure<Schedule?>():
-              error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ${local.message}';
-          }
-        }
-        _rebuildAlerts();
-      case Failure<Schedule?>():
-        error ??= 'โหลดตารางหลักจาก Backend ไม่สำเร็จ: ${result.message}';
+  Future<bool> _loadCanonicalRuntimeSchedule() async {
+    if (_scheduleRepository is! ConditionalScheduleWriter) {
+      error ??= 'Schedule repository ไม่รองรับ conditional read/write สำหรับการบันทึกอย่างปลอดภัย';
+      return false;
     }
-    notifyListeners();
+    try {
+      final result = await _scheduleRepository.findById(_runtimeScheduleId);
+      switch (result) {
+        case Success<Schedule?>(value: final schedule):
+          if (schedule != null) {
+            _usingGuestScheduleRepository = false;
+            _lastPersistedSchedule = schedule;
+            _legacySchedule = _legacyScheduleAdapter.wrapCanonical(schedule);
+          } else if (_scheduleRepository is BackendScheduleRepository) {
+            // An account without a remote Schedule may still have a private
+            // device-only Schedule. Keep it local; never upload it implicitly
+            // merely because the user signed in.
+            final local = await _guestScheduleRepository.findById(
+              _runtimeScheduleId,
+            );
+            switch (local) {
+              case Success<Schedule?>(value: final localSchedule):
+                _usingGuestScheduleRepository = localSchedule != null;
+                _lastPersistedSchedule = localSchedule;
+                if (localSchedule != null) {
+                  _legacySchedule = _legacyScheduleAdapter.wrapCanonical(
+                    localSchedule,
+                  );
+                  status = 'พบตารางส่วนตัวที่เก็บไว้ในอุปกรณ์; ยังไม่ได้อัปโหลดไปยังบัญชี Google';
+                }
+              case Failure<Schedule?>():
+                error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ${local.message}';
+                notifyListeners();
+                return false;
+            }
+          }
+          _rebuildAlerts();
+          notifyListeners();
+          return true;
+        case Failure<Schedule?>():
+          error ??= 'โหลดตารางหลักจาก Backend ไม่สำเร็จ: ${result.message}';
+          notifyListeners();
+          return false;
+      }
+    } catch (caught) {
+      error ??= 'โหลดตารางหลักไม่สำเร็จ: $caught';
+      notifyListeners();
+      return false;
+    }
   }
 
   ScheduleRepository _scheduleRepositoryForCurrentContext() {
@@ -3914,7 +3953,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     Schedule schedule, {
     bool persist = true,
   }) async {
-    if (persist && _scheduleContextLoading) {
+    if (persist && (_scheduleContextLoading || !_scheduleContextReady)) {
       throw StateError(
         'กำลังโหลดตารางของบัญชีปัจจุบัน กรุณาลองบันทึกใหม่หลังโหลดเสร็จ',
       );
