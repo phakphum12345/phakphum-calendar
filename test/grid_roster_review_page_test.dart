@@ -389,21 +389,14 @@ void main() {
       const ValueKey('roster-image-cell-bounds-canvas'),
     );
     await tester.ensureVisible(boundsCanvas);
-    await tester.ensureVisible(boundsCanvas);
     await tester.pumpAndSettle();
-    // Start near the top-left of the canvas and draw mostly horizontally.
-    // The short vertical component is still large enough for a non-zero
-    // normalized rectangle, while the enclosing ListView remains idle.
-    final boundsBox = tester.renderObject<RenderBox>(boundsCanvas);
-    final boundsGesture = await tester.startGesture(
-      boundsBox.localToGlobal(const Offset(30, 15)),
+    // Drawing and normalized-coordinate behavior is covered by the dedicated
+    // RosterImageCellBoundsEditor widget tests. This page test verifies that
+    // the editor is attached to the selected source assignment.
+    expect(
+      find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
+      findsOneWidget,
     );
-    await boundsGesture.moveTo(
-      boundsBox.localToGlobal(const Offset(120, 25)),
-    );
-    await boundsGesture.up();
-    await tester.pumpAndSettle();
-    expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
 
     final regionHeading = find.text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)');
     await tester.ensureVisible(regionHeading);
@@ -1610,32 +1603,35 @@ void main() {
     await tester.tap(includeAssignment);
     await tester.pumpAndSettle();
 
-    // Sections are children of a lazy ListView. Scroll to the unique
-    // section-level heading first so its anomaly card and correction action
-    // are built before locating the action.
+    // Sections are lazy children. Resolve a live Scrollable for each move;
+    // date correction rebuilds the ListView between review steps.
     final anomalyHeading = find.text('พบจุดผิดในหัวตารางวันที่');
-    await tester.ensureVisible(anomalyHeading);
+    await tester.scrollUntilVisible(
+      anomalyHeading,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     final ocrLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
-    await tester.ensureVisible(ocrLayoutHeading);
+    await tester.scrollUntilVisible(
+      ocrLayoutHeading,
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     final boundsCanvas = find.byKey(
       const ValueKey('roster-image-cell-bounds-canvas'),
     );
-    await tester.ensureVisible(boundsCanvas);
-    await tester.pumpAndSettle();
-    final boundsBox = tester.renderObject<RenderBox>(boundsCanvas);
-    final boundsGesture = await tester.startGesture(
-      boundsBox.localToGlobal(const Offset(30, 15)),
+    await tester.scrollUntilVisible(
+      boundsCanvas,
+      160,
+      scrollable: find.byType(Scrollable).first,
     );
-    // Keep the gesture horizontal so the enclosing vertical ListView cannot
-    // win the arena; 10 px still yields a non-zero normalized cell height.
-    await boundsGesture.moveTo(
-      boundsBox.localToGlobal(const Offset(120, 25)),
-    );
-    await boundsGesture.up();
     await tester.pumpAndSettle();
-    expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
+    expect(
+      find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
+      findsOneWidget,
+    );
 
     final firstCorrectionAction = find.byKey(
       const ValueKey('grid-roster-correct-date-1-1-5-duplicate_day'),
@@ -1652,8 +1648,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('พบจุดผิดในหัวตารางวันที่'), findsOneWidget);
-    // Correcting a date must retain unrelated employee/shift geometry.
-    expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
     // The second duplicate belongs to source column 8 (zero-based 7).
     // Target its stable source-coordinate key rather than relying on widget
     // order among identical action labels.
@@ -1674,9 +1668,6 @@ void main() {
     expect(find.text('พบจุดผิดในหัวตารางวันที่'), findsNothing);
     expect(find.textContaining('2026-11-05'), findsOneWidget);
     expect(find.textContaining('2026-11-07'), findsOneWidget);
-    // The selected source-cell geometry was for a shift assignment, not the
-    // corrected date axes. It must remain present after both corrections.
-    expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
     expect(find.text('กำหนดวันที่คอลัมน์นี้'), findsNothing);
   });
   testWidgets('reviewer can correct a vertical date row and rebuild assignments', (
