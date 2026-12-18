@@ -9,6 +9,7 @@ import '../domain/grid_roster_import_provenance.dart';
 import '../domain/grid_roster_section_context.dart';
 import '../../excel_import/application/roster_ocr_layout_candidate.dart';
 import '../domain/monthly_roster_section.dart';
+import '../../excel_import/domain/worksheet_info.dart';
 import '../domain/roster_source_location.dart';
 import 'grid_roster_review_session.dart';
 import 'monthly_roster_section_parser.dart';
@@ -24,6 +25,7 @@ class GridRosterAssignmentDecision {
     this.shiftTemplateId,
     this.startTime,
     this.endTime,
+    this.allowHiddenSource = false,
   });
 
   final bool include;
@@ -32,6 +34,9 @@ class GridRosterAssignmentDecision {
   /// Reviewer-entered local shift times when no trusted time rule exists.
   final Duration? startTime;
   final Duration? endTime;
+  /// Explicit reviewer approval for assignments whose worksheet, source row
+  /// or source column is hidden/unknown in workbook metadata.
+  final bool allowHiddenSource;
   final String reviewerId;
   final DateTime reviewedAtUtc;
 }
@@ -204,6 +209,53 @@ class GridRosterCanonicalConverter {
           );
         }
         _requireText(decision.reviewerId, 'reviewerId');
+
+        final sourceSheetSummary = session.sheetSummaries
+            .where((summary) => summary.sheetId == source.sheetId)
+            .firstOrNull;
+        final requiresHiddenSheetApproval = sourceSheetSummary != null &&
+            (sourceSheetSummary.hidden ||
+                sourceSheetSummary.visibility != WorksheetVisibility.visible);
+        final requiresHiddenRowApproval = sourceSheetSummary != null &&
+            sourceSheetSummary.hiddenRowIndexes.contains(source.rowIndex);
+        final requiresHiddenColumnApproval =
+            sourceSheetSummary != null &&
+            source.columnIndex != null &&
+            sourceSheetSummary.hiddenColumnIndexes.contains(source.columnIndex);
+        final requiresHiddenSourceApproval =
+            requiresHiddenSheetApproval ||
+            requiresHiddenRowApproval ||
+            requiresHiddenColumnApproval;
+        if (decision.include &&
+            requiresHiddenSourceApproval &&
+            !decision.allowHiddenSource) {
+          throw GridRosterCanonicalConversionException(
+            'Assignment $sourceId comes from a hidden/unknown worksheet, row or column. '
+            'The reviewer must explicitly include each hidden source component before it can enter the Schedule.',
+          );
+        }
+        if (decision.allowHiddenSource && !requiresHiddenSourceApproval) {
+          throw GridRosterCanonicalConversionException(
+            'Hidden-source approval was supplied for a visible source assignment.',
+          );
+        }
+        if (decision.include && requiresHiddenSourceApproval) {
+          final reasonCodes = <String>[
+            if (requiresHiddenSheetApproval) 'HIDDEN_WORKSHEET_INCLUDED',
+            if (requiresHiddenRowApproval) 'HIDDEN_ROW_INCLUDED',
+            if (requiresHiddenColumnApproval) 'HIDDEN_COLUMN_INCLUDED',
+          ];
+          for (final code in reasonCodes) {
+            diagnostics.add(
+              GridRosterProvenanceDiagnostic(
+                code: code,
+                severity: GridRosterDiagnosticSeverity.info,
+                sectionId: sectionId,
+                sourceCellReference: source.sourceCell,
+              ),
+            );
+          }
+        }
         final rule = review.shiftRule;
         final hasManualTime = decision.startTime != null || decision.endTime != null;
         if ((decision.startTime == null) != (decision.endTime == null)) {
