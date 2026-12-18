@@ -1388,15 +1388,25 @@ class AppController extends ChangeNotifier implements ControllerState {
         spreadsheetId: 'local-${document.extension}',
         applyPeriodFilter: false,
       );
-      final allWorkerParsed = _parseAllRosterSnapshots(
-        document.snapshots,
-        fallback: const [],
-      );
-      final configuredSearchNames = rosterSearchNames;
-      // Run the configured parser before requiring FullRosterShiftParser.
-      // Some injected/legacy parsers can only resolve a known target person,
-      // but must still be allowed to import local files without Google login.
-      final configuredLegacyParsed = configuredSearchNames.isEmpty
+      // Personal mode represents one source owner by explicit user choice;
+      // it must not borrow a signed-in profile name or call a parser that
+      // requires an employee-name row. Group mode can use configured names.
+      final configuredSearchNames = personalRoster
+          ? settings.targetName.trim().isEmpty
+                ? const <String>[]
+                : [settings.targetName.trim()]
+          : rosterSearchNames;
+      final allWorkerParsed = personalRoster
+          ? const <Shift>[]
+          : _parseAllRosterSnapshots(
+              document.snapshots,
+              fallback: const [],
+            );
+      // A no-name personal grid is converted by the monthly adapter using
+      // confirmed shift templates. Do not invoke the legacy name-target
+      // parser in this mode; it requires a worker identity in the sheet.
+      final configuredLegacyParsed =
+          personalRoster || configuredSearchNames.isEmpty
           ? const <Shift>[]
           : _parseRosterSnapshots(
               document.snapshots,
