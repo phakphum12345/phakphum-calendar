@@ -379,7 +379,7 @@ void main() {
     final reviewList = find.byKey(
       const ValueKey('grid-roster-review-list'),
     );
-    final reviewScrollable = find.descendant(
+    final reviewScrollable = find.ancestor(
       of: reviewList,
       matching: find.byType(Scrollable),
     ).first;
@@ -408,7 +408,10 @@ void main() {
       160,
       scrollable: reviewScrollable,
     );
-    await tester.drag(boundsCanvas, const Offset(60, 60));
+    await tester.dragFrom(
+      tester.getTopLeft(boundsCanvas) + const Offset(20, 20),
+      const Offset(60, 60),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
 
