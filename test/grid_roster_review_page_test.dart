@@ -720,6 +720,17 @@ void main() {
     await tester.tap(regionHeading);
     await tester.pumpAndSettle();
 
+    // Select the two source regions explicitly before merging them.
+    for (final candidate in candidates) {
+      final candidateTile = find.widgetWithText(
+        CheckboxListTile,
+        candidate.id,
+      );
+      await tester.ensureVisible(candidateTile);
+      await tester.tap(candidateTile);
+      await tester.pumpAndSettle();
+    }
+
     final mergeAction = find.text('รวมพื้นที่ที่เลือกเป็นกลุ่มเดียว (2)');
     await _dragListUntilTextExists(
       tester,
