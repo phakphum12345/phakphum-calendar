@@ -780,18 +780,20 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
               content: SizedBox(
                 width: 420,
                 child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final name in names)
-                        RadioListTile<String>(
-                          value: name,
-                          groupValue: selected,
-                          title: Text(name),
-                          onChanged: (value) =>
-                              setDialogState(() => selected = value),
-                        ),
-                    ],
+                  child: RadioGroup<String>(
+                    groupValue: selected,
+                    onChanged: (value) =>
+                        setDialogState(() => selected = value),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final name in names)
+                          RadioListTile<String>(
+                            value: name,
+                            title: Text(name),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
