@@ -275,6 +275,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                   if (session.regionCandidates.isNotEmpty)
                     Card(
                       child: ExpansionTile(
+                        key: const PageStorageKey<String>(
+                          'grid-roster-source-regions',
+                        ),
                         title: const Text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)'),
                         subtitle: Text(
                           '${session.regionCandidates.length} candidate regions • '
