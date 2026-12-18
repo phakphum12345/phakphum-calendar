@@ -1743,7 +1743,7 @@ class AppController extends ChangeNotifier implements ControllerState {
 
   bool _isRosterAssignmentMarker(String value) {
     // Excel/Office commonly appends U+FE0F to emoji-style checkmarks.
-    final normalized = value.trim().replaceAll(RegExp(r'[\\uFE0E\\uFE0F]'), '');
+    final normalized = value.trim().replaceAll(RegExp(r'[\uFE0E\uFE0F]'), '');
     return const {
       '✓',
       '✔',
