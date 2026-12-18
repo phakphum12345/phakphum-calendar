@@ -53,10 +53,21 @@ void main() {
   });
 
   test('explicit personal mode imports source assignments without a target name', () {
+    const personalTemplate = ShiftTemplate(
+      id: 'personal-gen',
+      code: 'UG',
+      name: 'GEN',
+      shortName: 'GEN',
+      startTime: Duration(hours: 7, minutes: 30),
+      endTime: Duration(hours: 12),
+      color: 0xFF4527A0,
+      workingHours: 4.5,
+    );
     final result = const MonthlyRosterShiftAdapter()
         .parseForWorkersWithDiagnostics(
           reportFor('GEN'),
           targetNames: const [],
+          shiftTemplates: const [personalTemplate],
           includeAllAssignments: true,
           personalDisplayName: 'ส่วนตัว',
         );
