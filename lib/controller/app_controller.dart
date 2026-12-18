@@ -538,8 +538,12 @@ class AppController extends ChangeNotifier implements ControllerState {
   Future<void> authorizeReadAccess() async {
     await _run('ขอสิทธิ์อ่าน Google Sheets, Drive และ Calendar', () async {
       await auth.requestReadAccess();
-      if (_scheduleRepository is ConditionalScheduleWriter) {
-        await _loadCanonicalRuntimeSchedule();
+      await _loadIdentityContextForCurrentAccount(auth.account?.id);
+      if (!_scheduleContextReady) {
+        throw StateError(
+          'ยังไม่สามารถยืนยัน Schedule ของบัญชีปัจจุบันได้; '
+          'ไม่เปิดให้เขียนหรือนำเข้าจนกว่าโหลดข้อมูลสำเร็จ',
+        );
       }
       status = 'อนุญาตสิทธิ์อ่าน Google Sheets, Drive และ Calendar สำเร็จ';
       await _addAudit('auth.read', status!, true);
