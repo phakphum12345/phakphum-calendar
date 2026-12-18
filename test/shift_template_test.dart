@@ -4,8 +4,11 @@ import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/domain/repositories/shift_template_repository.dart';
 import 'package:phakphum_calendar/features/shift_templates/application/shift_template_controller.dart';
 import 'package:phakphum_calendar/features/shift_templates/infrastructure/shift_template_json_codec.dart';
+import 'package:phakphum_calendar/features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({});
   const template = ShiftTemplate(
     id: 'night',
     code: 'N',
@@ -90,6 +93,25 @@ void main() {
       expect(lunchBreak.rate, 0);
     },
   );
+
+  test('guest shift-template storage is isolated from account-local defaults', () async {
+    final accountRepository = SharedPreferencesShiftTemplateRepository();
+    final guestRepository = SharedPreferencesShiftTemplateRepository(
+      storageKeyOverride: 'shift_tools.guest_grid.shift_templates.v1',
+    );
+
+    expect(await accountRepository.save(template), isA<Success<ShiftTemplate>>());
+    expect(
+      await guestRepository.save(template.copyWith(name: 'Guest version')),
+      isA<Success<ShiftTemplate>>(),
+    );
+
+    final account = await accountRepository.findById(template.id);
+    final guest = await guestRepository.findById(template.id);
+
+    expect((account as Success<ShiftTemplate?>).value!.name, template.name);
+    expect((guest as Success<ShiftTemplate?>).value!.name, 'Guest version');
+  });
 
   test('template converts to a canonical shift type', () {
     final shift = template.toShiftType();
