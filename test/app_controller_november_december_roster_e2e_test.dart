@@ -156,6 +156,115 @@ void main() {
     },
   );
 
+  test('local file import infers a sole worker without Google sign-in', () async {
+    final scheduleRepository = InMemoryConditionalScheduleRepository();
+    final dependencies = AppDependencies(
+      syncHistoryRepository: InMemorySyncHistoryRepository(),
+      failedSyncRepository: _MemoryFailedSyncRepository(),
+      scheduleRepository: scheduleRepository,
+    );
+    final controller = AppController.demo(
+      auth: dependencies.googleAuthService,
+      settingsService: dependencies.legacySettingsService,
+      sheetsService: dependencies.legacySheetsService,
+      parser: dependencies.shiftParser,
+      alertService: dependencies.shiftAlertService,
+      calendarService: dependencies.legacyCalendarService,
+      archiveService: dependencies.driveArchiveService,
+      ownershipService: dependencies.driveOwnershipService,
+      localFileService: _FixtureLocalRosterSource(
+        LocalRosterDocument(
+          extension: 'xlsx',
+          snapshots: [_novemberDecemberSnapshot()],
+        ),
+      ),
+      scheduleRepository: dependencies.scheduleRepository,
+      shiftTemplateRepository: dependencies.shiftTemplateRepository,
+      legacyScheduleAdapter: dependencies.legacyScheduleAdapter,
+      calendarWorkflowControllerFactory: () async =>
+          dependencies.createShiftCalendarWorkflowController(
+            _MemoryCalendarSyncGateway(),
+          ),
+    );
+    scheduleRepository.seed(controller.canonicalSchedule);
+    addTearDown(controller.dispose);
+
+    expect(controller.auth.isSignedIn, isFalse);
+    await controller.importLocalRosterFile();
+    await controller.flushSchedulePersistence();
+
+    expect(controller.auth.isSignedIn, isFalse);
+    expect(
+      controller.shifts.where((shift) => !shift.generated),
+      hasLength(61),
+    );
+    expect(
+      controller.shifts
+          .where((shift) => !shift.generated)
+          .map((shift) => shift.assignedName)
+          .toSet(),
+      {'นาย ทดสอบ'},
+    );
+  });
+
+  test('personal local import converts a roster without employee rows or login', () async {
+    final scheduleRepository = InMemoryConditionalScheduleRepository();
+    final dependencies = AppDependencies(
+      syncHistoryRepository: InMemorySyncHistoryRepository(),
+      failedSyncRepository: _MemoryFailedSyncRepository(),
+      scheduleRepository: scheduleRepository,
+    );
+    final controller = AppController.demo(
+      auth: dependencies.googleAuthService,
+      settingsService: dependencies.legacySettingsService,
+      sheetsService: dependencies.legacySheetsService,
+      parser: dependencies.shiftParser,
+      alertService: dependencies.shiftAlertService,
+      calendarService: dependencies.legacyCalendarService,
+      archiveService: dependencies.driveArchiveService,
+      ownershipService: dependencies.driveOwnershipService,
+      localFileService: _FixtureLocalRosterSource(
+        LocalRosterDocument(
+          extension: 'xlsx',
+          snapshots: [
+            SheetSnapshot(
+              title: 'ตารางส่วนตัว',
+              rows: [
+                ['เวรส่วนตัว ประจำเดือน พฤศจิกายน พ.ศ. 2569'],
+                ['วันที่', 1, 2, 3, 4, 5, 6, 7],
+                ['GEN', '✓', null, '✓', null, null, null, null],
+              ],
+            ),
+          ],
+        ),
+      ),
+      scheduleRepository: dependencies.scheduleRepository,
+      shiftTemplateRepository: dependencies.shiftTemplateRepository,
+      legacyScheduleAdapter: dependencies.legacyScheduleAdapter,
+      calendarWorkflowControllerFactory: () async =>
+          dependencies.createShiftCalendarWorkflowController(
+            _MemoryCalendarSyncGateway(),
+          ),
+    );
+    scheduleRepository.seed(controller.canonicalSchedule);
+    addTearDown(controller.dispose);
+
+    expect(controller.auth.isSignedIn, isFalse);
+    expect(controller.settings.targetName, isEmpty);
+    await controller.importLocalRosterFile(personalRoster: true);
+    await controller.flushSchedulePersistence();
+
+    final imported = controller.shifts.where((shift) => !shift.generated);
+    expect(imported, hasLength(2));
+    expect(imported.map((shift) => shift.assignedName).toSet(), {'ส่วนตัว'});
+    expect(imported.map((shift) => shift.code).toSet(), {'UG'});
+    expect(imported.map((shift) => shift.start), [
+      DateTime(2026, 11, 1, 7, 30),
+      DateTime(2026, 11, 3, 7, 30),
+    ]);
+    expect(controller.auth.isSignedIn, isFalse);
+  });
+
   test('rejects Calendar sync when the Schedule changes after preview', () async {
     final scheduleRepository = InMemoryConditionalScheduleRepository();
     final dependencies = AppDependencies(
