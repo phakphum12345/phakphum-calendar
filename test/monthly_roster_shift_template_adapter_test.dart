@@ -102,6 +102,14 @@ void main() {
               date: DateTime(2026, 11, 18),
               sourceCell: 'B3',
             ),
+            MonthlyRosterAssignment(
+              sectionTitle: 'ตารางกลุ่ม',
+              rowLabel: 'สนับสนุนดึก',
+              rowIndex: 3,
+              workerName: 'ผู้ทดสอบ2',
+              date: DateTime(2026, 11, 19),
+              sourceCell: 'B4',
+            ),
           ],
         ),
       ],
@@ -114,14 +122,15 @@ void main() {
           targetNames: const ['ผู้ทดสอบ'],
           shiftTemplates: const [template],
           personalDisplayName: 'ส่วนตัว',
+          exactTargetMatch: true,
         );
 
     expect(result.convertedCount, 1);
     expect(result.unconvertedCount, 0);
     expect(result.shifts.single.assignedName, 'ส่วนตัว');
     expect(result.shifts.single.start, DateTime(2026, 11, 17, 19, 30));
-    expect(result.shifts.map((shift) => shift.sourceIdentityKey).toSet(),
-        {'B2'.toUpperCase()});
+    expect(result.shifts.single.cell, 'B2');
+  });
   });
 
   test('does not use inactive templates to convert a custom label', () {
