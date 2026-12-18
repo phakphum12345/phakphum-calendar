@@ -760,11 +760,11 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
     final sourceNames = <String, String>{};
     for (final assignment in report.assignments) {
       final display = assignment.workerName.trim().replaceAll(
-        RegExp(r'\\s+'),
+        RegExp(r'\s+'),
         ' ',
       );
       if (display.isEmpty) continue;
-      final key = display.replaceAll(RegExp(r'\\s+'), '').toLowerCase();
+      final key = display.replaceAll(RegExp(r'\s+'), '').toLowerCase();
       sourceNames.putIfAbsent(key, () => display);
     }
     final names = sourceNames.values.toList(growable: false);
