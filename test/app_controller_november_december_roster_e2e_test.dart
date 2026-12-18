@@ -3,6 +3,7 @@ import 'package:phakphum_calendar/controller/app_controller.dart';
 import 'package:phakphum_calendar/core/di/app_dependencies.dart';
 import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/schedule.dart';
+import 'package:phakphum_calendar/domain/entities/schedule_month.dart';
 import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/features/schedule/data/backend_schedule_repository.dart';
 import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
@@ -477,6 +478,138 @@ void main() {
   });
 
 
+  test('personal import does not clear an existing Schedule when a monthly section has no mapped shifts', () async {
+    final scheduleRepository = InMemoryConditionalScheduleRepository();
+    final dependencies = AppDependencies(
+      syncHistoryRepository: InMemorySyncHistoryRepository(),
+      failedSyncRepository: _MemoryFailedSyncRepository(),
+      scheduleRepository: scheduleRepository,
+      localFileService: _FixtureLocalRosterSource(
+        LocalRosterDocument(
+          extension: 'xlsx',
+          snapshots: [
+            SheetSnapshot(
+              title: 'ตารางส่วนตัว',
+              rows: [
+                ['ตารางเวรส่วนตัว พฤศจิกายน 2569'],
+                ['วันที่', 1, 2, 3, 4, 5, 6, 7],
+                ['UNKNOWN-SHIFT', '✓', null, null, null, null, null, null],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    final controller = dependencies.createAppController();
+    addTearDown(controller.dispose);
+    await controller.initialize();
+
+    final existing = controller.canonicalSchedule.copyWith(
+      months: [ScheduleMonth.empty(DateTime(2026, 11))],
+    );
+    await controller.adoptCanonicalSchedule(existing, persist: false);
+    scheduleRepository.seed(existing);
+
+    await controller.importLocalRosterFile(personalRoster: true);
+    await controller.flushSchedulePersistence();
+
+    expect(controller.monthlyRoster.sections, isNotEmpty);
+    expect(controller.monthlyRosterConversion.shifts, isEmpty);
+    expect(controller.shifts.where((shift) => !shift.generated), isEmpty);
+    expect(controller.status, contains('ตารางเดิมยังคงอยู่'));
+    expect(scheduleRepository.saved, isEmpty);
+    final stored = await scheduleRepository.findById(existing.id);
+    expect(stored, isA<Success<Schedule?>>());
+    expect((stored as Success<Schedule?>).value?.months, hasLength(1));
+  });
+
+  test('personal import normalizes emoji-style assignment marker variants', () async {
+    for (final marker in ['✔️', '☑️']) {
+      final scheduleRepository = InMemoryConditionalScheduleRepository();
+      final dependencies = AppDependencies(
+        syncHistoryRepository: InMemorySyncHistoryRepository(),
+        failedSyncRepository: _MemoryFailedSyncRepository(),
+        scheduleRepository: scheduleRepository,
+        shiftParser: _MarkerRosterParser(marker),
+        localFileService: _FixtureLocalRosterSource(
+          LocalRosterDocument(
+            extension: 'xlsx',
+            snapshots: [
+              SheetSnapshot(title: 'Legacy only', rows: [['Legacy roster']]),
+            ],
+          ),
+        ),
+      );
+      final controller = dependencies.createAppController();
+      await controller.initialize();
+
+      await controller.importLocalRosterFile(personalRoster: true);
+      await controller.flushSchedulePersistence();
+
+      expect(
+        controller.shifts.where((shift) => !shift.generated),
+        isEmpty,
+        reason: '$marker must not be treated as a worker identity',
+      );
+      expect(controller.status, contains('ตารางเดิมยังคงอยู่'));
+      expect(scheduleRepository.saved, isEmpty);
+      controller.dispose();
+    }
+  });
+
+  test('personal import filters overlapping legacy worker names exactly', () async {
+    final scheduleRepository = InMemoryConditionalScheduleRepository();
+    final ann = Shift(
+      code: 'ANN',
+      rowLabel: 'เวรเช้า',
+      assignedName: 'Ann',
+      start: DateTime(2026, 11, 1, 8),
+      end: DateTime(2026, 11, 1, 16),
+      sheetTitle: 'Legacy only',
+      cell: 'B2',
+      category: ShiftCategory.own,
+    );
+    final annette = Shift(
+      code: 'ANNETTE',
+      rowLabel: 'เวรบ่าย',
+      assignedName: 'Annette',
+      start: DateTime(2026, 11, 2, 8),
+      end: DateTime(2026, 11, 2, 16),
+      sheetTitle: 'Legacy only',
+      cell: 'B3',
+      category: ShiftCategory.own,
+    );
+    final dependencies = AppDependencies(
+      syncHistoryRepository: InMemorySyncHistoryRepository(),
+      failedSyncRepository: _MemoryFailedSyncRepository(),
+      scheduleRepository: scheduleRepository,
+      shiftParser: _OverlappingNameRosterParser([ann, annette]),
+      localFileService: _FixtureLocalRosterSource(
+        LocalRosterDocument(
+          extension: 'xlsx',
+          snapshots: [
+            SheetSnapshot(title: 'Legacy only', rows: [['Legacy roster']]),
+          ],
+        ),
+      ),
+    );
+    final controller = dependencies.createAppController();
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    await controller.updateSettings(
+      controller.settings.copyWith(targetName: 'Ann'),
+    );
+
+    await controller.importLocalRosterFile(personalRoster: true);
+    await controller.flushSchedulePersistence();
+
+    final imported = controller.shifts.where((shift) => !shift.generated);
+    expect(imported, hasLength(1));
+    expect(imported.single.code, 'ANN');
+    expect(imported.single.assignedName, 'Ann');
+    expect(imported.single.cell, 'B2');
+  });
+
   test('rejects Calendar sync when the Schedule changes after preview', () async {
     final scheduleRepository = InMemoryConditionalScheduleRepository();
     final dependencies = AppDependencies(
@@ -631,6 +764,80 @@ class _MemoryCalendarSyncGateway implements CalendarSyncGateway {
   }
 }
 
+class _MarkerRosterParser
+    implements RosterShiftParser, AllPeriodRosterShiftParser, FullRosterShiftParser {
+  _MarkerRosterParser(String marker)
+    : shift = Shift(
+        code: 'MARKER',
+        rowLabel: 'เวรเช้า',
+        assignedName: marker,
+        start: DateTime(2026, 11, 1, 8),
+        end: DateTime(2026, 11, 1, 16),
+        sheetTitle: 'Legacy only',
+        cell: 'B2',
+        category: ShiftCategory.own,
+      );
+
+  final Shift shift;
+
+  @override
+  List<Shift> parse({
+    required List<SheetSnapshot> snapshots,
+    required String targetName,
+    Iterable<String> targetAliases = const [],
+    required int year,
+    required int month,
+  }) => shift.assignedName.contains(targetName) ? [shift] : const [];
+
+  @override
+  List<Shift> parseAllPeriods({
+    required List<SheetSnapshot> snapshots,
+    required String targetName,
+    Iterable<String> targetAliases = const [],
+  }) => shift.assignedName.contains(targetName) ? [shift] : const [];
+
+  @override
+  List<Shift> parseAllWorkersAllPeriods({
+    required List<SheetSnapshot> snapshots,
+  }) => [shift];
+}
+
+class _OverlappingNameRosterParser
+    implements RosterShiftParser, AllPeriodRosterShiftParser, FullRosterShiftParser {
+  const _OverlappingNameRosterParser(this.shifts);
+
+  final List<Shift> shifts;
+
+  List<Shift> _matching(String targetName) => shifts
+      .where(
+        (shift) => shift.assignedName.toLowerCase().contains(
+          targetName.toLowerCase(),
+        ),
+      )
+      .toList(growable: false);
+
+  @override
+  List<Shift> parse({
+    required List<SheetSnapshot> snapshots,
+    required String targetName,
+    Iterable<String> targetAliases = const [],
+    required int year,
+    required int month,
+  }) => _matching(targetName);
+
+  @override
+  List<Shift> parseAllPeriods({
+    required List<SheetSnapshot> snapshots,
+    required String targetName,
+    Iterable<String> targetAliases = const [],
+  }) => _matching(targetName);
+
+  @override
+  List<Shift> parseAllWorkersAllPeriods({
+    required List<SheetSnapshot> snapshots,
+  }) => List.unmodifiable(shifts);
+}
+
 class _MixedFormatRosterParser
     implements RosterShiftParser, AllPeriodRosterShiftParser, FullRosterShiftParser {
   const _MixedFormatRosterParser(this.legacyShift);
@@ -673,7 +880,7 @@ class _MixedFormatRosterParser
 
 bool _isTestAssignmentMarker(String value) =>
     const {'✓', '✔', '☑', '☒', '✅', '✕', '✖', '×', 'x', 'X'}
-        .contains(value.trim());
+        .contains(value.trim().replaceAll(RegExp(r'[\\uFE0E\\uFE0F]'), ''));
 
 class _FixtureLocalRosterSource implements LocalRosterSource {
   const _FixtureLocalRosterSource(this.document);
