@@ -149,6 +149,8 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
                   bounds: result.observations[observationIndex].bounds,
                   confidence: result.observations[observationIndex].confidence,
                   pageIndex: page.pageIndex,
+                  coordinateSpace:
+                      'pdf_page_${page.pageIndex}_normalized_top_left',
                 ),
             ]
           : const <RosterSourceObservation>[];
