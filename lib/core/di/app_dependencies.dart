@@ -295,17 +295,18 @@ class AppDependencies {
         storageKeyOverride: 'shift_tools.guest_grid.shift_templates.v1',
       );
 
-  /// Keeps Grid template state isolated for unsigned local file imports.
-  /// Authenticated Google Sheets receives its own account-backed controller.
+  /// Uses account-backed shift rules for a signed-in user, but keeps a
+  /// separate device-local catalog for guests. The local Schedule itself
+  /// remains device-only for both identities.
   ShiftTemplateRepository get gridShiftTemplateRepository =>
-      gridImportIsLocalOnly
-      ? guestGridShiftTemplateRepository
-      : shiftTemplateRepository;
+      googleAuthService.isSignedIn
+      ? shiftTemplateRepository
+      : guestGridShiftTemplateRepository;
 
-  ShiftTemplateController Function() createGridShiftTemplateController() {
-    final repository = gridShiftTemplateRepository;
-    return () => ShiftTemplateController(repository: repository);
-  }
+  /// Resolve the current identity when the Grid review is opened, not when
+  /// the app's route table is first constructed.
+  ShiftTemplateController Function() createGridShiftTemplateController() =>
+      () => ShiftTemplateController(repository: gridShiftTemplateRepository);
 
   ShiftTemplateRepository _createDefaultShiftTemplateRepository() {
     final api = configurationDocumentApiClient;
