@@ -4290,6 +4290,18 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
                     label: const Text('Excel / CSV / ไฟล์'),
                   ),
                   OutlinedButton.icon(
+                    key: const Key('import-monthly-personal-roster-without-login'),
+                    onPressed: widget.controller.busy
+                        ? null
+                        : () => widget.perform(
+                            () => widget.controller.importLocalMonthlyRosterFile(
+                              personalRoster: true,
+                            ),
+                          ),
+                    icon: const Icon(Icons.person_outline),
+                    label: const Text('ตารางส่วนตัว'),
+                  ),
+                  OutlinedButton.icon(
                     onPressed: widget.controller.busy
                         ? null
                         : () => widget.perform(
