@@ -493,7 +493,7 @@ void main() {
               rows: [
                 ['เวรส่วนตัว ประจำเดือน พฤศจิกายน พ.ศ. 2569'],
                 ['วันที่', 1, 2, 3, 4, 5, 6, 7],
-                ['UNKNOWN-SHIFT', '✓', null, null, null, null, null, null],
+                ['GEN', '✓', null, null, null, null, null, null],
               ],
             ),
           ],
