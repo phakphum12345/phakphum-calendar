@@ -223,6 +223,58 @@ void main() {
     );
   });
 
+  test('monthly roster file review supports a personal source without Google sign-in', () async {
+    final scheduleRepository = InMemoryConditionalScheduleRepository();
+    final dependencies = AppDependencies(
+      syncHistoryRepository: InMemorySyncHistoryRepository(),
+      failedSyncRepository: _MemoryFailedSyncRepository(),
+      scheduleRepository: scheduleRepository,
+    );
+    final controller = AppController.demo(
+      auth: dependencies.googleAuthService,
+      settingsService: dependencies.legacySettingsService,
+      sheetsService: dependencies.legacySheetsService,
+      parser: dependencies.shiftParser,
+      alertService: dependencies.shiftAlertService,
+      calendarService: dependencies.legacyCalendarService,
+      archiveService: dependencies.driveArchiveService,
+      ownershipService: dependencies.driveOwnershipService,
+      localFileService: _FixtureLocalRosterSource(
+        LocalRosterDocument(
+          extension: 'xlsx',
+          snapshots: [
+            SheetSnapshot(
+              title: 'ตารางส่วนตัว',
+              rows: [
+                ['เวรส่วนตัว ประจำเดือน พฤศจิกายน พ.ศ. 2569'],
+                ['วันที่', 1, 2, 3, 4, 5, 6, 7],
+                ['GEN', '✓', null, '✓', null, null, null, null],
+              ],
+            ),
+          ],
+        ),
+      ),
+      scheduleRepository: dependencies.scheduleRepository,
+      shiftTemplateRepository: dependencies.shiftTemplateRepository,
+      legacyScheduleAdapter: dependencies.legacyScheduleAdapter,
+      calendarWorkflowControllerFactory: () async =>
+          dependencies.createShiftCalendarWorkflowController(
+            _MemoryCalendarSyncGateway(),
+          ),
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.auth.isSignedIn, isFalse);
+    expect(controller.settings.targetName, isEmpty);
+    await controller.importLocalMonthlyRosterFile(personalRoster: true);
+
+    expect(controller.auth.isSignedIn, isFalse);
+    expect(controller.monthlyRoster.sections, hasLength(1));
+    expect(controller.monthlyRoster.assignments, hasLength(2));
+    expect(controller.localSourceLabel, contains('ตารางส่วนตัว'));
+    expect(controller.status, contains('ไม่ต้องลงชื่อ Google'));
+  });
+
   test('local file import infers a sole worker without Google sign-in', () async {
     final scheduleRepository = InMemoryConditionalScheduleRepository();
     final dependencies = AppDependencies(
