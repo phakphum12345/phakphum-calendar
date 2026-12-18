@@ -1,5 +1,7 @@
 # Installation and Release Readiness
 
+> **Historical audit snapshot — 2026-12-02; not current release status.** Its main SHA and queued PR references are historical. Use [REMAINING_WORK_INDEX.md](REMAINING_WORK_INDEX.md) for the live 2026-12-18 project baseline. Build workflows and CI artifacts do not establish production installability; re-check exact current main, deployed SHA, signing, and clean-device acceptance before release decisions.
+
 - Audit date: 2026-12-02
 - Latest inspected main SHA: `568dc004229257ca4e446881395b0b69fcf33f7e` (PR #282).
 - This document distinguishes build artifacts from genuinely installable releases.
