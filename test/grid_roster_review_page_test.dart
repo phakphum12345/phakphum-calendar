@@ -296,18 +296,47 @@ void main() {
     final report = MonthlyRosterParseReport(
       sections: [
         MonthlyRosterSection(
-          title: 'Whole source sheet',
+          title: 'GEN ประจำเดือน พฤศจิกายน พ.ศ. 2569',
           headerRowIndex: 2,
           sourceSpreadsheetId: 'book-1',
           sourceSheetId: 7,
           sourceSheetTitle: 'Sheet A',
           sourceCells: [...firstCells, ...secondCells],
-          assignments: const [],
+          assignments: [
+            MonthlyRosterAssignment(
+              sectionTitle: 'GEN ประจำเดือน พฤศจิกายน พ.ศ. 2569',
+              rowLabel: 'GEN',
+              rowIndex: 3,
+              workerName: 'นาย ก',
+              date: DateTime(2026, 11, 1),
+              sourceCell: 'B4',
+              spreadsheetId: 'book-1',
+              sheetId: 7,
+              sheetTitle: 'Sheet A',
+            ),
+          ],
         ),
       ],
       warnings: const [],
       sourceSheetCount: 1,
       sourceFingerprint: 'sha256:region-split-ui',
+      imageProvenance: RosterImageProvenance(
+        sourceFileName: 'split-roster.png',
+        originalFingerprint: 'sha256:split-original',
+        croppedFingerprint: 'sha256:region-split-ui',
+        originalWidth: 1600,
+        originalHeight: 1200,
+        croppedWidth: 800,
+        croppedHeight: 600,
+        cropRectInOriginalImage: null,
+      ),
+      sourceObservations: [
+        RosterSourceObservation(
+          id: 'split-observation',
+          text: 'นาย ก',
+          bounds: RosterSourceBounds(left: .10, top: .30, right: .25, bottom: .36),
+        ),
+      ],
       regionCandidates: candidates,
     );
     final session = const GridRosterReviewSessionBuilder().build(
@@ -337,10 +366,23 @@ void main() {
           ),
           employees: const [],
           shiftTemplates: const [],
+          sourceImageBytes: Uint8List.fromList(
+            base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+            ),
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
+
+    final boundsCanvas = find.byKey(
+      const ValueKey('roster-image-cell-bounds-canvas'),
+    );
+    await tester.ensureVisible(boundsCanvas);
+    await tester.drag(boundsCanvas, const Offset(60, 60));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
 
     final regionHeading = find.text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)');
     await tester.ensureVisible(regionHeading);
@@ -374,6 +416,11 @@ void main() {
     expect(
       find.textContaining('แยกพื้นที่เป็น 2 Section แล้ว'),
       findsOneWidget,
+    );
+    expect(find.textContaining('กรอบที่ยืนยัน:'), findsNothing);
+    expect(
+      find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
+      findsWidgets,
     );
   });
 
