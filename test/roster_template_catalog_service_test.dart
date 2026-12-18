@@ -292,6 +292,108 @@ void main() {
     );
   });
 
+  test('restores a reviewed revision as a new audited revision', () async {
+    final first = await service.promoteReviewedSection(
+      section: _section(),
+      sourceFingerprint: 'source-a',
+      title: 'GEN layout',
+      explicitlyApproved: true,
+    );
+    final second = await service.promoteReviewedSection(
+      section: _section(firstShiftLabel: 'คลินิกเช้า'),
+      sourceFingerprint: 'source-b',
+      title: 'GEN layout',
+      explicitlyApproved: true,
+      existingTemplateId: first.template.id,
+    );
+    expect(second.status, RosterTemplatePromotionStatus.revised);
+    final current = second.template.current;
+
+    final restored = await service.restoreRevision(
+      templateId: first.template.id,
+      targetRevision: 1,
+      expectedCurrentRevision: current.revision,
+      expectedCurrentSemanticFingerprint: current.semanticFingerprint,
+      explicitlyApproved: true,
+    );
+
+    expect(restored.revisions, hasLength(3));
+    expect(restored.current.revision, 3);
+    expect(restored.current.layout.shiftLabels, ['เวรเช้า', 'เวรดึก']);
+    expect(restored.current.restoredFromRevision, 1);
+    expect(restored.current.createdBy, 'authenticated-user-a');
+    expect(restored.current.createdAt, DateTime.utc(2026, 12, 9, 12));
+    expect(repositories['authenticated-user-a']?.saveCount, 3);
+  });
+
+  test('organization members can read catalogs but cannot promote layouts', () async {
+    final organizationRepository = _MemoryCatalogRepository();
+    final memberService = RosterTemplateCatalogService(
+      userNamespaceProvider: () => activeUser,
+      repositoryFactory: (namespace) => repositories.putIfAbsent(
+        namespace,
+        _MemoryCatalogRepository.new,
+      ),
+      scopedRepositoryFactory: (_, _) => organizationRepository,
+      organizationMembershipsProvider: () async => const [
+        OrganizationMembership(
+          id: 'org-42',
+          name: 'Hospital',
+          slug: 'hospital',
+          employeeId: 'staff-1',
+          role: 'member',
+        ),
+      ],
+      clock: () => DateTime.utc(2026, 12, 9, 12),
+    );
+
+    await expectLater(
+      memberService.promoteReviewedSection(
+        section: _section(),
+        sourceFingerprint: 'organization-source',
+        title: 'Organization layout',
+        explicitlyApproved: true,
+        scope: const RosterTemplateScope(
+          type: RosterTemplateScopeType.organization,
+          scopeId: 'org-42',
+        ),
+      ),
+      throwsStateError,
+    );
+    expect(organizationRepository.saveCount, 0);
+  });
+
+  test('restoration rejects stale reviewed current revision without saving', () async {
+    final first = await service.promoteReviewedSection(
+      section: _section(),
+      sourceFingerprint: 'source-a',
+      title: 'GEN layout',
+      explicitlyApproved: true,
+    );
+    final second = await service.promoteReviewedSection(
+      section: _section(firstShiftLabel: 'คลินิกเช้า'),
+      sourceFingerprint: 'source-b',
+      title: 'GEN layout',
+      explicitlyApproved: true,
+      existingTemplateId: first.template.id,
+    );
+    final repository = repositories['authenticated-user-a']!;
+    final before = repository.saveCount;
+
+    await expectLater(
+      service.restoreRevision(
+        templateId: first.template.id,
+        targetRevision: 1,
+        expectedCurrentRevision: 1,
+        expectedCurrentSemanticFingerprint:
+            second.template.current.semanticFingerprint,
+        explicitlyApproved: true,
+      ),
+      throwsStateError,
+    );
+    expect(repository.saveCount, before);
+  });
+
   test('does not return or save a catalog if the account changes mid-operation', () async {
     final repository = _MemoryCatalogRepository();
     final pendingLoad = Completer<RosterTemplateCatalog>();
