@@ -145,7 +145,7 @@ class GuestGridRosterPreparationService {
   List<String> _distinctWorkerNames(Iterable<MonthlyRosterAssignment> values) {
     final byNormalized = <String, String>{};
     for (final assignment in values) {
-      final display = assignment.workerName.trim().replaceAll(RegExp(r'\\s+'), ' ');
+      final display = assignment.workerName.trim().replaceAll(RegExp(r'\s+'), ' ');
       if (display.isEmpty) continue;
       byNormalized.putIfAbsent(_normalize(display), () => display);
     }
@@ -153,7 +153,7 @@ class GuestGridRosterPreparationService {
   }
 
   String _normalize(String value) =>
-      value.trim().replaceAll(RegExp(r'\\s+'), '').toLowerCase();
+      value.trim().replaceAll(RegExp(r'\s+'), '').toLowerCase();
 
   Employee _employeeForName(String name) {
     final normalized = _normalize(name);
