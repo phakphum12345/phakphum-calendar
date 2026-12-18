@@ -170,6 +170,18 @@ void main() {
       await _selectOrganization(tester, 'admin');
 
       expect(find.text('พบ 0 Template องค์กร'), findsOneWidget);
+      final reviewList = find.byKey(
+        const ValueKey('grid-roster-review-list'),
+      );
+      await tester.scrollUntilVisible(
+        find.text('GEN layout'),
+        180,
+        scrollable: find.descendant(
+          of: reviewList,
+          matching: find.byType(Scrollable),
+        ).first,
+      );
+      await tester.pumpAndSettle();
       final saveLayout = find.text(
         'บันทึกโครงสร้างนี้เป็น Template ขององค์กร Hospital',
       );
