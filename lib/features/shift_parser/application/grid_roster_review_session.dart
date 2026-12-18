@@ -1,6 +1,7 @@
 import '../../../domain/entities/employee.dart';
 import '../../../domain/entities/shift_template.dart';
 import '../domain/monthly_roster_section.dart';
+import '../../excel_import/domain/worksheet_info.dart';
 import '../domain/roster_region_candidate.dart';
 import '../domain/grid_roster_section_context.dart';
 import '../domain/roster_source_location.dart';
@@ -57,12 +58,14 @@ class GridRosterReviewSession {
     required List<GridRosterSectionReview> sections,
     this.sourceSheetCount = 0,
     List<String> warnings = const [],
+    List<MonthlyRosterSheetScanSummary> sheetSummaries = const [],
     List<RosterSourceObservation> sourceObservations = const [],
     List<RosterRegionCandidate> regionCandidates = const [],
     this.imageProvenance,
     this.contextIsolationEnabled = false,
   }) : sections = List.unmodifiable(sections),
        warnings = List.unmodifiable(warnings),
+       sheetSummaries = List.unmodifiable(sheetSummaries),
        sourceObservations = List.unmodifiable(sourceObservations),
        regionCandidates = List.unmodifiable(regionCandidates);
 
@@ -72,6 +75,9 @@ class GridRosterReviewSession {
   final List<GridRosterSectionReview> sections;
   final int sourceSheetCount;
   final List<String> warnings;
+  /// Original worksheet visibility metadata. Hidden source remains reviewable
+  /// evidence, but is not eligible for Schedule inclusion until approved.
+  final List<MonthlyRosterSheetScanSummary> sheetSummaries;
   /// Provider geometry retained as evidence, not promoted to assignment cells.
   final List<RosterSourceObservation> sourceObservations;
   /// Source-coordinate region hypotheses; none is accepted as a context here.
@@ -188,6 +194,7 @@ class GridRosterReviewSessionBuilder {
       sections: sections,
       sourceSheetCount: report.sourceSheetCount,
       warnings: report.warnings,
+      sheetSummaries: report.sheetSummaries,
       sourceObservations: report.sourceObservations,
       regionCandidates: report.regionCandidates,
       imageProvenance: report.imageProvenance,
