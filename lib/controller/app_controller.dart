@@ -152,6 +152,9 @@ class AppController extends ChangeNotifier implements ControllerState {
 
   void _initializeDemo() {
     initialized = true;
+    // Demo controllers already own a fully materialized in-memory Schedule;
+    // they do not need the asynchronous account-context loader.
+    _scheduleContextReady = true;
     settings = AppSettings.defaults();
     final sourceShifts = [
       Shift(

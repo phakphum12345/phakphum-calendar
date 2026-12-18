@@ -21,6 +21,7 @@ void main() {
       scheduleRepository: repository,
     ).createAppController();
     addTearDown(controller.dispose);
+    await controller.initialize();
     final scheduleId = controller.canonicalSchedule.id;
 
     await controller.adoptCanonicalSchedule(

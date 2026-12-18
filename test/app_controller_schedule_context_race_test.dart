@@ -71,7 +71,7 @@ void main() {
           isA<StateError>().having(
             (error) => error.message,
             'message',
-            contains('กำลังโหลดตารางของบัญชี'),
+            contains('บัญชีปัจจุบันยังโหลดไม่ครบหรือไม่พร้อม'),
           ),
         ),
       );
