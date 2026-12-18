@@ -35,7 +35,7 @@ void main() {
     tester,
   ) async {
     final controller = _FakeShiftTemplateController(
-      migrationCandidate: const [localTemplate],
+      _migrationCandidate: const [localTemplate],
     );
     await _pumpPage(tester, controller);
 
@@ -75,8 +75,8 @@ void main() {
     tester,
   ) async {
     final controller = _FakeShiftTemplateController(
-      templates: const [localTemplate],
-      syncMetadata: _metadata(ConfigurationSyncState.conflict),
+      _templates: const [localTemplate],
+      _syncMetadata: _metadata(ConfigurationSyncState.conflict),
       remoteSnapshot: const [remoteTemplate],
     );
     await _pumpPage(tester, controller);
@@ -139,14 +139,11 @@ ConfigurationSyncMetadata _metadata(ConfigurationSyncState state) =>
 
 class _FakeShiftTemplateController extends ShiftTemplateController {
   _FakeShiftTemplateController({
-    List<ShiftTemplate> templates = const [],
-    List<ShiftTemplate> migrationCandidate = const [],
-    ConfigurationSyncMetadata? syncMetadata,
+    this._templates = const [],
+    this._migrationCandidate = const [],
+    this._syncMetadata,
     this.remoteSnapshot = const [],
-  }) : _templates = templates,
-       _migrationCandidate = migrationCandidate,
-       _syncMetadata = syncMetadata,
-       super(repository: _MemoryShiftTemplateRepository());
+  }) : super(repository: _MemoryShiftTemplateRepository());
 
   List<ShiftTemplate> _templates;
   final List<ShiftTemplate> _migrationCandidate;
