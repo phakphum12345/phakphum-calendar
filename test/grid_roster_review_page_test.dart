@@ -1674,6 +1674,9 @@ void main() {
     expect(find.text('พบจุดผิดในหัวตารางวันที่'), findsNothing);
     expect(find.textContaining('2026-11-05'), findsOneWidget);
     expect(find.textContaining('2026-11-07'), findsOneWidget);
+    // The selected source-cell geometry was for a shift assignment, not the
+    // corrected date axes. It must remain present after both corrections.
+    expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
     expect(find.text('กำหนดวันที่คอลัมน์นี้'), findsNothing);
   });
   testWidgets('reviewer can correct a vertical date row and rebuild assignments', (
