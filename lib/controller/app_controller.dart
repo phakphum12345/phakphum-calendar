@@ -1482,6 +1482,7 @@ class AppController extends ChangeNotifier implements ControllerState {
             .expand((section) => section.assignments)
             .map((assignment) => assignment.workerName),
       ]) {
+        if (_isRosterAssignmentMarker(worker)) continue;
         final normalizedWorker = _compactRosterWorkerName(worker);
         if (normalizedWorker.isNotEmpty) {
           observedWorkerNamesByKey.putIfAbsent(
@@ -1727,6 +1728,19 @@ class AppController extends ChangeNotifier implements ControllerState {
 
   String _compactRosterWorkerName(String value) =>
       value.trim().replaceAll(RegExp(r'\s+'), '').toLowerCase();
+
+  bool _isRosterAssignmentMarker(String value) => const {
+    '✓',
+    '✔',
+    '☑',
+    '☒',
+    '✅',
+    '✕',
+    '✖',
+    '×',
+    'x',
+    'X',
+  }.contains(value.trim());
 
   Future<void> loadMonthlyRoster() async {
     final sourceUrl = currentSourceUrl;
