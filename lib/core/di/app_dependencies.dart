@@ -352,7 +352,9 @@ class AppDependencies {
 
   /// Auth account state is read when a file-import route is opened, not frozen
   /// when the application dependency graph is first constructed.
-  bool get gridImportIsLocalOnly => googleAuthService.account == null;
+  /// Local files are always handled by a device-only workflow, even when
+  /// the user is signed in. Authenticated Google Sheets has its own workflow.
+  bool get gridImportIsLocalOnly => true;
   /// Uses the same configured backend origin as Schedule persistence.
   /// When no backend origin is configured, the existing local journal remains
   /// the only journal and all legacy local workflows continue unchanged.
@@ -458,8 +460,21 @@ class AppDependencies {
   }
 
   /// Creates the repository-backed Grid workbook import workflow.
-  GridRosterImportWorkflow createGridRosterImportWorkflow() {
-    final localOnly = gridImportIsLocalOnly;
+  /// Workflow for local files, OCR images, PDFs and delimited roster sources.
+  /// Its Schedule, employee directory, templates and recovery journal are
+  /// always isolated on this device and are never uploaded implicitly.
+  GridRosterImportWorkflow createGridRosterImportWorkflow() =>
+      _createGridRosterImportWorkflow(localOnly: true);
+
+  /// Authenticated workflow reserved for sources that the user explicitly
+  /// selects from Google Sheets. It stays separate even when this page was
+  /// constructed before the user signed in.
+  GridRosterImportWorkflow createAuthenticatedGridRosterImportWorkflow() =>
+      _createGridRosterImportWorkflow(localOnly: false);
+
+  GridRosterImportWorkflow _createGridRosterImportWorkflow({
+    required bool localOnly,
+  }) {
     final sharedJournalStore = SharedPreferencesScheduleKeyValueStore();
     final journalStore = localOnly
         ? NamespacedScheduleKeyValueStore(
