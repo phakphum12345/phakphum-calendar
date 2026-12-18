@@ -46,7 +46,7 @@ void main() {
     expect(find.text('เวรที่บันทึกในเครื่อง'), findsOneWidget);
     expect(find.text('ข้อมูลเดิมจะไม่ถูกลบ และจะไม่มีการย้ายจนกว่าจะยืนยัน'), findsOneWidget);
 
-    await tester.tap(find.text('ยกเลิก'));
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
     expect(controller.migrationCalls, 0);
