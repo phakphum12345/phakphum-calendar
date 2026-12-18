@@ -376,15 +376,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final reviewList = find.byKey(
-      const ValueKey('grid-roster-review-list'),
-    );
-    // ListView builds its Scrollable internally. Use that actual widget,
-    // not the ListView itself, because scrollUntilVisible casts to Scrollable.
-    final reviewScrollable = find.descendant(
-      of: reviewList,
-      matching: find.byType(Scrollable),
-    ).first;
+    // Resolve the live Scrollable for each scroll operation. The review
+    // page rebuilds lazy Section cards while date corrections are committed.
+    final reviewScrollable = find.byType(Scrollable).first;
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
     await tester.scrollUntilVisible(
       includeAssignment,
@@ -412,16 +406,10 @@ void main() {
     );
     await tester.ensureVisible(boundsCanvas);
     await tester.pumpAndSettle();
-    final boundsBox = tester.renderObject<RenderBox>(boundsCanvas);
-    final boundsGesture = await tester.startGesture(
-      boundsBox.localToGlobal(const Offset(30, 15)),
-    );
-    // Prefer a mostly horizontal drag so the ancestor vertical ListView
-    // cannot win the gesture arena before the cell-bounds editor.
-    await boundsGesture.moveTo(
-      boundsBox.localToGlobal(const Offset(260, 35)),
-    );
-    await boundsGesture.up();
+    // Start from the center of the visible canvas and draw almost
+    // horizontally. This lets the cell editor win against the page's
+    // vertical ListView while still creating a non-zero cell rectangle.
+    await tester.drag(boundsCanvas, const Offset(220, 12));
     await tester.pumpAndSettle();
     expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
 
@@ -1628,15 +1616,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final reviewList = find.byKey(
-      const ValueKey('grid-roster-review-list'),
-    );
-    // ListView builds its Scrollable internally. Use that actual widget,
-    // not the ListView itself, because scrollUntilVisible casts to Scrollable.
-    final reviewScrollable = find.descendant(
-      of: reviewList,
-      matching: find.byType(Scrollable),
-    ).first;
+    // Resolve the live Scrollable for each scroll operation. The review
+    // page rebuilds lazy Section cards while date corrections are committed.
+    final reviewScrollable = find.byType(Scrollable).first;
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
     await tester.scrollUntilVisible(
       includeAssignment,
