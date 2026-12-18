@@ -270,6 +270,13 @@ class AppDependencies {
   late final ShiftTemplateRepository shiftTemplateRepository =
       _providedShiftTemplateRepository ?? _createDefaultShiftTemplateRepository();
 
+  /// Local-only template catalog for unsigned Grid imports. This namespace is
+  /// independent from account-backed templates and is never auto-migrated.
+  late final ShiftTemplateRepository guestGridShiftTemplateRepository =
+      SharedPreferencesShiftTemplateRepository(
+        storageKeyOverride: 'shift_tools.guest_grid.shift_templates.v1',
+      );
+
   ShiftTemplateRepository _createDefaultShiftTemplateRepository() {
     final api = configurationDocumentApiClient;
     if (api == null) return SharedPreferencesShiftTemplateRepository();
