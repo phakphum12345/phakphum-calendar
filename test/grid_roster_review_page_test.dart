@@ -379,9 +379,12 @@ void main() {
     final reviewList = find.byKey(
       const ValueKey('grid-roster-review-list'),
     );
-    // Use the stable keyed viewport itself. Its descendant Scrollable can
-    // be replaced while lazy children build during a test scroll.
-    final reviewScrollable = reviewList;
+    // ListView builds its Scrollable internally. Use that actual widget,
+    // not the ListView itself, because scrollUntilVisible casts to Scrollable.
+    final reviewScrollable = find.descendant(
+      of: reviewList,
+      matching: find.byType(Scrollable),
+    ).first;
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
     await tester.scrollUntilVisible(
       includeAssignment,
@@ -1626,9 +1629,12 @@ void main() {
     final reviewList = find.byKey(
       const ValueKey('grid-roster-review-list'),
     );
-    // Use the stable keyed viewport itself. Its descendant Scrollable can
-    // be replaced while lazy children build during a test scroll.
-    final reviewScrollable = reviewList;
+    // ListView builds its Scrollable internally. Use that actual widget,
+    // not the ListView itself, because scrollUntilVisible casts to Scrollable.
+    final reviewScrollable = find.descendant(
+      of: reviewList,
+      matching: find.byType(Scrollable),
+    ).first;
     final includeAssignment = find.text('นำรายการนี้เข้า Schedule').first;
     await tester.scrollUntilVisible(
       includeAssignment,
