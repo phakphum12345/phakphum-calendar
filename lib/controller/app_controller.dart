@@ -1602,7 +1602,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       }
       final parsedMonthly = _parseMonthlyRosterSnapshots(
         document.snapshots,
-        spreadsheetId: 'local-monthly-\${document.extension}',
+        spreadsheetId: 'local-monthly-${document.extension}',
         applyPeriodFilter: false,
       );
       final allWorkerParsed = _parseAllRosterSnapshots(
@@ -1669,18 +1669,18 @@ class AppController extends ChangeNotifier implements ControllerState {
       );
       sheetTitles = document.snapshots.map((sheet) => sheet.title).toList();
       localSourceLabel = personalRoster
-          ? 'ตารางส่วนตัวจากไฟล์ .\${document.extension}'
-          : 'ไฟล์ .\${document.extension} ในเครื่อง';
+          ? 'ตารางส่วนตัวจากไฟล์ .${document.extension}'
+          : 'ไฟล์ .${document.extension} ในเครื่อง';
       lastRefresh = DateTime.now();
       final emptySheetCount = monthlyRoster.sheetSummaries
           .where((sheet) => sheet.blockCount == 0)
           .length;
       final statusSummary =
-          'สแกน \${monthlyRoster.sourceSheetCount} แท็บ • '
-          'พบ \${monthlyRoster.sections.length} บล็อก '
-          '\${monthlyRoster.assignments.length} ช่อง • '
+          'สแกน ${monthlyRoster.sourceSheetCount} แท็บ • '
+          'พบ ${monthlyRoster.sections.length} บล็อก '
+          '${monthlyRoster.assignments.length} ช่อง • '
           'แท็บไม่พบบล็อก $emptySheetCount • '
-          'ตัวอ่านอัจฉริยะกู้คืนเพิ่ม \${smartAnalysis.recoveredCount} เวร';
+          'ตัวอ่านอัจฉริยะกู้คืนเพิ่ม ${smartAnalysis.recoveredCount} เวร';
       status = personalRoster
           ? '$statusSummary • ตารางส่วนตัวจากไฟล์ในเครื่อง; ไม่ต้องลงชื่อ Google และไม่มีการอัปโหลด'
           : '$statusSummary • ไฟล์ไม่ถูกอัปโหลด';
