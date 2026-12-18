@@ -52,6 +52,22 @@ void main() {
     expect(result.shifts.single.end, DateTime(2026, 11, 18, 7, 30));
   });
 
+  test('explicit personal mode imports source assignments without a target name', () {
+    final result = const MonthlyRosterShiftAdapter()
+        .parseForWorkersWithDiagnostics(
+          reportFor('GEN'),
+          targetNames: const [],
+          includeAllAssignments: true,
+          personalDisplayName: 'ส่วนตัว',
+        );
+
+    expect(result.convertedCount, 1);
+    expect(result.unconvertedCount, 0);
+    expect(result.shifts.single.assignedName, 'ส่วนตัว');
+    expect(result.shifts.single.code, 'UG');
+    expect(result.shifts.single.start, DateTime(2026, 11, 17, 7, 30));
+  });
+
   test('does not use inactive templates to convert a custom label', () {
     final result = const MonthlyRosterShiftAdapter().parseForWorkersWithDiagnostics(
       reportFor('สนับสนุนดึก'),
