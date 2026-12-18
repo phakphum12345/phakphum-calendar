@@ -3748,7 +3748,10 @@ class AppController extends ChangeNotifier implements ControllerState {
     try {
       if (auth.account?.id != accountId) return;
       await _loadShiftTemplatesForCurrentIdentity();
-      if (auth.account?.id != accountId) return;
+      if (generation != _scheduleContextLoadGeneration ||
+          auth.account?.id != accountId) {
+        return;
+      }
       if (accountId != null &&
           _scheduleRepository is ConditionalScheduleWriter) {
         await _loadCanonicalRuntimeSchedule();
