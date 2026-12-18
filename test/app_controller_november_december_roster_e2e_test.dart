@@ -192,6 +192,19 @@ void main() {
       controller.dispose();
       backend.close();
     });
+    final guestRepository = SharedPreferencesScheduleRepository();
+    final absent = await guestRepository.findById(
+      controller.canonicalSchedule.id,
+    );
+    expect(absent, isA<Success<Schedule?>>());
+    final absentRevision = guestRepository.revisionForAbsentSchedule(
+      controller.canonicalSchedule.id,
+    );
+    expect(absentRevision, isNotNull);
+    await guestRepository.saveIfRevision(
+      controller.canonicalSchedule,
+      absentRevision!,
+    );
 
     await controller.initialize();
     expect(controller.auth.isSignedIn, isFalse);
