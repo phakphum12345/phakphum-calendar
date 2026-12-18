@@ -190,7 +190,9 @@ class GuestGridRosterPreparationService {
           .where((assignment) =>
               _normalize(assignment.workerName) == normalized)
           .toList(growable: false);
-      if (assignments.isEmpty && !section.hasBlockingDateAnomalies) continue;
+      // A date anomaly in an unrelated region must not block the personal
+      // import after the reviewer explicitly filtered that region out.
+      if (assignments.isEmpty) continue;
       sections.add(
         MonthlyRosterSection(
           title: section.title,
