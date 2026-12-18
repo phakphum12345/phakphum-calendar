@@ -18,8 +18,8 @@ import '../../domain/monthly_roster_section.dart';
 import '../../domain/grid_roster_import_provenance.dart';
 import '../../domain/grid_roster_section_context.dart';
 import '../../domain/roster_grid_axis_mapping.dart';
-import '../../domain/roster_region_candidate.dart';
 import '../../domain/normalized_cell.dart';
+import '../../domain/roster_region_candidate.dart';
 import '../../domain/roster_source_location.dart';
 import '../../domain/roster_template_catalog.dart';
 import '../../../configuration/domain/configuration_sync_metadata.dart';
@@ -908,7 +908,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         startColumn: minimum(selected.map((region) => region.startColumn)),
         endColumn: maximum(selected.map((region) => region.endColumn)),
         sourceCells: mergedCells,
-        evidence: selected.expand((region) => region.evidence).toSet().toList(),
+        evidence: {
+          ...selected.expand((region) => region.evidence),
+          'reviewer_confirmed_grouping',
+          ...selected.map((region) => 'source_region:${region.id}'),
+        }.toList(),
         blankRowGaps: selected
             .expand((region) => region.blankRowGaps)
             .toSet()
@@ -922,7 +926,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       );
       final parseRegions = [mergedRegion, ...remaining];
       final parsedSections = <MonthlyRosterSection>[];
-      final parseWarnings = <String>[];
+      final parseWarnings = <String>[
+        'ผู้ตรวจยืนยันรวม source regions: ${selected.map((region) => region.id).join(', ')}',
+      ];
       const parser = MonthlyRosterSectionParser();
       for (final region in parseRegions) {
         final parsed = parser.parse(
