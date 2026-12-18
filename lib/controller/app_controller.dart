@@ -1458,9 +1458,20 @@ class AppController extends ChangeNotifier implements ControllerState {
           ? auth.account!.displayName!.trim()
           : 'ส่วนตัว';
       final searchNames = targetResolution.targetNames;
+      // A sole worker can be inferred from the monthly scan even when the
+      // legacy reader only supports parsing one configured person. Re-run
+      // that reader with the resolved source identity so legacy-only tabs in
+      // a mixed-format workbook are not discarded.
+      final resolvedLegacyParsed = searchNames.isEmpty ||
+              configuredLegacyParsed.isNotEmpty
+          ? configuredLegacyParsed
+          : _parseRosterSnapshots(
+              document.snapshots,
+              searchNames: searchNames,
+            );
       List<Shift> legacyCandidates;
-      if (configuredLegacyParsed.isNotEmpty) {
-        legacyCandidates = configuredLegacyParsed;
+      if (resolvedLegacyParsed.isNotEmpty) {
+        legacyCandidates = resolvedLegacyParsed;
       } else if (searchNames.isNotEmpty) {
         final normalizedTargets = searchNames
             .map(_compactRosterWorkerName)
