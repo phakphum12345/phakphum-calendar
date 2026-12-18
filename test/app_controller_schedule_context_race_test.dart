@@ -171,6 +171,80 @@ void main() {
     },
   );
 
+
+  test(
+    'cancels a guest file import when identity changes while the picker is open',
+    () async {
+      const scheduleId = 'legacy-runtime';
+      final guestRepository = SharedPreferencesScheduleRepository();
+      await guestRepository.findById(scheduleId);
+      final absentRevision = guestRepository.revisionForAbsentSchedule(
+        scheduleId,
+      );
+      final guestSchedule = Schedule(
+        id: scheduleId,
+        name: 'Guest schedule',
+      );
+      final seeded = await guestRepository.saveIfRevision(
+        guestSchedule,
+        absentRevision!,
+      );
+      expect(seeded, isA<Success<Schedule>>());
+
+      final auth = _ControllableGoogleAuthService();
+      final backend = _DelayedBackendScheduleRepository();
+      final localFiles = _DelayedLocalRosterSource();
+      final controller = AppDependencies(
+        googleAuthService: auth,
+        scheduleRepository: backend,
+        localRosterFileService: localFiles,
+      ).createAppController();
+      addTearDown(() {
+        controller.dispose();
+        backend.close();
+      });
+
+      await controller.initialize();
+      final import = controller.importLocalRosterFile(personalRoster: true);
+      await localFiles.pickStarted.future.timeout(
+        const Duration(seconds: 5),
+      );
+
+      backend.delayNextAccountRead = true;
+      auth.signInAs('account-after-picker-opened');
+      await backend.accountReadStarted.future.timeout(
+        const Duration(seconds: 5),
+      );
+      backend.releaseAccountRead();
+      await backend.accountReadFinished.future.timeout(
+        const Duration(seconds: 5),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      localFiles.releaseWith(
+        const LocalRosterDocument(
+          extension: 'xlsx',
+          snapshots: [],
+        ),
+      );
+      await import;
+
+      expect(
+        controller.status,
+        contains('บัญชีเปลี่ยนระหว่างเลือกไฟล์'),
+      );
+      expect(controller.canonicalSchedule.name, 'Account schedule');
+      final guestAfterCancelledImport = await guestRepository.findById(
+        scheduleId,
+      );
+      expect(
+        (guestAfterCancelledImport as Success<Schedule?>).value?.name,
+        'Guest schedule',
+      );
+      expect(controller.localSourceLabel, isNull);
+    },
+  );
+
 }
 
 class _ControllableGoogleAuthService extends GoogleAuthService {
@@ -238,6 +312,22 @@ class _DelayedBackendScheduleRepository extends BackendScheduleRepository {
       );
     }
     return const Success<Schedule?>(null);
+  }
+}
+
+
+class _DelayedLocalRosterSource implements LocalRosterSource {
+  final Completer<void> pickStarted = Completer<void>();
+  final Completer<LocalRosterDocument?> _document = Completer<LocalRosterDocument?>();
+
+  void releaseWith(LocalRosterDocument document) {
+    _document.complete(document);
+  }
+
+  @override
+  Future<LocalRosterDocument?> pickAndRead() {
+    if (!pickStarted.isCompleted) pickStarted.complete();
+    return _document.future;
   }
 }
 

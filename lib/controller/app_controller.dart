@@ -1439,8 +1439,18 @@ class AppController extends ChangeNotifier implements ControllerState {
         'ข้อมูลของบัญชีปัจจุบันยังโหลดไม่ครบหรือไม่พร้อม กรุณาแก้ปัญหาแล้วลองนำเข้าใหม่',
       );
     }
+    final importContextGeneration = _scheduleContextLoadGeneration;
+    final importAccountId = auth.account?.id;
     await _run('เลือกและอ่านไฟล์ตารางเวรในเครื่อง', () async {
       final document = await _localFileService.pickAndRead();
+      if (importContextGeneration != _scheduleContextLoadGeneration ||
+          auth.account?.id != importAccountId ||
+          _scheduleContextLoading ||
+          !_scheduleContextReady) {
+        status =
+            'บัญชีเปลี่ยนระหว่างเลือกไฟล์; ยกเลิกการนำเข้าเพื่อป้องกันการบันทึกข้ามบัญชี';
+        return;
+      }
       if (document == null) {
         status = 'ยกเลิกการเลือกไฟล์';
         return;
@@ -1717,6 +1727,14 @@ class AppController extends ChangeNotifier implements ControllerState {
       _revisionDocuments = const [];
       _loadedRevisionCount = 0;
       timelineWarning = null;
+      if (importContextGeneration != _scheduleContextLoadGeneration ||
+          auth.account?.id != importAccountId ||
+          _scheduleContextLoading ||
+          !_scheduleContextReady) {
+        status =
+            'บัญชีเปลี่ยนระหว่างวิเคราะห์ไฟล์; ยกเลิกการบันทึกเพื่อป้องกันการเขียนข้ามบัญชี';
+        return;
+      }
       _replaceLegacyShifts(
         _alertService.addOffDutyPeriods(
           _applyReferenceRelationships(rangedParsed),
@@ -1833,8 +1851,23 @@ class AppController extends ChangeNotifier implements ControllerState {
   Future<void> importLocalMonthlyRosterFile({
     bool personalRoster = false,
   }) async {
+    if (_scheduleContextLoading || !_scheduleContextReady) {
+      throw StateError(
+        'ข้อมูลของบัญชีปัจจุบันยังโหลดไม่ครบหรือไม่พร้อม กรุณาแก้ปัญหาแล้วลองนำเข้าใหม่',
+      );
+    }
+    final importContextGeneration = _scheduleContextLoadGeneration;
+    final importAccountId = auth.account?.id;
     await _run('นำเข้าไฟล์ตารางเวรรายเดือน', () async {
       final document = await _localFileService.pickAndRead();
+      if (importContextGeneration != _scheduleContextLoadGeneration ||
+          auth.account?.id != importAccountId ||
+          _scheduleContextLoading ||
+          !_scheduleContextReady) {
+        status =
+            'บัญชีเปลี่ยนระหว่างเลือกไฟล์; ยกเลิกการอ่านเพื่อป้องกันการผสมข้อมูลข้ามบัญชี';
+        return;
+      }
       if (document == null) {
         status = 'ยกเลิกการเลือกไฟล์';
         return;
