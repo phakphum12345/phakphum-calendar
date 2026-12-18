@@ -504,7 +504,9 @@ class AppController extends ChangeNotifier implements ControllerState {
       // Account changes while a local read is in flight must not leak one
       // namespace's template set into the other namespace.
       if (generation != _shiftTemplateLoadGeneration ||
-          auth.account?.id != accountId) return;
+          auth.account?.id != accountId) {
+        return;
+      }
       switch (result) {
         case Success<List<ShiftTemplate>>(value: final templates):
           _shiftTemplates = List.unmodifiable(templates);
