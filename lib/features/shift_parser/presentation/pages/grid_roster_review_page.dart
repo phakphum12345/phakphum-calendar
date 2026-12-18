@@ -89,6 +89,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   bool _splittingRegions = false;
   bool _forceContextIsolation = false;
   final Set<String> _segmentedRegionSourceKeys = {};
+  final Set<String> _groupedRegionSourceKeys = {};
+  final Map<String, Set<String>> _selectedRegionIdsBySource = {};
   final Map<String, bool> _confirmOcrLayoutBySection = {};
   final Map<String, GridRosterOcrLayoutOrientation> _ocrOrientationBySection = {};
   final Map<String, List<String>> _ocrObservationIdsBySection = {};
@@ -279,8 +281,19 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         ),
                         children: [
                           for (final region in session.regionCandidates)
-                            ListTile(
+                            CheckboxListTile(
                               dense: true,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              value: _selectedRegionIdsBySource[
+                                    _regionSourceKey(region)
+                                  ]?.contains(region.id) ??
+                                  false,
+                              onChanged: _saving || _splittingRegions
+                                  ? null
+                                  : (selected) => _toggleRegionSelection(
+                                      region,
+                                      selected == true,
+                                    ),
                               title: Text(
                                 '${region.sheetTitle.isEmpty ? 'Sheet ${region.sheetId}' : region.sheetTitle} • ${region.id}',
                               ),
@@ -725,7 +738,27 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 const SizedBox(height: 6),
                 if (_segmentedRegionSourceKeys.contains(entry.key))
                   const Text('แยกเป็น Section อิสระแล้ว — กรุณาตรวจ Context ของแต่ละส่วน')
-                else
+                else if (_groupedRegionSourceKeys.contains(entry.key))
+                  const Text('รวมพื้นที่ที่เลือกเป็นกลุ่มแล้ว — กรุณาตรวจ Context และพิกัดต้นฉบับ')
+                else ...[
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      TextButton(
+                        onPressed: _splittingRegions || _saving
+                            ? null
+                            : () => _selectAllRegions(entry.key, entry.value),
+                        child: const Text('เลือกทั้งหมด'),
+                      ),
+                      TextButton(
+                        onPressed: _splittingRegions || _saving
+                            ? null
+                            : () => _clearRegionSelection(entry.key),
+                        child: const Text('ล้างการเลือก'),
+                      ),
+                    ],
+                  ),
                   OutlinedButton.icon(
                     onPressed: _splittingRegions || _saving
                         ? null
@@ -736,12 +769,264 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.call_split),
-                    label: const Text('ยืนยันแยกเป็น Section อิสระ'),
+                    label: const Text('ยืนยันแยกทุกพื้นที่เป็น Section'),
                   ),
+                  OutlinedButton.icon(
+                    onPressed: _splittingRegions ||
+                            _saving ||
+                            (_selectedRegionIdsBySource[entry.key]?.length ?? 0) < 2
+                        ? null
+                        : () => _mergeSelectedRegionsIntoOneSection(entry.key),
+                    icon: const Icon(Icons.merge_type),
+                    label: Text(
+                      'รวมพื้นที่ที่เลือกเป็นกลุ่มเดียว (${_selectedRegionIdsBySource[entry.key]?.length ?? 0})',
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
     ];
+  }
+
+  void _toggleRegionSelection(
+    RosterRegionCandidate region,
+    bool selected,
+  ) {
+    final sourceKey = _regionSourceKey(region);
+    final next = {...?_selectedRegionIdsBySource[sourceKey]};
+    if (selected) {
+      next.add(region.id);
+    } else {
+      next.remove(region.id);
+    }
+    setState(() {
+      if (next.isEmpty) {
+        _selectedRegionIdsBySource.remove(sourceKey);
+      } else {
+        _selectedRegionIdsBySource[sourceKey] = next;
+      }
+    });
+  }
+
+  void _selectAllRegions(
+    String sourceKey,
+    List<RosterRegionCandidate> candidates,
+  ) {
+    setState(() {
+      _selectedRegionIdsBySource[sourceKey] = {
+        for (final candidate in candidates) candidate.id,
+      };
+    });
+  }
+
+  void _clearRegionSelection(String sourceKey) {
+    setState(() => _selectedRegionIdsBySource.remove(sourceKey));
+  }
+
+  Future<void> _mergeSelectedRegionsIntoOneSection(String sourceKey) async {
+    final currentContext = _reviewContext;
+    final currentSession = currentContext.session;
+    final candidates =
+        _groupRegionCandidates(currentSession.regionCandidates)[sourceKey] ??
+        const <RosterRegionCandidate>[];
+    final selectedIds = _selectedRegionIdsBySource[sourceKey] ?? const <String>{};
+    final selected = candidates
+        .where((candidate) => selectedIds.contains(candidate.id))
+        .toList(growable: false);
+    final remaining = candidates
+        .where((candidate) => !selectedIds.contains(candidate.id))
+        .toList(growable: false);
+    if (selected.length < 2 ||
+        _groupedRegionSourceKeys.contains(sourceKey) ||
+        _segmentedRegionSourceKeys.contains(sourceKey)) {
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ยืนยันรวมพื้นที่ตาราง'),
+        content: Text(
+          'จะรวมพื้นที่ที่เลือก ${selected.length} ส่วนเป็นกลุ่มวิเคราะห์เดียว '
+          'โดยคงพิกัดเซลล์ต้นฉบับของทุกส่วน และแยกพื้นที่ที่ไม่ได้เลือกเป็น Section อิสระ '
+          'การตัดสินใจตรวจเวรในชีตนี้จะถูกล้างและต้องตรวจใหม่',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('ยกเลิก'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('ยืนยันรวมพื้นที่'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _splittingRegions = true);
+    try {
+      final first = selected.first;
+      final cellByCoordinate = <String, NormalizedCell>{};
+      for (final cell in selected.expand((region) => region.sourceCells)) {
+        final key = '${cell.sheetId}:${cell.rowIndex}:${cell.columnIndex}';
+        final existing = cellByCoordinate[key];
+        if (existing != null &&
+            (existing.text != cell.text ||
+                existing.rawValue != cell.rawValue ||
+                existing.formula != cell.formula)) {
+          throw StateError(
+            'พบ source cell ซ้ำแต่เนื้อหาไม่ตรงกันที่ ${cell.a1}; ยกเลิกการรวมเพื่อรักษาหลักฐานต้นฉบับ',
+          );
+        }
+        cellByCoordinate.putIfAbsent(key, () => cell);
+      }
+      final mergedCells = cellByCoordinate.values.toList()
+        ..sort((left, right) {
+          final rowOrder = left.rowIndex.compareTo(right.rowIndex);
+          return rowOrder != 0
+              ? rowOrder
+              : left.columnIndex.compareTo(right.columnIndex);
+        });
+      int minimum(Iterable<int> values) =>
+          values.reduce((left, right) => left < right ? left : right);
+      int maximum(Iterable<int> values) =>
+          values.reduce((left, right) => left > right ? left : right);
+      final mergedRegion = RosterRegionCandidate(
+        id: 'group:${selected.map((region) => region.id).join('+')}',
+        spreadsheetId: first.spreadsheetId,
+        spreadsheetTitle: first.spreadsheetTitle,
+        sheetId: first.sheetId,
+        sheetTitle: first.sheetTitle,
+        timeZone: first.timeZone,
+        sourceLocationKind: first.sourceLocationKind,
+        startRow: minimum(selected.map((region) => region.startRow)),
+        endRow: maximum(selected.map((region) => region.endRow)),
+        startColumn: minimum(selected.map((region) => region.startColumn)),
+        endColumn: maximum(selected.map((region) => region.endColumn)),
+        sourceCells: mergedCells,
+        evidence: selected.expand((region) => region.evidence).toSet().toList(),
+        blankRowGaps: selected
+            .expand((region) => region.blankRowGaps)
+            .toSet()
+            .toList()
+          ..sort(),
+        blankColumnGaps: selected
+            .expand((region) => region.blankColumnGaps)
+            .toSet()
+            .toList()
+          ..sort(),
+      );
+      final parseRegions = [mergedRegion, ...remaining];
+      final parsedSections = <MonthlyRosterSection>[];
+      final parseWarnings = <String>[];
+      const parser = MonthlyRosterSectionParser();
+      for (final region in parseRegions) {
+        final parsed = parser.parse(
+          ShiftParserInput(
+            spreadsheetId: region.spreadsheetId,
+            spreadsheetTitle: region.spreadsheetTitle,
+            sheetId: region.sheetId,
+            sheetTitle: region.sheetTitle,
+            timeZone: region.timeZone,
+            cells: region.sourceCells,
+            sourceLocationKind: region.sourceLocationKind,
+            sourceRegionId: region.id,
+            sourceRegionStartRow: region.startRow,
+            sourceRegionEndRow: region.endRow,
+            sourceRegionStartColumn: region.startColumn,
+            sourceRegionEndColumn: region.endColumn,
+          ),
+        );
+        if (parsed.sections.isEmpty) {
+          final details = parsed.warnings.isEmpty
+              ? 'ไม่พบ Section ที่อ่านได้'
+              : parsed.warnings.join('\\n');
+          throw StateError('กลุ่มพื้นที่ ${region.id}: $details');
+        }
+        parsedSections.addAll(parsed.sections);
+        parseWarnings.addAll(parsed.warnings);
+      }
+
+      final firstRegion = candidates.first;
+      bool belongsToSourceSheet(MonthlyRosterSection section) =>
+          (section.sourceSpreadsheetId ?? '') == firstRegion.spreadsheetId &&
+          section.sourceSheetId == firstRegion.sheetId;
+      final oldSections = currentSession.sections
+          .map((review) => review.assessment.section)
+          .where(belongsToSourceSheet)
+          .toList(growable: false);
+      if (oldSections.isEmpty) {
+        throw StateError('ไม่พบ Section เดิมของชีตที่เลือก');
+      }
+      final unaffectedSections = currentSession.sections
+          .map((review) => review.assessment.section)
+          .where((section) => !belongsToSourceSheet(section))
+          .toList(growable: false);
+      final nextSections = [...unaffectedSections, ...parsedSections];
+      final nextAssignmentIds = [
+        for (final section in nextSections)
+          for (final assignment in section.assignments)
+            GridRosterCanonicalConverter.assignmentId(
+              currentSession.sourceFingerprint,
+              assignment,
+            ),
+      ];
+      if (nextAssignmentIds.toSet().length != nextAssignmentIds.length) {
+        throw StateError(
+          'พื้นที่ที่รวมมี source identity ซ้ำกัน จึงไม่สามารถยืนยันโดยเสี่ยงนำเข้าซ้ำได้',
+        );
+      }
+      final report = MonthlyRosterParseReport(
+        sections: nextSections,
+        warnings: {...currentSession.warnings, ...parseWarnings}.toList(),
+        sourceSheetCount: currentSession.sourceSheetCount,
+        sourceFingerprint: currentSession.sourceFingerprint,
+        sourceObservations: currentSession.sourceObservations,
+        imageProvenance: currentSession.imageProvenance,
+        regionCandidates: currentSession.regionCandidates,
+      );
+      final nextSession = widget.workflow.reviewSessionBuilder.build(
+        report: report,
+        employees: widget.employees,
+        shiftTemplates: widget.shiftTemplates,
+        sourceFingerprint: currentSession.sourceFingerprint,
+        targetScheduleId: currentSession.targetScheduleId,
+        targetScheduleRevision: currentSession.targetScheduleRevision,
+        sectionContexts: _sectionContextMap(nextSections),
+        contextIsolationEnabled: true,
+      );
+      _clearReviewStateForReplacedSections(currentSession, oldSections);
+      if (!mounted) return;
+      setState(() {
+        _reviewContext = GridRosterImportReviewContext(
+          session: nextSession,
+          targetSchedule: currentContext.targetSchedule,
+          targetExisted: currentContext.targetExisted,
+          sourceRevisionId: currentContext.sourceRevisionId,
+          revisionDiff: currentContext.revisionDiff,
+        );
+        _groupedRegionSourceKeys.add(sourceKey);
+        _selectedRegionIdsBySource.remove(sourceKey);
+        _forceContextIsolation = true;
+        _splittingRegions = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'รวมพื้นที่ที่เลือกเป็นกลุ่มเดียวแล้ว และแยกพื้นที่ที่ไม่ได้เลือกอีก ${remaining.length} ส่วน — กรุณาตรวจ Context ใหม่',
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() => _splittingRegions = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('รวมพื้นที่ไม่สำเร็จ: $error')),
+      );
+    }
   }
 
   Future<void> _splitSheetIntoCandidateRegions(String sourceKey) async {
