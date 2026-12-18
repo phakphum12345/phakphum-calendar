@@ -494,7 +494,7 @@ class AppController extends ChangeNotifier implements ControllerState {
         for (final template in defaultShiftTemplates) {
           final savedResult = await repository.save(template);
           if (savedResult case Failure<ShiftTemplate>()) {
-            error ??= 'เตรียมรูปแบบเวรในอุปกรณ์ไม่สำเร็จ: \${savedResult.message}';
+            error ??= 'เตรียมรูปแบบเวรในอุปกรณ์ไม่สำเร็จ: ${savedResult.message}';
             break;
           }
         }
@@ -512,7 +512,7 @@ class AppController extends ChangeNotifier implements ControllerState {
           _shiftTemplates = List.unmodifiable(templates);
         case Failure<List<ShiftTemplate>>():
           _shiftTemplates = const [];
-          error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: \${result.message}';
+          error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: ${result.message}';
       }
       if (_parser is ShiftParser) {
         _parser = ShiftParser(shiftTemplates: _shiftTemplates);
@@ -522,7 +522,7 @@ class AppController extends ChangeNotifier implements ControllerState {
           auth.account?.id == accountId) {
         _shiftTemplates = const [];
         if (_parser is ShiftParser) _parser = ShiftParser();
-        error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: \$caught';
+        error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: $caught';
       }
     }
     notifyListeners();
