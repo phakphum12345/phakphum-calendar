@@ -19,6 +19,7 @@ import '../../domain/grid_roster_import_provenance.dart';
 import '../../domain/grid_roster_section_context.dart';
 import '../../domain/roster_grid_axis_mapping.dart';
 import '../../domain/roster_region_candidate.dart';
+import '../../domain/normalized_cell.dart';
 import '../../domain/roster_source_location.dart';
 import '../../domain/roster_template_catalog.dart';
 import '../../../configuration/domain/configuration_sync_metadata.dart';
