@@ -514,6 +514,7 @@ void main() {
     await controller.flushSchedulePersistence();
 
     expect(controller.monthlyRoster.sections, isNotEmpty);
+    expect(controller.monthlyRosterConversion.unconvertedAssignments, isNotEmpty);
     expect(controller.monthlyRosterConversion.shifts, isEmpty);
     expect(controller.shifts.where((shift) => !shift.generated), isEmpty);
     expect(controller.status, contains('ตารางเดิมยังคงอยู่'));
