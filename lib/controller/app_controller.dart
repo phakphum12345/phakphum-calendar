@@ -1472,7 +1472,9 @@ class AppController extends ChangeNotifier implements ControllerState {
           : _parseRosterSnapshots(
               document.snapshots,
               searchNames: configuredSearchNames,
-            );
+            ).where(
+              (shift) => !_isRosterAssignmentMarker(shift.assignedName),
+            ).toList(growable: false);
       final observedWorkerNamesByKey = <String, String>{};
       for (final worker in [
         ...allWorkerParsed.map((shift) => shift.assignedName),
