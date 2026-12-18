@@ -834,9 +834,13 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
               readWorksheet: controller.readAllRows,
             );
 
-      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
-      if (!mounted) return;
-      final employees = employeeDirectory.employees;
+      final reviewInput = await _prepareGridReviewInput(
+        workflow: workflow,
+        employeeRepository: employeeRepository,
+        report: reviewInput.report,
+      );
+      if (!mounted || reviewInput == null) return;
+      final employees = reviewInput.employees;
 
       templateController = templateFactory();
       await templateController.load();
@@ -874,8 +878,11 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
-            employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
-            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
+            employeeScopeSnapshot: reviewInput.scopeSnapshot,
+            validateEmployeeScopeSelection: reviewInput.scopeSnapshot == null
+                ? null
+                : _validateEmployeeScopeSelection,
+            defaultEmployeeId: reviewInput.defaultEmployeeId,
           ),
         ),
       );
@@ -1040,9 +1047,13 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
         return;
       }
 
-      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
-      if (!mounted) return;
-      final employees = employeeDirectory.employees;
+      final reviewInput = await _prepareGridReviewInput(
+        workflow: workflow,
+        employeeRepository: employeeRepository,
+        report: reviewInput.report,
+      );
+      if (!mounted || reviewInput == null) return;
+      final employees = reviewInput.employees;
 
       templateController = templateFactory();
       await templateController.load();
@@ -1080,8 +1091,11 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
-            employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
-            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
+            employeeScopeSnapshot: reviewInput.scopeSnapshot,
+            validateEmployeeScopeSelection: reviewInput.scopeSnapshot == null
+                ? null
+                : _validateEmployeeScopeSelection,
+            defaultEmployeeId: reviewInput.defaultEmployeeId,
             sourceLabel: 'OCR: ${capture.sourceFileName}',
             sourceImageBytes: capture.croppedImageBytes,
           ),
@@ -1146,9 +1160,13 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
         return;
       }
 
-      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
-      if (!mounted) return;
-      final employees = employeeDirectory.employees;
+      final reviewInput = await _prepareGridReviewInput(
+        workflow: workflow,
+        employeeRepository: employeeRepository,
+        report: reviewInput.report,
+      );
+      if (!mounted || reviewInput == null) return;
+      final employees = reviewInput.employees;
 
       templateController = templateFactory();
       await templateController.load();
@@ -1186,8 +1204,11 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
-            employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
-            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
+            employeeScopeSnapshot: reviewInput.scopeSnapshot,
+            validateEmployeeScopeSelection: reviewInput.scopeSnapshot == null
+                ? null
+                : _validateEmployeeScopeSelection,
+            defaultEmployeeId: reviewInput.defaultEmployeeId,
             sourceLabel: 'PDF: ${capture.sourceFileName}',
             pdfPageImages: {
               for (final page in capture.pageImages) page.pageIndex: page,
@@ -1236,9 +1257,13 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
 
       if (!await _ensureNoPendingRecovery(workflow) || !mounted) return;
 
-      final employeeDirectory = await _loadEmployeeDirectory(employeeRepository);
-      if (!mounted) return;
-      final employees = employeeDirectory.employees;
+      final reviewInput = await _prepareGridReviewInput(
+        workflow: workflow,
+        employeeRepository: employeeRepository,
+        report: reviewInput.report,
+      );
+      if (!mounted || reviewInput == null) return;
+      final employees = reviewInput.employees;
 
       templateController = templateFactory();
       await templateController.load();
@@ -1276,8 +1301,11 @@ class _ImportExcelPageState extends State<ImportExcelPage> {
             contextSnapshot: reviewContext,
             employees: employees,
             shiftTemplates: templates,
-            employeeScopeSnapshot: employeeDirectory.scopeSnapshot,
-            validateEmployeeScopeSelection: _validateEmployeeScopeSelection,
+            employeeScopeSnapshot: reviewInput.scopeSnapshot,
+            validateEmployeeScopeSelection: reviewInput.scopeSnapshot == null
+                ? null
+                : _validateEmployeeScopeSelection,
+            defaultEmployeeId: reviewInput.defaultEmployeeId,
           ),
         ),
       );
