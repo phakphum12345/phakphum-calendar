@@ -230,6 +230,33 @@ void main() {
     },
   );
 
+  test('local Grid file intake is isolated from the authenticated Google Sheets workflow', () {
+    final dependencies = AppDependencies.production();
+
+    final local = dependencies.createGridRosterImportWorkflow();
+    final authenticated =
+        dependencies.createAuthenticatedGridRosterImportWorkflow();
+
+    expect(local.localOnly, isTrue);
+    expect(local.sourceAnalysisClient, isNull);
+    expect(local.remoteJournalGateway, isNull);
+    expect(local.scheduleRepository, same(dependencies.guestGridScheduleRepository));
+    expect(dependencies.gridEmployeeRepository, isNot(same(dependencies.employeeRepository)));
+    expect(dependencies.gridShiftTemplateRepository, isNot(same(dependencies.shiftTemplateRepository)));
+    expect(dependencies.gridEmployeeDirectoryScopeService, isNull);
+
+    expect(authenticated.localOnly, isFalse);
+    expect(authenticated.scheduleRepository, same(dependencies.gridScheduleRepository));
+    expect(
+      authenticated.sourceAnalysisClient,
+      same(dependencies.rosterAnalysisApiClient),
+    );
+    expect(
+      authenticated.remoteJournalGateway,
+      same(dependencies.gridRosterImportJournalGateway),
+    );
+  });
+
   test('composition root constructs the production ScheduleRepository', () {
     final dependencies = AppDependencies.production();
 

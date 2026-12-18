@@ -372,6 +372,40 @@ void main() {
     );
   });
 
+  test('guest Grid Schedule namespace stays separate from account-local schedules', () async {
+    final store = InMemoryScheduleKeyValueStore();
+    final accountRepository = SharedPreferencesScheduleRepository(
+      store: store,
+    );
+    final guestRepository = SharedPreferencesScheduleRepository(
+      store: store,
+      storageKeyPrefixOverride: 'shift_tools.guest_grid.schedules.v1.',
+    );
+    final account = canonicalScheduleFixture(name: 'Account-owned');
+    final guest = canonicalScheduleFixture(name: 'Device-only');
+
+    expect(await _saveCurrentSnapshot(accountRepository, account), isA<Success<Schedule>>());
+    expect(await _saveCurrentSnapshot(guestRepository, guest), isA<Success<Schedule>>());
+
+    final accountLoaded = await accountRepository.findById(account.id);
+    final guestLoaded = await guestRepository.findById(guest.id);
+
+    expect((accountLoaded as Success<Schedule?>).value!.name, 'Account-owned');
+    expect((guestLoaded as Success<Schedule?>).value!.name, 'Device-only');
+    expect(
+      store.values.keys.any((key) => key.startsWith(
+        'shift_tools.guest_grid.schedules.v1.',
+      )),
+      isTrue,
+    );
+    expect(
+      store.values.keys.any((key) => key.startsWith(
+        SharedPreferencesScheduleRepository.storageKeyPrefix,
+      )),
+      isTrue,
+    );
+  });
+
   test('repository keys use a dedicated non-legacy prefix', () async {
     final store = InMemoryScheduleKeyValueStore();
     final repository = SharedPreferencesScheduleRepository(store: store);

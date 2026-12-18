@@ -63,12 +63,16 @@ class SharedPreferencesScheduleRepository
   SharedPreferencesScheduleRepository({
     ScheduleKeyValueStore? store,
     this.codec = const ScheduleJsonCodec(),
+    this.storageKeyPrefixOverride,
   }) : _store = store ?? SharedPreferencesScheduleKeyValueStore();
 
   static const storageKeyPrefix = 'shift_tools.canonical_schedule.v1.';
 
   final ScheduleKeyValueStore _store;
   final ScheduleJsonCodec codec;
+  final String? storageKeyPrefixOverride;
+
+  String get _keyPrefix => storageKeyPrefixOverride ?? storageKeyPrefix;
   final Map<String, String> _revisions = {};
   final Map<String, String> _absentRevisions = {};
   final Map<Schedule, String> _snapshotRevisions =
@@ -79,7 +83,7 @@ class SharedPreferencesScheduleRepository
   static final Map<String, Future<void>> _writeLocks = {};
 
   String _baseKey(String id) =>
-      '$storageKeyPrefix${base64Url.encode(utf8.encode(id)).replaceAll('=', '')}';
+      '$_keyPrefix${base64Url.encode(utf8.encode(id)).replaceAll('=', '')}';
 
   String _activeKey(String id) => '${_baseKey(id)}.active';
   String _generationKey(String id) => '${_baseKey(id)}.generation';
