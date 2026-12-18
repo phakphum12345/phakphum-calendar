@@ -416,8 +416,10 @@ void main() {
     final boundsGesture = await tester.startGesture(
       boundsBox.localToGlobal(const Offset(30, 15)),
     );
+    // Prefer a mostly horizontal drag so the ancestor vertical ListView
+    // cannot win the gesture arena before the cell-bounds editor.
     await boundsGesture.moveTo(
-      boundsBox.localToGlobal(const Offset(140, 90)),
+      boundsBox.localToGlobal(const Offset(260, 35)),
     );
     await boundsGesture.up();
     await tester.pumpAndSettle();
@@ -1804,11 +1806,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final reviewList = find.byKey(
+      const ValueKey('grid-roster-review-list'),
+    );
+    final reviewScrollable = find.descendant(
+      of: reviewList,
+      matching: find.byType(Scrollable),
+    ).first;
     final anomalyHeading = find.text('พบจุดผิดในหัวตารางวันที่');
     await tester.scrollUntilVisible(
       anomalyHeading,
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: reviewScrollable,
     );
     await tester.pumpAndSettle();
     final correction = find.byKey(
