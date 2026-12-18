@@ -196,14 +196,22 @@ void main() {
     await tester.tap(regionHeading);
     await tester.pumpAndSettle();
 
-    // Candidate regions can be selected independently before any destructive
-    // grouping/splitting decision is confirmed.
+    // Candidate tiles are lazy children of the expanded review list. Scroll
+    // the actual list until each tile is mounted before interacting with it.
+    final reviewList = find.byKey(
+      const ValueKey('grid-roster-review-list'),
+    );
     for (final candidate in candidates) {
       final candidateTile = find.widgetWithText(
         CheckboxListTile,
         candidate.id,
       );
-      await tester.ensureVisible(candidateTile);
+      await _dragListUntilTextExists(
+        tester,
+        list: reviewList,
+        target: candidateTile,
+        dragOffset: const Offset(0, -160),
+      );
       await tester.tap(candidateTile);
       await tester.pumpAndSettle();
     }
@@ -720,13 +728,19 @@ void main() {
     await tester.tap(regionHeading);
     await tester.pumpAndSettle();
 
-    // Select the two source regions explicitly before merging them.
+    // Select the two source regions explicitly before merging them. The
+    // candidate checkboxes are lazy children, so scroll until each is mounted.
     for (final candidate in candidates) {
       final candidateTile = find.widgetWithText(
         CheckboxListTile,
         candidate.id,
       );
-      await tester.ensureVisible(candidateTile);
+      await _dragListUntilTextExists(
+        tester,
+        list: reviewList,
+        target: candidateTile,
+        dragOffset: const Offset(0, -160),
+      );
       await tester.tap(candidateTile);
       await tester.pumpAndSettle();
     }
