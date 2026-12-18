@@ -2957,6 +2957,16 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           !review.sectionBlocked &&
           (!_reviewContext.session.contextIsolationEnabled ||
               review.context != null);
+      final hiddenDependencies = _hiddenSourceDependencies(review.source);
+      final hiddenSourceApproved = hiddenDependencies.every(
+        (item) => _approvedHiddenSourceParts.contains(item.key),
+      );
+      if (include && !hiddenSourceApproved) {
+        setState(() => _error =
+            'รายการ ${review.source.sourceCell} มาจากข้อมูลที่ซ่อน '
+            'กรุณาเปิดใช้ Worksheet/แถว/คอลัมน์ที่เกี่ยวข้องก่อนนำเข้า');
+        return;
+      }
       final employeeId = _selectedEmployees[sourceId];
       final templateId = _selectedTemplates[sourceId];
       if (include && (employeeId == null || employeeId.isEmpty)) {
@@ -3065,6 +3075,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       }
       decisions[sourceId] = GridRosterAssignmentDecision(
         include: include,
+        allowHiddenSource: include && hiddenDependencies.isNotEmpty &&
+            hiddenSourceApproved,
         employeeId: include ? employeeId : null,
         shiftTemplateId: templateId,
         startTime: include && hasManualTime ? manualStart : null,
