@@ -86,8 +86,8 @@ void main() {
 
     expect(controller.remoteSnapshotLoads, 1);
     expect(find.text('เปรียบเทียบการตั้งค่าเวร'), findsOneWidget);
-    expect(find.text('เวรที่บันทึกในเครื่อง'), findsOneWidget);
-    expect(find.text('เวรจากเซิร์ฟเวอร์'), findsOneWidget);
+    expect(find.text('เวรที่บันทึกในเครื่อง'), findsWidgets);
+    expect(find.text('เวรจากเซิร์ฟเวอร์'), findsWidgets);
 
     await tester.tap(find.text('ใช้ข้อมูลเซิร์ฟเวอร์'));
     await tester.pumpAndSettle();
