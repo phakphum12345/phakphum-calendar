@@ -79,6 +79,51 @@ void main() {
     expect(result.shifts.single.start, DateTime(2026, 11, 17, 7, 30));
   });
 
+  test('personal selection filters a group source before assigning the local owner', () {
+    final source = MonthlyRosterParseReport(
+      sections: [
+        MonthlyRosterSection(
+          title: 'ตารางกลุ่ม',
+          headerRowIndex: 0,
+          assignments: [
+            MonthlyRosterAssignment(
+              sectionTitle: 'ตารางกลุ่ม',
+              rowLabel: 'สนับสนุนดึก',
+              rowIndex: 1,
+              workerName: 'ผู้ทดสอบ',
+              date: DateTime(2026, 11, 17),
+              sourceCell: 'B2',
+            ),
+            MonthlyRosterAssignment(
+              sectionTitle: 'ตารางกลุ่ม',
+              rowLabel: 'สนับสนุนดึก',
+              rowIndex: 2,
+              workerName: 'บุคคลอื่น',
+              date: DateTime(2026, 11, 18),
+              sourceCell: 'B3',
+            ),
+          ],
+        ),
+      ],
+      warnings: const [],
+    );
+
+    final result = const MonthlyRosterShiftAdapter()
+        .parseForWorkersWithDiagnostics(
+          source,
+          targetNames: const ['ผู้ทดสอบ'],
+          shiftTemplates: const [template],
+          personalDisplayName: 'ส่วนตัว',
+        );
+
+    expect(result.convertedCount, 1);
+    expect(result.unconvertedCount, 0);
+    expect(result.shifts.single.assignedName, 'ส่วนตัว');
+    expect(result.shifts.single.start, DateTime(2026, 11, 17, 19, 30));
+    expect(result.shifts.map((shift) => shift.sourceIdentityKey).toSet(),
+        {'B2'.toUpperCase()});
+  });
+
   test('does not use inactive templates to convert a custom label', () {
     final result = const MonthlyRosterShiftAdapter().parseForWorkersWithDiagnostics(
       reportFor('สนับสนุนดึก'),
