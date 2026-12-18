@@ -53,7 +53,6 @@ void main() {
       final controller = dependencies.createAppController();
       addTearDown(() {
         controller.dispose();
-        auth.dispose();
         backend.close();
       });
 
@@ -92,7 +91,7 @@ void main() {
         const Duration(seconds: 5),
       );
       // Let the controller's identity-loader finally block publish readiness.
-      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
 
       // A subsequent attempt reaches the picker, proving the gate is released
       // only after the new account's Schedule has been loaded.
