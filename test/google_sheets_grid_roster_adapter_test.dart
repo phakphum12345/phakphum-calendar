@@ -3,6 +3,9 @@ import 'package:phakphum_calendar/features/google_sheets/domain/grid_range.dart'
 import 'package:phakphum_calendar/features/google_sheets/domain/sheet_cell.dart';
 import 'package:phakphum_calendar/features/google_sheets/domain/spreadsheet_snapshot.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/google_sheets_grid_roster_adapter.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_parser.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
 
 void main() {
   const adapter = GoogleSheetsGridRosterAdapter();
@@ -18,6 +21,11 @@ void main() {
     expect(report.regionCandidates.map((region) => region.sheetId).toSet(), {41, 73});
     expect(report.assignments, hasLength(2));
     expect(report.sheetSummaries.map((item) => item.sheetId), [41, 73]);
+    expect(
+      report.sheetSummaries.first.mergedRanges.map((range) => range.rangeA1),
+      ['B1:H1'],
+    );
+    expect(report.sheetSummaries.last.mergedRanges, isEmpty);
     expect(report.assignments.map((item) => item.spreadsheetId).toSet(),
         {'google-sheet-123'});
     expect(report.assignments.map((item) => item.sheetId).toSet(), {41, 73});
@@ -25,6 +33,20 @@ void main() {
     expect(report.assignments.every((item) => item.sourceUrl != null), isTrue);
     expect(report.sections.map((item) => item.sourceSheetTitle).toSet(),
         {'เวรหลัก', 'คลินิก'});
+  });
+
+
+  test('preserves Google Sheets merged ranges when worksheet parsing fails', () {
+    final report = const GoogleSheetsGridRosterAdapter(
+      sectionParser: _FailingMonthlyRosterSectionParser(),
+    ).scan(_snapshot());
+
+    expect(report.sections, isEmpty);
+    expect(report.sheetSummaries.first.warningCount, 1);
+    expect(
+      report.sheetSummaries.first.mergedRanges.map((range) => range.rangeA1),
+      ['B1:H1'],
+    );
   });
 
   test('fingerprint changes when source cell content changes', () {
@@ -199,4 +221,14 @@ String _columnName(int zeroBasedColumn) {
     value = (value - 1) ~/ 26;
   }
   return result;
+}
+
+
+class _FailingMonthlyRosterSectionParser extends MonthlyRosterSectionParser {
+  const _FailingMonthlyRosterSectionParser();
+
+  @override
+  MonthlyRosterParseReport parse(ShiftParserInput input) {
+    throw StateError('Synthetic worksheet parse failure.');
+  }
 }

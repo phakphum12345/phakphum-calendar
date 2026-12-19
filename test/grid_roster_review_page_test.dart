@@ -18,6 +18,7 @@ import 'package:phakphum_calendar/features/shift_parser/application/monthly_rost
 import 'package:phakphum_calendar/features/shift_parser/application/roster_template_catalog_service.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
+import 'package:phakphum_calendar/features/excel_import/domain/worksheet_info.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
@@ -54,6 +55,100 @@ class _MemoryTemplateCatalogRepository
 }
 
 void main() {
+  testWidgets(
+    'review page exposes exact merged ranges grouped by source worksheet',
+    (tester) async {
+      const sourceFingerprint = 'sha256:merged-range-review';
+      final report = MonthlyRosterParseReport(
+        sections: [
+          MonthlyRosterSection(
+            title: 'Merged header section',
+            headerRowIndex: 0,
+            assignments: const [],
+          ),
+        ],
+        warnings: const [],
+        sourceSheetCount: 2,
+        sourceFingerprint: sourceFingerprint,
+        sheetSummaries: [
+          MonthlyRosterSheetScanSummary(
+            sheetId: 0,
+            title: 'Roster A',
+            hidden: false,
+            blockCount: 1,
+            assignmentCount: 0,
+            warningCount: 0,
+            mergedRanges: const [
+              WorksheetMergedRangeInfo(
+                rangeA1: 'A1:B1',
+                startRowIndex: 0,
+                startColumnIndex: 0,
+                endRowIndex: 0,
+                endColumnIndex: 1,
+              ),
+              WorksheetMergedRangeInfo(
+                rangeA1: 'C3:D4',
+                startRowIndex: 2,
+                startColumnIndex: 2,
+                endRowIndex: 3,
+                endColumnIndex: 3,
+              ),
+            ],
+          ),
+          const MonthlyRosterSheetScanSummary(
+            sheetId: 1,
+            title: 'Roster B',
+            hidden: false,
+            blockCount: 0,
+            assignmentCount: 0,
+            warningCount: 0,
+          ),
+        ],
+      );
+      final session = const GridRosterReviewSessionBuilder().build(
+        report: report,
+        employees: const [],
+        shiftTemplates: const [],
+        sourceFingerprint: sourceFingerprint,
+        targetScheduleId: 'schedule-merged-range-review',
+        targetScheduleRevision: 'absent:schedule-merged-range-review',
+      );
+      final workflow = GridRosterImportWorkflow(
+        scheduleRepository: _UnusedScheduleRepository(),
+        journal: GridRosterBundleJournal(store: _MemoryStore()),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GridRosterReviewPage(
+            workflow: workflow,
+            contextSnapshot: GridRosterImportReviewContext(
+              session: session,
+              targetSchedule: Schedule(
+                id: 'schedule-merged-range-review',
+                name: 'Merged range review',
+              ),
+              targetExisted: false,
+            ),
+            employees: const [],
+            shiftTemplates: const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final heading = find.text('ช่วงเซลล์ที่ผสานจากต้นฉบับ');
+      expect(heading, findsOneWidget);
+      expect(find.textContaining('2 merged ranges'), findsOneWidget);
+      await tester.tap(heading);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Roster A'), findsOneWidget);
+      expect(find.text('A1:B1, C3:D4'), findsOneWidget);
+      expect(find.text('Roster B'), findsNothing);
+    },
+  );
+
   testWidgets('failed region split preserves the existing review decisions', (
     tester,
   ) async {
@@ -1692,6 +1787,25 @@ void main() {
       sections: [section],
       warnings: const [],
       sourceSheetCount: 1,
+      sheetSummaries: [
+        MonthlyRosterSheetScanSummary(
+          sheetId: 1,
+          title: 'X-OPD',
+          hidden: false,
+          blockCount: 1,
+          assignmentCount: 0,
+          warningCount: 0,
+          mergedRanges: const [
+            WorksheetMergedRangeInfo(
+              rangeA1: 'A1:B1',
+              startRowIndex: 0,
+              startColumnIndex: 0,
+              endRowIndex: 0,
+              endColumnIndex: 1,
+            ),
+          ],
+        ),
+      ],
       sourceFingerprint: 'sha256:orientation-ui',
     );
     final session = const GridRosterReviewSessionBuilder().build(
@@ -1726,6 +1840,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final mergedHeading = find.text('ช่วงเซลล์ที่ผสานจากต้นฉบับ');
+    await tester.ensureVisible(mergedHeading);
+    expect(mergedHeading, findsOneWidget);
+    await tester.tap(mergedHeading);
+    await tester.pumpAndSettle();
+    expect(find.text('A1:B1'), findsOneWidget);
+
     final orientationField =
         find.byType(DropdownButtonFormField<RosterGridOrientation>);
     expect(orientationField, findsOneWidget);
@@ -1738,6 +1859,8 @@ void main() {
     await tester.tap(find.text('เปลี่ยนแนววันที่และตรวจตารางใหม่'));
     await tester.pumpAndSettle();
 
+    expect(find.text('ช่วงเซลล์ที่ผสานจากต้นฉบับ'), findsOneWidget);
+    expect(find.text('A1:B1'), findsOneWidget);
     expect(find.text('ชื่อจากต้นฉบับ: Somchai Example'), findsNWidgets(7));
     expect(find.text('ชื่อจากต้นฉบับ: Somsri Example'), findsNWidgets(7));
   });

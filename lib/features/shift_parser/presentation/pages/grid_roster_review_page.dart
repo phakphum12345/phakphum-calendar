@@ -221,6 +221,37 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                       ),
                     ),
                   ),
+                  if (session.sheetSummaries.any(
+                    (summary) => summary.mergedRanges.isNotEmpty,
+                  ))
+                    Card(
+                      child: ExpansionTile(
+                        key: const PageStorageKey<String>(
+                          'grid-roster-merged-range-evidence',
+                        ),
+                        title: const Text('ช่วงเซลล์ที่ผสานจากต้นฉบับ'),
+                        subtitle: Text(
+                          '${session.sheetSummaries.fold<int>(
+                            0,
+                            (count, summary) =>
+                                count + summary.mergedRanges.length,
+                          )} merged ranges จาก Worksheet ต้นฉบับ',
+                        ),
+                        children: [
+                          for (final summary in session.sheetSummaries)
+                            if (summary.mergedRanges.isNotEmpty)
+                              ListTile(
+                                dense: true,
+                                title: Text(summary.title),
+                                subtitle: Text(
+                                  summary.mergedRanges
+                                      .map((range) => range.rangeA1)
+                                      .join(', '),
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
                   if (_reviewContext.revisionDiff != null)
                     Card(
                       child: Padding(
@@ -1007,6 +1038,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sections: nextSections,
         warnings: {...currentSession.warnings, ...parseWarnings}.toList(),
         sourceSheetCount: currentSession.sourceSheetCount,
+        sheetSummaries: currentSession.sheetSummaries,
         sourceFingerprint: currentSession.sourceFingerprint,
         sourceObservations: currentSession.sourceObservations,
         imageProvenance: currentSession.imageProvenance,
@@ -1154,6 +1186,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sections: nextSections,
         warnings: {...currentSession.warnings, ...splitWarnings}.toList(),
         sourceSheetCount: currentSession.sourceSheetCount,
+        sheetSummaries: currentSession.sheetSummaries,
         sourceFingerprint: currentSession.sourceFingerprint,
         sourceObservations: currentSession.sourceObservations,
         imageProvenance: currentSession.imageProvenance,
@@ -1340,6 +1373,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             .toList(growable: false),
         warnings: previous.session.warnings,
         sourceSheetCount: previous.session.sourceSheetCount,
+        sheetSummaries: previous.session.sheetSummaries,
         sourceObservations: previous.session.sourceObservations,
         imageProvenance: previous.session.imageProvenance,
         regionCandidates: previous.session.regionCandidates,
@@ -2196,6 +2230,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           ...parsed.warnings,
         ]),
         sourceSheetCount: currentSession.sourceSheetCount,
+        sheetSummaries: currentSession.sheetSummaries,
         sourceFingerprint: currentSession.sourceFingerprint,
         sourceObservations: currentSession.sourceObservations,
         imageProvenance: currentSession.imageProvenance,
@@ -2301,6 +2336,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sections: sections,
         warnings: _reviewContext.session.warnings,
         sourceSheetCount: _reviewContext.session.sourceSheetCount,
+        sheetSummaries: _reviewContext.session.sheetSummaries,
         sourceFingerprint: _reviewContext.session.sourceFingerprint,
         sourceObservations: _reviewContext.session.sourceObservations,
         imageProvenance: _reviewContext.session.imageProvenance,

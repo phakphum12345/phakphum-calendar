@@ -57,12 +57,14 @@ class GridRosterReviewSession {
     required List<GridRosterSectionReview> sections,
     this.sourceSheetCount = 0,
     List<String> warnings = const [],
+    List<MonthlyRosterSheetScanSummary> sheetSummaries = const [],
     List<RosterSourceObservation> sourceObservations = const [],
     List<RosterRegionCandidate> regionCandidates = const [],
     this.imageProvenance,
     this.contextIsolationEnabled = false,
   }) : sections = List.unmodifiable(sections),
        warnings = List.unmodifiable(warnings),
+       sheetSummaries = List.unmodifiable(sheetSummaries),
        sourceObservations = List.unmodifiable(sourceObservations),
        regionCandidates = List.unmodifiable(regionCandidates);
 
@@ -72,6 +74,8 @@ class GridRosterReviewSession {
   final List<GridRosterSectionReview> sections;
   final int sourceSheetCount;
   final List<String> warnings;
+  /// Per-worksheet source metadata, including merged-range coordinates.
+  final List<MonthlyRosterSheetScanSummary> sheetSummaries;
   /// Provider geometry retained as evidence, not promoted to assignment cells.
   final List<RosterSourceObservation> sourceObservations;
   /// Source-coordinate region hypotheses; none is accepted as a context here.
@@ -188,6 +192,7 @@ class GridRosterReviewSessionBuilder {
       sections: sections,
       sourceSheetCount: report.sourceSheetCount,
       warnings: report.warnings,
+      sheetSummaries: report.sheetSummaries,
       sourceObservations: report.sourceObservations,
       regionCandidates: report.regionCandidates,
       imageProvenance: report.imageProvenance,

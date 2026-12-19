@@ -77,8 +77,34 @@ void main() {
         bytes: Uint8List.fromList([1, 2, 3, 4]),
       ),
       worksheets: const [
-        WorksheetInfo(name: 'GEN', rowCount: 3, columnCount: 8),
-        WorksheetInfo(name: 'Broken', rowCount: 3, columnCount: 8),
+        WorksheetInfo(
+          name: 'GEN',
+          rowCount: 3,
+          columnCount: 8,
+          mergedRanges: [
+            WorksheetMergedRangeInfo(
+              rangeA1: 'A1:B1',
+              startRowIndex: 0,
+              startColumnIndex: 0,
+              endRowIndex: 0,
+              endColumnIndex: 1,
+            ),
+          ],
+        ),
+        WorksheetInfo(
+          name: 'Broken',
+          rowCount: 3,
+          columnCount: 8,
+          mergedRanges: [
+            WorksheetMergedRangeInfo(
+              rangeA1: 'C2:D3',
+              startRowIndex: 1,
+              startColumnIndex: 2,
+              endRowIndex: 2,
+              endColumnIndex: 3,
+            ),
+          ],
+        ),
       ],
     );
 
@@ -102,7 +128,16 @@ void main() {
     expect(report.assignments, hasLength(7));
     expect(report.sheetSummaries, hasLength(2));
     expect(report.sheetSummaries.first.assignmentCount, 7);
+    expect(
+      report.sheetSummaries.first.mergedRanges.map((range) => range.rangeA1),
+      ['A1:B1'],
+    );
     expect(report.sheetSummaries.last.warningCount, 1);
+    // Sheet metadata remains reviewable even when the row reader fails.
+    expect(
+      report.sheetSummaries.last.mergedRanges.map((range) => range.rangeA1),
+      ['C2:D3'],
+    );
     expect(report.warnings, hasLength(1));
     expect(report.assignments.first.spreadsheetId, isEmpty);
     expect(report.assignments.first.sourceUrl, isNull);

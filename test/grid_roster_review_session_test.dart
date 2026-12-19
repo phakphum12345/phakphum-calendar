@@ -8,6 +8,7 @@ import 'package:phakphum_calendar/features/shift_parser/application/monthly_rost
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_section_context.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_region_candidate.dart';
+import 'package:phakphum_calendar/features/excel_import/domain/worksheet_info.dart';
 
 void main() {
   const builder = GridRosterReviewSessionBuilder();
@@ -44,6 +45,60 @@ void main() {
     expect(session.requiresHumanReview, isTrue);
     expect(session.canCommit, isFalse);
     expect(session.assignments.single.canCommit, isFalse);
+  });
+
+  test('carries immutable worksheet merged-range evidence into review session', () {
+    final base = _report();
+    final summary = MonthlyRosterSheetScanSummary(
+      sheetId: 3,
+      title: 'Merged headers',
+      hidden: false,
+      blockCount: 1,
+      assignmentCount: 2,
+      warningCount: 0,
+      mergedRanges: const [
+        WorksheetMergedRangeInfo(
+          rangeA1: 'A1:B1',
+          startRowIndex: 0,
+          startColumnIndex: 0,
+          endRowIndex: 0,
+          endColumnIndex: 1,
+        ),
+        WorksheetMergedRangeInfo(
+          rangeA1: 'C3:D4',
+          startRowIndex: 2,
+          startColumnIndex: 2,
+          endRowIndex: 3,
+          endColumnIndex: 3,
+        ),
+      ],
+    );
+    final report = MonthlyRosterParseReport(
+      sections: base.sections,
+      warnings: base.warnings,
+      sourceSheetCount: 4,
+      sheetSummaries: [summary],
+    );
+
+    final session = builder.build(
+      report: report,
+      employees: [_employee],
+      shiftTemplates: const [],
+      sourceFingerprint: 'source-merged-ranges',
+      targetScheduleId: 'schedule-merged-ranges',
+      targetScheduleRevision: 'revision-merged-ranges',
+    );
+
+    expect(session.sheetSummaries, hasLength(1));
+    expect(
+      session.sheetSummaries.single.mergedRanges
+          .map((range) => range.rangeA1),
+      ['A1:B1', 'C3:D4'],
+    );
+    expect(
+      () => session.sheetSummaries.add(summary),
+      throwsUnsupportedError,
+    );
   });
 
   test('preserves unaccepted source region candidates in the review snapshot', () {
