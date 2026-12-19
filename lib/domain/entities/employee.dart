@@ -11,6 +11,10 @@ class Employee {
     required this.position,
     this.alternateNames = '',
     this.active = true,
+    this.organizationDepartmentId,
+    this.organizationDepartmentCode,
+    this.organizationDepartmentName,
+    this.organizationDepartmentIsActive,
   });
 
   final String id;
@@ -25,6 +29,19 @@ class Employee {
   /// Kept as text so the immutable entity remains const-constructible.
   final String alternateNames;
   final bool active;
+
+  /// Organization department identity supplied by the currently authorized
+  /// membership snapshot. It is deliberately transient and is not serialized
+  /// into the personal/organization employee-directory document.
+  final String? organizationDepartmentId;
+  final String? organizationDepartmentCode;
+  final String? organizationDepartmentName;
+  final bool? organizationDepartmentIsActive;
+
+  /// Uses the server department UUID when an organization membership mapping
+  /// was explicitly resolved; otherwise retains the local department key.
+  String get departmentScopeId =>
+      organizationDepartmentId ?? department.id;
 
   List<String> get aliases => List.unmodifiable(
     alternateNames
@@ -44,6 +61,10 @@ class Employee {
     String? position,
     String? alternateNames,
     bool? active,
+    String? organizationDepartmentId,
+    String? organizationDepartmentCode,
+    String? organizationDepartmentName,
+    bool? organizationDepartmentIsActive,
   }) {
     return Employee(
       id: id ?? this.id,
@@ -55,6 +76,14 @@ class Employee {
       position: position ?? this.position,
       alternateNames: alternateNames ?? this.alternateNames,
       active: active ?? this.active,
+      organizationDepartmentId:
+          organizationDepartmentId ?? this.organizationDepartmentId,
+      organizationDepartmentCode:
+          organizationDepartmentCode ?? this.organizationDepartmentCode,
+      organizationDepartmentName:
+          organizationDepartmentName ?? this.organizationDepartmentName,
+      organizationDepartmentIsActive:
+          organizationDepartmentIsActive ?? this.organizationDepartmentIsActive,
     );
   }
 

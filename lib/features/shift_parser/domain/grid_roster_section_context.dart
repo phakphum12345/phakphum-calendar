@@ -7,8 +7,10 @@ enum GridRosterCalendarSystem {
 }
 
 /// Explicitly scopes calendar, staff identity and shift definitions to one
-/// discovered source section. IDs are references to the user's local records;
-/// no values are inferred from another section.
+/// discovered source section. Employee and template IDs reference local records.
+/// [departmentId] is a separate department boundary key: a server UUID resolved
+/// from an authorized organization membership snapshot, or a local department
+/// ID for a personal directory. No code/name-based inference is performed.
 class GridRosterSectionContext {
   const GridRosterSectionContext({
     required this.id,
@@ -17,6 +19,8 @@ class GridRosterSectionContext {
     required this.calendarSystem,
     required this.timeZone,
     this.calendarId,
+    this.departmentId,
+    this.usesOrganizationDepartmentIds = false,
   });
 
   final String id;
@@ -25,6 +29,11 @@ class GridRosterSectionContext {
   final GridRosterCalendarSystem calendarSystem;
   final String timeZone;
   final String? calendarId;
+  final String? departmentId;
+
+  /// True when [departmentId] is a server-owned organization UUID. This keeps
+  /// local department keys in a separate identity namespace.
+  final bool usesOrganizationDepartmentIds;
 
   static String idFor(MonthlyRosterSection section) {
     return [
