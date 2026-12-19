@@ -653,6 +653,13 @@ class XlsxWorkbookMetadataReader {
           );
           continue;
         }
+        if (!entries.containsKey('__part__/$partName')) {
+          ambiguousIds.add(id);
+          warnings.add(
+            'Drawing part $drawingPartName ของ Worksheet "$worksheetName" อ้าง media part $partName ที่ไม่มีอยู่ใน package; media provenance คงเป็น unknown',
+          );
+          continue;
+        }
         if (relationships.containsKey(id)) {
           relationships.remove(id);
           ambiguousIds.add(id);
