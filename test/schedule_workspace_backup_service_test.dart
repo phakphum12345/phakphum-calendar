@@ -5,6 +5,7 @@ import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/schedule.dart';
 import 'package:phakphum_calendar/domain/repositories/conditional_schedule_deleter.dart';
 import 'package:phakphum_calendar/domain/repositories/conditional_schedule_writer.dart';
+import 'package:phakphum_calendar/domain/repositories/conditional_schedule_tombstone_writer.dart';
 import 'package:phakphum_calendar/domain/repositories/schedule_collection_reader.dart';
 import 'package:phakphum_calendar/domain/repositories/schedule_revision_source.dart';
 import 'package:phakphum_calendar/features/schedule/data/schedule_workspace_backup_service.dart';
