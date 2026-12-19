@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../../../core/result/result.dart';
+import '../../../../domain/entities/department.dart';
 import '../../../../domain/entities/employee.dart';
 import '../../../../domain/entities/schedule.dart';
 import '../../../../domain/entities/shift_template.dart';
@@ -82,6 +83,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, String> _dateAnomalyChoices = {};
   final Map<String, bool> _sectionContextEnabled = {};
   final Map<String, Set<String>> _sectionEmployeeIds = {};
+  final Map<String, String?> _sectionDepartmentIds = {};
   final Map<String, Set<String>> _sectionShiftTemplateIds = {};
   final Map<String, GridRosterCalendarSystem> _sectionCalendarSystems = {};
   final Map<String, String> _sectionTimeZones = {};
@@ -1246,6 +1248,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
 
     _sectionContextEnabled.removeWhere((key, _) => contextIds.contains(key));
     _sectionEmployeeIds.removeWhere((key, _) => contextIds.contains(key));
+    _sectionDepartmentIds.removeWhere((key, _) => contextIds.contains(key));
     _sectionShiftTemplateIds.removeWhere((key, _) => contextIds.contains(key));
     _sectionCalendarSystems.removeWhere((key, _) => contextIds.contains(key));
     _sectionTimeZones.removeWhere((key, _) => contextIds.contains(key));
@@ -1296,6 +1299,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         calendarId: _sectionCalendarIds[id]?.trim().isEmpty == true
             ? null
             : _sectionCalendarIds[id]?.trim(),
+        departmentId: _sectionDepartmentIds[id],
       );
     }
     return contexts;
@@ -1891,6 +1895,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     final id = _sectionContextKey(source);
     final enabled = _sectionContextEnabled[id] ?? false;
     final employeeIds = _sectionEmployeeIds[id] ?? const <String>{};
+    final departmentId = _sectionDepartmentIds[id];
+    final departments = <String, Department>{
+      for (final employee in widget.employees.where((item) => item.active))
+        employee.department.id: employee.department,
+    }.values.toList()..sort((left, right) => left.name.compareTo(right.name));
     final sourceLabels = <String>{
       ...source.rosterRows.map((row) => _normalizeShiftLabel(row.label)),
       ...source.assignments.map((assignment) =>
@@ -1959,6 +1968,45 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 }),
               ),
               const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                key: ValueKey('context-department-$id'),
+                initialValue: departmentId ?? '',
+                decoration: const InputDecoration(
+                  labelText: 'แผนก/หน่วยงานของ Section',
+                  helperText: 'จำกัดรายชื่อบุคลากรใน Section นี้ตามแผนกที่เลือก',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  const DropdownMenuItem(
+                    value: '',
+                    child: Text('ไม่ระบุแผนก'),
+                  ),
+                  for (final department in departments)
+                    DropdownMenuItem(
+                      value: department.id,
+                      child: Text('${department.code} — ${department.name}'),
+                    ),
+                ],
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() {
+                        final selectedDepartmentId =
+                            value == null || value.isEmpty ? null : value;
+                        _sectionDepartmentIds[id] = selectedDepartmentId;
+                        final selectedEmployeeIds = {
+                          ...(_sectionEmployeeIds[id] ?? const <String>{}),
+                        };
+                        selectedEmployeeIds.removeWhere((employeeId) =>
+                            !widget.employees.any((employee) =>
+                                employee.active &&
+                                employee.id == employeeId &&
+                                (selectedDepartmentId == null ||
+                                    employee.department.id == selectedDepartmentId)));
+                        _sectionEmployeeIds[id] = selectedEmployeeIds;
+                        _refreshSectionContexts();
+                      }),
+              ),
+              const SizedBox(height: 8),
               TextFormField(
                 key: ValueKey('context-calendar-id-$id'),
                 initialValue: _sectionCalendarIds[id] ?? '',
@@ -1975,8 +2023,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               ),
               const SizedBox(height: 8),
               Text('บุคลากรที่อนุญาตใน Section นี้', style: Theme.of(context).textTheme.titleSmall),
-              for (final employee in widget.employees.where((item) => item.active))
+              for (final employee in widget.employees.where((item) =>
+                  item.active &&
+                  (departmentId == null || item.department.id == departmentId)))
                 CheckboxListTile(
+                  key: ValueKey('context-employee-$id-${employee.id}'),
                   dense: true, contentPadding: EdgeInsets.zero,
                   value: employeeIds.contains(employee.id),
                   title: Text(employee.displayName),
