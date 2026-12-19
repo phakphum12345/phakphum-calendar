@@ -699,7 +699,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/data/pdf_roster_page_rasterizer.dart` | 3414 | `32dae774e9e1653c155ac2a8a7031db2502e6f7b0af5f380535a4fffab53573c` |
 | `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 8172 | `ead35bbdc86f363638f3ea0fd9549bb397cada4fd7d2eb2eb59fee57653a585a` |
 | `lib/features/excel_import/data/spreadsheet_ownership_verifier.dart` | 883 | `da7261193fac4bc1b8d6b555d27f75f684a02562d47efd9e6577731fa07fac0f` |
-| `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 57166 | `f275e27e5797c4372b96a1d74aae9574fbf8dd79d6de734c0045d8acbf0250ca` |
+| `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 57121 | `fe368a237a6c640636915b7a2b3f90f14d998486f0d629430d22b3f96159d589` |
 | `lib/features/excel_import/domain/column_mapping.dart` | 2759 | `60f6b1a490866acdbd980e6d60c7042ae57de3d2d73f71ea9fd2b083842fed9a` |
 | `lib/features/excel_import/domain/excel_cell.dart` | 772 | `092d85f3b54ca40021978e0d0d5be857850add6f3deace7a14fee81e50411f1a` |
 | `lib/features/excel_import/domain/excel_row.dart` | 283 | `c98f2f9c94dcd2e201173bffb204a91d55e3966a4e2b7b02f31cc50aec69aed6` |
@@ -1123,7 +1123,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/empty_roster_sync_diagnostic_test.dart` | 1932 | `fc039ac95dcc56811b4eeb4c4128b0962fe88a68865c88964ff24c497b74bcea` |
 | `test/excel_import_controller_test.dart` | 6603 | `08b1dab47802ddfe428b46f264bd30150561b79650a43497d2f007860bf96ab6` |
 | `test/excel_preview_table_test.dart` | 2584 | `784f34f60f3d54d29b645128ed9f6c5ba8c9fa6c870f5f532a0c0137c91b9b82` |
-| `test/excel_reader_service_test.dart` | 43910 | `2501b932865db0bf497a8925bcd19aa28d61c12c781895fbc37decca805a814a` |
+| `test/excel_reader_service_test.dart` | 43907 | `f1fddb0a4fc510777a6c289d8a8b29d88ba3aebb68a7d696eae24f90e601c00a` |
 | `test/features/backend_employee_repository_test.dart` | 11805 | `dd2df8fdf29274d648a9692abe827e3c4b2292c93e965213f63a33d049ba3db2` |
 | `test/features/backend_organization_employee_repository_test.dart` | 9626 | `7ce9ab9b9c32e76927c199d77fc09a8c6dfb567ba77977fc62b17f64183c8bc3` |
 | `test/features/backend_roster_template_catalog_repository_test.dart` | 18762 | `38504059ad1a173c1d004f50a95f9484bdb3e785154a0d2c0ec9beffc95ff577` |

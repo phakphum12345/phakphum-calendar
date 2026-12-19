@@ -3358,8 +3358,8 @@
     },
     {
       "path": "lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart",
-      "size": 57166,
-      "sha256": "f275e27e5797c4372b96a1d74aae9574fbf8dd79d6de734c0045d8acbf0250ca"
+      "size": 57121,
+      "sha256": "fe368a237a6c640636915b7a2b3f90f14d998486f0d629430d22b3f96159d589"
     },
     {
       "path": "lib/features/excel_import/domain/column_mapping.dart",
@@ -5478,8 +5478,8 @@
     },
     {
       "path": "test/excel_reader_service_test.dart",
-      "size": 43910,
-      "sha256": "2501b932865db0bf497a8925bcd19aa28d61c12c781895fbc37decca805a814a"
+      "size": 43907,
+      "sha256": "f1fddb0a4fc510777a6c289d8a8b29d88ba3aebb68a7d696eae24f90e601c00a"
     },
     {
       "path": "test/features/backend_employee_repository_test.dart",
