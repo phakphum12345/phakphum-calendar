@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\NotificationDeliveryController;
 use App\Http\Controllers\Api\V1\NotificationPreferencesController;
 use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Controllers\Api\V1\OrganizationDepartmentController;
 use App\Http\Controllers\Api\V1\RosterAnalysisController;
 use App\Http\Controllers\Api\V1\ScheduleController;
 use App\Http\Controllers\Api\V1\ScheduleImportJournalController;
@@ -204,6 +205,15 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/organizations/{organizationId}/members', [OrganizationController::class, 'members'])
             ->whereUuid('organizationId')
             ->name('api.v1.organizations.members');
+        Route::get('/organizations/{organizationId}/departments', [OrganizationDepartmentController::class, 'index'])
+            ->whereUuid('organizationId')
+            ->name('api.v1.organizations.departments.index');
+        Route::post('/organizations/{organizationId}/departments', [OrganizationDepartmentController::class, 'store'])
+            ->whereUuid('organizationId')
+            ->name('api.v1.organizations.departments.store');
+        Route::patch('/organizations/{organizationId}/departments/{departmentId}', [OrganizationDepartmentController::class, 'update'])
+            ->whereUuid('organizationId')->whereUuid('departmentId')
+            ->name('api.v1.organizations.departments.update');
         Route::get('/organizations/{organizationId}/membership-audit', [OrganizationController::class, 'membershipAudit'])
             ->whereUuid('organizationId')
             ->name('api.v1.organizations.membership-audit');
@@ -220,6 +230,9 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/organizations/{organizationId}/members', [OrganizationController::class, 'addMember'])
             ->whereUuid('organizationId')
             ->name('api.v1.organizations.members.store');
+        Route::put('/organizations/{organizationId}/members/{userId}/department', [OrganizationDepartmentController::class, 'updateMemberDepartment'])
+            ->whereUuid('organizationId')->whereNumber('userId')
+            ->name('api.v1.organizations.members.department.update');
         Route::patch('/organizations/{organizationId}/members/{userId}', [OrganizationController::class, 'updateMemberRole'])
             ->whereUuid('organizationId')
             ->whereNumber('userId')

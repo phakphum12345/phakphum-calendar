@@ -122,6 +122,12 @@ class OrganizationController
 
             $members = DB::table('organization_memberships as memberships')
                 ->join('users', 'users.id', '=', 'memberships.user_id')
+                ->leftJoin(
+                    'organization_departments as departments',
+                    'departments.id',
+                    '=',
+                    'memberships.department_id',
+                )
                 ->where('memberships.organization_id', $organizationId)
                 ->where('memberships.status', 'active')
                 ->orderBy('users.name')
@@ -130,8 +136,26 @@ class OrganizationController
                     'users.name',
                     'users.email',
                     'memberships.employee_id',
+                    'memberships.department_id',
+                    'departments.code as department_code',
+                    'departments.name as department_name',
+                    'departments.is_active as department_is_active',
                     'memberships.role',
                     'memberships.status',
+                ])
+                ->map(static fn (object $member): array => [
+                    'user_id' => (string) $member->user_id,
+                    'name' => $member->name,
+                    'email' => $member->email,
+                    'employee_id' => $member->employee_id,
+                    'department_id' => $member->department_id,
+                    'department_code' => $member->department_code,
+                    'department_name' => $member->department_name,
+                    'department_is_active' => $member->department_is_active === null
+                        ? null
+                        : (bool) $member->department_is_active,
+                    'role' => $member->role,
+                    'status' => $member->status,
                 ]);
 
             return response()->json(['data' => $members]);
