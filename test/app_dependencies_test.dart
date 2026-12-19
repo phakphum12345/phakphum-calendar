@@ -183,7 +183,22 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(gridAnalysisButton);
-      await tester.pumpAndSettle();
+      Future<void> pumpUntilVisible(Finder target) async {
+        for (var attempt = 0;
+            attempt < 240 && target.evaluate().isEmpty;
+            attempt++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(
+          target,
+          findsOneWidget,
+          reason: 'Expected the asynchronous Grid import flow to reach $target.',
+        );
+      }
+
+      await pumpUntilVisible(
+        find.text('ประเภทตารางจากไฟล์ในอุปกรณ์'),
+      );
 
       final activeImportPage =
           tester.widget<ImportExcelPage>(find.byType(ImportExcelPage));
@@ -207,7 +222,7 @@ void main() {
       expect(auth.initializeCalls, 1);
 
       await tester.tap(find.text('ตารางส่วนตัว'));
-      await tester.pumpAndSettle();
+      await pumpUntilVisible(find.text('ตรวจสอบตารางเวรแบบ Grid'));
 
       expect(find.text('ตรวจสอบตารางเวรแบบ Grid'), findsOneWidget);
       final guestEmployees = await dependencies.gridEmployeeRepository.findAll(
@@ -271,7 +286,7 @@ void main() {
       expect(commitButton, findsOneWidget);
       await tester.ensureVisible(commitButton);
       await tester.tap(commitButton);
-      await tester.pumpAndSettle();
+      await pumpUntilVisible(find.text('บันทึกตารางเวรจาก Grid แล้ว'));
 
       expect(find.byType(GridRosterReviewPage), findsNothing);
       expect(find.text('บันทึกตารางเวรจาก Grid แล้ว'), findsOneWidget);
