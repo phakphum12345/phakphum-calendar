@@ -741,7 +741,9 @@ void main() {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     final provenance = json['provenance']! as Map<String, Object?>;
     final assignments = provenance['assignments']! as List<Object?>;
-    (assignments.single! as Map<String, Object?>).remove('assignmentDate');
+    for (final assignment in assignments) {
+      (assignment! as Map<String, Object?>).remove('assignmentDate');
+    }
 
     expect(
       () => codec.decode(jsonEncode(json)),
