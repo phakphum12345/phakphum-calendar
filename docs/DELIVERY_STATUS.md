@@ -158,3 +158,13 @@ The following is an exact-head CI/review snapshot, not a release acceptance stat
 - #441 exact head `4419ef39da74402ecb246a126f269ab3313c5e50`: platform builds observed successful; Auto Detect CI, Dependency Security and Pull Request Gate remained queued / running.
 - #442 exact head `cb193dba53660cbacb3cde4a59ec690355505a93`: validation matrix still running; no failure was observed at the latest poll.
 - These observations are repository CI only. They do not prove production deployment, Laravel database acceptance, live Google Calendar write/read-back, real notification display, original-source import acceptance or signed installation.
+
+## Follow-up repair checkpoint — 2026-12-19
+
+- #442 failure analysis: previous exact head `cb193dba53660cbacb3cde4a59ec690355505a93` had 1,486 tests passed, 1 failed and 1 skipped. The sole failure was the exact one-line semantics-label finder at `grid_roster_review_page_test.dart:143`; the responsive page wraps the label with 2x text scaling at 360px. The finder now matches whitespace/newline wrapping. Current head `e5e004248df4af15ffabb0a1e4653521390fa88f` has a new 13-workflow matrix, all queued/pending at the latest poll.
+- #444 current head `d17dd57fbb7b65b4984115a29c8723153bc08f72`: fail-closed path-root traversal fix plus cross-type duplicate `.rels` relationship-ID checks and regression tests; all 13 exact-head workflows queued/pending at the latest poll.
+- #445 current head `90b0ebb4078e52d1dbdd9d306a249510b0946de5`: backup artifact split and exact tombstone matching during preview/restore, with regression tests for different destination tombstones and retry verification; all 13 exact-head workflows queued/pending at the latest poll.
+- #440 and #441 each had 10 successes and 3 active/queued jobs (Dependency Security, Pull Request Gate, Auto Detect CI); neither had a failing job at the latest poll.
+- #443's preceding head `6e78cf1ac0490a87c916628087679001aa5acc2c` still had 4 queued/pending documentation/security runs. This update will produce a new docs head and new exact-head validation.
+- #415 remains blocked with `action_required` on all 14 workflows; no job execution has occurred for its current head.
+- These are repository CI facts only. No production deployment, Google Calendar live write/read-back, Laravel production database, real push notification, signed release or clean-device installation is inferred.
