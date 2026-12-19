@@ -869,3 +869,11 @@ This checkpoint supersedes the earlier 12:40 ICT snapshot for current PR heads. 
 - PR #444 exact head `d17dd57fbb7b65b4984115a29c8723153bc08f72`: Dart Format Baseline Audit success; platform builds/tests and Gate still in progress/queued at last poll.
 - PR #446 clean department identity + responsive review replacement: exact head `5bf9edba5960e034b9006b8653beba6930167192`, 10 intended changed files and 12 workflows queued/pending. Old #441/#442 closed as superseded.
 - Current main `8ed377d73ccb8355251712b11db19dae1194b85b`; post-merge main workflows after #440 merge remain queued/pending.
+
+## Latest workstream delta — 2026-12-19
+
+- PR #446 clean department identity/review branch advanced to `10223d31bc59954dce0f0913f2dba25d85384e2c`. Its previous test file was 5,083 lines and contained duplicated/broken test sections; it has been rebuilt from the main baseline (2,466 lines) plus one 107-line responsive/accessibility test, now 2,575 lines. A fresh exact-head 13-workflow matrix is queued/pending.
+- PR #447 CFG personal shift-template revision history and explicit CAS restore is at `4c33ccfd1da649a44b3c4b0fea7e191c20bfbc00`, based on current main. It displays immutable version/actor/timestamp and restores older payloads only with explicit confirmation by appending a new version; pending/conflict/stale remote state fail closed. Fresh 13-workflow matrix queued/pending.
+- PR #444 has 7/13 checks successful, zero failures. Pull Request Gate, iOS Advisory and Cross-platform Runtime are active; iOS, Auto Detect CI and Dependency Security remain queued.
+- PR #445 has a fresh exact-head 13-workflow matrix queued/pending after analyzer and tombstone read-back fixes.
+- Issues #417–#427 have been source-reconciled with implementation evidence and explicit remaining acceptance gaps; owner-controlled production/OAuth/device evidence remains separate from code CI.
