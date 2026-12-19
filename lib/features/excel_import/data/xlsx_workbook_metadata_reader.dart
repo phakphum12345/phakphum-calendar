@@ -992,7 +992,7 @@ class XlsxWorkbookMetadataReader {
       final normalized = section
           .replaceAll(RegExp(r'"(?:[^"]|"")*"'), '')
           .replaceAll(RegExp(r'\\.'), '')
-          .replaceAll(RegExp(r'_[^;]|\\*[^;]'), '')
+          .replaceAll(RegExp(r'[_*].'), '')
           .replaceAll(RegExp(r'\[[^\]]*\]'), '')
           .toLowerCase();
       final hasYearOrDay = RegExp(r'[yd]').hasMatch(normalized);
