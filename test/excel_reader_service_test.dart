@@ -485,10 +485,6 @@ void main() {
       result.warnings,
       contains(contains('Excel date serial ที่ไม่สามารถแทนวันที่ได้')),
     );
-    expect(
-      result.warnings,
-      contains(contains('Excel date serial ที่ไม่สามารถแทนวันที่ได้')),
-    );
   });
 
   test('reads explicitly date-typed formula cached values without a style table', () {
