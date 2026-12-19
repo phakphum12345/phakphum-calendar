@@ -986,18 +986,20 @@ class XlsxWorkbookMetadataReader {
   XlsxNumberFormatKind _classifyCustomNumberFormat(String formatCode) {
     final sections = formatCode.split(';').take(3);
     for (final section in sections) {
+      final withoutQuotedLiterals = section.replaceAll(
+        RegExp(r'"(?:[^"]|"")*"'),
+        '',
+      );
       final hasElapsedTime = RegExp(
         r'\[(?:h+|m+|s+)\]',
         caseSensitive: false,
-      ).hasMatch(section);
-      final hasAmPm = RegExp(r'am/pm|a/p', caseSensitive: false)
-          .hasMatch(section);
-      final normalized = section
-          .replaceAll(RegExp(r'"(?:[^"]|"")*"'), '')
+      ).hasMatch(withoutQuotedLiterals);
+      final normalized = withoutQuotedLiterals
           .replaceAll(RegExp(r'\\.'), '')
           .replaceAll(RegExp(r'[_*].'), '')
           .replaceAll(RegExp(r'\[[^\]]*\]'), '')
           .toLowerCase();
+      final hasAmPm = RegExp(r'am/pm|a/p').hasMatch(normalized);
       final hasYearOrDay = RegExp(r'[yd]').hasMatch(normalized);
       final hasHour = RegExp(r'h+').hasMatch(normalized);
       final hasSecond = RegExp(r's+').hasMatch(normalized);
@@ -1049,7 +1051,8 @@ class XlsxWorkbookMetadataReader {
       final cellType = cell.getAttribute('t');
       final styleIndex = int.tryParse(cell.getAttribute('s') ?? '0') ?? 0;
       final numberFormatKind = numberFormatKindsByStyleIndex?[styleIndex];
-      final bool? isDateFormatted = numberFormatKind == null
+      final bool? isDateFormatted = numberFormatKind == null ||
+              numberFormatKind == XlsxNumberFormatKind.unknown
           ? null
           : numberFormatKind == XlsxNumberFormatKind.date ||
                 numberFormatKind == XlsxNumberFormatKind.dateTime;
@@ -1171,7 +1174,7 @@ class XlsxWorkbookMetadataReader {
     }
     // Excel's 1900 date system includes the fictitious 1900-02-29.
     // Correct serials before that value, and fail closed for the invalid day.
-    if (wholeDays == 60) return null;
+    if (wholeDays == 0 || wholeDays == 60) return null;
     final adjustedSerial = serialDays + (wholeDays < 60 ? 1 : 0);
     return DateTime.utc(1899, 12, 30).add(
       Duration(
