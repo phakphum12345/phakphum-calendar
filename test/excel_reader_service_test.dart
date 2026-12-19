@@ -284,6 +284,7 @@ void main() {
           '<c r="J1" s="9"><f>DATE(2026,12,1)</f><v>46357</v></c>'
           '<c r="K1" s="10"><f>1/2</f><v>0.5</v></c>'
           '<c r="L1" s="invalid"><f>1/2</f><v>0.5</v></c>'
+          '<c r="M1" s="0"><f>0/0</f><v>NaN</v></c>'
           '</row></sheetData></worksheet>',
     };
 
@@ -324,6 +325,12 @@ void main() {
     expect(formulas['L1']!.numberFormatKind, XlsxNumberFormatKind.unknown);
     expect(formulas['L1']!.isDateFormatted, isNull);
     expect(formulas['L1']!.cachedValue, isNull);
+    expect(formulas['M1']!.numberFormatKind, XlsxNumberFormatKind.number);
+    expect(formulas['M1']!.cachedValue, isNull);
+    expect(
+      result.warnings,
+      contains(contains('numeric cache ที่ไม่ finite')),
+    );
   });
 
   test('does not treat quoted temporal tokens or quoted semicolons as date/time', () {
