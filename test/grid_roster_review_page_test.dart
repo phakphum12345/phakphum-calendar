@@ -452,6 +452,16 @@ void main() {
       find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
       findsOneWidget,
     );
+    final boundsBox = tester.renderObject<RenderBox>(boundsCanvas);
+    final boundsGesture = await tester.startGesture(
+      boundsBox.localToGlobal(const Offset(30, 15)),
+    );
+    await boundsGesture.moveTo(
+      boundsBox.localToGlobal(const Offset(240, 105)),
+    );
+    await boundsGesture.up();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ยืนยันแล้ว: เวร ✓'), findsOneWidget);
 
     final regionHeading = find.text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)');
     await _dragListUntilTextExists(
@@ -513,7 +523,7 @@ void main() {
       find.textContaining('แยกพื้นที่เป็น 2 Section แล้ว'),
       findsOneWidget,
     );
-    expect(find.textContaining('กรอบที่ยืนยัน:'), findsNothing);
+    expect(find.textContaining('ยืนยันแล้ว: เวร ✓'), findsNothing);
     final replacementLayout = find.text('OCR Layout / Region ของ Section นี้');
     await _dragListUntilTextExists(
       tester,
