@@ -1,14 +1,16 @@
 # Delivery Status
 
-## Live delivery checkpoint — 2026-12-19 16:50 ICT
+## Live delivery checkpoint — 2026-12-19 18:45 ICT
 
-- Verified `main` HEAD: `72a42233f9a2b6369a9be3518c4a839994030bc7`.
-- Merged: #433 tenant-scoped Laravel departments; #438 account-bound Google Calendar OAuth clients; #431 exact merged-range evidence in roster review; #416 project acceptance specifications and E2E protocol.
-- Post-merge workflows for this exact SHA are queued/pending (Dependency Security, Auto Detect CI and Cross-platform Runtime); do not declare the main merge cycle settled yet.
-- Open code PRs: #415 PDF text-layer/OCR hybrid (`action_required`, owner approval needed); #437 backup/restore preview (Dependency Security queued; remaining exact-head checks succeeded); #439 mandatory provider read-back (Dependency Security queued; remaining exact-head checks succeeded); #440 clean department admin UI; #441 organization department identity bridge stacked on #440; #442 department-aware review UI stacked on #441. Exact-head workflows for #440–#442 are queued/in progress.
-- PRs #434–#436 were closed as superseded after reconstructing clean, dependency-ordered replacements #440–#442. The replacements do not replay backend/API changes already merged by #433.
-- CI evidence is not equivalent to installed-app acceptance, production backend deployment, live Calendar provider acceptance, real notification delivery, signed clean-device installation or deployed-SHA verification. Those remain unverified until direct evidence is recorded.
-- No PR is merged while required checks are pending, skipped-required, cancelled, action_required, failing or unknown.
+- Verified `main` HEAD: `7a44a9dd832d7e4df31335c5828e47e23bccb3b6`.
+- Merged and verified on main: #433 tenant-scoped Laravel departments; #438 account-bound Google Calendar OAuth clients; #431 merged-range source evidence; #416 project acceptance specifications/E2E protocol; #437 revision-safe backup/restore preview; #439 mandatory provider read-back validation before Calendar mutations.
+- Post-merge workflows for exact main SHA `7a44a9dd...` are queued/pending, including Final Gate, Dependency Security, Windows, Web deployment, Auto Detect CI and Cross-platform Runtime. Merge status is verified; the post-merge CI cycle is not yet settled.
+- Open implementation PRs: #415 PDF text-layer/OCR hybrid (`action_required`; owner activation is required before jobs run); #440 department admin UI (current head `3e306671...`, corrected vertical Scrollable test helper; exact-head CI in progress); #441 organization department identity bridge (current head `8cefc0a6...`, stacked on #440; fresh checks queued); #442 department-aware review UI (current head `3630b3b2...`, typed department map and inherited test-helper correction; fresh checks queued). Open documentation PR: #443 (this refresh).
+- #437 and #439 are merged, not open. #437 adds one-artifact Schedule restore preview with exact-revision/CAS confirmation; workspace-wide backup and user-facing file/cloud/multi-device acceptance remain open. #439 validates bounded read-back evidence before provider writes and does not claim live-account acceptance.
+- PRs #434–#436 were closed as superseded; clean replacements #440–#442 retain the dependency chain and avoid replaying backend/API work already merged in #433.
+- Earlier failing CI on previous #440/#441/#442 heads is not attributed to the new heads. The causes were a Scrollable finder selecting the wrong descendant and an invalid/null-aware map spread; the fixes are committed and require fresh exact-head CI confirmation.
+- CI evidence remains separate from installed-app acceptance, production backend deployment, live Calendar provider acceptance, real notification delivery, signed clean-device installation or deployed-SHA verification. Those remain unverified until direct evidence is recorded.
+- No PR is merged while required checks are pending, skipped-required, cancelled, `action_required`, failing or unknown.
 
 > **Historical checkpoint — 2026-12-10; not the live repository status.** The references below to main SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`, integration branch `completion/full-e2e-2026`, and PR #359 are historical and must not guide current execution. Use [REMAINING_WORK_INDEX.md](REMAINING_WORK_INDEX.md) for the live 2026-12-19 baseline (`main` `72a42233f9a2b6369a9be3518c4a839994030bc7`) and current PR inventory.
 
