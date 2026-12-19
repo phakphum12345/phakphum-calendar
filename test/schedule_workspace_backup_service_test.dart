@@ -347,11 +347,9 @@ void main() {
         conflictPreview,
         confirmed: true,
       );
-      final conflictReport =
-          (conflict as Success<ScheduleWorkspaceRestoreReport>).value;
       expect(
-        conflictReport.items.single.outcome,
-        ScheduleWorkspaceRestoreOutcome.conflict,
+        conflict,
+        isA<ValidationFailure<ScheduleWorkspaceRestoreReport>>(),
       );
       final kept = await existingDestination.findById('same-id');
       expect((kept as Success<Schedule?>).value!.name, 'Keep destination');
