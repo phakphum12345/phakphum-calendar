@@ -3840,7 +3840,14 @@ class AppController extends ChangeNotifier implements ControllerState {
         _scheduleContextLoading = false;
         if (!contextReady) {
           error ??= 'ยังไม่พร้อมนำเข้าหรือบันทึก: โหลดข้อมูลของบัญชีปัจจุบันไม่สำเร็จ กรุณาลองใหม่';
-        } else if (error?.startsWith('ยังไม่พร้อมนำเข้าหรือบันทึก:') == true) {
+        } else if (
+          error?.startsWith('ยังไม่พร้อมนำเข้าหรือบันทึก:') == true ||
+          error?.startsWith('โหลดตารางหลักจาก Backend ไม่สำเร็จ:') == true ||
+          error?.startsWith('โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ:') == true ||
+          error?.startsWith('โหลดตารางหลักไม่สำเร็จ:') == true
+        ) {
+          // A successful identity-context retry supersedes errors produced by
+          // the previous identity-scoped read. Do not leave the retry UI closed.
           error = null;
         }
         notifyListeners();
@@ -4007,6 +4014,12 @@ class AppController extends ChangeNotifier implements ControllerState {
       );
     }
     final currentResult = await repository.findById(next.id);
+    if (expectedAccountId != null && auth.account?.id != expectedAccountId) {
+      return const PersistenceFailure(
+        'The authenticated account changed while the Schedule was being revalidated. '
+        'No conditional write was sent; reload before saving.',
+      );
+    }
     if (currentResult case Failure<Schedule?>()) {
       return PersistenceFailure<Schedule>(
         currentResult.message,
@@ -4035,6 +4048,15 @@ class AppController extends ChangeNotifier implements ControllerState {
     if (expectedRevision == null || expectedRevision.trim().isEmpty) {
       return const PersistenceFailure(
         'The Schedule repository did not provide a caller-owned revision.',
+      );
+    }
+    // Keep this check adjacent to the conditional write: the repository may
+    // resolve its bearer token asynchronously, so never begin a PUT for an
+    // identity that has already changed while the snapshot was being checked.
+    if (expectedAccountId != null && auth.account?.id != expectedAccountId) {
+      return const PersistenceFailure(
+        'The authenticated account changed before the conditional Schedule write. '
+        'No conditional write was sent; reload before saving.',
       );
     }
     final saved = await conditionalWriter.saveIfRevision(
