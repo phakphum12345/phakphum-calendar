@@ -139,7 +139,7 @@ void main() {
       'section-kept': 'date',
     };
 
-    invalidator.clearSectionEvidence(
+    GridRosterOcrEvidenceInvalidator.clearSectionEvidence(
       assignments: [first, second],
       assignmentId: id,
       dateObservationIdsByAssignment: dateObservations,
