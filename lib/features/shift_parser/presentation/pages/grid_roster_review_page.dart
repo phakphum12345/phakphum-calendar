@@ -71,6 +71,8 @@ class GridRosterReviewPage extends StatefulWidget {
 }
 
 class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
+  static const _allDepartmentsOptionValue = '\u0000all-departments';
+
   final _reviewerController = TextEditingController();
   final Map<String, bool> _included = {};
   final Map<String, String?> _selectedEmployees = {};
@@ -1949,9 +1951,10 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             ),
             if (enabled) ...[
               if (departments.isNotEmpty || selectedDepartmentId != null)
-                DropdownButtonFormField<String?>(
+                DropdownButtonFormField<String>(
                   key: ValueKey('context-department-$id'),
-                  initialValue: selectedDepartmentId,
+                  initialValue:
+                      selectedDepartmentId ?? _allDepartmentsOptionValue,
                   decoration: const InputDecoration(
                     labelText: 'แผนก/หน่วยงานของ Section',
                     helperText:
@@ -1959,25 +1962,27 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                     border: OutlineInputBorder(),
                   ),
                   items: [
-                    const DropdownMenuItem<String?>(
-                      value: null,
+                    const DropdownMenuItem<String>(
+                      value: _allDepartmentsOptionValue,
                       child: Text('ไม่จำกัดแผนก'),
                     ),
                     if (!hasSelectedDepartment)
-                      DropdownMenuItem<String?>(
-                        value: selectedDepartmentId,
+                      DropdownMenuItem<String>(
+                        value: selectedDepartmentId!,
                         child: Text('ไม่พบแผนก ($selectedDepartmentId)'),
                       ),
                     for (final department in departments)
-                      DropdownMenuItem<String?>(
+                      DropdownMenuItem<String>(
                         value: department.id,
                         child: Text('${department.code} — ${department.name}'),
                       ),
                   ],
                   onChanged: _saving
                       ? null
-                      : (value) => setState(() {
-                            if (value == null) {
+                      : (value) {
+                          if (value == null) return;
+                          setState(() {
+                            if (value == _allDepartmentsOptionValue) {
                               _sectionDepartmentIds.remove(id);
                             } else {
                               _sectionDepartmentIds[id] = value;
@@ -1985,14 +1990,15 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                             final permittedIds = widget.employees
                                 .where((employee) =>
                                     employee.active &&
-                                    (value == null ||
+                                    (value == _allDepartmentsOptionValue ||
                                         employee.department.id == value))
                                 .map((employee) => employee.id)
                                 .toSet();
                             _sectionEmployeeIds[id] =
                                 employeeIds.intersection(permittedIds);
                             _refreshSectionContexts();
-                          }),
+                          });
+                        },
                 ),
               DropdownButtonFormField<GridRosterCalendarSystem>(
                 key: ValueKey('context-calendar-$id'),
