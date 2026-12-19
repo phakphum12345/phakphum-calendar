@@ -200,10 +200,8 @@ class GridRosterSectionContext {
         sourceRegionIdentity != sourceRegionIdentityFor(section) ||
         dateScopeStart == null ||
         dateScopeEnd == null ||
-        _dateOnly(dateScopeStart!).isBefore(dateScope.start) ||
-        _dateOnly(dateScopeStart!).isAfter(dateScope.start) ||
-        _dateOnly(dateScopeEnd!).isBefore(dateScope.end) ||
-        _dateOnly(dateScopeEnd!).isAfter(dateScope.end) ||
+        !_sameDate(dateScopeStart!, dateScope.start) ||
+        !_sameDate(dateScopeEnd!, dateScope.end) ||
         !hasValidTimeZone) {
       return false;
     }
@@ -222,6 +220,11 @@ class GridRosterSectionContext {
   }
 
   bool get hasValidTimeZone => timeZone.trim().isNotEmpty;
+
+  static bool _sameDate(DateTime left, DateTime right) =>
+      left.year == right.year &&
+      left.month == right.month &&
+      left.day == right.day;
 
   static DateTime _dateOnly(DateTime value) =>
       DateTime(value.year, value.month, value.day);
