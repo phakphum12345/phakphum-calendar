@@ -45,9 +45,15 @@ jobs:
       - name: Resolve dependencies and regenerate repository manifest
         run: |
           flutter pub get
+          # DISKPATH hashes the Git index, not unstaged worktree bytes. Stage the
+          # newly resolved lockfile before generating the manifest so the
+          # committed manifest includes the exact lockfile blob.
+          git add -- pubspec.lock
           python3 tools/diskpath/generate_diskpath.py
+          git add -- DISKPATH.json DISKPATH.md
           python3 tools/diskpath/generate_diskpath.py --check
           python3 tools/diskpath/validate_diskpath.py
+          git diff --cached --check
           git diff --check
 
       - name: Commit lockfile and canonical manifests only
