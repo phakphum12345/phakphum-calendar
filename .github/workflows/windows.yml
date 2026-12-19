@@ -70,23 +70,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Stage resolved PDFium engine source for compatibility patch
-        shell: pwsh
-        run: |
-          $engine = Join-Path $env:PUB_CACHE 'hosted/pub.dev/pdfrx_engine-0.4.4'
-          if (-not (Test-Path $engine)) { throw "Missing resolved pdfrx_engine source: $engine" }
-          Copy-Item -Recurse $engine (Join-Path $env:GITHUB_WORKSPACE 'pdfium-engine-source')
-
-      - name: Upload lockfile and resolved PDFium engine source
-        uses: actions/upload-artifact@v7
-        with:
-          name: pdfium-engine-source-${{ github.run_id }}
-          path: |
-            pubspec.lock
-            pdfium-engine-source/**
-          if-no-files-found: error
-          retention-days: 3
-
       - name: Enable Windows desktop
         run: flutter config --enable-windows-desktop
 
