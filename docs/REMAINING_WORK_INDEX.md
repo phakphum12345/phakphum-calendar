@@ -1,5 +1,19 @@
 # Master Work Index — live baseline 2026-12-19 (05:17 ICT)
 
+## Live reconciliation checkpoint — 2026-12-19
+
+> This checkpoint supersedes older inventory snapshots below where they conflict. Historical entries are retained as history, not current status.
+
+- Verified production branch: `main`; exact HEAD: `cf1dd180a72fa15e58616f2ff7f1a8a1b9afc664`.
+- Active PR: [#415 — PDF text-layer geometry with OCR fallback](https://github.com/phakphum12345/phakphum-calendar/pull/415), base `main`, head `dd8cc885b60cc84b8cae6624731423e93184d4dd`, open and mergeable at the time of this checkpoint.
+- PR #415 has no submitted reviews and no inline review threads in the latest inspection. Do not infer approval from the absence of review threads.
+- Exact-head workflows observed: DISKPATH Manifest Validation, Dart Format Baseline Audit, Dependency Security, Linux, and Web succeeded; Android failed and caused Pull Request Gate to fail; Windows, iOS, macOS, Auto Detect CI, and Cross-platform Runtime were still running at the initial poll. Android's failure log shows Maven Central HTTP 429 while resolving Kotlin/Gradle artifacts, not a Dart/source compilation diagnostic. A retry of the failed Android job was requested; its result must be fetched again before any merge decision.
+- Only #415 was returned by the open-PR search; only #358 was returned by the open-issue search. Re-run inventory before every subsequent scope/status update.
+- `DELIVERY_STATUS.md` previously carried a 2026-12-10 historical banner and old references. This checkpoint is the current evidence snapshot; older sections remain historical.
+- RI-02/03/04 detailed acceptance specifications and the one-pass completion protocol are introduced alongside this checkpoint. Their existence does not imply implementation acceptance.
+- Status vocabulary: IMPLEMENTED (code exists), TESTED (named tests passed on exact SHA), CI-PASS (required exact-head workflows passed), REVIEWED (review gate satisfied), MERGED (verified on main), LIVE-ACCEPTED (real account/provider/device/production evidence). Never collapse these states.
+
+
 > **Live repository snapshot (verified 2026-12-19, Asia/Bangkok):** production `main` is `aad758309326a3d4abf9c94a86073300972f123e`. PR #401 and PR #403 are merged. The current open PRs are **#402**, **#405**, and **#406**, all targeting `main` from this exact base. PR #406 is this live-index documentation refresh itself; it is included in the inventory to keep the snapshot complete. PR #402 is the guest personal file import path; PR #405 is RI-01b selectable mixed-region review. Their latest heads and exact-head CI snapshots are recorded below. No PR is approved for merge until all required checks and review findings pass on its current immutable head. Issue #358 remains the master E2E tracker. Older dated checkpoints below are historical evidence only and must not override this live baseline.
 
 ## Repository inventory — verified 2026-12-19
