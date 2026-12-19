@@ -6,7 +6,106 @@ import 'package:phakphum_calendar/features/access_control/domain/access_control.
 import 'package:phakphum_calendar/features/admin/domain/organization_admin_gateway.dart';
 import 'package:phakphum_calendar/features/admin/presentation/organization_membership_panel.dart';
 
+Future<void> _scrollMembershipPanelTo(
+  WidgetTester tester,
+  Finder finder,
+) async {
+  final verticalScrollables = find.descendant(
+    of: find.byType(OrganizationMembershipPanel),
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable &&
+          widget.axisDirection == AxisDirection.down,
+    ),
+  );
+  expect(verticalScrollables, findsAtLeastNWidgets(1));
+  final scrollable = verticalScrollables.first;
+  final position = tester.state<ScrollableState>(scrollable).position;
+  // This ListView lazily builds distant children. Tests may ask for an item
+  // above the current offset after first visiting a lower section; scrolling
+  // only downward can never materialize that earlier item.
+  position.jumpTo(position.minScrollExtent);
+  await tester.pump();
+  await tester.scrollUntilVisible(
+    finder,
+    300,
+    scrollable: scrollable,
+  );
+}
+
 void main() {
+  testWidgets('admin can create a department and assign it to a member', (
+    tester,
+  ) async {
+    final gateway = _FakeOrganizationAdminGateway();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: OrganizationMembershipPanel(
+            apiBaseUrl: 'https://api.example.com',
+            currentEmail: 'admin@example.com',
+            gateway: gateway,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final departmentHeading = find.text('แผนก/หน่วยงาน');
+    await _scrollMembershipPanelTo(tester, departmentHeading);
+    expect(find.text('RAD — Radiology'), findsOneWidget);
+
+    final addButton = find.widgetWithText(OutlinedButton, 'เพิ่มแผนก');
+    await tester.ensureVisible(addButton);
+    await tester.tap(addButton);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.labelText == 'รหัสแผนก',
+      ),
+      'MRI',
+    );
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.labelText == 'ชื่อแผนก',
+      ),
+      'Imaging',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'สร้างแผนก'));
+    await tester.pumpAndSettle();
+    await _scrollMembershipPanelTo(tester, find.text('MRI — Imaging'));
+    expect(find.text('MRI — Imaging'), findsOneWidget);
+
+    final memberMenu = find.byKey(
+      const ValueKey('organization-member-menu-member-id'),
+    );
+    await _scrollMembershipPanelTo(tester, memberMenu);
+    expect(memberMenu, findsOneWidget);
+    await tester.ensureVisible(memberMenu);
+    await tester.tap(memberMenu);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('กำหนดแผนก'));
+    await tester.pumpAndSettle();
+
+    final departmentDropdown = find.byKey(
+      const ValueKey('member-department-member-id'),
+    );
+    expect(departmentDropdown, findsOneWidget);
+    await tester.tap(departmentDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ER — Emergency').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('บันทึกแผนก'));
+    await tester.pumpAndSettle();
+
+    expect(gateway.assignedDepartmentId, 'department-er');
+    expect(find.textContaining('ER Emergency'), findsOneWidget);
+  });
+
 
 
   testWidgets('stale membership audit responses cannot overwrite a newer selection', (
@@ -27,7 +126,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final auditHeading = find.text('ประวัติการเปลี่ยนแปลงสมาชิก');
-    await tester.ensureVisible(auditHeading);
+    await _scrollMembershipPanelTo(tester, auditHeading);
     await tester.tap(auditHeading);
     await tester.pump();
     expect(gateway.auditCalls['organization-id'], hasLength(1));
@@ -118,8 +217,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Owner'), findsOneWidget);
-    expect(find.byTooltip('จัดการสมาชิก'), findsOneWidget);
-    await tester.tap(find.byTooltip('จัดการสมาชิก'));
+    final memberMenu = find.byKey(
+      const ValueKey('organization-member-menu-member-id'),
+    );
+    expect(memberMenu, findsOneWidget);
+    await tester.tap(memberMenu);
     await tester.pumpAndSettle();
     await tester.tap(find.text('เปลี่ยนบทบาท'));
     await tester.pumpAndSettle();
@@ -133,7 +235,7 @@ void main() {
 
     expect(gateway.updatedRole, 'manager');
 
-    await tester.tap(find.byTooltip('จัดการสมาชิก'));
+    await tester.tap(memberMenu);
     await tester.pumpAndSettle();
     await tester.tap(find.text('นำออกจากองค์กร'));
     await tester.pumpAndSettle();
@@ -142,7 +244,7 @@ void main() {
 
     expect(gateway.removedMemberId, 'member-id');
     expect(find.text('Owner'), findsOneWidget);
-    expect(find.byTooltip('จัดการสมาชิก'), findsNothing);
+    expect(memberMenu, findsNothing);
   });
 
   testWidgets('admin can view organization membership audit history', (
@@ -163,7 +265,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final auditHeading = find.text('ประวัติการเปลี่ยนแปลงสมาชิก');
-    await tester.ensureVisible(auditHeading);
+    await _scrollMembershipPanelTo(tester, auditHeading);
     await tester.tap(auditHeading);
     await tester.pumpAndSettle();
 
@@ -193,6 +295,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Member'), findsOneWidget);
+    await _scrollMembershipPanelTo(tester, find.text('New Nurse'));
     expect(find.text('New Nurse'), findsOneWidget);
     expect(find.text('new.nurse@example.com'), findsOneWidget);
     expect(find.text('รหัสพนักงาน: EMP-001'), findsOneWidget);
@@ -227,7 +330,22 @@ class _FakeOrganizationAdminGateway implements OrganizationAdminGateway {
   String? approvedRole;
   String? updatedRole;
   String? removedMemberId;
+  String? assignedDepartmentId;
   int auditRequests = 0;
+  final List<OrganizationDepartment> _departments = [
+    const OrganizationDepartment(
+      id: 'department-rad',
+      code: 'RAD',
+      name: 'Radiology',
+      isActive: true,
+    ),
+    const OrganizationDepartment(
+      id: 'department-er',
+      code: 'ER',
+      name: 'Emergency',
+      isActive: true,
+    ),
+  ];
   List<OrganizationMember> _members = const [
     OrganizationMember(
       userId: 'member-id',
@@ -261,6 +379,72 @@ class _FakeOrganizationAdminGateway implements OrganizationAdminGateway {
   @override
   Future<List<OrganizationMember>> members(String organizationId) async =>
       _members;
+
+  @override
+  Future<List<OrganizationDepartment>> departments(String organizationId) async =>
+      List.unmodifiable(_departments.where((item) => item.isActive));
+
+  @override
+  Future<void> createDepartment({
+    required String organizationId,
+    required String code,
+    required String name,
+  }) async {
+    _departments.add(OrganizationDepartment(
+      id: 'department-${code.toLowerCase()}',
+      code: code,
+      name: name,
+      isActive: true,
+    ));
+  }
+
+  @override
+  Future<void> updateDepartment({
+    required String organizationId,
+    required String departmentId,
+    String? code,
+    String? name,
+    bool? isActive,
+  }) async {
+    final index = _departments.indexWhere((item) => item.id == departmentId);
+    if (index < 0) return;
+    final item = _departments[index];
+    _departments[index] = OrganizationDepartment(
+      id: item.id,
+      code: code ?? item.code,
+      name: name ?? item.name,
+      isActive: isActive ?? item.isActive,
+    );
+  }
+
+  @override
+  Future<void> updateMemberDepartment({
+    required String organizationId,
+    required String userId,
+    required String? departmentId,
+  }) async {
+    assignedDepartmentId = departmentId;
+    final department = _departments.where((item) => item.id == departmentId);
+    final selected = department.isEmpty ? null : department.first;
+    _members = [
+      for (final member in _members)
+        if (member.userId == userId)
+          OrganizationMember(
+            userId: member.userId,
+            name: member.name,
+            email: member.email,
+            employeeId: member.employeeId,
+            role: member.role,
+            status: member.status,
+            departmentId: departmentId,
+            departmentCode: selected?.code,
+            departmentName: selected?.name,
+            departmentIsActive: selected?.isActive,
+          )
+        else
+          member,
+    ];
+  }
 
   @override
   Future<OrganizationMembershipAuditPage> membershipAudit(

@@ -20,6 +20,21 @@ class OrganizationMembership {
 }
 
 @immutable
+class OrganizationDepartment {
+  const OrganizationDepartment({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.isActive,
+  });
+
+  final String id;
+  final String code;
+  final String name;
+  final bool isActive;
+}
+
+@immutable
 class OrganizationMember {
   const OrganizationMember({
     required this.userId,
@@ -28,6 +43,10 @@ class OrganizationMember {
     required this.employeeId,
     required this.role,
     required this.status,
+    this.departmentId,
+    this.departmentCode,
+    this.departmentName,
+    this.departmentIsActive,
   });
 
   final String userId;
@@ -36,6 +55,10 @@ class OrganizationMember {
   final String employeeId;
   final String role;
   final String status;
+  final String? departmentId;
+  final String? departmentCode;
+  final String? departmentName;
+  final bool? departmentIsActive;
 }
 
 @immutable
@@ -105,6 +128,28 @@ abstract interface class OrganizationAdminGateway {
   Future<List<OrganizationMembership>> organizations();
 
   Future<List<OrganizationMember>> members(String organizationId);
+
+  Future<List<OrganizationDepartment>> departments(String organizationId);
+
+  Future<void> createDepartment({
+    required String organizationId,
+    required String code,
+    required String name,
+  });
+
+  Future<void> updateDepartment({
+    required String organizationId,
+    required String departmentId,
+    String? code,
+    String? name,
+    bool? isActive,
+  });
+
+  Future<void> updateMemberDepartment({
+    required String organizationId,
+    required String userId,
+    required String? departmentId,
+  });
 
   Future<OrganizationMembershipAuditPage> membershipAudit(
     String organizationId, {
