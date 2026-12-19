@@ -13,6 +13,7 @@ import '../domain/failed_sync_repository.dart';
 import '../domain/managed_calendar_event.dart';
 import 'calendar_sync_insert_reconciler.dart';
 import 'calendar_sync_plan.dart';
+import 'calendar_sync_plan_readback_validator.dart';
 
 class ResilientCalendarSyncResult {
   const ResilientCalendarSyncResult({
@@ -58,7 +59,8 @@ class ResilientCalendarSyncExecutor {
 
     await _historyRepository.save(history);
 
-    final readBackPreconditionError = _readBackPreconditionError(plan);
+    final readBackPreconditionError =
+        CalendarSyncPlanReadBackValidator.validate(plan);
     if (readBackPreconditionError != null) {
       final blockedOperation = CalendarSyncOperationResult(
         type: CalendarSyncOperationType.verify,
@@ -446,61 +448,6 @@ class ResilientCalendarSyncExecutor {
         }
       }
     }
-  }
-
-  String? _readBackPreconditionError(CalendarSyncPlan plan) {
-    final requiresReadBack =
-        plan.operationCount > 0 ||
-        plan.expectedCommandsBySyncId.isNotEmpty;
-    if (!requiresReadBack) return null;
-
-    final timeMin = plan.timeMin;
-    final timeMax = plan.timeMax;
-    if (timeMin == null || timeMax == null || !timeMin.isBefore(timeMax)) {
-      return 'A valid provider read-back time window is required for every '
-          'Calendar write and every planned event verification.';
-    }
-
-    bool isCovered(DateTime start, DateTime end) =>
-        !end.isBefore(start) &&
-        !start.isBefore(timeMin) &&
-        !end.isAfter(timeMax);
-
-    for (final entry in plan.expectedCommandsBySyncId.entries) {
-      if (entry.key != entry.value.syncId) {
-        return 'The expected-command map key does not match its stable Sync ID.';
-      }
-      if (!isCovered(entry.value.start, entry.value.end)) {
-        return 'The provider read-back window does not cover expected event '
-            '${entry.key}.';
-      }
-    }
-
-    for (final command in [...plan.inserts, ...plan.updates.map((item) => item.command)]) {
-      final expected = plan.expectedCommandsBySyncId[command.syncId];
-      if (expected == null) {
-        return 'Expected event content is missing for Sync ID ${command.syncId}.';
-      }
-      if (expected.title != command.title ||
-          !expected.start.isAtSameMomentAs(command.start) ||
-          !expected.end.isAtSameMomentAs(command.end) ||
-          expected.description != command.description ||
-          expected.colorId != command.colorId ||
-          expected.calendarId != command.calendarId) {
-        return 'Expected event content differs from the planned write for '
-            'Sync ID ${command.syncId}.';
-      }
-    }
-
-    for (final deletion in plan.deletes) {
-      final start = deletion.expectedStart;
-      final end = deletion.expectedEnd;
-      if (start == null || end == null || !isCovered(start, end)) {
-        return 'The provider read-back window does not cover the previous '
-            'event range for deletion ${deletion.eventId}.';
-      }
-    }
-    return null;
   }
 
   Future<List<CalendarSyncOperationResult>> _verifyReadBack(
