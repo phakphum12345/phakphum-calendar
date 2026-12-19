@@ -122,7 +122,7 @@ class ScheduleWorkspaceBackupService {
         if (destination != null) {
           expected = null;
           status = ScheduleWorkspaceRestoreStatus.destinationExists;
-        } else if (existingEntry?.isDeleted == true) {
+        } else if (existingEntry != null && existingEntry.isDeleted) {
           expected = null;
           status = existingEntry.revision != currentRevision ||
                   existingEntry.deletedFromRevision != entry.deletedFromRevision
@@ -155,7 +155,7 @@ class ScheduleWorkspaceBackupService {
         status = ScheduleWorkspaceRestoreStatus.revisionUnavailable;
       }
       items.add(
-        ScheduleWorkspaceRestorePreviewItem(
+        ScheduleWorkspaceRestorePreviewItem._(
           scheduleId: entry.id,
           isDeleted: entry.isDeleted,
           scheduleName: entry.schedule?.name,
@@ -169,7 +169,7 @@ class ScheduleWorkspaceBackupService {
       ScheduleWorkspaceRestorePreview._(
         artifact: artifact,
         items: List.unmodifiable(items),
-        _repository: repository,
+        repository: repository,
       ),
     );
   }
@@ -195,7 +195,8 @@ class ScheduleWorkspaceBackupService {
     }
     if (repository is! ScheduleRevisionSource ||
         repository is! ConditionalScheduleWriter ||
-        repository is! ConditionalScheduleTombstoneWriter) {
+        repository is! ConditionalScheduleTombstoneWriter ||
+        repository is! ScheduleCollectionReader) {
       return const PersistenceFailure(
         'The configured Schedule repository no longer supports conditional workspace restore.',
       );
@@ -395,7 +396,7 @@ class ScheduleWorkspaceBackupService {
       if (verification is Failure<Schedule?> ||
           (verification as Success<Schedule?>).value == null ||
           backupCodec.scheduleCodec.encode(
-                (verification as Success<Schedule?>).value!,
+                verification.value!,
               ) !=
               backupCodec.scheduleCodec.encode(entry.schedule!)) {
         outcomes.add(
