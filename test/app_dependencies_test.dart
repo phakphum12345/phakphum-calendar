@@ -117,8 +117,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Select Excel File'), findsOneWidget);
-      await tester.tap(find.text('Select Excel File'));
+      expect(find.byType(ImportExcelPage), findsOneWidget);
+      expect(find.text('เลือกไฟล์ Excel'), findsOneWidget);
+      await tester.tap(find.text('เลือกไฟล์ Excel'));
       await tester.pumpAndSettle();
 
       expect(find.text('roster.xlsx'), findsOneWidget);
