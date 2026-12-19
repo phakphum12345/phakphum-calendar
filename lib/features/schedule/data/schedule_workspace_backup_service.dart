@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
 import '../../../core/result/result.dart';
 import '../../../domain/entities/schedule.dart';
 import '../../../domain/repositories/conditional_schedule_tombstone_writer.dart';
@@ -5,9 +9,9 @@ import '../../../domain/repositories/conditional_schedule_writer.dart';
 import '../../../domain/repositories/schedule_collection_reader.dart';
 import '../../../domain/repositories/schedule_repository.dart';
 import '../../../domain/repositories/schedule_revision_source.dart';
-import 'schedule_workspace_backup_artifact.dart';
+import 'schedule_json_codec.dart';
 
-export 'schedule_workspace_backup_artifact.dart';
+part 'schedule_workspace_backup_artifact.dart';
 
 class ScheduleWorkspaceBackupService {
   const ScheduleWorkspaceBackupService({
