@@ -65,7 +65,8 @@ class ScheduleWorkspaceBackupService {
   ) async {
     if (repository is! ScheduleRevisionSource ||
         repository is! ConditionalScheduleWriter ||
-        repository is! ConditionalScheduleTombstoneWriter) {
+        repository is! ConditionalScheduleTombstoneWriter ||
+        repository is! ScheduleCollectionReader) {
       return const PersistenceFailure(
         'The configured Schedule repository does not support revision-aware workspace restore.',
       );
