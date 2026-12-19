@@ -461,7 +461,7 @@ void main() {
     );
     await boundsGesture.up();
     await tester.pumpAndSettle();
-    expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
+    expect(find.textContaining('ยืนยันแล้ว: เวร ✓'), findsOneWidget);
 
     final regionHeading = find.text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)');
     await _dragListUntilTextExists(
@@ -2038,39 +2038,74 @@ void main() {
       parsedSection,
     );
     final layoutSelector = find.text('เลือก Observation ที่อยู่ในขอบเขตนี้');
-    await tester.ensureVisible(layoutSelector);
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: layoutSelector,
+      dragOffset: const Offset(0, -180),
+    );
     await tester.tap(layoutSelector);
     await tester.pumpAndSettle();
     for (final value in ['01/11/2569', '02/11/2569', 'Somchai', 'ก']) {
       final item = find.widgetWithText(CheckboxListTile, value).first;
-      await tester.ensureVisible(item);
+      await _dragListUntilTextExists(
+        tester,
+        list: reviewList,
+        target: item,
+        dragOffset: const Offset(0, -140),
+      );
       await tester.tap(item);
       await tester.pumpAndSettle();
     }
     final confirmLayout = find.text('ยืนยัน Layout ของ Section นี้');
-    await tester.ensureVisible(confirmLayout);
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: confirmLayout,
+      dragOffset: const Offset(0, -140),
+    );
     await tester.tap(confirmLayout);
     await tester.pumpAndSettle();
 
     final dateEvidence = find.text('หลักฐานวันที่ (0 ชิ้น)');
-    await tester.ensureVisible(dateEvidence);
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: dateEvidence,
+      dragOffset: const Offset(0, -140),
+    );
     await tester.tap(dateEvidence);
     await tester.pumpAndSettle();
     final mappedDate = find.widgetWithText(CheckboxListTile, '01/11/2569').last;
-    await tester.ensureVisible(mappedDate);
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: mappedDate,
+      dragOffset: const Offset(0, -140),
+    );
     await tester.tap(mappedDate);
     await tester.pumpAndSettle();
     expect(find.text('หลักฐานวันที่ (1 ชิ้น)'), findsOneWidget);
 
     // Draw date and shift bounds on the assignment at corrected source column 5.
     var role = find.byKey(ValueKey('ocr-cell-geometry-role-$sectionId-shift'));
-    await tester.ensureVisible(role);
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: role,
+      dragOffset: const Offset(0, -140),
+    );
     await tester.tap(role);
     await tester.pumpAndSettle();
     await tester.tap(find.text('เซลล์วันที่').last);
     await tester.pumpAndSettle();
     var canvas = find.byKey(const ValueKey('roster-image-cell-bounds-canvas'));
-    await tester.ensureVisible(canvas);
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: canvas,
+      dragOffset: const Offset(0, -140),
+    );
     var boundsBox = tester.renderObject<RenderBox>(canvas);
     var gesture = await tester.startGesture(boundsBox.localToGlobal(const Offset(30, 15)));
     await gesture.moveTo(boundsBox.localToGlobal(const Offset(240, 105)));
@@ -2079,13 +2114,23 @@ void main() {
     expect(find.textContaining('ยืนยันแล้ว: วันที่ ✓'), findsOneWidget);
 
     role = find.byKey(ValueKey('ocr-cell-geometry-role-$sectionId-date'));
-    await tester.ensureVisible(role);
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: role,
+      dragOffset: const Offset(0, -140),
+    );
     await tester.tap(role);
     await tester.pumpAndSettle();
     await tester.tap(find.text('เซลล์ข้อมูลเวร').last);
     await tester.pumpAndSettle();
     canvas = find.byKey(const ValueKey('roster-image-cell-bounds-canvas'));
-    await tester.ensureVisible(canvas);
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: canvas,
+      dragOffset: const Offset(0, -140),
+    );
     boundsBox = tester.renderObject<RenderBox>(canvas);
     gesture = await tester.startGesture(boundsBox.localToGlobal(const Offset(35, 20)));
     await gesture.moveTo(boundsBox.localToGlobal(const Offset(230, 100)));
@@ -2094,7 +2139,12 @@ void main() {
     expect(find.textContaining('ยืนยันแล้ว: เวร ✓'), findsOneWidget);
 
     role = find.byKey(ValueKey('ocr-cell-geometry-role-$sectionId-shift'));
-    await tester.ensureVisible(role);
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: role,
+      dragOffset: const Offset(0, -140),
+    );
     await tester.tap(role);
     await tester.pumpAndSettle();
     await tester.tap(find.text('เซลล์วันที่').last);
