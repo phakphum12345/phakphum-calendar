@@ -170,8 +170,13 @@ class PdfrxPdfRosterTextLayerExtractor
 
           final fragments = <PdfRosterTextFragment>[];
           for (final fragment in pageText.fragments) {
-            final text = fragment.text.trim();
+            final sourceText = fragment.text;
+            final text = sourceText.trim();
             if (text.isEmpty) continue;
+            final leadingTrimLength =
+                sourceText.length - sourceText.trimLeft().length;
+            final textStart = fragment.index + leadingTrimLength;
+            final textEnd = textStart + text.length;
             final rect = fragment.bounds.toRect(page: page);
             final width = page.width;
             final height = page.height;
@@ -200,8 +205,8 @@ class PdfrxPdfRosterTextLayerExtractor
                 PdfRosterTextFragment(
                   id: 'pdf-text-page-${pageIndex + 1}-fragment-${fragment.index}',
                   text: text,
-                  start: fragment.index,
-                  end: fragment.end,
+                  start: textStart,
+                  end: textEnd,
                   bounds: RosterSourceBounds(
                     left: rect.left / width,
                     top: rect.top / height,
