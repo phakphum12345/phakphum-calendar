@@ -498,7 +498,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/workforce/SHIFT_PAY_CALCULATION_HISTORY.md` | 3526 | `99df2c1a28a3fb9e58709ce415dfdeab81d384911dec358aef2e9dc6e17f2b59` |
 | `docs/workforce/SHIFT_PAY_LIFECYCLE.md` | 10102 | `ac477af1328f4815ef5a1f42eb02c2f2a491b6f3b30d40b225700721c24ef12c` |
 | `integration_test/README.md` | 982 | `e07cae462b8d223565dbef7d0b8f729531693266bd58e74bdd84971c629ce708` |
-| `integration_test/pdf_roster_text_layer_integration_test.dart` | 4641 | `3b4a8821123274efc82115e01fb8327c5eccc60442d356d494c67812296785a6` |
+| `integration_test/pdf_roster_text_layer_integration_test.dart` | 4653 | `4eac5d29c1916270fc99144f33bcdd9fbee87893ec17e02e342b3371ad277c9c` |
 | `ios/.gitignore` | 569 | `37380775aeb2499662b7aca80f4ac4c95ae827c3ba2bfa179aa3e9af4812c623` |
 | `ios/Flutter/AppFrameworkInfo.plist` | 720 | `da12038f9b2688a8a26160fea2609fa8fcb11421448c109f09c0f573efe7698d` |
 | `ios/Flutter/Debug.xcconfig` | 30 | `a82d7765b37116ee4821d2cd1d65942febf8032353757ffb0826eabde785b4a6` |
