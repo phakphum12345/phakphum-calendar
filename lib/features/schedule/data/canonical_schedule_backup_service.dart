@@ -29,65 +29,6 @@ class CanonicalScheduleBackupArtifact {
   final String fingerprint;
 }
 
-/// The destination state found while preparing a restore preview.
-enum CanonicalScheduleBackupRestoreStatus {
-  /// The destination is absent and has an exact revision for a conditional create.
-  ready,
-
-  /// A live Schedule already occupies the backup identity.
-  destinationExists,
-
-  /// The identity has a deletion tombstone and cannot be silently recreated.
-  destinationDeleted,
-
-  /// The repository could not provide a trustworthy absent-state revision.
-  revisionUnavailable,
-}
-
-/// A read-only restore plan. Creating this value never writes to the destination.
-class CanonicalScheduleBackupRestorePreview {
-  const CanonicalScheduleBackupRestorePreview._({
-    required this.scheduleId,
-    required this.scheduleName,
-    required this.sourceRevision,
-    required this.exportedAtUtc,
-    required this.fingerprint,
-    required this.status,
-    required this.destinationRevision,
-    required this._expectedDestinationRevision,
-    required this._artifact,
-    required this._repository,
-  });
-
-  /// Identity of the Schedule contained in the backup.
-  final String scheduleId;
-
-  /// Human-readable Schedule name shown in the confirmation screen.
-  final String scheduleName;
-
-  /// Revision of the source Schedule when the backup was exported.
-  final String sourceRevision;
-
-  /// UTC timestamp stored in the backup.
-  final DateTime exportedAtUtc;
-
-  /// SHA-256 fingerprint verified from the artifact payload.
-  final String fingerprint;
-
-  /// Destination state observed when the preview was prepared.
-  final CanonicalScheduleBackupRestoreStatus status;
-
-  /// Current destination revision, when the repository exposes one.
-  final String? destinationRevision;
-
-  /// Whether the preview can be conditionally restored without overwriting.
-  bool get canRestore => status == CanonicalScheduleBackupRestoreStatus.ready;
-
-  final String? _expectedDestinationRevision;
-  final CanonicalScheduleBackupArtifact _artifact;
-  final ScheduleRepository _repository;
-}
-
 /// Encodes and verifies portable backup artifacts for one canonical Schedule.
 class CanonicalScheduleBackupArtifactCodec {
   const CanonicalScheduleBackupArtifactCodec({
