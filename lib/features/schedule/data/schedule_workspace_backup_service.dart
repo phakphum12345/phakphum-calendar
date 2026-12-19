@@ -263,11 +263,14 @@ class ScheduleWorkspaceBackupService {
             existingEntry?.isDeleted == true &&
             existingEntry?.revision == currentRevision &&
             existingEntry?.deletedFromRevision == entry.deletedFromRevision;
-        final outcome = !unchangedSincePreview
-            ? ScheduleWorkspaceRestoreOutcome.revisionChanged
-            : sameTombstone
-            ? ScheduleWorkspaceRestoreOutcome.alreadyDeleted
-            : ScheduleWorkspaceRestoreOutcome.conflict;
+        final ScheduleWorkspaceRestoreOutcome outcome;
+        if (!unchangedSincePreview) {
+          outcome = ScheduleWorkspaceRestoreOutcome.revisionChanged;
+        } else if (sameTombstone) {
+          outcome = ScheduleWorkspaceRestoreOutcome.alreadyDeleted;
+        } else {
+          outcome = ScheduleWorkspaceRestoreOutcome.conflict;
+        }
         outcomes.add(
           ScheduleWorkspaceRestoreItemResult(
             scheduleId: entry.id,
