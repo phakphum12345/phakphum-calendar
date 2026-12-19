@@ -81,21 +81,21 @@ void main() {
                       ocrRecognizer: (_) async {
                         ocrCalls++;
                         return RosterOcrResult(
-                        text:
-                            'Employee | 03/12/2569 | 04/12/2569\n'
-                            'B Person | D | E',
-                        observations: [
-                          RosterOcrObservation(
-                            id: 'ocr-page-2-date',
-                            text: '03/12/2569',
-                            bounds: RosterSourceBounds(
-                              left: 0.2,
-                              top: 0.1,
-                              right: 0.4,
-                              bottom: 0.2,
+                          text:
+                              'Employee | 03/12/2569 | 04/12/2569\n'
+                              'B Person | D | E',
+                          observations: [
+                            RosterOcrObservation(
+                              id: 'ocr-page-2-date',
+                              text: '03/12/2569',
+                              bounds: RosterSourceBounds(
+                                left: 0.2,
+                                top: 0.1,
+                                right: 0.4,
+                                bottom: 0.2,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
                         );
                       },
                     ),
