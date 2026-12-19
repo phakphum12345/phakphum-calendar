@@ -1,15 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_ocr_evidence_invalidator.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 
 void main() {
+  const sourceFingerprint = 'sha256:ocr-evidence-invalidator-test';
+
   MonthlyRosterAssignment assignment({
+    String sectionTitle = 'Roster',
     required String cell,
     required int row,
     required int column,
   }) {
     return MonthlyRosterAssignment(
-      sectionTitle: 'Roster',
+      sectionTitle: sectionTitle,
       rowLabel: 'GEN',
       rowIndex: row,
       columnIndex: column,
@@ -22,7 +26,8 @@ void main() {
     );
   }
 
-  String id(MonthlyRosterAssignment value) => value.sourceIdentityKey;
+  String id(MonthlyRosterAssignment value) =>
+      GridRosterCanonicalConverter.assignmentId(sourceFingerprint, value);
 
   test('date correction clears only date evidence on the corrected axis', () {
     final affected = assignment(cell: 'F3', row: 2, column: 5);
@@ -111,7 +116,12 @@ void main() {
   test('section replacement clears every OCR role and bound for that section', () {
     final first = assignment(cell: 'B2', row: 1, column: 1);
     final second = assignment(cell: 'C2', row: 1, column: 2);
-    final unrelated = assignment(cell: 'D9', row: 8, column: 3);
+    final unrelated = assignment(
+      sectionTitle: 'Other section',
+      cell: 'D9',
+      row: 8,
+      column: 3,
+    );
     final dateObservations = <String, List<String>>{
       id(first): ['date-1'],
       id(second): ['date-2'],
