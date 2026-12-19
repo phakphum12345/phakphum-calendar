@@ -747,7 +747,10 @@ void main() {
     final context = section['contextSnapshot']! as Map<String, Object?>;
     context['dateScopeEnd'] = '2026-11-15';
 
-    expect(() => codec.decode(jsonEncode(json)), throwsArgumentError);
+    expect(
+      () => codec.decode(jsonEncode(json)),
+      throwsA(isA<GridRosterProvenanceCodecException>()),
+    );
   });
 
   test('continues decoding legacy image assignments without OCR cell mappings', () {
