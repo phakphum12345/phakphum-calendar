@@ -22,10 +22,12 @@ class CalendarSyncPlanReadBackValidator {
           'Calendar write and every planned event verification.';
     }
 
+    // Google Calendar events.list uses overlap semantics: events that
+    // cross either query boundary are still returned with their full content.
+    // Requiring full containment would reject valid overnight shifts and
+    // deletions that overlap the bounded read-back window.
     bool isCovered(DateTime start, DateTime end) =>
-        !end.isBefore(start) &&
-        !start.isBefore(timeMin) &&
-        !end.isAfter(timeMax);
+        start.isBefore(timeMax) && end.isAfter(timeMin);
 
     for (final entry in plan.expectedCommandsBySyncId.entries) {
       if (entry.key.trim().isEmpty || entry.key != entry.value.syncId) {
