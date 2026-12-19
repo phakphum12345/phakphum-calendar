@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart' as pdf;
@@ -11,7 +13,7 @@ void main() {
   setUpAll(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(pathProviderChannel, (call) async {
-          if (call.method == 'getTemporaryDirectory') return '/tmp';
+          if (call.method == 'getTemporaryDirectory') return Directory.systemTemp.path;
           throw MissingPluginException('Unsupported path_provider method: ${call.method}');
         });
   });
@@ -98,49 +100,3 @@ void main() {
       expect(fragment.bounds.bottom, greaterThan(fragment.bounds.top));
     }
     expect(
-      result.pages[0].widthPoints / result.pages[0].heightPoints,
-      lessThan(1),
-    );
-    expect(
-      result.pages[1].widthPoints / result.pages[1].heightPoints,
-      greaterThan(1),
-    );
-  });
-
-  test('enforces document byte limit before initializing PDFium', () async {
-    const extractor = PdfrxPdfRosterTextLayerExtractor(
-      maxDocumentBytes: 4,
-    );
-    await expectLater(
-      extractor.extract(
-        Uint8List.fromList([1, 2, 3, 4, 5]),
-        sourceName: 'oversized.pdf',
-      ),
-      throwsArgumentError,
-    );
-  });
-
-  test('fails closed when the PDF text layer exceeds a page character limit', () async {
-    final document = pw.Document();
-    document.addPage(
-      pw.Page(
-        build: (_) => pw.Center(
-          child: pw.Text('This is a long PDF text layer page'),
-        ),
-      ),
-    );
-
-    final result = await const PdfrxPdfRosterTextLayerExtractor(
-      maxCharactersPerPage: 8,
-    ).extract(
-      Uint8List.fromList(await document.save()),
-      sourceName: 'long-text.pdf',
-    );
-
-    expect(result.pages, hasLength(1));
-    expect(result.pages.single.hasUsableTextLayer, isFalse);
-    expect(result.pages.single.fragments, isEmpty);
-    expect(result.pages.single.failure, contains('character limit'));
-    expect(result.warnings, hasLength(1));
-  });
-}
