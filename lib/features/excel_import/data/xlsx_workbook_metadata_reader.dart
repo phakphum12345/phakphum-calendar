@@ -652,7 +652,9 @@ class XlsxWorkbookMetadataReader {
       }
 
       Uint8List? firstFramePngBytes;
-      if (header.mimeType == 'image/gif') {
+      // The decoder identifies GIF, APNG and animated WebP by frame type.
+      // Only animation sequences need a static first-frame snapshot.
+      if (decoded.frameType == img.FrameType.animation && decoded.hasAnimation) {
         try {
           firstFramePngBytes = Uint8List.fromList(img.encodePng(decoded));
         } on Object {

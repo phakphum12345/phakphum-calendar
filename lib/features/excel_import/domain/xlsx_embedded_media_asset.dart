@@ -136,7 +136,7 @@ class XlsxEmbeddedMediaAsset {
 
   Uint8List get bytes => Uint8List.fromList(_bytes);
 
-  /// Static PNG snapshot for animated sources; original bytes remain intact.
+  /// Static PNG snapshot for animated sources (GIF/APNG/WebP); original bytes remain intact.
   Uint8List? get firstFramePngBytes => _firstFramePngBytes == null
       ? null
       : Uint8List.fromList(_firstFramePngBytes);
