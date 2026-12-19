@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/excel_import/data/xlsx_workbook_metadata_reader.dart';
 
@@ -134,6 +137,49 @@ void main() {
     expect(anchor.toRowIndex, 8);
     expect(anchor.toColumnIndex, 4);
     expect(anchor.mediaPartNames, ['xl/media/roster-photo.png']);
+  });
+
+  test('loads drawing image relationships from actual XLSX package parts', () {
+    final entries = _workbookEntries('''
+      <xdr:wsDr
+        xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+        xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>5</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>7</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic><xdr:blipFill><a:blip r:embed="rIdImage"/></xdr:blipFill></xdr:pic>
+        </xdr:oneCellAnchor>
+      </xdr:wsDr>
+    ''');
+    entries['xl/drawings/_rels/drawing1.xml.rels'] = '''
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdImage" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/embedded-roster.png"/>
+      </Relationships>
+    ''';
+
+    final archive = Archive();
+    for (final entry in entries.entries) {
+      archive.addFile(ArchiveFile.string(entry.key, entry.value));
+    }
+    archive.addFile(
+      ArchiveFile(
+        'xl/media/embedded-roster.png',
+        4,
+        Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]),
+      ),
+    );
+    final bytes = ZipEncoder().encode(archive)!;
+
+    final result = reader.read(bytes);
+    final anchor = result.worksheets['Roster']!.drawingAnchors.single;
+
+    expect(anchor.mediaPartNames, ['xl/media/embedded-roster.png']);
+    expect(anchor.fromRowIndex, 7);
+    expect(anchor.fromColumnIndex, 5);
+    expect(
+      result.warnings.join(' '),
+      contains('embedded media'),
+    );
   });
 
   test('does not retain external, missing or out-of-package image targets', () {
