@@ -289,6 +289,27 @@ void main() {
             .currentRevisionFor('schedule-retired'),
         isNotNull,
       );
+      final restoredEntries =
+          (await (destination as ScheduleCollectionReader).readAll()
+                  as Success<List<ScheduleCollectionEntry>>)
+              .value;
+      final restoredTombstone = restoredEntries.singleWhere(
+        (entry) => entry.id == 'schedule-retired',
+      );
+      final sourceTombstone = const ScheduleWorkspaceBackupCodec()
+          .decode(encoded)
+          .entries
+          .singleWhere((entry) => entry.id == 'schedule-retired');
+      expect(restoredTombstone.isDeleted, isTrue);
+      expect(
+        restoredTombstone.deletedFromRevision,
+        sourceTombstone.deletedFromRevision,
+      );
+      expect(
+        restoredTombstone.revision,
+        (destination as ScheduleRevisionSource)
+            .currentRevisionFor('schedule-retired'),
+      );
 
       final retryPreview =
           (await service.prepareRestorePreview(encoded)
