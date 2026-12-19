@@ -1292,25 +1292,38 @@ class XlsxWorkbookMetadataReader {
 
   DateTime? _dateTimeFromExcelSerial(double serialDays, bool date1904) {
     if (!serialDays.isFinite || serialDays < 0) return null;
-    final wholeDays = serialDays.floor();
-    if (date1904) {
-      return DateTime.utc(1904, 1, 1).add(
-        Duration(
-          microseconds:
-              (serialDays * Duration.microsecondsPerDay).round(),
-        ),
-      );
-    }
+
+    final epoch = date1904
+        ? DateTime.utc(1904, 1, 1)
+        : DateTime.utc(1899, 12, 30);
+    final maximumDate = DateTime.utc(275760, 9, 13);
+    final maximumMicroseconds =
+        maximumDate.difference(epoch).inMicroseconds;
+
     // Excel's 1900 date system includes the fictitious 1900-02-29.
     // Correct serials before that value, and fail closed for the invalid day.
-    if (wholeDays == 0 || wholeDays == 60) return null;
-    final adjustedSerial = serialDays + (wholeDays < 60 ? 1 : 0);
-    return DateTime.utc(1899, 12, 30).add(
-      Duration(
-        microseconds:
-            (adjustedSerial * Duration.microsecondsPerDay).round(),
-      ),
-    );
+    final wholeDays = serialDays.floor();
+    if (!date1904 && wholeDays == 60) return null;
+    final adjustedSerial = !date1904 && wholeDays < 60
+        ? serialDays + 1
+        : serialDays;
+    final microseconds =
+        adjustedSerial * Duration.microsecondsPerDay;
+    // DateTime supports a narrower range than every finite double/int.
+    // Reject values before constructing Duration or calling DateTime.add so
+    // one invalid cell cannot make the worksheet-level reader discard every
+    // other formula cache in the same sheet.
+    if (!microseconds.isFinite ||
+        microseconds > maximumMicroseconds.toDouble()) {
+      return null;
+    }
+    final roundedMicroseconds = microseconds.round();
+    if (roundedMicroseconds > maximumMicroseconds) return null;
+    try {
+      return epoch.add(Duration(microseconds: roundedMicroseconds));
+    } on Object {
+      return null;
+    }
   }
 
   String? _directChildText(XmlElement parent, String localName) {
