@@ -823,6 +823,36 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    const departmentOne = Department(
+      id: 'department-one',
+      code: 'D1',
+      name: 'Department One',
+    );
+    const departmentTwo = Department(
+      id: 'department-two',
+      code: 'D2',
+      name: 'Department Two',
+    );
+    final employees = [
+      const Employee(
+        id: 'employee-one',
+        employeeCode: '001',
+        firstName: 'Alpha',
+        lastName: 'One',
+        nickname: '',
+        department: departmentOne,
+        position: 'Staff',
+      ),
+      const Employee(
+        id: 'employee-two',
+        employeeCode: '002',
+        firstName: 'Beta',
+        lastName: 'Two',
+        nickname: '',
+        department: departmentTwo,
+        position: 'Staff',
+      ),
+    ];
     final report = MonthlyRosterParseReport(
       sections: [
         MonthlyRosterSection(
@@ -845,7 +875,7 @@ void main() {
     );
     final session = const GridRosterReviewSessionBuilder().build(
       report: report,
-      employees: const [],
+      employees: employees,
       shiftTemplates: const [
         ShiftTemplate(
           id: 'context-gen',
@@ -889,7 +919,7 @@ void main() {
             ),
             targetExisted: false,
           ),
-          employees: const [],
+          employees: employees,
           shiftTemplates: const [
             ShiftTemplate(
               id: 'context-gen',
@@ -928,6 +958,17 @@ void main() {
     expect(find.text('Template เวลาแบบตรงชื่อเวรต้นฉบับ (ไม่บังคับ)'), findsOneWidget);
     expect(find.text('GEN — GEN'), findsOneWidget);
     expect(find.text('XOPD — X-OPD'), findsNothing);
+
+    final departmentDropdown =
+        find.byType(DropdownButtonFormField<String?>);
+    expect(departmentDropdown, findsOneWidget);
+    await tester.tap(departmentDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('D2 — Department Two').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Alpha One'), findsNothing);
+    expect(find.text('Beta Two'), findsOneWidget);
   });
 
   testWidgets('reviewer can explicitly confirm OCR header axes', (
