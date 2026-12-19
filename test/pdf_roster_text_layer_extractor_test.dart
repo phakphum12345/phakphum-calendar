@@ -46,6 +46,14 @@ void main() {
     expect(second.id, startsWith('pdf-text-page-2-fragment-'));
     expect(first.end, greaterThan(first.start));
     expect(second.end, greaterThan(second.start));
+    expect(
+      result.pages[0].fullText.substring(first.start, first.end),
+      first.text,
+    );
+    expect(
+      result.pages[1].fullText.substring(second.start, second.end),
+      second.text,
+    );
 
     for (final fragment in [...result.pages[0].fragments, ...result.pages[1].fragments]) {
       expect(fragment.bounds.left, inInclusiveRange(0, 1));
