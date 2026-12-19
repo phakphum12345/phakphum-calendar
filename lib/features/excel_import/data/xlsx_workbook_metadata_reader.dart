@@ -1263,111 +1263,7 @@ class XlsxWorkbookMetadataReader {
 
   DateTime? _parseIsoDateCachedValue(String rawValue) {
     final match = RegExp(
-      r'^(\d{4})-(\d{2})-(\d{2})(?:T.*)?
-    if (!serialDays.isFinite || serialDays < 0) return null;
-    final wholeDays = serialDays.floor();
-    if (date1904) {
-      return DateTime.utc(1904, 1, 1).add(
-        Duration(
-          microseconds:
-              (serialDays * Duration.microsecondsPerDay).round(),
-        ),
-      );
-    }
-    // Excel's 1900 date system includes the fictitious 1900-02-29.
-    // Correct serials before that value, and fail closed for the invalid day.
-    if (wholeDays == 0 || wholeDays == 60) return null;
-    final adjustedSerial = serialDays + (wholeDays < 60 ? 1 : 0);
-    return DateTime.utc(1899, 12, 30).add(
-      Duration(
-        microseconds:
-            (adjustedSerial * Duration.microsecondsPerDay).round(),
-      ),
-    );
-  }
-
-  String? _directChildText(XmlElement parent, String localName) {
-    for (final child in parent.children) {
-      if (child is XmlElement && child.name.local == localName) {
-        return child.innerText;
-      }
-    }
-    return null;
-  }
-
-  Map<String, String> _readWorksheetRelationships(
-    Map<String, String> entries,
-    List<String> warnings,
-  ) {
-    final xml = entries['xl/_rels/workbook.xml.rels'];
-    if (xml == null) {
-      warnings.add(
-        'ไม่พบ workbook relationships; ไม่สามารถยืนยัน hidden row/column ได้',
-      );
-      return const {};
-    }
-
-    final document = XmlDocument.parse(xml);
-    final result = <String, String>{};
-    for (final relationship in _elements(document, 'Relationship')) {
-      if (relationship.name.namespaceUri != _packageRelationshipNamespace) {
-        continue;
-      }
-      final id = relationship.getAttribute('Id');
-      final target = relationship.getAttribute('Target');
-      if (id == null || target == null || id.isEmpty || target.isEmpty) {
-        continue;
-      }
-      result[id] = target;
-    }
-    return result;
-  }
-
-  String? _relationshipId(XmlElement sheet) {
-    for (final attribute in sheet.attributes) {
-      if (attribute.name.local == 'id' &&
-          attribute.name.namespaceUri == _relationshipNamespace) {
-        return attribute.value;
-      }
-    }
-    return null;
-  }
-
-  String _resolveWorksheetTarget(String target) {
-    final source = target.startsWith('/')
-        ? target.substring(1)
-        : target.startsWith('xl/')
-        ? target
-        : 'xl/$target';
-    final parts = <String>[];
-    for (final part in source.split('/')) {
-      if (part.isEmpty || part == '.') continue;
-      if (part == '..') {
-        if (parts.isNotEmpty) parts.removeLast();
-      } else {
-        parts.add(part);
-      }
-    }
-    return parts.join('/');
-  }
-
-  Iterable<XmlElement> _elements(XmlNode root, String localName) sync* {
-    for (final node in root.descendants) {
-      if (node is XmlElement && node.name.local == localName) {
-        yield node;
-      }
-    }
-  }
-
-  bool _isTrue(String? value) => _parseBoolean(value) == true;
-
-  bool? _parseBoolean(String? value) => switch (value?.toLowerCase()) {
-    '1' || 'true' || 'on' => true,
-    '0' || 'false' || 'off' => false,
-    null => false,
-    _ => null,
-  };
-},
+      r'^([0-9]{4})-([0-9]{2})-([0-9]{2})(?:T.*)?$',
     ).firstMatch(rawValue);
     if (match == null) return null;
     final year = int.tryParse(match.group(1)!);
@@ -1393,7 +1289,6 @@ class XlsxWorkbookMetadataReader {
       parsed.microsecond,
     );
   }
-
   DateTime? _dateTimeFromExcelSerial(double serialDays, bool date1904) {
     if (!serialDays.isFinite || serialDays < 0) return null;
     final wholeDays = serialDays.floor();
