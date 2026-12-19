@@ -7,6 +7,138 @@ import 'package:phakphum_calendar/features/admin/domain/organization_admin_gatew
 import 'package:phakphum_calendar/features/admin/infrastructure/http_organization_admin_gateway.dart';
 
 void main() {
+  test('department management uses authenticated tenant-scoped HTTP contracts', () async {
+    final requests = <http.Request>[];
+    final gateway = HttpOrganizationAdminGateway(
+      baseUrl: 'https://api.example.com',
+      idToken: () async => 'test-id-token',
+      client: MockClient((request) async {
+        requests.add(request);
+        final data = switch (request.method) {
+          'GET' => [
+            {
+              'id': 'department-rad',
+              'code': 'RAD',
+              'name': 'Radiology',
+              'is_active': true,
+            },
+          ],
+          _ => {
+            'id': 'department-rad',
+            'organization_id': 'organization-id',
+            'code': 'RAD',
+            'name': 'Radiology',
+            'is_active': true,
+          },
+        };
+        return http.Response(
+          jsonEncode({'data': data}),
+          request.method == 'POST' ? 201 : 200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final departments = await gateway.departments('organization-id');
+    await gateway.createDepartment(
+      organizationId: 'organization-id',
+      code: 'RAD',
+      name: 'Radiology',
+    );
+    await gateway.updateDepartment(
+      organizationId: 'organization-id',
+      departmentId: 'department-rad',
+      name: 'Radiology Imaging',
+      isActive: true,
+    );
+    await gateway.updateMemberDepartment(
+      organizationId: 'organization-id',
+      userId: '42',
+      departmentId: 'department-rad',
+    );
+    gateway.close();
+
+    expect(departments, hasLength(1));
+    expect(departments.single.id, 'department-rad');
+    expect(departments.single.isActive, isTrue);
+    expect(requests.map((request) => request.method), [
+      'GET',
+      'POST',
+      'PATCH',
+      'PUT',
+    ]);
+    expect(
+      requests.map((request) => request.url.path),
+      [
+        '/api/v1/organizations/organization-id/departments',
+        '/api/v1/organizations/organization-id/departments',
+        '/api/v1/organizations/organization-id/departments/department-rad',
+        '/api/v1/organizations/organization-id/members/42/department',
+      ],
+    );
+    expect(jsonDecode(requests[1].body), {
+      'code': 'RAD',
+      'name': 'Radiology',
+    });
+    expect(jsonDecode(requests[2].body), {
+      'name': 'Radiology Imaging',
+      'is_active': true,
+    });
+    expect(jsonDecode(requests[3].body), {
+      'department_id': 'department-rad',
+    });
+    expect(
+      requests.every(
+        (request) =>
+            request.headers['Authorization'] == 'Bearer test-id-token',
+      ),
+      isTrue,
+    );
+  });
+
+  test('member response retains assigned and archived department metadata', () async {
+    final gateway = HttpOrganizationAdminGateway(
+      baseUrl: 'https://api.example.com',
+      idToken: () async => 'test-id-token',
+      client: MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(
+          request.url.path,
+          '/api/v1/organizations/organization-id/members',
+        );
+        return http.Response(
+          jsonEncode({
+            'data': [
+              {
+                'user_id': '42',
+                'name': 'Member',
+                'email': 'member@example.com',
+                'employee_id': 'EMP-42',
+                'role': 'staff',
+                'status': 'active',
+                'department_id': 'department-rad',
+                'department_code': 'RAD',
+                'department_name': 'Radiology',
+                'department_is_active': false,
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final members = await gateway.members('organization-id');
+    gateway.close();
+
+    expect(members, hasLength(1));
+    expect(members.single.departmentId, 'department-rad');
+    expect(members.single.departmentCode, 'RAD');
+    expect(members.single.departmentName, 'Radiology');
+    expect(members.single.departmentIsActive, isFalse);
+  });
+
   test('organization requests send a Google ID token and parse the response', () async {
     final client = MockClient((request) async {
       expect(request.method, 'POST');
