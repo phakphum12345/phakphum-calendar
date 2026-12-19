@@ -14,6 +14,8 @@ import 'package:phakphum_calendar/features/excel_import/presentation/pages/impor
 import 'package:phakphum_calendar/features/excel_import/presentation/widgets/excel_preview_table.dart';
 import 'package:phakphum_calendar/features/excel_import/presentation/widgets/worksheet_list.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/import_file.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
+import 'package:phakphum_calendar/features/shift_parser/presentation/pages/grid_roster_review_page.dart';
 import 'package:phakphum_calendar/features/rule_engine/domain/default_schedule_rules.dart'
     as legacy;
 import 'package:phakphum_calendar/features/rule_engine/domain/schedule_rule.dart'
@@ -222,11 +224,118 @@ void main() {
       );
       expect(auth.isSignedIn, isFalse);
 
-      // A fresh dependency graph must read the same durable guest-local
-      // namespace, while the account-owned directory remains isolated.
+      // Confirm a real reviewer decision and commit the canonical Schedule.
+      final reviewPage = tester.widget<GridRosterReviewPage>(
+        find.byType(GridRosterReviewPage),
+      );
+      expect(reviewPage.contextSnapshot.session.assignments, hasLength(1));
+      final sourceAssignment =
+          reviewPage.contextSnapshot.session.assignments.single.source;
+      final sourceAssignmentId = GridRosterCanonicalConverter.assignmentId(
+        reviewPage.contextSnapshot.session.sourceFingerprint,
+        sourceAssignment,
+      );
+      expect(reviewPage.defaultEmployeeId, isNotNull);
+
+      final reviewerField = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.labelText == 'รหัสหรือชื่อผู้ตรวจสอบ',
+      );
+      expect(reviewerField, findsOneWidget);
+      await tester.enterText(reviewerField, 'guest-import-e2e');
+
+      final includeAssignment = find.ancestor(
+        of: find.text('นำรายการนี้เข้า Schedule'),
+        matching: find.byType(CheckboxListTile),
+      );
+      expect(includeAssignment, findsOneWidget);
+      await tester.ensureVisible(includeAssignment);
+      await tester.tap(includeAssignment);
+      await tester.pumpAndSettle();
+
+      final startTimeField = find.byKey(
+        ValueKey('shift-start-$sourceAssignmentId'),
+      );
+      final endTimeField = find.byKey(
+        ValueKey('shift-end-$sourceAssignmentId'),
+      );
+      expect(startTimeField, findsOneWidget);
+      expect(endTimeField, findsOneWidget);
+      await tester.ensureVisible(startTimeField);
+      await tester.enterText(startTimeField, '08:00');
+      await tester.ensureVisible(endTimeField);
+      await tester.enterText(endTimeField, '16:00');
+
+      final commitButton = find.text('ยืนยันรายการที่เลือกและบันทึก');
+      expect(commitButton, findsOneWidget);
+      await tester.ensureVisible(commitButton);
+      await tester.tap(commitButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(GridRosterReviewPage), findsNothing);
+      expect(find.text('บันทึกตารางเวรจาก Grid แล้ว'), findsOneWidget);
+
+      final guestWorkflow = dependencies.createGridRosterImportWorkflow();
+      final savedScheduleResult = await dependencies.guestGridScheduleRepository
+          .findById('imported');
+      final savedSchedule = savedScheduleResult.fold(
+        onSuccess: (schedule) => schedule,
+        onFailure: (_) => null,
+      );
+      expect(savedSchedule, isNotNull);
+      final committedAssignments = savedSchedule!.months
+          .expand((month) => month.days)
+          .expand((day) => day.assignments)
+          .toList(growable: false);
+      expect(committedAssignments, hasLength(1));
+      expect(
+        committedAssignments.single.employee.id,
+        reviewPage.defaultEmployeeId,
+      );
+      expect(
+        committedAssignments.single.shift.startTime,
+        const Duration(hours: 8),
+      );
+      expect(
+        committedAssignments.single.shift.endTime,
+        const Duration(hours: 16),
+      );
+
+      final committedBundle = await guestWorkflow.journal.recover('imported');
+      expect(committedBundle, isNotNull);
+      expect(committedBundle!.provenance.lifecycle.name, 'committed');
+      expect(committedBundle.provenance.assignments, hasLength(1));
+      expect(
+        committedBundle.provenance.assignments.single.reviewDecision.name,
+        'include',
+      );
+      expect(
+        committedBundle.provenance.assignments.single.reviewerId,
+        'guest-import-e2e',
+      );
+      expect(
+        committedBundle.provenance.assignments.single.canonicalEmployeeId,
+        reviewPage.defaultEmployeeId,
+      );
+      final acceptedFingerprint =
+          guestWorkflow.scheduleFingerprint(savedSchedule);
+      expect(
+        committedBundle.provenance.acceptedScheduleFingerprint,
+        acceptedFingerprint,
+      );
+      expect(
+        guestWorkflow.scheduleFingerprint(committedBundle.schedule),
+        acceptedFingerprint,
+      );
+
+      // A fresh dependency graph backed by the same device-local store must
+      // read back both the canonical Schedule and committed journal. The
+      // account-owned employee directory remains isolated.
       final restartedDependencies = AppDependencies(
         googleAuthService: auth,
         legacySettingsService: _FakeSettingsService(),
+        guestGridScheduleStore: guestStorage,
       );
       expect(
         restartedDependencies.gridEmployeeRepository,
@@ -254,6 +363,26 @@ void main() {
         ),
         isFalse,
         reason: 'Guest-local identities must not leak into account directory.',
+      );
+      final reloadedScheduleResult = await restartedDependencies
+          .guestGridScheduleRepository
+          .findById('imported');
+      final reloadedSchedule = reloadedScheduleResult.fold(
+        onSuccess: (schedule) => schedule,
+        onFailure: (_) => null,
+      );
+      expect(reloadedSchedule, isNotNull);
+      final restartedWorkflow =
+          restartedDependencies.createGridRosterImportWorkflow();
+      final reloadedBundle = await restartedWorkflow.journal.recover('imported');
+      expect(reloadedBundle, isNotNull);
+      expect(
+        restartedWorkflow.scheduleFingerprint(reloadedSchedule!),
+        reloadedBundle!.provenance.acceptedScheduleFingerprint,
+      );
+      expect(
+        reloadedBundle.provenance.lifecycle.name,
+        'committed',
       );
       expect(auth.isSignedIn, isFalse);
 
