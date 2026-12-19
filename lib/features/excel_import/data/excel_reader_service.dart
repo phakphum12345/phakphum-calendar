@@ -62,6 +62,9 @@ class ExcelReaderService {
     }
 
     try {
+      // Inspect ZIP central-directory metadata before either decoder can
+      // materialize a symbolic-link payload or exceed the archive size budget.
+      _metadataReader.validateArchiveContainer(file.bytes);
       final metadata = _metadataReader.read(file.bytes);
       _worksheetMetadata = metadata.worksheets;
       _metadataWarnings = [...metadata.warnings];
@@ -101,9 +104,23 @@ class ExcelReaderService {
         worksheets: worksheets,
         metadataWarnings: _metadataWarnings,
         definedNames: _definedNames,
+        embeddedMediaAssets: metadata.embeddedMediaAssets,
       );
     } on ExcelReaderException {
       rethrow;
+    } on FormatException {
+      _workbook = null;
+      _worksheetMetadata = const {};
+      _metadataWarnings = const [];
+      _definedNames = const [];
+      _date1904 = null;
+      throw const ExcelReaderException(
+        ImportError(
+          code: ImportErrorCode.invalidWorkbook,
+          message:
+              'ไฟล์ Excel มีโครงสร้าง ZIP ที่ไม่รองรับหรือไม่ปลอดภัย จึงหยุดอ่านก่อนคลายข้อมูล',
+        ),
+      );
     } catch (_) {
       _workbook = null;
       _worksheetMetadata = const {};

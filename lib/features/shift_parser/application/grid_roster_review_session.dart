@@ -4,6 +4,7 @@ import '../domain/monthly_roster_section.dart';
 import '../domain/roster_region_candidate.dart';
 import '../domain/grid_roster_section_context.dart';
 import '../domain/roster_source_location.dart';
+import '../../excel_import/domain/xlsx_embedded_media_asset.dart';
 import 'grid_roster_employee_identity_resolver.dart';
 import 'monthly_roster_section_parser.dart';
 import 'monthly_roster_section_safety.dart';
@@ -61,8 +62,12 @@ class GridRosterReviewSession {
     List<RosterSourceObservation> sourceObservations = const [],
     List<RosterRegionCandidate> regionCandidates = const [],
     this.imageProvenance,
+    List<XlsxEmbeddedMediaAsset> embeddedMediaAssets = const [],
+    List<XlsxEmbeddedMediaEvidence> embeddedMediaEvidence = const [],
     this.contextIsolationEnabled = false,
-  }) : sections = List.unmodifiable(sections),
+  }) : embeddedMediaAssets = List.unmodifiable(embeddedMediaAssets),
+       embeddedMediaEvidence = List.unmodifiable(embeddedMediaEvidence),
+       sections = List.unmodifiable(sections),
        warnings = List.unmodifiable(warnings),
        sheetSummaries = List.unmodifiable(sheetSummaries),
        sourceObservations = List.unmodifiable(sourceObservations),
@@ -81,6 +86,10 @@ class GridRosterReviewSession {
   /// Source-coordinate region hypotheses; none is accepted as a context here.
   final List<RosterRegionCandidate> regionCandidates;
   final RosterImageProvenance? imageProvenance;
+  /// Transient media bytes for reviewer inspection; never serialized.
+  final List<XlsxEmbeddedMediaAsset> embeddedMediaAssets;
+  /// Byte-free media/hash and OCR observation lineage for durable review.
+  final List<XlsxEmbeddedMediaEvidence> embeddedMediaEvidence;
   /// True when strict per-section isolation is active, even if none are configured yet.
   final bool contextIsolationEnabled;
 
@@ -205,6 +214,8 @@ class GridRosterReviewSessionBuilder {
       sourceObservations: report.sourceObservations,
       regionCandidates: report.regionCandidates,
       imageProvenance: report.imageProvenance,
+      embeddedMediaAssets: report.embeddedMediaAssets,
+      embeddedMediaEvidence: report.embeddedMediaEvidence,
       contextIsolationEnabled: isolateSections,
     );
   }

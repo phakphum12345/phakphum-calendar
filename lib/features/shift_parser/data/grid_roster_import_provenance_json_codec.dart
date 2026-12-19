@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../domain/grid_roster_import_provenance.dart';
 import '../domain/roster_source_location.dart';
+import '../../excel_import/domain/xlsx_embedded_media_asset.dart';
 
 /// Controlled failure while decoding or encoding import provenance.
 class GridRosterProvenanceCodecException extends FormatException {
@@ -62,6 +63,32 @@ class GridRosterImportProvenanceJsonCodec {
               'reviewedAtUtc': scoped.layoutReview.reviewedAtUtc.toIso8601String(),
               'sourceObservationIds': scoped.layoutReview.sourceObservationIds,
             },
+          },
+      ],
+      'embeddedMediaEvidence': [
+        for (final media in value.embeddedMediaEvidence)
+          {
+            'workbookFingerprint': media.workbookFingerprint,
+            'mediaPartName': media.mediaPartName,
+            'sha256': media.sha256,
+            'mimeType': media.mimeType,
+            'width': media.width,
+            'height': media.height,
+            'coordinateSpace': media.coordinateSpace,
+            'ocrObservationIds': media.ocrObservationIds,
+            'sources': [
+              for (final source in media.sources)
+                {
+                  'worksheetName': source.worksheetName,
+                  'drawingPartName': source.drawingPartName,
+                  'anchorType': source.anchorType,
+                  'relationshipId': source.relationshipId,
+                  'fromRowIndex': source.fromRowIndex,
+                  'fromColumnIndex': source.fromColumnIndex,
+                  'toRowIndex': source.toRowIndex,
+                  'toColumnIndex': source.toColumnIndex,
+                },
+            ],
           },
       ],
       'sourceObservations': [
@@ -193,6 +220,85 @@ class GridRosterImportProvenanceJsonCodec {
         : _array(json, 'sourceObservations', r'$.provenance.sourceObservations')
               .map((entry) => _sourceObservation(entry, r'$.provenance.sourceObservations[]'))
               .toList(growable: false);
+    final embeddedMediaEvidence = json['embeddedMediaEvidence'] == null
+        ? const <XlsxEmbeddedMediaEvidence>[]
+        : _array(
+            json,
+            'embeddedMediaEvidence',
+            r'$.provenance.embeddedMediaEvidence',
+          ).map((entry) {
+            const path = r'$.provenance.embeddedMediaEvidence[]';
+            final item = _object(entry, path);
+            final sources = _array(item, 'sources', '$path.sources')
+                .map((sourceEntry) {
+                  final source = _object(sourceEntry, '$path.sources[]');
+                  return XlsxEmbeddedMediaSource(
+                    worksheetName: _string(
+                      source,
+                      'worksheetName',
+                      '$path.sources[].worksheetName',
+                    ),
+                    drawingPartName: _string(
+                      source,
+                      'drawingPartName',
+                      '$path.sources[].drawingPartName',
+                    ),
+                    anchorType: _string(
+                      source,
+                      'anchorType',
+                      '$path.sources[].anchorType',
+                    ),
+                    relationshipId: _string(
+                      source,
+                      'relationshipId',
+                      '$path.sources[].relationshipId',
+                    ),
+                    fromRowIndex: _optionalInteger(
+                      source,
+                      'fromRowIndex',
+                      '$path.sources[].fromRowIndex',
+                    ),
+                    fromColumnIndex: _optionalInteger(
+                      source,
+                      'fromColumnIndex',
+                      '$path.sources[].fromColumnIndex',
+                    ),
+                    toRowIndex: _optionalInteger(
+                      source,
+                      'toRowIndex',
+                      '$path.sources[].toRowIndex',
+                    ),
+                    toColumnIndex: _optionalInteger(
+                      source,
+                      'toColumnIndex',
+                      '$path.sources[].toColumnIndex',
+                    ),
+                  );
+                })
+                .toList(growable: false);
+            return XlsxEmbeddedMediaEvidence(
+              workbookFingerprint: _string(
+                item,
+                'workbookFingerprint',
+                '$path.workbookFingerprint',
+              ),
+              mediaPartName: _string(
+                item,
+                'mediaPartName',
+                '$path.mediaPartName',
+              ),
+              sha256: _string(item, 'sha256', '$path.sha256'),
+              mimeType: _string(item, 'mimeType', '$path.mimeType'),
+              width: _integer(item, 'width', '$path.width'),
+              height: _integer(item, 'height', '$path.height'),
+              sources: sources,
+              ocrObservationIds:
+                  _optionalStringList(item, 'ocrObservationIds', path) ??
+                  const [],
+              coordinateSpace: _optionalString(item, 'coordinateSpace', path),
+            );
+          }).toList(growable: false);
+
     final sections = _array(json, 'sections', r'$.provenance.sections')
         .asMap()
         .entries
@@ -366,6 +472,7 @@ class GridRosterImportProvenanceJsonCodec {
       assignments: assignments,
       diagnostics: diagnostics,
       sourceObservations: sourceObservations,
+      embeddedMediaEvidence: embeddedMediaEvidence,
     );
   }
 }

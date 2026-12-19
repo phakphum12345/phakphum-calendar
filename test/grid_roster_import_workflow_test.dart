@@ -2,6 +2,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/excel_import/data/excel_reader_service.dart';
+import 'package:phakphum_calendar/features/excel_import/application/roster_ocr_result.dart';
+import 'package:phakphum_calendar/features/excel_import/application/xlsx_embedded_media_ocr_service.dart';
+import 'package:phakphum_calendar/features/excel_import/domain/xlsx_embedded_media_asset.dart';
 import 'package:excel/excel.dart' as excel;
 import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/department.dart';
@@ -1645,6 +1648,140 @@ GEN คลินิคพิเศษ ประจำเดือน กรก�
       );
     },
   );
+
+  test('explicit embedded-media OCR retains hash lineage in review without assignments', () async {
+    final asset = XlsxEmbeddedMediaAsset(
+      workbookFingerprint: 'sha256:source-1',
+      mediaPartName: 'xl/media/embedded.png',
+      sha256: 'sha256:embedded-media',
+      mimeType: 'image/png',
+      width: 100,
+      height: 50,
+      sources: const [
+        XlsxEmbeddedMediaSource(
+          worksheetName: 'November',
+          drawingPartName: 'xl/drawings/drawing1.xml',
+          anchorType: 'twoCellAnchor',
+          relationshipId: 'rIdEmbedded',
+          fromRowIndex: 1,
+          fromColumnIndex: 2,
+          toRowIndex: 12,
+          toColumnIndex: 9,
+        ),
+      ],
+      bytes: Uint8List.fromList([1, 2, 3]),
+    );
+    final sourceReport = MonthlyRosterParseReport(
+      sections: _report().sections,
+      warnings: const [],
+      sourceFingerprint: 'sha256:source-1',
+      embeddedMediaAssets: [asset],
+      embeddedMediaEvidence: [
+        XlsxEmbeddedMediaEvidence.fromAsset(asset),
+      ],
+    );
+    final enriched = await workflow.recognizeEmbeddedWorkbookMedia(
+      report: sourceReport,
+      service: XlsxEmbeddedMediaOcrService(
+        recognizer: (bytes) async {
+          expect(bytes, [1, 2, 3]);
+          return RosterOcrResult(
+            text: 'P1 เช้า',
+            observations: [
+              RosterOcrObservation(
+                id: 'provider-word-1',
+                text: 'P1',
+                bounds: RosterSourceBounds(
+                  left: 0.1,
+                  top: 0.2,
+                  right: 0.3,
+                  bottom: 0.4,
+                ),
+                confidence: 98,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    expect(enriched.assignments, hasLength(sourceReport.assignments.length));
+    expect(enriched.sections, hasLength(sourceReport.sections.length));
+    expect(enriched.embeddedMediaAssets.single, same(asset));
+    expect(enriched.sourceObservations, hasLength(1));
+    expect(enriched.sourceObservations.single.text, 'P1');
+    expect(
+      enriched.sourceObservations.single.coordinateSpace,
+      'xlsx_embedded_image_normalized_top_left',
+    );
+    expect(enriched.embeddedMediaEvidence, hasLength(1));
+    expect(
+      enriched.embeddedMediaEvidence.single.workbookFingerprint,
+      'sha256:source-1',
+    );
+    expect(
+      enriched.embeddedMediaEvidence.single.sha256,
+      'sha256:embedded-media',
+    );
+    expect(
+      enriched.embeddedMediaEvidence.single.ocrObservationIds,
+      enriched.sourceObservations.map((item) => item.id),
+    );
+
+    final review = await workflow.prepareReview(
+      report: enriched,
+      targetScheduleId: 'schedule-1',
+      targetScheduleName: 'November roster',
+      employees: [_employee],
+      shiftTemplates: const [_genTemplate],
+    );
+    expect(review, isA<Success<GridRosterImportReviewContext>>());
+    final session =
+        (review as Success<GridRosterImportReviewContext>).value.session;
+    expect(session.embeddedMediaAssets.single, same(asset));
+    expect(session.embeddedMediaEvidence.single.sha256, 'sha256:embedded-media');
+    expect(session.sourceObservations.single.id, enriched.sourceObservations.single.id);
+    expect(session.assignments, hasLength(sourceReport.assignments.length));
+  });
+
+  test('rejects embedded-media OCR from a stale workbook fingerprint', () async {
+    final asset = XlsxEmbeddedMediaAsset(
+      workbookFingerprint: 'sha256:old-workbook',
+      mediaPartName: 'xl/media/old.png',
+      sha256: 'sha256:old-media',
+      mimeType: 'image/png',
+      width: 10,
+      height: 10,
+      sources: const [
+        XlsxEmbeddedMediaSource(
+          worksheetName: 'Roster',
+          drawingPartName: 'xl/drawings/drawing1.xml',
+          anchorType: 'oneCellAnchor',
+          relationshipId: 'rIdOld',
+        ),
+      ],
+      bytes: Uint8List.fromList([1]),
+    );
+    final report = MonthlyRosterParseReport(
+      sections: _report().sections,
+      warnings: const [],
+      sourceFingerprint: 'sha256:source-1',
+      embeddedMediaAssets: [asset],
+    );
+
+    await expectLater(
+      workflow.recognizeEmbeddedWorkbookMedia(
+        report: report,
+        service: XlsxEmbeddedMediaOcrService(
+          recognizer: (_) async => RosterOcrResult(
+            text: '',
+            observations: const [],
+          ),
+        ),
+      ),
+      throwsStateError,
+    );
+  });
 
 }
 
