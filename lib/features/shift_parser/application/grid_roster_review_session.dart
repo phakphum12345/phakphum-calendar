@@ -148,35 +148,54 @@ class GridRosterReviewSessionBuilder {
           'Context id must match the source section identity.',
         );
       }
-      // When context isolation is enabled, an unconfigured section fails
-      // closed: no staff or shift definitions leak in from another context.
+      // A context is usable only when it still describes this exact
+      // workbook revision, sheet/page/region, date range and selected rule
+      // definitions. A stale context is treated as unconfigured, not as a
+      // fallback to global employee or shift records.
+      final reportRevisionMatches =
+          report.sourceFingerprint == null ||
+          report.sourceFingerprint == sourceFingerprint;
+      final contextMatches = context != null &&
+          reportRevisionMatches &&
+          context.matchesSection(
+            section: section,
+            sourceRevisionFingerprint: sourceFingerprint,
+            availableShiftTemplates: templateSnapshot,
+          );
+      final activeContext = contextMatches ? context : null;
+
       final scopedEmployees = !isolateSections
           ? employeeSnapshot
-          : context == null
+          : activeContext == null
               ? const <Employee>[]
               : employeeSnapshot
                   .where(
                     (employee) =>
-                        context.employeeIds.contains(employee.id) &&
-                        (context.departmentId == null ||
-                            (context.usesOrganizationDepartmentIds
+                        activeContext.employeeIds.contains(employee.id) &&
+                        (activeContext.departmentId == null ||
+                            (activeContext.usesOrganizationDepartmentIds
                                 ? employee.organizationDepartmentId ==
-                                    context.departmentId
+                                    activeContext.departmentId
                                 : employee.department.id ==
-                                    context.departmentId)),
+                                    activeContext.departmentId)),
                   )
                   .toList(growable: false);
       final scopedTemplates = !isolateSections
           ? templateSnapshot
-          : context == null
+          : activeContext == null
               ? const <ShiftTemplate>[]
               : templateSnapshot
-                  .where((template) => context.shiftTemplateIds.contains(template.id))
+                  .where(
+                    (template) =>
+                        activeContext.shiftTemplateIds.contains(template.id),
+                  )
                   .toList(growable: false);
       final blocked =
           assessment.readiness == MonthlyRosterSectionReadiness.blockedDate ||
           assessment.readiness == MonthlyRosterSectionReadiness.unsupported;
       final assignments = section.assignments.map((assignment) {
+        final outsideContextDate =
+            activeContext != null && !activeContext.containsDate(assignment.date);
         return GridRosterAssignmentReview(
           source: assignment,
           identity: identityResolver.resolve(
@@ -187,9 +206,10 @@ class GridRosterReviewSessionBuilder {
             assignment.rowLabel,
             shiftTemplates: scopedTemplates,
           ),
-          sectionBlocked: blocked,
+          sectionBlocked: blocked || (isolateSections && activeContext == null) ||
+              outsideContextDate,
           contextId: contextId,
-          context: context,
+          context: activeContext,
         );
       }).toList(growable: false);
 
@@ -197,8 +217,8 @@ class GridRosterReviewSessionBuilder {
         GridRosterSectionReview(
           assessment: assessment,
           assignments: assignments,
-          context: context,
-          contextConfigured: !isolateSections || context != null,
+          context: activeContext,
+          contextConfigured: !isolateSections || activeContext != null,
         ),
       );
     }
