@@ -1,17 +1,19 @@
 # Master Work Index
 
-## Live reconciliation checkpoint — 2026-12-19 (updated 16:50 ICT)
+## Live reconciliation checkpoint — 2026-12-19 (updated 18:45 ICT)
 
 > This checkpoint supersedes earlier inventory snapshots below where they conflict. Historical entries remain for audit only.
 
-- Verified production branch: `main`; exact HEAD: `72a42233f9a2b6369a9be3518c4a839994030bc7`. This includes merged PR #433 (tenant-scoped Laravel departments), #438 (account-bound Google Calendar OAuth clients), #431 (merged-range source evidence through review), and #416 (RI-02/03/04 specifications and E2E protocol).
-- Post-merge workflows for this exact main SHA are queued/pending: Dependency Security, Auto Detect CI and Cross-platform Runtime. Main is not yet post-merge-settled.
-- Open implementation PRs: #415 (PDF text-layer/OCR hybrid; `action_required`), #437 (backup/restore preview; Dependency Security queued, other exact-head workflows successful), #439 (mandatory Calendar provider read-back; Dependency Security queued, other exact-head workflows successful), #440 (clean department admin UI branch; exact-head CI queued/in progress), #441 (clean department identity bridge stacked on #440; exact-head CI queued), and #442 (department-aware review UI stacked on #441; exact-head CI queued).
-- Superseded stacked PRs #434, #435 and #436 were closed after their branches were reconstructed into clean PRs #440, #441 and #442. This avoids replaying the already-merged #433 backend changes and keeps each dependency diff limited to its own scope.
-- PR #440 contains only five Flutter admin/client/test files. PR #441 contains only the unique organization identity-bridge files, including the review-session regression test. PR #442 contains only the review page and its widget test.
-- PR #437 and #439 are not mergeable until Dependency Security completes successfully. PR #415 requires repository-owner approval to activate its workflow runs; `action_required` is not PASS.
-- Status vocabulary remains strict: IMPLEMENTED, TESTED, CI-PASS, REVIEWED, MERGED and LIVE-ACCEPTED are distinct. Pending, queued, skipped-required, cancelled, action_required or unknown checks are not PASS.
-- External acceptance remains outstanding: deployed Laravel origin/database and tenant acceptance, live Google Calendar write/read-back, original permissioned roster source acceptance through the installed app, real push delivery, clean-device signed installation and deployed-SHA verification.
+- Verified production branch: `main`; exact HEAD: `7a44a9dd832d7e4df31335c5828e47e23bccb3b6`.
+- Verified merges on this main line: #433 (tenant-scoped Laravel departments), #438 (account-bound Google Calendar OAuth clients), #431 (merged-range source evidence), #416 (project acceptance specifications/E2E protocol), #437 (revision-safe backup/restore preview), and #439 (mandatory provider read-back validation before Calendar mutations).
+- Post-merge workflows for `7a44a9dd...` are still queued/pending (Final Gate, Dependency Security, Windows, Web deployment, Auto Detect CI, Cross-platform Runtime and platform artifact workflows). The merge commits are on main; the post-merge workflow cycle is not yet settled.
+- Open implementation PRs: #415 (PDF text-layer/OCR hybrid; `action_required`, owner activation required), #440 (department admin UI; corrected widget scroll helper, exact-head CI running), #441 (organization department identity bridge stacked on #440; refreshed exact-head CI queued), and #442 (department-aware review UI stacked on #441; typed-map fix and inherited scroll-test correction, exact-head CI queued). Open documentation PR: #443 (this live index refresh).
+- PR #440 current head: `3e3066712e264a9ea51767ba99274cec27cddd6b`; PR #441 current head: `8cefc0a652675d3d1f9a8cc2d710927de4cf5381`; PR #442 current head: `3630b3b2f0c1bc878eb99c2675c7c7b031c4b64b`. The clean dependency chain is #440 → #441 → #442. Old failures on earlier heads are historical and must not be treated as current-head failures or passes.
+- PR #437 and #439 are merged, not open. #437 covers one Schedule per artifact; workspace-wide export, file-selection UI, cloud ownership and multi-device acceptance remain separate work. #439 enforces fail-closed bounded provider read-back; this does not establish live Google account acceptance.
+- PR #415 exact head remains `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`; all recorded runs are `action_required` with no jobs. This is a workflow-activation blocker, not a pass or a code test failure.
+- Superseded PRs #434–#436 remain closed; their clean replacements are #440–#442 and do not replay #433 backend/API changes.
+- Status vocabulary remains strict: IMPLEMENTED, TESTED, CI-PASS, REVIEWED, MERGED and LIVE-ACCEPTED are distinct. Pending, queued, skipped-required, cancelled, `action_required` or unknown checks are not PASS.
+- External acceptance remains outstanding: deployed Laravel origin/database and tenant acceptance, live Google Calendar write/read-back on authorized accounts, permissioned original roster-source acceptance through installed app, real push delivery, clean-device signed installation and deployed-SHA verification.
 
 ## Superseded reconciliation checkpoint — 2026-12-19 (updated 12:40 ICT)
 
