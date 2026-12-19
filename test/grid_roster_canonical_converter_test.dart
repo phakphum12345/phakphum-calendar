@@ -94,6 +94,80 @@ void main() {
   });
 
 
+  test('persists the exact section context snapshot with committed provenance', () {
+    final session = _session(
+      builder,
+      contextIsolation: true,
+      contextEmployeeIds: const {'employee-1'},
+      contextShiftTemplateIds: const {'template-gen'},
+      shiftTemplates: const [_genTemplate],
+    );
+    final source = session.assignments.single.source;
+    final sourceId = GridRosterCanonicalConverter.assignmentId(
+      session.sourceFingerprint,
+      source,
+    );
+    final result = converter.convert(
+      session: session,
+      targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
+      employees: const [_employee],
+      shiftTemplates: const [_genTemplate],
+      decisions: {
+        sourceId: GridRosterAssignmentDecision(
+          include: true,
+          employeeId: _employee.id,
+          shiftTemplateId: _genTemplate.id,
+          reviewerId: 'reviewer-context',
+          reviewedAtUtc: createdAt,
+        ),
+      },
+      importRunId: 'run-context-provenance',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: createdAt,
+    );
+
+    final prepared = result.preparedProvenance;
+    expect(prepared.contextIsolationEnabled, isTrue);
+    final snapshot = prepared.sections.single.contextSnapshot!;
+    expect(snapshot.contextId, session.sections.single.context!.id);
+    expect(snapshot.sourceRevisionFingerprint, session.sourceFingerprint);
+    expect(
+      snapshot.sourceRegionIdentity,
+      GridRosterSectionContext.sourceRegionIdentityFor(
+        session.sections.single.assessment.section,
+      ),
+    );
+    expect(snapshot.dateScopeStart, DateTime.utc(2026, 11, 1));
+    expect(snapshot.dateScopeEnd, DateTime.utc(2026, 11, 30));
+    expect(snapshot.employeeIds, ['employee-1']);
+    expect(snapshot.shiftTemplateIds, ['template-gen']);
+    expect(snapshot.calendarSystem, 'gregorian');
+    expect(snapshot.timeZone, 'Asia/Bangkok');
+    expect(
+      snapshot.shiftRuleFingerprint,
+      GridRosterSectionContext.fingerprintShiftRules(const [_genTemplate]),
+    );
+    expect(prepared.assignments.single.canonicalEmployeeId, 'employee-1');
+    expect(prepared.assignments.single.shiftTemplateId, 'template-gen');
+
+    final committed = result.committedProvenance(
+      acceptedScheduleFingerprint: 'sha256:accepted-context',
+    );
+    expect(committed.contextIsolationEnabled, isTrue);
+    expect(
+      committed.sections.single.contextSnapshot!.shiftRuleFingerprint,
+      snapshot.shiftRuleFingerprint,
+    );
+    const codec = GridRosterImportProvenanceJsonCodec();
+    final recovered = codec.decode(codec.encode(committed));
+    expect(recovered.contextIsolationEnabled, isTrue);
+    expect(recovered.sections.single.contextSnapshot!.employeeIds, ['employee-1']);
+    expect(
+      recovered.sections.single.contextSnapshot!.shiftRuleFingerprint,
+      snapshot.shiftRuleFingerprint,
+    );
+  });
+
   test('rejects employee selections outside an isolated section context', () {
     final session = _session(
       builder,

@@ -40,6 +40,9 @@ GridRosterImportProvenance _provenance({
   List<RosterSourceObservation> sourceObservations = const [],
   List<GridRosterProvenanceRegionCandidate> regionCandidates = const [],
   List<XlsxEmbeddedMediaEvidence> embeddedMediaEvidence = const [],
+  List<GridRosterProvenanceSection> sections = const [],
+  List<GridRosterAssignmentProvenance> assignments = const [],
+  bool contextIsolationEnabled = false,
 }) {
   return GridRosterImportProvenance(
     importRunId: runId,
@@ -49,6 +52,7 @@ GridRosterImportProvenance _provenance({
     targetScheduleId: scheduleId,
     targetScheduleRevision: revision,
     lifecycle: lifecycle,
+    contextIsolationEnabled: contextIsolationEnabled,
     ocrLayoutReview: ocrLayoutReview,
     sourceObservations: sourceObservations,
     regionCandidates: regionCandidates,
@@ -57,8 +61,8 @@ GridRosterImportProvenance _provenance({
         lifecycle == GridRosterImportLifecycle.committed
             ? 'sha256:accepted-$runId'
             : null,
-    sections: const [],
-    assignments: const [],
+    sections: sections,
+    assignments: assignments,
     diagnostics: const [],
   );
 }
@@ -97,6 +101,76 @@ void main() {
       recovered?.provenance.lifecycle,
       GridRosterImportLifecycle.committed,
     );
+  });
+
+  test('commits and reads back source-scoped context through a fresh journal', () async {
+    const sourceFingerprint = 'sha256:source-context-run';
+    final context = GridRosterProvenanceSectionContext(
+      contextId: 'context-section-1',
+      sourceRevisionFingerprint: sourceFingerprint,
+      sourceRegionIdentity: 'sheet-1:region-0',
+      dateScopeStart: DateTime.utc(2026, 11, 1),
+      dateScopeEnd: DateTime.utc(2026, 11, 30),
+      employeeIds: const ['employee-1'],
+      shiftTemplateIds: const ['template-day'],
+      calendarSystem: 'gregorian',
+      timeZone: 'Asia/Bangkok',
+      shiftRuleFingerprint: 'sha256:rules-1',
+    );
+    final section = GridRosterProvenanceSection(
+      sectionId: 'section-1',
+      title: 'November',
+      readinessCode: 'ready',
+      startDate: DateTime.utc(2026, 11, 1),
+      endDate: DateTime.utc(2026, 11, 30),
+      reasonCodes: const [],
+      contextSnapshot: context,
+    );
+    final assignment = GridRosterAssignmentProvenance(
+      sourceAssignmentId: 'section-1:A1',
+      sectionId: 'section-1',
+      assignmentDate: DateTime.utc(2026, 11, 1),
+      canonicalEmployeeId: 'employee-1',
+      shiftTemplateId: 'template-day',
+      shiftRuleKind: GridRosterShiftRuleKind.configuredTemplate,
+      reviewDecision: GridRosterReviewDecision.include,
+      reviewerId: 'reviewer-1',
+      reviewedAtUtc: DateTime.utc(2026, 11, 1, 10),
+    );
+    final prepared = _provenance(
+      runId: 'context-run',
+      lifecycle: GridRosterImportLifecycle.prepared,
+      sections: [section],
+      assignments: [assignment],
+      contextIsolationEnabled: true,
+    );
+    final committed = _provenance(
+      runId: 'context-run',
+      lifecycle: GridRosterImportLifecycle.committed,
+      sections: [section],
+      assignments: [assignment],
+      contextIsolationEnabled: true,
+    );
+
+    await journal.commit(
+      schedule: schedule,
+      preparedProvenance: prepared,
+      committedProvenance: committed,
+      currentTargetRevision: 'revision-1',
+    );
+
+    final recovered = await GridRosterBundleJournal(store: store)
+        .recover('schedule-1');
+    expect(recovered, isNotNull);
+    expect(recovered!.provenance.contextIsolationEnabled, isTrue);
+    final recoveredContext = recovered.provenance.sections.single.contextSnapshot!;
+    expect(recoveredContext.sourceRevisionFingerprint, sourceFingerprint);
+    expect(recoveredContext.sourceRegionIdentity, 'sheet-1:region-0');
+    expect(recoveredContext.dateScopeStart, DateTime.utc(2026, 11, 1));
+    expect(recoveredContext.dateScopeEnd, DateTime.utc(2026, 11, 30));
+    expect(recoveredContext.employeeIds, ['employee-1']);
+    expect(recoveredContext.shiftTemplateIds, ['template-day']);
+    expect(recovered.provenance.assignments.single.canonicalEmployeeId, 'employee-1');
   });
 
   test('commits and recovers discovered region candidate evidence', () async {
