@@ -184,6 +184,36 @@ void main() {
       );
     });
 
+    test('does not treat a different existing tombstone as an idempotent retry', () async {
+      final repository = SharedPreferencesScheduleRepository(
+        store: InMemoryScheduleKeyValueStore(),
+      );
+      await repository.findById('deleted-id');
+      final absentRevision =
+          (repository as ScheduleRevisionSource)
+              .revisionForAbsentSchedule('deleted-id')!;
+      final writer = repository as ConditionalScheduleTombstoneWriter;
+
+      final first = await writer.writeTombstoneIfAbsent(
+        scheduleId: 'deleted-id',
+        expectedAbsentRevision: absentRevision,
+        deletedFromRevision: 'source-delete-a',
+      );
+      expect(first, isA<Success<void>>());
+
+      final conflictingRetry = await writer.writeTombstoneIfAbsent(
+        scheduleId: 'deleted-id',
+        expectedAbsentRevision: absentRevision,
+        deletedFromRevision: 'source-delete-b',
+      );
+      expect(conflictingRetry, isA<ValidationFailure<void>>());
+      expect(
+        (repository as ScheduleRevisionSource)
+            .currentRevisionFor('deleted-id'),
+        isNotNull,
+      );
+    });
+
     test('previews, confirms, restores and read-back verifies the whole workspace', () async {
       final source = SharedPreferencesScheduleRepository(
         store: InMemoryScheduleKeyValueStore(),
