@@ -421,66 +421,156 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
   }
 
   /// Restores an immutable version by writing it as a new CAS revision.
-  Future<Result<void>> restoreRevision({required int version, required bool explicitlyApproved}) async {
-    if (!explicitlyApproved) return const ValidationFailure('ต้องยืนยันการกู้คืนเวอร์ชันก่อนบันทึก');
-    if (version < 1) return const ValidationFailure('เวอร์ชันที่เลือกไม่ถูกต้อง');
+  Future<Result<void>> restoreRevision({
+    required int version,
+    required bool explicitlyApproved,
+  }) async {
+    if (!explicitlyApproved) {
+      return const ValidationFailure('ต้องยืนยันการกู้คืนเวอร์ชันก่อนบันทึก');
+    }
+    if (version < 1) {
+      return const ValidationFailure('เวอร์ชันที่เลือกไม่ถูกต้อง');
+    }
     final owner = _owner;
-    if (owner == null) return const PersistenceFailure('กรุณาเข้าสู่ระบบก่อนกู้คืนการตั้งค่าเวร');
+    if (owner == null) {
+      return const PersistenceFailure('กรุณาเข้าสู่ระบบก่อนกู้คืนการตั้งค่าเวร');
+    }
     return _withLock(owner, () async {
       Map<String, Object?>? intendedPayload;
+      List<ShiftTemplate>? previousValues;
       int? expectedRemoteVersion;
+      var writeAttempted = false;
       ConfigurationSyncMetadata? metadata;
       try {
         metadata = await _readMetadata(owner);
         if (metadata?.hasPendingChanges == true) {
-          return const ValidationFailure('ยังมีการแก้ไขหรือ Conflict ที่รอการตรวจสอบ ต้องจัดการรายการนั้นก่อนกู้คืนเวอร์ชัน');
+          return const ValidationFailure(
+            'ยังมีการแก้ไขหรือ Conflict ที่รอการตรวจสอบ ต้องจัดการรายการนั้นก่อนกู้คืน',
+          );
         }
+
         final remote = await api.personal(configKey);
         _ensureOwner(owner);
         _validateRemote(remote);
-        if (remote.version < 1 || remote.payload == null) return const ValidationFailure('ไม่พบเอกสารตั้งค่าเวรบนเซิร์ฟเวอร์');
+        if (remote.version < 1 || remote.payload == null) {
+          return const ValidationFailure('ไม่พบเอกสารตั้งค่าเวรบนเซิร์ฟเวอร์');
+        }
         expectedRemoteVersion = remote.version;
         final remoteDigest = policy.digest(remote.payload!);
-        if (metadata != null && metadata.state == ConfigurationSyncState.synchronized &&
-            (metadata.remoteVersion != remote.version || metadata.confirmedPayloadDigest != remoteDigest)) {
-          await _writeMetadata(owner, remote.version, metadata.confirmedPayloadDigest, ConfigurationSyncState.conflict, errorCode: 'configuration_changed_before_revision_restore');
-          return const ValidationFailure('ข้อมูลบนเซิร์ฟเวอร์เปลี่ยนไปจากเวอร์ชันที่อุปกรณ์ยืนยัน กรุณาโหลดข้อมูลใหม่ก่อนกู้คืน');
+        if (metadata != null &&
+            metadata.state == ConfigurationSyncState.synchronized &&
+            (metadata.remoteVersion != remote.version ||
+                metadata.confirmedPayloadDigest != remoteDigest)) {
+          await _writeMetadata(
+            owner,
+            remote.version,
+            metadata.confirmedPayloadDigest,
+            ConfigurationSyncState.conflict,
+            errorCode: 'configuration_changed_before_revision_restore',
+          );
+          return const ValidationFailure(
+            'ข้อมูลบนเซิร์ฟเวอร์เปลี่ยนไปจากเวอร์ชันที่อุปกรณ์ยืนยัน กรุณาโหลดข้อมูลใหม่ก่อนกู้คืน',
+          );
         }
+
         final revisions = await api.personalRevisions(configKey);
         _ensureOwner(owner);
         final selected = revisions.where((item) => item.version == version).firstOrNull;
         if (selected == null || selected.version >= remote.version) {
-          return const ValidationFailure('ไม่พบเวอร์ชันเก่าที่เลือก หรือเวอร์ชันดังกล่าวเป็นเวอร์ชันปัจจุบันแล้ว');
+          return const ValidationFailure(
+            'ไม่พบเวอร์ชันเก่าที่เลือก หรือเวอร์ชันดังกล่าวเป็นเวอร์ชันปัจจุบันแล้ว',
+          );
         }
         final restored = codec.decode(jsonEncode(selected.payload));
+        final previous = await _readCache(owner);
+        if (previous case Failure<List<ShiftTemplate>>()) {
+          return PersistenceFailure(previous.message, cause: previous);
+        }
+        previousValues = (previous as Success<List<ShiftTemplate>>).value;
         final restoredPayload = _payload(restored);
         intendedPayload = restoredPayload;
         await _writeCache(owner, restored);
         _ensureOwner(owner);
-        await _writeMetadata(owner, remote.version, metadata?.confirmedPayloadDigest ?? remoteDigest, ConfigurationSyncState.pendingUpload, pendingDigest: policy.digest(restoredPayload), errorCode: 'revision_restore_pending');
-        final saved = await api.savePersonal(configKey: configKey, expectedVersion: remote.version, schemaVersion: selected.schemaVersion, payload: restoredPayload, effectiveFrom: selected.effectiveFrom, effectiveTo: selected.effectiveTo);
+        await _writeMetadata(
+          owner,
+          remote.version,
+          metadata?.confirmedPayloadDigest ?? remoteDigest,
+          ConfigurationSyncState.pendingUpload,
+          pendingDigest: policy.digest(restoredPayload),
+          errorCode: 'revision_restore_pending',
+        );
+
+        // From this point a timeout may mean the server committed the PUT.
+        writeAttempted = true;
+        final saved = await api.savePersonal(
+          configKey: configKey,
+          expectedVersion: remote.version,
+          schemaVersion: selected.schemaVersion,
+          payload: restoredPayload,
+          effectiveFrom: selected.effectiveFrom,
+          effectiveTo: selected.effectiveTo,
+        );
         _ensureOwner(owner);
         _validateSaved(saved, restoredPayload, expectedVersion: remote.version);
-        await _writeMetadata(owner, saved.version, policy.digest(restoredPayload), ConfigurationSyncState.synchronized);
+        await _writeMetadata(
+          owner,
+          saved.version,
+          policy.digest(restoredPayload),
+          ConfigurationSyncState.synchronized,
+        );
         return const Success<void>(null);
       } on ConfigurationApiException catch (error, stackTrace) {
         final pendingPayload = intendedPayload;
-        if (pendingPayload != null) {
+        if (writeAttempted && pendingPayload != null) {
           final ambiguous = error.statusCode == 0;
-          await _writeMetadata(owner, expectedRemoteVersion ?? metadata?.remoteVersion ?? 0, metadata?.confirmedPayloadDigest,
-            error.statusCode == 409 ? ConfigurationSyncState.conflict : ambiguous ? ConfigurationSyncState.ambiguousWrite : ConfigurationSyncState.pendingUpload,
-            pendingDigest: policy.digest(pendingPayload), errorCode: error.statusCode == 409 ? 'configuration_conflict' : ambiguous ? 'ambiguous_revision_restore' : error.code);
+          await _writeMetadata(
+            owner,
+            expectedRemoteVersion ?? metadata?.remoteVersion ?? 0,
+            metadata?.confirmedPayloadDigest,
+            error.statusCode == 409
+                ? ConfigurationSyncState.conflict
+                : ambiguous
+                ? ConfigurationSyncState.ambiguousWrite
+                : ConfigurationSyncState.pendingUpload,
+            pendingDigest: policy.digest(pendingPayload),
+            errorCode: error.statusCode == 409
+                ? 'configuration_conflict'
+                : ambiguous
+                ? 'ambiguous_revision_restore'
+                : error.code,
+          );
+        } else if (previousValues != null) {
+          await _writeCache(owner, previousValues);
         }
-        return NetworkFailure<void>(error.message, statusCode: error.statusCode == 0 ? null : error.statusCode, cause: error, stackTrace: stackTrace);
+        return NetworkFailure<void>(
+          error.message,
+          statusCode: error.statusCode == 0 ? null : error.statusCode,
+          cause: error,
+          stackTrace: stackTrace,
+        );
       } on Object catch (error, stackTrace) {
         final pendingPayload = intendedPayload;
-        if (pendingPayload != null) {
-          await _writeMetadata(owner, expectedRemoteVersion ?? metadata?.remoteVersion ?? 0, metadata?.confirmedPayloadDigest, ConfigurationSyncState.ambiguousWrite, pendingDigest: policy.digest(pendingPayload), errorCode: 'revision_restore_readback_uncertain');
+        if (writeAttempted && pendingPayload != null) {
+          await _writeMetadata(
+            owner,
+            expectedRemoteVersion ?? metadata?.remoteVersion ?? 0,
+            metadata?.confirmedPayloadDigest,
+            ConfigurationSyncState.ambiguousWrite,
+            pendingDigest: policy.digest(pendingPayload),
+            errorCode: 'revision_restore_readback_uncertain',
+          );
+        } else if (previousValues != null) {
+          await _writeCache(owner, previousValues);
         }
-        return PersistenceFailure('ไม่สามารถกู้คืนเวอร์ชันการตั้งค่าเวรได้', cause: error, stackTrace: stackTrace);
+        return PersistenceFailure(
+          'ไม่สามารถกู้คืนเวอร์ชันการตั้งค่าเวรได้',
+          cause: error,
+          stackTrace: stackTrace,
+        );
       }
     });
   }
+
   Future<ConfigurationSyncMetadata?> loadSyncMetadata() async {
     final owner = _owner;
     if (owner == null) return null;
