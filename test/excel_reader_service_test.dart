@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
-import 'package:excel/excel.dart';
+import 'package:excel_ce/excel_ce.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/excel_import/data/excel_reader_service.dart';
 import 'package:phakphum_calendar/features/excel_import/data/xlsx_workbook_metadata_reader.dart';
@@ -786,7 +786,7 @@ void main() {
     );
 
     final result = const XlsxWorkbookMetadataReader().read(
-      ZipEncoder().encode(archive)!,
+      ZipEncoder().encode(archive),
     );
 
     expect(result.cellNotes, hasLength(1));
@@ -841,7 +841,7 @@ void main() {
     );
 
     final result = const XlsxWorkbookMetadataReader().read(
-      ZipEncoder().encode(archive)!,
+      ZipEncoder().encode(archive),
     );
 
     expect(result.threadedComments, hasLength(1));
@@ -927,7 +927,7 @@ void main() {
     );
     archive.addFile(ArchiveFile('xl/media/image1.png', 4, [0, 1, 2, 3]));
 
-    final bytes = ZipEncoder().encode(archive)!;
+    final bytes = ZipEncoder().encode(archive);
     final result = const XlsxWorkbookMetadataReader().read(bytes);
 
     expect(result.worksheets.keys, contains('Roster'));
