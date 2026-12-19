@@ -199,3 +199,11 @@ The following is an exact-head CI/review snapshot, not a release acceptance stat
 - #444 `d17dd57fbb7b65b4984115a29c8723153bc08f72`: Dart Format Baseline Audit passed; Windows/Android/web/Linux/macOS and Gate runs active; security and Cross-platform Runtime queued.
 - #446 `5bf9edba5960e034b9006b8653beba6930167192`: clean replacement for old stacked #441/#442; exactly 10 intended files based on current main; fresh matrix queued/pending.
 - #440 merge commit / main remains `8ed377d73ccb8355251712b11db19dae1194b85b`; post-merge runs were queued at last poll.
+
+## Latest workstream delta — 2026-12-19
+
+- #446 exact head `10223d31bc59954dce0f0913f2dba25d85384e2c`: reconstructed `test/grid_roster_review_page_test.dart` from main + one responsive semantics regression test after the previous branch test file's duplicate/broken 5,083-line merge failed analyzer. Current file 2,575 lines. Fresh CI 13/13 queued/pending.
+- #447 exact head `4c33ccfd1da649a44b3c4b0fea7e191c20bfbc00`: new personal template revision-history UI and explicit append-only CAS restore; stale remote/pending/conflict states refuse automatic overwrite. Fresh CI 13/13 queued/pending.
+- #444 has 7/13 exact-head checks successful and zero failures; 3 checks active and 3 queued.
+- #445 fresh exact-head matrix 13/13 queued/pending following Windows analyzer corrections and exact tombstone read-back tests.
+- #443 current docs head is being updated by this checkpoint. #415 remains action_required pending owner workflow approval.
