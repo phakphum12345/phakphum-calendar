@@ -84,7 +84,8 @@ jobs:
             liblzma-dev \
             libstdc++-12-dev \
             ninja-build \
-            pkg-config
+            pkg-config \
+            xvfb
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -98,6 +99,13 @@ jobs:
 
       - name: Enable Linux desktop
         run: flutter config --enable-linux-desktop
+
+      - name: Run PDF text-layer integration tests on Linux
+        env:
+          FLUTTER_PDFIUM_BUILD_DIR: build/linux
+        run: |
+          set -euo pipefail
+          xvfb-run -a flutter test -d linux integration_test/pdf_roster_text_layer_integration_test.dart
 
       - name: Require a backend origin for production artifact
         id: backend_gate
