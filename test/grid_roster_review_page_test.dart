@@ -93,9 +93,6 @@ void main() {
         scheduleRepository: _UnusedScheduleRepository(),
         journal: GridRosterBundleJournal(store: _MemoryStore()),
       );
-      final semantics = tester.ensureSemantics();
-      try {
-
       Future<void> pumpAtWidth(double width) async {
         tester.view.physicalSize = Size(width, 900);
         await tester.pumpWidget(
@@ -125,7 +122,9 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-          await pumpAtWidth(360);
+      final semantics = tester.ensureSemantics();
+      try {
+        await pumpAtWidth(360);
         expect(
           find.bySemanticsLabel('หน้าตรวจสอบตารางเวรจากต้นฉบับ'),
           findsOneWidget,
