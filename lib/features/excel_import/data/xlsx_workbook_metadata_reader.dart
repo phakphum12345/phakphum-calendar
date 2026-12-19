@@ -512,11 +512,39 @@ class XlsxWorkbookMetadataReader {
   }
 
   (int, int)? _readDrawingMarker(XmlElement anchor, String markerName) {
-    final markers = _elements(anchor, markerName).toList();
+    // OOXML requires from/to markers to be direct children of the anchor,
+    // with col/row as direct children of the marker. Recursive lookup could
+    // mistake malformed nested payload for trustworthy cell geometry.
+    final markers = anchor.children
+        .whereType<XmlElement>()
+        .where((element) => element.name.local == markerName)
+        .toList();
     if (markers.length != 1) return null;
-    final columns = _elements(markers.single, 'col').toList();
-    final rows = _elements(markers.single, 'row').toList();
-    if (columns.length != 1 || rows.length != 1) return null;
+    const allowedMarkerChildren = {'col', 'colOff', 'row', 'rowOff'};
+    final markerChildren = markers.single.children
+        .whereType<XmlElement>()
+        .toList();
+    if (markerChildren.any(
+      (element) => !allowedMarkerChildren.contains(element.name.local),
+    )) {
+      return null;
+    }
+    final columns = markerChildren
+        .where((element) => element.name.local == 'col')
+        .toList();
+    final rows = markerChildren
+        .where((element) => element.name.local == 'row')
+        .toList();
+    final columnOffsets = markerChildren
+        .where((element) => element.name.local == 'colOff')
+        .length;
+    final rowOffsets = markerChildren
+        .where((element) => element.name.local == 'rowOff')
+        .length;
+    if (columns.length != 1 || rows.length != 1 ||
+        columnOffsets > 1 || rowOffsets > 1) {
+      return null;
+    }
     final column = int.tryParse(columns.single.innerText.trim());
     final row = int.tryParse(rows.single.innerText.trim());
     if (column == null || row == null || column < 0 || column > 16383 ||

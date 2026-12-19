@@ -44,15 +44,22 @@ void main() {
       <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing">
         <xdr:twoCellAnchor><xdr:pic/></xdr:twoCellAnchor>
         <xdr:absoluteAnchor><xdr:pos x="0" y="0"/><xdr:ext cx="1" cy="1"/><xdr:pic/></xdr:absoluteAnchor>
+        <xdr:twoCellAnchor>
+          <xdr:from><xdr:ext><xdr:col>3</xdr:col></xdr:ext><xdr:row>4</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:to><xdr:col>5</xdr:col><xdr:row>6</xdr:row></xdr:to>
+          <xdr:pic/>
+        </xdr:twoCellAnchor>
       </xdr:wsDr>
     '''));
 
     final anchors = result.worksheets['Roster']!.drawingAnchors;
-    expect(anchors, hasLength(2));
+    expect(anchors, hasLength(3));
     expect(anchors.first.fromRowIndex, isNull);
     expect(anchors.first.toColumnIndex, isNull);
     expect(anchors.last.anchorType, 'absoluteAnchor');
-    expect(anchors.last.hasCellOrigin, isFalse);
+    expect(anchors[1].hasCellOrigin, isFalse);
+    expect(anchors[2].fromColumnIndex, isNull);
+    expect(anchors[2].toColumnIndex, 5);
     expect(result.warnings.join(' '), contains('absolute drawing anchor'));
     expect(result.warnings.join(' '), contains('ไม่มี from marker'));
   });
