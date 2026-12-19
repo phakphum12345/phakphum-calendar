@@ -54,6 +54,106 @@ class _MemoryTemplateCatalogRepository
 }
 
 void main() {
+  testWidgets(
+    'review page announces its route and summary and adapts to narrow and wide viewports',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const sourceFingerprint = 'sha256:ri04-accessibility-responsive';
+      final report = MonthlyRosterParseReport(
+        sections: [
+          MonthlyRosterSection(
+            title: 'Accessibility roster',
+            headerRowIndex: 0,
+            assignments: const [],
+            dateColumns: const [],
+            rosterRows: const [],
+          ),
+        ],
+        warnings: const [],
+        sourceSheetCount: 1,
+        sourceFingerprint: sourceFingerprint,
+      );
+      final session = const GridRosterReviewSessionBuilder().build(
+        report: report,
+        employees: const [],
+        shiftTemplates: const [],
+        sourceFingerprint: sourceFingerprint,
+        targetScheduleId: 'schedule-ri04-accessibility',
+        targetScheduleRevision: 'absent:schedule-ri04-accessibility',
+      );
+      final workflow = GridRosterImportWorkflow(
+        scheduleRepository: _UnusedScheduleRepository(),
+        journal: GridRosterBundleJournal(store: _MemoryStore()),
+      );
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+
+      Future<void> pumpAtWidth(double width) async {
+        tester.view.physicalSize = Size(width, 900);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: Size(width, 900),
+                textScaler: TextScaler.linear(2),
+              ),
+              child: GridRosterReviewPage(
+                workflow: workflow,
+                contextSnapshot: GridRosterImportReviewContext(
+                  session: session,
+                  targetSchedule: Schedule(
+                    id: 'schedule-ri04-accessibility',
+                    name: 'Accessibility roster',
+                  ),
+                  targetExisted: false,
+                ),
+                employees: const [],
+                shiftTemplates: const [],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pumpAtWidth(360);
+      expect(
+        find.bySemanticsLabel('หน้าตรวจสอบตารางเวรจากต้นฉบับ'),
+        findsOneWidget,
+      );
+      final summaryFinder = find.bySemanticsLabel(
+        'รายการเวรทั้งหมด 0 รายการ เลือกนำเข้า 0 รายการ',
+      );
+      expect(summaryFinder, findsOneWidget);
+      expect(
+        tester.getSemantics(summaryFinder).hasFlag(
+          SemanticsFlag.isLiveRegion,
+        ),
+        isTrue,
+      );
+      expect(
+        tester.getSemantics(find.text('Accessibility roster').first).hasFlag(
+          SemanticsFlag.isHeader,
+        ),
+        isTrue,
+      );
+      expect(tester.takeException(), isNull);
+
+      await pumpAtWidth(1440);
+      expect(
+        tester.getSize(
+          find.byKey(const ValueKey('grid-roster-review-list')),
+        ).width,
+        1120,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('failed region split preserves the existing review decisions', (
     tester,
   ) async {
