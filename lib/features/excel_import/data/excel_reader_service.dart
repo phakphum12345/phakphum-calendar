@@ -132,6 +132,7 @@ class ExcelReaderService {
   WorksheetInfo _worksheetInfo(String name, excel.Sheet sheet) {
     final metadata = _worksheetMetadata[name] ??
         const XlsxWorksheetMetadata();
+    final mergedRanges = _mergedCellRanges(sheet);
     final mergedCells = _mergedCellAnchors(sheet).keys;
     final mergedRowCount = mergedCells.fold<int>(
       0,
@@ -158,6 +159,7 @@ class ExcelReaderService {
       hiddenRowIndexes: metadata.hiddenRowIndexes,
       hiddenColumnIndexes: metadata.hiddenColumnIndexes,
       drawingAnchors: metadata.drawingAnchors,
+      mergedRanges: mergedRanges,
     );
   }
 
@@ -252,6 +254,40 @@ class ExcelReaderService {
         ),
       );
     }
+  }
+
+  List<WorksheetMergedRangeInfo> _mergedCellRanges(excel.Sheet sheet) {
+    final ranges = <WorksheetMergedRangeInfo>[];
+    for (final sourceRange in sheet.spannedItems) {
+      final normalizedRange = sourceRange.toUpperCase();
+      final endpoints = normalizedRange.split(':');
+      if (endpoints.length != 2) continue;
+      final start = _parseCellAddress(endpoints[0]);
+      final end = _parseCellAddress(endpoints[1]);
+      if (start == null || end == null) continue;
+      final (startRow, startColumn) = start;
+      final (endRow, endColumn) = end;
+      if (endRow < startRow || endColumn < startColumn) continue;
+      ranges.add(
+        WorksheetMergedRangeInfo(
+          rangeA1: normalizedRange,
+          startRowIndex: startRow,
+          startColumnIndex: startColumn,
+          endRowIndex: endRow,
+          endColumnIndex: endColumn,
+        ),
+      );
+    }
+    ranges.sort((left, right) {
+      final row = left.startRowIndex.compareTo(right.startRowIndex);
+      if (row != 0) return row;
+      final column = left.startColumnIndex.compareTo(right.startColumnIndex);
+      if (column != 0) return column;
+      final endRow = left.endRowIndex.compareTo(right.endRowIndex);
+      if (endRow != 0) return endRow;
+      return left.endColumnIndex.compareTo(right.endColumnIndex);
+    });
+    return List.unmodifiable(ranges);
   }
 
   Map<(int, int), (int, int)> _mergedCellAnchors(excel.Sheet sheet) {
