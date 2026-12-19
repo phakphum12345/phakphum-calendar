@@ -322,6 +322,49 @@ void main() {
     expect(formulas['K1']!.cachedValue, isNull);
   });
 
+  test('does not treat quoted temporal tokens or quoted semicolons as date/time', () {
+    const entries = {
+      'xl/workbook.xml':
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+      'xl/styles.xml':
+          '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<numFmts count="3">'
+          '<numFmt numFmtId="168" formatCode="0 &quot;AM/PM;h:mm&quot;"/>'
+          '<numFmt numFmtId="169" formatCode="yyyy-mm-dd &quot;h:mm&quot;"/>'
+          '<numFmt numFmtId="170" formatCode="0 &quot;h:mm"/>'
+          '</numFmts>'
+          '<cellXfs count="4">'
+          '<xf numFmtId="0"/>'
+          '<xf numFmtId="168"/>'
+          '<xf numFmtId="169"/>'
+          '<xf numFmtId="170"/>'
+          '</cellXfs></styleSheet>',
+      'xl/worksheets/sheet1.xml':
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<sheetData><row r="1">'
+          '<c r="A1" s="1"><f>3/2</f><v>1.5</v></c>'
+          '<c r="B1" s="2"><f>DATE(2026,12,1)</f><v>46357</v></c>'
+          '<c r="C1" s="3"><f>1/2</f><v>0.5</v></c>'
+          '</row></sheetData></worksheet>',
+    };
+
+    final result = const XlsxWorkbookMetadataReader().readEntries(entries);
+    final formulas = result.worksheets['Roster']!.formulaCellsByA1;
+
+    expect(formulas['A1']!.numberFormatKind, XlsxNumberFormatKind.number);
+    expect(formulas['A1']!.cachedValue, 1.5);
+    expect(formulas['B1']!.numberFormatKind, XlsxNumberFormatKind.date);
+    expect(formulas['B1']!.cachedValue, DateTime.utc(2026, 12, 1));
+    expect(formulas['C1']!.numberFormatKind, XlsxNumberFormatKind.unknown);
+    expect(formulas['C1']!.cachedValue, isNull);
+  });
+
   test('converts the 1900 Excel date system without inventing February 29', () {
     const entries = {
       'xl/workbook.xml':
