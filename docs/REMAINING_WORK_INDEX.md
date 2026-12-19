@@ -1,5 +1,22 @@
 # Master Work Index
 
+## Current live checkpoint — 2026-12-19
+
+- Verified `main` HEAD: `8ed377d73ccb8355251712b11db19dae1194b85b` (PR #440 squash merge). This replaces all earlier main-SHA references in historical snapshots below.
+- Current open PR inventory: #415 (PDF text-layer/OCR hybrid; old base SHA `7a44a9d...`, no current check-runs reported and mergeability not yet clean), #443 (this documentation reconciliation), #444 (RI-02 drawing image media-part provenance), #445 (local workspace Schedule backup/restore), #446 (clean RI-03 organization department identity + responsive review replacement), and #447 (personal shift-template revision history/restore). PRs #434–#436 and original stacked #441/#442 are closed/superseded; #435 was not merged and its clean replacement is #446.
+- Exact current code heads and CI:
+  - #444 `d17dd57fbb7b65b4984115a29c8723153bc08f72`: platform builds/tests, format and several runtime/gate checks have succeeded; Dart/Flutter quality and iOS are active, Dependency Security is queued. No merge until all required exact-head checks are terminal success.
+  - #445 `b58a95dc6dbcb51e79fe246fb141e5c3d43d6406`: latest head contains constructor wiring corrections for `expectedDestinationRevision` and the private repository field after an earlier Windows analyzer failure. The earlier Android build failure was caused by Maven Central HTTP 429 responses, not a confirmed source error. Fresh exact-head workflows are queued; the earlier failures are not evidence for the new head.
+  - #446 `5300bc1987e45384003eefe49067eba4b977c9c2`: clean replacement based directly on current main, ten intended changed files (eight identity bridge + two responsive review files); exact-head checks are queued.
+  - #447 `4c33ccfd1da649a44b3c4b0fea7e191c20bfbc00`: immutable shift-template revision history and explicit append-only CAS restore; exact-head platform checks are queued/in progress, no completed failure observed at this poll.
+  - #443 documentation head `bdc23dd8bd588f7f01a01874405c7e9e8e528e91`: documentation/security workflows queued; this update creates a new exact-head validation run.
+  - #415 `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`: based on older main `7a44a9d...`; no check-runs currently exposed for its head. Treat as blocked/stale pending workflow activation and rebase/revalidation, not as PASS.
+- No PR is merged while required checks are pending, queued, cancelled, skipped-required, failing, or unknown. A previous-head failure does not transfer to a newer head; verify the exact current head.
+- Product acceptance remains separate from CI: deployed Laravel/database tenant acceptance, live Google Calendar OAuth write/read-back, original roster-source import through the installed app, real notification delivery, signed clean-device installation and deployed-SHA verification remain unverified without owner-controlled evidence.
+- Scope boundaries: #444 preserves image media-part provenance but does not yet claim embedded-image OCR or full original-workbook-to-journal extraction. #445 covers local canonical Schedules and tombstones only, not employees/templates/settings/pay, cloud/multi-device sync or a full workspace UI. #446 preserves local Department identity and maps server identity only through exact unique employee-code membership matches. #447 restores old templates by appending a new CAS-protected revision; it does not overwrite immutable history.
+
+> This checkpoint is the current execution reference. Earlier dated checkpoints below are retained as historical audit evidence and must not override these facts.
+
 ## Live reconciliation checkpoint — 2026-12-19 (latest live reconciliation)
 
 > This checkpoint supersedes earlier inventory snapshots below where they conflict. Historical entries remain for audit only.
