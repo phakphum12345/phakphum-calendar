@@ -94,3 +94,12 @@ explicit policy change and isolated verification. macOS has an active optional u
 - The prior head `dd8cc885...` had two actionable CI observations: Android Gradle dependency resolution received Maven Central HTTP 429; Linux PDFium integration test failed at line 53 because `firstWhere` found no fragment. The current test source now uses `reduce` to locate top/bottom fragments, but no completed exact-current-head test result is available yet.
 - Exact-current-head workflow runs were reported as `action_required`. They are unresolved; do not call them pending/in-progress or PASS. The old Android rerun attempt was cancelled and does not validate the new head.
 - PR #415 still has no recorded review submissions/inline threads in the latest inspection. No merge has occurred.
+
+
+## Live workstream register and RI-02 audit — 2026-12-19
+
+- Active PRs: #415 (RI-05/06 implementation) and #416 (RI-02/03/04 specs + protocol + index/delivery reconciliation). Both remain open and unmerged at this checkpoint.
+- Master tracker: #358. Workstream issues: #417 RI-02, #418 RI-03, #419 RI-04, #420 RI-05/06, #421 RI-07/CFG, #422 SCH, #423 CAL, #424 TXN/PAY, #425 API/SEC/ORG, #426 NOTIF/AI/UX, #427 OPS/REL.
+- RI-02 read-only audit on main `cf1dd180...`: existing code captures worksheet visibility, hidden row/column indexes, formula/cache metadata, cell types, defined names, drawing-anchor summaries and comment/note locations. The reader derives merged-cell anchor flags from the `excel` package's `spannedItems`; first-class merge-range inventory is not exposed by the inspected WorksheetInfo metadata model. Full raw OOXML values/styles for all cell types and drawing payload retention remain unproven.
+- Resource-boundary concern: `XlsxWorkbookMetadataReader.read` calls `ZipDecoder().decodeBytes(bytes)` before applying per-entry/total metadata limits. The input file is capped at 15 MB in the Excel reader, but the inspected path does not establish a decompressed-size cap before archive decoding. Requires a focused security audit and regression tests before claiming archive-bomb resistance.
+- These audit notes are not yet code changes and do not establish a confirmed exploitable vulnerability; validate the archive library behavior and all parser layers before remediation design.
