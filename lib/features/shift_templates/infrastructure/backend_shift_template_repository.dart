@@ -427,7 +427,6 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
     final owner = _owner;
     if (owner == null) return const PersistenceFailure('กรุณาเข้าสู่ระบบก่อนกู้คืนการตั้งค่าเวร');
     return _withLock(owner, () async {
-      List<ShiftTemplate>? intendedValues;
       Map<String, Object?>? intendedPayload;
       int? expectedRemoteVersion;
       ConfigurationSyncMetadata? metadata;
@@ -454,27 +453,29 @@ class BackendShiftTemplateRepository implements ShiftTemplateRepository {
           return const ValidationFailure('ไม่พบเวอร์ชันเก่าที่เลือก หรือเวอร์ชันดังกล่าวเป็นเวอร์ชันปัจจุบันแล้ว');
         }
         final restored = codec.decode(jsonEncode(selected.payload));
-        intendedValues = List.unmodifiable(restored);
-        intendedPayload = _payload(restored);
+        final restoredPayload = _payload(restored);
+        intendedPayload = restoredPayload;
         await _writeCache(owner, restored);
         _ensureOwner(owner);
-        await _writeMetadata(owner, remote.version, metadata?.confirmedPayloadDigest ?? remoteDigest, ConfigurationSyncState.pendingUpload, pendingDigest: policy.digest(intendedPayload), errorCode: 'revision_restore_pending');
-        final saved = await api.savePersonal(configKey: configKey, expectedVersion: remote.version, schemaVersion: selected.schemaVersion, payload: intendedPayload, effectiveFrom: selected.effectiveFrom, effectiveTo: selected.effectiveTo);
+        await _writeMetadata(owner, remote.version, metadata?.confirmedPayloadDigest ?? remoteDigest, ConfigurationSyncState.pendingUpload, pendingDigest: policy.digest(restoredPayload), errorCode: 'revision_restore_pending');
+        final saved = await api.savePersonal(configKey: configKey, expectedVersion: remote.version, schemaVersion: selected.schemaVersion, payload: restoredPayload, effectiveFrom: selected.effectiveFrom, effectiveTo: selected.effectiveTo);
         _ensureOwner(owner);
-        _validateSaved(saved, intendedPayload, expectedVersion: remote.version);
-        await _writeMetadata(owner, saved.version, policy.digest(intendedPayload), ConfigurationSyncState.synchronized);
+        _validateSaved(saved, restoredPayload, expectedVersion: remote.version);
+        await _writeMetadata(owner, saved.version, policy.digest(restoredPayload), ConfigurationSyncState.synchronized);
         return const Success<void>(null);
       } on ConfigurationApiException catch (error, stackTrace) {
-        if (intendedValues != null && intendedPayload != null) {
+        final pendingPayload = intendedPayload;
+        if (pendingPayload != null) {
           final ambiguous = error.statusCode == 0;
           await _writeMetadata(owner, expectedRemoteVersion ?? metadata?.remoteVersion ?? 0, metadata?.confirmedPayloadDigest,
             error.statusCode == 409 ? ConfigurationSyncState.conflict : ambiguous ? ConfigurationSyncState.ambiguousWrite : ConfigurationSyncState.pendingUpload,
-            pendingDigest: policy.digest(intendedPayload), errorCode: error.statusCode == 409 ? 'configuration_conflict' : ambiguous ? 'ambiguous_revision_restore' : error.code);
+            pendingDigest: policy.digest(pendingPayload), errorCode: error.statusCode == 409 ? 'configuration_conflict' : ambiguous ? 'ambiguous_revision_restore' : error.code);
         }
         return NetworkFailure<void>(error.message, statusCode: error.statusCode == 0 ? null : error.statusCode, cause: error, stackTrace: stackTrace);
       } on Object catch (error, stackTrace) {
-        if (intendedValues != null && intendedPayload != null) {
-          await _writeMetadata(owner, expectedRemoteVersion ?? metadata?.remoteVersion ?? 0, metadata?.confirmedPayloadDigest, ConfigurationSyncState.ambiguousWrite, pendingDigest: policy.digest(intendedPayload), errorCode: 'revision_restore_readback_uncertain');
+        final pendingPayload = intendedPayload;
+        if (pendingPayload != null) {
+          await _writeMetadata(owner, expectedRemoteVersion ?? metadata?.remoteVersion ?? 0, metadata?.confirmedPayloadDigest, ConfigurationSyncState.ambiguousWrite, pendingDigest: policy.digest(pendingPayload), errorCode: 'revision_restore_readback_uncertain');
         }
         return PersistenceFailure('ไม่สามารถกู้คืนเวอร์ชันการตั้งค่าเวรได้', cause: error, stackTrace: stackTrace);
       }
