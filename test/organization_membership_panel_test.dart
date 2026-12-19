@@ -11,7 +11,7 @@ Future<void> _scrollMembershipPanelTo(
   Finder finder,
 ) async {
   final listView = find.byType(ListView).first;
-  final scrollable = find.descendant(
+  final scrollable = find.ancestor(
     of: listView,
     matching: find.byType(Scrollable),
   ).first;
