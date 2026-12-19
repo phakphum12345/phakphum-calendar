@@ -138,8 +138,8 @@
     },
     {
       "path": ".github/workflows/flutter-lockfile-refresh.yml",
-      "size": 3072,
-      "sha256": "27bd4e5a0db686aa7bc6582a1c321b7a8f7ce7f6706da37369b14632e17dc983"
+      "size": 3056,
+      "sha256": "6d0bcf70b511a02918bea6829ea68075dbe89deba6f0dcf3ce366437dd68884f"
     },
     {
       "path": ".github/workflows/generate-diskpath-md.yml",
@@ -3538,8 +3538,8 @@
     },
     {
       "path": "lib/features/excel_import/presentation/pages/pdf_roster_import_page.dart",
-      "size": 16715,
-      "sha256": "279610192ae149f7ba4ae354eab627d38fbab271372bd46bb7a39ea85f2f2672"
+      "size": 17640,
+      "sha256": "e9216ac97e370ea53096e08c2d18e498cc762fb75351d52ad28eb3b46f270830"
     },
     {
       "path": "lib/features/excel_import/presentation/widgets/column_dropdown.dart",
@@ -4343,8 +4343,8 @@
     },
     {
       "path": "lib/features/shift_parser/application/grid_roster_review_session.dart",
-      "size": 9282,
-      "sha256": "6c71914bd5150d22ebadd3e83173cc100392b132d42c985dc46fb74f1773b090"
+      "size": 10211,
+      "sha256": "2bcc2e061e5531aee5e4d1538161d7ba8f9577d9e65a73587a24c2a0d9f09ea8"
     },
     {
       "path": "lib/features/shift_parser/application/grid_roster_workbook_scanner.dart",
@@ -4473,8 +4473,8 @@
     },
     {
       "path": "lib/features/shift_parser/domain/grid_roster_section_context.dart",
-      "size": 2098,
-      "sha256": "8d7fd2d4eb7b080a685101850c18b93b1f94a8f761db90c6ba73a7c87fc429b0"
+      "size": 8838,
+      "sha256": "0e0f3e834f7076642f6910ed9749968034861365d9e7414d800afa74a0568402"
     },
     {
       "path": "lib/features/shift_parser/domain/monthly_roster_section.dart",
@@ -4588,8 +4588,8 @@
     },
     {
       "path": "lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart",
-      "size": 182665,
-      "sha256": "e41ea785db474d19031ba4cb82fa4f108ce22cf7d7452747cf1cb0c62ddf717c"
+      "size": 182886,
+      "sha256": "9e454765b0adc0bcbb11090d8bd35b6862e1e27b411fb4a0fdf47bc2cbf7a56f"
     },
     {
       "path": "lib/features/shift_parser/presentation/widgets/roster_image_cell_bounds_editor.dart",
@@ -5818,8 +5818,8 @@
     },
     {
       "path": "test/grid_roster_canonical_converter_test.dart",
-      "size": 53354,
-      "sha256": "053aadb818a00ac36d88748dc00e9befc6e95a8547a2a435796b839fdf110e29"
+      "size": 53532,
+      "sha256": "83d05f3de9557f386f863d4c2f91067f04807177816edea784e497803bb8fd80"
     },
     {
       "path": "test/grid_roster_employee_identity_resolver_test.dart",
@@ -5878,8 +5878,8 @@
     },
     {
       "path": "test/grid_roster_review_session_test.dart",
-      "size": 17671,
-      "sha256": "b372fe1bb8742fd499d6fce09cb6e8d2c958b1f20be4f29e577b5a545ca51f6f"
+      "size": 22883,
+      "sha256": "b68a5851d976b642f71892cab37ce125313b516c08ffab7b01dd21bbafd80f0c"
     },
     {
       "path": "test/grid_roster_workbook_scanner_test.dart",
@@ -6133,8 +6133,8 @@
     },
     {
       "path": "test/pdf_roster_import_page_test.dart",
-      "size": 7432,
-      "sha256": "d94bcfcae3a792ff5db822f92238737f16c5e286636e6348e157d81dab1c92e6"
+      "size": 8472,
+      "sha256": "3c1d0f499375b37bf7086ba7dcd9d187a9ccbaab40fbbf8df717ec60c9cdb411"
     },
     {
       "path": "test/pdf_roster_page_rasterizer_test.dart",
