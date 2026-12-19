@@ -852,3 +852,13 @@ This checkpoint supersedes the earlier 12:40 ICT snapshot for current PR heads. 
 - PR #442 `e5e004248df4af15ffabb0a1e4653521390fa88f`, #444 `d17dd57fbb7b65b4984115a29c8723153bc08f72`, and #445 `83444a1ae467c6c109bfc24d2cdf544d6ebe6531` each have 13 exact-head workflows queued/pending and no completed checks at this poll.
 - PR #443 docs head before this queue refresh: `629136fc65e5b97e09a3ad5fbcc56b29c8ba45c4`; its four exact-head workflows were queued/pending. This queue refresh triggers new documentation validation.
 - PR #415 remains `action_required` with no executed jobs; owner approval/activation remains unresolved.
+
+## Department chain reconciliation — 2026-12-19
+
+- PR #440 merged after 13/13 exact-head workflows succeeded; merge commit and current `main`: `8ed377d73ccb8355251712b11db19dae1194b85b`.
+- Original stacked PRs #441 and #442 were closed as superseded after retargeting revealed five duplicate #440 admin/API files in #441's diff due squash-merge ancestry.
+- Clean replacement PR #446 (`feat(roster): bridge organization departments into responsive review`) is based directly on current main, exact head `5bf9edba5960e034b9006b8653beba6930167192`, and contains exactly ten intended files: eight identity bridge files plus two review UI files. It does not replay #440 admin/API files. Fresh CI: 12 workflows queued/pending at the first poll.
+- PR #444 current head `d17dd57fbb7b65b4984115a29c8723153bc08f72`: Dart Format Baseline Audit passed; remaining 12 platform/runtime/security/gate workflows were running or queued after base refresh to `8ed377d...`.
+- PR #445 current head `45fa3eef3c2df746cf4690280da1b63c74268b64`: added post-write tombstone collection read-back validation and a tampered-readback regression test; fresh 13-workflow matrix queued/pending.
+- PR #443 documentation head in this checkpoint is `f9b01a079adbd2a850b1ef085842a4111bf082ae`; this update will create a fresh docs head and validation run.
+- PR #415 remains action_required pending an owner-approved workflow start.
