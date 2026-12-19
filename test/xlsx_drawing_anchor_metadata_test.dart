@@ -56,7 +56,7 @@ void main() {
     expect(anchors, hasLength(3));
     expect(anchors.first.fromRowIndex, isNull);
     expect(anchors.first.toColumnIndex, isNull);
-    expect(anchors.last.anchorType, 'absoluteAnchor');
+    expect(anchors[1].anchorType, 'absoluteAnchor');
     expect(anchors[1].hasCellOrigin, isFalse);
     expect(anchors[2].fromColumnIndex, isNull);
     expect(anchors[2].toColumnIndex, 5);
