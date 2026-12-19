@@ -119,6 +119,9 @@ Do not infer that a feature works merely because it appears in a roadmap or desi
 
 - [Universal Roster Intelligence master plan](docs/UNIVERSAL_ROSTER_INTELLIGENCE_MASTER_PLAN.md)
 - [Roster intelligence capability matrix](docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md)
+- [RI-02 — Native source fidelity](docs/RI-02_NATIVE_SOURCE_FIDELITY.md) — original-source fidelity and merged-range/OOXML evidence acceptance.
+- [RI-03 — Context semantics](docs/RI-03_CONTEXT_SEMANTICS.md) — date, person, department and region isolation acceptance.
+- [RI-04 — Review UX](docs/RI-04_REVIEW_UX.md) — accessible, responsive review and explicit confirmation acceptance.
 - [Implementation boundary audit](docs/IMPLEMENTATION_BOUNDARY_AUDIT_2026-11-24.md)
 - [Module catalog](docs/MODULE_CATALOG.md)
 - [Parser reliability specification](docs/ROSTER_PARSER_RELIABILITY_SPEC.md)
