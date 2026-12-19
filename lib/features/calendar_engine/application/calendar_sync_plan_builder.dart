@@ -57,6 +57,8 @@ class CalendarSyncPlanBuilder {
           beforeWrites: candidate.syncId.startsWith('legacy:'),
           expectedEtag: existing.etag,
           expectedSyncId: existing.providerSyncId,
+          expectedStart: existing.start,
+          expectedEnd: existing.end,
         ),
       );
     }

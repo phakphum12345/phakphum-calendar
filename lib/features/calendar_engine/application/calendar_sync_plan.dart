@@ -21,6 +21,8 @@ class CalendarDeleteOperation {
     this.beforeWrites = false,
     this.expectedEtag,
     this.expectedSyncId,
+    this.expectedStart,
+    this.expectedEnd,
   });
 
   final String eventId;
@@ -28,6 +30,8 @@ class CalendarDeleteOperation {
   final bool beforeWrites;
   final String? expectedEtag;
   final String? expectedSyncId;
+  final DateTime? expectedStart;
+  final DateTime? expectedEnd;
 }
 
 class CalendarSyncPlan {

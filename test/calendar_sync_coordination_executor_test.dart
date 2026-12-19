@@ -38,6 +38,9 @@ void main() {
         deletes: const [],
         scheduleId: 'schedule-1',
         calendarId: 'primary',
+        timeMin: command.start.subtract(const Duration(hours: 1)),
+        timeMax: command.end.add(const Duration(hours: 1)),
+        expectedCommandsBySyncId: {command.syncId: command},
       ),
     );
 
@@ -51,8 +54,11 @@ void main() {
     expect(coordination.updates.map((value) => value.status), [
       'running',
       'succeeded',
+      'succeeded',
     ]);
-    expect(coordination.updates.last.providerEventId, 'provider-event-1');
+    // The final ledger update records successful provider read-back; the
+    // provider event identity belongs to the original insert completion.
+    expect(coordination.updates[1].providerEventId, 'provider-event-1');
     expect(coordination.released.single.status, 'success');
     expect(coordination.calls.first, 'acquire:primary:schedule-1');
     expect(coordination.calls.last, 'release:success');
@@ -527,6 +533,16 @@ void main() {
           updates: const [],
           deletes: const [],
           scheduleId: 'unknown',
+          timeMin: DateTime(2026, 11, 26, 7),
+          timeMax: DateTime(2026, 11, 26, 17),
+          expectedCommandsBySyncId: {
+            'stable-sync-id': CalendarSyncCommand(
+              syncId: 'stable-sync-id',
+              title: 'OPD',
+              start: DateTime(2026, 11, 26, 8),
+              end: DateTime(2026, 11, 26, 16),
+            ),
+          },
         ),
       ),
       throwsStateError,
@@ -565,6 +581,16 @@ void main() {
           updates: const [],
           deletes: const [],
           scheduleId: 'schedule-1',
+          timeMin: DateTime(2026, 11, 26, 7),
+          timeMax: DateTime(2026, 11, 26, 17),
+          expectedCommandsBySyncId: {
+            'stable-sync-id': CalendarSyncCommand(
+              syncId: 'stable-sync-id',
+              title: 'OPD',
+              start: DateTime(2026, 11, 26, 8),
+              end: DateTime(2026, 11, 26, 16),
+            ),
+          },
         ),
       ),
       throwsStateError,

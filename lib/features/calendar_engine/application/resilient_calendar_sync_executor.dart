@@ -13,6 +13,7 @@ import '../domain/failed_sync_repository.dart';
 import '../domain/managed_calendar_event.dart';
 import 'calendar_sync_insert_reconciler.dart';
 import 'calendar_sync_plan.dart';
+import 'calendar_sync_plan_readback_validator.dart';
 
 class ResilientCalendarSyncResult {
   const ResilientCalendarSyncResult({
@@ -57,6 +58,39 @@ class ResilientCalendarSyncExecutor {
     );
 
     await _historyRepository.save(history);
+
+    final readBackPreconditionError =
+        CalendarSyncPlanReadBackValidator.validate(plan);
+    if (readBackPreconditionError != null) {
+      final blockedOperation = CalendarSyncOperationResult(
+        type: CalendarSyncOperationType.verify,
+        referenceId: 'plan-readback',
+        success: false,
+        message:
+            'Synchronization was blocked before provider writes: '
+            '$readBackPreconditionError',
+      );
+      history = history.copyWith(
+        finishedAt: DateTime.now(),
+        status: SyncHistoryStatus.failure,
+        failed: plan.operationCount == 0 ? 1 : plan.operationCount,
+        message: blockedOperation.message,
+        operations: [
+          SyncHistoryOperation(
+            type: CalendarSyncOperationType.verify.name,
+            referenceId: blockedOperation.referenceId,
+            success: false,
+            message: blockedOperation.message,
+          ),
+        ],
+      );
+      await _historyRepository.save(history);
+      await failedRepository?.replaceForHistory(historyId, const []);
+      return ResilientCalendarSyncResult(
+        historyEntry: history,
+        operations: [blockedOperation],
+      );
+    }
 
     final readBackRequested =
         plan.timeMin != null &&
