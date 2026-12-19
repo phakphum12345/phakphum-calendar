@@ -31,7 +31,7 @@ class WorksheetInfo {
   final List<WorksheetDrawingAnchorInfo> drawingAnchors;
 
   /// Exact source merge ranges reported by the workbook parser. Coordinates
-  /// are zero-based and inclusive; [rangeA1] retains the source A1 notation.
+  /// are zero-based and inclusive; the A1 range is retained verbatim.
   final List<WorksheetMergedRangeInfo> mergedRanges;
 
   bool get isHidden =>
