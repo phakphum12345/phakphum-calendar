@@ -43,6 +43,59 @@ void main() {
     expect(rows[1].cells.map((cell) => cell.value), ['Anan', 'Morning']);
   });
 
+  test('preserves cached formula date and time values through import rows', () {
+    final workbook = Excel.createExcel();
+    workbook.rename('Sheet1', 'Roster');
+    final sheet = workbook['Roster'];
+    sheet.cell(CellIndex.indexByString('A1')).value =
+        FormulaCellValue('TIME(8, 0, 0)');
+    sheet.cell(CellIndex.indexByString('B1')).value =
+        FormulaCellValue('DATE(2026, 12, 1)');
+
+    final metadata = XlsxWorkbookMetadataReadResult(
+      worksheets: {
+        'Roster': XlsxWorksheetMetadata(
+          visibility: WorksheetVisibility.visible,
+          formulaCellsByA1: {
+            'A1': const XlsxFormulaCellMetadata(
+              formula: 'TIME(8, 0, 0)',
+              cachedValue: Duration(hours: 8),
+              cellType: 'n',
+              isDateFormatted: false,
+              numberFormatKind: XlsxNumberFormatKind.time,
+            ),
+            'B1': XlsxFormulaCellMetadata(
+              formula: 'DATE(2026, 12, 1)',
+              cachedValue: DateTime.utc(2026, 12, 1),
+              cellType: 'n',
+              isDateFormatted: true,
+              numberFormatKind: XlsxNumberFormatKind.date,
+            ),
+          },
+        ),
+      },
+      date1904: false,
+    );
+    final service = ExcelReaderService(
+      metadataReader: _FixedFormulaMetadataReader(metadata),
+    );
+    final file = ImportFile(
+      name: 'formula-roster.xlsx',
+      bytes: Uint8List.fromList(workbook.encode()!),
+    );
+
+    final workbookInfo = service.openWorkbook(file);
+    final roster = workbookInfo.worksheets.single;
+    final rows = service.readWorksheetForImport(roster);
+
+    expect(rows, hasLength(1));
+    expect(rows.single.cells, hasLength(2));
+    expect(rows.single.cells[0].value, const Duration(hours: 8));
+    expect(rows.single.cells[0].formula, 'TIME(8, 0, 0)');
+    expect(rows.single.cells[1].value, DateTime.utc(2026, 12, 1));
+    expect(rows.single.cells[1].formula, 'DATE(2026, 12, 1)');
+  });
+
   test('rejects files that are not xlsx workbooks', () {
     final service = ExcelReaderService();
     final file = ImportFile(name: 'roster.csv', bytes: Uint8List.fromList([1]));
@@ -233,6 +286,239 @@ void main() {
   });
 
 
+
+  test('classifies formula cached date, time and elapsed-time number formats', () {
+    const entries = {
+      'xl/workbook.xml':
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<workbookPr date1904="0"/>'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+      'xl/styles.xml':
+          '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<numFmts count="9">'
+          '<numFmt numFmtId="164" formatCode="h:mm AM/PM"/>'
+          '<numFmt numFmtId="165" formatCode="mm:ss.0"/>'
+          '<numFmt numFmtId="166" formatCode="[h]:mm:ss"/>'
+          '<numFmt numFmtId="167" formatCode="yyyy-mm-dd hh:mm"/>'
+          '<numFmt numFmtId="168" formatCode="0 &quot;AM/PM;h:mm&quot;"/>'
+          '<numFmt numFmtId="169" formatCode="yyyy-mm-dd &quot;h:mm&quot;"/>'
+          '<numFmt numFmtId="170" formatCode="0 &quot;h:mm"/>'
+          '<numFmt numFmtId="171" formatCode="0;0;h:mm"/>'
+          '<numFmt numFmtId="172" formatCode="[>=1]h:mm;0"/>'
+          '</numFmts>'
+          '<cellXfs count="13">'
+          '<xf numFmtId="0"/>'
+          '<xf numFmtId="164"/>'
+          '<xf numFmtId="165"/>'
+          '<xf numFmtId="166"/>'
+          '<xf numFmtId="167"/>'
+          '<xf numFmtId="18"/>'
+          '<xf numFmtId="22"/>'
+          '<xf numFmtId="46"/>'
+          '<xf numFmtId="168"/>'
+          '<xf numFmtId="169"/>'
+          '<xf numFmtId="170"/>'
+          '<xf numFmtId="171"/>'
+          '<xf numFmtId="172"/>'
+          '</cellXfs></styleSheet>',
+      'xl/worksheets/sheet1.xml':
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<sheetData><row r="1">'
+          '<c r="A1" s="1"><f>TIME(12,0,0)</f><v>0.5</v></c>'
+          '<c r="B1" s="2"><f>TIME(0,1,0)</f><v>0.0006944444444444444</v></c>'
+          '<c r="C1" s="3"><f>36/24</f><v>1.5</v></c>'
+          '<c r="D1" s="4"><f>DATE(2026,12,1)+TIME(12,0,0)</f><v>46357.5</v></c>'
+          '<c r="E1" s="5"><f>TIME(6,0,0)</f><v>0.25</v></c>'
+          '<c r="F1" s="6"><f>DATE(2026,12,1)+TIME(12,0,0)</f><v>46357.5</v></c>'
+          '<c r="G1" s="1"><f>TIME(12,0,0)</f><v>1.5</v></c>'
+          '<c r="H1" s="7"><f>36/24</f><v>1.5</v></c>'
+          '<c r="I1" s="8"><f>3/2</f><v>1.5</v></c>'
+          '<c r="J1" s="9"><f>DATE(2026,12,1)</f><v>46357</v></c>'
+          '<c r="K1" s="10"><f>1/2</f><v>0.5</v></c>'
+          '<c r="L1" s="invalid"><f>1/2</f><v>0.5</v></c>'
+          '<c r="M1" s="0"><f>0/0</f><v>NaN</v></c>'
+          '<c r="N1" s="11"><f>11/2</f><v>5.5</v></c>'
+          '<c r="O1" s="11"><f>0</f><v>0</v></c>'
+          '<c r="P1" s="11"><f>-11/2</f><v>-5.5</v></c>'
+          '<c r="Q1" s="12"><f>3/2</f><v>1.5</v></c>'
+          '</row></sheetData></worksheet>',
+    };
+
+    final result = const XlsxWorkbookMetadataReader().readEntries(entries);
+    final formulas = result.worksheets['Roster']!.formulaCellsByA1;
+
+    expect(formulas['A1']!.numberFormatKind, XlsxNumberFormatKind.time);
+    expect(formulas['A1']!.isDateFormatted, isFalse);
+    expect(formulas['A1']!.cachedValue, const Duration(hours: 12));
+    expect(formulas['B1']!.numberFormatKind, XlsxNumberFormatKind.time);
+    expect(formulas['B1']!.cachedValue, const Duration(minutes: 1));
+    expect(formulas['C1']!.numberFormatKind, XlsxNumberFormatKind.elapsedTime);
+    expect(formulas['C1']!.cachedValue, const Duration(hours: 36));
+    expect(formulas['D1']!.numberFormatKind, XlsxNumberFormatKind.dateTime);
+    expect(
+      formulas['D1']!.cachedValue,
+      DateTime.utc(2026, 12, 1, 12),
+    );
+    expect(formulas['E1']!.numberFormatKind, XlsxNumberFormatKind.time);
+    expect(formulas['E1']!.cachedValue, const Duration(hours: 6));
+    expect(formulas['F1']!.numberFormatKind, XlsxNumberFormatKind.dateTime);
+    expect(
+      formulas['F1']!.cachedValue,
+      DateTime.utc(2026, 12, 1, 12),
+    );
+    expect(formulas['G1']!.numberFormatKind, XlsxNumberFormatKind.time);
+    expect(formulas['G1']!.cachedValue, const Duration(hours: 12));
+    expect(formulas['H1']!.numberFormatKind, XlsxNumberFormatKind.elapsedTime);
+    expect(formulas['H1']!.cachedValue, const Duration(hours: 36));
+    expect(formulas['I1']!.numberFormatKind, XlsxNumberFormatKind.number);
+    expect(formulas['I1']!.isDateFormatted, isFalse);
+    expect(formulas['I1']!.cachedValue, 1.5);
+    expect(formulas['J1']!.numberFormatKind, XlsxNumberFormatKind.date);
+    expect(formulas['J1']!.cachedValue, DateTime.utc(2026, 12, 1));
+    expect(formulas['K1']!.numberFormatKind, XlsxNumberFormatKind.unknown);
+    expect(formulas['K1']!.isDateFormatted, isNull);
+    expect(formulas['K1']!.cachedValue, isNull);
+    expect(formulas['L1']!.numberFormatKind, XlsxNumberFormatKind.unknown);
+    expect(formulas['L1']!.isDateFormatted, isNull);
+    expect(formulas['L1']!.cachedValue, isNull);
+    expect(formulas['M1']!.numberFormatKind, XlsxNumberFormatKind.number);
+    expect(formulas['M1']!.cachedValue, isNull);
+    expect(formulas['N1']!.numberFormatKind, XlsxNumberFormatKind.number);
+    expect(formulas['N1']!.cachedValue, 5.5);
+    expect(formulas['O1']!.numberFormatKind, XlsxNumberFormatKind.time);
+    expect(formulas['O1']!.cachedValue, Duration.zero);
+    expect(formulas['P1']!.numberFormatKind, XlsxNumberFormatKind.number);
+    expect(formulas['P1']!.cachedValue, -5.5);
+    expect(formulas['Q1']!.numberFormatKind, XlsxNumberFormatKind.unknown);
+    expect(formulas['Q1']!.cachedValue, isNull);
+    expect(
+      result.warnings,
+      contains(contains('numeric cache ที่ไม่ finite')),
+    );
+  });
+
+  test('does not treat quoted temporal tokens or quoted semicolons as date/time', () {
+    const entries = {
+      'xl/workbook.xml':
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+      'xl/styles.xml':
+          '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<numFmts count="3">'
+          '<numFmt numFmtId="168" formatCode="0 &quot;AM/PM;h:mm&quot;"/>'
+          '<numFmt numFmtId="169" formatCode="yyyy-mm-dd &quot;h:mm&quot;"/>'
+          '<numFmt numFmtId="170" formatCode="0 &quot;h:mm"/>'
+          '</numFmts>'
+          '<cellXfs count="4">'
+          '<xf numFmtId="0"/>'
+          '<xf numFmtId="168"/>'
+          '<xf numFmtId="169"/>'
+          '<xf numFmtId="170"/>'
+          '</cellXfs></styleSheet>',
+      'xl/worksheets/sheet1.xml':
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<sheetData><row r="1">'
+          '<c r="A1" s="1"><f>3/2</f><v>1.5</v></c>'
+          '<c r="B1" s="2"><f>DATE(2026,12,1)</f><v>46357</v></c>'
+          '<c r="C1" s="3"><f>1/2</f><v>0.5</v></c>'
+          '</row></sheetData></worksheet>',
+    };
+
+    final result = const XlsxWorkbookMetadataReader().readEntries(entries);
+    final formulas = result.worksheets['Roster']!.formulaCellsByA1;
+
+    expect(formulas['A1']!.numberFormatKind, XlsxNumberFormatKind.number);
+    expect(formulas['A1']!.cachedValue, 1.5);
+    expect(formulas['B1']!.numberFormatKind, XlsxNumberFormatKind.date);
+    expect(formulas['B1']!.cachedValue, DateTime.utc(2026, 12, 1));
+    expect(formulas['C1']!.numberFormatKind, XlsxNumberFormatKind.unknown);
+    expect(formulas['C1']!.cachedValue, isNull);
+  });
+
+  test('converts the 1900 Excel date system without inventing February 29', () {
+    const entries = {
+      'xl/workbook.xml':
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+      'xl/styles.xml':
+          '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs>'
+          '</styleSheet>',
+      'xl/worksheets/sheet1.xml':
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<sheetData><row r="1">'
+          '<c r="A1" s="1"><f>1</f><v>1</v></c>'
+          '<c r="B1" s="1"><f>59</f><v>59</v></c>'
+          '<c r="C1" s="1"><f>60</f><v>60</v></c>'
+          '<c r="D1" s="1"><f>61</f><v>61</v></c>'
+          '<c r="E1" s="1"><f>1E100</f><v>1E100</v></c>'
+          '<c r="F1" s="1"><f>62</f><v>62</v></c>'
+          '</row></sheetData></worksheet>',
+    };
+
+    final result = const XlsxWorkbookMetadataReader().readEntries(entries);
+    final formulas = result.worksheets['Roster']!.formulaCellsByA1;
+
+    expect(formulas['A1']!.cachedValue, DateTime.utc(1900, 1, 1));
+    expect(formulas['B1']!.cachedValue, DateTime.utc(1900, 2, 28));
+    expect(formulas['C1']!.cachedValue, isNull);
+    expect(formulas['D1']!.cachedValue, DateTime.utc(1900, 3, 1));
+    expect(formulas['E1']!.cachedValue, isNull);
+    expect(formulas['F1']!.cachedValue, DateTime.utc(1900, 3, 2));
+    expect(formulas, contains('F1'));
+    expect(
+      result.warnings,
+      contains(contains('Excel date serial ที่ไม่สามารถแทนวันที่ได้')),
+    );
+  });
+
+  test('reads explicitly date-typed formula cached values without a style table', () {
+    const entries = {
+      'xl/workbook.xml':
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+          'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          '<sheets><sheet name="Roster" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+          '</Relationships>',
+      'xl/worksheets/sheet1.xml':
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<sheetData><row r="1">'
+          '<c r="A1" t="d"><f>TODAY()</f><v>2026-12-01T07:30:00</v></c>'
+          '<c r="B1" t="d"><f>DATE(2026,2,30)</f><v>2026-02-30</v></c>'
+          '</row></sheetData></worksheet>',
+    };
+
+    final result = const XlsxWorkbookMetadataReader().readEntries(entries);
+    final formula = result.worksheets['Roster']!.formulaCellsByA1['A1']!;
+
+    expect(formula.cellType, 'd');
+    expect(formula.cachedValue, DateTime.utc(2026, 12, 1, 7, 30));
+    expect(formula.numberFormatKind, XlsxNumberFormatKind.unknown);
+    final invalidFormula =
+        result.worksheets['Roster']!.formulaCellsByA1['B1']!;
+    expect(invalidFormula.cachedValue, isNull);
+    expect(
+      result.warnings,
+      contains(contains('ISO date cache ที่ไม่ถูกต้อง')),
+    );
+  });
 
   test('does not use numeric formula cache when number-format metadata is missing', () {
     const entries = {
@@ -627,6 +913,15 @@ ImportFile _workbookFile() {
     name: 'roster.xlsx',
     bytes: Uint8List.fromList(workbook.encode()!),
   );
+}
+
+class _FixedFormulaMetadataReader extends XlsxWorkbookMetadataReader {
+  const _FixedFormulaMetadataReader(this.result);
+
+  final XlsxWorkbookMetadataReadResult result;
+
+  @override
+  XlsxWorkbookMetadataReadResult read(List<int> bytes) => result;
 }
 
 class _FixedDateSystemMetadataReader extends XlsxWorkbookMetadataReader {
