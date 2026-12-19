@@ -728,7 +728,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     final groups = _groupRegionCandidates(candidates);
     return [
       for (final entry in groups.entries)
-        if (entry.value.length > 1)
+        if (entry.value.length > 1 ||
+            _segmentedRegionSourceKeys.contains(entry.key) ||
+            _groupedRegionSourceKeys.contains(entry.key))
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Column(
