@@ -81,6 +81,11 @@ dev_dependencies:
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
+# Keep the PDFium engine on a Dart-image version compatible with the app's
+# archive 3.x dependency while using pdfrx_engine 0.4.5 null-safety fixes.
+dependency_overrides:
+  image: 4.3.0
+
 # The following section is specific to Flutter packages.
 flutter:
   generate: true
