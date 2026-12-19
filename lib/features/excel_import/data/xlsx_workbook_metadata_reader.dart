@@ -983,8 +983,49 @@ class XlsxWorkbookMetadataReader {
     }
   }
 
+  List<String>? _splitNumberFormatSections(String formatCode) {
+    final sections = <String>[];
+    var current = StringBuffer();
+    var inQuotedLiteral = false;
+    var escaped = false;
+    for (var index = 0; index < formatCode.length; index++) {
+      final character = formatCode[index];
+      if (escaped) {
+        current.write(character);
+        escaped = false;
+        continue;
+      }
+      if (character.codeUnitAt(0) == 0x5C) {
+        current.write(character);
+        escaped = true;
+        continue;
+      }
+      if (character == '"') {
+        current.write(character);
+        if (inQuotedLiteral &&
+            index + 1 < formatCode.length &&
+            formatCode[index + 1] == '"') {
+          current.write(formatCode[++index]);
+          continue;
+        }
+        inQuotedLiteral = !inQuotedLiteral;
+        continue;
+      }
+      if (character == ';' && !inQuotedLiteral) {
+        sections.add(current.toString());
+        current = StringBuffer();
+        continue;
+      }
+      current.write(character);
+    }
+    if (inQuotedLiteral || escaped) return null;
+    sections.add(current.toString());
+    return sections.take(3).toList(growable: false);
+  }
+
   XlsxNumberFormatKind _classifyCustomNumberFormat(String formatCode) {
-    final sections = formatCode.split(';').take(3);
+    final sections = _splitNumberFormatSections(formatCode);
+    if (sections == null) return XlsxNumberFormatKind.unknown;
     for (final section in sections) {
       final withoutQuotedLiterals = section.replaceAll(
         RegExp(r'"(?:[^"]|"")*"'),
