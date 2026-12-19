@@ -894,3 +894,13 @@ This checkpoint supersedes the earlier 12:40 ICT snapshot for current PR heads. 
 - PR #444 has 7/13 checks successful, zero failures. Pull Request Gate, iOS Advisory and Cross-platform Runtime are active; iOS, Auto Detect CI and Dependency Security remain queued.
 - PR #445 has a fresh exact-head 13-workflow matrix queued/pending after analyzer and tombstone read-back fixes.
 - Issues #417–#427 have been source-reconciled with implementation evidence and explicit remaining acceptance gaps; owner-controlled production/OAuth/device evidence remains separate from code CI.
+
+## Exact-head status reconciliation — 2026-12-19
+
+- Production `main` remains `8ed377d73ccb8355251712b11db19dae1194b85b`. Its primary post-merge run set is successful for Android, Dart format, Linux, Windows, iOS, macOS, Web, Auto Detect CI, Final Gate and Cross-platform Runtime. Dependency Security runs remain queued; duplicate Auto Detect/Runtime reruns were cancelled and are not counted as failures or passes.
+- #444 RI-02 is at `d17dd57fbb7b65b4984115a29c8723153bc08f72`: 11/13 workflows successful, zero failures; iOS build in progress, Dependency Security queued. No review submissions or unresolved review threads.
+- #445 SCH is at `b58a95dc6dbcb51e79fe246fb141e5c3d43d6406`: constructor parameter mismatch from the prior Windows compile log was fixed (`expectedDestinationRevision`), preview repository uses its initializing formal. New exact-head matrix 13/13 queued/pending; no new pass claimed.
+- #446 RI-03/RI-04 clean replacement is at `5300bc1987e45384003eefe49067eba4b977c9c2`, based on current main, with exactly 10 intended files. Account-bound Google Calendar client construction is preserved; only organization-member injection is added; review session retains merged-range summaries; the page has its merged-range evidence panel and carries `sheetSummaries` into all five rebuilt reports. Existing section calendar, timezone, employee/template selection and template alias matching were verified in the changed page. Responsive + department UUID widget tests are included. Fresh exact-head matrix 13/13 queued/pending.
+- #447 CFG revision history/restore is at `cf0ef7081161b5692ae6e508a3bf2cf883f76e49`: Linux type-promotion failure was fixed by promoting a local repository variable before checking API readiness. Fresh exact-head matrix 13/13 queued/pending.
+- #443's previous docs head `da51c19d6fb7117634e05dde8eb1e2e380d5f3cd` had four queued/pending docs/security checks; this append triggers a new docs head and validation.
+- #415 PDF/OCR remains `action_required` on all 14 workflows; no job executed until the repository owner approves/activates the run.
