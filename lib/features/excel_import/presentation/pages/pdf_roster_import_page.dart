@@ -39,13 +39,16 @@ class PdfRosterImportPage extends StatefulWidget {
     this.filePicker,
     this.ocrRecognizer,
     this.textLayerExtractor = const PdfrxPdfRosterTextLayerExtractor(),
+    this.maxPdfDocumentBytes = 20 * 1024 * 1024,
     super.key,
-  });
+  }) : assert(maxPdfDocumentBytes > 0);
 
   final PdfRosterPageRasterizer rasterizer;
   final PdfRosterFilePicker? filePicker;
   final PdfRosterOcrRecognizer? ocrRecognizer;
   final PdfRosterTextLayerExtractor textLayerExtractor;
+  /// Enforced before reading the selected platform file into memory.
+  final int maxPdfDocumentBytes;
 
   @override
   State<PdfRosterImportPage> createState() => _PdfRosterImportPageState();
@@ -75,11 +78,21 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
       type: FileType.custom,
       allowedExtensions: const ['pdf'],
       allowMultiple: false,
-      withData: true,
+      withData: false,
     );
     final file = selection?.files.single;
     if (file == null) return null;
+    if (file.size > widget.maxPdfDocumentBytes) {
+      throw FormatException(
+        'ไฟล์ PDF มีขนาดเกินขีดจำกัด ${widget.maxPdfDocumentBytes} bytes',
+      );
+    }
     final bytes = file.bytes ?? await file.xFile.readAsBytes();
+    if (bytes.length > widget.maxPdfDocumentBytes) {
+      throw FormatException(
+        'ไฟล์ PDF มีขนาดเกินขีดจำกัด ${widget.maxPdfDocumentBytes} bytes',
+      );
+    }
     return ImportFile(name: file.name, bytes: bytes);
   }
 
@@ -94,6 +107,12 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
       if (file == null || !mounted) return;
       if (file.extension.toLowerCase() != 'pdf') {
         throw const FormatException('กรุณาเลือกไฟล์ PDF');
+      }
+      // Also guard injected/file-service pickers that return bytes directly.
+      if (file.bytes.length > widget.maxPdfDocumentBytes) {
+        throw FormatException(
+          'ไฟล์ PDF มีขนาดเกินขีดจำกัด ${widget.maxPdfDocumentBytes} bytes',
+        );
       }
       PdfRosterTextLayerExtraction? textLayer;
       String? documentTextLayerFailure;

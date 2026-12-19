@@ -11,6 +11,33 @@ import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
 void main() {
+  testWidgets('rejects an oversized PDF before extraction and rasterization', (tester) async {
+    final rasterizer = _FixedPdfPageRasterizer(const []);
+    final extractor = _FakePdfRosterTextLayerExtractor(
+      PdfRosterTextLayerExtraction(pages: const [], warnings: const []),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PdfRosterImportPage(
+          maxPdfDocumentBytes: 4,
+          rasterizer: rasterizer,
+          textLayerExtractor: extractor,
+          filePicker: () async => ImportFile(
+            name: 'oversized.pdf',
+            bytes: Uint8List.fromList([1, 2, 3, 4, 5]),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('เลือกไฟล์ PDF'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('ไฟล์ PDF มีขนาดเกินขีดจำกัด'), findsOneWidget);
+    expect(extractor.calls, 0);
+    expect(rasterizer.calls, 0);
+  });
+
   testWidgets('uses PDF text layer per page and falls back to OCR for scanned pages', (tester) async {
     var ocrCalls = 0;
     const sourceFingerprint = 'sha256:pdf-fixture';
@@ -168,22 +195,30 @@ class _FakePdfRosterTextLayerExtractor
   const _FakePdfRosterTextLayerExtractor(this.result);
 
   final PdfRosterTextLayerExtraction result;
+  int calls = 0;
 
   @override
   Future<PdfRosterTextLayerExtraction> extract(
     Uint8List document, {
     required String sourceName,
-  }) async => result;
+  }) async {
+    calls++;
+    return result;
+  }
 }
 
 class _FixedPdfPageRasterizer extends PdfRosterPageRasterizer {
   _FixedPdfPageRasterizer(this.pages);
 
   final List<RosterPdfPageImage> pages;
+  int calls = 0;
 
   @override
   Future<List<RosterPdfPageImage>> rasterize(
     Uint8List document, {
     double dpi = 144,
-  }) async => pages;
+  }) async {
+    calls++;
+    return pages;
+  }
 }
