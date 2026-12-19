@@ -1090,8 +1090,14 @@ class XlsxWorkbookMetadataReader {
       if (address == null || address.isEmpty || formula == null) continue;
       final rawCache = _directChildText(cell, 'v');
       final cellType = cell.getAttribute('t');
-      final styleIndex = int.tryParse(cell.getAttribute('s') ?? '0') ?? 0;
-      final numberFormatKind = numberFormatKindsByStyleIndex?[styleIndex];
+      final rawStyleIndex = cell.getAttribute('s');
+      final styleIndex = rawStyleIndex == null
+          ? 0
+          : int.tryParse(rawStyleIndex);
+      final numberFormatKind = styleIndex == null
+          ? XlsxNumberFormatKind.unknown
+          : numberFormatKindsByStyleIndex?[styleIndex] ??
+                XlsxNumberFormatKind.unknown;
       final bool? isDateFormatted = numberFormatKind == null ||
               numberFormatKind == XlsxNumberFormatKind.unknown
           ? null
@@ -1137,9 +1143,11 @@ class XlsxWorkbookMetadataReader {
             }
           default:
             cachedValue = int.tryParse(rawCache) ?? double.tryParse(rawCache);
-            if (cachedValue is num &&
-                (numberFormatKind == null ||
-                    numberFormatKind == XlsxNumberFormatKind.unknown)) {
+            if (cachedValue is num && !cachedValue.isFinite) {
+              warnings.add('Worksheet "$worksheetName" formula $address มี numeric cache ที่ไม่ finite');
+              cachedValue = null;
+            } else if (cachedValue is num &&
+                numberFormatKind == XlsxNumberFormatKind.unknown) {
               warnings.add('Worksheet "$worksheetName" formula $address มี numeric cache แต่ไม่ทราบ number format; ไม่ใช้เป็นค่า roster');
               cachedValue = null;
             } else if (cachedValue is num &&
