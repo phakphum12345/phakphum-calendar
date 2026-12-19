@@ -100,6 +100,172 @@ void main() {
   });
 
   group('CanonicalScheduleBackupService', () {
+    test('prepares a read-only restore preview and requires explicit confirmation', () async {
+      final sourceRepository = SharedPreferencesScheduleRepository(
+        store: InMemoryScheduleKeyValueStore(),
+      );
+      final schedule = canonicalScheduleFixture(name: 'Preview source');
+      await _saveNew(sourceRepository, schedule);
+      final backup = await CanonicalScheduleBackupService(
+        repository: sourceRepository,
+      ).exportPersistedSchedule(schedule.id);
+      final encoded = (backup as Success<String>).value;
+
+      final destinationRepository = SharedPreferencesScheduleRepository(
+        store: InMemoryScheduleKeyValueStore(),
+      );
+      final service = CanonicalScheduleBackupService(
+        repository: destinationRepository,
+      );
+      final prepared = await service.prepareRestorePreview(encoded);
+
+      expect(
+        prepared,
+        isA<Success<CanonicalScheduleBackupRestorePreview>>(),
+      );
+      final preview =
+          (prepared as Success<CanonicalScheduleBackupRestorePreview>).value;
+      expect(preview.scheduleId, schedule.id);
+      expect(preview.scheduleName, 'Preview source');
+      expect(preview.sourceRevision, startsWith('v1:'));
+      expect(preview.fingerprint, hasLength(64));
+      expect(preview.status, CanonicalScheduleBackupRestoreStatus.ready);
+      expect(preview.canRestore, isTrue);
+      expect(preview.destinationRevision, startsWith('absent:'));
+
+      final beforeConfirmation = await destinationRepository.findById(
+        schedule.id,
+      );
+      expect((beforeConfirmation as Success<Schedule?>).value, isNull);
+
+      final cancelled = await service.restoreFromPreview(
+        preview,
+        confirmed: false,
+      );
+      expect(cancelled, isA<ValidationFailure<Schedule>>());
+      final afterCancellation = await destinationRepository.findById(
+        schedule.id,
+      );
+      expect((afterCancellation as Success<Schedule?>).value, isNull);
+
+      final restored = await service.restoreFromPreview(
+        preview,
+        confirmed: true,
+      );
+      expect(restored, isA<Success<Schedule>>());
+      final readBack = await destinationRepository.findById(schedule.id);
+      expect(
+        canonicalScheduleValues(
+          (readBack as Success<Schedule?>).value!,
+        ),
+        canonicalScheduleValues(schedule),
+      );
+    });
+
+    test('does not restore from a preview after the destination changes', () async {
+      final sourceRepository = SharedPreferencesScheduleRepository(
+        store: InMemoryScheduleKeyValueStore(),
+      );
+      final schedule = canonicalScheduleFixture(name: 'Preview source');
+      await _saveNew(sourceRepository, schedule);
+      final backup = await CanonicalScheduleBackupService(
+        repository: sourceRepository,
+      ).exportPersistedSchedule(schedule.id);
+      final encoded = (backup as Success<String>).value;
+
+      final destinationRepository = SharedPreferencesScheduleRepository(
+        store: InMemoryScheduleKeyValueStore(),
+      );
+      final service = CanonicalScheduleBackupService(
+        repository: destinationRepository,
+      );
+      final prepared = await service.prepareRestorePreview(encoded);
+      final preview =
+          (prepared as Success<CanonicalScheduleBackupRestorePreview>).value;
+
+      await _saveNew(
+        destinationRepository,
+        canonicalScheduleFixture(
+          id: schedule.id,
+          name: 'Created after preview',
+        ),
+      );
+      final restored = await service.restoreFromPreview(
+        preview,
+        confirmed: true,
+      );
+      expect(restored, isA<ValidationFailure<Schedule>>());
+
+      final loaded = await destinationRepository.findById(schedule.id);
+      expect(
+        (loaded as Success<Schedule?>).value!.name,
+        'Created after preview',
+      );
+    });
+
+    test('preview reports existing destinations and deletion tombstones', () async {
+      final sourceRepository = SharedPreferencesScheduleRepository(
+        store: InMemoryScheduleKeyValueStore(),
+      );
+      final schedule = canonicalScheduleFixture(name: 'Backup source');
+      await _saveNew(sourceRepository, schedule);
+      final backup = await CanonicalScheduleBackupService(
+        repository: sourceRepository,
+      ).exportPersistedSchedule(schedule.id);
+      final encoded = (backup as Success<String>).value;
+
+      final existingRepository = SharedPreferencesScheduleRepository(
+        store: InMemoryScheduleKeyValueStore(),
+      );
+      await _saveNew(
+        existingRepository,
+        canonicalScheduleFixture(
+          id: schedule.id,
+          name: 'Existing destination',
+        ),
+      );
+      final existingPreview = await CanonicalScheduleBackupService(
+        repository: existingRepository,
+      ).prepareRestorePreview(encoded);
+      final existing =
+          (existingPreview as Success<CanonicalScheduleBackupRestorePreview>)
+              .value;
+      expect(
+        existing.status,
+        CanonicalScheduleBackupRestoreStatus.destinationExists,
+      );
+      expect(existing.canRestore, isFalse);
+
+      final deletedRepository = SharedPreferencesScheduleRepository(
+        store: InMemoryScheduleKeyValueStore(),
+      );
+      await _saveNew(deletedRepository, schedule);
+      final live = await deletedRepository.findById(schedule.id);
+      final liveSchedule = (live as Success<Schedule?>).value!;
+      final liveRevision =
+          (deletedRepository as ScheduleRevisionSource)
+              .revisionForSnapshot(liveSchedule)!;
+      final deleted = await (deletedRepository as ConditionalScheduleDeleter)
+          .deleteIfRevision(schedule.id, liveRevision);
+      expect(deleted, isA<Success<void>>());
+
+      final deletedPreview = await CanonicalScheduleBackupService(
+        repository: deletedRepository,
+      ).prepareRestorePreview(encoded);
+      final tombstone =
+          (deletedPreview as Success<CanonicalScheduleBackupRestorePreview>)
+              .value;
+      expect(
+        tombstone.status,
+        CanonicalScheduleBackupRestoreStatus.destinationDeleted,
+      );
+      expect(tombstone.canRestore, isFalse);
+      final blocked = await CanonicalScheduleBackupService(
+        repository: deletedRepository,
+      ).restoreFromPreview(tombstone, confirmed: true);
+      expect(blocked, isA<ValidationFailure<Schedule>>());
+    });
+
     test('exports the exact persisted snapshot with its source revision', () async {
       final repository = SharedPreferencesScheduleRepository(
         store: InMemoryScheduleKeyValueStore(),
