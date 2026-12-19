@@ -169,6 +169,7 @@ class MonthlyRosterSheetScanSummary {
     this.visibility = WorksheetVisibility.visible,
     this.hiddenRowIndexes = const [],
     this.hiddenColumnIndexes = const [],
+    this.mergedRanges = const [],
   });
 
   final int sheetId;
@@ -180,6 +181,9 @@ class MonthlyRosterSheetScanSummary {
   final WorksheetVisibility visibility;
   final List<int> hiddenRowIndexes;
   final List<int> hiddenColumnIndexes;
+
+  /// Exact source merged ranges retained for review, even if sheet parsing fails.
+  final List<WorksheetMergedRangeInfo> mergedRanges;
 }
 
 class MonthlyRosterParseReport {

@@ -382,6 +382,7 @@ class GridRosterWorkbookScanner {
             visibility: worksheet.visibility,
             hiddenRowIndexes: worksheet.hiddenRowIndexes,
             hiddenColumnIndexes: worksheet.hiddenColumnIndexes,
+            mergedRanges: worksheet.mergedRanges,
           ),
         );
       } on Object catch (error) {
@@ -398,6 +399,7 @@ class GridRosterWorkbookScanner {
             visibility: worksheet.visibility,
             hiddenRowIndexes: worksheet.hiddenRowIndexes,
             hiddenColumnIndexes: worksheet.hiddenColumnIndexes,
+            mergedRanges: worksheet.mergedRanges,
           ),
         );
       }

@@ -2,7 +2,10 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import '../../excel_import/domain/worksheet_info.dart';
+import '../../google_sheets/domain/grid_range.dart';
 import '../../google_sheets/domain/spreadsheet_snapshot.dart';
+import '../domain/a1_notation.dart';
 import '../domain/monthly_roster_section.dart';
 import '../domain/normalized_cell.dart';
 import '../domain/roster_region_candidate.dart';
@@ -30,6 +33,7 @@ class GoogleSheetsGridRosterAdapter {
     final regionCandidates = <RosterRegionCandidate>[];
 
     for (final sheet in snapshot.sheets) {
+      final mergedRangeEvidence = _mergedRangeEvidence(sheet.mergedRanges);
       try {
         final mergedRanges = sheet.mergedRanges;
         final input = ShiftParserInput(
@@ -81,6 +85,7 @@ class GoogleSheetsGridRosterAdapter {
             blockCount: report.sections.length,
             assignmentCount: report.assignments.length,
             warningCount: report.warnings.length,
+            mergedRanges: mergedRangeEvidence,
           ),
         );
       } on Object catch (error) {
@@ -93,6 +98,7 @@ class GoogleSheetsGridRosterAdapter {
             blockCount: 0,
             assignmentCount: 0,
             warningCount: 1,
+            mergedRanges: mergedRangeEvidence,
           ),
         );
       }
@@ -106,6 +112,28 @@ class GoogleSheetsGridRosterAdapter {
       sourceFingerprint: fingerprint,
       regionCandidates: List.unmodifiable(regionCandidates),
     );
+  }
+
+
+  List<WorksheetMergedRangeInfo> _mergedRangeEvidence(
+    Iterable<SheetGridRange> ranges,
+  ) {
+    return List.unmodifiable([
+      for (final range in ranges)
+        WorksheetMergedRangeInfo(
+          rangeA1: '${A1Notation.fromZeroBased(
+            rowIndex: range.startRowIndex,
+            columnIndex: range.startColumnIndex,
+          )}:${A1Notation.fromZeroBased(
+            rowIndex: range.endRowIndex - 1,
+            columnIndex: range.endColumnIndex - 1,
+          )}',
+          startRowIndex: range.startRowIndex,
+          startColumnIndex: range.startColumnIndex,
+          endRowIndex: range.endRowIndex - 1,
+          endColumnIndex: range.endColumnIndex - 1,
+        ),
+    ]);
   }
 
   String _fingerprint(SpreadsheetSnapshot snapshot) {
