@@ -30,6 +30,7 @@ class _OrganizationMembershipPanelState
 
   List<OrganizationMembership> _organizations = const [];
   List<OrganizationMember> _members = const [];
+  List<OrganizationDepartment> _departments = const [];
   List<OrganizationJoinRequest> _pendingRequests = const [];
   List<OrganizationJoinRequest> _myRequests = const [];
   List<OrganizationMembershipAuditEvent> _membershipAuditEvents = const [];
@@ -85,6 +86,7 @@ class _OrganizationMembershipPanelState
         _error = null;
         _organizations = const [];
         _members = const [];
+        _departments = const [];
         _pendingRequests = const [];
         _myRequests = const [];
         _clearMembershipAudit();
@@ -110,6 +112,9 @@ class _OrganizationMembershipPanelState
       final members = organization == null
           ? const <OrganizationMember>[]
           : await widget.gateway.members(organization.id);
+      final departments = organization == null
+          ? const <OrganizationDepartment>[]
+          : await widget.gateway.departments(organization.id);
       final pendingRequests = organization?.canReviewRequests == true
           ? await widget.gateway.pendingRequests(organization!.id)
           : const <OrganizationJoinRequest>[];
@@ -119,6 +124,7 @@ class _OrganizationMembershipPanelState
         _organizations = organizations;
         _selectedOrganizationId = organization?.id;
         _members = members;
+        _departments = departments;
         _pendingRequests = pendingRequests;
         _myRequests = myRequests;
         if (previousOrganizationId != organization?.id) {
@@ -390,6 +396,7 @@ class _OrganizationMembershipPanelState
           const SizedBox(height: 16),
           _buildMembers(context),
           if (_selectedOrganization?.canReviewRequests == true) ...[
+            _buildDepartments(context),
             _buildMembershipAudit(context),
             _buildPendingRequests(context),
           ],
@@ -464,6 +471,143 @@ class _OrganizationMembershipPanelState
     });
   }
 
+  Future<void> _changeMemberDepartment(OrganizationMember member) async {
+    final organizationId = _selectedOrganizationId;
+    if (organizationId == null) return;
+
+    const unassignedOption = '__unassigned_department__';
+    final currentDepartmentId = member.departmentId;
+    final currentDepartmentIsListed = _departments.any(
+      (department) =>
+          department.id == currentDepartmentId && department.isActive,
+    );
+    var selectedOption = currentDepartmentId ?? unassignedOption;
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text('กำหนดแผนกให้ ${member.name}'),
+          content: DropdownButtonFormField<String>(
+            key: ValueKey('member-department-${member.userId}'),
+            initialValue: selectedOption,
+            decoration: const InputDecoration(labelText: 'แผนก'),
+            items: [
+              const DropdownMenuItem(
+                value: unassignedOption,
+                child: Text('ไม่ระบุแผนก'),
+              ),
+              if (currentDepartmentId != null && !currentDepartmentIsListed)
+                DropdownMenuItem(
+                  value: currentDepartmentId,
+                  enabled: false,
+                  child: Text(
+                    member.departmentName == null
+                        ? 'แผนกเดิม (ปิดใช้งาน)'
+                        : '${member.departmentName} (ปิดใช้งาน)',
+                  ),
+                ),
+              for (final department in _departments.where(
+                (item) => item.isActive,
+              ))
+                DropdownMenuItem(
+                  value: department.id,
+                  child: Text('${department.code} — ${department.name}'),
+                ),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                setDialogState(() => selectedOption = value);
+              }
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('ยกเลิก'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, selectedOption),
+              child: const Text('บันทึกแผนก'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (selected == null) return;
+    final departmentId =
+        selected == unassignedOption ? null : selected;
+    if (departmentId == member.departmentId) return;
+
+    await _run(() async {
+      await widget.gateway.updateMemberDepartment(
+        organizationId: organizationId,
+        userId: member.userId,
+        departmentId: departmentId,
+      );
+      await _refresh();
+      await _loadMembershipAudit();
+    });
+  }
+
+  Future<void> _createDepartment() async {
+    final organizationId = _selectedOrganizationId;
+    if (organizationId == null) return;
+    final values = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => const _CreateOrganizationDepartmentDialog(),
+    );
+    if (values == null) return;
+    final code = values['code'] ?? '';
+    final name = values['name'] ?? '';
+    if (code.isEmpty || name.isEmpty) {
+      setState(() => _error = 'กรอกรหัสและชื่อแผนกให้ครบ');
+      return;
+    }
+
+    await _run(() async {
+      await widget.gateway.createDepartment(
+        organizationId: organizationId,
+        code: code,
+        name: name,
+      );
+      await _refresh();
+    });
+  }
+
+  Future<void> _archiveDepartment(OrganizationDepartment department) async {
+    final organizationId = _selectedOrganizationId;
+    if (organizationId == null || !department.isActive) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ปิดใช้งานแผนก'),
+        content: Text(
+          'ปิดใช้งาน ${department.code} — ${department.name} หรือไม่? '
+          'สมาชิกเดิมจะยังคงมีประวัติแผนกนี้ แต่จะไม่สามารถกำหนดแผนกนี้ให้สมาชิกใหม่ได้',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('ยกเลิก'),
+          ),
+          FilledButton.tonal(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('ปิดใช้งาน'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await _run(() async {
+      await widget.gateway.updateDepartment(
+        organizationId: organizationId,
+        departmentId: department.id,
+        isActive: false,
+      );
+      await _refresh();
+    });
+  }
+
   Future<void> _removeMember(OrganizationMember member) async {
     final organizationId = _selectedOrganizationId;
     if (organizationId == null || member.role == 'owner') return;
@@ -495,6 +639,47 @@ class _OrganizationMembershipPanelState
     });
   }
 
+  Widget _buildDepartments(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Divider(height: 32),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              'แผนก/หน่วยงาน',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          OutlinedButton.icon(
+            onPressed: _busy || _loading ? null : _createDepartment,
+            icon: const Icon(Icons.add),
+            label: const Text('เพิ่มแผนก'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      if (_departments.isEmpty)
+        const Text('ยังไม่มีแผนกที่เปิดใช้งาน')
+      else
+        for (final department in _departments)
+          ListTile(
+            key: ValueKey('organization-department-${department.id}'),
+            contentPadding: EdgeInsets.zero,
+            title: Text('${department.code} — ${department.name}'),
+            subtitle: const Text('เปิดใช้งาน'),
+            trailing: IconButton(
+              tooltip: 'ปิดใช้งานแผนก ${department.code}',
+              onPressed: _busy || _loading
+                  ? null
+                  : () => _archiveDepartment(department),
+              icon: const Icon(Icons.archive_outlined),
+            ),
+          ),
+      const SizedBox(height: 8),
+    ],
+  );
+
   Widget _buildMembers(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -514,29 +699,41 @@ class _OrganizationMembershipPanelState
             title: Text(member.name),
             subtitle: Text(
               '${member.email} · ${member.employeeId} · '
-              '${_roleLabelForName(member.role)}',
+              '${_roleLabelForName(member.role)}'
+              '${member.departmentName == null ? '' : ' · ${member.departmentCode ?? ''} ${member.departmentName}'}'
+              '${member.departmentId != null && member.departmentIsActive == false ? ' (ปิดใช้งาน)' : ''}',
             ),
-            trailing: _selectedOrganization?.canReviewRequests == true &&
-                    member.role != 'owner'
+            trailing: _selectedOrganization?.canReviewRequests == true
                 ? PopupMenuButton<String>(
+                    key: ValueKey(
+                      'organization-member-menu-${member.userId}',
+                    ),
                     enabled: !_busy && !_loading,
                     tooltip: 'จัดการสมาชิก',
                     onSelected: (action) {
-                      if (action == 'role') {
+                      if (action == 'department') {
+                        unawaited(_changeMemberDepartment(member));
+                      } else if (action == 'role') {
                         unawaited(_changeMemberRole(member));
                       } else if (action == 'remove') {
                         unawaited(_removeMember(member));
                       }
                     },
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(
-                        value: 'role',
-                        child: Text('เปลี่ยนบทบาท'),
+                    itemBuilder: (context) => [
+                      const PopupMenuItem(
+                        value: 'department',
+                        child: Text('กำหนดแผนก'),
                       ),
-                      PopupMenuItem(
-                        value: 'remove',
-                        child: Text('นำออกจากองค์กร'),
-                      ),
+                      if (member.role != 'owner') ...[
+                        const PopupMenuItem(
+                          value: 'role',
+                          child: Text('เปลี่ยนบทบาท'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'remove',
+                          child: Text('นำออกจากองค์กร'),
+                        ),
+                      ],
                     ],
                   )
                 : null,
@@ -605,6 +802,7 @@ class _OrganizationMembershipPanelState
     'added' => 'เพิ่มสมาชิก',
     'reactivated' => 'เปิดใช้งานสมาชิกอีกครั้ง',
     'role_changed' => 'เปลี่ยนบทบาทสมาชิก',
+    'department_changed' => 'เปลี่ยนแผนกสมาชิก',
     'removed' => 'นำสมาชิกออกจากองค์กร',
     'join_request_approved' => 'อนุมัติคำขอเข้าร่วม',
     _ => action,
@@ -614,6 +812,7 @@ class _OrganizationMembershipPanelState
     if (state == null) return '—';
     final values = <String>[
       if (state['employee_id'] is String) 'รหัส: ${state['employee_id']}',
+      if (state['department_id'] is String) 'แผนก ID: ${state['department_id']}',
       if (state['role'] is String) 'บทบาท: ${_roleLabelForName(state['role'] as String)}',
       if (state['status'] is String) 'สถานะ: ${state['status']}',
     ];
@@ -780,6 +979,59 @@ class _OrganizationMembershipPanelState
             'ส่วนสิทธิ์เฉพาะอุปกรณ์นี้ยังอยู่ในแท็บแยก',
           ),
         ),
+      ),
+    ],
+  );
+}
+
+class _CreateOrganizationDepartmentDialog extends StatefulWidget {
+  const _CreateOrganizationDepartmentDialog();
+
+  @override
+  State<_CreateOrganizationDepartmentDialog> createState() =>
+      _CreateOrganizationDepartmentDialogState();
+}
+
+class _CreateOrganizationDepartmentDialogState
+    extends State<_CreateOrganizationDepartmentDialog> {
+  final _codeController = TextEditingController();
+  final _nameController = TextEditingController();
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('เพิ่มแผนก/หน่วยงาน'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(
+          controller: _codeController,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'รหัสแผนก'),
+        ),
+        TextField(
+          controller: _nameController,
+          decoration: const InputDecoration(labelText: 'ชื่อแผนก'),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('ยกเลิก'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, {
+          'code': _codeController.text.trim(),
+          'name': _nameController.text.trim(),
+        }),
+        child: const Text('สร้างแผนก'),
       ),
     ],
   );

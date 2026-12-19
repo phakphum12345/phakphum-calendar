@@ -37,6 +37,65 @@ class HttpOrganizationAdminGateway implements OrganizationAdminGateway {
   }
 
   @override
+  Future<List<OrganizationDepartment>> departments(String organizationId) async {
+    final data = await _request('GET', [
+      'organizations',
+      organizationId,
+      'departments',
+    ]);
+    return _list(data).map(_department).toList(growable: false);
+  }
+
+  @override
+  Future<void> createDepartment({
+    required String organizationId,
+    required String code,
+    required String name,
+  }) async {
+    await _request(
+      'POST',
+      ['organizations', organizationId, 'departments'],
+      body: {'code': code, 'name': name},
+    );
+  }
+
+  @override
+  Future<void> updateDepartment({
+    required String organizationId,
+    required String departmentId,
+    String? code,
+    String? name,
+    bool? isActive,
+  }) async {
+    final body = <String, Object?>{
+      'code': ?code,
+      'name': ?name,
+      'is_active': ?isActive,
+    };
+    if (body.isEmpty) {
+      throw ArgumentError('At least one department field must be provided.');
+    }
+    await _request(
+      'PATCH',
+      ['organizations', organizationId, 'departments', departmentId],
+      body: body,
+    );
+  }
+
+  @override
+  Future<void> updateMemberDepartment({
+    required String organizationId,
+    required String userId,
+    required String? departmentId,
+  }) async {
+    await _request(
+      'PUT',
+      ['organizations', organizationId, 'members', userId, 'department'],
+      body: {'department_id': departmentId},
+    );
+  }
+
+  @override
   Future<OrganizationMembershipAuditPage> membershipAudit(
     String organizationId, {
     int limit = 50,
@@ -324,6 +383,20 @@ class HttpOrganizationAdminGateway implements OrganizationAdminGateway {
       employeeId: _string(item, 'employee_id'),
       role: _string(item, 'role'),
       status: _string(item, 'status'),
+      departmentId: _optionalString(item, 'department_id'),
+      departmentCode: _optionalString(item, 'department_code'),
+      departmentName: _optionalString(item, 'department_name'),
+      departmentIsActive: _optionalBool(item, 'department_is_active'),
+    );
+  }
+
+  OrganizationDepartment _department(Object? value) {
+    final item = _map(value);
+    return OrganizationDepartment(
+      id: _string(item, 'id'),
+      code: _string(item, 'code'),
+      name: _string(item, 'name'),
+      isActive: _bool(item, 'is_active'),
     );
   }
 
@@ -387,6 +460,23 @@ class HttpOrganizationAdminGateway implements OrganizationAdminGateway {
     final value = item[key];
     if (value == null) return null;
     if (value is! String) {
+      throw FormatException('Organization API field "$key" is invalid.');
+    }
+    return value;
+  }
+
+  bool? _optionalBool(Map<String, dynamic> item, String key) {
+    final value = item[key];
+    if (value == null) return null;
+    if (value is bool) return value;
+    if (value == 1 || value == '1') return true;
+    if (value == 0 || value == '0') return false;
+    throw FormatException('Organization API field "$key" is invalid.');
+  }
+
+  bool _bool(Map<String, dynamic> item, String key) {
+    final value = _optionalBool(item, key);
+    if (value == null) {
       throw FormatException('Organization API field "$key" is invalid.');
     }
     return value;
