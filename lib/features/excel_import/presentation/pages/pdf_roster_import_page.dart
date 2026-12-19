@@ -234,7 +234,21 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
           recognizedText: text,
           sourceObservations: observations,
           extractionMethod: _pageExtractionMethods[index],
-          extractionWarning: _pageErrors[index],
+          extractionWarning: [
+            if (_pageErrors[index] != null) _pageErrors[index]!,
+            ..._textLayerWarnings.where(
+              (warning) =>
+                  warning.startsWith('หน้า ${page.pageIndex + 1}:'),
+            ),
+          ].join(' • ').trim().isEmpty
+              ? null
+              : [
+                  if (_pageErrors[index] != null) _pageErrors[index]!,
+                  ..._textLayerWarnings.where(
+                    (warning) =>
+                        warning.startsWith('หน้า ${page.pageIndex + 1}:'),
+                  ),
+                ].join(' • '),
         ),
       );
     }
