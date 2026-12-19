@@ -808,7 +808,7 @@ class XlsxWorkbookMetadataReader {
     }
     if (hasDrawingEvidence) {
       warnings.add(
-        'Workbook มี drawing objects; เก็บพิกัด anchor และชนิด object เมื่อยืนยันได้ '
+        'Workbook มี drawing anchors/objects; เก็บพิกัด anchor และชนิด object เมื่อยืนยันได้ '
         'แต่ยังไม่อ่านเนื้อหาภาพหรือแปลงเป็น roster assignments',
       );
     }
