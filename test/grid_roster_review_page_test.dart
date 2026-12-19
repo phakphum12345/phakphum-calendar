@@ -454,10 +454,14 @@ void main() {
     );
     final boundsBox = tester.renderObject<RenderBox>(boundsCanvas);
     final boundsGesture = await tester.startGesture(
-      boundsBox.localToGlobal(const Offset(30, 70)),
+      boundsBox.localToGlobal(
+        Offset(boundsBox.size.width * 0.05, boundsBox.size.height * 0.29),
+      ),
     );
     await boundsGesture.moveTo(
-      boundsBox.localToGlobal(const Offset(240, 100)),
+      boundsBox.localToGlobal(
+        Offset(boundsBox.size.width * 0.35, boundsBox.size.height * 0.39),
+      ),
     );
     await boundsGesture.up();
     await tester.pumpAndSettle();
