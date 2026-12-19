@@ -1250,38 +1250,10 @@ class XlsxWorkbookMetadataReader {
                 cachedValue = Duration(
                   microseconds: elapsedMicroseconds.round(),
                 );
-              }
-            }
-            if (cachedValue == null) {
-              warnings.add('Worksheet "$worksheetName" formula $address มี cached value ที่ไม่รู้จัก');
-            }
-        }
-      } else {
-        warnings.add('Worksheet "$worksheetName" formula $address ไม่มี cached result; จะไม่ใช้สูตรแทนค่าผลลัพธ์');
-      }
-      isDateFormatted = numberFormatKind == XlsxNumberFormatKind.unknown
-          ? null
-          : numberFormatKind == XlsxNumberFormatKind.date ||
-                numberFormatKind == XlsxNumberFormatKind.dateTime;
-      result[address] = XlsxFormulaCellMetadata(
-        formula: formula,
-        cachedValue: cachedValue,
-        cellType: cellType,
-        isDateFormatted: isDateFormatted,
-        numberFormatKind: numberFormatKind,
-      );
-    }
-    return result;
-  }
-
-  DateTime? _parseIsoDateCachedValue(String rawValue) {
-    final pattern = StringBuffer()
-      ..write(r'^([0-9]{4})-([0-9]{2})-([0-9]{2})')
-      ..write(r'(?:T([0-9]{2}):([0-9]{2}):([0-9]{2})')
-      ..write(r'(?:\.([0-9]{1,6}))?')
-      ..write(r'(Z|([+-])([0-9]{2}):([0-9]{2}))?')
-      ..write(r')?$');
-    final match = RegExp(pattern.toString()).firstMatch(rawValue);
+          DateTime? _parseIsoDateCachedValue(String rawValue) {
+    final match = RegExp(
+      r'^([0-9]{4})-([0-9]{2})-([0-9]{2})(?:T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,6}))?(Z|([+-])([0-9]{2}):([0-9]{2}))?)?$',
+    ).firstMatch(rawValue);
     if (match == null) return null;
     final year = int.tryParse(match.group(1)!);
     final month = int.tryParse(match.group(2)!);
@@ -1344,128 +1316,7 @@ class XlsxWorkbookMetadataReader {
     return result.toString();
   }
 
-  DateTime? _dateTimeFromExcelSerial(double serialDays, bool date1904) {
-    if (!serialDays.isFinite || serialDays < 0) return null;
-
-    final epoch = date1904
-        ? DateTime.utc(1904, 1, 1)
-        : DateTime.utc(1899, 12, 30);
-    final maximumDate = DateTime.utc(275760, 9, 13);
-    final maximumMicroseconds =
-        maximumDate.difference(epoch).inMicroseconds;
-    final maximumSerialDays =
-        maximumMicroseconds / Duration.microsecondsPerDay;
-    if (serialDays > maximumSerialDays) return null;
-
-    // Excel's 1900 date system includes the fictitious 1900-02-29.
-    // Correct serials before that value, and fail closed for the invalid day.
-    // The upper-bound check above also guarantees floor() stays in range.
-    final wholeDays = serialDays.floor();
-    if (!date1904 && wholeDays == 60) return null;
-    final adjustedSerial = !date1904 && wholeDays < 60
-        ? serialDays + 1
-        : serialDays;
-    final microseconds =
-        adjustedSerial * Duration.microsecondsPerDay;
-    // DateTime supports a narrower range than every finite double/int.
-    // Reject values before constructing Duration or calling DateTime.add so
-    // one invalid cell cannot make the worksheet-level reader discard every
-    // other formula cache in the same sheet.
-    if (!microseconds.isFinite ||
-        microseconds > maximumMicroseconds.toDouble()) {
-      return null;
-    }
-    final roundedMicroseconds = microseconds.round();
-    if (roundedMicroseconds > maximumMicroseconds) return null;
-    try {
-      return epoch.add(Duration(microseconds: roundedMicroseconds));
-    } on Object {
-      return null;
-    }
-  }
-
-  String? _directChildText(XmlElement parent, String localName) {
-    for (final child in parent.children) {
-      if (child is XmlElement && child.name.local == localName) {
-        return child.innerText;
-      }
-    }
-    return null;
-  }
-
-  Map<String, String> _readWorksheetRelationships(
-    Map<String, String> entries,
-    List<String> warnings,
-  ) {
-    final xml = entries['xl/_rels/workbook.xml.rels'];
-    if (xml == null) {
-      warnings.add(
-        'ไม่พบ workbook relationships; ไม่สามารถยืนยัน hidden row/column ได้',
-      );
-      return const {};
-    }
-
-    final document = XmlDocument.parse(xml);
-    final result = <String, String>{};
-    for (final relationship in _elements(document, 'Relationship')) {
-      if (relationship.name.namespaceUri != _packageRelationshipNamespace) {
-        continue;
-      }
-      final id = relationship.getAttribute('Id');
-      final target = relationship.getAttribute('Target');
-      if (id == null || target == null || id.isEmpty || target.isEmpty) {
-        continue;
-      }
-      result[id] = target;
-    }
-    return result;
-  }
-
-  String? _relationshipId(XmlElement sheet) {
-    for (final attribute in sheet.attributes) {
-      if (attribute.name.local == 'id' &&
-          attribute.name.namespaceUri == _relationshipNamespace) {
-        return attribute.value;
-      }
-    }
-    return null;
-  }
-
-  String _resolveWorksheetTarget(String target) {
-    final source = target.startsWith('/')
-        ? target.substring(1)
-        : target.startsWith('xl/')
-        ? target
-        : 'xl/$target';
-    final parts = <String>[];
-    for (final part in source.split('/')) {
-      if (part.isEmpty || part == '.') continue;
-      if (part == '..') {
-        if (parts.isNotEmpty) parts.removeLast();
-      } else {
-        parts.add(part);
-      }
-    }
-    return parts.join('/');
-  }
-
-  Iterable<XmlElement> _elements(XmlNode root, String localName) sync* {
-    for (final node in root.descendants) {
-      if (node is XmlElement && node.name.local == localName) {
-        yield node;
-      }
-    }
-  }
-
-  bool _isTrue(String? value) => _parseBoolean(value) == true;
-
-  bool? _parseBoolean(String? value) => switch (value?.toLowerCase()) {
-    '1' || 'true' || 'on' => true,
-    '0' || 'false' || 'off' => false,
-    null => false,
-    _ => null,
-  };
-},
+ r'^([0-9]{4})-([0-9]{2})-([0-9]{2})(?:T.*)?$',
     ).firstMatch(rawValue);
     if (match == null) return null;
     final year = int.tryParse(match.group(1)!);
@@ -1478,28 +1329,6 @@ class XlsxWorkbookMetadataReader {
         calendarDate.day != day) {
       return null;
     }
-
-    final hour = int.tryParse(match.group(4) ?? '0');
-    final minute = int.tryParse(match.group(5) ?? '0');
-    final second = int.tryParse(match.group(6) ?? '0');
-    if (hour == null ||
-        minute == null ||
-        second == null ||
-        hour > 23 ||
-        minute > 59 ||
-        second > 59) {
-      return null;
-    }
-
-    final offsetHour = int.tryParse(match.group(10) ?? '0');
-    final offsetMinute = int.tryParse(match.group(11) ?? '0');
-    if (offsetHour == null ||
-        offsetMinute == null ||
-        offsetHour > 23 ||
-        offsetMinute > 59) {
-      return null;
-    }
-
     final parsed = DateTime.tryParse(rawValue);
     if (parsed == null) return null;
     return DateTime.utc(
@@ -1512,31 +1341,6 @@ class XlsxWorkbookMetadataReader {
       parsed.millisecond,
       parsed.microsecond,
     );
-  }
-
-  String _withoutQuotedAndEscapedLiterals(String value) {
-    final result = StringBuffer();
-    var inQuotedLiteral = false;
-    for (var index = 0; index < value.length; index++) {
-      final character = value[index];
-      if (character == r'\') {
-        // A backslash escapes the following format character outside quotes.
-        if (index + 1 < value.length) index++;
-        continue;
-      }
-      if (character == '"') {
-        if (inQuotedLiteral &&
-            index + 1 < value.length &&
-            value[index + 1] == '"') {
-          index++;
-          continue;
-        }
-        inQuotedLiteral = !inQuotedLiteral;
-        continue;
-      }
-      if (!inQuotedLiteral) result.write(character);
-    }
-    return result.toString();
   }
 
   DateTime? _dateTimeFromExcelSerial(double serialDays, bool date1904) {
