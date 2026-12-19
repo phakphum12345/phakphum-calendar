@@ -253,7 +253,7 @@ void main() {
           '<numFmt numFmtId="166" formatCode="[h]:mm:ss"/>'
           '<numFmt numFmtId="167" formatCode="yyyy-mm-dd hh:mm"/>'
           '</numFmts>'
-          '<cellXfs count="7">'
+          '<cellXfs count="8">'
           '<xf numFmtId="0"/>'
           '<xf numFmtId="164"/>'
           '<xf numFmtId="165"/>'
@@ -261,6 +261,7 @@ void main() {
           '<xf numFmtId="167"/>'
           '<xf numFmtId="18"/>'
           '<xf numFmtId="22"/>'
+          '<xf numFmtId="46"/>'
           '</cellXfs></styleSheet>',
       'xl/worksheets/sheet1.xml':
           '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -271,6 +272,8 @@ void main() {
           '<c r="D1" s="4"><f>DATE(2026,12,1)+TIME(12,0,0)</f><v>46357.5</v></c>'
           '<c r="E1" s="5"><f>TIME(6,0,0)</f><v>0.25</v></c>'
           '<c r="F1" s="6"><f>DATE(2026,12,1)+TIME(12,0,0)</f><v>46357.5</v></c>'
+          '<c r="G1" s="1"><f>TIME(12,0,0)</f><v>1.5</v></c>'
+          '<c r="H1" s="7"><f>36/24</f><v>1.5</v></c>'
           '</row></sheetData></worksheet>',
     };
 
@@ -282,7 +285,7 @@ void main() {
     expect(formulas['A1']!.cachedValue, const Duration(hours: 12));
     expect(formulas['B1']!.numberFormatKind, XlsxNumberFormatKind.time);
     expect(formulas['B1']!.cachedValue, const Duration(minutes: 1));
-    expect(formulas['C1']!.numberFormatKind, XlsxNumberFormatKind.time);
+    expect(formulas['C1']!.numberFormatKind, XlsxNumberFormatKind.elapsedTime);
     expect(formulas['C1']!.cachedValue, const Duration(hours: 36));
     expect(formulas['D1']!.numberFormatKind, XlsxNumberFormatKind.dateTime);
     expect(
@@ -296,6 +299,10 @@ void main() {
       formulas['F1']!.cachedValue,
       DateTime.utc(2026, 12, 1, 12),
     );
+    expect(formulas['G1']!.numberFormatKind, XlsxNumberFormatKind.time);
+    expect(formulas['G1']!.cachedValue, const Duration(hours: 12));
+    expect(formulas['H1']!.numberFormatKind, XlsxNumberFormatKind.elapsedTime);
+    expect(formulas['H1']!.cachedValue, const Duration(hours: 36));
   });
 
   test('converts the 1900 Excel date system without inventing February 29', () {
