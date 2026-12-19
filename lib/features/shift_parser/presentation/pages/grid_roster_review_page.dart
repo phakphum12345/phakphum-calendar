@@ -1968,7 +1968,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                     ),
                     if (!hasSelectedDepartment)
                       DropdownMenuItem<String>(
-                        value: selectedDepartmentId!,
+                        value: selectedDepartmentId,
                         child: Text('ไม่พบแผนก ($selectedDepartmentId)'),
                       ),
                     for (final department in departments)
