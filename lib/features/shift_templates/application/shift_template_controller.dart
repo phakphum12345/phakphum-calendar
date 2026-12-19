@@ -34,8 +34,11 @@ class ShiftTemplateController extends ChangeNotifier {
 
   List<ConfigurationDocumentRevision> get revisionHistory => _revisionHistory;
 
-  bool get supportsRevisionHistory =>
-      repository is BackendShiftTemplateRepository && repository.api.isConfigured;
+  bool get supportsRevisionHistory {
+    final backend = repository;
+    return backend is BackendShiftTemplateRepository &&
+        backend.api.isConfigured;
+  }
 
   /// Loads templates and creates the standard editable defaults once.
   Future<void> load() async {
