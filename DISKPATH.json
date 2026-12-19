@@ -6033,8 +6033,8 @@
     },
     {
       "path": "test/pdf_roster_import_page_test.dart",
-      "size": 7431,
-      "sha256": "87e4817059304bb24881180a2d18a67aa352d8dad43cdba88104312c89089a52"
+      "size": 7443,
+      "sha256": "f2a100c392267e0d4192a0df4b6e74a03f967c6d4b45f50af9b6c196fe3516d3"
     },
     {
       "path": "test/pdf_roster_page_rasterizer_test.dart",
@@ -6043,8 +6043,8 @@
     },
     {
       "path": "test/pdf_roster_text_layer_extractor_test.dart",
-      "size": 4604,
-      "sha256": "2c88a320b886cb75ccd38883c9a4f0fdd7e1afc6b94aa38d4de0d0bf721ce898"
+      "size": 5267,
+      "sha256": "c48825cee4b7f53cd8eff42737b090a181421c8b26316475127b9606d3e2cd1f"
     },
     {
       "path": "test/plugin_registry_test.dart",
