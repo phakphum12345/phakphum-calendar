@@ -1,4 +1,4 @@
-# Master Work Index — live baseline 2026-12-19 (05:17 ICT)
+# Master Work Index
 
 ## Live reconciliation checkpoint — 2026-12-19 (updated 12:40 ICT)
 
