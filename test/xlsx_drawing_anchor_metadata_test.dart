@@ -114,14 +114,17 @@ void main() {
     expect(result.warnings.join(' '), isNot(contains('Workbook มี drawing anchors/objects')));
   });
 
-  test('does not invent drawing coordinates when worksheet relationships are missing', () {
+  test('keeps missing worksheet drawing relationships explicitly unknown', () {
     final entries = _workbookEntries('''
       <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing">
         <xdr:twoCellAnchor><xdr:pic/></xdr:twoCellAnchor>
       </xdr:wsDr>
     ''')..remove('xl/worksheets/_rels/sheet1.xml.rels');
     final result = reader.readEntries(entries);
+
     expect(result.worksheets['Roster']!.drawingAnchors, isEmpty);
+    expect(result.warnings.join(' '), contains('anchor evidence คงเป็น unknown'));
+    expect(result.warnings.join(' '), isNot(contains('Workbook มี drawing anchors/objects')));
   });
 }
 
