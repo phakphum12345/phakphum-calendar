@@ -218,7 +218,7 @@ class SharedPreferencesScheduleRepository
     }
 
     try {
-      final activeKeys = (await enumerator.getKeys())
+      final activeKeys = (await (enumerator as ScheduleKeyEnumerator).getKeys())
           .where(
             (key) => key.startsWith(_keyPrefix) && key.endsWith('.active'),
           )
