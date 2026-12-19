@@ -350,13 +350,15 @@ void main() {
       targetScheduleId: 'schedule-1',
       targetScheduleRevision: 'revision-7',
       sectionContexts: {
-        '${GridRosterSectionContext.idFor(section)}|other': GridRosterSectionContext(
-          id: '${GridRosterSectionContext.idFor(section)}|other',
-          employeeIds: {'employee-1'},
-          shiftTemplateIds: {},
-          calendarSystem: GridRosterCalendarSystem.gregorian,
-          timeZone: 'UTC',
-        ),
+        '${GridRosterSectionContext.idFor(section)}|other':
+            GridRosterSectionContext.forSection(
+              section: section,
+              sourceRevisionFingerprint: 'source-unmapped',
+              employeeIds: {'employee-1'},
+              shiftTemplates: const [],
+              calendarSystem: GridRosterCalendarSystem.gregorian,
+              timeZone: 'UTC',
+            ),
       },
     );
 
