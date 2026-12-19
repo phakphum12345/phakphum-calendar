@@ -139,9 +139,11 @@ void main() {
             .isLiveRegion,
         isTrue,
       );
+      final sectionHeading = find.bySemanticsLabel('Accessibility roster');
+      expect(sectionHeading, findsOneWidget);
       expect(
         tester
-            .getSemantics(find.text('Accessibility roster').first)
+            .getSemantics(sectionHeading)
             .getSemanticsData()
             .flagsCollection
             .isHeader,
