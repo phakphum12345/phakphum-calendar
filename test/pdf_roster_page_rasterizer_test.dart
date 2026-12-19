@@ -68,7 +68,6 @@ void main() {
     );
   });
 
-
   test('enforces the cumulative decoded pixel budget across PDF pages', () async {
     final rasterizer = PdfRosterPageRasterizer(
       backend: _FakePdfRasterBackend([
