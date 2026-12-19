@@ -212,6 +212,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                           ] else
                             Text('จำนวนรายการ: $assignmentCount'),
                           Semantics(
+                            container: true,
+                            explicitChildNodes: true,
                             liveRegion: true,
                             label:
                                 'รายการเวรทั้งหมด $assignmentCount รายการ เลือกนำเข้า $includedCount รายการ',
