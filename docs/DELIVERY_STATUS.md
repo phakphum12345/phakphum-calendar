@@ -1,20 +1,21 @@
 # Delivery Status
 
-## Current live checkpoint — 2026-12-20 (verified against live GitHub state)
+## Current live checkpoint — 2026-12-20 (reconciled against exact GitHub heads)
 
-- Verified production `main` HEAD: `a8c251568290c183034c7c1a794517ac6d876818` (PR #453 merge).
-- Merged: #451 at `d95f149432b60c7289b6899eca0f70ea645ad08d`; #449 at `b92ab5b560084744cbeb32390e77e4e3695e7d14`; #452 at `348a0eedee8c1d0bea708eaedea3abc866d9e15f`; #453 at `a8c251568290c183034c7c1a794517ac6d876818`.
-- PR #453 exact-head checks passed 13/13 before merge. Its RI-03 context-binding changes are on main. RI-03 remains open for durable selected-context persistence, audit and full journal/read-back evidence.
-- Post-merge checks for `a8c251568290c183034c7c1a794517ac6d876818` have not all settled. iOS passed; Windows/macOS were in progress and Web deployment/Final Gate had started; remaining Linux/Android/runtime/format/security checks were queued at the last poll. Do not label the main SHA fully post-merge verified yet.
-- PR #450 current head: `beee78becf8f963f19498e5d3512adf2cc2f9d2c` (three commits ahead, zero behind current main; three files changed). It fixes the earlier enumerable guest journal-store type mismatch, strengthens worksheet-selection assertions, and adds a signed-out personal-mode end-to-end path through explicit reviewer confirmation, canonical Schedule commit and committed-journal read-back after dependency graph recreation. Prior head `1504264...` failed analysis due to a duplicate test variable; the name was corrected in `beee78b`. Fresh exact-head checks are queued, not passed.
-- PR #454 current head: `7fb8ec3eb64b33f1832df7f95175675f85da1cad`. Web, Windows, Linux, Android, Auto Detect and PR Gate passed; Cross-platform Runtime remained in progress and Dependency Security queued. Its base is one commit behind `main`; refresh and rerun after the current checks settle.
-- RI-05 PDF feature branch: `7fb6eef54f4dfad99d3f4cfe19ce77b2b10150af`, 34 commits ahead / 1 behind current main with 28 changed files. It adds bounded page-scoped PDFium text extraction, normalized text geometry and per-page OCR fallback, but includes the Archive/Excel CE/XML dependency migration and CI/DISKPATH changes. No feature PR has been opened from this branch yet; package compatibility, lockfile, security and cross-platform review remain required.
-- PR #415 remains held/stale. Its original branch is not a substitute for the newer RI-05 feature branch and must not be merged as-is.
-- PR #449 is only a partial RI-02 embedded-image media/OCR evidence slice; full real-source XLSX, semantic mapping, Web/iOS acceptance and memory/performance proof remain open.
-- The master tracker is Issue #358. Workstream mapping is #417 RI-02, #418 RI-03, #419 RI-04 review/confirmation/accessibility/responsive acceptance, #420 RI-05/06, #421 RI-07/CFG, #422 Schedule, #423 Calendar, #424 TXN/PAY, #425 API/SEC/ORG and #426 NOTIF/AI/UX.
-- Delivery targets/policy below remain current; platform CI builds do not prove installed-app use, live-provider behavior or production deployment. External acceptance still requires owner-controlled evidence for the deployed Laravel origin/database/tenancy, live Google Calendar OAuth read/write, actual notification receipt, clean-device signed installation and deployed SHA verification.
+- Verified production main HEAD: a8c251568290c183034c7c1a794517ac6d876818 (PR #453 merge).
+- Merged and verified on main: #451 (d95f149432b60c7289b6899eca0f70ea645ad08d), #449 (b92ab5b560084744cbeb32390e77e4e3695e7d14), #452 (348a0eedee8c1d0bea708eaedea3abc866d9e15f) and #453 (a8c251568290c183034c7c1a794517ac6d876818).
+- The first complete post-merge workflow set for exact main SHA a8c251568290c183034c7c1a794517ac6d876818 succeeded across Windows, Linux, Android, iOS, macOS, Web deployment, Format, Dependency Security, Auto Detect CI, Cross-platform Runtime and Final Gate. A later duplicate Runtime run was cancelled and duplicate Security/Auto Detect runs were re-queued; do not conflate those with the successful complete set.
+- PR #450 exact head 41116829bfe9d6a383d4abbdd3d35a89f64b2c0b: current guest-import test fixture is now a supported Grid layout. Previous head ab2871a failed because the test's generic Date/Shift/Employee table produced no Grid assignment, so the Review page never opened. Fresh exact-head platform/runtime/format/security/gate checks are queued or pending; no merge.
+- PR #456 exact head 43fbe5e06b36208c58dee42b5e5ddab05784f2ca: persists section context snapshots into provenance and journal, maintains legacy schema-one decoding, and rejects stale source/date/employee/template context. Added a regression rejecting an included context-isolated assignment without an explicit date. Fresh exact-head CI is queued/pending; no merge.
+- PR #458 exact head edfff705406e232b5357222fcb4b90d10e86093e: page-scoped PDFium text extraction with OCR fallback, bounded input/pages/text/fragments and a Linux PDFium integration test. Platform, runtime, format, security, DISKPATH and gate workflows were queued at last poll; no merge or installed-app acceptance.
+- PR #454 exact head 86d11172359a7b94c1219ee431bbefde4e292195: Windows/Linux/Web/Android/Security succeeded, but PR Gate remained in progress and Runtime/Auto Detect queued. No merge until all required checks pass.
+- PR #455 docs refresh exact head e45c43ad798b044c8ed503db7d833027fba8f023 is being updated with this checkpoint; new commit requires fresh exact-head CI.
+- PR #415 is held/stale and not mergeable; continue only from current-main replacement #458, not the old dependency-heavy branch.
+- New acceptance issue #459 under #420 tracks rotation/CropBox/MediaBox geometry comparison against actual raster output, plus Thai/mixed pages, safe OCR fallback, journal lineage and resource measurements.
+- Product acceptance remains distinct from CI: installed Web/iOS/desktop import, live Calendar account read/write, production Laravel/database tenancy, real push receipt, signed clean-device install and deployed-SHA verification are not claimed here.
 
-> Earlier dated checkpoints below are historical. Use this verified checkpoint plus `REMAINING_WORK_INDEX.md` for current status.
+> Earlier dated delivery checkpoints below are historical. Use this verified checkpoint and the Master Work Index for current status.
+
 
 ## Current live checkpoint — 2026-12-19
 
