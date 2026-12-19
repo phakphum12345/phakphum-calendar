@@ -124,9 +124,10 @@ class ScheduleWorkspaceBackupService {
           status = ScheduleWorkspaceRestoreStatus.destinationExists;
         } else if (existingEntry?.isDeleted == true) {
           expected = null;
-          status = existingEntry.deletedFromRevision == entry.deletedFromRevision
-              ? ScheduleWorkspaceRestoreStatus.alreadyDeleted
-              : ScheduleWorkspaceRestoreStatus.destinationDeleted;
+          status = existingEntry.revision != currentRevision ||
+                  existingEntry.deletedFromRevision != entry.deletedFromRevision
+              ? ScheduleWorkspaceRestoreStatus.destinationDeleted
+              : ScheduleWorkspaceRestoreStatus.alreadyDeleted;
         } else if (absentRevision != null) {
           expected = absentRevision;
           status = ScheduleWorkspaceRestoreStatus.readyTombstone;
@@ -255,17 +256,27 @@ class ScheduleWorkspaceBackupService {
 
       if (entry.isDeleted && destination == null && absentRevision == null) {
         final existingEntry = destinationEntries[entry.id];
-        final sameTombstone = existingEntry?.isDeleted == true &&
+        final unchangedSincePreview =
+            planned.destinationRevision != null &&
+            planned.destinationRevision == currentRevision;
+        final sameTombstone =
+            existingEntry?.isDeleted == true &&
+            existingEntry?.revision == currentRevision &&
             existingEntry?.deletedFromRevision == entry.deletedFromRevision;
+        final outcome = !unchangedSincePreview
+            ? ScheduleWorkspaceRestoreOutcome.revisionChanged
+            : sameTombstone
+            ? ScheduleWorkspaceRestoreOutcome.alreadyDeleted
+            : ScheduleWorkspaceRestoreOutcome.conflict;
         outcomes.add(
           ScheduleWorkspaceRestoreItemResult(
             scheduleId: entry.id,
-            outcome: sameTombstone
-                ? ScheduleWorkspaceRestoreOutcome.alreadyDeleted
-                : ScheduleWorkspaceRestoreOutcome.conflict,
-            message: sameTombstone
-                ? null
-                : 'A different destination tombstone already exists.',
+            outcome: outcome,
+            message: outcome == ScheduleWorkspaceRestoreOutcome.conflict
+                ? 'A different destination tombstone already exists.'
+                : outcome == ScheduleWorkspaceRestoreOutcome.revisionChanged
+                ? 'The destination tombstone changed after the restore preview.'
+                : null,
           ),
         );
         continue;
