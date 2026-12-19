@@ -1,6 +1,6 @@
 # Delivery Status
 
-> **Historical checkpoint — 2026-12-10; not the live repository status.** The references below to main SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`, integration branch `completion/full-e2e-2026`, and PR #359 are historical and must not guide current execution. Use [REMAINING_WORK_INDEX.md](REMAINING_WORK_INDEX.md) for the verified 2026-12-18 baseline (`main` `3fca9a958d17bc31fb1db15aa24c850a7fff8380`) and current PR inventory.
+> **Historical checkpoint — 2026-12-10; not the live repository status.** The references below to main SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`, integration branch `completion/full-e2e-2026`, and PR #359 are historical and must not guide current execution. Use [REMAINING_WORK_INDEX.md](REMAINING_WORK_INDEX.md) for the verified 2026-12-19 baseline (`main` `58027bfe47bfebe091b2b1b447bd7335c73b90bc`), current PR #408/#409 dependency chain, and current delivery blockers. The 2026-12-06 publication snapshot below is historical only.
 
 ## Historical repository snapshot — 2026-12-10
 
