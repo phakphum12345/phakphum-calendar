@@ -69,6 +69,32 @@ class GridRosterReviewPage extends StatefulWidget {
   State<GridRosterReviewPage> createState() => _GridRosterReviewPageState();
 }
 
+class _GridRosterDepartmentScopeChoice {
+  const _GridRosterDepartmentScopeChoice({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.usesOrganizationDepartmentIds,
+    this.isActive = true,
+  });
+
+  final String id;
+  final String code;
+  final String name;
+  final bool usesOrganizationDepartmentIds;
+  final bool isActive;
+
+  String get value =>
+      '${usesOrganizationDepartmentIds ? 'organization' : 'local'}::$id';
+
+  String get label =>
+      '$code — $name${isActive ? '' : ' (ปิดใช้งาน)'}';
+
+  bool includes(Employee employee) => usesOrganizationDepartmentIds
+      ? employee.organizationDepartmentId == id
+      : employee.department.id == id;
+}
+
 class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final _reviewerController = TextEditingController();
   final Map<String, bool> _included = {};
@@ -86,6 +112,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, GridRosterCalendarSystem> _sectionCalendarSystems = {};
   final Map<String, String> _sectionTimeZones = {};
   final Map<String, String> _sectionCalendarIds = {};
+  final Map<String, _GridRosterDepartmentScopeChoice>
+  _sectionDepartmentScopes = {};
+  static const String _allDepartmentScopesValue = '\u0000all-departments';
   late GridRosterImportReviewContext _reviewContext;
   bool _saving = false;
   bool _splittingRegions = false;
@@ -162,11 +191,27 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           widget.sourceLabel == null
               ? 'ตรวจสอบตารางเวรแบบ Grid'
               : 'ตรวจสอบและกู้คืนตารางเวร',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
+      body: Semantics(
+        scopesRoute: true,
+        explicitChildNodes: true,
+        namesRoute: true,
+        label: 'หน้าตรวจสอบตารางเวรจากต้นฉบับ',
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final contentWidth = constraints.maxWidth >= 1200
+                  ? 1120.0
+                  : constraints.maxWidth;
+              return Center(
+                child: SizedBox(
+                  width: contentWidth,
+                  height: constraints.maxHeight,
+                  child: Column(
+                    children: [
             Expanded(
               child: ListView(
                 key: const ValueKey('grid-roster-review-list'),
@@ -178,9 +223,12 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            widget.sourceLabel ?? 'Workbook review',
-                            style: Theme.of(context).textTheme.titleLarge,
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              widget.sourceLabel ?? 'Workbook review',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           Text('จำนวน Worksheet ที่สแกน: ${session.sourceSheetCount}'),
@@ -193,9 +241,16 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                             Text('จาก Revision: $assignmentCount รายการ'),
                           ] else
                             Text('จำนวนรายการ: $assignmentCount'),
-                          Text(
-                            'รายการที่เลือกนำเข้า: $includedCount',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          Semantics(
+                            container: true,
+                            explicitChildNodes: true,
+                            liveRegion: true,
+                            label:
+                                'รายการเวรทั้งหมด $assignmentCount รายการ เลือกนำเข้า $includedCount รายการ',
+                            child: Text(
+                              'รายการที่เลือกนำเข้า: $includedCount',
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
                           ),
                           if (widget.defaultEmployeeId != null)
                             const Text(
@@ -670,10 +725,13 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                       ),
                     ),
                   ],
@@ -700,7 +758,12 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 ),
               ),
             ),
-          ],
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -1250,6 +1313,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     _sectionCalendarSystems.removeWhere((key, _) => contextIds.contains(key));
     _sectionTimeZones.removeWhere((key, _) => contextIds.contains(key));
     _sectionCalendarIds.removeWhere((key, _) => contextIds.contains(key));
+    _sectionDepartmentScopes.removeWhere(
+      (key, _) => contextIds.contains(key),
+    );
 
     _confirmOcrLayoutBySection.removeWhere((key, _) => sectionIds.contains(key));
     _ocrOrientationBySection.removeWhere((key, _) => sectionIds.contains(key));
@@ -1287,6 +1353,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       final selectedTemplateIds =
           (_sectionShiftTemplateIds[id] ?? const <String>{})
               .intersection(compatibleTemplateIds);
+      final departmentScope = _sectionDepartmentScopes[id];
       contexts[id] = GridRosterSectionContext(
         id: id,
         employeeIds: Set.unmodifiable(_sectionEmployeeIds[id] ?? const <String>{}),
@@ -1296,6 +1363,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         calendarId: _sectionCalendarIds[id]?.trim().isEmpty == true
             ? null
             : _sectionCalendarIds[id]?.trim(),
+        departmentId: departmentScope?.id,
+        usesOrganizationDepartmentIds:
+            departmentScope?.usesOrganizationDepartmentIds ?? false,
       );
     }
     return contexts;
@@ -1884,6 +1954,45 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     }
   }
 
+  List<_GridRosterDepartmentScopeChoice> _departmentScopeChoices() {
+    final organizationScope =
+        widget.employeeScopeSnapshot?.isOrganizationScope ?? false;
+    final choices = <String, _GridRosterDepartmentScopeChoice>{};
+    for (final employee in widget.employees.where((item) => item.active)) {
+      final choice = organizationScope
+          ? employee.organizationDepartmentId?.trim().isNotEmpty == true
+              ? _GridRosterDepartmentScopeChoice(
+                  id: employee.organizationDepartmentId!.trim(),
+                  code: employee.organizationDepartmentCode?.trim().isNotEmpty ==
+                          true
+                      ? employee.organizationDepartmentCode!.trim()
+                      : 'ORG',
+                  name: employee.organizationDepartmentName?.trim().isNotEmpty ==
+                          true
+                      ? employee.organizationDepartmentName!.trim()
+                      : employee.organizationDepartmentId!.trim(),
+                  usesOrganizationDepartmentIds: true,
+                  isActive: employee.organizationDepartmentIsActive ?? true,
+                )
+              : null
+          : _GridRosterDepartmentScopeChoice(
+              id: employee.department.id,
+              code: employee.department.code,
+              name: employee.department.name,
+              usesOrganizationDepartmentIds: false,
+            );
+      if (choice != null) choices.putIfAbsent(choice.value, () => choice);
+    }
+    final result = choices.values.toList()
+      ..sort((left, right) {
+        final byName = left.name.toLowerCase().compareTo(
+          right.name.toLowerCase(),
+        );
+        return byName != 0 ? byName : left.id.compareTo(right.id);
+      });
+    return result;
+  }
+
   Widget _buildSectionContextControls(
     MonthlyRosterSection source,
     GridRosterSectionReview review,
@@ -1891,23 +2000,63 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     final id = _sectionContextKey(source);
     final enabled = _sectionContextEnabled[id] ?? false;
     final employeeIds = _sectionEmployeeIds[id] ?? const <String>{};
+    final departmentChoices = _departmentScopeChoices();
+    final selectedDepartment = _sectionDepartmentScopes[id];
+    final choicesByValue = {
+      for (final choice in departmentChoices) choice.value: choice,
+      if (selectedDepartment != null)
+        selectedDepartment.value: selectedDepartment,
+    };
+    final departmentOptions = [
+      const DropdownMenuItem<String>(
+        value: _allDepartmentScopesValue,
+        child: Text('ไม่จำกัดแผนก'),
+      ),
+      if (selectedDepartment case final selected?
+          when !departmentChoices.any(
+            (choice) => choice.value == selected.value,
+          ))
+        DropdownMenuItem<String>(
+          value: selected.value,
+          enabled: false,
+          child: Text('ไม่พบแผนกเดิม (${selected.id})'),
+        ),
+      for (final choice in departmentChoices)
+        DropdownMenuItem<String>(
+          value: choice.value,
+          child: Text(choice.label),
+        ),
+    ];
     final sourceLabels = <String>{
       ...source.rosterRows.map((row) => _normalizeShiftLabel(row.label)),
-      ...source.assignments.map((assignment) =>
-          _normalizeShiftLabel(assignment.rowLabel)),
+      ...source.assignments.map(
+        (assignment) => _normalizeShiftLabel(assignment.rowLabel),
+      ),
     }..removeWhere((label) => label.isEmpty);
     final compatibleTemplates = widget.shiftTemplates
         .where((template) => template.active)
-        .where((template) => [
-              template.code,
-              template.name,
-              template.shortName,
-            ].any((alias) =>
+        .where(
+          (template) => [
+            template.code,
+            template.name,
+            template.shortName,
+          ].any(
+            (alias) =>
                 alias.trim().isNotEmpty &&
-                sourceLabels.contains(_normalizeShiftLabel(alias))))
+                sourceLabels.contains(_normalizeShiftLabel(alias)),
+          ),
+        )
         .toList(growable: false);
     final templateIds = (_sectionShiftTemplateIds[id] ?? const <String>{})
-        .intersection(compatibleTemplates.map((template) => template.id).toSet());
+        .intersection(
+          compatibleTemplates.map((template) => template.id).toSet(),
+        );
+    final scopedEmployees = widget.employees.where((employee) {
+      if (!employee.active) return false;
+      return selectedDepartment == null ||
+          selectedDepartment.includes(employee);
+    }).toList(growable: false);
+
     return Card(
       margin: EdgeInsets.zero,
       color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -1920,43 +2069,127 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               contentPadding: EdgeInsets.zero,
               value: enabled,
               title: const Text('แยก Context ของ Section นี้'),
-              subtitle: Text(enabled
-                  ? 'เปิดการแยกพนักงานและกฎเวร ไม่ใช้ค่าเริ่มต้นร่วมจาก Section อื่น'
-                  : 'ยังใช้โหมดเดิมร่วมกัน จนกว่าจะเปิดการแยก Context'),
-              onChanged: _saving ? null : (value) => setState(() {
-                _sectionContextEnabled[id] = value ?? false;
-                _refreshSectionContexts();
-              }),
+              subtitle: Text(
+                enabled
+                    ? 'เปิดการแยกพนักงานและกฎเวร ไม่ใช้ค่าเริ่มต้นร่วมจาก Section อื่น'
+                    : 'ยังใช้โหมดเดิมร่วมกัน จนกว่าจะเปิดการแยก Context',
+              ),
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() {
+                      _sectionContextEnabled[id] = value ?? false;
+                      _refreshSectionContexts();
+                    }),
             ),
             if (enabled) ...[
+              if (departmentOptions.length > 1)
+                DropdownButtonFormField<String>(
+                  key: ValueKey('context-department-$id'),
+                  initialValue:
+                      selectedDepartment?.value ?? _allDepartmentScopesValue,
+                  decoration: InputDecoration(
+                    labelText: 'แผนก/หน่วยงานของ Section',
+                    helperText: widget.employeeScopeSnapshot?.isOrganizationScope ==
+                            true
+                        ? 'ใช้รหัสแผนกจากสมาชิกองค์กรที่ได้รับอนุญาต ไม่ใช้แผนกส่วนตัวที่มีชื่อซ้ำ'
+                        : 'เลือกแผนกเพื่อจำกัดรายชื่อบุคลากรของ Section นี้',
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: departmentOptions,
+                  onChanged: _saving
+                      ? null
+                      : (value) {
+                          if (value == null) return;
+                          setState(() {
+                            if (value == _allDepartmentScopesValue) {
+                              _sectionDepartmentScopes.remove(id);
+                            } else {
+                              final selection = choicesByValue[value];
+                              if (selection != null) {
+                                _sectionDepartmentScopes[id] = selection;
+                              }
+                            }
+                            final nextScope = _sectionDepartmentScopes[id];
+                            final permittedIds = widget.employees
+                                .where(
+                                  (employee) =>
+                                      employee.active &&
+                                      (nextScope == null ||
+                                          nextScope.includes(employee)),
+                                )
+                                .map((employee) => employee.id)
+                                .toSet();
+                            _sectionEmployeeIds[id] =
+                                employeeIds.intersection(permittedIds);
+                            _refreshSectionContexts();
+                          });
+                        },
+                ),
+              if (review.context?.departmentId != null)
+                Text(
+                  '${review.context!.usesOrganizationDepartmentIds ? 'รหัสแผนกองค์กร' : 'รหัสแผนกส่วนตัว'}: ${review.context!.departmentId}',
+                  key: ValueKey('context-department-scope-$id'),
+                ),
+              if (widget.employeeScopeSnapshot?.isOrganizationScope == true &&
+                  departmentChoices.isEmpty)
+                const Text(
+                  'ไม่พบแผนกที่ผูกกับสมาชิกในองค์กรนี้ รายชื่อบุคลากรยังไม่ถูกกรองตามแผนก',
+                ),
               DropdownButtonFormField<GridRosterCalendarSystem>(
                 key: ValueKey('context-calendar-$id'),
-                initialValue: _sectionCalendarSystems[id] ?? GridRosterCalendarSystem.gregorian,
-                decoration: const InputDecoration(labelText: 'ระบบปฏิทินของ Section', border: OutlineInputBorder()),
+                initialValue:
+                    _sectionCalendarSystems[id] ??
+                    GridRosterCalendarSystem.gregorian,
+                decoration: const InputDecoration(
+                  labelText: 'ระบบปฏิทินของ Section',
+                  border: OutlineInputBorder(),
+                ),
                 items: const [
-                  DropdownMenuItem(value: GridRosterCalendarSystem.gregorian, child: Text('คริสต์ศักราช (ค.ศ.)')),
-                  DropdownMenuItem(value: GridRosterCalendarSystem.thaiBuddhist, child: Text('พุทธศักราช (พ.ศ.)')),
+                  DropdownMenuItem(
+                    value: GridRosterCalendarSystem.gregorian,
+                    child: Text('คริสต์ศักราช (ค.ศ.)'),
+                  ),
+                  DropdownMenuItem(
+                    value: GridRosterCalendarSystem.thaiBuddhist,
+                    child: Text('พุทธศักราช (พ.ศ.)'),
+                  ),
                 ],
-                onChanged: _saving ? null : (value) => setState(() {
-                  if (value != null) _sectionCalendarSystems[id] = value;
-                  _refreshSectionContexts();
-                }),
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() {
+                        if (value != null) _sectionCalendarSystems[id] = value;
+                        _refreshSectionContexts();
+                      }),
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 key: ValueKey('context-timezone-$id'),
                 initialValue: _sectionTimeZones[id] ?? 'Asia/Bangkok',
-                decoration: const InputDecoration(labelText: 'เขตเวลา', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                  labelText: 'เขตเวลา',
+                  border: OutlineInputBorder(),
+                ),
                 items: const [
-                  DropdownMenuItem(value: 'Asia/Bangkok', child: Text('Asia/Bangkok')),
+                  DropdownMenuItem(
+                    value: 'Asia/Bangkok',
+                    child: Text('Asia/Bangkok'),
+                  ),
                   DropdownMenuItem(value: 'UTC', child: Text('UTC')),
-                  DropdownMenuItem(value: 'Asia/Singapore', child: Text('Asia/Singapore')),
-                  DropdownMenuItem(value: 'Asia/Tokyo', child: Text('Asia/Tokyo')),
+                  DropdownMenuItem(
+                    value: 'Asia/Singapore',
+                    child: Text('Asia/Singapore'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Asia/Tokyo',
+                    child: Text('Asia/Tokyo'),
+                  ),
                 ],
-                onChanged: _saving ? null : (value) => setState(() {
-                  if (value != null) _sectionTimeZones[id] = value;
-                  _refreshSectionContexts();
-                }),
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() {
+                        if (value != null) _sectionTimeZones[id] = value;
+                        _refreshSectionContexts();
+                      }),
               ),
               const SizedBox(height: 8),
               TextFormField(
@@ -1969,40 +2202,69 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 onFieldSubmitted: _saving
                     ? null
                     : (value) => setState(() {
-                          _sectionCalendarIds[id] = value.trim();
-                          _refreshSectionContexts();
-                        }),
+                        _sectionCalendarIds[id] = value.trim();
+                        _refreshSectionContexts();
+                      }),
               ),
               const SizedBox(height: 8),
-              Text('บุคลากรที่อนุญาตใน Section นี้', style: Theme.of(context).textTheme.titleSmall),
-              for (final employee in widget.employees.where((item) => item.active))
-                CheckboxListTile(
-                  dense: true, contentPadding: EdgeInsets.zero,
-                  value: employeeIds.contains(employee.id),
-                  title: Text(employee.displayName),
-                  onChanged: _saving ? null : (checked) => setState(() {
-                    final next = {...employeeIds};
-                    if (checked == true) { next.add(employee.id); } else { next.remove(employee.id); }
-                    _sectionEmployeeIds[id] = next;
-                    _refreshSectionContexts();
-                  }),
-                ),
+              Text(
+                'บุคลากรที่อนุญาตใน Section นี้',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              if (scopedEmployees.isEmpty)
+                const Text('ไม่พบรายชื่อบุคลากรในขอบเขตแผนกนี้')
+              else
+                for (final employee in scopedEmployees)
+                  CheckboxListTile(
+                    key: ValueKey('context-employee-$id-${employee.id}'),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: employeeIds.contains(employee.id),
+                    title: Text(employee.displayName),
+                    onChanged: _saving
+                        ? null
+                        : (checked) => setState(() {
+                            final next = {...employeeIds};
+                            if (checked == true) {
+                              next.add(employee.id);
+                            } else {
+                              next.remove(employee.id);
+                            }
+                            _sectionEmployeeIds[id] = next;
+                            _refreshSectionContexts();
+                          }),
+                  ),
               const Divider(),
-              Text('Template เวลาแบบตรงชื่อเวรต้นฉบับ (ไม่บังคับ)', style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                'Template เวลาแบบตรงชื่อเวรต้นฉบับ (ไม่บังคับ)',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
               for (final template in compatibleTemplates)
                 CheckboxListTile(
-                  dense: true, contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
                   value: templateIds.contains(template.id),
                   title: Text('${template.code} — ${template.name}'),
-                  onChanged: _saving ? null : (checked) => setState(() {
-                    final next = {...templateIds};
-                    if (checked == true) { next.add(template.id); } else { next.remove(template.id); }
-                    _sectionShiftTemplateIds[id] = next;
-                    _refreshSectionContexts();
-                  }),
+                  onChanged: _saving
+                      ? null
+                      : (checked) => setState(() {
+                          final next = {...templateIds};
+                          if (checked == true) {
+                            next.add(template.id);
+                          } else {
+                            next.remove(template.id);
+                          }
+                          _sectionShiftTemplateIds[id] = next;
+                          _refreshSectionContexts();
+                        }),
                 ),
-              Text('เลือกพนักงานแล้ว ${employeeIds.length} คน • Template เวลาเสริมแล้ว ${templateIds.length} รายการ (ไม่บังคับ)', style: Theme.of(context).textTheme.bodySmall),
-              if (!review.contextConfigured) const Text('ยังไม่ผูก Context กับ Section นี้'),
+              Text(
+                'เลือกพนักงานแล้ว ${employeeIds.length} คน • '
+                'Template เวลาเสริมแล้ว ${templateIds.length} รายการ (ไม่บังคับ)',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              if (!review.contextConfigured)
+                const Text('ยังไม่ผูก Context กับ Section นี้'),
             ],
           ],
         ),
