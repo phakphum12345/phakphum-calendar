@@ -102,6 +102,35 @@ void main() {
       );
     });
 
+    test('rejects unknown manifest fields instead of silently discarding them', () {
+      final schedule = canonicalScheduleFixture(id: 'schedule-a');
+      final encoded = codec.encode(
+        exportedAtUtc: DateTime.utc(2026, 12, 19),
+        entries: [
+          ScheduleCollectionEntry(
+            id: schedule.id,
+            revision: 'v1:source',
+            isDeleted: false,
+            schedule: schedule,
+          ),
+        ],
+      );
+      final root = jsonDecode(encoded) as Map<String, dynamic>;
+      root['future_restore_policy'] = 'overwrite';
+      expect(
+        () => codec.decode(jsonEncode(root)),
+        throwsA(isA<FormatException>()),
+      );
+
+      root.remove('future_restore_policy');
+      final record = (root['records'] as List).single as Map<String, dynamic>;
+      record['unknown_state'] = 'ignored';
+      expect(
+        () => codec.decode(jsonEncode(root)),
+        throwsA(isA<FormatException>()),
+      );
+    });
+
     test('fails closed when a tombstone has no source deletion revision', () {
       expect(
         () => codec.encode(
