@@ -35,13 +35,13 @@ class _XlsxNumberFormatDescriptor {
   final bool hasConditionalSections;
 
   XlsxNumberFormatKind kindForNumericValue(num value) {
-    if (!value.isFinite ||
-        hasConditionalSections ||
+    if (hasConditionalSections ||
         sectionKinds.isEmpty ||
         sectionKinds.length > 4) {
       return XlsxNumberFormatKind.unknown;
     }
     if (sectionKinds.length == 1) return sectionKinds.first;
+    if (!value.isFinite) return XlsxNumberFormatKind.unknown;
     if (sectionKinds.length == 2) {
       return sectionKinds[value < 0 ? 1 : 0];
     }
@@ -1498,4 +1498,3 @@ class XlsxWorkbookMetadataReader {
     null => false,
     _ => null,
   };
-}
