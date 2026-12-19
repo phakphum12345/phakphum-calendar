@@ -59,7 +59,6 @@ dependencies:
   image: 4.11.1
   crop_your_image: ^2.0.1
   intl: ^0.20.2
-  pdf: ^3.11.3
   printing: ^5.14.2
   pdfrx: 2.4.8
   url_launcher: 6.3.2
@@ -69,6 +68,7 @@ dependencies:
   file_saver: ^0.4.0
 
 dev_dependencies:
+  pdf: ^3.11.3
   flutter_test:
     sdk: flutter
   integration_test:
