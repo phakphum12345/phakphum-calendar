@@ -614,17 +614,31 @@ class XlsxWorkbookMetadataReader {
       final document = XmlDocument.parse(relationshipsXml);
       final relationships = <String, String>{};
       final ambiguousIds = <String>{};
+      final seenRelationshipIds = <String>{};
       for (final relationship in _elements(document, 'Relationship')) {
-        if (relationship.getAttribute('Type')?.endsWith('/image') != true) {
-          continue;
-        }
+        final relationshipType = relationship.getAttribute('Type') ?? '';
         final id = relationship.getAttribute('Id')?.trim() ?? '';
         if (id.isEmpty) {
+          if (relationshipType.endsWith('/image')) {
+            warnings.add(
+              'Drawing part $drawingPartName ของ Worksheet "$worksheetName" มี image relationship ที่ไม่มี Id; media provenance คงเป็น unknown',
+            );
+          }
+          continue;
+        }
+        // Relationship Id values are unique across the entire .rels part, not
+        // only among image relationships. A non-image relation with the same
+        // Id makes an image embed ambiguous and must invalidate that mapping.
+        if (!seenRelationshipIds.add(id)) {
+          relationships.remove(id);
+          ambiguousIds.add(id);
           warnings.add(
-            'Drawing part $drawingPartName ของ Worksheet "$worksheetName" มี image relationship ที่ไม่มี Id; media provenance คงเป็น unknown',
+            'Drawing part $drawingPartName ของ Worksheet "$worksheetName" มี relationship Id ซ้ำข้ามชนิด; media provenance คงเป็น unknown',
           );
           continue;
         }
+        if (!relationshipType.endsWith('/image')) continue;
+
         if (relationship.getAttribute('TargetMode')?.toLowerCase() ==
             'external') {
           ambiguousIds.add(id);
@@ -657,14 +671,6 @@ class XlsxWorkbookMetadataReader {
           ambiguousIds.add(id);
           warnings.add(
             'Drawing part $drawingPartName ของ Worksheet "$worksheetName" อ้าง media part $partName ที่ไม่มีอยู่ใน package; media provenance คงเป็น unknown',
-          );
-          continue;
-        }
-        if (relationships.containsKey(id)) {
-          relationships.remove(id);
-          ambiguousIds.add(id);
-          warnings.add(
-            'Drawing part $drawingPartName ของ Worksheet "$worksheetName" มี image relationship Id ซ้ำ; media provenance คงเป็น unknown',
           );
           continue;
         }
