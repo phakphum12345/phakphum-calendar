@@ -219,6 +219,33 @@ void main() {
     expect(result.warnings.join(' '), contains('อยู่นอก xl/media'));
   });
 
+  test('rejects image mapping when a non-image relationship reuses its Id', () {
+    final entries = _workbookEntries('''
+      <xdr:wsDr
+        xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+        xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic><xdr:blipFill><a:blip r:embed="rIdShared"/></xdr:blipFill></xdr:pic>
+        </xdr:oneCellAnchor>
+      </xdr:wsDr>
+    ''');
+    entries['xl/drawings/_rels/drawing1.xml.rels'] = '''
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdShared" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/roster-photo.png"/>
+        <Relationship Id="rIdShared" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.com" TargetMode="External"/>
+      </Relationships>
+    ''';
+    entries['__part__/xl/media/roster-photo.png'] = '';
+
+    final result = reader.readEntries(entries);
+    final anchor = result.worksheets['Roster']!.drawingAnchors.single;
+
+    expect(anchor.mediaPartNames, isEmpty);
+    expect(result.warnings.join(' '), contains('relationship Id ซ้ำข้ามชนิด'));
+  });
+
   test('keeps malformed drawing XML as unknown rather than positive evidence', () {
     final entries = _workbookEntries('''
       <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing">
