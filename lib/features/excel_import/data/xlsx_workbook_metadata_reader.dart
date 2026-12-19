@@ -1343,6 +1343,7 @@ class XlsxWorkbookMetadataReader {
     }
     return result.toString();
   }
+
   DateTime? _dateTimeFromExcelSerial(double serialDays, bool date1904) {
     if (!serialDays.isFinite || serialDays < 0) return null;
 
