@@ -187,8 +187,8 @@ void main() {
 
       final activeImportPage =
           tester.widget<ImportExcelPage>(find.byType(ImportExcelPage));
-      final guestWorkflow = activeImportPage.gridRosterWorkflow!;
-      expect(guestWorkflow.localOnly, isTrue);
+      final activeGuestWorkflow = activeImportPage.gridRosterWorkflow!;
+      expect(activeGuestWorkflow.localOnly, isTrue);
       final snackBarMessages = tester
           .widgetList<SnackBar>(find.byType(SnackBar))
           .map((snackBar) => (snackBar.content as Text).data)
