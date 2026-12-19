@@ -728,6 +728,37 @@ void main() {
     expect(decoded.sections.single.contextSnapshot, isNull);
   });
 
+  test('fails closed when isolated included assignments lose their context', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final sections = provenance['sections']! as List<Object?>;
+    (sections.single! as Map<String, Object?>).remove('contextSnapshot');
+
+    expect(() => codec.decode(jsonEncode(json)), throwsArgumentError);
+  });
+
+  test('rejects an included employee outside the persisted context allow-list', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final sections = provenance['sections']! as List<Object?>;
+    final section = sections.single! as Map<String, Object?>;
+    final context = section['contextSnapshot']! as Map<String, Object?>;
+    context['employeeIds'] = ['employee-other'];
+
+    expect(() => codec.decode(jsonEncode(json)), throwsArgumentError);
+  });
+
+  test('rejects a shift template outside the persisted context allow-list', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final sections = provenance['sections']! as List<Object?>;
+    final section = sections.single! as Map<String, Object?>;
+    final context = section['contextSnapshot']! as Map<String, Object?>;
+    context['shiftTemplateIds'] = <String>[];
+
+    expect(() => codec.decode(jsonEncode(json)), throwsArgumentError);
+  });
+
   test('rejects a context snapshot bound to another source revision', () {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     final provenance = json['provenance']! as Map<String, Object?>;
