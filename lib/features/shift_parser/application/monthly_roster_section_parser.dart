@@ -1588,29 +1588,39 @@ class MonthlyRosterShiftAdapter {
     MonthlyRosterParseReport report, {
     required Iterable<String> targetNames,
     Iterable<ShiftTemplate> shiftTemplates = const [],
+    bool includeAllAssignments = false,
+    String? personalDisplayName,
+    bool exactTargetMatch = false,
   }) {
     final targets = targetNames
         .map(_compact)
         .where((value) => value.length >= 2)
         .toSet();
-    if (targets.isEmpty) return const [];
+    if (targets.isEmpty && !includeAllAssignments) return const [];
 
+    final personalName = personalDisplayName?.trim().isNotEmpty == true
+        ? personalDisplayName!.trim()
+        : 'ส่วนตัว';
     final shiftsByKey = <String, Shift>{};
     for (final section in report.sections) {
       if (section.hasBlockingDateAnomalies) continue;
       for (final assignment in section.assignments) {
         final worker = assignment.workerName.trim();
         final normalizedWorker = _compact(worker);
-        if (worker.isEmpty || !targets.any(normalizedWorker.contains)) {
+        final matchesTarget = worker.isNotEmpty &&
+            (exactTargetMatch
+                ? targets.contains(normalizedWorker)
+                : targets.any(normalizedWorker.contains));
+        if (!includeAllAssignments && !matchesTarget) {
           continue;
         }
-  
+
         final rule = _ruleForLabel(
           assignment.rowLabel,
           shiftTemplates: shiftTemplates,
         );
         if (rule == null) continue;
-  
+
         final date = assignment.date;
         final start = DateTime(
           date.year,
@@ -1627,13 +1637,17 @@ class MonthlyRosterShiftAdapter {
           rule.endMinute,
         );
         if (!end.isAfter(start)) end = end.add(const Duration(days: 1));
-  
+
         final sourceColor = _colorValue(assignment.backgroundColor);
         final colorMatch = ShiftColorService.classify(sourceColor);
         final shift = Shift(
           code: rule.code,
           rowLabel: assignment.rowLabel,
-          assignedName: worker,
+          assignedName: personalDisplayName?.trim().isNotEmpty == true
+              ? personalDisplayName!.trim()
+              : includeAllAssignments
+              ? personalName
+              : worker,
           start: start,
           end: end,
           sheetTitle: assignment.sheetTitle ?? assignment.sectionTitle,

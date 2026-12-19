@@ -312,6 +312,16 @@ void main() {
     expect(find.text('เลือกไฟล์จาก Google Sheets'), findsOneWidget);
     expect(find.text('ยกเลิกการเลือกตาราง'), findsOneWidget);
     expect(find.text('นำเข้าตารางเวรจากไฟล์'), findsOneWidget);
+    expect(find.text('นำเข้าตารางส่วนตัว'), findsOneWidget);
+    final personalImportButton = find.ancestor(
+      of: find.text('นำเข้าตารางส่วนตัว'),
+      matching: find.byType(OutlinedButton),
+    );
+    expect(personalImportButton, findsOneWidget);
+    expect(
+      tester.widget<OutlinedButton>(personalImportButton).onPressed,
+      isNotNull,
+    );
     expect(find.text('เปิดกล้อง'), findsOneWidget);
     expect(find.text('วาง URL จากเบราว์เซอร์'), findsNothing);
     expect(find.text('แนบไฟล์ต้นฉบับเพื่อเปรียบเทียบ'), findsOneWidget);

@@ -182,6 +182,7 @@ class Shift {
   );
 
   Shift copyWith({
+    String? assignedName,
     ShiftCategory? category,
     bool? excluded,
     bool? generated,
@@ -195,7 +196,7 @@ class Shift {
   }) => Shift(
     code: code,
     rowLabel: rowLabel,
-    assignedName: assignedName,
+    assignedName: assignedName ?? this.assignedName,
     start: start ?? this.start,
     end: end ?? this.end,
     sheetTitle: sheetTitle,

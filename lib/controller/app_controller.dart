@@ -24,6 +24,11 @@ import '../domain/repositories/shift_template_repository.dart';
 import '../core/result/result.dart';
 import '../core/google/google_scopes.dart';
 import '../features/schedule/data/legacy_schedule_adapter.dart';
+import '../features/schedule/data/backend_schedule_repository.dart';
+import '../features/schedule/data/shared_preferences_schedule_repository.dart';
+import '../features/shift_templates/application/shift_template_controller.dart' show defaultShiftTemplates;
+import '../features/shift_templates/infrastructure/backend_shift_template_repository.dart';
+import '../features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
 import '../features/schedule/data/schedule_json_codec.dart';
 import '../features/shift_parser/application/monthly_roster_workbook_scanner.dart';
 import '../features/shift_parser/application/monthly_roster_section_parser.dart';
@@ -32,6 +37,7 @@ import '../features/shift_exchange/infrastructure/shift_transaction_api_client.d
 import '../features/shift_exchange/application/shift_transaction_calendar_sync_preview.dart';
 import '../features/shift_exchange/application/shift_transaction_calendar_sync_mapper.dart';
 import '../features/shift_parser/application/monthly_roster_conversion_diagnostics.dart';
+import '../features/shift_parser/application/roster_import_target_resolver.dart';
 import '../features/shift_parser/application/smart_roster_analyze_generator.dart';
 import '../features/shift_parser/domain/monthly_roster_section.dart';
 import '../features/shift_parser/domain/roster_sync_period_filter.dart';
@@ -67,6 +73,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     required LocalRosterSource localFileService,
     required ScheduleRepository scheduleRepository,
     ShiftTemplateRepository? shiftTemplateRepository,
+    ShiftTemplateRepository? guestShiftTemplateRepository,
     required LegacyScheduleAdapter legacyScheduleAdapter,
     required Future<ShiftCalendarWorkflowController> Function()
     calendarWorkflowControllerFactory,
@@ -83,6 +90,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       localFileService: localFileService,
       scheduleRepository: scheduleRepository,
       shiftTemplateRepository: shiftTemplateRepository,
+      guestShiftTemplateRepository: guestShiftTemplateRepository,
       legacyScheduleAdapter: legacyScheduleAdapter,
       calendarWorkflowControllerFactory: calendarWorkflowControllerFactory,
     );
@@ -100,6 +108,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     required LocalRosterSource localFileService,
     required ScheduleRepository scheduleRepository,
     ShiftTemplateRepository? shiftTemplateRepository,
+    ShiftTemplateRepository? guestShiftTemplateRepository,
     required LegacyScheduleAdapter legacyScheduleAdapter,
     required Future<ShiftCalendarWorkflowController> Function()
     calendarWorkflowControllerFactory,
@@ -116,6 +125,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       localFileService: localFileService,
       scheduleRepository: scheduleRepository,
       shiftTemplateRepository: shiftTemplateRepository,
+      guestShiftTemplateRepository: guestShiftTemplateRepository,
       legacyScheduleAdapter: legacyScheduleAdapter,
       calendarWorkflowControllerFactory: calendarWorkflowControllerFactory,
     );
@@ -135,12 +145,16 @@ class AppController extends ChangeNotifier implements ControllerState {
     required this._localFileService,
     required this._scheduleRepository,
     this._shiftTemplateRepository,
+    this._guestShiftTemplateRepository,
     required this._legacyScheduleAdapter,
     required this._calendarWorkflowControllerFactory,
   });
 
   void _initializeDemo() {
     initialized = true;
+    // Demo controllers already own a fully materialized in-memory Schedule;
+    // they do not need the asynchronous account-context loader.
+    _scheduleContextReady = true;
     settings = AppSettings.defaults();
     final sourceShifts = [
       Shift(
@@ -197,6 +211,8 @@ class AppController extends ChangeNotifier implements ControllerState {
   final RosterSheetsGateway _sheetsService;
   RosterShiftParser _parser;
   final ShiftTemplateRepository? _shiftTemplateRepository;
+  final ShiftTemplateRepository? _guestShiftTemplateRepository;
+  int _shiftTemplateLoadGeneration = 0;
   List<ShiftTemplate> _shiftTemplates = const [];
   final ShiftAlertPolicy _alertService;
   final LegacyCalendarGateway _calendarService;
@@ -204,6 +220,9 @@ class AppController extends ChangeNotifier implements ControllerState {
   final DriveOwnershipGateway _ownershipService;
   final LocalRosterSource _localFileService;
   final ScheduleRepository _scheduleRepository;
+  final SharedPreferencesScheduleRepository _guestScheduleRepository =
+      SharedPreferencesScheduleRepository();
+  bool _usingGuestScheduleRepository = false;
   final LegacyScheduleAdapter _legacyScheduleAdapter;
   final Future<ShiftCalendarWorkflowController> Function()
   _calendarWorkflowControllerFactory;
@@ -307,6 +326,9 @@ class AppController extends ChangeNotifier implements ControllerState {
   DateTime? lastRefresh;
   Timer? _autoRefreshTimer;
   String? _observedAccountId;
+  int _scheduleContextLoadGeneration = 0;
+  bool _scheduleContextLoading = false;
+  bool _scheduleContextReady = false;
   String? localSourceLabel;
   String? localReferenceLabel;
   List<Shift> localReferenceShifts = [];
@@ -338,10 +360,12 @@ class AppController extends ChangeNotifier implements ControllerState {
   static const _runtimeScheduleName = 'Legacy runtime schedule';
 
   @override
-  bool get loading => busy;
+  bool get loading => busy || _scheduleContextLoading;
+  bool get identityContextReady => _scheduleContextReady;
+  bool get identityContextLoading => _scheduleContextLoading;
 
   @override
-  bool get success => initialized && !busy && error == null;
+  bool get success => initialized && !busy && !_scheduleContextLoading && _scheduleContextReady && error == null;
 
   @override
   String? get message => error ?? status;
@@ -375,7 +399,11 @@ class AppController extends ChangeNotifier implements ControllerState {
     final names = <String>{};
     final enteredName = settings.targetName.trim();
     if (enteredName.isNotEmpty) names.add(enteredName);
-    final displayName = auth.account?.displayName?.trim() ?? '';
+    // A cached account object can outlive sign-out. Never use its profile
+    // name to decide which person a local file import should select.
+    final displayName = auth.isSignedIn
+        ? auth.account?.displayName?.trim() ?? ''
+        : '';
     if (displayName.isNotEmpty) {
       names.add(displayName);
       names.addAll(
@@ -427,35 +455,84 @@ class AppController extends ChangeNotifier implements ControllerState {
         }
       }(),
     ]);
-    final templateRepository = _shiftTemplateRepository;
-    if (templateRepository != null) {
-      try {
-        final result = await templateRepository.findAll(activeOnly: false);
-        switch (result) {
-          case Success<List<ShiftTemplate>>(value: final templates):
-            _shiftTemplates = List.unmodifiable(templates);
-            if (_shiftTemplates.isNotEmpty && _parser is ShiftParser) {
-              _parser = ShiftParser(shiftTemplates: _shiftTemplates);
-            }
-          case Failure<List<ShiftTemplate>>():
-            error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: ${result.message}';
-        }
-      } catch (caught) {
-        error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: $caught';
-      }
-    }
     try {
       await _ensureActiveSavedSheetPerAccount();
     } catch (caught) {
       error ??= 'ปรับข้อมูลแหล่งชีตเดิมไม่สำเร็จ: $caught';
     }
-    auth.addListener(_onAuthChanged);
     await auth.initialize(webClientId: settings.googleWebClientId);
-    if (auth.account != null) {
-      await _loadCanonicalRuntimeSchedule();
-    }
+    _observedAccountId = auth.account?.id;
+    auth.addListener(_onAuthChanged);
+    await _loadIdentityContextForCurrentAccount(auth.account?.id);
     initialized = true;
     notifyListeners();
+  }
+
+  Future<bool> _loadShiftTemplatesForCurrentIdentity() async {
+    final generation = ++_shiftTemplateLoadGeneration;
+    final accountId = auth.account?.id;
+    final configuredRepository = _shiftTemplateRepository;
+    if (configuredRepository == null) {
+      _shiftTemplates = const [];
+      if (_parser is ShiftParser) _parser = ShiftParser();
+      return true;
+    }
+
+    final useGuestRepository =
+        accountId == null &&
+        configuredRepository is BackendShiftTemplateRepository;
+    final repository = useGuestRepository
+        ? _guestShiftTemplateRepository ?? configuredRepository
+        : configuredRepository;
+    try {
+      var result = await repository.findAll(activeOnly: false);
+      var seedSucceeded = true;
+      if (result case Success<List<ShiftTemplate>>(value: final templates)
+          when templates.isEmpty &&
+              repository is SharedPreferencesShiftTemplateRepository) {
+        // Seed starter templates only into an empty local namespace. A saved
+        // guest/account template set is never overwritten by import-time load.
+        for (final template in defaultShiftTemplates) {
+          final savedResult = await repository.save(template);
+          if (savedResult case Failure<ShiftTemplate>()) {
+            seedSucceeded = false;
+            error ??= 'เตรียมรูปแบบเวรในอุปกรณ์ไม่สำเร็จ: ${savedResult.message}';
+            break;
+          }
+        }
+        result = await repository.findAll(activeOnly: false);
+      }
+
+      // Account changes while a local read is in flight must not leak one
+      // namespace's template set into the other namespace.
+      if (generation != _shiftTemplateLoadGeneration ||
+          auth.account?.id != accountId) {
+        return false;
+      }
+      switch (result) {
+        case Success<List<ShiftTemplate>>(value: final templates):
+          _shiftTemplates = List.unmodifiable(templates);
+          if (_parser is ShiftParser) {
+            _parser = ShiftParser(shiftTemplates: _shiftTemplates);
+          }
+          notifyListeners();
+          return seedSucceeded;
+        case Failure<List<ShiftTemplate>>():
+          _shiftTemplates = const [];
+          error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: ${result.message}';
+          if (_parser is ShiftParser) _parser = ShiftParser();
+          notifyListeners();
+          return false;
+      }
+    } catch (caught) {
+      if (generation == _shiftTemplateLoadGeneration &&
+          auth.account?.id == accountId) {
+        _shiftTemplates = const [];
+        if (_parser is ShiftParser) _parser = ShiftParser();
+        error ??= 'โหลดรูปแบบเวรไม่สำเร็จ: $caught';
+      }
+      return false;
+    }
   }
 
   Future<void> signIn() => auth.signIn();
@@ -463,12 +540,27 @@ class AppController extends ChangeNotifier implements ControllerState {
   Future<void> authorizeReadAccess() async {
     await _run('ขอสิทธิ์อ่าน Google Sheets, Drive และ Calendar', () async {
       await auth.requestReadAccess();
-      if (_scheduleRepository is ConditionalScheduleWriter) {
-        await _loadCanonicalRuntimeSchedule();
+      await _loadIdentityContextForCurrentAccount(auth.account?.id);
+      if (!_scheduleContextReady) {
+        throw StateError(
+          'ยังไม่สามารถยืนยัน Schedule ของบัญชีปัจจุบันได้; '
+          'ไม่เปิดให้เขียนหรือนำเข้าจนกว่าโหลดข้อมูลสำเร็จ',
+        );
       }
       status = 'อนุญาตสิทธิ์อ่าน Google Sheets, Drive และ Calendar สำเร็จ';
       await _addAudit('auth.read', status!, true);
     });
+  }
+
+  /// Retries the current identity's Templates + Schedule read without
+  /// requesting Google scopes again. This is safe after a transient API error.
+  Future<void> retryIdentityContextLoad() async {
+    await _loadIdentityContextForCurrentAccount(auth.account?.id);
+    if (!_scheduleContextReady) {
+      throw StateError(
+        'ยังโหลดข้อมูลของบัญชีปัจจุบันไม่สำเร็จ กรุณาตรวจการเชื่อมต่อแล้วลองใหม่',
+      );
+    }
   }
 
   Future<void> signOut() async {
@@ -497,7 +589,8 @@ class AppController extends ChangeNotifier implements ControllerState {
     _shiftOverrides.clear();
     recentSheetHistoryLoaded = false;
     lastRefresh = null;
-    status = 'ออกจากระบบ Google แล้ว';
+    await _loadIdentityContextForCurrentAccount(auth.account?.id);
+    status = 'ออกจากระบบ Google แล้ว; ตารางส่วนตัวที่เก็บในอุปกรณ์ยังใช้งานได้';
     notifyListeners();
   }
 
@@ -1357,49 +1450,278 @@ class AppController extends ChangeNotifier implements ControllerState {
     }
   }
 
-  Future<void> importLocalRosterFile() async {
-    final searchNames = rosterSearchNames;
-    if (searchNames.isEmpty) {
-      throw const FormatException(
-        'กรุณากรอกชื่อที่ต้องค้นหา หรือล็อกอินเพื่อใช้ชื่อโปรไฟล์ Google',
+  Future<void> importLocalRosterFile({bool personalRoster = false}) async {
+    if (_scheduleContextLoading || !_scheduleContextReady) {
+      throw StateError(
+        'ข้อมูลของบัญชีปัจจุบันยังโหลดไม่ครบหรือไม่พร้อม กรุณาแก้ปัญหาแล้วลองนำเข้าใหม่',
       );
     }
+    final importContextGeneration = _scheduleContextLoadGeneration;
+    final importAccountId = auth.account?.id;
     await _run('เลือกและอ่านไฟล์ตารางเวรในเครื่อง', () async {
       final document = await _localFileService.pickAndRead();
+      if (importContextGeneration != _scheduleContextLoadGeneration ||
+          auth.account?.id != importAccountId ||
+          _scheduleContextLoading ||
+          !_scheduleContextReady) {
+        status =
+            'บัญชีเปลี่ยนระหว่างเลือกไฟล์; ยกเลิกการนำเข้าเพื่อป้องกันการบันทึกข้ามบัญชี';
+        return;
+      }
       if (document == null) {
         status = 'ยกเลิกการเลือกไฟล์';
         return;
       }
-      final legacyParsed = _parseRosterSnapshots(
-        document.snapshots,
-        searchNames: searchNames,
-      );
+
       final parsedMonthlyAll = _parseMonthlyRosterSnapshots(
         document.snapshots,
         spreadsheetId: 'local-${document.extension}',
         applyPeriodFilter: false,
       );
+      // Personal mode represents one source owner by explicit user choice;
+      // it must not borrow a signed-in profile name or call a parser that
+      // requires an employee-name row. Group mode can use configured names.
+      final configuredSearchNames = personalRoster
+          ? settings.targetName.trim().isEmpty
+                ? const <String>[]
+                : [settings.targetName.trim()]
+          : rosterSearchNames;
+      // Discover legacy-only tabs as well as monthly Grid regions. Some
+      // legacy readers expose checkmark cells as assigned names, so remove
+      // assignment markers before they participate in identity resolution
+      // or conversion.
+      final allWorkerParsed = _parseAllRosterSnapshots(
+        document.snapshots,
+        fallback: const [],
+      ).where((shift) => !_isRosterAssignmentMarker(shift.assignedName))
+          .toList(growable: false);
+      // A remembered target is only a candidate filter. A stale group name
+      // must not prevent an explicitly personal, no-name Grid from importing;
+      // the resolver below will ignore it when no source identity matches.
+      final configuredLegacyParsed = configuredSearchNames.isEmpty
+          ? const <Shift>[]
+          : _parseRosterSnapshots(
+              document.snapshots,
+              searchNames: configuredSearchNames,
+            ).where(
+              (shift) => !_isRosterAssignmentMarker(shift.assignedName),
+            ).toList(growable: false);
+      final observedWorkerNamesByKey = <String, String>{};
+      for (final worker in [
+        ...allWorkerParsed.map((shift) => shift.assignedName),
+        ...configuredLegacyParsed.map((shift) => shift.assignedName),
+        ...parsedMonthlyAll.sections
+            .expand((section) => section.assignments)
+            .map((assignment) => assignment.workerName),
+      ]) {
+        if (_isRosterAssignmentMarker(worker)) continue;
+        final normalizedWorker = _compactRosterWorkerName(worker);
+        if (normalizedWorker.isNotEmpty) {
+          observedWorkerNamesByKey.putIfAbsent(
+            normalizedWorker,
+            () => worker.trim(),
+          );
+        }
+      }
+      final observedWorkerNames = observedWorkerNamesByKey.values.toList(
+        growable: false,
+      );
+      final normalizedConfiguredNames = configuredSearchNames
+          .map(_compactRosterWorkerName)
+          .where((name) => name.isNotEmpty)
+          .toList(growable: false);
+      final hasConfiguredSourceMatch = observedWorkerNames.any((worker) {
+        final normalizedWorker = _compactRosterWorkerName(worker);
+        return normalizedConfiguredNames.any(
+          (target) => normalizedWorker == target || normalizedWorker.contains(target),
+        );
+      });
+      final configuredNamesForResolution = personalRoster &&
+              (observedWorkerNames.isEmpty ||
+                  (observedWorkerNames.length == 1 &&
+                      !hasConfiguredSourceMatch))
+          ? const <String>[]
+          : configuredSearchNames;
+      final targetResolution = const RosterImportTargetResolver().resolve(
+        configuredTargetNames: configuredNamesForResolution,
+        observedWorkerNames: observedWorkerNames,
+      );
+
+      final needsTargetSelection = !targetResolution.hasTarget &&
+          (!personalRoster ||
+              targetResolution.requiresSelection ||
+              targetResolution.configuredTargetNotFound);
+      if (needsTargetSelection) {
+        final reviewReport = parsedMonthlyAll.sections.isEmpty
+            ? MonthlyRosterParseReport.fromShifts([
+                ...allWorkerParsed,
+                ...configuredLegacyParsed,
+              ])
+            : parsedMonthlyAll;
+        _allMonthlyRoster = reviewReport;
+        monthlyRoster = _filterMonthlyReportToSelectedPeriods(reviewReport);
+        monthlyRosterConversion = MonthlyRosterConversionReport(
+          shifts: const [],
+          unconvertedAssignments: [
+            for (final section in reviewReport.sections)
+              if (!section.hasBlockingDateAnomalies) ...section.assignments,
+          ],
+          blockingDateAnomalies: reviewReport.blockingDateAnomalies,
+        );
+        sheetTitles = document.snapshots.map((sheet) => sheet.title).toList();
+        lastRefresh = DateTime.now();
+        status = targetResolution.requiresSelection
+            ? personalRoster
+                ? 'ไฟล์นี้มีหลายคน กรุณาระบุชื่อเต็มของคนที่ต้องการในช่องชื่อก่อนนำเข้าตารางส่วนตัว; ยังไม่มีการเขียนทับตาราง'
+                : 'อ่านไฟล์แล้วพบรายชื่อหลายคน กรุณากรอกชื่อเต็มที่ตรงกับตาราง แล้วนำเข้าอีกครั้ง (ไม่ต้องลงชื่อ Google); ยังไม่ได้เขียนทับตารางปัจจุบัน'
+            : targetResolution.configuredTargetNotFound
+            ? 'ไม่พบชื่อที่ระบุในไฟล์ กรุณาตรวจชื่อหรือเลือกชื่อเต็มที่ตรงกับต้นฉบับ; ยังไม่ได้เขียนทับตารางปัจจุบัน'
+            : 'ไม่พบชื่อบุคลากรในไฟล์ หากเป็นตารางส่วนตัวให้เลือก “นำเข้าตารางส่วนตัว”; หากเป็นตารางกลุ่มให้กรอกชื่อผู้ปฏิบัติงานก่อน (ไม่ต้องลงชื่อ Google)';
+        await _addAudit(
+          'local_file.review_required',
+          'สแกนไฟล์ในเครื่องแล้ว แต่ยังไม่เลือกเจ้าของรายการ; '
+              'ไม่เปลี่ยน Schedule ปัจจุบันและไม่บันทึกชื่อหรือเนื้อหาไฟล์',
+          true,
+        );
+        return;
+      }
+
+      final personalDisplayName = personalRoster
+          ? targetResolution.targetNames.length == 1
+                ? targetResolution.targetNames.single
+                : auth.isSignedIn &&
+                      auth.account?.displayName?.trim().isNotEmpty == true
+                ? auth.account!.displayName!.trim()
+                : 'ส่วนตัว'
+          : settings.targetName.trim().isNotEmpty
+          ? settings.targetName.trim()
+          : auth.isSignedIn &&
+                auth.account?.displayName?.trim().isNotEmpty == true
+          ? auth.account!.displayName!.trim()
+          : 'ส่วนตัว';
+      final searchNames = targetResolution.targetNames;
+      // A sole worker can be inferred from the monthly scan even when the
+      // legacy reader only supports parsing one configured person. Re-run
+      // that reader with the resolved source identity so legacy-only tabs in
+      // a mixed-format workbook are not discarded.
+      // A personal Grid can legitimately have no employee-name row; in
+      // that layout the monthly adapter is authoritative. Calling the legacy
+      // target-name parser with a shift label such as "GEN" would incorrectly
+      // treat the shift label as a person and throw "กรุณาระบุชื่อผู้ปฏิบัติงาน".
+      final resolvedLegacyParsed = searchNames.isEmpty ||
+              configuredLegacyParsed.isNotEmpty
+          ? configuredLegacyParsed
+          : _parseRosterSnapshots(
+              document.snapshots,
+              searchNames: searchNames,
+            );
+      List<Shift> legacyCandidates;
+      if (resolvedLegacyParsed.isNotEmpty) {
+        legacyCandidates = resolvedLegacyParsed;
+      } else if (searchNames.isNotEmpty) {
+        final normalizedTargets = searchNames
+            .map(_compactRosterWorkerName)
+            .where((value) => value.isNotEmpty)
+            .toList(growable: false);
+        legacyCandidates = allWorkerParsed
+            .where((shift) {
+              final worker = _compactRosterWorkerName(shift.assignedName);
+              return worker.isNotEmpty &&
+                  normalizedTargets.any(worker.contains);
+            })
+            .toList(growable: false);
+      } else {
+        legacyCandidates = allWorkerParsed;
+      }
+      if (personalRoster && searchNames.isNotEmpty) {
+        // The legacy parser's configured-name API may use substring matching.
+        // Once the resolver has selected a source identity, only exact
+        // normalized identities may be relabeled as the personal owner.
+        final exactTargetKeys = searchNames
+            .map(_compactRosterWorkerName)
+            .where((value) => value.isNotEmpty)
+            .toSet();
+        legacyCandidates = legacyCandidates
+            .where(
+              (shift) => exactTargetKeys.contains(
+                _compactRosterWorkerName(shift.assignedName),
+              ),
+            )
+            .toList(growable: false);
+      }
+
+      final List<Shift> legacyParsed = personalRoster
+          ? legacyCandidates
+                .map(
+                  (shift) => shift.copyWith(
+                    assignedName: personalDisplayName,
+                  ),
+                )
+                .toList(growable: false)
+          : legacyCandidates;
+
+      final personalSourceHasMultipleWorkers =
+          personalRoster && targetResolution.availableNames.length > 1;
       final monthlyConversion = const MonthlyRosterShiftAdapter()
           .parseForWorkersWithDiagnostics(
             parsedMonthlyAll,
-            targetNames: searchNames,
+            targetNames: personalRoster
+                ? personalSourceHasMultipleWorkers
+                      ? searchNames
+                      : const []
+                : searchNames,
             shiftTemplates: _shiftTemplates,
+            includeAllAssignments: personalRoster &&
+                !personalSourceHasMultipleWorkers,
+            personalDisplayName: personalRoster &&
+                    !personalSourceHasMultipleWorkers
+                ? personalDisplayName
+                : null,
+            exactTargetMatch: personalSourceHasMultipleWorkers ||
+                (!personalRoster && searchNames.isNotEmpty),
           );
       monthlyRosterConversion = MonthlyRosterConversionReport(
         shifts: List.unmodifiable(
-          monthlyConversion.shifts.map(_applyShiftOverride),
+          monthlyConversion.shifts.map((shift) {
+            final withOverrides = _applyShiftOverride(shift);
+            return personalRoster
+                ? withOverrides.copyWith(assignedName: personalDisplayName)
+                : withOverrides;
+          }),
         ),
         unconvertedAssignments: monthlyConversion.unconvertedAssignments,
         blockingDateAnomalies: monthlyConversion.blockingDateAnomalies,
       );
       final monthlyParsed = monthlyRosterConversion.shifts;
-      // Use the same analyzer for local imports as for Google Sheets so a
-      // partially successful legacy parse cannot hide monthly-only records.
+      // The monthly reader and legacy reader can cover different tabs or
+      // regions. Merge both and deduplicate only identical source identities;
+      // never drop legacy-only tabs because one monthly section was found.
       final smartAnalysis = const SmartRosterAnalyzeGenerator().analyze(
         legacyShifts: legacyParsed,
         monthlyShifts: monthlyParsed,
       );
       final parsed = smartAnalysis.mergedShifts;
+      if (personalRoster && parsed.isEmpty) {
+        // Keep the parser diagnostics visible for reviewer correction, but
+        // never persist an empty personal Schedule just because a monthly
+        // section was detected without an active shift-template mapping.
+        _allMonthlyRoster = parsedMonthlyAll;
+        monthlyRoster = _filterMonthlyReportToSelectedPeriods(
+          _allMonthlyRoster,
+        );
+        sheetTitles = document.snapshots
+            .map((sheet) => sheet.title)
+            .toList(growable: false);
+        localSourceLabel = 'ไฟล์ .${document.extension} (ยังไม่ได้บันทึกตาราง)';
+        status =
+            'ยังไม่พบรายการเวรที่แปลงเป็นตารางส่วนตัวได้ กรุณาตรวจหัววันที่/หัวเวร การกำหนดแม่แบบ และไฟล์ต้นฉบับ; ตารางเดิมยังคงอยู่';
+        await _addAudit(
+          'local_file.personal_review_required',
+          'ไฟล์ตารางส่วนตัวไม่มีรายการที่แปลงได้; ไม่เปลี่ยน Schedule ปัจจุบัน',
+          true,
+        );
+        return;
+      }
       final monthlyReportSource = parsedMonthlyAll.sections.isEmpty
           ? MonthlyRosterParseReport.fromShifts(parsed)
           : parsedMonthlyAll;
@@ -1411,38 +1733,78 @@ class AppController extends ChangeNotifier implements ControllerState {
       _syncRangeCustomized = false;
       _setDefaultSyncDateRange(parsed);
       final rangedParsed = _filterToSyncDateRange(parsed);
-      _currentAllRosterShifts = _parseAllRosterSnapshots(
-        document.snapshots,
-        fallback: rangedParsed,
-      );
+      _currentAllRosterShifts = personalRoster
+          ? rangedParsed
+          : _parseAllRosterSnapshots(
+              document.snapshots,
+              fallback: rangedParsed,
+            );
       _currentAllRosterShifts = _filterToSyncDateRange(_currentAllRosterShifts);
       _revisionTimelines = const {};
       _revisionDocuments = const [];
       _loadedRevisionCount = 0;
       timelineWarning = null;
+      if (importContextGeneration != _scheduleContextLoadGeneration ||
+          auth.account?.id != importAccountId ||
+          _scheduleContextLoading ||
+          !_scheduleContextReady) {
+        status =
+            'บัญชีเปลี่ยนระหว่างวิเคราะห์ไฟล์; ยกเลิกการบันทึกเพื่อป้องกันการเขียนข้ามบัญชี';
+        return;
+      }
       _replaceLegacyShifts(
         _alertService.addOffDutyPeriods(
           _applyReferenceRelationships(rangedParsed),
         ),
       );
       sheetTitles = document.snapshots.map((sheet) => sheet.title).toList();
-      localSourceLabel = 'ไฟล์ .${document.extension} ในเครื่อง';
+      localSourceLabel = personalRoster
+          ? 'ตารางส่วนตัวจากไฟล์ .${document.extension}'
+          : 'ไฟล์ .${document.extension} ในเครื่อง';
       existingKeys = {};
       calendarPeriods = [];
       _autoRefreshTimer?.cancel();
       _rebuildAlerts(applyDecisions: true);
       lastRefresh = DateTime.now();
-      status =
-          'อ่านไฟล์ .${document.extension} ${document.snapshots.length} แท็บ '
-          'พบ ${rangedParsed.length} เวรในช่วงที่กำหนด; ไฟล์ไม่ถูกอัปโหลด';
+      status = personalRoster
+          ? 'นำเข้าตารางส่วนตัวจากไฟล์ .${document.extension} จำนวน '
+                '${document.snapshots.length} แท็บ พบ ${rangedParsed.length} เวร; '
+                'ไม่ต้องลงชื่อ Google และไฟล์ไม่ถูกอัปโหลด'
+          : 'อ่านไฟล์ .${document.extension} ${document.snapshots.length} แท็บ '
+                'พบ ${rangedParsed.length} เวรที่ตรงกับชื่อที่เลือก; '
+                'ไฟล์ไม่ถูกอัปโหลด';
       await _addAudit(
-        'local_file.read',
-        'อ่านไฟล์ .${document.extension} ในหน่วยความจำ '
-            '${document.snapshots.length} แท็บ พบ ${rangedParsed.length} เวร; '
-            'ไม่บันทึกชื่อไฟล์หรือเนื้อหาใน Audit log',
+        personalRoster ? 'local_file.personal_import' : 'local_file.read',
+        personalRoster
+            ? 'นำเข้าตารางส่วนตัวจากไฟล์ .${document.extension} พบ '
+                  '${rangedParsed.length} เวร; '
+                  'ไม่บันทึกชื่อหรือเนื้อหาไฟล์ใน Audit log'
+            : 'อ่านไฟล์ .${document.extension} พบ ${rangedParsed.length} '
+                  'เวรสำหรับชื่อที่เลือก; '
+                  'ไม่บันทึกชื่อหรือเนื้อหาไฟล์ใน Audit log',
         true,
       );
     });
+  }
+
+  String _compactRosterWorkerName(String value) =>
+      value.trim().replaceAll(RegExp(r'\s+'), '').toLowerCase();
+
+  bool _isRosterAssignmentMarker(String value) {
+    // Excel/Office commonly appends U+FE0F to emoji-style checkmarks.
+    final normalized = value.trim().replaceAll(RegExp(r'[\uFE0E\uFE0F]'), '');
+    return const {
+      '✓',
+      '✔',
+      '☑',
+      '☒',
+      '✅',
+      '✕',
+      '✖',
+      '×',
+      'x',
+      'X',
+    }.contains(normalized);
   }
 
   Future<void> loadMonthlyRoster() async {
@@ -1503,9 +1865,26 @@ class AppController extends ChangeNotifier implements ControllerState {
     });
   }
 
-  Future<void> importLocalMonthlyRosterFile() async {
+  Future<void> importLocalMonthlyRosterFile({
+    bool personalRoster = false,
+  }) async {
+    if (_scheduleContextLoading || !_scheduleContextReady) {
+      throw StateError(
+        'ข้อมูลของบัญชีปัจจุบันยังโหลดไม่ครบหรือไม่พร้อม กรุณาแก้ปัญหาแล้วลองนำเข้าใหม่',
+      );
+    }
+    final importContextGeneration = _scheduleContextLoadGeneration;
+    final importAccountId = auth.account?.id;
     await _run('นำเข้าไฟล์ตารางเวรรายเดือน', () async {
       final document = await _localFileService.pickAndRead();
+      if (importContextGeneration != _scheduleContextLoadGeneration ||
+          auth.account?.id != importAccountId ||
+          _scheduleContextLoading ||
+          !_scheduleContextReady) {
+        status =
+            'บัญชีเปลี่ยนระหว่างเลือกไฟล์; ยกเลิกการอ่านเพื่อป้องกันการผสมข้อมูลข้ามบัญชี';
+        return;
+      }
       if (document == null) {
         status = 'ยกเลิกการเลือกไฟล์';
         return;
@@ -1515,12 +1894,87 @@ class AppController extends ChangeNotifier implements ControllerState {
         spreadsheetId: 'local-monthly-${document.extension}',
         applyPeriodFilter: false,
       );
-      final legacyParsed = _parseAllRosterSnapshots(
+      final allWorkerParsed = _parseAllRosterSnapshots(
         document.snapshots,
         fallback: const [],
+      ).where((shift) => !_isRosterAssignmentMarker(shift.assignedName))
+          .toList(growable: false);
+      final observedWorkerNamesByKey = <String, String>{};
+      for (final worker in [
+        ...allWorkerParsed.map((shift) => shift.assignedName),
+        ...parsedMonthly.sections
+            .expand((section) => section.assignments)
+            .map((assignment) => assignment.workerName),
+      ]) {
+        if (_isRosterAssignmentMarker(worker)) continue;
+        final normalizedWorker = _compactRosterWorkerName(worker);
+        if (normalizedWorker.isNotEmpty) {
+          observedWorkerNamesByKey.putIfAbsent(
+            normalizedWorker,
+            () => worker.trim(),
+          );
+        }
+      }
+      final observedWorkerNames = observedWorkerNamesByKey.values.toList(
+        growable: false,
       );
+      final configuredTargetNames = rosterSearchNames;
+      final normalizedConfiguredNames = configuredTargetNames
+          .map(_compactRosterWorkerName)
+          .where((name) => name.isNotEmpty)
+          .toList(growable: false);
+      final hasConfiguredSourceMatch = observedWorkerNames.any((worker) {
+        final normalizedWorker = _compactRosterWorkerName(worker);
+        return normalizedConfiguredNames.any(
+          (target) =>
+              normalizedWorker == target || normalizedWorker.contains(target),
+        );
+      });
+      final targetNamesForResolution = personalRoster &&
+              (observedWorkerNames.isEmpty ||
+                  (observedWorkerNames.length == 1 &&
+                      !hasConfiguredSourceMatch))
+          ? const <String>[]
+          : configuredTargetNames;
+      final targetResolution = const RosterImportTargetResolver().resolve(
+        configuredTargetNames: targetNamesForResolution,
+        observedWorkerNames: observedWorkerNames,
+      );
+      final personalDisplayName = personalRoster
+          ? targetResolution.targetNames.length == 1
+                ? targetResolution.targetNames.single
+                : auth.isSignedIn &&
+                      auth.account?.displayName?.trim().isNotEmpty == true
+                ? auth.account!.displayName!.trim()
+                : 'ส่วนตัว'
+          : settings.targetName.trim().isNotEmpty
+          ? settings.targetName.trim()
+          : auth.isSignedIn &&
+                auth.account?.displayName?.trim().isNotEmpty == true
+          ? auth.account!.displayName!.trim()
+          : 'ส่วนตัว';
+      final targetNames = targetResolution.targetNames;
+      final List<Shift> legacyParsed = personalRoster
+          ? allWorkerParsed
+                .map(
+                  (shift) => shift.copyWith(
+                    assignedName: personalDisplayName,
+                  ),
+                )
+                .toList(growable: false)
+          : targetNames.isEmpty
+          ? allWorkerParsed
+          : _parseRosterSnapshots(
+              document.snapshots,
+              searchNames: targetNames,
+            );
       final monthlyParsed = const MonthlyRosterShiftAdapter()
-          .parseForWorkers(parsedMonthly, targetNames: rosterSearchNames)
+          .parseForWorkers(
+            parsedMonthly,
+            targetNames: personalRoster ? const [] : targetNames,
+            includeAllAssignments: personalRoster,
+            personalDisplayName: personalRoster ? personalDisplayName : null,
+          )
           .map(_applyShiftOverride)
           .toList(growable: false);
       final smartAnalysis = const SmartRosterAnalyzeGenerator().analyze(
@@ -1544,22 +1998,31 @@ class AppController extends ChangeNotifier implements ControllerState {
         _allMonthlyRoster,
       );
       sheetTitles = document.snapshots.map((sheet) => sheet.title).toList();
-      localSourceLabel = 'ไฟล์ .${document.extension} ในเครื่อง';
+      localSourceLabel = personalRoster
+          ? 'ตารางส่วนตัวจากไฟล์ .${document.extension}'
+          : 'ไฟล์ .${document.extension} ในเครื่อง';
       lastRefresh = DateTime.now();
       final emptySheetCount = monthlyRoster.sheetSummaries
           .where((sheet) => sheet.blockCount == 0)
           .length;
-      status =
+      final statusSummary =
           'สแกน ${monthlyRoster.sourceSheetCount} แท็บ • '
           'พบ ${monthlyRoster.sections.length} บล็อก '
           '${monthlyRoster.assignments.length} ช่อง • '
           'แท็บไม่พบบล็อก $emptySheetCount • '
-          'ตัวอ่านอัจฉริยะกู้คืนเพิ่ม ${smartAnalysis.recoveredCount} เวร; '
-          'ไฟล์ไม่ถูกอัปโหลด';
+          'ตัวอ่านอัจฉริยะกู้คืนเพิ่ม ${smartAnalysis.recoveredCount} เวร';
+      status = personalRoster
+          ? '$statusSummary • ตารางส่วนตัวจากไฟล์ในเครื่อง; ไม่ต้องลงชื่อ Google และไม่มีการอัปโหลด'
+          : '$statusSummary • ไฟล์ไม่ถูกอัปโหลด';
       await _addAudit(
-        'monthly_roster.local.read',
-        'อ่านไฟล์ตารางรายเดือนในหน่วยความจำ; '
-            'ไม่บันทึกชื่อไฟล์หรือเนื้อหาใน Audit log',
+        personalRoster
+            ? 'monthly_roster.local.personal_read'
+            : 'monthly_roster.local.read',
+        personalRoster
+            ? 'อ่านตารางส่วนตัวจากไฟล์ในหน่วยความจำ; '
+                  'ไม่บันทึกชื่อไฟล์หรือเนื้อหาใน Audit log'
+            : 'อ่านไฟล์ตารางรายเดือนในหน่วยความจำ; '
+                  'ไม่บันทึกชื่อไฟล์หรือเนื้อหาใน Audit log',
         true,
       );
     });
@@ -2852,6 +3315,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       _timelineLoadGeneration++;
       timelineLoading = false;
       _observedAccountId = accountId;
+      // The identity-scoped loader below waits for templates and Schedule.
       _shiftTransactions = const [];
       settings = settings.clearRosterSelection();
       _autoRefreshTimer?.cancel();
@@ -2885,9 +3349,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       _shiftOverrides.clear();
       recentSheetHistoryLoaded = false;
       lastRefresh = null;
-      if (accountId != null && _scheduleRepository is ConditionalScheduleWriter) {
-        unawaited(_loadCanonicalRuntimeSchedule());
-      }
+      unawaited(_loadIdentityContextForCurrentAccount(accountId));
     }
     notifyListeners();
   }
@@ -3287,6 +3749,11 @@ class AppController extends ChangeNotifier implements ControllerState {
   }
 
   void _replaceLegacyShifts(List<Shift> next, {bool persist = true}) {
+    if (persist && (_scheduleContextLoading || !_scheduleContextReady)) {
+      throw StateError(
+        'กำลังโหลดตารางของบัญชีปัจจุบัน กรุณาลองบันทึกหรือนำเข้าใหม่หลังโหลดเสร็จ',
+      );
+    }
     cancelShiftTransactionCalendarSyncPreview();
     final previousSchedule = _legacySchedule.schedule;
     final conversion = _legacyScheduleAdapter.toCanonical(
@@ -3296,12 +3763,28 @@ class AppController extends ChangeNotifier implements ControllerState {
     );
     _legacySchedule = conversion;
     if (persist) {
+      // Pin both repository and caller-owned snapshot before this write is
+      // queued. An auth change while waiting must never reroute account data
+      // into the guest device namespace (or vice versa).
+      final repositoryForWrite = _scheduleRepositoryForCurrentContext();
+      final accountIdForWrite = auth.account?.id;
       _pendingScheduleWrite = _pendingScheduleWrite
           .catchError((_) {})
           .then((_) async {
+            final writeContextStillMatches =
+                auth.account?.id == accountIdForWrite &&
+                identical(
+                  _scheduleRepositoryForCurrentContext(),
+                  repositoryForWrite,
+                );
+            final baseForWrite = writeContextStillMatches
+                ? (_lastPersistedSchedule ?? previousSchedule)
+                : previousSchedule;
             final result = await _saveCanonicalSchedule(
               next: conversion.schedule,
-              base: _lastPersistedSchedule ?? previousSchedule,
+              base: baseForWrite,
+              repositoryOverride: repositoryForWrite,
+              expectedAccountId: accountIdForWrite,
             );
             if (_isDisposed) return;
             if (result case Failure<Schedule>()) {
@@ -3315,30 +3798,210 @@ class AppController extends ChangeNotifier implements ControllerState {
     }
   }
 
-  Future<void> _loadCanonicalRuntimeSchedule() async {
-    if (_scheduleRepository is! ConditionalScheduleWriter) return;
-    final result = await _scheduleRepository.findById(_runtimeScheduleId);
-    switch (result) {
-      case Success<Schedule?>(value: final schedule):
-        _lastPersistedSchedule = schedule;
-        // An absent local record must not erase an in-memory roster that
-        // has already been imported in this session. The initial controller
-        // state is already an empty canonical Schedule when no roster exists.
-        if (schedule != null) {
-          _legacySchedule = _legacyScheduleAdapter.wrapCanonical(schedule);
+  /// Loads both configuration and the canonical Schedule for one identity.
+  ///
+  /// Imports and Schedule mutations are rejected until both identity-scoped
+  /// reads settle. This prevents stale guest/account repositories or shift
+  /// templates from being used while switching authentication identities.
+  Future<void> _loadIdentityContextForCurrentAccount(String? accountId) async {
+    if (auth.account?.id != accountId) return;
+    final generation = ++_scheduleContextLoadGeneration;
+    _scheduleContextLoading = true;
+    _scheduleContextReady = false;
+    var contextReady = false;
+    try {
+      final templatesReady = await _loadShiftTemplatesForCurrentIdentity();
+      if (!templatesReady ||
+          generation != _scheduleContextLoadGeneration ||
+          auth.account?.id != accountId) {
+        return;
+      }
+
+      if (accountId == null &&
+          _scheduleRepository is BackendScheduleRepository) {
+        _usingGuestScheduleRepository = true;
+        contextReady = await _loadGuestCanonicalRuntimeSchedule(
+          generation: generation,
+          accountId: accountId,
+        );
+      } else {
+        contextReady = await _loadCanonicalRuntimeSchedule(
+          generation: generation,
+          accountId: accountId,
+        );
+      }
+    } finally {
+      // A slower read from an older account must not unlock writes for a
+      // newer identity that is still loading. A failed read also stays closed.
+      if (!_isDisposed &&
+          generation == _scheduleContextLoadGeneration &&
+          auth.account?.id == accountId) {
+        _scheduleContextReady = contextReady;
+        _scheduleContextLoading = false;
+        if (!contextReady) {
+          error ??= 'ยังไม่พร้อมนำเข้าหรือบันทึก: โหลดข้อมูลของบัญชีปัจจุบันไม่สำเร็จ กรุณาลองใหม่';
+        } else if (
+          error?.startsWith('ยังไม่พร้อมนำเข้าหรือบันทึก:') == true ||
+          error?.startsWith('โหลดรูปแบบเวรไม่สำเร็จ:') == true ||
+          error?.startsWith('เตรียมรูปแบบเวรในอุปกรณ์ไม่สำเร็จ:') == true ||
+          error?.startsWith('โหลดตารางหลักจาก Backend ไม่สำเร็จ:') == true ||
+          error?.startsWith('โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ:') == true ||
+          error?.startsWith('โหลดตารางหลักไม่สำเร็จ:') == true
+        ) {
+          // A successful identity-context retry supersedes errors produced by
+          // the previous identity-scoped read. Do not leave the retry UI closed.
+          error = null;
         }
-        _rebuildAlerts();
-      case Failure<Schedule?>():
-        error ??= 'โหลดตารางหลักจาก Backend ไม่สำเร็จ: ${result.message}';
+        notifyListeners();
+      }
     }
-    notifyListeners();
+  }
+
+  bool _isCurrentIdentityScheduleLoad({
+    required int generation,
+    required String? accountId,
+  }) =>
+      !_isDisposed &&
+      generation == _scheduleContextLoadGeneration &&
+      auth.account?.id == accountId;
+
+  Future<bool> _loadGuestCanonicalRuntimeSchedule({
+    required int generation,
+    required String? accountId,
+  }) async {
+    try {
+      final result = await _guestScheduleRepository.findById(
+        _runtimeScheduleId,
+      );
+      if (!_isCurrentIdentityScheduleLoad(
+        generation: generation,
+        accountId: accountId,
+      )) {
+        return false;
+      }
+      switch (result) {
+        case Success<Schedule?>(value: final schedule):
+          _lastPersistedSchedule = schedule;
+          if (schedule != null) {
+            _legacySchedule = _legacyScheduleAdapter.wrapCanonical(schedule);
+          }
+          _rebuildAlerts();
+          notifyListeners();
+          return true;
+        case Failure<Schedule?>():
+          error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ${result.message}';
+          notifyListeners();
+          return false;
+      }
+    } catch (caught) {
+      if (_isCurrentIdentityScheduleLoad(
+        generation: generation,
+        accountId: accountId,
+      )) {
+        error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: $caught';
+        notifyListeners();
+      }
+      return false;
+    }
+  }
+
+  Future<bool> _loadCanonicalRuntimeSchedule({
+    required int generation,
+    required String? accountId,
+  }) async {
+    if (_scheduleRepository is! ConditionalScheduleWriter ||
+        _scheduleRepository is! ScheduleRevisionSource) {
+      if (_isCurrentIdentityScheduleLoad(
+        generation: generation,
+        accountId: accountId,
+      )) {
+        error ??= 'Schedule repository ไม่รองรับ conditional read/write และ revision source สำหรับการบันทึกอย่างปลอดภัย';
+      }
+      return false;
+    }
+    try {
+      final result = await _scheduleRepository.findById(_runtimeScheduleId);
+      if (!_isCurrentIdentityScheduleLoad(
+        generation: generation,
+        accountId: accountId,
+      )) {
+        return false;
+      }
+      switch (result) {
+        case Success<Schedule?>(value: final schedule):
+          if (schedule != null) {
+            _usingGuestScheduleRepository = false;
+            _lastPersistedSchedule = schedule;
+            _legacySchedule = _legacyScheduleAdapter.wrapCanonical(schedule);
+          } else if (_scheduleRepository is BackendScheduleRepository) {
+            // An account without a remote Schedule may still have a private
+            // device-only Schedule. Keep it local; never upload it implicitly
+            // merely because the user signed in.
+            final local = await _guestScheduleRepository.findById(
+              _runtimeScheduleId,
+            );
+            if (!_isCurrentIdentityScheduleLoad(
+              generation: generation,
+              accountId: accountId,
+            )) {
+              return false;
+            }
+            switch (local) {
+              case Success<Schedule?>(value: final localSchedule):
+                _usingGuestScheduleRepository = localSchedule != null;
+                _lastPersistedSchedule = localSchedule;
+                if (localSchedule != null) {
+                  _legacySchedule = _legacyScheduleAdapter.wrapCanonical(
+                    localSchedule,
+                  );
+                  status = 'พบตารางส่วนตัวที่เก็บไว้ในอุปกรณ์; ยังไม่ได้อัปโหลดไปยังบัญชี Google';
+                }
+              case Failure<Schedule?>():
+                error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ${local.message}';
+                notifyListeners();
+                return false;
+            }
+          }
+          _rebuildAlerts();
+          notifyListeners();
+          return true;
+        case Failure<Schedule?>():
+          error ??= 'โหลดตารางหลักจาก Backend ไม่สำเร็จ: ${result.message}';
+          notifyListeners();
+          return false;
+      }
+    } catch (caught) {
+      if (_isCurrentIdentityScheduleLoad(
+        generation: generation,
+        accountId: accountId,
+      )) {
+        error ??= 'โหลดตารางหลักไม่สำเร็จ: $caught';
+        notifyListeners();
+      }
+      return false;
+    }
+  }
+
+  ScheduleRepository _scheduleRepositoryForCurrentContext() {
+    final useGuestRepository = _usingGuestScheduleRepository ||
+        (!auth.isSignedIn && _scheduleRepository is BackendScheduleRepository);
+    return useGuestRepository ? _guestScheduleRepository : _scheduleRepository;
   }
 
   Future<Result<Schedule>> _saveCanonicalSchedule({
     required Schedule next,
     required Schedule base,
+    ScheduleRepository? repositoryOverride,
+    String? expectedAccountId,
   }) async {
-    final repository = _scheduleRepository;
+    if (expectedAccountId != null && auth.account?.id != expectedAccountId) {
+      return const PersistenceFailure(
+        'The authenticated account changed while this Schedule write was queued. '
+        'No data was redirected to the guest device store; reload before saving.',
+      );
+    }
+    final repository =
+        repositoryOverride ?? _scheduleRepositoryForCurrentContext();
     if (repository is! ConditionalScheduleWriter ||
         repository is! ScheduleRevisionSource) {
       return const PersistenceFailure(
@@ -3353,6 +4016,12 @@ class AppController extends ChangeNotifier implements ControllerState {
       );
     }
     final currentResult = await repository.findById(next.id);
+    if (expectedAccountId != null && auth.account?.id != expectedAccountId) {
+      return const PersistenceFailure(
+        'The authenticated account changed while the Schedule was being revalidated. '
+        'No conditional write was sent; reload before saving.',
+      );
+    }
     if (currentResult case Failure<Schedule?>()) {
       return PersistenceFailure<Schedule>(
         currentResult.message,
@@ -3383,6 +4052,15 @@ class AppController extends ChangeNotifier implements ControllerState {
         'The Schedule repository did not provide a caller-owned revision.',
       );
     }
+    // Keep this check adjacent to the conditional write: the repository may
+    // resolve its bearer token asynchronously, so never begin a PUT for an
+    // identity that has already changed while the snapshot was being checked.
+    if (expectedAccountId != null && auth.account?.id != expectedAccountId) {
+      return const PersistenceFailure(
+        'The authenticated account changed before the conditional Schedule write. '
+        'No conditional write was sent; reload before saving.',
+      );
+    }
     final saved = await conditionalWriter.saveIfRevision(
       next,
       expectedRevision,
@@ -3409,6 +4087,11 @@ class AppController extends ChangeNotifier implements ControllerState {
     Schedule schedule, {
     bool persist = true,
   }) async {
+    if (persist && (_scheduleContextLoading || !_scheduleContextReady)) {
+      throw StateError(
+        'กำลังโหลดตารางของบัญชีปัจจุบัน กรุณาลองบันทึกใหม่หลังโหลดเสร็จ',
+      );
+    }
     await flushSchedulePersistence();
     cancelShiftTransactionCalendarSyncPreview();
     final previousSchedule = _lastPersistedSchedule ?? _legacySchedule.schedule;

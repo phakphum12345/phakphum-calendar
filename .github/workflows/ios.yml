@@ -128,7 +128,7 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build unsigned iOS application
+      - name: Build iOS simulator for PR or unsigned device app for release
         if: github.event_name == 'pull_request' || steps.backend_gate.outputs.available == 'true'
         shell: bash
         env:
@@ -138,45 +138,63 @@ jobs:
           SHIFT_PAY_API_BASE_URL: ${{ vars.SHIFT_PAY_API_BASE_URL || secrets.SHIFT_PAY_API_BASE_URL || '' }}
         run: |
           set -euo pipefail
-          flutter build ios --release --no-codesign \
-            --dart-define=GOOGLE_IOS_CLIENT_ID="$GOOGLE_IOS_CLIENT_ID" \
-            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID" \
-            --dart-define=ORGANIZATION_API_BASE_URL="$ORGANIZATION_API_BASE_URL" \
-            --dart-define=SHIFT_PAY_API_BASE_URL="$SHIFT_PAY_API_BASE_URL"
+          common_args=(
+            "--dart-define=GOOGLE_IOS_CLIENT_ID=$GOOGLE_IOS_CLIENT_ID"
+            "--dart-define=GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID"
+            "--dart-define=ORGANIZATION_API_BASE_URL=$ORGANIZATION_API_BASE_URL"
+            "--dart-define=SHIFT_PAY_API_BASE_URL=$SHIFT_PAY_API_BASE_URL"
+          )
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            # Flutter supports iOS Simulator in Debug mode, not Release mode.
+            flutter build ios --simulator --debug --no-codesign "${common_args[@]}"
+          else
+            # Device release remains unsigned here and is not a deployable IPA.
+            # Final signing/distribution must use owner-provided Apple credentials.
+            flutter build ios --release --no-codesign "${common_args[@]}"
+          fi
 
       - name: Verify iOS application bundle
         if: github.event_name == 'pull_request' || steps.backend_gate.outputs.available == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          APP_PATH="build/ios/iphoneos/Runner.app"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            APP_PATH="build/ios/iphonesimulator/Runner.app"
+          else
+            APP_PATH="build/ios/iphoneos/Runner.app"
+          fi
           test -d "$APP_PATH"
           test -f "$APP_PATH/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist"
 
-      - name: Package unsigned iOS artifact
+      - name: Package iOS simulator or unsigned device artifact
         if: github.event_name == 'pull_request' || steps.backend_gate.outputs.available == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist/ios/Payload
-          cp -R build/ios/iphoneos/Runner.app dist/ios/Payload/Runner.app
-          ditto -c -k --sequesterRsrc --keepParent \
-            dist/ios/Payload \
-            dist/ios/phakphum-calendar-unsigned.ipa
-          shasum -a 256 dist/ios/phakphum-calendar-unsigned.ipa \
-            > dist/ios/phakphum-calendar-unsigned.ipa.sha256
-          test -s dist/ios/phakphum-calendar-unsigned.ipa
-          test -s dist/ios/phakphum-calendar-unsigned.ipa.sha256
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            APP_PATH="build/ios/iphonesimulator/Runner.app"
+            ARTIFACT="dist/ios/phakphum-calendar-ios-simulator-debug.app.zip"
+            mkdir -p dist/ios
+            ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$ARTIFACT"
+          else
+            APP_PATH="build/ios/iphoneos/Runner.app"
+            ARTIFACT="dist/ios/phakphum-calendar-device-unsigned.app.zip"
+            mkdir -p dist/ios
+            ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$ARTIFACT"
+          fi
+          shasum -a 256 "$ARTIFACT" > "$ARTIFACT.sha256"
+          test -s "$ARTIFACT"
+          test -s "$ARTIFACT.sha256"
 
-      - name: Upload unsigned iOS artifact
+      - name: Upload iOS simulator or unsigned device artifact
         if: github.event_name == 'pull_request' || steps.backend_gate.outputs.available == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: phakphum-calendar-ios-unsigned
+          name: phakphum-calendar-ios-${{ github.event_name == 'pull_request' && 'simulator-debug' || 'device-unsigned' }}
           path: |
-            dist/ios/phakphum-calendar-unsigned.ipa
-            dist/ios/phakphum-calendar-unsigned.ipa.sha256
+            dist/ios/*.app.zip
+            dist/ios/*.app.zip.sha256
           if-no-files-found: error
           retention-days: 14

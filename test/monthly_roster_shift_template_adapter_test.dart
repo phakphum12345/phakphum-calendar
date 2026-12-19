@@ -52,6 +52,86 @@ void main() {
     expect(result.shifts.single.end, DateTime(2026, 11, 18, 7, 30));
   });
 
+  test('explicit personal mode imports source assignments without a target name', () {
+    const personalTemplate = ShiftTemplate(
+      id: 'personal-gen',
+      code: 'UG',
+      name: 'GEN',
+      shortName: 'GEN',
+      startTime: Duration(hours: 7, minutes: 30),
+      endTime: Duration(hours: 12),
+      color: 0xFF4527A0,
+      workingHours: 4.5,
+    );
+    final result = const MonthlyRosterShiftAdapter()
+        .parseForWorkersWithDiagnostics(
+          reportFor('GEN'),
+          targetNames: const [],
+          shiftTemplates: const [personalTemplate],
+          includeAllAssignments: true,
+          personalDisplayName: 'ส่วนตัว',
+        );
+
+    expect(result.convertedCount, 1);
+    expect(result.unconvertedCount, 0);
+    expect(result.shifts.single.assignedName, 'ส่วนตัว');
+    expect(result.shifts.single.code, 'UG');
+    expect(result.shifts.single.start, DateTime(2026, 11, 17, 7, 30));
+  });
+
+  test('personal selection filters a group source before assigning the local owner', () {
+    final source = MonthlyRosterParseReport(
+      sections: [
+        MonthlyRosterSection(
+          title: 'ตารางกลุ่ม',
+          headerRowIndex: 0,
+          assignments: [
+            MonthlyRosterAssignment(
+              sectionTitle: 'ตารางกลุ่ม',
+              rowLabel: 'สนับสนุนดึก',
+              rowIndex: 1,
+              workerName: 'ผู้ทดสอบ',
+              date: DateTime(2026, 11, 17),
+              sourceCell: 'B2',
+            ),
+            MonthlyRosterAssignment(
+              sectionTitle: 'ตารางกลุ่ม',
+              rowLabel: 'สนับสนุนดึก',
+              rowIndex: 2,
+              workerName: 'บุคคลอื่น',
+              date: DateTime(2026, 11, 18),
+              sourceCell: 'B3',
+            ),
+            MonthlyRosterAssignment(
+              sectionTitle: 'ตารางกลุ่ม',
+              rowLabel: 'สนับสนุนดึก',
+              rowIndex: 3,
+              workerName: 'ผู้ทดสอบ2',
+              date: DateTime(2026, 11, 19),
+              sourceCell: 'B4',
+            ),
+          ],
+        ),
+      ],
+      warnings: const [],
+    );
+
+    final result = const MonthlyRosterShiftAdapter()
+        .parseForWorkersWithDiagnostics(
+          source,
+          targetNames: const ['ผู้ทดสอบ'],
+          shiftTemplates: const [template],
+          personalDisplayName: 'ส่วนตัว',
+          exactTargetMatch: true,
+        );
+
+    expect(result.convertedCount, 1);
+    expect(result.unconvertedCount, 0);
+    expect(result.shifts.single.assignedName, 'ส่วนตัว');
+    expect(result.shifts.single.start, DateTime(2026, 11, 17, 19, 30));
+    expect(result.shifts.single.cell, 'B2');
+  });
+
   test('does not use inactive templates to convert a custom label', () {
     final result = const MonthlyRosterShiftAdapter().parseForWorkersWithDiagnostics(
       reportFor('สนับสนุนดึก'),

@@ -2515,8 +2515,8 @@ class _DashboardPageState extends State<_DashboardPage> {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'ไฟล์หลักต้องเป็น Google Sheets ของบัญชีที่ล็อกอิน '
-                        'แอปอ่านเซลล์และสีแบบ read-only',
+                        'นำเข้าไฟล์ส่วนตัวจากอุปกรณ์ได้โดยไม่ต้องลงชื่อเข้าใช้ '
+                        'ส่วน Google Sheets ต้องเชื่อมบัญชี Google เพื่ออนุญาตให้อ่านชีต',
                       ),
                       const SizedBox(height: 16),
                       DecoratedBox(
@@ -2616,6 +2616,20 @@ class _DashboardPageState extends State<_DashboardPage> {
                             label: const Text('นำเข้าตารางเวรจากไฟล์'),
                           ),
                           OutlinedButton.icon(
+                            key: const Key('import-personal-roster-without-login'),
+                            onPressed: controller.busy
+                                ? null
+                                : () => widget.perform(() async {
+                                    await _saveSettings();
+                                    await controller.importLocalRosterFile(
+                                      personalRoster: true,
+                                    );
+                                  }),
+                            icon: const Icon(Icons.person_outline),
+                            label: const Text('นำเข้าตารางส่วนตัว'),
+                          ),
+
+                          OutlinedButton.icon(
                             onPressed: controller.busy
                                 ? null
                                 : () => widget.perform(_captureAndImportPhoto),
@@ -2649,7 +2663,7 @@ class _DashboardPageState extends State<_DashboardPage> {
                           labelText: 'ชื่อที่ต้องค้นหา',
                           hintText: 'กรอกชื่อให้ตรงกับชื่อในตารางเวร',
                           helperText:
-                              'โหมดในเครื่อง: กรอกชื่อเองได้โดยไม่ต้องลงชื่อ Google; หากเว้นว่างและลงชื่อ Google แล้ว จะใช้ชื่อโปรไฟล์',
+                              'ตารางส่วนตัวไม่ต้องมีรายชื่อกลุ่มและไม่ต้องลงชื่อ Google; ตารางกลุ่มกรอกชื่อบุคลากรที่ต้องการได้เอง',
                           prefixIcon: Icon(Icons.person_search_outlined),
                         ),
                       ),
@@ -3508,6 +3522,24 @@ class _GoogleAccountCard extends StatelessWidget {
                       ),
                       label: Text('กำลังตรวจสิทธิ์'),
                     )
+                  else if (controller.auth.readAccessGranted &&
+                      controller.identityContextLoading)
+                    const Chip(
+                      avatar: SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      label: Text('กำลังโหลดข้อมูลบัญชี'),
+                    )
+                  else if (controller.auth.readAccessGranted &&
+                      !controller.identityContextReady)
+                    OutlinedButton.icon(
+                      onPressed: controller.busy
+                          ? null
+                          : () => perform(controller.retryIdentityContextLoad),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('ลองโหลดข้อมูลบัญชีอีกครั้ง'),
+                    )
                   else if (controller.auth.readAccessGranted)
                     const Chip(
                       avatar: Icon(Icons.verified_outlined, size: 18),
@@ -4274,6 +4306,18 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
                           ),
                     icon: const Icon(Icons.upload_file_outlined),
                     label: const Text('Excel / CSV / ไฟล์'),
+                  ),
+                  OutlinedButton.icon(
+                    key: const Key('import-monthly-personal-roster-without-login'),
+                    onPressed: widget.controller.busy
+                        ? null
+                        : () => widget.perform(
+                            () => widget.controller.importLocalMonthlyRosterFile(
+                              personalRoster: true,
+                            ),
+                          ),
+                    icon: const Icon(Icons.person_outline),
+                    label: const Text('ตารางส่วนตัว'),
                   ),
                   OutlinedButton.icon(
                     onPressed: widget.controller.busy

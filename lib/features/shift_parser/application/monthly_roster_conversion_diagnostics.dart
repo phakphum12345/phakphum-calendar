@@ -32,12 +32,15 @@ extension MonthlyRosterShiftAdapterDiagnostics on MonthlyRosterShiftAdapter {
     MonthlyRosterParseReport report, {
     required Iterable<String> targetNames,
     Iterable<ShiftTemplate> shiftTemplates = const [],
+    bool includeAllAssignments = false,
+    String? personalDisplayName,
+    bool exactTargetMatch = false,
   }) {
     final targets = targetNames
         .map(_compact)
         .where((value) => value.length >= 2)
         .toSet();
-    if (targets.isEmpty) {
+    if (targets.isEmpty && !includeAllAssignments) {
       return MonthlyRosterConversionReport(
         shifts: [],
         unconvertedAssignments: [],
@@ -49,8 +52,12 @@ extension MonthlyRosterShiftAdapterDiagnostics on MonthlyRosterShiftAdapter {
         .where((section) => !section.hasBlockingDateAnomalies)
         .expand((section) => section.assignments)
         .where((assignment) {
+          if (includeAllAssignments) return true;
           final worker = _compact(assignment.workerName);
-          return worker.isNotEmpty && targets.any(worker.contains);
+          return worker.isNotEmpty &&
+              (exactTargetMatch
+                  ? targets.contains(worker)
+                  : targets.any(worker.contains));
         })
         .toList(growable: false);
 
@@ -58,6 +65,9 @@ extension MonthlyRosterShiftAdapterDiagnostics on MonthlyRosterShiftAdapter {
       report,
       targetNames: targetNames,
       shiftTemplates: shiftTemplates,
+      includeAllAssignments: includeAllAssignments,
+      personalDisplayName: personalDisplayName,
+      exactTargetMatch: exactTargetMatch,
     );
     final convertedSources = shifts.map((shift) {
       if (shift.sourceSpreadsheetId != null && shift.sourceSheetId != null) {

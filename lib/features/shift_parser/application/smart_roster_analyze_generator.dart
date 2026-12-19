@@ -35,10 +35,15 @@ class SmartRosterAnalyzeGenerator {
     required Iterable<Shift> legacyShifts,
     required Iterable<Shift> monthlyShifts,
   }) {
-    final mergedBySource = <String, Shift>{};
+    final monthly = monthlyShifts.toList(growable: false);
     final legacy = legacyShifts.toList(growable: false);
+    final mergedBySource = <String, Shift>{};
+    final legacyByLogicalCell = <String, Shift>{};
     for (final shift in legacy) {
       mergedBySource.putIfAbsent(shift.sourceIdentityKey, () => shift);
+      if (shift.cell.trim().isNotEmpty && shift.sheetTitle.trim().isNotEmpty) {
+        legacyByLogicalCell.putIfAbsent(_logicalCellKey(shift), () => shift);
+      }
     }
 
     final recovered = <Shift>[];
@@ -50,8 +55,27 @@ class SmartRosterAnalyzeGenerator {
           .add(shift);
     }
 
-    for (final candidate in monthlyShifts) {
+    for (final candidate in monthly) {
       if (mergedBySource.containsKey(candidate.sourceIdentityKey)) continue;
+
+      // The legacy parser may omit spreadsheet/sheet IDs while the monthly
+      // parser supplies synthetic local source IDs. Prefer the monthly record
+      // (which carries source coordinates) for the same worksheet cell only
+      // when date, worker and shift code agree. It is a provenance upgrade,
+      // not a recovered second assignment.
+      if (candidate.cell.trim().isNotEmpty &&
+          candidate.sheetTitle.trim().isNotEmpty) {
+        final logicalCellKey = _logicalCellKey(candidate);
+        final existingAtCell = legacyByLogicalCell[logicalCellKey];
+        if (existingAtCell != null &&
+            _dayWorkerKey(existingAtCell) == _dayWorkerKey(candidate) &&
+            _normalize(existingAtCell.code) == _normalize(candidate.code)) {
+          mergedBySource.remove(existingAtCell.sourceIdentityKey);
+          mergedBySource[candidate.sourceIdentityKey] = candidate;
+          legacyByLogicalCell[logicalCellKey] = candidate;
+          continue;
+        }
+      }
 
       final sameDayWorker =
           legacyByDayAndWorker[_dayWorkerKey(candidate)] ?? const <Shift>[];
@@ -77,6 +101,10 @@ class SmartRosterAnalyzeGenerator {
       possibleDuplicates: List.unmodifiable(possibleDuplicates),
     );
   }
+
+  String _logicalCellKey(Shift shift) =>
+      '${_normalize(shift.sheetTitle)}|'
+      '${shift.cell.trim().toUpperCase().replaceAll(r"$", "")}';
 
   String _dayWorkerKey(Shift shift) =>
       '${shift.start.year}-${shift.start.month}-${shift.start.day}|'

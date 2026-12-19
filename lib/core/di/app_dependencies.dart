@@ -289,21 +289,24 @@ class AppDependencies {
       _providedShiftTemplateRepository ?? _createDefaultShiftTemplateRepository();
 
   /// Local-only template catalog for unsigned Grid imports. This namespace is
-  /// independent from the account-backed templates and is not auto-migrated.
+  /// independent from account-backed templates and is never auto-migrated.
   late final ShiftTemplateRepository guestGridShiftTemplateRepository =
       SharedPreferencesShiftTemplateRepository(
         storageKeyOverride: 'shift_tools.guest_grid.shift_templates.v1',
       );
 
+  /// Uses account-backed shift rules for a signed-in user, but keeps a
+  /// separate device-local catalog for guests. The local Schedule itself
+  /// remains device-only for both identities.
   ShiftTemplateRepository get gridShiftTemplateRepository =>
-      gridImportIsLocalOnly
-      ? guestGridShiftTemplateRepository
-      : shiftTemplateRepository;
+      googleAuthService.isSignedIn
+      ? shiftTemplateRepository
+      : guestGridShiftTemplateRepository;
 
-  ShiftTemplateController Function() createGridShiftTemplateController() {
-    final repository = gridShiftTemplateRepository;
-    return () => ShiftTemplateController(repository: repository);
-  }
+  /// Resolve the current identity when the Grid review is opened, not when
+  /// the app's route table is first constructed.
+  ShiftTemplateController Function() createGridShiftTemplateController() =>
+      () => ShiftTemplateController(repository: gridShiftTemplateRepository);
 
   ShiftTemplateRepository _createDefaultShiftTemplateRepository() {
     final api = configurationDocumentApiClient;
@@ -398,6 +401,7 @@ class AppDependencies {
       localFileService: localRosterFileService,
       scheduleRepository: scheduleRepository,
       shiftTemplateRepository: shiftTemplateRepository,
+      guestShiftTemplateRepository: guestGridShiftTemplateRepository,
       legacyScheduleAdapter: legacyScheduleAdapter,
       calendarWorkflowControllerFactory:
           createAuthorizedCalendarWorkflowController,
@@ -419,6 +423,7 @@ class AppDependencies {
       scheduleRepository:
           _providedScheduleRepository ?? SharedPreferencesScheduleRepository(),
       shiftTemplateRepository: shiftTemplateRepository,
+      guestShiftTemplateRepository: guestGridShiftTemplateRepository,
       legacyScheduleAdapter: legacyScheduleAdapter,
       calendarWorkflowControllerFactory:
           createAuthorizedCalendarWorkflowController,
