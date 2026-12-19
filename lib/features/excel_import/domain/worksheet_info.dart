@@ -49,20 +49,25 @@ class WorksheetDrawingAnchorInfo {
     required this.anchorType,
     required List<String> objectKinds,
     List<String> mediaPartNames = const [],
+    List<WorksheetDrawingMediaReference> mediaReferences = const [],
     this.fromRowIndex,
     this.fromColumnIndex,
     this.toRowIndex,
     this.toColumnIndex,
   }) : objectKinds = List.unmodifiable(objectKinds),
-       mediaPartNames = List.unmodifiable(mediaPartNames);
+       mediaPartNames = List.unmodifiable(mediaPartNames),
+       mediaReferences = List.unmodifiable(mediaReferences);
 
   final String drawingPartName;
   final String anchorType;
   final List<String> objectKinds;
 
   /// Internal package media parts referenced by this drawing anchor's image
-  /// relationships. Names are retained as provenance; media bytes are not read.
+  /// relationships. Names and relationship IDs are retained as provenance.
   final List<String> mediaPartNames;
+
+  /// Exact internal drawing relationship IDs and target media parts.
+  final List<WorksheetDrawingMediaReference> mediaReferences;
 
   final int? fromRowIndex;
   final int? fromColumnIndex;
@@ -70,6 +75,20 @@ class WorksheetDrawingAnchorInfo {
   final int? toColumnIndex;
 
   bool get hasCellOrigin => fromRowIndex != null && fromColumnIndex != null;
+}
+
+
+/// One verified OOXML relationship from a drawing object to an internal media
+/// package part. The relationship ID is retained so image bytes remain
+/// traceable to the exact drawing relationship and worksheet anchor.
+class WorksheetDrawingMediaReference {
+  const WorksheetDrawingMediaReference({
+    required this.relationshipId,
+    required this.mediaPartName,
+  });
+
+  final String relationshipId;
+  final String mediaPartName;
 }
 
 /// Exact merged-cell rectangle from the original worksheet.

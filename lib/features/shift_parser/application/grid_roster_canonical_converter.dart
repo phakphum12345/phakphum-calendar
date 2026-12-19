@@ -78,6 +78,7 @@ class GridRosterCanonicalConversionResult {
       sectionOcrLayoutReviews: preparedProvenance.sectionOcrLayoutReviews,
       regionCandidates: preparedProvenance.regionCandidates,
       sourceObservations: preparedProvenance.sourceObservations,
+      embeddedMediaEvidence: preparedProvenance.embeddedMediaEvidence,
       sections: preparedProvenance.sections,
       assignments: preparedProvenance.assignments,
       diagnostics: preparedProvenance.diagnostics,
@@ -797,6 +798,7 @@ class GridRosterCanonicalConverter {
       assignments: provenanceAssignments,
       diagnostics: diagnostics,
       sourceObservations: session.sourceObservations,
+      embeddedMediaEvidence: session.embeddedMediaEvidence,
     );
 
     return GridRosterCanonicalConversionResult(

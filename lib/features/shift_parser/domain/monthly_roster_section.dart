@@ -4,6 +4,7 @@ import 'roster_source_location.dart';
 import 'roster_grid_axis_mapping.dart';
 import 'shift_code_registry.dart';
 import '../../excel_import/domain/worksheet_info.dart';
+import '../../excel_import/domain/xlsx_embedded_media_asset.dart';
 import 'roster_region_candidate.dart';
 
 /// A resolved calendar date attached to its original spreadsheet column.
@@ -196,6 +197,8 @@ class MonthlyRosterParseReport {
     this.sourceObservations = const [],
     this.imageProvenance,
     this.regionCandidates = const [],
+    this.embeddedMediaAssets = const [],
+    this.embeddedMediaEvidence = const [],
   });
 
   final List<MonthlyRosterSection> sections;
@@ -209,6 +212,10 @@ class MonthlyRosterParseReport {
   final RosterImageProvenance? imageProvenance;
   /// Conservative source-coordinate regions; candidates are never auto-accepted.
   final List<RosterRegionCandidate> regionCandidates;
+  /// Transient validated image bytes available only during the review session.
+  final List<XlsxEmbeddedMediaAsset> embeddedMediaAssets;
+  /// Byte-free source/hash lineage retained for journal persistence.
+  final List<XlsxEmbeddedMediaEvidence> embeddedMediaEvidence;
 
   List<MonthlyRosterDateAnomaly> get blockingDateAnomalies => [
     for (final section in sections) ...section.dateAnomalies,
@@ -290,6 +297,8 @@ class MonthlyRosterParseReport {
       sourceObservations: sourceObservations,
       imageProvenance: imageProvenance,
       regionCandidates: regionCandidates,
+      embeddedMediaAssets: embeddedMediaAssets,
+      embeddedMediaEvidence: embeddedMediaEvidence,
     );
   }
 
@@ -405,6 +414,8 @@ class MonthlyRosterParseReport {
       sourceObservations: sourceObservations,
       imageProvenance: imageProvenance,
       regionCandidates: regionCandidates,
+      embeddedMediaAssets: embeddedMediaAssets,
+      embeddedMediaEvidence: embeddedMediaEvidence,
     );
   }
 }

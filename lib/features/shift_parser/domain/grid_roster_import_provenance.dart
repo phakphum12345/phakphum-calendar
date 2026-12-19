@@ -1,4 +1,5 @@
 import 'roster_source_location.dart';
+import '../../excel_import/domain/xlsx_embedded_media_asset.dart';
 
 /// Durable, privacy-minimizing evidence for one Grid workbook import.
 enum GridRosterImportLifecycle { prepared, committed, aborted }
@@ -454,12 +455,14 @@ class GridRosterImportProvenance {
     List<GridRosterSectionOcrLayoutReview> sectionOcrLayoutReviews = const [],
     List<GridRosterProvenanceRegionCandidate> regionCandidates = const [],
     List<RosterSourceObservation> sourceObservations = const [],
+    List<XlsxEmbeddedMediaEvidence> embeddedMediaEvidence = const [],
   }) : createdAtUtc = _asUtc(createdAtUtc),
        sectionOcrLayoutReviews = List.unmodifiable(sectionOcrLayoutReviews),
        regionCandidates = List.unmodifiable(regionCandidates),
        sections = List.unmodifiable(sections),
        assignments = List.unmodifiable(assignments),
        diagnostics = List.unmodifiable(diagnostics),
+       embeddedMediaEvidence = List.unmodifiable(embeddedMediaEvidence),
        sourceObservations = List.unmodifiable([
          for (final observation in sourceObservations)
            RosterSourceObservation(
@@ -509,6 +512,33 @@ class GridRosterImportProvenance {
     final observationIds = this.sourceObservations.map((item) => item.id).toSet();
     if (observationIds.length != this.sourceObservations.length) {
       throw ArgumentError('Source observation ids must be unique.');
+    }
+    final mediaKeys = <String>{};
+    final mediaObservationOwners = <String, String>{};
+    for (final media in this.embeddedMediaEvidence) {
+      if (!media.isCurrentFor(sourceFingerprint)) {
+        throw ArgumentError('Embedded media evidence must match the workbook fingerprint.');
+      }
+      final mediaKey = '${media.mediaPartName}|${media.sha256}';
+      if (!mediaKeys.add(mediaKey)) {
+        throw ArgumentError('Embedded media evidence must not duplicate a media hash/part pair.');
+      }
+      for (final observationId in media.ocrObservationIds) {
+        if (!observationIds.contains(observationId)) {
+          throw ArgumentError('Embedded media evidence references an unknown OCR observation.');
+        }
+        final owner = mediaObservationOwners[observationId];
+        if (owner != null && owner != mediaKey) {
+          throw ArgumentError('An OCR observation cannot be attributed to multiple embedded media assets.');
+        }
+        mediaObservationOwners[observationId] = mediaKey;
+        final observation = this.sourceObservations.singleWhere(
+          (item) => item.id == observationId,
+        );
+        if (observation.coordinateSpace != media.coordinateSpace) {
+          throw ArgumentError('Embedded media OCR observations must use the media coordinate space.');
+        }
+      }
     }
     final observationById = {
       for (final item in this.sourceObservations) item.id: item,
@@ -781,6 +811,8 @@ class GridRosterImportProvenance {
   final List<GridRosterProvenanceSection> sections;
   final List<GridRosterAssignmentProvenance> assignments;
   final List<GridRosterProvenanceDiagnostic> diagnostics;
+  /// Byte-free embedded-image lineage persisted with the import journal.
+  final List<XlsxEmbeddedMediaEvidence> embeddedMediaEvidence;
   /// Original provider word/line observations, separate from assignment cells.
   final List<RosterSourceObservation> sourceObservations;
 }
