@@ -19,10 +19,17 @@ Future<void> _scrollMembershipPanelTo(
     ),
   );
   expect(verticalScrollables, findsAtLeastNWidgets(1));
+  final scrollable = verticalScrollables.first;
+  final position = tester.state<ScrollableState>(scrollable).position;
+  // This ListView lazily builds distant children. Tests may ask for an item
+  // above the current offset after first visiting a lower section; scrolling
+  // only downward can never materialize that earlier item.
+  position.jumpTo(position.minScrollExtent);
+  await tester.pump();
   await tester.scrollUntilVisible(
     finder,
     300,
-    scrollable: verticalScrollables.first,
+    scrollable: scrollable,
   );
 }
 
