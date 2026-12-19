@@ -33,7 +33,11 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   archive: 4.1.0
-  excel: ^5.0.0
+  # Upstream 5.0.0 supports archive 4; pin the source until that version is published.
+  excel:
+    git:
+      url: https://github.com/justkawal/excel.git
+      ref: 751dfc597c893a0b34eccfe6921f126e03a5c683
   xml: ^6.6.1
   # 11.0.2 does not compile its Kotlin Android implementation under AGP 9.
   # Keep this on the latest known-good release until the upstream fix lands.
