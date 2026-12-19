@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'monthly_roster_section.dart';
 
 /// Calendar convention is local to one independently reviewed roster context.
@@ -36,14 +38,23 @@ class GridRosterSectionContext {
   final bool usesOrganizationDepartmentIds;
 
   static String idFor(MonthlyRosterSection section) {
-    return [
-      section.sourceSpreadsheetId ?? '',
-      section.sourceSheetId?.toString() ?? '',
-      section.sourceSheetTitle ?? '',
-      section.sourceRegionId ?? '',
-      section.headerRowIndex.toString(),
+    // JSON array encoding is unambiguous even when source titles or region
+    // identifiers contain delimiter characters. Page identity and source
+    // fingerprint also prevent review settings leaking across PDF revisions.
+    return jsonEncode([
+      section.sourceSpreadsheetId,
+      section.sourceSheetId,
+      section.sourceSheetTitle,
+      section.sourcePageIndex,
+      section.sourcePageFingerprint,
+      section.sourceRegionId,
+      section.sourceRegionStartRow,
+      section.sourceRegionEndRow,
+      section.sourceRegionStartColumn,
+      section.sourceRegionEndColumn,
+      section.headerRowIndex,
       section.title,
-    ].join('|');
+    ]);
   }
 
   bool get hasValidTimeZone => timeZone.trim().isNotEmpty;
