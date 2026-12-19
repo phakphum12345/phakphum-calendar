@@ -458,6 +458,35 @@ void main() {
       );
     });
 
+    test('reports read-back mismatch when an imported tombstone differs', () async {
+      final source = SharedPreferencesScheduleRepository(
+        store: InMemoryScheduleKeyValueStore(),
+      );
+      await _deleteSchedule(source, 'retired-id');
+      final encoded = (await ScheduleWorkspaceBackupService(
+        repository: source,
+      ).exportWorkspace() as Success<String>).value;
+
+      final destination = _TamperedTombstoneReadBackRepository(
+        store: InMemoryScheduleKeyValueStore(),
+      );
+      final service = ScheduleWorkspaceBackupService(repository: destination);
+      final preview = (await service.prepareRestorePreview(encoded)
+              as Success<ScheduleWorkspaceRestorePreview>)
+          .value;
+      final restored = await service.restoreFromPreview(
+        preview,
+        confirmed: true,
+      );
+      final report =
+          (restored as Success<ScheduleWorkspaceRestoreReport>).value;
+      expect(report.isComplete, isFalse);
+      expect(
+        report.items.single.outcome,
+        ScheduleWorkspaceRestoreOutcome.readBackMismatch,
+      );
+    });
+
     test('does not export when the store cannot enumerate durable keys', () async {
       final repository = SharedPreferencesScheduleRepository(
         store: _NonEnumerableScheduleKeyValueStore(),
@@ -515,4 +544,29 @@ class _NonEnumerableScheduleKeyValueStore implements ScheduleKeyValueStore {
 
   @override
   Future<void> setString(String key, String value) async {}
+}
+class _TamperedTombstoneReadBackRepository
+    extends SharedPreferencesScheduleRepository {
+  _TamperedTombstoneReadBackRepository({required super.store});
+
+  @override
+  Future<Result<List<ScheduleCollectionEntry>>> readAll() async {
+    final result = await super.readAll();
+    if (result is Failure<List<ScheduleCollectionEntry>>) return result;
+    final entries = (result as Success<List<ScheduleCollectionEntry>>).value;
+    return Success(
+      List.unmodifiable(
+        entries.map(
+          (entry) => entry.isDeleted
+              ? ScheduleCollectionEntry(
+                  id: entry.id,
+                  revision: entry.revision,
+                  isDeleted: true,
+                  deletedFromRevision: 'tampered-read-back-revision',
+                )
+              : entry,
+        ),
+      ),
+    );
+  }
 }
