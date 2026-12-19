@@ -1275,9 +1275,74 @@ class XlsxWorkbookMetadataReader {
   }
 
   DateTime? _parseIsoDateCachedValue(String rawValue) {
-    final match = RegExp(
-      r'^([0-9]{4})-([0-9]{2})-([0-9]{2})(?:T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,6}))?(Z|([+-])([0-9]{2}):([0-9]{2}))?)?
+    final pattern = StringBuffer()
+      ..write(r'^([0-9]{4})-([0-9]{2})-([0-9]{2})')
+      ..write(r'(?:T([0-9]{2}):([0-9]{2}):([0-9]{2})')
+      ..write(r'(?:\.([0-9]{1,6}))?')
+      ..write(r'(Z|([+-])([0-9]{2}):([0-9]{2}))?')
+      ..write(r')?$');
+    final match = RegExp(pattern.toString()).firstMatch(rawValue);
+    if (match == null) return null;
+    final year = int.tryParse(match.group(1)!);
+    final month = int.tryParse(match.group(2)!);
+    final day = int.tryParse(match.group(3)!);
+    if (year == null || month == null || day == null) return null;
+    final calendarDate = DateTime.utc(year, month, day);
+    if (calendarDate.year != year ||
+        calendarDate.month != month ||
+        calendarDate.day != day) {
+      return null;
+    }
+    final hour = int.tryParse(match.group(4) ?? '0');
+    final minute = int.tryParse(match.group(5) ?? '0');
+    final second = int.tryParse(match.group(6) ?? '0');
+    if (hour == null || minute == null || second == null ||
+        hour > 23 || minute > 59 || second > 59) {
+      return null;
+    }
+    final offsetHour = int.tryParse(match.group(10) ?? '0');
+    final offsetMinute = int.tryParse(match.group(11) ?? '0');
+    if (offsetHour == null || offsetMinute == null ||
+        offsetHour > 23 || offsetMinute > 59) {
+      return null;
+    }
+    final parsed = DateTime.tryParse(rawValue);
+    if (parsed == null) return null;
+    return DateTime.utc(
+      parsed.year,
+      parsed.month,
+      parsed.day,
+      parsed.hour,
+      parsed.minute,
+      parsed.second,
+      parsed.millisecond,
+      parsed.microsecond,
+    );
+  }
 
+  String _withoutQuotedAndEscapedLiterals(String value) {
+    final result = StringBuffer();
+    var inQuotedLiteral = false;
+    for (var index = 0; index < value.length; index++) {
+      final character = value[index];
+      if (character == '\\') {
+        if (index + 1 < value.length) index++;
+        continue;
+      }
+      if (character == '"') {
+        if (inQuotedLiteral &&
+            index + 1 < value.length &&
+            value[index + 1] == '"') {
+          index++;
+          continue;
+        }
+        inQuotedLiteral = !inQuotedLiteral;
+        continue;
+      }
+      if (!inQuotedLiteral) result.write(character);
+    }
+    return result.toString();
+  }
   DateTime? _dateTimeFromExcelSerial(double serialDays, bool date1904) {
     if (!serialDays.isFinite || serialDays < 0) return null;
 
