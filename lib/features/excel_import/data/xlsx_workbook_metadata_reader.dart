@@ -438,11 +438,40 @@ class XlsxWorkbookMetadataReader {
     final relationshipsXml = entries[relationshipsPath];
     if (relationshipsXml == null) return const [];
 
+    final worksheetXml = entries[worksheetPath];
+    if (worksheetXml == null) {
+      warnings.add('Worksheet "$worksheetName" อ่าน XML เพื่อยืนยัน drawing relationship ไม่ได้; anchor evidence คงเป็น unknown');
+      return const [];
+    }
+    final XmlDocument worksheetDocument;
+    try {
+      worksheetDocument = XmlDocument.parse(worksheetXml);
+    } on Object {
+      warnings.add('Worksheet "$worksheetName" มี XML ที่อ่านไม่ได้; ไม่สามารถยืนยัน drawing relationship');
+      return const [];
+    }
+    final drawingElements = worksheetDocument.rootElement.children
+        .whereType<XmlElement>()
+        .where((element) => element.name.local == 'drawing')
+        .toList();
+    if (drawingElements.length != 1) {
+      if (drawingElements.length > 1) {
+        warnings.add('Worksheet "$worksheetName" มี drawing element ซ้ำ; anchor evidence คงเป็น unknown');
+      }
+      return const [];
+    }
+    final drawingRelationshipId = _relationshipId(drawingElements.single);
+    if (drawingRelationshipId == null || drawingRelationshipId.isEmpty) {
+      warnings.add('Worksheet "$worksheetName" ไม่มี drawing relationship id ที่ยืนยันได้');
+      return const [];
+    }
+
     try {
       final relationshipsDocument = XmlDocument.parse(relationshipsXml);
       final summaries = <WorksheetDrawingAnchorInfo>[];
       for (final relationship in _elements(relationshipsDocument, 'Relationship')) {
-        if (relationship.getAttribute('Type')?.endsWith('/drawing') != true) {
+        if (relationship.getAttribute('Id') != drawingRelationshipId ||
+            relationship.getAttribute('Type')?.endsWith('/drawing') != true) {
           continue;
         }
         final target = relationship.getAttribute('Target');
@@ -542,7 +571,9 @@ class XlsxWorkbookMetadataReader {
         .where((element) => element.name.local == 'rowOff')
         .length;
     if (columns.length != 1 || rows.length != 1 ||
-        columnOffsets != 1 || rowOffsets != 1) {
+        columnOffsets != 1 || rowOffsets != 1 ||
+        markerChildren.map((element) => element.name.local).join(',') !=
+            'col,colOff,row,rowOff') {
       return null;
     }
     final column = int.tryParse(columns.single.innerText.trim());
@@ -809,10 +840,11 @@ class XlsxWorkbookMetadataReader {
         )
         .toSet();
     var hasDrawingEvidence = false;
+    var hasUnknownDrawingMetadata = false;
     for (final partName in drawingParts) {
       final xml = entries[partName];
       if (xml == null) {
-        hasDrawingEvidence = true;
+        hasUnknownDrawingMetadata = true;
         continue;
       }
       try {
@@ -831,13 +863,18 @@ class XlsxWorkbookMetadataReader {
           hasDrawingEvidence = true;
         }
       } on Object {
-        hasDrawingEvidence = true;
+        hasUnknownDrawingMetadata = true;
       }
     }
     if (hasDrawingEvidence) {
       warnings.add(
         'Workbook มี drawing anchors/objects; เก็บพิกัด anchor และชนิด object เมื่อยืนยันได้ '
         'แต่ยังไม่อ่านเนื้อหาภาพหรือแปลงเป็น roster assignments',
+      );
+    }
+    if (hasUnknownDrawingMetadata) {
+      warnings.add(
+        'Workbook มี drawing metadata ที่อ่านไม่ได้หรือไม่ครบ; ไม่สามารถยืนยันชนิด object หรือพิกัดได้ และคงหลักฐานเป็น unknown',
       );
     }
     if (names.any((name) => name.startsWith('xl/media/'))) {
