@@ -779,3 +779,26 @@ These items were previously identified in repository audit documentation and sho
 - PR #416: head `084f3beb822f789c1850f8ab3987f707a172cac7`; Dependency Security and Retry unstarted Xcode jobs passed; Auto Detect CI and Cross-platform Runtime are queued. No review submission is present.
 - PR #428: head `62f41a02dca4c90cc47ea146886592dd3b3674e5`; exact-head workflows are queued/pending. A pre-CI test review caught and corrected a `.single` assertion after the fixture was expanded to two merged ranges; the final head includes the corrected `.first` assertions. No test pass is claimed until exact-head CI completes.
 - All three PRs remain open and unmerged; review submissions have not yet been recorded.
+
+
+### E2E execution checkpoint — 2026-12-19 (PR queue reconciliation)
+
+This checkpoint supersedes the earlier 12:40 ICT snapshot for current PR heads. Historical SHA/status entries above are retained as history and must not be used as evidence for current heads.
+
+| PR | Workstream | Current head | Base | Latest observed state | Merge |
+|---|---|---|---|---|---|
+| #415 | RI-05/06 PDF + OCR | `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22` | `main` | `action_required`, no jobs | No |
+| #416 | E2E specs/protocol/docs | `0bdeda236dad73ba350a5be740b8a544d7ea67fd` | `main` | CI successes were observed; no review submission | No |
+| #428 | RI-02 merged-range source model | `0c66fbbac44f0afdacf80f1be065b10e229f4cbc` | `main` | Exact-head CI matrix previously returned success; no review submission | No |
+| #430 | RI-04 responsive/accessibility UI | `9269d920449d6cce6179710a89110d54b03a890c` | `main` | Exact-head jobs queued/pending at latest inspection | No |
+| #431 | RI-02 merged-range evidence through Review | `f71f9ba0ba1407379004aa0aa79e1e57b1b4490d` | #428 branch | Propagates `sheetSummaries` through every reconstructed Review report; adds orientation-reparse regression. Exact-head CI queued/pending; previous review was COMMENTED on an older SHA | No |
+| #433 | API/SEC/ORG department boundaries | `97c2fe2f6d7858230cb814b6c8c7de93cd381f3e` | `main` | Laravel and platform workflows queued; one-time Composer dependency-refresh job queued | No |
+| #434 | Organization department admin UI | `84aa24f10b36baa8126c9bb2d71c5d7bec56e0e1` | #433 branch | Dialog controller lifecycle and lazy-list widget-test fixes pushed; exact-head workflows queued/pending | No |
+| #435 | RI-03 organization department identity bridge | `dd88349aea12cb969d81177d0e47b3fec341a791` | #434 branch (base SHA is older than #434's latest head; reconcile before merge) | Analyzer test assertion corrected; Android/Windows/Gate in progress at latest inspection; old-head review COMMENTED | No |
+| #436 | RI-03 department-aware Section UI | `f32c1db728b27ae6923d4f559ddbb9c55b97e30d` | #435 branch | New PR; exact-head workflows queued; no review submission yet | No |
+
+- PR #429 and #432 were closed as superseded, not merged. #435 supersedes #429's local-only model with an organization UUID namespace; #436 supersedes #432's local-only UI by wiring the correct local/organization ID namespace into the normal Section context.
+- #431 addresses the old Codex review finding that merged-range worksheet summaries disappeared after date-axis/orientation reparse. The current regression verifies the merged range remains visible after reparse. A new independent review is requested on the current head.
+- #435's old review finding that the standard Grid page did not populate department scope is addressed by the stacked #436 UI branch. Do not claim the combined behavior is validated until #436 exact-head CI/review completes.
+- #433 Composer security findings are being resolved with Composer's dependency solver in CI; no `composer.lock` versions or hashes are edited manually. The refresh job has not yet completed.
+- No PR in this checkpoint has merged. No production deployment, live Calendar write/read-back, real notification delivery, signed release or live Laravel acceptance is inferred from PR CI.
