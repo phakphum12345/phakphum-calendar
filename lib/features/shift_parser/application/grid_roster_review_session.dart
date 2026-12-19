@@ -142,7 +142,10 @@ class GridRosterReviewSessionBuilder {
           : context == null
               ? const <Employee>[]
               : employeeSnapshot
-                  .where((employee) => context.employeeIds.contains(employee.id))
+                  .where((employee) =>
+                      context.employeeIds.contains(employee.id) &&
+                      (context.departmentId == null ||
+                          employee.department.id == context.departmentId))
                   .toList(growable: false);
       final scopedTemplates = !isolateSections
           ? templateSnapshot
