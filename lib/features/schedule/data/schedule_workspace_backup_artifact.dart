@@ -313,7 +313,8 @@ class ScheduleWorkspaceRestorePreviewItem {
     required this.isDeleted,
     required this.status,
     required this.destinationRevision,
-    required this._expectedDestinationRevision,
+    required String? expectedRevisionForRestore,
+  }) : _expectedDestinationRevision = expectedRevisionForRestore;
     this.scheduleName,
   });
 
