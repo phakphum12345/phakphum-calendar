@@ -32,7 +32,10 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  # PDFium's pdfium_dart and Excel CE share the Archive 4 dependency line.
+  # PDFium 2.4.8 resolves pdfium_dart 0.2.x (before its Dart 3.13
+  # minimum-SDK breaking release); keep this project's Dart 3.12.2 baseline.
+  # PDFium and Excel CE share Archive 4; keep Excel 5.x on the same compatible
+  # Archive/XML dependency line instead of mixing the legacy Excel package.
   archive: 4.4.0
   # Community-maintained Excel 5.x supports Archive 4 and XML 7 on Dart 3.12+.
   excel_ce: ^5.0.1
