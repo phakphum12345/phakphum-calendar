@@ -17,6 +17,7 @@ class GridRosterSectionContext {
     required this.calendarSystem,
     required this.timeZone,
     this.calendarId,
+    this.departmentId,
   });
 
   final String id;
@@ -25,6 +26,8 @@ class GridRosterSectionContext {
   final GridRosterCalendarSystem calendarSystem;
   final String timeZone;
   final String? calendarId;
+  /// Optional department boundary; when set, employee matches must belong to it.
+  final String? departmentId;
 
   static String idFor(MonthlyRosterSection section) {
     return [
