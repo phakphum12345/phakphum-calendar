@@ -30,12 +30,10 @@ class CanonicalScheduleBackupRestorePreview {
     required this.fingerprint,
     required this.status,
     required this.destinationRevision,
-    required String? expectedDestinationRevision,
-    required CanonicalScheduleBackupArtifact artifact,
-    required ScheduleRepository repository,
-  }) : _expectedDestinationRevision = expectedDestinationRevision,
-       _artifact = artifact,
-       _repository = repository;
+    required this._expectedDestinationRevision,
+    required this._artifact,
+    required this._repository,
+  });
 
   /// Identity of the Schedule contained in the backup.
   final String scheduleId;
