@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1356`
+- Tracked files: `1357`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -361,7 +361,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/REMAINING_WORK_INDEX.md` | 108439 | `23b678654fe97625e1146fc69b38d216f1ac8fc6af735f4afd3253dc5557046e` |
 | `docs/REPOSITORY_AUDIT.md` | 8830 | `e16ea06fabfd80db5501948e9eb60e21161314c2b1b0fc036238a87bebc365b0` |
 | `docs/RESEARCH_OS_CALENDAR_BRIDGE.md` | 2165 | `f03b31b53ccfa8c3b643b1b1ca454ce0b405b22bbb2bcf272e4769b400c6b092` |
-| `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 4852 | `04b778d61226bc738b5e76bba3e3739e25340296a3eb9737e1909c65a59a06e9` |
+| `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 5062 | `4f88a8da6b79e5b841896d96849fb85f9afbe673070a7d5623372193fac23e63` |
 | `docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md` | 39143 | `8322e9eb7a0e69ccd277e89c1e296822e9b22fb274fb9f7db3361cc83bd61785` |
 | `docs/ROSTER_DATE_FIRST_GENERATION.md` | 3528 | `a366ecaa9cb2be68c192b0aa0763648d29b16973a5ed56dcb289340a177e5c48` |
 | `docs/ROSTER_IMPORT_CONTEXT_INTELLIGENCE_SPEC.md` | 48510 | `9af4b70f7a28396e99d7003f29573cc07e1d76f9fe4800080c163c71d8d625f2` |
@@ -497,7 +497,8 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/workforce/RULE_CONFLICT_AND_PRECEDENCE_POLICY.md` | 1022 | `0df398a07b3ecdbd0a3a5fbe27e1c92b74de4369ed6a75531dfd5eab28f3674f` |
 | `docs/workforce/SHIFT_PAY_CALCULATION_HISTORY.md` | 3526 | `99df2c1a28a3fb9e58709ce415dfdeab81d384911dec358aef2e9dc6e17f2b59` |
 | `docs/workforce/SHIFT_PAY_LIFECYCLE.md` | 10102 | `ac477af1328f4815ef5a1f42eb02c2f2a491b6f3b30d40b225700721c24ef12c` |
-| `integration_test/README.md` | 443 | `931314dd1f2e1ae41e78eb1d7c6e5a31101addf641ebc77d778d759c7dc09d1c` |
+| `integration_test/README.md` | 982 | `e07cae462b8d223565dbef7d0b8f729531693266bd58e74bdd84971c629ce708` |
+| `integration_test/pdf_roster_text_layer_integration_test.dart` | 4641 | `3b4a8821123274efc82115e01fb8327c5eccc60442d356d494c67812296785a6` |
 | `ios/.gitignore` | 569 | `37380775aeb2499662b7aca80f4ac4c95ae827c3ba2bfa179aa3e9af4812c623` |
 | `ios/Flutter/AppFrameworkInfo.plist` | 720 | `da12038f9b2688a8a26160fea2609fa8fcb11421448c109f09c0f573efe7698d` |
 | `ios/Flutter/Debug.xcconfig` | 30 | `a82d7765b37116ee4821d2cd1d65942febf8032353757ffb0826eabde785b4a6` |
@@ -1234,9 +1235,9 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/organization_membership_panel_test.dart` | 13244 | `59a20d2ceb14cc430069f8f6917f992a30630bc554d4f9229f8881c23c665207` |
 | `test/organization_roster_template_catalog_ui_test.dart` | 8690 | `3bc4a3a8d968ba1e728388cdf643357241096ccdc0013db67f5bc6cf3ee30907` |
 | `test/pdf_page_import_workflow_e2e_test.dart` | 18156 | `3c7b23d8bd088f7434c83ad2ea906293b461041f3f0a567754ea760d4391f5ae` |
-| `test/pdf_roster_import_page_test.dart` | 7443 | `f2a100c392267e0d4192a0df4b6e74a03f967c6d4b45f50af9b6c196fe3516d3` |
+| `test/pdf_roster_import_page_test.dart` | 7432 | `d94bcfcae3a792ff5db822f92238737f16c5e286636e6348e157d81dab1c92e6` |
 | `test/pdf_roster_page_rasterizer_test.dart` | 3165 | `afe3cc2a4acb766624f3cf21eb3d6f3c6a6b3f04a0f424678e1b5f2edbd1bf9f` |
-| `test/pdf_roster_text_layer_extractor_test.dart` | 5303 | `e4a54a018c9ec5f46b55e970ac8353ea749f02710f08402a411686d85dc1c5f2` |
+| `test/pdf_roster_text_layer_extractor_test.dart` | 539 | `b7142cde47df6a7295a21a4368f55ec2a3e8cbbe994788265723e4783c387cb8` |
 | `test/plugin_registry_test.dart` | 1487 | `02d16914879b047c97f0d1c0d9929cc4ae4a3551ab3fde79d6361b8ff0853f29` |
 | `test/radiology_roster_structure_test.dart` | 4209 | `e526b10d9c6039756439032c4062739886780b735aeea99beff9e04119e1d843` |
 | `test/research_os_calendar_bridge_contract_test.dart` | 1320 | `5096b1ac7c532d9722e364a71a10caf9c3e0f00a2d8b2d3bea027a9dda88f284` |

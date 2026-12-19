@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1356,
+  "file_count": 1357,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -1668,8 +1668,8 @@
     },
     {
       "path": "docs/RI-05_PDF_TEXT_LAYER_HYBRID.md",
-      "size": 4852,
-      "sha256": "04b778d61226bc738b5e76bba3e3739e25340296a3eb9737e1909c65a59a06e9"
+      "size": 5062,
+      "sha256": "4f88a8da6b79e5b841896d96849fb85f9afbe673070a7d5623372193fac23e63"
     },
     {
       "path": "docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md",
@@ -2348,8 +2348,13 @@
     },
     {
       "path": "integration_test/README.md",
-      "size": 443,
-      "sha256": "931314dd1f2e1ae41e78eb1d7c6e5a31101addf641ebc77d778d759c7dc09d1c"
+      "size": 982,
+      "sha256": "e07cae462b8d223565dbef7d0b8f729531693266bd58e74bdd84971c629ce708"
+    },
+    {
+      "path": "integration_test/pdf_roster_text_layer_integration_test.dart",
+      "size": 4641,
+      "sha256": "3b4a8821123274efc82115e01fb8327c5eccc60442d356d494c67812296785a6"
     },
     {
       "path": "ios/.gitignore",
@@ -6033,8 +6038,8 @@
     },
     {
       "path": "test/pdf_roster_import_page_test.dart",
-      "size": 7443,
-      "sha256": "f2a100c392267e0d4192a0df4b6e74a03f967c6d4b45f50af9b6c196fe3516d3"
+      "size": 7432,
+      "sha256": "d94bcfcae3a792ff5db822f92238737f16c5e286636e6348e157d81dab1c92e6"
     },
     {
       "path": "test/pdf_roster_page_rasterizer_test.dart",
@@ -6043,8 +6048,8 @@
     },
     {
       "path": "test/pdf_roster_text_layer_extractor_test.dart",
-      "size": 5303,
-      "sha256": "e4a54a018c9ec5f46b55e970ac8353ea749f02710f08402a411686d85dc1c5f2"
+      "size": 539,
+      "sha256": "b7142cde47df6a7295a21a4368f55ec2a3e8cbbe994788265723e4783c387cb8"
     },
     {
       "path": "test/plugin_registry_test.dart",
