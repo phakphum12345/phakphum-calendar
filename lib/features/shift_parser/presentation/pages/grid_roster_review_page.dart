@@ -165,8 +165,17 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         ),
       ),
       body: SafeArea(
-        child: Column(
-          children: [
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final contentWidth = constraints.maxWidth > 1120
+                ? 1120.0
+                : constraints.maxWidth;
+            return Center(
+              child: SizedBox(
+                width: contentWidth,
+                height: constraints.maxHeight,
+                child: Column(
+                  children: [
             Expanded(
               child: ListView(
                 key: const ValueKey('grid-roster-review-list'),
@@ -193,9 +202,17 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                             Text('จาก Revision: $assignmentCount รายการ'),
                           ] else
                             Text('จำนวนรายการ: $assignmentCount'),
-                          Text(
-                            'รายการที่เลือกนำเข้า: $includedCount',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          Semantics(
+                            container: true,
+                            liveRegion: true,
+                            label:
+                                'รายการที่เลือกนำเข้า $includedCount จาก $assignmentCount รายการ',
+                            child: ExcludeSemantics(
+                              child: Text(
+                                'รายการที่เลือกนำเข้า: $includedCount',
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
                           ),
                           if (widget.defaultEmployeeId != null)
                             const Text(
@@ -668,18 +685,26 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                       ),
                     ),
                   ],
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
+                ],
+              ),
+            ),
+            if (_error != null)
+              Semantics(
+                container: true,
+                liveRegion: true,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
                       _error!,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
                       ),
                     ),
-                  ],
-                ],
+                  ),
+                ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.all(16),
               child: SizedBox(
@@ -700,7 +725,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 ),
               ),
             ),
-          ],
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
