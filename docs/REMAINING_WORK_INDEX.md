@@ -1,13 +1,13 @@
 # Master Work Index — live baseline 2026-12-19 (05:17 ICT)
 
-## Live reconciliation checkpoint — 2026-12-19
+## Live reconciliation checkpoint — 2026-12-19 (updated 12:40 ICT)
 
 > This checkpoint supersedes older inventory snapshots below where they conflict. Historical entries are retained as history, not current status.
 
 - Verified production branch: `main`; exact HEAD: `cf1dd180a72fa15e58616f2ff7f1a8a1b9afc664`.
-- Active PRs at the latest reconciliation: [#415 — PDF text-layer geometry with OCR fallback](https://github.com/phakphum12345/phakphum-calendar/pull/415) (head `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`), [#416 — RI-02/03/04 specifications and protocol](https://github.com/phakphum12345/phakphum-calendar/pull/416) (head `a50ff862606183faee0f0d3e03a9f25aac537a56`), and [#428 — exact merged-range inventory](https://github.com/phakphum12345/phakphum-calendar/pull/428) (head `f03376f25c21a5d2aa6cdfc3302c05725c6fc10a`). All target `main`; none is marked merged in this checkpoint.
+- Active PRs at the latest reconciliation: [#415 — PDF text-layer geometry with OCR fallback](https://github.com/phakphum12345/phakphum-calendar/pull/415) (head `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`), [#416 — RI-02/03/04 specifications and protocol](https://github.com/phakphum12345/phakphum-calendar/pull/416) (head `084f3beb822f789c1850f8ab3987f707a172cac7`), and [#428 — exact merged-range inventory](https://github.com/phakphum12345/phakphum-calendar/pull/428) (head `62f41a02dca4c90cc47ea146886592dd3b3674e5`). All target `main`; none is marked merged in this checkpoint.
 - PR #415 has no submitted reviews and no inline review threads in the latest inspection. Do not infer approval from the absence of review threads.
-- Exact-head workflows observed: DISKPATH Manifest Validation, Dart Format Baseline Audit, Dependency Security, Linux, and Web succeeded; Android failed and caused Pull Request Gate to fail; Windows, iOS, macOS, Auto Detect CI, and Cross-platform Runtime were still running at the initial poll. Android's failure log shows Maven Central HTTP 429 while resolving Kotlin/Gradle artifacts, not a Dart/source compilation diagnostic. A retry of the failed Android job was requested; its result must be fetched again before any merge decision.
+- PR #415 at head `c41a01f...`: workflow runs currently report `action_required` with no jobs; this is not a pass and requires workflow activation/approval through the repository's Actions controls. Prior-head failures included Android Maven Central HTTP 429 and Linux PDFium integration test `firstWhere` on an empty fragment list. PR #416 at head `084f3beb...`: Dependency Security and Retry unstarted Xcode jobs passed; Auto Detect CI and Cross-platform Runtime remain queued. PR #428 at head `62f41a...`: exact-head workflows have just been re-triggered and are queued/pending; no test pass is claimed. Fetch each exact head again before any merge decision.
 - Live work register at this checkpoint: open PRs #415 (RI-05/06), #416 (specifications/protocol/docs) and #428 (RI-02 merged-range inventory); master tracker #358; workstream Issues #417–#427 cover RI-02, RI-03, RI-04, RI-05/06, RI-07/CFG, SCH, CAL, TXN/PAY, API/SEC/ORG, NOTIF/AI/UX and OPS/REL respectively. Re-run inventory before every subsequent scope/status update.
 - `DELIVERY_STATUS.md` previously carried a 2026-12-10 historical banner and old references. This checkpoint is the current evidence snapshot; older sections remain historical.
 - RI-02/03/04 detailed acceptance specifications and the one-pass completion protocol are introduced alongside this checkpoint. Their existence does not imply implementation acceptance.
@@ -771,3 +771,11 @@ These items were previously identified in repository audit documentation and sho
 - Drawing anchors are summarized as geometry/object kinds; drawing payloads and media bytes are not surfaced as a durable source artifact in this model. This is inventory evidence, not image-based shift inference.
 - Metadata extraction limits are applied after `ZipDecoder().decodeBytes(bytes)` has decoded the archive. A decompression/resource-boundary audit is required; do not claim ZIP-bomb protection from the post-decode metadata byte limits alone.
 - These are audit gaps requiring focused regression/source-derived fixtures; they are not yet confirmed production vulnerabilities or proof that other layers do not preserve the data.
+
+
+### Latest execution snapshot — 2026-12-19 12:40 ICT
+
+- PR #415: head `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`; all listed workflow runs conclude `action_required` and have no jobs. No workflow result is a PASS. Available GitHub connector actions cannot approve these runs; inspect repository Actions UI for the required approval/activation.
+- PR #416: head `084f3beb822f789c1850f8ab3987f707a172cac7`; Dependency Security and Retry unstarted Xcode jobs passed; Auto Detect CI and Cross-platform Runtime are queued. No review submission is present.
+- PR #428: head `62f41a02dca4c90cc47ea146886592dd3b3674e5`; exact-head workflows are queued/pending. A pre-CI test review caught and corrected a `.single` assertion after the fixture was expanded to two merged ranges; the final head includes the corrected `.first` assertions. No test pass is claimed until exact-head CI completes.
+- All three PRs remain open and unmerged; review submissions have not yet been recorded.
