@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../../../core/result/result.dart';
+import '../../../../domain/entities/department.dart';
 import '../../../../domain/entities/employee.dart';
 import '../../../../domain/entities/schedule.dart';
 import '../../../../domain/entities/shift_template.dart';
@@ -86,6 +87,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, GridRosterCalendarSystem> _sectionCalendarSystems = {};
   final Map<String, String> _sectionTimeZones = {};
   final Map<String, String> _sectionCalendarIds = {};
+  final Map<String, String> _sectionDepartmentIds = {};
   late GridRosterImportReviewContext _reviewContext;
   bool _saving = false;
   bool _splittingRegions = false;
@@ -1250,6 +1252,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     _sectionCalendarSystems.removeWhere((key, _) => contextIds.contains(key));
     _sectionTimeZones.removeWhere((key, _) => contextIds.contains(key));
     _sectionCalendarIds.removeWhere((key, _) => contextIds.contains(key));
+    _sectionDepartmentIds.removeWhere((key, _) => contextIds.contains(key));
 
     _confirmOcrLayoutBySection.removeWhere((key, _) => sectionIds.contains(key));
     _ocrOrientationBySection.removeWhere((key, _) => sectionIds.contains(key));
@@ -1296,6 +1299,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         calendarId: _sectionCalendarIds[id]?.trim().isEmpty == true
             ? null
             : _sectionCalendarIds[id]?.trim(),
+        departmentId: _sectionDepartmentIds[id],
       );
     }
     return contexts;
@@ -1891,6 +1895,21 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     final id = _sectionContextKey(source);
     final enabled = _sectionContextEnabled[id] ?? false;
     final employeeIds = _sectionEmployeeIds[id] ?? const <String>{};
+    final departmentsById = <String, Department>{};
+    for (final employee in widget.employees.where((item) => item.active)) {
+      departmentsById.putIfAbsent(
+        employee.department.id,
+        () => employee.department,
+      );
+    }
+    final departments = departmentsById.values.toList(growable: false)
+      ..sort(
+        (left, right) =>
+            left.name.toLowerCase().compareTo(right.name.toLowerCase()),
+      );
+    final selectedDepartmentId = _sectionDepartmentIds[id];
+    final hasSelectedDepartment = selectedDepartmentId == null ||
+        departmentsById.containsKey(selectedDepartmentId);
     final sourceLabels = <String>{
       ...source.rosterRows.map((row) => _normalizeShiftLabel(row.label)),
       ...source.assignments.map((assignment) =>
@@ -1929,6 +1948,52 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               }),
             ),
             if (enabled) ...[
+              if (departments.isNotEmpty || selectedDepartmentId != null)
+                DropdownButtonFormField<String?>(
+                  key: ValueKey('context-department-$id'),
+                  initialValue: selectedDepartmentId,
+                  decoration: const InputDecoration(
+                    labelText: 'แผนก/หน่วยงานของ Section',
+                    helperText:
+                        'เลือกแผนกเพื่อจำกัดรายชื่อบุคลากรใน Section นี้ ไม่เลือกคือไม่จำกัดแผนก',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('ไม่จำกัดแผนก'),
+                    ),
+                    if (!hasSelectedDepartment)
+                      DropdownMenuItem<String?>(
+                        value: selectedDepartmentId,
+                        child: Text('ไม่พบแผนก ($selectedDepartmentId)'),
+                      ),
+                    for (final department in departments)
+                      DropdownMenuItem<String?>(
+                        value: department.id,
+                        child: Text('${department.code} — ${department.name}'),
+                      ),
+                  ],
+                  onChanged: _saving
+                      ? null
+                      : (value) => setState(() {
+                            if (value == null) {
+                              _sectionDepartmentIds.remove(id);
+                            } else {
+                              _sectionDepartmentIds[id] = value;
+                            }
+                            final permittedIds = widget.employees
+                                .where((employee) =>
+                                    employee.active &&
+                                    (value == null ||
+                                        employee.department.id == value))
+                                .map((employee) => employee.id)
+                                .toSet();
+                            _sectionEmployeeIds[id] =
+                                employeeIds.intersection(permittedIds);
+                            _refreshSectionContexts();
+                          }),
+                ),
               DropdownButtonFormField<GridRosterCalendarSystem>(
                 key: ValueKey('context-calendar-$id'),
                 initialValue: _sectionCalendarSystems[id] ?? GridRosterCalendarSystem.gregorian,
@@ -1975,7 +2040,12 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               ),
               const SizedBox(height: 8),
               Text('บุคลากรที่อนุญาตใน Section นี้', style: Theme.of(context).textTheme.titleSmall),
-              for (final employee in widget.employees.where((item) => item.active))
+              for (final employee in widget.employees.where(
+                (item) =>
+                    item.active &&
+                    (selectedDepartmentId == null ||
+                        item.department.id == selectedDepartmentId),
+              ))
                 CheckboxListTile(
                   dense: true, contentPadding: EdgeInsets.zero,
                   value: employeeIds.contains(employee.id),
