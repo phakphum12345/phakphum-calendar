@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - chore/dependency-quality-baseline
+      - work/ri05-pdf-text-layer-hybrid-main
 
 permissions:
   contents: write
@@ -44,14 +45,20 @@ jobs:
       - name: Resolve dependencies and regenerate repository manifest
         run: |
           flutter pub get
+          # DISKPATH hashes the Git index, not unstaged worktree bytes. Stage the
+          # newly resolved lockfile before generating the manifest so the
+          # committed manifest includes the exact lockfile blob.
+          git add -- pubspec.lock
           python3 tools/diskpath/generate_diskpath.py
+          git add -- DISKPATH.json DISKPATH.md
           python3 tools/diskpath/generate_diskpath.py --check
           python3 tools/diskpath/validate_diskpath.py
+          git diff --cached --check
           git diff --check
 
       - name: Commit lockfile and canonical manifests only
         run: |
-          if git diff --quiet -- pubspec.lock DISKPATH.json DISKPATH.md; then
+          if git diff --cached --quiet -- pubspec.lock DISKPATH.json DISKPATH.md; then
             echo "Lockfile and DISKPATH manifests are already current."
           else
             git config user.name "github-actions[bot]"

@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/excel_import/data/excel_reader_service.dart';
-import 'package:excel/excel.dart' as excel;
+import 'package:excel_ce/excel_ce.dart' as excel;
 import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/department.dart';
 import 'package:phakphum_calendar/domain/entities/employee.dart';
