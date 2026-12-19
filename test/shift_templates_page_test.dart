@@ -105,14 +105,14 @@ void main() {
         ConfigurationDocumentRevision(
           version: 2,
           schemaVersion: 1,
-          payload: {'templates': [remoteTemplate.toJson()]},
+          payload: {'templates': ['remote-template']},
           actorUserId: 'owner-2',
           createdAt: '2026-12-02T10:00:00Z',
         ),
         ConfigurationDocumentRevision(
           version: 1,
           schemaVersion: 1,
-          payload: {'templates': [localTemplate.toJson()]},
+          payload: {'templates': ['local-template']},
           actorUserId: 'owner-1',
           createdAt: '2026-12-01T10:00:00Z',
         ),
