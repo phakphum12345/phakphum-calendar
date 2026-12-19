@@ -54,6 +54,82 @@ class _MemoryTemplateCatalogRepository
 }
 
 void main() {
+  testWidgets(
+    'review page remains responsive and announces selection and validation status',
+    (tester) async {
+      final report = MonthlyRosterParseReport(
+        sections: const [],
+        warnings: const [],
+        sourceSheetCount: 0,
+        sourceFingerprint: 'sha256:review-responsive',
+      );
+      final session = const GridRosterReviewSessionBuilder().build(
+        report: report,
+        employees: const [],
+        shiftTemplates: const [],
+        sourceFingerprint: 'sha256:review-responsive',
+        targetScheduleId: 'schedule-responsive',
+        targetScheduleRevision: 'absent:schedule-responsive',
+      );
+      final workflow = GridRosterImportWorkflow(
+        scheduleRepository: _UnusedScheduleRepository(),
+        journal: GridRosterBundleJournal(store: _MemoryStore()),
+      );
+
+      Widget buildPage() => MaterialApp(
+        home: GridRosterReviewPage(
+          workflow: workflow,
+          contextSnapshot: GridRosterImportReviewContext(
+            session: session,
+            targetSchedule: Schedule(
+              id: 'schedule-responsive',
+              name: 'Responsive review',
+            ),
+            targetExisted: false,
+          ),
+          employees: const [],
+          shiftTemplates: const [],
+        ),
+      );
+
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      for (final size in const [
+        Size(360, 800),
+        Size(768, 1024),
+        Size(1440, 900),
+      ]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        await tester.pumpWidget(buildPage());
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final commitButton = find.text('ยืนยันรายการที่เลือกและบันทึก');
+        expect(commitButton, findsOneWidget);
+        final buttonRect = tester.getRect(commitButton);
+        expect(buttonRect.left, greaterThanOrEqualTo(0));
+        expect(buttonRect.right, lessThanOrEqualTo(size.width));
+        expect(buttonRect.bottom, lessThanOrEqualTo(size.height));
+        expect(
+          find.bySemanticsLabel('รายการที่เลือกนำเข้า 0 จาก 0 รายการ'),
+          findsOneWidget,
+        );
+      }
+
+      await tester.tap(find.text('ยืนยันรายการที่เลือกและบันทึก'));
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel('กรุณาระบุผู้ตรวจสอบก่อนบันทึก'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('failed region split preserves the existing review decisions', (
     tester,
   ) async {
