@@ -733,6 +733,13 @@ class GridRosterImportProvenance {
       final context = section.contextSnapshot;
       if (contextIsolationEnabled &&
           assignment.reviewDecision == GridRosterReviewDecision.include &&
+          assignment.assignmentDate == null) {
+        throw ArgumentError(
+          'Included assignments under context isolation require an explicit assignment date.',
+        );
+      }
+      if (contextIsolationEnabled &&
+          assignment.reviewDecision == GridRosterReviewDecision.include &&
           context == null) {
         throw ArgumentError(
           'Included assignments under context isolation require a persisted section context snapshot.',
