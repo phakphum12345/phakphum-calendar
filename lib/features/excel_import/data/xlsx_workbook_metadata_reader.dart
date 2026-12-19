@@ -165,6 +165,7 @@ class XlsxWorkbookMetadataReader {
   static const _maxTotalDecodedImagePixels = 24 * 1024 * 1024;
   static const _maxImageExpansionRatio = 200;
   static const _maxTotalNormalizedMediaBytes = 32 * 1024 * 1024;
+  static const _maxImageFrames = 500;
   static const _relationshipNamespace =
       'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   static const _packageRelationshipNamespace =
@@ -632,14 +633,29 @@ class XlsxWorkbookMetadataReader {
         continue;
       }
 
-      final img.Image? decoded;
+      img.Image? decoded;
+      var frameCount = 0;
       try {
-        // Decode only the first frame. The default decoder expands every frame
-        // of animated GIF/APNG inputs, which can exceed the pixel budget even
-        // when the declared canvas dimensions are within bounds.
-        decoded = img.decodeImage(imageBytes, frame: 0);
+        // Inspect frame metadata before decoding pixels. Passing frame: 0 to
+        // decodeImage returns a single static frame, so its Image object no
+        // longer tells us whether the source was animated or multi-page.
+        final decoder = img.findDecoderForData(imageBytes);
+        if (decoder == null || decoder.startDecode(imageBytes) == null) {
+          throw const FormatException('Unsupported or malformed image data.');
+        }
+        frameCount = decoder.numFrames();
+        if (frameCount < 1 || frameCount > _maxImageFrames) {
+          throw StateError(
+            'Image frame count $frameCount exceeds the supported range.',
+          );
+        }
+        // Decode only the first frame. Never call decode() without a frame,
+        // because that expands every frame of GIF/APNG/WebP animations.
+        decoded = decoder.decodeFrame(0);
       } on Object {
-        warnings.add('ไม่สกัด embedded media $partName เพราะ image decoder ปฏิเสธข้อมูล');
+        warnings.add(
+          'ไม่สกัด embedded media $partName เพราะ image decoder ปฏิเสธข้อมูลหรือ frame count เกินขีดจำกัด',
+        );
         continue;
       }
       if (decoded == null ||
@@ -652,14 +668,15 @@ class XlsxWorkbookMetadataReader {
       }
 
       Uint8List? firstFramePngBytes;
-      // The decoder identifies GIF, APNG and animated WebP by frame type.
-      // Only animation sequences need a static first-frame snapshot.
-      if (decoded.frameType == img.FrameType.animation && decoded.hasAnimation) {
+      if (frameCount > 1) {
+        warnings.add(
+          'embedded media $partName มี $frameCount frames/pages; ใช้เฉพาะเฟรม/หน้าแรกสำหรับ OCR และพรีวิว โดยเก็บ bytes ต้นฉบับและ hash ไว้',
+        );
         try {
           firstFramePngBytes = Uint8List.fromList(img.encodePng(decoded));
         } on Object {
           warnings.add(
-            'ไม่สกัด embedded media $partName เพราะสร้างภาพนิ่งจากเฟรมแรกของ GIF ไม่สำเร็จ',
+            'ไม่สกัด embedded media $partName เพราะสร้าง PNG จากเฟรม/หน้าแรกไม่สำเร็จ',
           );
           continue;
         }
@@ -667,7 +684,7 @@ class XlsxWorkbookMetadataReader {
             totalNormalizedMediaBytes + firstFramePngBytes.length >
                 _maxTotalNormalizedMediaBytes) {
           warnings.add(
-            'ไม่สกัด embedded media $partName เพราะภาพนิ่งจาก GIF เกิน normalized media byte budget',
+            'ไม่สกัด embedded media $partName เพราะ PNG เฟรม/หน้าแรกเกิน normalized media byte budget',
           );
           continue;
         }
