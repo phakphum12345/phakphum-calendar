@@ -32,7 +32,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  archive: ^3.6.1
+  archive: 4.1.0
   excel: ^4.0.6
   xml: ^6.6.1
   # 11.0.2 does not compile its Kotlin Android implementation under AGP 9.
@@ -56,7 +56,7 @@ dependencies:
   intl: ^0.20.2
   pdf: ^3.11.3
   printing: ^5.14.2
-  pdfrx: 2.4.5
+  pdfrx: 2.4.8
   url_launcher: 6.3.2
   image_picker: ^1.2.3
   ios_vision_ocr:
