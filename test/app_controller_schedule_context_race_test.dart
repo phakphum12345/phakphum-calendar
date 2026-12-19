@@ -248,6 +248,51 @@ void main() {
   );
 
 
+
+  test(
+    'retries a failed identity context load without requesting OAuth scopes again',
+    () async {
+      final auth = _ControllableGoogleAuthService();
+      final backend = _DelayedBackendScheduleRepository();
+      final controller = AppDependencies(
+        googleAuthService: auth,
+        scheduleRepository: backend,
+      ).createAppController();
+      addTearDown(() {
+        controller.dispose();
+        backend.close();
+      });
+
+      await controller.initialize();
+      backend
+        ..delayNextAccountRead = true
+        ..failAccountRead = true;
+      auth.signInAs('account-retry');
+      await backend.accountReadStarted.future.timeout(
+        const Duration(seconds: 5),
+      );
+      backend.releaseAccountRead();
+      await backend.accountReadFinished.future.timeout(
+        const Duration(seconds: 5),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(controller.identityContextReady, isFalse);
+      expect(controller.identityContextLoading, isFalse);
+
+      backend
+        ..failAccountRead = false
+        ..nextAccountScheduleName = 'Recovered account schedule';
+      await controller.retryIdentityContextLoad();
+
+      expect(controller.identityContextReady, isTrue);
+      expect(controller.identityContextLoading, isFalse);
+      expect(controller.canonicalSchedule.name, 'Recovered account schedule');
+      expect(controller.error, isNull);
+    },
+  );
+
+
   test(
     'discards a delayed Schedule read when a newer account context wins',
     () async {
