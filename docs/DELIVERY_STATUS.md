@@ -175,3 +175,11 @@ The following is an exact-head CI/review snapshot, not a release acceptance stat
 - #444 exact head `d17dd57fbb7b65b4984115a29c8723153bc08f72`: 13/13 runs queued or pending.
 - #442 exact head `e5e004248df4af15ffabb0a1e4653521390fa88f`: responsive semantics matcher repair committed; 13/13 runs queued or pending.
 - Issue #417 now explicitly records that #444 does not yet extract image bytes for OCR or prove the original-workbook-to-journal path. Issue #422 records that #445 does not yet cover employees/templates/config/pay, multi-device/cloud sync, or migration UI.
+
+## Queue refresh — 2026-12-19
+
+- #440: 12/13 exact-head workflows succeeded, including Pull Request Gate and Auto Detect CI. Dependency Security remains queued; do not merge until it is terminal success.
+- #441: 10/13 succeeded; Pull Request Gate is in progress, Auto Detect CI and Dependency Security are queued.
+- #442, #444 and #445 each have 13/13 exact-head runs queued/pending; no pass can be inferred.
+- #443 previous docs head `629136fc65e5b97e09a3ad5fbcc56b29c8ba45c4` had four queued/pending workflows; this update triggers a fresh docs head and validation.
+- #415 remains blocked by 14 `action_required` workflow conclusions; no job has run.
