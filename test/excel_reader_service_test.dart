@@ -169,7 +169,10 @@ void main() {
     final rows = service.readWorksheetForImport(worksheet);
 
     expect(worksheet.mergedRanges, hasLength(2));
-    expect(worksheet.mergedRanges.map((range) => range.rangeA1), ['A1:B1', 'C3:D4']);
+    expect(
+      worksheet.mergedRanges.map((range) => range.rangeA1),
+      ['A1:B1', 'C3:D4'],
+    );
     expect(worksheet.mergedRanges.first.startRowIndex, 0);
     expect(worksheet.mergedRanges.first.startColumnIndex, 0);
     expect(worksheet.mergedRanges.first.endRowIndex, 0);
