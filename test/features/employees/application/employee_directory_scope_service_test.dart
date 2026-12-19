@@ -13,6 +13,7 @@ void main() {
   late _MemoryEmployeeRepository organization;
   late String? owner;
   late List<OrganizationMembership> memberships;
+  late List<OrganizationMember> organizationMembers;
   late EmployeeDirectoryScopeService service;
 
   setUp(() {
@@ -20,6 +21,20 @@ void main() {
     personal = _MemoryEmployeeRepository([_employee('personal-1')]);
     organization = _MemoryEmployeeRepository([_employee('org-1')]);
     memberships = [_membership('org-1')];
+    organizationMembers = [
+      const OrganizationMember(
+        userId: 'user-1',
+        name: 'Example Employee',
+        email: 'employee@example.com',
+        employeeId: 'org-1',
+        role: 'staff',
+        status: 'active',
+        departmentId: 'organization-department-uuid',
+        departmentCode: 'RAD',
+        departmentName: 'Radiology',
+        departmentIsActive: true,
+      ),
+    ];
     service = EmployeeDirectoryScopeService(
       personalRepository: personal,
       membershipsProvider: () async => memberships,
@@ -28,6 +43,10 @@ void main() {
         return organization;
       },
       ownerNamespaceProvider: () => owner,
+      organizationMembersProvider: (id) async {
+        expect(id, 'org-1');
+        return organizationMembers;
+      },
     );
   });
 
@@ -53,7 +72,160 @@ void main() {
         (result as Success<EmployeeDirectoryScopeSnapshot>).value;
     expect(snapshot.organizationId, 'org-1');
     expect(snapshot.employees.map((item) => item.id), ['org-1']);
+    expect(
+      snapshot.employees.single.organizationDepartmentId,
+      'organization-department-uuid',
+    );
+    expect(
+      snapshot.employees.single.departmentScopeId,
+      'organization-department-uuid',
+    );
+    expect(snapshot.employees.single.organizationDepartmentCode, 'RAD');
+    expect(snapshot.employees.single.organizationDepartmentIsActive, true);
     expect(personal.readCount, 0);
+    expect(organization.readCount, 1);
+  });
+
+  test('does not attach a department when employee identity is ambiguous', () async {
+    service.selectOrganization('org-1');
+    organization.employees = [
+      _employee('org-a', code: 'DUPLICATE'),
+      _employee('org-b', code: 'DUPLICATE'),
+    ];
+    organizationMembers = [
+      const OrganizationMember(
+        userId: 'user-1',
+        name: 'Member',
+        email: 'member@example.com',
+        employeeId: 'DUPLICATE',
+        role: 'staff',
+        status: 'active',
+        departmentId: 'server-department',
+        departmentCode: 'RAD',
+        departmentName: 'Radiology',
+        departmentIsActive: true,
+      ),
+    ];
+
+    final result = await service.loadSnapshot(activeOnly: false);
+    final snapshot =
+        (result as Success<EmployeeDirectoryScopeSnapshot>).value;
+
+    expect(
+      snapshot.employees.map((item) => item.organizationDepartmentId),
+      [null, null],
+    );
+  });
+
+  test('does not attach a department when membership employee IDs are ambiguous', () async {
+    service.selectOrganization('org-1');
+    organizationMembers = [
+      const OrganizationMember(
+        userId: 'user-1',
+        name: 'First member',
+        email: 'first@example.com',
+        employeeId: 'org-1',
+        role: 'staff',
+        status: 'active',
+        departmentId: 'department-one',
+        departmentCode: 'D1',
+        departmentName: 'One',
+        departmentIsActive: true,
+      ),
+      const OrganizationMember(
+        userId: 'user-2',
+        name: 'Second member',
+        email: 'second@example.com',
+        employeeId: 'org-1',
+        role: 'staff',
+        status: 'active',
+        departmentId: 'department-two',
+        departmentCode: 'D2',
+        departmentName: 'Two',
+        departmentIsActive: true,
+      ),
+    ];
+
+    final result = await service.loadSnapshot();
+    final snapshot =
+        (result as Success<EmployeeDirectoryScopeSnapshot>).value;
+
+    expect(snapshot.employees.single.organizationDepartmentId, isNull);
+    expect(snapshot.employees.single.departmentScopeId, 'd1');
+  });
+
+  test('organization department changes invalidate an open review snapshot', () async {
+    service.selectOrganization('org-1');
+    final loaded = await service.loadSnapshot(activeOnly: false);
+    final snapshot =
+        (loaded as Success<EmployeeDirectoryScopeSnapshot>).value;
+    organizationMembers = [
+      const OrganizationMember(
+        userId: 'user-1',
+        name: 'Example Employee',
+        email: 'employee@example.com',
+        employeeId: 'org-1',
+        role: 'staff',
+        status: 'active',
+        departmentId: 'department-changed',
+        departmentCode: 'RAD',
+        departmentName: 'Radiology',
+        departmentIsActive: true,
+      ),
+    ];
+
+    final valid = await service.validateReviewSelection(
+      snapshot: snapshot,
+      selectedEmployeeIds: {'org-1'},
+    );
+
+    expect(valid, isFalse);
+  });
+
+  test('retains an archived department mapping for historical review', () async {
+    service.selectOrganization('org-1');
+    organizationMembers = [
+      const OrganizationMember(
+        userId: 'user-1',
+        name: 'Example Employee',
+        email: 'employee@example.com',
+        employeeId: 'org-1',
+        role: 'staff',
+        status: 'active',
+        departmentId: 'archived-department',
+        departmentCode: 'OLD',
+        departmentName: 'Old Department',
+        departmentIsActive: false,
+      ),
+    ];
+
+    final loaded = await service.loadSnapshot(activeOnly: false);
+    final snapshot =
+        (loaded as Success<EmployeeDirectoryScopeSnapshot>).value;
+
+    expect(snapshot.employees.single.organizationDepartmentId, 'archived-department');
+    expect(snapshot.employees.single.organizationDepartmentName, 'Old Department');
+    expect(snapshot.employees.single.organizationDepartmentIsActive, isFalse);
+  });
+
+  test('fails closed when account changes during organization member mapping', () async {
+    final gate = Completer<List<OrganizationMember>>();
+    service = EmployeeDirectoryScopeService(
+      personalRepository: personal,
+      membershipsProvider: () async => memberships,
+      organizationRepositoryFactory: (_) => organization,
+      ownerNamespaceProvider: () => owner,
+      organizationMembersProvider: (_) => gate.future,
+    )..selectOrganization('org-1');
+
+    final pending = service.loadSnapshot();
+    await Future<void>.delayed(Duration.zero);
+    owner = 'account-2';
+    gate.complete(organizationMembers);
+
+    final result = await pending;
+
+    expect(result, isA<Failure<EmployeeDirectoryScopeSnapshot>>());
     expect(organization.readCount, 1);
   });
 
@@ -185,10 +357,11 @@ OrganizationMembership _membership(String id) => OrganizationMembership(
 Employee _employee(
   String id, {
   String name = 'Example Employee',
+  String? code,
   bool active = true,
 }) => Employee(
   id: id,
-  employeeCode: id,
+  employeeCode: code ?? id,
   firstName: name,
   lastName: 'Surname',
   nickname: name,
