@@ -10,6 +10,7 @@ import 'package:phakphum_calendar/features/history/infrastructure/in_memory_sync
 
 class FlakyCalendarGateway implements CalendarSyncGateway {
   int insertAttempts = 0;
+  final events = <ManagedCalendarEvent>[];
 
   @override
   Future<void> delete({
@@ -23,13 +24,15 @@ class FlakyCalendarGateway implements CalendarSyncGateway {
     if (insertAttempts == 1) {
       throw StateError('temporary failure');
     }
-    return ManagedCalendarEvent(
+    final event = ManagedCalendarEvent(
       eventId: 'event-1',
       syncId: command.syncId,
       title: command.title,
       start: command.start,
       end: command.end,
     );
+    events.add(event);
+    return event;
   }
 
   @override
@@ -37,7 +40,12 @@ class FlakyCalendarGateway implements CalendarSyncGateway {
     required DateTime timeMin,
     required DateTime timeMax,
     String calendarId = 'primary',
-  }) async => const [];
+  }) async => events
+      .where(
+        (event) =>
+            event.start.isBefore(timeMax) && event.end.isAfter(timeMin),
+      )
+      .toList(growable: false);
 
   @override
   Future<ManagedCalendarEvent> update({
@@ -177,6 +185,41 @@ class ReadBackCalendarGateway implements CalendarSyncGateway {
 }
 
 void main() {
+  test('blocks inserts before provider calls when read-back evidence is incomplete',
+      () async {
+    final gateway = ReadBackCalendarGateway();
+    final history = InMemorySyncHistoryRepository();
+    final executor = ResilientCalendarSyncExecutor(
+      gateway: gateway,
+      historyRepository: history,
+    );
+    final start = DateTime(2026, 12, 9, 8);
+    final end = DateTime(2026, 12, 9, 16);
+    final command = CalendarSyncCommand(
+      syncId: 'sync-missing-readback',
+      title: 'ER เช้า',
+      start: start,
+      end: end,
+    );
+
+    final result = await executor.execute(
+      CalendarSyncPlan(
+        inserts: [command],
+        updates: const [],
+        deletes: const [],
+        scheduleId: 'schedule-missing-readback',
+        // Deliberately omit both the time window and expected command map.
+      ),
+    );
+
+    expect(result.hasFailures, isTrue);
+    expect(result.operations.single.type, CalendarSyncOperationType.verify);
+    expect(result.operations.single.message, contains('blocked before provider writes'));
+    expect(gateway.events, isEmpty);
+    expect(result.historyEntry.status, SyncHistoryStatus.failure);
+    expect(result.historyEntry.failed, 1);
+  });
+
   test('blocks updates when the provider cannot enforce ETag preconditions', () async {
     final gateway = ReadBackCalendarGateway();
     final start = DateTime(2026, 12, 9, 8);
@@ -256,6 +299,8 @@ void main() {
             calendarId: 'primary',
             expectedEtag: 'etag-v1',
             expectedSyncId: 'sync-1',
+            expectedStart: start,
+            expectedEnd: end,
           ),
         ],
         timeMin: start.subtract(const Duration(days: 1)),
@@ -396,18 +441,20 @@ void main() {
     final start = DateTime(2026, 8, 4, 8);
     final end = DateTime(2026, 8, 4, 16);
 
+    final command = CalendarSyncCommand(
+      syncId: 'sync-1',
+      title: 'ER เช้า',
+      start: start,
+      end: end,
+    );
     final result = await executor.execute(
       CalendarSyncPlan(
-        inserts: [
-          CalendarSyncCommand(
-            syncId: 'sync-1',
-            title: 'ER เช้า',
-            start: start,
-            end: end,
-          ),
-        ],
+        inserts: [command],
         updates: const [],
         deletes: const [],
+        timeMin: start.subtract(const Duration(hours: 1)),
+        timeMax: end.add(const Duration(hours: 1)),
+        expectedCommandsBySyncId: {command.syncId: command},
       ),
     );
 
@@ -430,18 +477,20 @@ void main() {
       final start = DateTime(2026, 11, 20, 8);
       final end = DateTime(2026, 11, 20, 16);
 
+      final command = CalendarSyncCommand(
+        syncId: 'sync-ambiguous-1',
+        title: 'ER เช้า',
+        start: start,
+        end: end,
+      );
       final result = await executor.execute(
         CalendarSyncPlan(
-          inserts: [
-            CalendarSyncCommand(
-              syncId: 'sync-ambiguous-1',
-              title: 'ER เช้า',
-              start: start,
-              end: end,
-            ),
-          ],
+          inserts: [command],
           updates: const [],
           deletes: const [],
+          timeMin: start.subtract(const Duration(hours: 1)),
+          timeMax: end.add(const Duration(hours: 1)),
+          expectedCommandsBySyncId: {command.syncId: command},
         ),
       );
 
@@ -466,18 +515,20 @@ void main() {
       final start = DateTime(2026, 11, 20, 8);
       final end = DateTime(2026, 11, 20, 16);
 
+      final command = CalendarSyncCommand(
+        syncId: 'sync-ambiguous-unknown',
+        title: 'ER เช้า',
+        start: start,
+        end: end,
+      );
       final result = await executor.execute(
         CalendarSyncPlan(
-          inserts: [
-            CalendarSyncCommand(
-              syncId: 'sync-ambiguous-unknown',
-              title: 'ER เช้า',
-              start: start,
-              end: end,
-            ),
-          ],
+          inserts: [command],
           updates: const [],
           deletes: const [],
+          timeMin: start.subtract(const Duration(hours: 1)),
+          timeMax: end.add(const Duration(hours: 1)),
+          expectedCommandsBySyncId: {command.syncId: command},
         ),
       );
 
