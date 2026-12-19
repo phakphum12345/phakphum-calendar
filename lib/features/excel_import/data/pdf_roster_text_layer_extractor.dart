@@ -248,7 +248,7 @@ class PdfrxPdfRosterTextLayerExtractor
         }
       }
     } finally {
-      await document.dispose();
+      document.dispose();
     }
 
     return PdfRosterTextLayerExtraction(pages: pages, warnings: warnings);
