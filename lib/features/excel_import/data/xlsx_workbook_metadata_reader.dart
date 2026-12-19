@@ -25,6 +25,32 @@ class XlsxWorksheetMetadata {
 
 enum XlsxNumberFormatKind { number, date, time, elapsedTime, dateTime, unknown }
 
+class _XlsxNumberFormatDescriptor {
+  const _XlsxNumberFormatDescriptor(
+    this.sectionKinds, {
+    this.hasConditionalSections = false,
+  });
+
+  final List<XlsxNumberFormatKind> sectionKinds;
+  final bool hasConditionalSections;
+
+  XlsxNumberFormatKind kindForNumericValue(num value) {
+    if (!value.isFinite ||
+        hasConditionalSections ||
+        sectionKinds.isEmpty ||
+        sectionKinds.length > 4) {
+      return XlsxNumberFormatKind.unknown;
+    }
+    if (sectionKinds.length == 1) return sectionKinds.first;
+    if (sectionKinds.length == 2) {
+      return sectionKinds[value < 0 ? 1 : 0];
+    }
+    // Excel numeric sections are positive; negative; zero. A fourth section
+    // applies to text values and is not used for numeric formula caches.
+    return sectionKinds[value > 0 ? 0 : value < 0 ? 1 : 2];
+  }
+}
+
 class XlsxFormulaCellMetadata {
   const XlsxFormulaCellMetadata({
     required this.formula,
@@ -250,7 +276,7 @@ class XlsxWorkbookMetadataReader {
       final threadedComments = <XlsxThreadedCommentSummary>[];
       final cellNotes = <XlsxCellNoteSummary>[];
       final referencedDrawingParts = <String>{};
-      final numberFormatKindsByStyleIndex = _readNumberFormatKindsByStyleIndex(entries);
+      final numberFormatMetadataByStyleIndex = _readNumberFormatMetadataByStyleIndex(entries);
       final sharedStrings = _readSharedStrings(entries, warnings);
       final relationships = _readWorksheetRelationships(entries, warnings);
       final worksheets = <String, XlsxWorksheetMetadata>{};
@@ -349,7 +375,7 @@ class XlsxWorkbookMetadataReader {
           final formulaCells = _readFormulaCells(
             document,
             sharedStrings,
-            numberFormatKindsByStyleIndex,
+            numberFormatMetadataByStyleIndex,
             date1904,
             warnings,
             name,
@@ -931,9 +957,8 @@ class XlsxWorkbookMetadataReader {
 
 
 
-  Map<int, XlsxNumberFormatKind>? _readNumberFormatKindsByStyleIndex(
-    Map<String, String> entries,
-  ) {
+  Map<int, _XlsxNumberFormatDescriptor>?
+      _readNumberFormatMetadataByStyleIndex(Map<String, String> entries) {
     final xml = entries['xl/styles.xml'];
     if (xml == null) return null;
     const builtInDateFormatIds = {
@@ -956,28 +981,40 @@ class XlsxWorkbookMetadataReader {
       if (cellXfs.length != 1) return null;
       final formats = _elements(cellXfs.single, 'xf').toList();
       if (formats.isEmpty) return null;
-      final kinds = <int, XlsxNumberFormatKind>{};
+      final metadata = <int, _XlsxNumberFormatDescriptor>{};
       for (var index = 0; index < formats.length; index++) {
         final rawId = formats[index].getAttribute('numFmtId');
         final id = rawId == null ? 0 : int.tryParse(rawId);
         if (id == null) return null;
         if (customFormats.containsKey(id)) {
-          kinds[index] = _classifyCustomNumberFormat(customFormats[id]!);
+          metadata[index] = _parseCustomNumberFormat(customFormats[id]!);
         } else if (id >= 164) {
-          kinds[index] = XlsxNumberFormatKind.unknown;
+          metadata[index] = const _XlsxNumberFormatDescriptor([
+            XlsxNumberFormatKind.unknown,
+          ]);
         } else if (id == 22) {
-          kinds[index] = XlsxNumberFormatKind.dateTime;
+          metadata[index] = const _XlsxNumberFormatDescriptor([
+            XlsxNumberFormatKind.dateTime,
+          ]);
         } else if (builtInDateFormatIds.contains(id)) {
-          kinds[index] = XlsxNumberFormatKind.date;
+          metadata[index] = const _XlsxNumberFormatDescriptor([
+            XlsxNumberFormatKind.date,
+          ]);
         } else if (builtInTimeFormatIds.contains(id)) {
-          kinds[index] = XlsxNumberFormatKind.time;
+          metadata[index] = const _XlsxNumberFormatDescriptor([
+            XlsxNumberFormatKind.time,
+          ]);
         } else if (builtInElapsedTimeFormatIds.contains(id)) {
-          kinds[index] = XlsxNumberFormatKind.elapsedTime;
+          metadata[index] = const _XlsxNumberFormatDescriptor([
+            XlsxNumberFormatKind.elapsedTime,
+          ]);
         } else {
-          kinds[index] = XlsxNumberFormatKind.number;
+          metadata[index] = const _XlsxNumberFormatDescriptor([
+            XlsxNumberFormatKind.number,
+          ]);
         }
       }
-      return Map.unmodifiable(kinds);
+      return Map.unmodifiable(metadata);
     } on Object {
       return null;
     }
@@ -1020,48 +1057,67 @@ class XlsxWorkbookMetadataReader {
     }
     if (inQuotedLiteral || escaped) return null;
     sections.add(current.toString());
-    return sections.take(3).toList(growable: false);
+    if (sections.length > 4) return null;
+    return sections;
   }
 
-  XlsxNumberFormatKind _classifyCustomNumberFormat(String formatCode) {
+  _XlsxNumberFormatDescriptor _parseCustomNumberFormat(
+    String formatCode,
+  ) {
     final sections = _splitNumberFormatSections(formatCode);
-    if (sections == null) return XlsxNumberFormatKind.unknown;
-    for (final section in sections) {
-      final withoutQuotedLiterals = section.replaceAll(
-        RegExp(r'"(?:[^"]|"")*"'),
-        '',
-      );
-      final hasElapsedTime = RegExp(
-        r'\[(?:h+|m+|s+)\]',
-        caseSensitive: false,
-      ).hasMatch(withoutQuotedLiterals);
-      final normalized = withoutQuotedLiterals
-          .replaceAll(RegExp(r'\\.'), '')
-          .replaceAll(RegExp(r'[_*].'), '')
-          .replaceAll(RegExp(r'\[[^\]]*\]'), '')
-          .toLowerCase();
-      final hasAmPm = RegExp(r'am/pm|a/p').hasMatch(normalized);
-      final hasYearOrDay = RegExp(r'[yd]').hasMatch(normalized);
-      final hasHour = RegExp(r'h+').hasMatch(normalized);
-      final hasSecond = RegExp(r's+').hasMatch(normalized);
-      final hasMonthToken = RegExp(r'm+').hasMatch(normalized);
-      final hasColon = normalized.contains(':');
-      final monthIsMinute = hasHour ||
-          hasSecond ||
-          hasElapsedTime ||
-          hasAmPm ||
-          (hasColon && !hasYearOrDay);
-      final hasDate = hasYearOrDay || (hasMonthToken && !monthIsMinute);
-      final hasTime = hasHour ||
-          hasSecond ||
-          hasElapsedTime ||
-          hasAmPm ||
-          (hasMonthToken && monthIsMinute);
-      if (hasDate && hasTime) return XlsxNumberFormatKind.dateTime;
-      if (hasDate) return XlsxNumberFormatKind.date;
-      if (hasElapsedTime) return XlsxNumberFormatKind.elapsedTime;
-      if (hasTime) return XlsxNumberFormatKind.time;
+    if (sections == null) {
+      return const _XlsxNumberFormatDescriptor([
+        XlsxNumberFormatKind.unknown,
+      ]);
     }
+    // Conditional format sections ([>=100], [<0], etc.) need the full Excel
+    // condition evaluator. Until implemented, fail closed instead of guessing.
+    final hasConditions = RegExp(
+      r'\[(?:<=|>=|<>|=|<|>)[^\]]+\]',
+    ).hasMatch(formatCode);
+    return _XlsxNumberFormatDescriptor(
+      List.unmodifiable(
+        sections.map(_classifyCustomNumberFormatSection),
+      ),
+      hasConditionalSections: hasConditions,
+    );
+  }
+
+  XlsxNumberFormatKind _classifyCustomNumberFormatSection(String section) {
+    final withoutQuotedLiterals = section.replaceAll(
+      RegExp(r'"(?:[^"]|"")*"'),
+      '',
+    );
+    final hasElapsedTime = RegExp(
+      r'\[(?:h+|m+|s+)\]',
+      caseSensitive: false,
+    ).hasMatch(withoutQuotedLiterals);
+    final normalized = withoutQuotedLiterals
+        .replaceAll(RegExp(r'\\.'), '')
+        .replaceAll(RegExp(r'[_*].'), '')
+        .replaceAll(RegExp(r'\[[^\]]*\]'), '')
+        .toLowerCase();
+    final hasAmPm = RegExp(r'am/pm|a/p').hasMatch(normalized);
+    final hasYearOrDay = RegExp(r'[yd]').hasMatch(normalized);
+    final hasHour = RegExp(r'h+').hasMatch(normalized);
+    final hasSecond = RegExp(r's+').hasMatch(normalized);
+    final hasMonthToken = RegExp(r'm+').hasMatch(normalized);
+    final hasColon = normalized.contains(':');
+    final monthIsMinute = hasHour ||
+        hasSecond ||
+        hasElapsedTime ||
+        hasAmPm ||
+        (hasColon && !hasYearOrDay);
+    final hasDate = hasYearOrDay || (hasMonthToken && !monthIsMinute);
+    final hasTime = hasHour ||
+        hasSecond ||
+        hasElapsedTime ||
+        hasAmPm ||
+        (hasMonthToken && monthIsMinute);
+    if (hasDate && hasTime) return XlsxNumberFormatKind.dateTime;
+    if (hasDate) return XlsxNumberFormatKind.date;
+    if (hasElapsedTime) return XlsxNumberFormatKind.elapsedTime;
+    if (hasTime) return XlsxNumberFormatKind.time;
     return XlsxNumberFormatKind.number;
   }
 
@@ -1078,7 +1134,7 @@ class XlsxWorkbookMetadataReader {
   Map<String, XlsxFormulaCellMetadata> _readFormulaCells(
     XmlDocument document,
     Map<String, String> sharedStrings,
-    Map<int, XlsxNumberFormatKind>? numberFormatKindsByStyleIndex,
+    Map<int, _XlsxNumberFormatDescriptor>? numberFormatMetadataByStyleIndex,
     bool? date1904,
     List<String> warnings,
     String worksheetName,
@@ -1094,15 +1150,11 @@ class XlsxWorkbookMetadataReader {
       final styleIndex = rawStyleIndex == null
           ? 0
           : int.tryParse(rawStyleIndex);
-      final numberFormatKind = styleIndex == null
-          ? XlsxNumberFormatKind.unknown
-          : numberFormatKindsByStyleIndex?[styleIndex] ??
-                XlsxNumberFormatKind.unknown;
-      final bool? isDateFormatted =
-          numberFormatKind == XlsxNumberFormatKind.unknown
+      final numberFormatMetadata = styleIndex == null
           ? null
-          : numberFormatKind == XlsxNumberFormatKind.date ||
-                numberFormatKind == XlsxNumberFormatKind.dateTime;
+          : numberFormatMetadataByStyleIndex?[styleIndex];
+      var numberFormatKind = XlsxNumberFormatKind.unknown;
+      bool? isDateFormatted;
       Object? cachedValue;
       if (rawCache != null && rawCache.isNotEmpty) {
         switch (cellType) {
@@ -1125,24 +1177,19 @@ class XlsxWorkbookMetadataReader {
           case 'e':
             cachedValue = rawCache;
           case 'd':
-            final parsed = DateTime.tryParse(rawCache);
+            final parsed = _parseIsoDateCachedValue(rawCache);
             if (parsed == null) {
               warnings.add('Worksheet "$worksheetName" formula $address มี ISO date cache ที่ไม่ถูกต้อง');
             } else {
-              // OOXML date-typed values are ISO values, not Excel serials.
-              cachedValue = DateTime.utc(
-                parsed.year,
-                parsed.month,
-                parsed.day,
-                parsed.hour,
-                parsed.minute,
-                parsed.second,
-                parsed.millisecond,
-                parsed.microsecond,
-              );
+              cachedValue = parsed;
             }
           default:
             cachedValue = int.tryParse(rawCache) ?? double.tryParse(rawCache);
+            if (cachedValue is num) {
+              numberFormatKind =
+                  numberFormatMetadata?.kindForNumericValue(cachedValue) ??
+                  XlsxNumberFormatKind.unknown;
+            }
             if (cachedValue is num && !cachedValue.isFinite) {
               warnings.add('Worksheet "$worksheetName" formula $address มี numeric cache ที่ไม่ finite');
               cachedValue = null;
@@ -1199,6 +1246,10 @@ class XlsxWorkbookMetadataReader {
       } else {
         warnings.add('Worksheet "$worksheetName" formula $address ไม่มี cached result; จะไม่ใช้สูตรแทนค่าผลลัพธ์');
       }
+      isDateFormatted = numberFormatKind == XlsxNumberFormatKind.unknown
+          ? null
+          : numberFormatKind == XlsxNumberFormatKind.date ||
+                numberFormatKind == XlsxNumberFormatKind.dateTime;
       result[address] = XlsxFormulaCellMetadata(
         formula: formula,
         cachedValue: cachedValue,
@@ -1208,6 +1259,139 @@ class XlsxWorkbookMetadataReader {
       );
     }
     return result;
+  }
+
+  DateTime? _parseIsoDateCachedValue(String rawValue) {
+    final match = RegExp(
+      r'^(\d{4})-(\d{2})-(\d{2})(?:T.*)?
+    if (!serialDays.isFinite || serialDays < 0) return null;
+    final wholeDays = serialDays.floor();
+    if (date1904) {
+      return DateTime.utc(1904, 1, 1).add(
+        Duration(
+          microseconds:
+              (serialDays * Duration.microsecondsPerDay).round(),
+        ),
+      );
+    }
+    // Excel's 1900 date system includes the fictitious 1900-02-29.
+    // Correct serials before that value, and fail closed for the invalid day.
+    if (wholeDays == 0 || wholeDays == 60) return null;
+    final adjustedSerial = serialDays + (wholeDays < 60 ? 1 : 0);
+    return DateTime.utc(1899, 12, 30).add(
+      Duration(
+        microseconds:
+            (adjustedSerial * Duration.microsecondsPerDay).round(),
+      ),
+    );
+  }
+
+  String? _directChildText(XmlElement parent, String localName) {
+    for (final child in parent.children) {
+      if (child is XmlElement && child.name.local == localName) {
+        return child.innerText;
+      }
+    }
+    return null;
+  }
+
+  Map<String, String> _readWorksheetRelationships(
+    Map<String, String> entries,
+    List<String> warnings,
+  ) {
+    final xml = entries['xl/_rels/workbook.xml.rels'];
+    if (xml == null) {
+      warnings.add(
+        'ไม่พบ workbook relationships; ไม่สามารถยืนยัน hidden row/column ได้',
+      );
+      return const {};
+    }
+
+    final document = XmlDocument.parse(xml);
+    final result = <String, String>{};
+    for (final relationship in _elements(document, 'Relationship')) {
+      if (relationship.name.namespaceUri != _packageRelationshipNamespace) {
+        continue;
+      }
+      final id = relationship.getAttribute('Id');
+      final target = relationship.getAttribute('Target');
+      if (id == null || target == null || id.isEmpty || target.isEmpty) {
+        continue;
+      }
+      result[id] = target;
+    }
+    return result;
+  }
+
+  String? _relationshipId(XmlElement sheet) {
+    for (final attribute in sheet.attributes) {
+      if (attribute.name.local == 'id' &&
+          attribute.name.namespaceUri == _relationshipNamespace) {
+        return attribute.value;
+      }
+    }
+    return null;
+  }
+
+  String _resolveWorksheetTarget(String target) {
+    final source = target.startsWith('/')
+        ? target.substring(1)
+        : target.startsWith('xl/')
+        ? target
+        : 'xl/$target';
+    final parts = <String>[];
+    for (final part in source.split('/')) {
+      if (part.isEmpty || part == '.') continue;
+      if (part == '..') {
+        if (parts.isNotEmpty) parts.removeLast();
+      } else {
+        parts.add(part);
+      }
+    }
+    return parts.join('/');
+  }
+
+  Iterable<XmlElement> _elements(XmlNode root, String localName) sync* {
+    for (final node in root.descendants) {
+      if (node is XmlElement && node.name.local == localName) {
+        yield node;
+      }
+    }
+  }
+
+  bool _isTrue(String? value) => _parseBoolean(value) == true;
+
+  bool? _parseBoolean(String? value) => switch (value?.toLowerCase()) {
+    '1' || 'true' || 'on' => true,
+    '0' || 'false' || 'off' => false,
+    null => false,
+    _ => null,
+  };
+},
+    ).firstMatch(rawValue);
+    if (match == null) return null;
+    final year = int.tryParse(match.group(1)!);
+    final month = int.tryParse(match.group(2)!);
+    final day = int.tryParse(match.group(3)!);
+    if (year == null || month == null || day == null) return null;
+    final calendarDate = DateTime.utc(year, month, day);
+    if (calendarDate.year != year ||
+        calendarDate.month != month ||
+        calendarDate.day != day) {
+      return null;
+    }
+    final parsed = DateTime.tryParse(rawValue);
+    if (parsed == null) return null;
+    return DateTime.utc(
+      parsed.year,
+      parsed.month,
+      parsed.day,
+      parsed.hour,
+      parsed.minute,
+      parsed.second,
+      parsed.millisecond,
+      parsed.microsecond,
+    );
   }
 
   DateTime? _dateTimeFromExcelSerial(double serialDays, bool date1904) {
