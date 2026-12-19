@@ -3842,6 +3842,8 @@ class AppController extends ChangeNotifier implements ControllerState {
           error ??= 'ยังไม่พร้อมนำเข้าหรือบันทึก: โหลดข้อมูลของบัญชีปัจจุบันไม่สำเร็จ กรุณาลองใหม่';
         } else if (
           error?.startsWith('ยังไม่พร้อมนำเข้าหรือบันทึก:') == true ||
+          error?.startsWith('โหลดรูปแบบเวรไม่สำเร็จ:') == true ||
+          error?.startsWith('เตรียมรูปแบบเวรในอุปกรณ์ไม่สำเร็จ:') == true ||
           error?.startsWith('โหลดตารางหลักจาก Backend ไม่สำเร็จ:') == true ||
           error?.startsWith('โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ:') == true ||
           error?.startsWith('โหลดตารางหลักไม่สำเร็จ:') == true
