@@ -131,7 +131,7 @@ void main() {
       'Employee | 03/12/2569 | 04/12/2569\nB Person | D | E',
     );
     await tester.pump();
-    expect(find.textContaining('ระบบจะไม่นำพิกัด OCR เดิม'), findsOneWidget);
+    expect(find.textContaining('ระบบจะไม่นำพิกัด PDF/OCR เดิม'), findsOneWidget);
 
     await tester.tap(find.text('ส่งทุกหน้าเข้าตรวจสอบ Grid'));
     await tester.pumpAndSettle();
