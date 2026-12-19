@@ -193,7 +193,6 @@ class XlsxWorkbookMetadataReader {
           continue;
         }
         final content = entry.content;
-        if (content is! List<int>) continue;
         try {
           entries[entry.name] = utf8.decode(content, allowMalformed: false);
           decodedMetadataEntries++;
