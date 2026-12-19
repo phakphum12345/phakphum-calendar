@@ -6043,8 +6043,8 @@
     },
     {
       "path": "test/pdf_roster_text_layer_extractor_test.dart",
-      "size": 5267,
-      "sha256": "c48825cee4b7f53cd8eff42737b090a181421c8b26316475127b9606d3e2cd1f"
+      "size": 5240,
+      "sha256": "238d356c36c30136907b2887af320680fcb4d71bd5a3b2c7798c5d6926809880"
     },
     {
       "path": "test/plugin_registry_test.dart",
