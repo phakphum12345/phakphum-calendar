@@ -94,7 +94,7 @@ void main() {
         journal: GridRosterBundleJournal(store: _MemoryStore()),
       );
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
+      try {
 
       Future<void> pumpAtWidth(double width) async {
         tester.view.physicalSize = Size(width, 900);
@@ -125,45 +125,48 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await pumpAtWidth(360);
-      expect(
-        find.bySemanticsLabel('หน้าตรวจสอบตารางเวรจากต้นฉบับ'),
-        findsOneWidget,
-      );
-      final summaryFinder = find.bySemanticsLabel(
-        'รายการเวรทั้งหมด 0 รายการ เลือกนำเข้า 0 รายการ',
-      );
-      expect(summaryFinder, findsOneWidget);
-      expect(
-        tester
-            .getSemantics(summaryFinder)
-            .getSemanticsData()
-            .flagsCollection
-            .isLiveRegion,
-        isTrue,
-      );
-      final sectionHeading = find.bySemanticsLabel(
-        RegExp(r'^Accessibility\s+roster$'),
-      );
-      expect(sectionHeading, findsOneWidget);
-      expect(
-        tester
-            .getSemantics(sectionHeading)
-            .getSemanticsData()
-            .flagsCollection
-            .isHeader,
-        isTrue,
-      );
-      expect(tester.takeException(), isNull);
+          await pumpAtWidth(360);
+        expect(
+          find.bySemanticsLabel('หน้าตรวจสอบตารางเวรจากต้นฉบับ'),
+          findsOneWidget,
+        );
+        final summaryFinder = find.bySemanticsLabel(
+          'รายการเวรทั้งหมด 0 รายการ เลือกนำเข้า 0 รายการ',
+        );
+        expect(summaryFinder, findsOneWidget);
+        expect(
+          tester
+              .getSemantics(summaryFinder)
+              .getSemanticsData()
+              .flagsCollection
+              .isLiveRegion,
+          isTrue,
+        );
+        final sectionHeading = find.bySemanticsLabel(
+          RegExp(r'^Accessibility\s+roster$'),
+        );
+        expect(sectionHeading, findsOneWidget);
+        expect(
+          tester
+              .getSemantics(sectionHeading)
+              .getSemanticsData()
+              .flagsCollection
+              .isHeader,
+          isTrue,
+        );
+        expect(tester.takeException(), isNull);
 
-      await pumpAtWidth(1440);
-      expect(
-        tester.getSize(
-          find.byKey(const ValueKey('grid-roster-review-list')),
-        ).width,
-        1120,
-      );
-      expect(tester.takeException(), isNull);
+        await pumpAtWidth(1440);
+        expect(
+          tester.getSize(
+            find.byKey(const ValueKey('grid-roster-review-list')),
+          ).width,
+          1120,
+        );
+        expect(tester.takeException(), isNull);
+      } finally {
+        semantics.dispose();
+      }
     },
   );
 
