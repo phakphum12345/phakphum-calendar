@@ -163,6 +163,12 @@ void main() {
     final worksheet = workbookInfo.worksheets.single;
     final rows = service.readWorksheetForImport(worksheet);
 
+    expect(worksheet.mergedRanges, hasLength(1));
+    expect(worksheet.mergedRanges.single.rangeA1, 'A1:B1');
+    expect(worksheet.mergedRanges.single.startRowIndex, 0);
+    expect(worksheet.mergedRanges.single.startColumnIndex, 0);
+    expect(worksheet.mergedRanges.single.endRowIndex, 0);
+    expect(worksheet.mergedRanges.single.endColumnIndex, 1);
     expect(rows.first.cells, hasLength(2));
     for (final cell in rows.first.cells) {
       expect(cell.isMerged, isTrue);
