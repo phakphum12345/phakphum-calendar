@@ -74,6 +74,23 @@ class CanonicalScheduleBackupRestorePreviewService {
   final ScheduleRepository repository;
   final CanonicalScheduleBackupArtifactCodec artifactCodec;
 
+  /// Exports the persisted canonical Schedule using the shared artifact codec.
+  ///
+  /// Keep export encoding in [CanonicalScheduleBackupService] so backup and
+  /// restore preview workflows cannot drift into separate artifact formats.
+  Future<Result<String>> exportPersistedSchedule(
+    String scheduleId, {
+    DateTime? exportedAtUtc,
+  }) {
+    return CanonicalScheduleBackupService(
+      repository: repository,
+      artifactCodec: artifactCodec,
+    ).exportPersistedSchedule(
+      scheduleId,
+      exportedAtUtc: exportedAtUtc,
+    );
+  }
+
   /// Reads and verifies a restore artifact and returns a destination preview.
   ///
   /// This method never writes to the repository. The preview captures the
