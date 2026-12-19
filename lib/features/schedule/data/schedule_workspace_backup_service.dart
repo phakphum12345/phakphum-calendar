@@ -339,10 +339,26 @@ class ScheduleWorkspaceBackupService {
           continue;
         }
         final verification = await repository.findById(entry.id);
+        final collectionVerification =
+            await (repository as ScheduleCollectionReader).readAll();
+        final verifiedEntries = collectionVerification
+            is Success<List<ScheduleCollectionEntry>>
+            ? collectionVerification.value
+                  .where((item) => item.id == entry.id)
+                  .toList(growable: false)
+            : const <ScheduleCollectionEntry>[];
+        final verifiedTombstone =
+            verifiedEntries.length == 1 ? verifiedEntries.single : null;
         if (verification is Failure<Schedule?> ||
             (verification as Success<Schedule?>).value != null ||
             revisionSource.revisionForAbsentSchedule(entry.id) != null ||
-            revisionSource.currentRevisionFor(entry.id) == null) {
+            revisionSource.currentRevisionFor(entry.id) == null ||
+            collectionVerification is Failure<List<ScheduleCollectionEntry>> ||
+            verifiedTombstone == null ||
+            !verifiedTombstone.isDeleted ||
+            verifiedTombstone.deletedFromRevision != entry.deletedFromRevision ||
+            verifiedTombstone.revision !=
+                revisionSource.currentRevisionFor(entry.id)) {
           outcomes.add(
             ScheduleWorkspaceRestoreItemResult(
               scheduleId: entry.id,
