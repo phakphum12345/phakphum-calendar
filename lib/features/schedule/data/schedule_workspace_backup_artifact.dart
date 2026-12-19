@@ -149,7 +149,7 @@ class ScheduleWorkspaceBackupCodec {
     final entries = <ScheduleWorkspaceBackupEntry>[];
     final normalizedRecords = <Map<String, Object?>>[];
     for (var index = 0; index < sourceRecords.length; index++) {
-      final path = r'$.records[' + index.toString() + ']';
+      final path = '\$.records[$index]';
       final record = _object(sourceRecords[index], path);
       final id = _string(record, 'id', '$path.id');
       final state = _string(record, 'state', '$path.state');
@@ -329,8 +329,8 @@ class ScheduleWorkspaceRestorePreview {
   const ScheduleWorkspaceRestorePreview._({
     required this.artifact,
     required this.items,
-    required this._repository,
-  });
+    required ScheduleRepository repository,
+  }) : _repository = repository;
 
   final ScheduleWorkspaceBackupArtifact artifact;
   final List<ScheduleWorkspaceRestorePreviewItem> items;
