@@ -461,7 +461,7 @@ void main() {
     );
     await boundsGesture.up();
     await tester.pumpAndSettle();
-    expect(find.textContaining('ยืนยันแล้ว: เวร ✓'), findsOneWidget);
+    expect(find.textContaining('กรอบที่ยืนยัน:'), findsOneWidget);
 
     final regionHeading = find.text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)');
     await _dragListUntilTextExists(
@@ -523,7 +523,7 @@ void main() {
       find.textContaining('แยกพื้นที่เป็น 2 Section แล้ว'),
       findsOneWidget,
     );
-    expect(find.textContaining('ยืนยันแล้ว: เวร ✓'), findsNothing);
+    expect(find.textContaining('กรอบที่ยืนยัน:'), findsNothing);
     final replacementLayout = find.text('OCR Layout / Region ของ Section นี้');
     await _dragListUntilTextExists(
       tester,
