@@ -10,7 +10,7 @@
 - PR #458 exact head edfff705406e232b5357222fcb4b90d10e86093e: page-scoped PDFium text extraction with OCR fallback, bounded input/pages/text/fragments and a Linux PDFium integration test. Platform, runtime, format, security, DISKPATH and gate workflows were queued at last poll; no merge or installed-app acceptance.
 - PR #454 exact head 86d11172359a7b94c1219ee431bbefde4e292195: Windows/Linux/Web/Android/Security succeeded, but PR Gate remained in progress and Runtime/Auto Detect queued. No merge until all required checks pass.
 - PR #455 docs refresh current reconciliation-branch head is updated in this checkpoint. No workflow runs had surfaced for the new docs SHA at the last poll; empty/unknown status is not PASS.
-- PR #415 is held/stale and not mergeable; continue only from current-main replacement #458, not the old dependency-heavy branch.
+- PR #415 was closed unmerged as superseded by #458; continue only from the current-main replacement, not the old dependency-heavy branch.
 - New acceptance issue #459 under #420 tracks rotation/CropBox/MediaBox geometry comparison against actual raster output, plus Thai/mixed pages, safe OCR fallback, journal lineage and resource measurements.
 - Product acceptance remains distinct from CI: installed Web/iOS/desktop import, live Calendar account read/write, production Laravel/database tenancy, real push receipt, signed clean-device install and deployed-SHA verification are not claimed here.
 
