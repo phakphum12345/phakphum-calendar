@@ -157,6 +157,7 @@ class ExcelReaderService {
       visibility: metadata.visibility,
       hiddenRowIndexes: metadata.hiddenRowIndexes,
       hiddenColumnIndexes: metadata.hiddenColumnIndexes,
+      drawingAnchors: metadata.drawingAnchors,
     );
   }
 

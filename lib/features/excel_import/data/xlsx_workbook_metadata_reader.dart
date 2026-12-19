@@ -12,6 +12,7 @@ class XlsxWorksheetMetadata {
     this.hiddenColumnIndexes = const [],
     this.formulaCellsByA1 = const {},
     this.cellTypesByA1 = const {},
+    this.drawingAnchors = const [],
   });
 
   final WorksheetVisibility visibility;
@@ -19,6 +20,7 @@ class XlsxWorksheetMetadata {
   final List<int> hiddenColumnIndexes;
   final Map<String, XlsxFormulaCellMetadata> formulaCellsByA1;
   final Map<String, String> cellTypesByA1;
+  final List<WorksheetDrawingAnchorInfo> drawingAnchors;
 }
 
 class XlsxFormulaCellMetadata {
@@ -241,8 +243,8 @@ class XlsxWorkbookMetadataReader {
       final definedNames = _readDefinedNames(workbook, warnings);
       final threadedComments = <XlsxThreadedCommentSummary>[];
       final cellNotes = <XlsxCellNoteSummary>[];
+      final referencedDrawingParts = <String>{};
       final dateStyleIndexes = _readDateStyleIndexes(entries);
-      _addUnsupportedPartWarnings(entries, warnings);
       final sharedStrings = _readSharedStrings(entries, warnings);
       final relationships = _readWorksheetRelationships(entries, warnings);
       final worksheets = <String, XlsxWorksheetMetadata>{};
@@ -278,6 +280,13 @@ class XlsxWorkbookMetadataReader {
         }
 
         final worksheetPath = _resolveWorksheetTarget(target);
+        final drawingAnchors = _readDrawingAnchorSummaries(
+          entries,
+          worksheetPath,
+          name,
+          warnings,
+          referencedDrawingParts,
+        );
         final sheetThreadedComments = _readThreadedCommentSummaries(
           entries,
           worksheetPath,
@@ -316,7 +325,10 @@ class XlsxWorkbookMetadataReader {
         }
         final worksheetXml = entries[worksheetPath];
         if (worksheetXml == null) {
-          worksheets[name] = XlsxWorksheetMetadata(visibility: visibility);
+          worksheets[name] = XlsxWorksheetMetadata(
+            visibility: visibility,
+            drawingAnchors: drawingAnchors,
+          );
           warnings.add(
             'Worksheet "$name" อ่าน XML metadata ไม่ได้จาก $worksheetPath',
           );
@@ -375,9 +387,13 @@ class XlsxWorkbookMetadataReader {
             ),
             formulaCellsByA1: Map.unmodifiable(formulaCells),
             cellTypesByA1: Map.unmodifiable(cellTypes),
+            drawingAnchors: drawingAnchors,
           );
         } on Object {
-          worksheets[name] = XlsxWorksheetMetadata(visibility: visibility);
+          worksheets[name] = XlsxWorksheetMetadata(
+            visibility: visibility,
+            drawingAnchors: drawingAnchors,
+          );
           warnings.add(
             'Worksheet "$name" มี XML metadata ที่อ่านไม่ได้; '
             'สถานะ hidden row/column เป็น unknown',
@@ -385,6 +401,11 @@ class XlsxWorkbookMetadataReader {
         }
       }
 
+      _addUnsupportedPartWarnings(
+        entries,
+        warnings,
+        referencedDrawingParts,
+      );
       return XlsxWorkbookMetadataReadResult(
         worksheets: worksheets,
         date1904: date1904,
@@ -410,6 +431,169 @@ class XlsxWorkbookMetadataReader {
 
 
 
+  List<WorksheetDrawingAnchorInfo> _readDrawingAnchorSummaries(
+    Map<String, String> entries,
+    String worksheetPath,
+    String worksheetName,
+    List<String> warnings,
+    Set<String> referencedDrawingParts,
+  ) {
+    final pathParts = worksheetPath.split('/');
+    final worksheetFileName = pathParts.removeLast();
+    final relationshipsPath =
+        '${pathParts.join('/')}/_rels/$worksheetFileName.rels';
+    final worksheetXml = entries[worksheetPath];
+    if (worksheetXml == null) {
+      warnings.add('Worksheet "$worksheetName" อ่าน XML เพื่อยืนยัน drawing relationship ไม่ได้; anchor evidence คงเป็น unknown');
+      return const [];
+    }
+    final XmlDocument worksheetDocument;
+    try {
+      worksheetDocument = XmlDocument.parse(worksheetXml);
+    } on Object {
+      warnings.add('Worksheet "$worksheetName" มี XML ที่อ่านไม่ได้; ไม่สามารถยืนยัน drawing relationship');
+      return const [];
+    }
+    final drawingElements = worksheetDocument.rootElement.children
+        .whereType<XmlElement>()
+        .where((element) => element.name.local == 'drawing')
+        .toList();
+    if (drawingElements.length != 1) {
+      if (drawingElements.length > 1) {
+        warnings.add('Worksheet "$worksheetName" มี drawing element ซ้ำ; anchor evidence คงเป็น unknown');
+      }
+      return const [];
+    }
+    final relationshipsXml = entries[relationshipsPath];
+    if (relationshipsXml == null) {
+      warnings.add('Worksheet "$worksheetName" มี drawing element แต่ worksheet relationships อ่านไม่ได้; anchor evidence คงเป็น unknown');
+      return const [];
+    }
+    final drawingRelationshipId = _relationshipId(drawingElements.single);
+    if (drawingRelationshipId == null || drawingRelationshipId.isEmpty) {
+      warnings.add('Worksheet "$worksheetName" ไม่มี drawing relationship id ที่ยืนยันได้');
+      return const [];
+    }
+
+    try {
+      final relationshipsDocument = XmlDocument.parse(relationshipsXml);
+      final summaries = <WorksheetDrawingAnchorInfo>[];
+      for (final relationship in _elements(relationshipsDocument, 'Relationship')) {
+        if (relationship.getAttribute('Id') != drawingRelationshipId ||
+            relationship.getAttribute('Type')?.endsWith('/drawing') != true) {
+          continue;
+        }
+        final target = relationship.getAttribute('Target');
+        if (target == null || target.isEmpty) {
+          warnings.add('Worksheet "$worksheetName" มี drawing relationship ที่ไม่มี Target');
+          continue;
+        }
+        final partName = _resolvePackageRelationshipTarget(pathParts.join('/'), target);
+        referencedDrawingParts.add(partName);
+        final xml = entries[partName];
+        if (xml == null) {
+          warnings.add('Worksheet "$worksheetName" อ้าง drawing part $partName ที่อ่านไม่ได้; พิกัด object คงเป็น unknown');
+          continue;
+        }
+        try {
+          final document = XmlDocument.parse(xml);
+          for (final anchor in document.descendants.whereType<XmlElement>()) {
+            final anchorType = anchor.name.local;
+            if (anchorType != 'twoCellAnchor' &&
+                anchorType != 'oneCellAnchor' &&
+                anchorType != 'absoluteAnchor') {
+              continue;
+            }
+            const drawableKinds = {
+              'pic', 'graphicFrame', 'sp', 'cxnSp', 'grpSp', 'contentPart',
+            };
+            final objectKinds = anchor.children
+                .whereType<XmlElement>()
+                .map((element) => element.name.local)
+                .where(drawableKinds.contains)
+                .toSet()
+                .toList(growable: false);
+            if (objectKinds.isEmpty) continue;
+            final from = _readDrawingMarker(anchor, 'from');
+            final to = anchorType == 'twoCellAnchor'
+                ? _readDrawingMarker(anchor, 'to')
+                : null;
+            if (anchorType != 'absoluteAnchor' && from == null) {
+              warnings.add('Worksheet "$worksheetName" มี $anchorType ใน $partName ที่ไม่มี from marker ที่ถูกต้อง');
+            }
+            if (anchorType == 'twoCellAnchor' && to == null) {
+              warnings.add('Worksheet "$worksheetName" มี twoCellAnchor ใน $partName ที่ไม่มี to marker ที่ถูกต้อง');
+            }
+            if (anchorType == 'absoluteAnchor') {
+              warnings.add('Worksheet "$worksheetName" มี absolute drawing anchor ใน $partName; ไม่มี source-cell coordinate');
+            }
+            summaries.add(
+              WorksheetDrawingAnchorInfo(
+                drawingPartName: partName,
+                anchorType: anchorType,
+                objectKinds: objectKinds,
+                fromRowIndex: from?.$1,
+                fromColumnIndex: from?.$2,
+                toRowIndex: to?.$1,
+                toColumnIndex: to?.$2,
+              ),
+            );
+          }
+        } on Object {
+          warnings.add('อ่าน drawing part $partName ไม่ได้; anchor geometry ของ Worksheet "$worksheetName" คงเป็น unknown');
+        }
+      }
+      return List.unmodifiable(summaries);
+    } on Object {
+      warnings.add('Worksheet "$worksheetName" มี drawing relationships metadata ที่อ่านไม่ได้; ไม่สามารถยืนยัน anchor source-cell mapping');
+      return const [];
+    }
+  }
+
+  (int, int)? _readDrawingMarker(XmlElement anchor, String markerName) {
+    // OOXML requires from/to markers to be direct children of the anchor,
+    // with col/row as direct children of the marker. Recursive lookup could
+    // mistake malformed nested payload for trustworthy cell geometry.
+    final markers = anchor.children
+        .whereType<XmlElement>()
+        .where((element) => element.name.local == markerName)
+        .toList();
+    if (markers.length != 1) return null;
+    const allowedMarkerChildren = {'col', 'colOff', 'row', 'rowOff'};
+    final markerChildren = markers.single.children
+        .whereType<XmlElement>()
+        .toList();
+    if (markerChildren.any(
+      (element) => !allowedMarkerChildren.contains(element.name.local),
+    )) {
+      return null;
+    }
+    final columns = markerChildren
+        .where((element) => element.name.local == 'col')
+        .toList();
+    final rows = markerChildren
+        .where((element) => element.name.local == 'row')
+        .toList();
+    final columnOffsets = markerChildren
+        .where((element) => element.name.local == 'colOff')
+        .length;
+    final rowOffsets = markerChildren
+        .where((element) => element.name.local == 'rowOff')
+        .length;
+    if (columns.length != 1 || rows.length != 1 ||
+        columnOffsets != 1 || rowOffsets != 1 ||
+        markerChildren.map((element) => element.name.local).join(',') !=
+            'col,colOff,row,rowOff') {
+      return null;
+    }
+    final column = int.tryParse(columns.single.innerText.trim());
+    final row = int.tryParse(rows.single.innerText.trim());
+    if (column == null || row == null || column < 0 || column > 16383 ||
+        row < 0 || row > 1048575) {
+      return null;
+    }
+    return (row, column);
+  }
   List<XlsxCellNoteSummary> _readLegacyCellNoteSummaries(
     Map<String, String> entries,
     String worksheetPath,
@@ -649,6 +833,7 @@ class XlsxWorkbookMetadataReader {
   void _addUnsupportedPartWarnings(
     Map<String, String> entries,
     List<String> warnings,
+    Set<String> referencedDrawingParts,
   ) {
     final names = entries.keys
         .map((name) => name.startsWith('__part__/') ? name.substring(9) : name)
@@ -660,16 +845,19 @@ class XlsxWorkbookMetadataReader {
     // workbooks and do not represent source content. Warn only when a drawing
     // contains an actual drawable object, or when its XML is unavailable or
     // malformed (unknown). An anchor without a child object has no cell evidence.
-    final drawingParts = names
+    // An unreferenced package part is not worksheet evidence. Count only
+    // drawing parts reached through a worksheet's own <drawing r:id>.
+    final drawingParts = referencedDrawingParts
         .where(
           (name) => name.startsWith('xl/drawings/') && name.endsWith('.xml'),
         )
         .toSet();
     var hasDrawingEvidence = false;
+    var hasUnknownDrawingMetadata = false;
     for (final partName in drawingParts) {
       final xml = entries[partName];
       if (xml == null) {
-        hasDrawingEvidence = true;
+        hasUnknownDrawingMetadata = true;
         continue;
       }
       try {
@@ -688,13 +876,18 @@ class XlsxWorkbookMetadataReader {
           hasDrawingEvidence = true;
         }
       } on Object {
-        hasDrawingEvidence = true;
+        hasUnknownDrawingMetadata = true;
       }
     }
     if (hasDrawingEvidence) {
       warnings.add(
-        'Workbook มี drawing anchors/objects หรือ drawing metadata ที่อ่านไม่ได้; '
-        'ยังไม่ถูกแปลงเป็น source-cell evidence',
+        'Workbook มี drawing anchors/objects; เก็บพิกัด anchor และชนิด object เมื่อยืนยันได้ '
+        'แต่ยังไม่อ่านเนื้อหาภาพหรือแปลงเป็น roster assignments',
+      );
+    }
+    if (hasUnknownDrawingMetadata) {
+      warnings.add(
+        'Workbook มี drawing metadata ที่อ่านไม่ได้หรือไม่ครบ; ไม่สามารถยืนยันชนิด object หรือพิกัดได้ และคงหลักฐานเป็น unknown',
       );
     }
     if (names.any((name) => name.startsWith('xl/media/'))) {
