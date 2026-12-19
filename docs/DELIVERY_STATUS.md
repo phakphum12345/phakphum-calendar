@@ -168,3 +168,10 @@ The following is an exact-head CI/review snapshot, not a release acceptance stat
 - #443's preceding head `6e78cf1ac0490a87c916628087679001aa5acc2c` still had 4 queued/pending documentation/security runs. This update will produce a new docs head and new exact-head validation.
 - #415 remains blocked with `action_required` on all 14 workflows; no job execution has occurred for its current head.
 - These are repository CI facts only. No production deployment, Google Calendar live write/read-back, Laravel production database, real push notification, signed release or clean-device installation is inferred.
+
+## Latest head delta — 2026-12-19
+
+- #445 exact head `83444a1ae467c6c109bfc24d2cdf544d6ebe6531`: in addition to exact `deletedFromRevision` matching, the service compares the collection entry revision, the live revision read from the repository and the revision captured during preview. A tombstone changed after preview is classified as a revision conflict. Fresh exact-head matrix: 13/13 queued or pending.
+- #444 exact head `d17dd57fbb7b65b4984115a29c8723153bc08f72`: 13/13 runs queued or pending.
+- #442 exact head `e5e004248df4af15ffabb0a1e4653521390fa88f`: responsive semantics matcher repair committed; 13/13 runs queued or pending.
+- Issue #417 now explicitly records that #444 does not yet extract image bytes for OCR or prove the original-workbook-to-journal path. Issue #422 records that #445 does not yet cover employees/templates/config/pay, multi-device/cloud sync, or migration UI.
