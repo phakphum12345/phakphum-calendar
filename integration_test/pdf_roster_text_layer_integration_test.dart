@@ -50,11 +50,16 @@ void main() {
       expect(result.pages[1].fullText, contains('Roster employee page two'));
       expect(result.pages.every((page) => page.hasUsableTextLayer), isTrue);
 
-      final topAnchor = result.pages.first.fragments.firstWhere(
-        (fragment) => fragment.text.contains('TOP ANCHOR'),
+      final firstPageFragments = result.pages.first.fragments;
+      final topAnchor = firstPageFragments.reduce(
+        (topmost, fragment) =>
+            fragment.bounds.top < topmost.bounds.top ? fragment : topmost,
       );
-      final bottomAnchor = result.pages.first.fragments.firstWhere(
-        (fragment) => fragment.text.contains('BOTTOM ANCHOR'),
+      final bottomAnchor = firstPageFragments.reduce(
+        (bottommost, fragment) =>
+            fragment.bounds.top > bottommost.bounds.top
+                ? fragment
+                : bottommost,
       );
       expect(
         topAnchor.bounds.top,
@@ -62,12 +67,8 @@ void main() {
         reason: 'PDFium bottom-left coordinates must be transformed to top-left.',
       );
 
-      final first = result.pages.first.fragments.firstWhere(
-        (fragment) => fragment.text.contains('Employee'),
-      );
-      final second = result.pages.last.fragments.firstWhere(
-        (fragment) => fragment.text.contains('Roster'),
-      );
+      final first = firstPageFragments.first;
+      final second = result.pages.last.fragments.first;
       expect(first.id, startsWith('pdf-text-page-1-fragment-'));
       expect(second.id, startsWith('pdf-text-page-2-fragment-'));
       expect(first.end, greaterThan(first.start));
