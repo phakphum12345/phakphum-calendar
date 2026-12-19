@@ -144,7 +144,7 @@ void main() {
     expect(result!.pages.first.sourceObservations, hasLength(1));
     expect(
       result!.pages.first.sourceObservations.single.id,
-      'pdf-page-1:pdf-text-page-1-fragment-0',
+      'pdf-text-page-1-fragment-0',
     );
     expect(
       result!.pages.first.sourceObservations.single.coordinateSpace,
