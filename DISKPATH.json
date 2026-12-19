@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1352,
+  "file_count": 1354,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -137,6 +137,11 @@
       "sha256": "a6a35fdec9a7f79a98be6d79cf809539604e0711de3145662efd657f01447657"
     },
     {
+      "path": ".github/workflows/flutter-lockfile-refresh.yml",
+      "size": 2921,
+      "sha256": "7b1438537ca1b9164119a64ad27d21deb2c9c7bb0582dfd2293c9e54e80c5aff"
+    },
+    {
       "path": ".github/workflows/generate-diskpath-md.yml",
       "size": 1274,
       "sha256": "be0882feacd3c13314b538938cb6c7f3f0215bf01a705e405fde29921280d1a8"
@@ -208,8 +213,8 @@
     },
     {
       "path": ".github/workflows/windows.yml",
-      "size": 6266,
-      "sha256": "85812b585562d180eeeda1724f840b084a538aed39704395b5644523e868626b"
+      "size": 6886,
+      "sha256": "bf7e4cea08cfe29f7418ec5780e9eae83f20663c8083913a09ea1ad2ae4aab8d"
     },
     {
       "path": ".gitignore",
@@ -1638,8 +1643,8 @@
     },
     {
       "path": "docs/README.md",
-      "size": 2101,
-      "sha256": "7d375f9bd47bb71592ddb2c8cc9557e7131e9da8382216ae8f73b77a893e6688"
+      "size": 2176,
+      "sha256": "2f16333479fff7bd20ada9c95b9ff74eda9574fc960a3d78c3d102f93a56a131"
     },
     {
       "path": "docs/REAL_ROSTER_PROFILE.md",
@@ -1660,6 +1665,11 @@
       "path": "docs/RESEARCH_OS_CALENDAR_BRIDGE.md",
       "size": 2165,
       "sha256": "f03b31b53ccfa8c3b643b1b1ca454ce0b405b22bbb2bcf272e4769b400c6b092"
+    },
+    {
+      "path": "docs/RI-05_PDF_TEXT_LAYER_HYBRID.md",
+      "size": 3911,
+      "sha256": "b940549ff938657ae83c15d7590b4e21917e51673a2aae69b7733dfe11c0ff6b"
     },
     {
       "path": "docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md",
@@ -3338,8 +3348,8 @@
     },
     {
       "path": "lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart",
-      "size": 8217,
-      "sha256": "ad4b1d886f349a06865b3abaf017dc6783d876dcdf1a8bd56e5197d38b21f52d"
+      "size": 8172,
+      "sha256": "ead35bbdc86f363638f3ea0fd9549bb397cada4fd7d2eb2eb59fee57653a585a"
     },
     {
       "path": "lib/features/excel_import/data/spreadsheet_ownership_verifier.dart",
@@ -3348,8 +3358,8 @@
     },
     {
       "path": "lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart",
-      "size": 55020,
-      "sha256": "c8404a353506c7df366f628c60721089f84cc8fe72e0b62760564fc27841af37"
+      "size": 54975,
+      "sha256": "30ae7523c9527f1a93283192a8e7709162d3c14c69b183f0a9dd69d810a6c501"
     },
     {
       "path": "lib/features/excel_import/domain/column_mapping.dart",
@@ -5168,8 +5178,8 @@
     },
     {
       "path": "pubspec.yaml",
-      "size": 5296,
-      "sha256": "7a57be09e4bccdc76683a2bca661b5f171dd1dfcdf179163cc0fc22b208ac24a"
+      "size": 5470,
+      "sha256": "49c533858441249ccc8be1f65b9d674a67bae792f857ee58917f05e676c9584c"
     },
     {
       "path": "schemas/roster-knowledge-entry.schema.json",
@@ -5463,8 +5473,8 @@
     },
     {
       "path": "test/excel_reader_service_test.dart",
-      "size": 42574,
-      "sha256": "79bf912c9d6a44a4173fb483874dee8bb20104b9738d2b4f6932a17cb7d6e134"
+      "size": 42571,
+      "sha256": "cd5b00d8630bec36bc97f8202f0e112334506c2aafd3395858375199e7a124af"
     },
     {
       "path": "test/features/backend_employee_repository_test.dart",
@@ -6013,8 +6023,8 @@
     },
     {
       "path": "test/pdf_roster_import_page_test.dart",
-      "size": 7328,
-      "sha256": "5c88e6fe93842aa6b7b5933d818069871220ba28d938eecbfef8344bd9bc5fdd"
+      "size": 7431,
+      "sha256": "87e4817059304bb24881180a2d18a67aa352d8dad43cdba88104312c89089a52"
     },
     {
       "path": "test/pdf_roster_page_rasterizer_test.dart",
@@ -6023,8 +6033,8 @@
     },
     {
       "path": "test/pdf_roster_text_layer_extractor_test.dart",
-      "size": 3775,
-      "sha256": "d07a169f87fed7d25aa330bb8cf562c825f4fdad3a237c7fdfb0eb4804981abb"
+      "size": 4604,
+      "sha256": "2c88a320b886cb75ccd38883c9a4f0fdd7e1afc6b94aa38d4de0d0bf721ce898"
     },
     {
       "path": "test/plugin_registry_test.dart",

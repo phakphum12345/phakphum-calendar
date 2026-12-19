@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1352`
+- Tracked files: `1354`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -55,6 +55,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `.github/workflows/diskpath-maintainer-refresh.yml` | 1747 | `8446f33e87dccb54fd3f1ca34bd64ea2e8eae2aa76294b101c7abf49ce0e332f` |
 | `.github/workflows/diskpath-manifest-evidence.yml` | 1849 | `0a4c900340f8ba7a49e87336d88336461dee8403b4ea724b865f84c55521e317` |
 | `.github/workflows/final-gate.yml` | 20648 | `a6a35fdec9a7f79a98be6d79cf809539604e0711de3145662efd657f01447657` |
+| `.github/workflows/flutter-lockfile-refresh.yml` | 2921 | `7b1438537ca1b9164119a64ad27d21deb2c9c7bb0582dfd2293c9e54e80c5aff` |
 | `.github/workflows/generate-diskpath-md.yml` | 1274 | `be0882feacd3c13314b538938cb6c7f3f0215bf01a705e405fde29921280d1a8` |
 | `.github/workflows/ios-evidence-gate.yml` | 4292 | `582e2a652a2cf36d63fd8bd275cb939e64fd534d6e7c970497aa372268d0275f` |
 | `.github/workflows/ios.yml` | 8290 | `2946cf7f80c881053cd0666051f12131ff016a0d286b42d96305733b46a30d57` |
@@ -69,7 +70,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `.github/workflows/schedule-cas-spike.yml` | 1602 | `257b6a5e7aa4f2d639d671faeec9142c6b49f8a59a70f5a76bd485e11ba57535` |
 | `.github/workflows/self-hosted-windows.yml` | 2739 | `d2ce9468a5edbf0a0107fa5969f82c016ab5d8397823337ca51a80a436a13f15` |
 | `.github/workflows/web.yml` | 4378 | `240c90c0ced67034049e5d1bb408820bb40840cc83058ecb26e28f09279a69f3` |
-| `.github/workflows/windows.yml` | 6266 | `85812b585562d180eeeda1724f840b084a538aed39704395b5644523e868626b` |
+| `.github/workflows/windows.yml` | 6886 | `bf7e4cea08cfe29f7418ec5780e9eae83f20663c8083913a09ea1ad2ae4aab8d` |
 | `.gitignore` | 885 | `ef2df2e38b6ccf9af7295cb26bd630a71101fef2ffed5eae26c51b23eb09440c` |
 | `.metadata` | 1706 | `acfbaea52ff601014457c28ebe80ffc1b52132c4041b5896a82636ef1be6c6c5` |
 | `AI_GUIDE.md` | 764 | `a371137228538147759c16eeed0dcff6543d500db269cf62d564374e8d0578b3` |
@@ -355,11 +356,12 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/PR_DELIVERY_TRACKER_2026-11-24.md` | 4112 | `d6c3ccc4d9c49e85888ae59b557a3f6a71066c4fff610d24735ac1d018180027` |
 | `docs/PR_DELIVERY_TRACKER_2026-11-25.md` | 3474 | `d78d7c0147b586fff816da4f9ef5c3e2d5e3f9dd2c3efe0058d964dd48897088` |
 | `docs/PUBLIC_GOOGLE_AUTH_READINESS.md` | 6911 | `4c832e580468a0d2fdb8eda60ed0494921bbfcbe38f62c33d449bd6962ef7a33` |
-| `docs/README.md` | 2101 | `7d375f9bd47bb71592ddb2c8cc9557e7131e9da8382216ae8f73b77a893e6688` |
+| `docs/README.md` | 2176 | `2f16333479fff7bd20ada9c95b9ff74eda9574fc960a3d78c3d102f93a56a131` |
 | `docs/REAL_ROSTER_PROFILE.md` | 1316 | `29c63cc02f2a49550489c35649dd265ec9114a9518c4d600ce4dad5be1913e5d` |
 | `docs/REMAINING_WORK_INDEX.md` | 108439 | `23b678654fe97625e1146fc69b38d216f1ac8fc6af735f4afd3253dc5557046e` |
 | `docs/REPOSITORY_AUDIT.md` | 8830 | `e16ea06fabfd80db5501948e9eb60e21161314c2b1b0fc036238a87bebc365b0` |
 | `docs/RESEARCH_OS_CALENDAR_BRIDGE.md` | 2165 | `f03b31b53ccfa8c3b643b1b1ca454ce0b405b22bbb2bcf272e4769b400c6b092` |
+| `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 3911 | `b940549ff938657ae83c15d7590b4e21917e51673a2aae69b7733dfe11c0ff6b` |
 | `docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md` | 39143 | `8322e9eb7a0e69ccd277e89c1e296822e9b22fb274fb9f7db3361cc83bd61785` |
 | `docs/ROSTER_DATE_FIRST_GENERATION.md` | 3528 | `a366ecaa9cb2be68c192b0aa0763648d29b16973a5ed56dcb289340a177e5c48` |
 | `docs/ROSTER_IMPORT_CONTEXT_INTELLIGENCE_SPEC.md` | 48510 | `9af4b70f7a28396e99d7003f29573cc07e1d76f9fe4800080c163c71d8d625f2` |
@@ -695,9 +697,9 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/data/excel_reader_service.dart` | 14514 | `de2ff15265dc9cd387c452ffb0d276c83d38a411c913e7d90d0eb3eebf4d599a` |
 | `lib/features/excel_import/data/google_sheets_import_data_source.dart` | 4648 | `03c328d2537b60193c25937d954a49c00adc39395c64a5379dab8a621b6bd3cb` |
 | `lib/features/excel_import/data/pdf_roster_page_rasterizer.dart` | 3414 | `32dae774e9e1653c155ac2a8a7031db2502e6f7b0af5f380535a4fffab53573c` |
-| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 8217 | `ad4b1d886f349a06865b3abaf017dc6783d876dcdf1a8bd56e5197d38b21f52d` |
+| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 8172 | `ead35bbdc86f363638f3ea0fd9549bb397cada4fd7d2eb2eb59fee57653a585a` |
 | `lib/features/excel_import/data/spreadsheet_ownership_verifier.dart` | 883 | `da7261193fac4bc1b8d6b555d27f75f684a02562d47efd9e6577731fa07fac0f` |
-| `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 55020 | `c8404a353506c7df366f628c60721089f84cc8fe72e0b62760564fc27841af37` |
+| `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 54975 | `30ae7523c9527f1a93283192a8e7709162d3c14c69b183f0a9dd69d810a6c501` |
 | `lib/features/excel_import/domain/column_mapping.dart` | 2759 | `60f6b1a490866acdbd980e6d60c7042ae57de3d2d73f71ea9fd2b083842fed9a` |
 | `lib/features/excel_import/domain/excel_cell.dart` | 772 | `092d85f3b54ca40021978e0d0d5be857850add6f3deace7a14fee81e50411f1a` |
 | `lib/features/excel_import/domain/excel_row.dart` | 283 | `c98f2f9c94dcd2e201173bffb204a91d55e3966a4e2b7b02f31cc50aec69aed6` |
@@ -1061,7 +1063,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `packages/ios_vision_ocr/lib/ios_vision_ocr.dart` | 1429 | `9c23ab1b840ac03f4ddbaa5b37d4ff125f62651b47c046ab60c03928d0992f97` |
 | `packages/ios_vision_ocr/pubspec.yaml` | 316 | `6bbf90948ffca32b2e9f8de5d01bd3d1351e3f551c6e81b569de37adba53a166` |
 | `pubspec.lock` | 32525 | `1ac6576672d7be1a9ab2e2b1cf56f249e1c78ffd41f182b52a2c98108c160382` |
-| `pubspec.yaml` | 5296 | `7a57be09e4bccdc76683a2bca661b5f171dd1dfcdf179163cc0fc22b208ac24a` |
+| `pubspec.yaml` | 5470 | `49c533858441249ccc8be1f65b9d674a67bae792f857ee58917f05e676c9584c` |
 | `schemas/roster-knowledge-entry.schema.json` | 3636 | `88bbff8191f09a5d3074fb30f1538266d193e8f1595ba4871b4c18a0f84ed3ab` |
 | `scripts/ci/detect-change-scope.sh` | 943 | `04d1901549e8a1bfbbec30aad6ee48b2769305c4841422db85b430ad031c625c` |
 | `scripts/ci/run-flutter-pdfium-retry.sh` | 1208 | `b225ebcfc0d6c070fcdba835c5f83cd0ee1050167229a030f677d8cfe27048a3` |
@@ -1120,7 +1122,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/empty_roster_sync_diagnostic_test.dart` | 1932 | `fc039ac95dcc56811b4eeb4c4128b0962fe88a68865c88964ff24c497b74bcea` |
 | `test/excel_import_controller_test.dart` | 6598 | `ca753679a051971eb841f76a581e2102ca28c0709951c589b1ab16648f898f20` |
 | `test/excel_preview_table_test.dart` | 2584 | `784f34f60f3d54d29b645128ed9f6c5ba8c9fa6c870f5f532a0c0137c91b9b82` |
-| `test/excel_reader_service_test.dart` | 42574 | `79bf912c9d6a44a4173fb483874dee8bb20104b9738d2b4f6932a17cb7d6e134` |
+| `test/excel_reader_service_test.dart` | 42571 | `cd5b00d8630bec36bc97f8202f0e112334506c2aafd3395858375199e7a124af` |
 | `test/features/backend_employee_repository_test.dart` | 11805 | `dd2df8fdf29274d648a9692abe827e3c4b2292c93e965213f63a33d049ba3db2` |
 | `test/features/backend_organization_employee_repository_test.dart` | 9626 | `7ce9ab9b9c32e76927c199d77fc09a8c6dfb567ba77977fc62b17f64183c8bc3` |
 | `test/features/backend_roster_template_catalog_repository_test.dart` | 18762 | `38504059ad1a173c1d004f50a95f9484bdb3e785154a0d2c0ec9beffc95ff577` |
@@ -1230,9 +1232,9 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/organization_membership_panel_test.dart` | 13244 | `59a20d2ceb14cc430069f8f6917f992a30630bc554d4f9229f8881c23c665207` |
 | `test/organization_roster_template_catalog_ui_test.dart` | 8690 | `3bc4a3a8d968ba1e728388cdf643357241096ccdc0013db67f5bc6cf3ee30907` |
 | `test/pdf_page_import_workflow_e2e_test.dart` | 18156 | `3c7b23d8bd088f7434c83ad2ea906293b461041f3f0a567754ea760d4391f5ae` |
-| `test/pdf_roster_import_page_test.dart` | 7328 | `5c88e6fe93842aa6b7b5933d818069871220ba28d938eecbfef8344bd9bc5fdd` |
+| `test/pdf_roster_import_page_test.dart` | 7431 | `87e4817059304bb24881180a2d18a67aa352d8dad43cdba88104312c89089a52` |
 | `test/pdf_roster_page_rasterizer_test.dart` | 3165 | `afe3cc2a4acb766624f3cf21eb3d6f3c6a6b3f04a0f424678e1b5f2edbd1bf9f` |
-| `test/pdf_roster_text_layer_extractor_test.dart` | 3775 | `d07a169f87fed7d25aa330bb8cf562c825f4fdad3a237c7fdfb0eb4804981abb` |
+| `test/pdf_roster_text_layer_extractor_test.dart` | 4604 | `2c88a320b886cb75ccd38883c9a4f0fdd7e1afc6b94aa38d4de0d0bf721ce898` |
 | `test/plugin_registry_test.dart` | 1487 | `02d16914879b047c97f0d1c0d9929cc4ae4a3551ab3fde79d6361b8ff0853f29` |
 | `test/radiology_roster_structure_test.dart` | 4209 | `e526b10d9c6039756439032c4062739886780b735aeea99beff9e04119e1d843` |
 | `test/research_os_calendar_bridge_contract_test.dart` | 1320 | `5096b1ac7c532d9722e364a71a10caf9c3e0f00a2d8b2d3bea027a9dda88f284` |
