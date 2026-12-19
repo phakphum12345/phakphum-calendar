@@ -626,6 +626,7 @@ class AppDependencies {
         membershipsProvider: _loadOrganizationMemberships,
         organizationRepositoryFactory: createOrganizationEmployeeRepository,
         ownerNamespaceProvider: () => googleAuthService.account?.id,
+        organizationMembersProvider: _loadOrganizationMembers,
       );
 
   /// Creates one independently owned employee-directory controller.
@@ -658,6 +659,29 @@ class AppDependencies {
         throw StateError('บัญชีเปลี่ยนระหว่างโหลดรายชื่อองค์กร');
       }
       return List.unmodifiable(memberships);
+    } finally {
+      gateway.close();
+    }
+  }
+
+  Future<List<OrganizationMember>> _loadOrganizationMembers(
+    String organizationId,
+  ) async {
+    const baseUrl = String.fromEnvironment('ORGANIZATION_API_BASE_URL');
+    if (baseUrl.trim().isEmpty || !googleAuthService.isSignedIn) {
+      return const [];
+    }
+    final owner = googleAuthService.account?.id;
+    final gateway = HttpOrganizationAdminGateway(
+      baseUrl: baseUrl,
+      idToken: () async => googleAuthService.idToken,
+    );
+    try {
+      final members = await gateway.members(organizationId);
+      if (googleAuthService.account?.id != owner) {
+        throw StateError('บัญชีเปลี่ยนระหว่างโหลดสมาชิกองค์กร');
+      }
+      return List.unmodifiable(members);
     } finally {
       gateway.close();
     }

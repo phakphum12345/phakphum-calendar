@@ -13,6 +13,118 @@ import 'package:phakphum_calendar/features/excel_import/domain/worksheet_info.da
 void main() {
   const builder = GridRosterReviewSessionBuilder();
 
+  test('organization department UUID never matches a coincidental local department key', () {
+    final section = _report().sections.single;
+    final contextId = GridRosterSectionContext.idFor(section);
+    final localCollision = _employee.copyWith(
+      id: 'employee-local-collision',
+      department: const Department(
+        id: 'organization-department-uuid',
+        code: 'LOCAL',
+        name: 'Local department',
+      ),
+    );
+    final organizationMapped = _employee.copyWith(
+      id: 'employee-organization-mapped',
+      department: const Department(
+        id: 'local-department-key',
+        code: 'LOCAL',
+        name: 'Local department',
+      ),
+      organizationDepartmentId: 'organization-department-uuid',
+      organizationDepartmentCode: 'RAD',
+      organizationDepartmentName: 'Radiology',
+      organizationDepartmentIsActive: true,
+    );
+
+    final session = builder.build(
+      report: _report(),
+      employees: [localCollision, organizationMapped],
+      shiftTemplates: const [],
+      sourceFingerprint: 'source-organization-department',
+      targetScheduleId: 'schedule-organization-department',
+      targetScheduleRevision: 'revision-organization-department',
+      sectionContexts: {
+        contextId: GridRosterSectionContext(
+          id: contextId,
+          employeeIds: {
+            'employee-local-collision',
+            'employee-organization-mapped',
+          },
+          shiftTemplateIds: const {},
+          calendarSystem: GridRosterCalendarSystem.gregorian,
+          timeZone: 'Asia/Bangkok',
+          departmentId: 'organization-department-uuid',
+          usesOrganizationDepartmentIds: true,
+        ),
+      },
+    );
+
+    expect(
+      session.assignments.single.identity.candidates.map((item) => item.employee.id),
+      ['employee-organization-mapped'],
+    );
+  });
+
+  test('section context identity includes PDF page index and source fingerprint', () {
+    final firstPage = MonthlyRosterSection(
+      title: 'US Clinic',
+      headerRowIndex: 4,
+      assignments: const [],
+      sourceSheetTitle: 'Roster.pdf',
+      sourcePageIndex: 0,
+      sourcePageFingerprint: 'sha256:page-0',
+    );
+    final secondPage = MonthlyRosterSection(
+      title: 'US Clinic',
+      headerRowIndex: 4,
+      assignments: const [],
+      sourceSheetTitle: 'Roster.pdf',
+      sourcePageIndex: 1,
+      sourcePageFingerprint: 'sha256:page-1',
+    );
+    final revisedFirstPage = MonthlyRosterSection(
+      title: 'US Clinic',
+      headerRowIndex: 4,
+      assignments: const [],
+      sourceSheetTitle: 'Roster.pdf',
+      sourcePageIndex: 0,
+      sourcePageFingerprint: 'sha256:page-0-revised',
+    );
+
+    expect(
+      GridRosterSectionContext.idFor(firstPage),
+      isNot(GridRosterSectionContext.idFor(secondPage)),
+    );
+    expect(
+      GridRosterSectionContext.idFor(firstPage),
+      isNot(GridRosterSectionContext.idFor(revisedFirstPage)),
+    );
+  });
+
+  test('section context identity cannot collide on source delimiters', () {
+    final first = MonthlyRosterSection(
+      title: 'Roster',
+      headerRowIndex: 4,
+      assignments: const [],
+      sourceSheetTitle: 'Page|One',
+      sourceRegionId: 'Region',
+    );
+    final second = MonthlyRosterSection(
+      title: 'Roster',
+      headerRowIndex: 4,
+      assignments: const [],
+      sourceSheetTitle: 'Page',
+      sourceRegionId: 'One|Region',
+    );
+
+    expect(
+      GridRosterSectionContext.idFor(first),
+      isNot(GridRosterSectionContext.idFor(second)),
+    );
+  });
+
+
   test('builds an immutable review snapshot with source and target revisions', () {
     final report = _report();
     final session = builder.build(

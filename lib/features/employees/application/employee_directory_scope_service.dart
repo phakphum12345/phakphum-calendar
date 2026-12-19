@@ -36,6 +36,7 @@ class EmployeeDirectoryScopeService extends ChangeNotifier {
     required this.membershipsProvider,
     required this.organizationRepositoryFactory,
     required this.ownerNamespaceProvider,
+    this.organizationMembersProvider,
   });
 
   final EmployeeRepository personalRepository;
@@ -43,6 +44,8 @@ class EmployeeDirectoryScopeService extends ChangeNotifier {
   final EmployeeRepository Function(String organizationId)
   organizationRepositoryFactory;
   final String? Function() ownerNamespaceProvider;
+  final Future<List<OrganizationMember>> Function(String organizationId)?
+  organizationMembersProvider;
 
   String? _selectedOrganizationId;
 
@@ -104,6 +107,7 @@ class EmployeeDirectoryScopeService extends ChangeNotifier {
         );
       }
 
+      var scopedEmployees = employees;
       if (organizationId != null) {
         final memberships = await membershipsProvider();
         if (ownerNamespaceProvider() != owner ||
@@ -113,12 +117,35 @@ class EmployeeDirectoryScopeService extends ChangeNotifier {
             'สิทธิ์เข้าถึงทำเนียบองค์กรเปลี่ยนระหว่างโหลดข้อมูล',
           );
         }
+
+        final loadMembers = organizationMembersProvider;
+        if (loadMembers != null) {
+          final organizationMembers = await loadMembers(organizationId);
+          if (ownerNamespaceProvider() != owner ||
+              _selectedOrganizationId != organizationId) {
+            return const ValidationFailure(
+              'บัญชีหรือขอบเขตทำเนียบเปลี่ยนระหว่างโหลดสมาชิกองค์กร',
+            );
+          }
+          final latestMemberships = await membershipsProvider();
+          if (ownerNamespaceProvider() != owner ||
+              _selectedOrganizationId != organizationId ||
+              !latestMemberships.any((item) => item.id == organizationId)) {
+            return const ValidationFailure(
+              'สิทธิ์เข้าถึงทำเนียบองค์กรเปลี่ยนระหว่างโหลดสมาชิกองค์กร',
+            );
+          }
+          scopedEmployees = _attachOrganizationDepartments(
+            employees,
+            organizationMembers,
+          );
+        }
       }
 
-      final fingerprint = _fingerprint(employees);
+      final fingerprint = _fingerprint(scopedEmployees);
       final visibleEmployees = activeOnly
-          ? employees.where((employee) => employee.active).toList()
-          : employees;
+          ? scopedEmployees.where((employee) => employee.active).toList()
+          : scopedEmployees;
       return Success(
         EmployeeDirectoryScopeSnapshot(
           ownerNamespace: owner,
@@ -164,6 +191,66 @@ class EmployeeDirectoryScopeService extends ChangeNotifier {
     return selectedEmployeeIds.every(activeIds.contains);
   }
 
+  /// Attaches organization department UUIDs only through an exact,
+  /// unambiguous employee-code ↔ membership employee_id match. Department
+  /// names/codes are never used to infer identity.
+  List<Employee> _attachOrganizationDepartments(
+    List<Employee> employees,
+    List<OrganizationMember> members,
+  ) {
+    final membersByEmployeeId = <String, List<OrganizationMember>>{};
+    for (final member in members.where((item) => item.status == 'active')) {
+      final employeeId = member.employeeId.trim();
+      if (employeeId.isEmpty) continue;
+      membersByEmployeeId.putIfAbsent(employeeId, () => []).add(member);
+    }
+
+    final employeeCodeCounts = <String, int>{};
+    for (final employee in employees) {
+      final code = employee.employeeCode.trim();
+      if (code.isEmpty) continue;
+      employeeCodeCounts.update(code, (count) => count + 1, ifAbsent: () => 1);
+    }
+
+    return List.unmodifiable([
+      for (final employee in employees)
+        if (_hasUniqueOrganizationDepartmentMatch(
+          employee,
+          employeeCodeCounts,
+          membersByEmployeeId,
+        ))
+          employee.copyWith(
+            organizationDepartmentId:
+                membersByEmployeeId[employee.employeeCode.trim()]!.single
+                    .departmentId,
+            organizationDepartmentCode:
+                membersByEmployeeId[employee.employeeCode.trim()]!.single
+                    .departmentCode,
+            organizationDepartmentName:
+                membersByEmployeeId[employee.employeeCode.trim()]!.single
+                    .departmentName,
+            organizationDepartmentIsActive:
+                membersByEmployeeId[employee.employeeCode.trim()]!.single
+                    .departmentIsActive,
+          )
+        else
+          employee,
+    ]);
+  }
+
+  bool _hasUniqueOrganizationDepartmentMatch(
+    Employee employee,
+    Map<String, int> employeeCodeCounts,
+    Map<String, List<OrganizationMember>> membersByEmployeeId,
+  ) {
+    final code = employee.employeeCode.trim();
+    if (code.isEmpty || employeeCodeCounts[code] != 1) return false;
+    final matches = membersByEmployeeId[code];
+    return matches != null &&
+        matches.length == 1 &&
+        matches.single.departmentId?.trim().isNotEmpty == true;
+  }
+
   String _fingerprint(Iterable<Employee> employees) {
     final ordered = employees.toList()
       ..sort((left, right) => left.id.compareTo(right.id));
@@ -178,6 +265,10 @@ class EmployeeDirectoryScopeService extends ChangeNotifier {
           employee.department.id,
           employee.department.code,
           employee.department.name,
+          employee.organizationDepartmentId,
+          employee.organizationDepartmentCode,
+          employee.organizationDepartmentName,
+          employee.organizationDepartmentIsActive,
           employee.position,
           employee.alternateNames,
           employee.active,
