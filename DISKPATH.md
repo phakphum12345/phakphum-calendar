@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1353`
+- Tracked files: `1352`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -55,7 +55,6 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `.github/workflows/diskpath-maintainer-refresh.yml` | 1747 | `8446f33e87dccb54fd3f1ca34bd64ea2e8eae2aa76294b101c7abf49ce0e332f` |
 | `.github/workflows/diskpath-manifest-evidence.yml` | 1849 | `0a4c900340f8ba7a49e87336d88336461dee8403b4ea724b865f84c55521e317` |
 | `.github/workflows/final-gate.yml` | 20648 | `a6a35fdec9a7f79a98be6d79cf809539604e0711de3145662efd657f01447657` |
-| `.github/workflows/flutter-lockfile-refresh.yml` | 2965 | `621adc155f226b69b592538f43304a40e2c73b2c0956b06579bae5b9f4c62ea6` |
 | `.github/workflows/generate-diskpath-md.yml` | 1274 | `be0882feacd3c13314b538938cb6c7f3f0215bf01a705e405fde29921280d1a8` |
 | `.github/workflows/ios-evidence-gate.yml` | 4292 | `582e2a652a2cf36d63fd8bd275cb939e64fd534d6e7c970497aa372268d0275f` |
 | `.github/workflows/ios.yml` | 8290 | `2946cf7f80c881053cd0666051f12131ff016a0d286b42d96305733b46a30d57` |
@@ -70,7 +69,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `.github/workflows/schedule-cas-spike.yml` | 1602 | `257b6a5e7aa4f2d639d671faeec9142c6b49f8a59a70f5a76bd485e11ba57535` |
 | `.github/workflows/self-hosted-windows.yml` | 2739 | `d2ce9468a5edbf0a0107fa5969f82c016ab5d8397823337ca51a80a436a13f15` |
 | `.github/workflows/web.yml` | 4378 | `240c90c0ced67034049e5d1bb408820bb40840cc83058ecb26e28f09279a69f3` |
-| `.github/workflows/windows.yml` | 6889 | `111508d302eedbc06a0deabde8878a49263c1d75aa0dbe649a3f30d1733bd270` |
+| `.github/workflows/windows.yml` | 6266 | `85812b585562d180eeeda1724f840b084a538aed39704395b5644523e868626b` |
 | `.gitignore` | 885 | `ef2df2e38b6ccf9af7295cb26bd630a71101fef2ffed5eae26c51b23eb09440c` |
 | `.metadata` | 1706 | `acfbaea52ff601014457c28ebe80ffc1b52132c4041b5896a82636ef1be6c6c5` |
 | `AI_GUIDE.md` | 764 | `a371137228538147759c16eeed0dcff6543d500db269cf62d564374e8d0578b3` |
@@ -1061,7 +1060,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `packages/ios_vision_ocr/ios/ios_vision_ocr.podspec` | 629 | `d7b0668f16f20a373e9a1dbbb527becbaf425c986d5b7260e72e528846f61710` |
 | `packages/ios_vision_ocr/lib/ios_vision_ocr.dart` | 1429 | `9c23ab1b840ac03f4ddbaa5b37d4ff125f62651b47c046ab60c03928d0992f97` |
 | `packages/ios_vision_ocr/pubspec.yaml` | 316 | `6bbf90948ffca32b2e9f8de5d01bd3d1351e3f551c6e81b569de37adba53a166` |
-| `pubspec.lock` | 31133 | `6524729fca2102ee637887d4ebdaab52e8a93322f21b4ac2c338970024bab82e` |
+| `pubspec.lock` | 32525 | `1ac6576672d7be1a9ab2e2b1cf56f249e1c78ffd41f182b52a2c98108c160382` |
 | `pubspec.yaml` | 5296 | `7a57be09e4bccdc76683a2bca661b5f171dd1dfcdf179163cc0fc22b208ac24a` |
 | `schemas/roster-knowledge-entry.schema.json` | 3636 | `88bbff8191f09a5d3074fb30f1538266d193e8f1595ba4871b4c18a0f84ed3ab` |
 | `scripts/ci/detect-change-scope.sh` | 943 | `04d1901549e8a1bfbbec30aad6ee48b2769305c4841422db85b430ad031c625c` |

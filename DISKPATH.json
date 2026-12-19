@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1353,
+  "file_count": 1352,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -137,11 +137,6 @@
       "sha256": "a6a35fdec9a7f79a98be6d79cf809539604e0711de3145662efd657f01447657"
     },
     {
-      "path": ".github/workflows/flutter-lockfile-refresh.yml",
-      "size": 2965,
-      "sha256": "621adc155f226b69b592538f43304a40e2c73b2c0956b06579bae5b9f4c62ea6"
-    },
-    {
       "path": ".github/workflows/generate-diskpath-md.yml",
       "size": 1274,
       "sha256": "be0882feacd3c13314b538938cb6c7f3f0215bf01a705e405fde29921280d1a8"
@@ -213,8 +208,8 @@
     },
     {
       "path": ".github/workflows/windows.yml",
-      "size": 6889,
-      "sha256": "111508d302eedbc06a0deabde8878a49263c1d75aa0dbe649a3f30d1733bd270"
+      "size": 6266,
+      "sha256": "85812b585562d180eeeda1724f840b084a538aed39704395b5644523e868626b"
     },
     {
       "path": ".gitignore",
@@ -5168,8 +5163,8 @@
     },
     {
       "path": "pubspec.lock",
-      "size": 31133,
-      "sha256": "6524729fca2102ee637887d4ebdaab52e8a93322f21b4ac2c338970024bab82e"
+      "size": 32525,
+      "sha256": "1ac6576672d7be1a9ab2e2b1cf56f249e1c78ffd41f182b52a2c98108c160382"
     },
     {
       "path": "pubspec.yaml",
