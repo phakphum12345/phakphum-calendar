@@ -452,7 +452,6 @@ void main() {
       find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
       findsOneWidget,
     );
-
     final regionHeading = find.text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)');
     await _dragListUntilTextExists(
       tester,
@@ -513,7 +512,7 @@ void main() {
       find.textContaining('แยกพื้นที่เป็น 2 Section แล้ว'),
       findsOneWidget,
     );
-    expect(find.textContaining('กรอบที่ยืนยัน:'), findsNothing);
+    expect(find.textContaining('เวร ✓'), findsNothing);
     final replacementLayout = find.text('OCR Layout / Region ของ Section นี้');
     await _dragListUntilTextExists(
       tester,
@@ -802,7 +801,7 @@ void main() {
       find.textContaining('รวมพื้นที่ที่เลือกเป็นกลุ่มเดียวแล้ว'),
       findsOneWidget,
     );
-    expect(find.textContaining('กรอบที่ยืนยัน:'), findsNothing);
+    expect(find.textContaining('เวร ✓'), findsNothing);
     final replacementLayout = find.text('OCR Layout / Region ของ Section นี้');
     await _dragListUntilTextExists(
       tester,

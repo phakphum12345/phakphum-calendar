@@ -10,6 +10,7 @@ import '../../../../domain/entities/shift_template.dart';
 import '../../../admin/domain/organization_admin_gateway.dart';
 import '../../application/grid_roster_canonical_converter.dart';
 import '../../application/grid_roster_import_workflow.dart';
+import '../../application/grid_roster_ocr_evidence_invalidator.dart';
 import '../../application/grid_roster_review_session.dart';
 import '../../../excel_import/application/roster_ocr_layout_candidate.dart';
 import '../../../excel_import/data/pdf_roster_page_rasterizer.dart';
@@ -2402,32 +2403,19 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       fingerprint,
       section,
     );
-    final selectedAssignmentId =
-        _selectedOcrGeometryAssignmentBySection[sectionId];
-    for (final assignment in section.assignments) {
-      final belongsToCorrectedAxis = isVertical
-          ? assignment.rowIndex == axisIndex
-          : assignment.columnIndex == axisIndex;
-      if (!belongsToCorrectedAxis) continue;
-      final sourceId = GridRosterCanonicalConverter.assignmentId(
-        fingerprint,
-        assignment,
-      );
-      _ocrDateObservationsByAssignment.remove(sourceId);
-      final bounds = _ocrCellBoundsByAssignment[sourceId];
-      if (bounds != null) {
-        bounds.remove('date');
-        if (bounds.isEmpty) {
-          _ocrCellBoundsByAssignment.remove(sourceId);
-        }
-      }
-      if (selectedAssignmentId == sourceId &&
-          _selectedOcrGeometryRoleBySection[sectionId] == 'date') {
-        // The date bound was cleared; keep the selected assignment but move
-        // the editor to a still-valid role so its dropdown reflects reality.
-        _selectedOcrGeometryRoleBySection[sectionId] = 'shift';
-      }
-    }
+    GridRosterOcrEvidenceInvalidator.clearDateEvidenceForAxis(
+      assignments: section.assignments,
+      assignmentId: (assignment) =>
+          GridRosterCanonicalConverter.assignmentId(fingerprint, assignment),
+      axisIndex: axisIndex,
+      isVertical: isVertical,
+      dateObservationIdsByAssignment: _ocrDateObservationsByAssignment,
+      cellBoundsByAssignment: _ocrCellBoundsByAssignment,
+      sectionId: sectionId,
+      selectedGeometryAssignmentId:
+          _selectedOcrGeometryAssignmentBySection[sectionId],
+      selectedGeometryRoleBySection: _selectedOcrGeometryRoleBySection,
+    );
   }
 
   void _clearOcrCellMappingsForSection(MonthlyRosterSection section) {
@@ -2436,18 +2424,19 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       fingerprint,
       section,
     );
-    _selectedOcrGeometryAssignmentBySection.remove(sectionId);
-    _selectedOcrGeometryRoleBySection.remove(sectionId);
-    for (final assignment in section.assignments) {
-      final sourceId = GridRosterCanonicalConverter.assignmentId(
-        fingerprint,
-        assignment,
-      );
-      _ocrDateObservationsByAssignment.remove(sourceId);
-      _ocrEmployeeObservationsByAssignment.remove(sourceId);
-      _ocrShiftObservationsByAssignment.remove(sourceId);
-      _ocrCellBoundsByAssignment.remove(sourceId);
-    }
+    GridRosterOcrEvidenceInvalidator.clearSectionEvidence(
+      assignments: section.assignments,
+      assignmentId: (assignment) =>
+          GridRosterCanonicalConverter.assignmentId(fingerprint, assignment),
+      dateObservationIdsByAssignment: _ocrDateObservationsByAssignment,
+      employeeObservationIdsByAssignment: _ocrEmployeeObservationsByAssignment,
+      shiftObservationIdsByAssignment: _ocrShiftObservationsByAssignment,
+      cellBoundsByAssignment: _ocrCellBoundsByAssignment,
+      sectionId: sectionId,
+      selectedGeometryAssignmentBySection:
+          _selectedOcrGeometryAssignmentBySection,
+      selectedGeometryRoleBySection: _selectedOcrGeometryRoleBySection,
+    );
   }
 
   Widget _buildSectionOcrLayoutControls(MonthlyRosterSection section) {
