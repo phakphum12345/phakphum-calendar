@@ -2004,7 +2004,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     final selectedDepartment = _sectionDepartmentScopes[id];
     final choicesByValue = {
       for (final choice in departmentChoices) choice.value: choice,
-      if (selectedDepartment case final selected?) selected.value: selected,
+      ...?(
+        selectedDepartment == null
+            ? null
+            : {selectedDepartment.value: selectedDepartment},
+      ),
     };
     final departmentOptions = [
       const DropdownMenuItem<String>(
