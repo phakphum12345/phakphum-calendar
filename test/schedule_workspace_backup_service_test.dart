@@ -289,6 +289,26 @@ void main() {
             .currentRevisionFor('schedule-retired'),
         isNotNull,
       );
+
+      final retryPreview =
+          (await service.prepareRestorePreview(encoded)
+                  as Success<ScheduleWorkspaceRestorePreview>)
+              .value;
+      final retired = retryPreview.items.singleWhere(
+        (item) => item.scheduleId == 'schedule-retired',
+      );
+      expect(retired.status, ScheduleWorkspaceRestoreStatus.alreadyDeleted);
+      final retry = await service.restoreFromPreview(
+        retryPreview,
+        confirmed: true,
+      );
+      final retryReport =
+          (retry as Success<ScheduleWorkspaceRestoreReport>).value;
+      expect(retryReport.isComplete, isTrue);
+      expect(
+        retryReport.items.singleWhere((item) => item.scheduleId == 'schedule-retired').outcome,
+        ScheduleWorkspaceRestoreOutcome.alreadyDeleted,
+      );
     });
 
     test('retries are idempotent and never overwrite existing schedules', () async {
@@ -333,7 +353,7 @@ void main() {
       expect(retryReport.isComplete, isTrue);
       expect(
         retryReport.items.single.outcome,
-        ScheduleWorkspaceRestoreOutcome.alreadyDeleted,
+        ScheduleWorkspaceRestoreOutcome.alreadyRestored,
       );
 
       final existingStore = InMemoryScheduleKeyValueStore();
