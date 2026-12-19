@@ -111,3 +111,25 @@ explicit policy change and isolated verification. macOS has an active optional u
 - PR #416 head `084f3beb822f789c1850f8ab3987f707a172cac7`: Dependency Security and Xcode retry helper passed; Auto Detect CI and Cross-platform Runtime queued. Review not yet recorded.
 - PR #428 head `62f41a02dca4c90cc47ea146886592dd3b3674e5`: workflows queued/pending after the latest test correction; no exact-head test result yet. Review not yet recorded.
 - These are PR validation snapshots only. They do not establish deployment, production Laravel, live Google Calendar, actual notifications, signed installation or original-source acceptance.
+
+
+### E2E PR validation checkpoint — 2026-12-19
+
+The following is an exact-head CI/review snapshot, not a release acceptance statement:
+
+| PR | Exact head | CI / review observation | Delivery state |
+|---|---|---|---|
+| #415 | `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22` | Workflow runs `action_required` with no jobs; no current review | Blocked before test execution |
+| #416 | `0bdeda236dad73ba350a5be740b8a544d7ea67fd` | Prior exact-head CI successes observed; no review | Awaiting review |
+| #428 | `0c66fbbac44f0afdacf80f1be065b10e229f4cbc` | Exact-head CI matrix observed successful; no review | Awaiting review |
+| #430 | `9269d920449d6cce6179710a89110d54b03a890c` | Checks queued/pending; no review | Validation in progress |
+| #431 | `f71f9ba0ba1407379004aa0aa79e1e57b1b4490d` | Reparse report now retains sheet summaries; regression added; checks queued/pending; old review is not current-head approval | Validation in progress |
+| #433 | `97c2fe2f6d7858230cb814b6c8c7de93cd381f3e` | Laravel/platform checks and Composer security-refresh workflow queued | Dependency/security validation pending |
+| #434 | `84aa24f10b36baa8126c9bb2d71c5d7bec56e0e1` | Dialog lifecycle and lazy-list tests corrected; checks queued/pending | Validation in progress |
+| #435 | `dd88349aea12cb969d81177d0e47b3fec341a791` | Department UUID mapping and candidate filter; Android/Windows/Gate in progress; prior review is COMMENTED on an older head | Validation in progress |
+| #436 | `f32c1db728b27ae6923d4f559ddbb9c55b97e30d` | Stacked department-aware Section UI; all checks queued; no review yet | Validation pending |
+
+- PR #429 and #432 are closed as superseded, not merged. Their intended client-only/local-namespace changes are superseded by the #435/#436 department identity and UI chain.
+- The organization UI/backend PRs are stacked. Before merge, update each child branch to include the latest accepted parent SHA and rerun exact-head checks. The #435 base currently references an older #434 head; this is a known integration task.
+- PR #433's Composer advisory resolution is performed through Composer's solver in a one-time CI workflow. It remains unverified until the job completes, a generated lockfile is read back, and the normal Laravel/security workflows pass. No lockfile hashes are edited manually.
+- No PR in this snapshot is merged. CI does not establish Pages publication, production Laravel readiness, live OAuth/Calendar write/read-back, actual push notification delivery, signed/notarized release, or clean-device installation.
