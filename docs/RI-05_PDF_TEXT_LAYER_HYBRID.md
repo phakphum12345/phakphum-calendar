@@ -34,7 +34,7 @@ The existing rasterizer retains its independent page, pixel and memory limits. A
 
 ## Dependency constraint
 
-The application currently depends on `archive ^3.6.1`. `pdfrx 2.4.8` resolves through `pdfrx_engine ^0.4.7`, which requires `archive ^4.0.9` and cannot be resolved alongside the application's existing constraint. The implementation therefore pins `pdfrx 2.4.5` and the committed lockfile resolves `pdfrx_engine 0.4.4`. Do not upgrade the PDF package without checking the full dependency graph and regenerating the lockfile.
+The application pins `pdfrx 2.4.8` and `archive 4.1.0` to satisfy `pdfrx_engine 0.4.7` (`archive ^4.0.9`). The XLSX metadata reader only uses the in-memory ZIP API (`ZipDecoder.decodeBytes`, `Archive.files`, `ArchiveFile.content`); the Archive 3→4 migration renames the stream types and `decodeBuffer`, neither of which is used by the current XLSX reader. Existing XLSX reader tests construct archives with `Archive`, `ArchiveFile` and `ZipEncoder`, so the complete XLSX import and metadata suites remain mandatory CI acceptance for this dependency migration.
 
 ## Verification
 
