@@ -130,15 +130,19 @@ void main() {
       );
       expect(summaryFinder, findsOneWidget);
       expect(
-        tester.getSemantics(summaryFinder).hasFlag(
-          SemanticsFlag.isLiveRegion,
-        ),
+        tester
+            .getSemantics(summaryFinder)
+            .getSemanticsData()
+            .flagsCollection
+            .isLiveRegion,
         isTrue,
       );
       expect(
-        tester.getSemantics(find.text('Accessibility roster').first).hasFlag(
-          SemanticsFlag.isHeader,
-        ),
+        tester
+            .getSemantics(find.text('Accessibility roster').first)
+            .getSemanticsData()
+            .flagsCollection
+            .isHeader,
         isTrue,
       );
       expect(tester.takeException(), isNull);
