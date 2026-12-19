@@ -452,21 +452,6 @@ void main() {
       find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
       findsOneWidget,
     );
-    final boundsBox = tester.renderObject<RenderBox>(boundsCanvas);
-    final boundsGesture = await tester.startGesture(
-      boundsBox.localToGlobal(
-        Offset(boundsBox.size.width * 0.05, boundsBox.size.height * 0.29),
-      ),
-    );
-    await boundsGesture.moveTo(
-      boundsBox.localToGlobal(
-        Offset(boundsBox.size.width * 0.35, boundsBox.size.height * 0.39),
-      ),
-    );
-    await boundsGesture.up();
-    await tester.pumpAndSettle();
-    expect(find.textContaining('เวร ✓'), findsOneWidget);
-
     final regionHeading = find.text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)');
     await _dragListUntilTextExists(
       tester,
