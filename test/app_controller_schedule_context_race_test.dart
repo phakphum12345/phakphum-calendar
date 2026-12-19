@@ -332,6 +332,59 @@ void main() {
     },
   );
 
+  test(
+    'does not write account A Schedule after identity switches to account B during revalidation read',
+    () async {
+      final auth = _ControllableGoogleAuthService();
+      final backend = _DelayedBackendScheduleRepository();
+      final controller = AppDependencies(
+        googleAuthService: auth,
+        scheduleRepository: backend,
+      ).createAppController();
+      addTearDown(() {
+        controller.dispose();
+        backend.close();
+      });
+
+      await controller.initialize();
+      backend.nextAccountScheduleName = 'Account A schedule';
+      auth.signInAs('account-A');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(controller.identityContextReady, isTrue);
+      expect(controller.canonicalSchedule.name, 'Account A schedule');
+
+      backend
+        ..delayNextAccountRead = true
+        ..nextAccountScheduleName = 'Account A schedule';
+      final pendingWrite = controller.adoptCanonicalSchedule(
+        Schedule(id: 'legacy-runtime', name: 'Imported account A schedule'),
+      );
+      await backend.accountReadStarted.future.timeout(
+        const Duration(seconds: 5),
+      );
+
+      backend.nextAccountScheduleName = 'Account B schedule';
+      auth.signInAs('account-B');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(controller.identityContextReady, isTrue);
+      expect(controller.canonicalSchedule.name, 'Account B schedule');
+
+      backend.releaseAccountRead();
+      await expectLater(
+        pendingWrite,
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('authenticated account changed'),
+          ),
+        ),
+      );
+
+      expect(backend.saveIfRevisionCalls, 0);
+      expect(controller.canonicalSchedule.name, 'Account B schedule');
+    },
+  );
 }
 
 class _ControllableGoogleAuthService extends GoogleAuthService {
@@ -378,6 +431,22 @@ class _DelayedBackendScheduleRepository extends BackendScheduleRepository {
   bool delayNextAccountRead = false;
   bool failAccountRead = false;
   String nextAccountScheduleName = 'Account schedule';
+  int saveIfRevisionCalls = 0;
+
+  @override
+  String? revisionForSnapshot(Schedule schedule) => 'test-snapshot-revision';
+
+  @override
+  String? revisionForAbsentSchedule(String scheduleId) => 'test-absent-revision';
+
+  @override
+  Future<Result<Schedule>> saveIfRevision(
+    Schedule schedule,
+    String expectedRevision,
+  ) async {
+    saveIfRevisionCalls++;
+    return Success(schedule);
+  }
 
   void releaseAccountRead() {
     _releaseAccountRead.complete();
