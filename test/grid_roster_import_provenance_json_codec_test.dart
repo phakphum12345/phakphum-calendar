@@ -737,6 +737,15 @@ void main() {
     expect(() => codec.decode(jsonEncode(json)), throwsArgumentError);
   });
 
+  test('fails closed when isolated included assignments lose their date', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final assignments = provenance['assignments']! as List<Object?>;
+    (assignments.single! as Map<String, Object?>).remove('assignmentDate');
+
+    expect(() => codec.decode(jsonEncode(json)), throwsArgumentError);
+  });
+
   test('rejects an included employee outside the persisted context allow-list', () {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     final provenance = json['provenance']! as Map<String, Object?>;
