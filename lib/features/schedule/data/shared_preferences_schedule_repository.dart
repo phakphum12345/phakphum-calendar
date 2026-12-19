@@ -10,6 +10,8 @@ import '../../../domain/entities/schedule_month.dart';
 import '../../../domain/repositories/schedule_repository.dart';
 import '../../../domain/repositories/conditional_schedule_writer.dart';
 import '../../../domain/repositories/conditional_schedule_deleter.dart';
+import '../../../domain/repositories/conditional_schedule_tombstone_writer.dart';
+import '../../../domain/repositories/schedule_collection_reader.dart';
 import '../../../domain/repositories/schedule_revision_source.dart';
 import 'schedule_json_codec.dart';
 
@@ -59,7 +61,9 @@ class SharedPreferencesScheduleRepository
         ScheduleRepository,
         ScheduleRevisionSource,
         ConditionalScheduleWriter,
-        ConditionalScheduleDeleter {
+        ConditionalScheduleDeleter,
+        ScheduleCollectionReader,
+        ConditionalScheduleTombstoneWriter {
   SharedPreferencesScheduleRepository({
     ScheduleKeyValueStore? store,
     this.codec = const ScheduleJsonCodec(),
@@ -202,6 +206,75 @@ class SharedPreferencesScheduleRepository
       _snapshotRevisions.remove(_snapshotRevisions.keys.first);
     }
     _snapshotRevisions[schedule] = revision;
+  }
+
+  @override
+  Future<Result<List<ScheduleCollectionEntry>>> readAll() async {
+    final enumerator = _store;
+    if (enumerator is! ScheduleKeyEnumerator) {
+      return const PersistenceFailure(
+        'The configured local Schedule store cannot enumerate durable keys.',
+      );
+    }
+
+    try {
+      final activeKeys = (await (enumerator as ScheduleKeyEnumerator).getKeys())
+          .where(
+            (key) => key.startsWith(_keyPrefix) && key.endsWith('.active'),
+          )
+          .toList()
+        ..sort();
+      final ids = <String>{};
+      for (final key in activeKeys) {
+        final encodedId = key.substring(
+          _keyPrefix.length,
+          key.length - '.active'.length,
+        );
+        if (encodedId.isEmpty) {
+          throw const FormatException(
+            'A stored Schedule active key has an empty identity.',
+          );
+        }
+        final bytes = base64Url.decode(base64Url.normalize(encodedId));
+        final id = utf8.decode(bytes);
+        if (id.trim().isEmpty ||
+            base64Url.encode(bytes).replaceAll('=', '') != encodedId) {
+          throw const FormatException(
+            'A stored Schedule key has a non-canonical identity encoding.',
+          );
+        }
+        ids.add(id);
+      }
+
+      final entries = <ScheduleCollectionEntry>[];
+      for (final id in ids.toList()..sort()) {
+        final entry = await _withScheduleLock(id, () async {
+          final state = await _readState(id);
+          _rememberState(id, state);
+          return ScheduleCollectionEntry(
+            id: id,
+            revision: state.revision,
+            isDeleted: state.isDeleted,
+            schedule: state.schedule,
+            deletedFromRevision: state.deletedFromRevision,
+          );
+        });
+        entries.add(entry);
+      }
+      return Success(List.unmodifiable(entries));
+    } on FormatException catch (error, stackTrace) {
+      return ValidationFailure(
+        'The local Schedule collection contains an invalid stored key or record.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    } on Object catch (error, stackTrace) {
+      return PersistenceFailure(
+        'Could not enumerate the local Schedule collection.',
+        cause: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   @override
@@ -348,6 +421,85 @@ class SharedPreferencesScheduleRepository
     );
     _rememberState(schedule.id, state);
     return Success(stagedSchedule);
+  }
+
+  @override
+  Future<Result<void>> writeTombstoneIfAbsent({
+    required String scheduleId,
+    required String expectedAbsentRevision,
+    required String deletedFromRevision,
+  }) {
+    if (scheduleId.trim().isEmpty ||
+        expectedAbsentRevision.trim().isEmpty ||
+        deletedFromRevision.trim().isEmpty ||
+        deletedFromRevision.length > 1024) {
+      return Future.value(
+        const ValidationFailure(
+          'A Schedule ID, exact absent revision and source deletion revision are required.',
+        ),
+      );
+    }
+
+    return _withScheduleLock(scheduleId, () async {
+      try {
+        final current = await _readState(scheduleId);
+        if (current.isDeleted) {
+          _rememberState(scheduleId, current);
+          if (current.deletedFromRevision == deletedFromRevision) {
+            return const Success(null);
+          }
+          return const ValidationFailure(
+            'A different Schedule deletion tombstone already exists for this identity.',
+          );
+        }
+        if (current.schedule != null ||
+            current.revision != expectedAbsentRevision) {
+          _rememberState(scheduleId, current);
+          return const ValidationFailure(
+            'The destination Schedule identity is no longer absent. The tombstone was not imported.',
+          );
+        }
+
+        final nextGeneration = current.generation + 1;
+        final targetSlot = current.activeSlot == 'a' ? 'b' : 'a';
+        final tombstone = jsonEncode({
+          'format': 'shift-tools.schedule-tombstone',
+          'version': 1,
+          'state': 'deleted',
+          'generation': nextGeneration,
+          'deleted_from_revision': deletedFromRevision,
+        });
+        final targetKey = _slotKey(scheduleId, targetSlot);
+        await _store.setString(targetKey, tombstone);
+        if (await _store.getString(targetKey) != tombstone) {
+          return const PersistenceFailure(
+            'The imported Schedule tombstone could not be staged and verified.',
+          );
+        }
+
+        await _store.setString(
+          _generationKey(scheduleId),
+          nextGeneration.toString(),
+        );
+        await _store.setString(_activeKey(scheduleId), targetSlot);
+        final verified = await _readState(scheduleId);
+        if (!verified.isDeleted ||
+            verified.generation != nextGeneration ||
+            verified.deletedFromRevision != deletedFromRevision) {
+          return const PersistenceFailure(
+            'The imported Schedule tombstone failed read-back verification.',
+          );
+        }
+        _rememberState(scheduleId, verified);
+        return const Success(null);
+      } on Object catch (error, stackTrace) {
+        return PersistenceFailure(
+          'Could not conditionally import the Schedule tombstone.',
+          cause: error,
+          stackTrace: stackTrace,
+        );
+      }
+    });
   }
 
   @override
