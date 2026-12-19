@@ -12,6 +12,7 @@
 - PR #455 docs refresh current reconciliation-branch head is updated in this checkpoint. No workflow runs had surfaced for the new docs SHA at the last poll; empty/unknown status is not PASS.
 - PR #415 was closed unmerged as superseded by #458; continue only from the current-main replacement, not the old dependency-heavy branch.
 - New acceptance issue #459 under #420 tracks rotation/CropBox/MediaBox geometry comparison against actual raster output, plus Thai/mixed pages, safe OCR fallback, journal lineage and resource measurements.
+- New Issue #460 under #422 tracks extension of the Schedule/tombstone-only backup manifest to employees, personal template revisions, settings, clinic/location and pay evidence. Cross-device/cloud restore depends on #421/#424/#425 ownership and backend contracts.
 - Product acceptance remains distinct from CI: installed Web/iOS/desktop import, live Calendar account read/write, production Laravel/database tenancy, real push receipt, signed clean-device install and deployed-SHA verification are not claimed here.
 
 > Earlier dated delivery checkpoints below are historical. Use this verified checkpoint and the Master Work Index for current status.
