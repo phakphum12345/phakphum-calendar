@@ -3,8 +3,6 @@ import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 
 void main() {
-  const invalidator = GridRosterOcrEvidenceInvalidator();
-
   MonthlyRosterAssignment assignment({
     required String cell,
     required int row,
@@ -67,7 +65,7 @@ void main() {
     );
 
     expect(dateObservations, containsPair(id(unaffected), ['date-unaffected']));
-    expect(dateObservations, isNot(contains(id(affected))));
+    expect(dateObservations.containsKey(id(affected)), isFalse);
     expect(employeeObservations[id(affected)], ['employee-affected']);
     expect(shiftObservations[id(affected)], ['shift-affected']);
     expect(bounds[id(affected)], {
@@ -92,7 +90,7 @@ void main() {
     };
     final roles = <String, String>{'section-2': 'date'};
 
-    invalidator.clearDateEvidenceForAxis(
+    GridRosterOcrEvidenceInvalidator.clearDateEvidenceForAxis(
       assignments: [sameRow, otherRow],
       assignmentId: id,
       axisIndex: 3,
