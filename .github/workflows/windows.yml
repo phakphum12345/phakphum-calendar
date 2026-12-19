@@ -60,23 +60,8 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Enable Windows Developer Mode for PDFium package links
-        shell: pwsh
-        run: |
-          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
-          New-Item -Path $key -Force | Out-Null
-          New-ItemProperty -Path $key -Name AllowDevelopmentWithoutDevLicense -PropertyType DWord -Value 1 -Force | Out-Null
-
       - name: Install dependencies
         run: flutter pub get
-
-      - name: Upload resolved dependency lockfile for review
-        uses: actions/upload-artifact@v7
-        with:
-          name: flutter-lockfile-${{ github.run_id }}
-          path: pubspec.lock
-          if-no-files-found: error
-          retention-days: 3
 
       - name: Enable Windows desktop
         run: flutter config --enable-windows-desktop
