@@ -361,6 +361,8 @@ class AppController extends ChangeNotifier implements ControllerState {
 
   @override
   bool get loading => busy || _scheduleContextLoading;
+  bool get identityContextReady => _scheduleContextReady;
+  bool get identityContextLoading => _scheduleContextLoading;
 
   @override
   bool get success => initialized && !busy && !_scheduleContextLoading && _scheduleContextReady && error == null;
@@ -3838,6 +3840,8 @@ class AppController extends ChangeNotifier implements ControllerState {
         _scheduleContextLoading = false;
         if (!contextReady) {
           error ??= 'ยังไม่พร้อมนำเข้าหรือบันทึก: โหลดข้อมูลของบัญชีปัจจุบันไม่สำเร็จ กรุณาลองใหม่';
+        } else if (error?.startsWith('ยังไม่พร้อมนำเข้าหรือบันทึก:') == true) {
+          error = null;
         }
         notifyListeners();
       }

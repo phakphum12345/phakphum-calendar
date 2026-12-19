@@ -3522,6 +3522,24 @@ class _GoogleAccountCard extends StatelessWidget {
                       ),
                       label: Text('กำลังตรวจสิทธิ์'),
                     )
+                  else if (controller.auth.readAccessGranted &&
+                      controller.identityContextLoading)
+                    const Chip(
+                      avatar: SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      label: Text('กำลังโหลดข้อมูลบัญชี'),
+                    )
+                  else if (controller.auth.readAccessGranted &&
+                      !controller.identityContextReady)
+                    OutlinedButton.icon(
+                      onPressed: controller.busy
+                          ? null
+                          : () => perform(controller.retryIdentityContextLoad),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('ลองโหลดข้อมูลบัญชีอีกครั้ง'),
+                    )
                   else if (controller.auth.readAccessGranted)
                     const Chip(
                       avatar: Icon(Icons.verified_outlined, size: 18),
