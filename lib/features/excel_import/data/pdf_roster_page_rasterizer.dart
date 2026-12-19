@@ -47,6 +47,7 @@ class PdfRosterPageRasterizer {
     this.maxDocumentBytes = 20 * 1024 * 1024,
     this.maxPages = 40,
     this.maxPagePixels = 24 * 1000 * 1000,
+    this.maxTotalPagePixels = 24 * 1000 * 1000,
     this.maxTotalPngBytes = 120 * 1024 * 1024,
   });
 
@@ -54,6 +55,8 @@ class PdfRosterPageRasterizer {
   final int maxDocumentBytes;
   final int maxPages;
   final int maxPagePixels;
+  /// Aggregate decoded RGBA pixel budget across all retained PDF pages.
+  final int maxTotalPagePixels;
   final int maxTotalPngBytes;
 
   Future<List<RosterPdfPageImage>> rasterize(
@@ -72,18 +75,26 @@ class PdfRosterPageRasterizer {
     final sourceFingerprint = 'sha256:${sha256.convert(document)}';
     final pages = <RosterPdfPageImage>[];
     var totalPngBytes = 0;
+    var totalPagePixels = 0;
 
     await for (final raster in backend.raster(document, dpi: dpi)) {
       if (pages.length >= maxPages) {
         throw StateError('PDF exceeds the $maxPages-page import limit.');
       }
+      final pagePixels = raster.width * raster.height;
       if (raster.width <= 0 ||
           raster.height <= 0 ||
-          raster.width * raster.height > maxPagePixels) {
+          pagePixels > maxPagePixels) {
         throw StateError(
           'PDF page ${pages.length + 1} exceeds the raster pixel limit.',
         );
       }
+      if (totalPagePixels + pagePixels > maxTotalPagePixels) {
+        throw StateError(
+          'PDF raster output exceeds the aggregate page pixel budget.',
+        );
+      }
+      totalPagePixels += pagePixels;
       final png = await raster.toPng();
       totalPngBytes += png.length;
       if (totalPngBytes > maxTotalPngBytes) {
