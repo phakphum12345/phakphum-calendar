@@ -168,6 +168,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       ),
       body: Semantics(
         scopesRoute: true,
+        explicitChildNodes: true,
         namesRoute: true,
         label: 'หน้าตรวจสอบตารางเวรจากต้นฉบับ',
         child: SafeArea(
