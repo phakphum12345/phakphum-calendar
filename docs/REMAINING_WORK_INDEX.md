@@ -837,3 +837,10 @@ This checkpoint supersedes the earlier 12:40 ICT snapshot for current PR heads. 
 - PR #440 and #441 each had 10/13 workflows successful, with Dependency Security queued, Pull Request Gate in progress and Auto Detect CI queued; no failure was observed at that poll.
 - PR #443 current docs head before this follow-up: `6e78cf1ac0490a87c916628087679001aa5acc2c`; its four documentation/security workflows were queued/pending. This appended update will trigger fresh validation on a new head.
 - No merge is authorized from these observations: every current code PR has queued/pending exact-head checks; #442's prior failure is superseded but its new head has not completed; #415 remains blocked by `action_required`.
+
+## Latest head delta — 2026-12-19
+
+- PR #445 has advanced to `83444a1ae467c6c109bfc24d2cdf544d6ebe6531`. Its tombstone matching now also compares the collection revision with the revision read for the Schedule and the revision captured in the preview; a destination tombstone that changed after preview is reported as `revisionChanged`, not `alreadyDeleted`. Its fresh 13-workflow matrix is queued/pending.
+- PR #444 remains at `d17dd57fbb7b65b4984115a29c8723153bc08f72`; its 13 exact-head workflow runs are queued/pending.
+- PR #442 remains at `e5e004248df4af15ffabb0a1e4653521390fa88f`; its 13 exact-head workflow runs are queued/pending after the responsive semantics test repair.
+- PR #443 itself is a docs-only branch and its own CI is re-triggered by this update. The tracker #358 and the individual RI-02 / SCH issues have been updated with the exact heads and remaining acceptance boundaries.
