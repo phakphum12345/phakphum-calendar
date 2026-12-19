@@ -63,6 +63,11 @@ dependencies:
     path: packages/ios_vision_ocr
   file_saver: ^0.4.0
 
+# excel 4.0.6 declares archive 3.x; its current API usage is compatible
+# with archive 4.1.0, which is required by pdfrx_engine 0.4.7.
+dependency_overrides:
+  archive: 4.1.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
