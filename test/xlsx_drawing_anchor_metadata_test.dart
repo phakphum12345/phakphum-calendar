@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/excel_import/data/xlsx_workbook_metadata_reader.dart';
 
@@ -99,6 +102,155 @@ void main() {
     expect(anchors[3].fromColumnIndex, isNull);
     expect(result.warnings.join(' '), contains('absolute drawing anchor'));
     expect(result.warnings.join(' '), contains('ไม่มี from marker'));
+  });
+
+  test('resolves picture embeds to exact internal media package parts', () {
+    final entries = _workbookEntries('''
+      <xdr:wsDr
+        xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+        xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <xdr:twoCellAnchor>
+          <xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:to><xdr:col>4</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>8</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
+          <xdr:pic>
+            <xdr:blipFill><a:blip r:embed="rIdImage1"/></xdr:blipFill>
+          </xdr:pic>
+        </xdr:twoCellAnchor>
+      </xdr:wsDr>
+    ''');
+    entries['xl/drawings/_rels/drawing1.xml.rels'] = '''
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdImage1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/roster-photo.png"/>
+      </Relationships>
+    ''';
+    // The metadata reader records the package part name but never reads image
+    // bytes or invokes OCR during workbook metadata extraction.
+    entries['__part__/xl/media/roster-photo.png'] = '';
+
+    final result = reader.readEntries(entries);
+    final anchor = result.worksheets['Roster']!.drawingAnchors.single;
+
+    expect(anchor.objectKinds, ['pic']);
+    expect(anchor.fromRowIndex, 2);
+    expect(anchor.fromColumnIndex, 1);
+    expect(anchor.toRowIndex, 8);
+    expect(anchor.toColumnIndex, 4);
+    expect(anchor.mediaPartNames, ['xl/media/roster-photo.png']);
+  });
+
+  test('loads drawing image relationships from actual XLSX package parts', () {
+    final entries = _workbookEntries('''
+      <xdr:wsDr
+        xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+        xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>5</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>7</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic><xdr:blipFill><a:blip r:embed="rIdImage"/></xdr:blipFill></xdr:pic>
+        </xdr:oneCellAnchor>
+      </xdr:wsDr>
+    ''');
+    entries['xl/drawings/_rels/drawing1.xml.rels'] = '''
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdImage" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/embedded-roster.png"/>
+      </Relationships>
+    ''';
+
+    final archive = Archive();
+    for (final entry in entries.entries) {
+      archive.addFile(ArchiveFile.string(entry.key, entry.value));
+    }
+    archive.addFile(
+      ArchiveFile(
+        'xl/media/embedded-roster.png',
+        4,
+        Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]),
+      ),
+    );
+    final bytes = ZipEncoder().encode(archive)!;
+
+    final result = reader.read(bytes);
+    final anchor = result.worksheets['Roster']!.drawingAnchors.single;
+
+    expect(anchor.mediaPartNames, ['xl/media/embedded-roster.png']);
+    expect(anchor.fromRowIndex, 7);
+    expect(anchor.fromColumnIndex, 5);
+    expect(
+      result.warnings.join(' '),
+      contains('embedded media'),
+    );
+  });
+
+  test('does not retain external, missing or out-of-package image targets', () {
+    final entries = _workbookEntries('''
+      <xdr:wsDr
+        xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+        xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic><xdr:blipFill><a:blip r:embed="rIdExternal"/></xdr:blipFill></xdr:pic>
+        </xdr:oneCellAnchor>
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>2</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>3</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic><xdr:blipFill><a:blip r:embed="rIdMissing"/></xdr:blipFill></xdr:pic>
+        </xdr:oneCellAnchor>
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>3</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>4</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic><xdr:blipFill><a:blip r:embed="rIdOutside"/></xdr:blipFill></xdr:pic>
+        </xdr:oneCellAnchor>
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>4</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>5</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic><xdr:blipFill><a:blip r:embed="rIdEscape"/></xdr:blipFill></xdr:pic>
+        </xdr:oneCellAnchor>
+      </xdr:wsDr>
+    ''');
+    entries['xl/drawings/_rels/drawing1.xml.rels'] = '''
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdExternal" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="https://example.com/roster.png" TargetMode="External"/>
+        <Relationship Id="rIdOutside" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../../docProps/core.xml"/>
+        <Relationship Id="rIdEscape" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../../../xl/media/escape.png"/>
+      </Relationships>
+    ''';
+
+    entries['__part__/xl/media/escape.png'] = '';
+
+    final result = reader.readEntries(entries);
+    final anchors = result.worksheets['Roster']!.drawingAnchors;
+
+    expect(anchors, hasLength(4));
+    expect(anchors.every((anchor) => anchor.mediaPartNames.isEmpty), isTrue);
+    expect(result.warnings.join(' '), contains('ภายนอก'));
+    expect(result.warnings.join(' '), contains('rIdMissing'));
+    expect(result.warnings.join(' '), contains('อยู่นอก xl/media'));
+  });
+
+  test('rejects image mapping when a non-image relationship reuses its Id', () {
+    final entries = _workbookEntries('''
+      <xdr:wsDr
+        xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+        xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic><xdr:blipFill><a:blip r:embed="rIdShared"/></xdr:blipFill></xdr:pic>
+        </xdr:oneCellAnchor>
+      </xdr:wsDr>
+    ''');
+    entries['xl/drawings/_rels/drawing1.xml.rels'] = '''
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdShared" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/roster-photo.png"/>
+        <Relationship Id="rIdShared" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.com" TargetMode="External"/>
+      </Relationships>
+    ''';
+    entries['__part__/xl/media/roster-photo.png'] = '';
+
+    final result = reader.readEntries(entries);
+    final anchor = result.worksheets['Roster']!.drawingAnchors.single;
+
+    expect(anchor.mediaPartNames, isEmpty);
+    expect(result.warnings.join(' '), contains('relationship Id ซ้ำข้ามชนิด'));
   });
 
   test('keeps malformed drawing XML as unknown rather than positive evidence', () {

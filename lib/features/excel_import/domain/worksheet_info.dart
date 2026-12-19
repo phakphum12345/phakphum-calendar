@@ -48,15 +48,22 @@ class WorksheetDrawingAnchorInfo {
     required this.drawingPartName,
     required this.anchorType,
     required List<String> objectKinds,
+    List<String> mediaPartNames = const [],
     this.fromRowIndex,
     this.fromColumnIndex,
     this.toRowIndex,
     this.toColumnIndex,
-  }) : objectKinds = List.unmodifiable(objectKinds);
+  }) : objectKinds = List.unmodifiable(objectKinds),
+       mediaPartNames = List.unmodifiable(mediaPartNames);
 
   final String drawingPartName;
   final String anchorType;
   final List<String> objectKinds;
+
+  /// Internal package media parts referenced by this drawing anchor's image
+  /// relationships. Names are retained as provenance; media bytes are not read.
+  final List<String> mediaPartNames;
+
   final int? fromRowIndex;
   final int? fromColumnIndex;
   final int? toRowIndex;
