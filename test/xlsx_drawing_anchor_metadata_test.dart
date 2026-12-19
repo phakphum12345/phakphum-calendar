@@ -46,7 +46,7 @@ void main() {
         <xdr:absoluteAnchor><xdr:pos x="0" y="0"/><xdr:ext cx="1" cy="1"/><xdr:pic/></xdr:absoluteAnchor>
         <xdr:twoCellAnchor>
           <xdr:from><xdr:ext><xdr:col>3</xdr:col></xdr:ext><xdr:row>4</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
-          <xdr:to><xdr:col>5</xdr:col><xdr:row>6</xdr:row></xdr:to>
+          <xdr:to><xdr:col>5</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>6</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
           <xdr:pic/>
         </xdr:twoCellAnchor>
       </xdr:wsDr>

@@ -542,7 +542,7 @@ class XlsxWorkbookMetadataReader {
         .where((element) => element.name.local == 'rowOff')
         .length;
     if (columns.length != 1 || rows.length != 1 ||
-        columnOffsets > 1 || rowOffsets > 1) {
+        columnOffsets != 1 || rowOffsets != 1) {
       return null;
     }
     final column = int.tryParse(columns.single.innerText.trim());
