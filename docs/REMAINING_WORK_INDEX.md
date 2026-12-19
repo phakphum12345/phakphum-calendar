@@ -1,6 +1,38 @@
 # Master Work Index
 
-## Live reconciliation checkpoint — 2026-12-19 (updated 12:40 ICT)
+## Current live checkpoint — 2026-12-19
+
+- Verified `main` HEAD: `8ed377d73ccb8355251712b11db19dae1194b85b` (PR #440 squash merge). This replaces all earlier main-SHA references in historical snapshots below.
+- Current open PR inventory: #415 (PDF text-layer/OCR hybrid; old base SHA `7a44a9d...`, no current check-runs reported and mergeability not yet clean), #443 (this documentation reconciliation), #444 (RI-02 drawing image media-part provenance), #445 (local workspace Schedule backup/restore), #446 (clean RI-03 organization department identity + responsive review replacement), and #447 (personal shift-template revision history/restore). PRs #434–#436 and original stacked #441/#442 are closed/superseded; #435 was not merged and its clean replacement is #446.
+- Exact current code heads and CI:
+  - #444 `d17dd57fbb7b65b4984115a29c8723153bc08f72`: platform builds/tests, format and several runtime/gate checks have succeeded; Dart/Flutter quality and iOS are active, Dependency Security is queued. No merge until all required exact-head checks are terminal success.
+  - #445 `b58a95dc6dbcb51e79fe246fb141e5c3d43d6406`: latest head contains constructor wiring corrections for `expectedDestinationRevision` and the private repository field after an earlier Windows analyzer failure. The earlier Android build failure was caused by Maven Central HTTP 429 responses, not a confirmed source error. Fresh exact-head workflows are queued; the earlier failures are not evidence for the new head.
+  - #446 `5300bc1987e45384003eefe49067eba4b977c9c2`: clean replacement based directly on current main, ten intended changed files (eight identity bridge + two responsive review files); exact-head checks are queued.
+  - #447 `4c33ccfd1da649a44b3c4b0fea7e191c20bfbc00`: immutable shift-template revision history and explicit append-only CAS restore; exact-head platform checks are queued/in progress, no completed failure observed at this poll.
+  - #443 documentation head `bdc23dd8bd588f7f01a01874405c7e9e8e528e91`: documentation/security workflows queued; this update creates a new exact-head validation run.
+  - #415 `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`: based on older main `7a44a9d...`; no check-runs currently exposed for its head. Treat as blocked/stale pending workflow activation and rebase/revalidation, not as PASS.
+- No PR is merged while required checks are pending, queued, cancelled, skipped-required, failing, or unknown. A previous-head failure does not transfer to a newer head; verify the exact current head.
+- Product acceptance remains separate from CI: deployed Laravel/database tenant acceptance, live Google Calendar OAuth write/read-back, original roster-source import through the installed app, real notification delivery, signed clean-device installation and deployed-SHA verification remain unverified without owner-controlled evidence.
+- Scope boundaries: #444 preserves image media-part provenance but does not yet claim embedded-image OCR or full original-workbook-to-journal extraction. #445 covers local canonical Schedules and tombstones only, not employees/templates/settings/pay, cloud/multi-device sync or a full workspace UI. #446 preserves local Department identity and maps server identity only through exact unique employee-code membership matches. #447 restores old templates by appending a new CAS-protected revision; it does not overwrite immutable history.
+
+> This checkpoint is the current execution reference. Earlier dated checkpoints below are retained as historical audit evidence and must not override these facts.
+
+## Live reconciliation checkpoint — 2026-12-19 (latest live reconciliation)
+
+> This checkpoint supersedes earlier inventory snapshots below where they conflict. Historical entries remain for audit only.
+
+- Verified production branch: `main`; exact HEAD: `7a44a9dd832d7e4df31335c5828e47e23bccb3b6`.
+- Verified merges on this main line: #433 (tenant-scoped Laravel departments), #438 (account-bound Google Calendar OAuth clients), #431 (merged-range source evidence), #416 (project acceptance specifications/E2E protocol), #437 (revision-safe backup/restore preview), and #439 (mandatory provider read-back validation before Calendar mutations).
+- Post-merge workflows for exact `main` SHA `7a44a9dd...` have settled successfully: Final Gate, Web build/deploy, Auto Detect CI and Dart/Flutter quality are successful; Windows, Linux, Android, macOS, iOS, format audit, Dependency Security and Cross-platform Runtime are also successful. Steps explicitly skipped by change-scope conditions are not counted as PASS.
+- Open implementation PRs: #415 (PDF text-layer/OCR hybrid; `action_required`, owner activation required), #440 (department admin UI; platform builds/tests and format audit successful; PR gate is collecting evidence, security/Auto Detect/runtime suites still open), #441 (organization department identity bridge stacked on #440; clean eight-file diff, page/revision-safe context identity; all platform tests/builds and runtime tests successful, gate/security/Auto Detect still open), #442 (department-aware review UI stacked on #441; current head includes explicit semantics container + semantic-label test fix, exact-head platform CI running/queued), #444 (RI-02 drawing image media-part provenance; all platform builds/tests, format, Auto Detect, PR Gate and Cross-platform Runtime successful; Dependency Security queued), and #445 (SCH local workspace Schedule backup/restore; current head `af5594a...`, clean single-definition service, conflict/tombstone hardening; exact-head CI queued). Open documentation PR: #443.
+- PR #440 current head: `b96411dbea191795f00bacc28bb985399d937e74`; PR #441 current head: `4419ef39da74402ecb246a126f269ab3313c5e50`; PR #442 current head: `cb193dba53660cbacb3cde4a59ec690355505a93`; PR #444 current head: `129952622f5dcf564b07b53e897eff34caae478d`; PR #445 current head: `af5594a6646692adf228c36d7d5eae959d6dce3f`. The clean dependency chain is #440 → #441 → #442. #444 and #445 are independent branches from current main.
+- PR #437 and #439 are merged, not open. #437 covers one Schedule per artifact. PR #445 adds local workspace enumeration, live Schedule + tombstone manifest, preview and resumable create-only restore with exact-field manifest validation and verified tombstone retries, but does not include templates/config/pay/cloud/multi-device or export UI. Its service currently contains one declaration per type after a duplication/root-parser repair; exact-head CI is still pending. #439 enforces fail-closed bounded provider read-back; this does not establish live Google account acceptance.
+- PR #415 exact head remains `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`; all recorded runs are `action_required` with no jobs. This is a workflow-activation blocker, not a pass or a code test failure.
+- Superseded PRs #434–#436 remain closed; their clean replacements are #440–#442 and do not replay #433 backend/API changes.
+- Status vocabulary remains strict: IMPLEMENTED, TESTED, CI-PASS, REVIEWED, MERGED and LIVE-ACCEPTED are distinct. Pending, queued, skipped-required, cancelled, `action_required` or unknown checks are not PASS.
+- External acceptance remains outstanding: deployed Laravel origin/database and tenant acceptance, live Google Calendar write/read-back on authorized accounts, permissioned original roster-source acceptance through installed app, real push delivery, clean-device signed installation and deployed-SHA verification.
+
+## Superseded reconciliation checkpoint — 2026-12-19 (updated 12:40 ICT)
 
 > This checkpoint supersedes older inventory snapshots below where they conflict. Historical entries are retained as history, not current status.
 
@@ -802,3 +834,73 @@ This checkpoint supersedes the earlier 12:40 ICT snapshot for current PR heads. 
 - #435's old review finding that the standard Grid page did not populate department scope is addressed by the stacked #436 UI branch. Do not claim the combined behavior is validated until #436 exact-head CI/review completes.
 - #433 Composer security findings are being resolved with Composer's dependency solver in CI; no `composer.lock` versions or hashes are edited manually. The refresh job has not yet completed.
 - No PR in this checkpoint has merged. No production deployment, live Calendar write/read-back, real notification delivery, signed release or live Laravel acceptance is inferred from PR CI.
+
+## Verified execution checkpoint — 2026-12-19 19:53 ICT
+
+- Verified production `main` remains `7a44a9dd832d7e4df31335c5828e47e23bccb3b6` (PR #439 merge). PR #437 merged at `523d607eb722c460b304e100073bdea638078656`; PR #439 merged at the current `main` SHA.
+- PR #415 remains open at `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`; its workflow state was previously `action_required` with no jobs. Do not call this a pass; workflow activation / owner approval remains a blocker.
+- Organization department chain remains open and stacked: #440 `b96411dbea191795f00bacc28bb985399d937e74` → #441 `4419ef39da74402ecb246a126f269ab3313c5e50` → #442 `cb193dba53660cbacb3cde4a59ec690355505a93`. #440 and #441 had successful platform builds but Auto Detect CI / Dependency Security and Pull Request Gate remained queued or running; #442 had its validation matrix in progress. No reviews or inline review threads were recorded at this checkpoint.
+- PR #444 (RI-02 drawing media provenance) was hardened: image relationship IDs must be unique across the entire DrawingML `.rels` part, including conflicts with non-image relationship types. A regression test covers an image and hyperlink reusing the same ID. Current exact head: `f2ef92f835bae1ee55dcf2693d338e9ee5d9f905`; fresh CI had started but was not complete.
+- PR #445 (SCH workspace backup) was refactored: codec and immutable artifact / preview models now live in a Dart `part` file, preserving private library boundaries and the existing import API. Service file: 351 lines; part file: 381 lines. Current exact head: `af5594a6646692adf228c36d7d5eae959d6dce3f`; fresh exact-head CI was queued / pending, not a pass.
+- PR #443 is the documentation reconciliation branch. Its prior snapshot is superseded by this checkpoint and must pass current-head documentation validation before merge.
+- Main post-merge workflows on `7a44a9d...` had an original successful run set, including Auto Detect CI, Dependency Security, Cross-platform Runtime, Windows, Web deployment and Final Gate. Later duplicate Auto Detect / Runtime reruns were cancelled and a subsequent Dependency Security run was queued; record these outcomes separately and do not treat cancelled reruns as successful.
+- Product acceptance remains separate from CI: live Google Calendar account write/read-back, ordinary non-owner OAuth, deployed Laravel/database, real push delivery, original-source import through the installed app, signed clean-device installation and deployed-SHA verification remain unverified until owner-controlled evidence is available.
+
+## Follow-up repair checkpoint — 2026-12-19
+
+- PR #442's prior head `cb193dba53660cbacb3cde4a59ec690355505a93` failed Windows tests at `grid_roster_review_page_test.dart:143`: the semantics label was wrapped at a 360px viewport with 2x text scaling. The heading matcher was corrected to accept responsive whitespace/newlines. Current head: `e5e004248df4af15ffabb0a1e4653521390fa88f`; a new 13-workflow matrix was pending/queued at the latest poll.
+- PR #444 current head: `d17dd57fbb7b65b4984115a29c8723153bc08f72`. The DrawingML relationship resolver now fails closed if `..` traversal would escape the package root. Regression coverage includes an image target that traverses above root then re-enters `xl/media`, as well as duplicate relationship IDs across image and non-image types. Its new exact-head CI matrix was 13/13 queued or pending at the latest poll.
+- PR #445 current head: `90b0ebb4078e52d1dbdd9d306a249510b0946de5`. Workspace backup models/codec are split from the service; restore preview/restore now verify the destination tombstone's exact `deletedFromRevision` before reporting `alreadyDeleted`. Added tests for a different existing tombstone and idempotent re-restore. Its new exact-head CI matrix was 13/13 queued or pending at the latest poll.
+- PR #440 and #441 each had 10/13 workflows successful, with Dependency Security queued, Pull Request Gate in progress and Auto Detect CI queued; no failure was observed at that poll.
+- PR #443 current docs head before this follow-up: `6e78cf1ac0490a87c916628087679001aa5acc2c`; its four documentation/security workflows were queued/pending. This appended update will trigger fresh validation on a new head.
+- No merge is authorized from these observations: every current code PR has queued/pending exact-head checks; #442's prior failure is superseded but its new head has not completed; #415 remains blocked by `action_required`.
+
+## Latest head delta — 2026-12-19
+
+- PR #445 has advanced to `83444a1ae467c6c109bfc24d2cdf544d6ebe6531`. Its tombstone matching now also compares the collection revision with the revision read for the Schedule and the revision captured in the preview; a destination tombstone that changed after preview is reported as `revisionChanged`, not `alreadyDeleted`. Its fresh 13-workflow matrix is queued/pending.
+- PR #444 remains at `d17dd57fbb7b65b4984115a29c8723153bc08f72`; its 13 exact-head workflow runs are queued/pending.
+- PR #442 remains at `e5e004248df4af15ffabb0a1e4653521390fa88f`; its 13 exact-head workflow runs are queued/pending after the responsive semantics test repair.
+- PR #443 itself is a docs-only branch and its own CI is re-triggered by this update. The tracker #358 and the individual RI-02 / SCH issues have been updated with the exact heads and remaining acceptance boundaries.
+
+## Queue refresh — 2026-12-19
+
+- PR #440 exact head `b96411dbea191795f00bacc28bb985399d937e74` now has 12/13 workflows successful. All build/platform checks, Cross-platform Runtime, Auto Detect CI and Pull Request Gate are successful; only Dependency Security remains queued.
+- PR #441 exact head `4419ef39da74402ecb246a126f269ab3313c5e50` has 10/13 successful; Pull Request Gate is still in progress and Auto Detect CI / Dependency Security remain queued.
+- PR #442 `e5e004248df4af15ffabb0a1e4653521390fa88f`, #444 `d17dd57fbb7b65b4984115a29c8723153bc08f72`, and #445 `83444a1ae467c6c109bfc24d2cdf544d6ebe6531` each have 13 exact-head workflows queued/pending and no completed checks at this poll.
+- PR #443 docs head before this queue refresh: `629136fc65e5b97e09a3ad5fbcc56b29c8ba45c4`; its four exact-head workflows were queued/pending. This queue refresh triggers new documentation validation.
+- PR #415 remains `action_required` with no executed jobs; owner approval/activation remains unresolved.
+
+## Department chain reconciliation — 2026-12-19
+
+- PR #440 merged after 13/13 exact-head workflows succeeded; merge commit and current `main`: `8ed377d73ccb8355251712b11db19dae1194b85b`.
+- Original stacked PRs #441 and #442 were closed as superseded after retargeting revealed five duplicate #440 admin/API files in #441's diff due squash-merge ancestry.
+- Clean replacement PR #446 (`feat(roster): bridge organization departments into responsive review`) is based directly on current main, exact head `5bf9edba5960e034b9006b8653beba6930167192`, and contains exactly ten intended files: eight identity bridge files plus two review UI files. It does not replay #440 admin/API files. Fresh CI: 12 workflows queued/pending at the first poll.
+- PR #444 current head `d17dd57fbb7b65b4984115a29c8723153bc08f72`: Dart Format Baseline Audit passed; remaining 12 platform/runtime/security/gate workflows were running or queued after base refresh to `8ed377d...`.
+- PR #445 current head `45fa3eef3c2df746cf4690280da1b63c74268b64`: added post-write tombstone collection read-back validation and a tampered-readback regression test; fresh 13-workflow matrix queued/pending.
+- PR #443 documentation head in this checkpoint is `f9b01a079adbd2a850b1ef085842a4111bf082ae`; this update will create a fresh docs head and validation run.
+- PR #415 remains action_required pending an owner-approved workflow start.
+
+## Latest validation repair — 2026-12-19
+
+- PR #445 exact head `104840d5ff8758e41937e2dc43621f2144fd4fb3`: Windows static analysis exposed constructor wiring, nullable promotion, explicit capability typing and missing test import issues after the artifact split. Fixed the restore item private constructor call, changed the preview constructor to accept the public `repository` parameter while retaining its private field, made tombstone promotion explicit, added the missing tombstone-writer import and explicit key-enumerator cast. Also verifies the newly-written tombstone by enumerating it and matching `isDeleted`, exact `deletedFromRevision` and the persisted revision. Added a tampered-read-back regression test and exact successful-read-back assertions. Fresh 13-workflow matrix queued/pending; not yet passed.
+- PR #444 exact head `d17dd57fbb7b65b4984115a29c8723153bc08f72`: Dart Format Baseline Audit success; platform builds/tests and Gate still in progress/queued at last poll.
+- PR #446 clean department identity + responsive review replacement: exact head `5bf9edba5960e034b9006b8653beba6930167192`, 10 intended changed files and 12 workflows queued/pending. Old #441/#442 closed as superseded.
+- Current main `8ed377d73ccb8355251712b11db19dae1194b85b`; post-merge main workflows after #440 merge remain queued/pending.
+
+## Latest workstream delta — 2026-12-19
+
+- PR #446 clean department identity/review branch advanced to `10223d31bc59954dce0f0913f2dba25d85384e2c`. Its previous test file was 5,083 lines and contained duplicated/broken test sections; it has been rebuilt from the main baseline (2,466 lines) plus one 107-line responsive/accessibility test, now 2,575 lines. A fresh exact-head 13-workflow matrix is queued/pending.
+- PR #447 CFG personal shift-template revision history and explicit CAS restore is at `4c33ccfd1da649a44b3c4b0fea7e191c20bfbc00`, based on current main. It displays immutable version/actor/timestamp and restores older payloads only with explicit confirmation by appending a new version; pending/conflict/stale remote state fail closed. Fresh 13-workflow matrix queued/pending.
+- PR #444 has 7/13 checks successful, zero failures. Pull Request Gate, iOS Advisory and Cross-platform Runtime are active; iOS, Auto Detect CI and Dependency Security remain queued.
+- PR #445 has a fresh exact-head 13-workflow matrix queued/pending after analyzer and tombstone read-back fixes.
+- Issues #417–#427 have been source-reconciled with implementation evidence and explicit remaining acceptance gaps; owner-controlled production/OAuth/device evidence remains separate from code CI.
+
+## Exact-head status reconciliation — 2026-12-19
+
+- Production `main` remains `8ed377d73ccb8355251712b11db19dae1194b85b`. Its primary post-merge run set is successful for Android, Dart format, Linux, Windows, iOS, macOS, Web, Auto Detect CI, Final Gate and Cross-platform Runtime. Dependency Security runs remain queued; duplicate Auto Detect/Runtime reruns were cancelled and are not counted as failures or passes.
+- #444 RI-02 is at `d17dd57fbb7b65b4984115a29c8723153bc08f72`: 11/13 workflows successful, zero failures; iOS build in progress, Dependency Security queued. No review submissions or unresolved review threads.
+- #445 SCH is at `b58a95dc6dbcb51e79fe246fb141e5c3d43d6406`: constructor parameter mismatch from the prior Windows compile log was fixed (`expectedDestinationRevision`), preview repository uses its initializing formal. New exact-head matrix 13/13 queued/pending; no new pass claimed.
+- #446 RI-03/RI-04 clean replacement is at `5300bc1987e45384003eefe49067eba4b977c9c2`, based on current main, with exactly 10 intended files. Account-bound Google Calendar client construction is preserved; only organization-member injection is added; review session retains merged-range summaries; the page has its merged-range evidence panel and carries `sheetSummaries` into all five rebuilt reports. Existing section calendar, timezone, employee/template selection and template alias matching were verified in the changed page. Responsive + department UUID widget tests are included. Fresh exact-head matrix 13/13 queued/pending.
+- #447 CFG revision history/restore is at `cf0ef7081161b5692ae6e508a3bf2cf883f76e49`: Linux type-promotion failure was fixed by promoting a local repository variable before checking API readiness. Fresh exact-head matrix 13/13 queued/pending.
+- #443's previous docs head `da51c19d6fb7117634e05dde8eb1e2e380d5f3cd` had four queued/pending docs/security checks; this append triggers a new docs head and validation.
+- #415 PDF/OCR remains `action_required` on all 14 workflows; no job executed until the repository owner approves/activates the run.
