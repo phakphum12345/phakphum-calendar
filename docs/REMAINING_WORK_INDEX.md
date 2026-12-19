@@ -862,3 +862,10 @@ This checkpoint supersedes the earlier 12:40 ICT snapshot for current PR heads. 
 - PR #445 current head `45fa3eef3c2df746cf4690280da1b63c74268b64`: added post-write tombstone collection read-back validation and a tampered-readback regression test; fresh 13-workflow matrix queued/pending.
 - PR #443 documentation head in this checkpoint is `f9b01a079adbd2a850b1ef085842a4111bf082ae`; this update will create a fresh docs head and validation run.
 - PR #415 remains action_required pending an owner-approved workflow start.
+
+## Latest validation repair — 2026-12-19
+
+- PR #445 exact head `104840d5ff8758e41937e2dc43621f2144fd4fb3`: Windows static analysis exposed constructor wiring, nullable promotion, explicit capability typing and missing test import issues after the artifact split. Fixed the restore item private constructor call, changed the preview constructor to accept the public `repository` parameter while retaining its private field, made tombstone promotion explicit, added the missing tombstone-writer import and explicit key-enumerator cast. Also verifies the newly-written tombstone by enumerating it and matching `isDeleted`, exact `deletedFromRevision` and the persisted revision. Added a tampered-read-back regression test and exact successful-read-back assertions. Fresh 13-workflow matrix queued/pending; not yet passed.
+- PR #444 exact head `d17dd57fbb7b65b4984115a29c8723153bc08f72`: Dart Format Baseline Audit success; platform builds/tests and Gate still in progress/queued at last poll.
+- PR #446 clean department identity + responsive review replacement: exact head `5bf9edba5960e034b9006b8653beba6930167192`, 10 intended changed files and 12 workflows queued/pending. Old #441/#442 closed as superseded.
+- Current main `8ed377d73ccb8355251712b11db19dae1194b85b`; post-merge main workflows after #440 merge remain queued/pending.
