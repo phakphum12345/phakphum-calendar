@@ -222,6 +222,64 @@ void main() {
     );
   });
 
+  test('section context identity includes PDF page index and source fingerprint', () {
+    final firstPage = MonthlyRosterSection(
+      title: 'US Clinic',
+      headerRowIndex: 4,
+      assignments: const [],
+      sourceSheetTitle: 'Roster.pdf',
+      sourcePageIndex: 0,
+      sourcePageFingerprint: 'sha256:page-0',
+    );
+    final secondPage = MonthlyRosterSection(
+      title: 'US Clinic',
+      headerRowIndex: 4,
+      assignments: const [],
+      sourceSheetTitle: 'Roster.pdf',
+      sourcePageIndex: 1,
+      sourcePageFingerprint: 'sha256:page-1',
+    );
+    final revisedFirstPage = MonthlyRosterSection(
+      title: 'US Clinic',
+      headerRowIndex: 4,
+      assignments: const [],
+      sourceSheetTitle: 'Roster.pdf',
+      sourcePageIndex: 0,
+      sourcePageFingerprint: 'sha256:page-0-revised',
+    );
+
+    expect(
+      GridRosterSectionContext.idFor(firstPage),
+      isNot(GridRosterSectionContext.idFor(secondPage)),
+    );
+    expect(
+      GridRosterSectionContext.idFor(firstPage),
+      isNot(GridRosterSectionContext.idFor(revisedFirstPage)),
+    );
+  });
+
+  test('section context identity cannot collide on source delimiters', () {
+    final first = MonthlyRosterSection(
+      title: 'Roster',
+      headerRowIndex: 4,
+      assignments: const [],
+      sourceSheetTitle: 'Page|One',
+      sourceRegionId: 'Region',
+    );
+    final second = MonthlyRosterSection(
+      title: 'Roster',
+      headerRowIndex: 4,
+      assignments: const [],
+      sourceSheetTitle: 'Page',
+      sourceRegionId: 'One|Region',
+    );
+
+    expect(
+      GridRosterSectionContext.idFor(first),
+      isNot(GridRosterSectionContext.idFor(second)),
+    );
+  });
+
   test('fails closed when context isolation is enabled but section is unmapped', () {
     // An empty map means legacy/unscoped mode. Supplying a non-matching
     // context enables isolation and must not fall back to global records.
