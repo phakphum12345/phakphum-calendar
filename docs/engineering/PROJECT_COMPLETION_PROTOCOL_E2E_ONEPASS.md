@@ -6,6 +6,8 @@
 
 This document orchestrates completion; it does not replace domain specifications, source contracts, the acceptance matrix, or the repository's existing change-delivery rules. Protocol v1 remains the execution discipline for every code/data change: read the current state, bind writes to the observed revision, write minimally, read back, and verify recovery. This E2E protocol coordinates all workstreams and evidence.
 
+> **Canonical protocol:** This is the single authoritative E2E execution protocol. The compatibility path `docs/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md` is deprecated and contains only a link back here. Do not maintain parallel execution rules.
+
 ## 1. Non-negotiable operating rules
 
 1. The live repository is authoritative. Re-fetch main, branches, PRs, issues, workflows, checks, reviews, and file contents before making a decision. Historical summaries are leads, never current evidence.
