@@ -153,6 +153,11 @@ void main() {
       CellIndex.indexByString('B1'),
       customValue: TextCellValue('Period'),
     );
+    sheet.merge(
+      CellIndex.indexByString('C3'),
+      CellIndex.indexByString('D4'),
+      customValue: TextCellValue('Nested header'),
+    );
     final service = ExcelReaderService();
     final file = ImportFile(
       name: 'merged-roster.xlsx',
@@ -163,12 +168,27 @@ void main() {
     final worksheet = workbookInfo.worksheets.single;
     final rows = service.readWorksheetForImport(worksheet);
 
-    expect(rows.first.cells, hasLength(2));
-    for (final cell in rows.first.cells) {
+    expect(worksheet.mergedRanges, hasLength(2));
+    expect(
+      worksheet.mergedRanges.map((range) => range.rangeA1),
+      ['A1:B1', 'C3:D4'],
+    );
+    expect(worksheet.mergedRanges.first.startRowIndex, 0);
+    expect(worksheet.mergedRanges.first.startColumnIndex, 0);
+    expect(worksheet.mergedRanges.first.endRowIndex, 0);
+    expect(worksheet.mergedRanges.first.endColumnIndex, 1);
+    // The workbook parser may retain an additional empty cell in the
+    // physical row because another merged range begins on a later row.
+    // Only the two cells inside A1:B1 should carry the A1 anchor.
+    expect(rows.first.cells, hasLength(3));
+    for (final cell in rows.first.cells.take(2)) {
       expect(cell.isMerged, isTrue);
       expect(cell.mergedAnchorRowIndex, 0);
       expect(cell.mergedAnchorColumnIndex, 0);
     }
+    expect(rows.first.cells[2].isMerged, isFalse);
+    expect(rows.first.cells[2].mergedAnchorRowIndex, isNull);
+    expect(rows.first.cells[2].mergedAnchorColumnIndex, isNull);
   });
 
   test('reads every worksheet row for import', () {

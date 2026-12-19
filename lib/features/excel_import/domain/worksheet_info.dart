@@ -9,6 +9,7 @@ class WorksheetInfo {
     this.hiddenRowIndexes = const [],
     this.hiddenColumnIndexes = const [],
     this.drawingAnchors = const [],
+    this.mergedRanges = const [],
   });
 
   final String name;
@@ -28,6 +29,10 @@ class WorksheetInfo {
   /// Drawing objects anchored to worksheet coordinates. Object content is not
   /// interpreted or OCR'd by the workbook metadata reader.
   final List<WorksheetDrawingAnchorInfo> drawingAnchors;
+
+  /// Exact source merge ranges reported by the workbook parser. Coordinates
+  /// are zero-based and inclusive; the A1 range is retained verbatim.
+  final List<WorksheetMergedRangeInfo> mergedRanges;
 
   bool get isHidden =>
       visibility == WorksheetVisibility.hidden ||
@@ -58,4 +63,21 @@ class WorksheetDrawingAnchorInfo {
   final int? toColumnIndex;
 
   bool get hasCellOrigin => fromRowIndex != null && fromColumnIndex != null;
+}
+
+/// Exact merged-cell rectangle from the original worksheet.
+class WorksheetMergedRangeInfo {
+  const WorksheetMergedRangeInfo({
+    required this.rangeA1,
+    required this.startRowIndex,
+    required this.startColumnIndex,
+    required this.endRowIndex,
+    required this.endColumnIndex,
+  });
+
+  final String rangeA1;
+  final int startRowIndex;
+  final int startColumnIndex;
+  final int endRowIndex;
+  final int endColumnIndex;
 }
