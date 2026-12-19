@@ -60,6 +60,13 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Enable Windows Developer Mode for PDFium package links
+        shell: pwsh
+        run: |
+          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name AllowDevelopmentWithoutDevLicense -PropertyType DWord -Value 1 -Force | Out-Null
+
       - name: Install dependencies
         run: flutter pub get
 

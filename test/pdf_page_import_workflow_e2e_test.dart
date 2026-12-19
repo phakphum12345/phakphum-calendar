@@ -29,6 +29,9 @@ void main() {
           recognizedText: pageIndex == 0
               ? 'Employee | 01/12/2569 | 02/12/2569\nA Person | N | OFF'
               : 'Employee | 03/12/2569 | 04/12/2569\nB Person | D | E',
+          extractionMethod: pageIndex == 0
+              ? PdfRosterPageExtractionMethod.pdfTextLayer
+              : PdfRosterPageExtractionMethod.ocrFallback,
           sourceObservations: [
             RosterSourceObservation(
               id: 'page-$pageIndex-observation',
@@ -62,6 +65,14 @@ void main() {
 
     expect(report.sourceFingerprint, sourceFingerprint);
     expect(report.sourceSheetCount, 2);
+    expect(
+      report.warnings,
+      contains(contains('หน้า 1: อ่านข้อความและพิกัดจาก PDF text layer')),
+    );
+    expect(
+      report.warnings,
+      contains(contains('หน้า 2: ใช้ OCR fallback จากภาพ PDF')),
+    );
     expect(report.sourceObservations.map((item) => item.pageIndex), [0, 1]);
     expect(
       report.sourceObservations.map((item) => item.coordinateSpace),
