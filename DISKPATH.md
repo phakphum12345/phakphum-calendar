@@ -55,7 +55,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `.github/workflows/diskpath-maintainer-refresh.yml` | 1747 | `8446f33e87dccb54fd3f1ca34bd64ea2e8eae2aa76294b101c7abf49ce0e332f` |
 | `.github/workflows/diskpath-manifest-evidence.yml` | 1849 | `0a4c900340f8ba7a49e87336d88336461dee8403b4ea724b865f84c55521e317` |
 | `.github/workflows/final-gate.yml` | 20648 | `a6a35fdec9a7f79a98be6d79cf809539604e0711de3145662efd657f01447657` |
-| `.github/workflows/flutter-lockfile-refresh.yml` | 2965 | `621adc155f226b69b592538f43304a40e2c73b2c0956b06579bae5b9f4c62ea6` |
+| `.github/workflows/flutter-lockfile-refresh.yml` | 3312 | `55d2208bc45cfcb59d831106684b6ac1c76cd2103a229d675b7d9429d979598e` |
 | `.github/workflows/generate-diskpath-md.yml` | 1274 | `be0882feacd3c13314b538938cb6c7f3f0215bf01a705e405fde29921280d1a8` |
 | `.github/workflows/ios-evidence-gate.yml` | 4292 | `582e2a652a2cf36d63fd8bd275cb939e64fd534d6e7c970497aa372268d0275f` |
 | `.github/workflows/ios.yml` | 8290 | `2946cf7f80c881053cd0666051f12131ff016a0d286b42d96305733b46a30d57` |
@@ -1063,7 +1063,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `packages/ios_vision_ocr/ios/ios_vision_ocr.podspec` | 629 | `d7b0668f16f20a373e9a1dbbb527becbaf425c986d5b7260e72e528846f61710` |
 | `packages/ios_vision_ocr/lib/ios_vision_ocr.dart` | 1429 | `9c23ab1b840ac03f4ddbaa5b37d4ff125f62651b47c046ab60c03928d0992f97` |
 | `packages/ios_vision_ocr/pubspec.yaml` | 316 | `6bbf90948ffca32b2e9f8de5d01bd3d1351e3f551c6e81b569de37adba53a166` |
-| `pubspec.lock` | 32749 | `594f8a0b62eb549843917a7f37b71b977ec2b0d58bb7550bce18c69771901833` |
+| `pubspec.lock` | 32753 | `4b259b7a72311d35f8164c10c9c4470f3d891fe2b000ce2834451a113f29a629` |
 | `pubspec.yaml` | 5378 | `9af6f79ed405538ce1f3b18d1d52de89723f805bf19587260e8c64e8fa386aa7` |
 | `schemas/roster-knowledge-entry.schema.json` | 3636 | `88bbff8191f09a5d3074fb30f1538266d193e8f1595ba4871b4c18a0f84ed3ab` |
 | `scripts/ci/detect-change-scope.sh` | 943 | `04d1901549e8a1bfbbec30aad6ee48b2769305c4841422db85b430ad031c625c` |
