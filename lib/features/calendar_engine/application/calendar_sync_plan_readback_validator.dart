@@ -11,6 +11,10 @@ class CalendarSyncPlanReadBackValidator {
         plan.expectedCommandsBySyncId.isNotEmpty;
     if (!requiresReadBack) return null;
 
+    if (plan.calendarId.trim().isEmpty) {
+      return 'A Calendar ID is required for provider read-back verification.';
+    }
+
     final timeMin = plan.timeMin;
     final timeMax = plan.timeMax;
     if (timeMin == null || timeMax == null || !timeMin.isBefore(timeMax)) {
@@ -24,8 +28,14 @@ class CalendarSyncPlanReadBackValidator {
         !end.isAfter(timeMax);
 
     for (final entry in plan.expectedCommandsBySyncId.entries) {
-      if (entry.key != entry.value.syncId) {
+      if (entry.key.trim().isEmpty || entry.key != entry.value.syncId) {
         return 'The expected-command map key does not match its stable Sync ID.';
+      }
+      if (entry.value.calendarId != plan.calendarId) {
+        return 'Expected event content targets a different Calendar ID than the sync plan.';
+      }
+      if (!entry.value.start.isBefore(entry.value.end)) {
+        return 'Expected event content has an invalid or empty event time range.';
       }
       if (!isCovered(entry.value.start, entry.value.end)) {
         return 'The provider read-back window does not cover expected event '
@@ -53,9 +63,14 @@ class CalendarSyncPlanReadBackValidator {
     }
 
     for (final deletion in plan.deletes) {
+      if (deletion.calendarId != plan.calendarId) {
+        return 'Delete operation targets a different Calendar ID than the sync plan.';
+      }
       final start = deletion.expectedStart;
       final end = deletion.expectedEnd;
-      if (start == null || end == null || !isCovered(start, end)) {
+      if (start == null || end == null ||
+          !start.isBefore(end) ||
+          !isCovered(start, end)) {
         return 'The provider read-back window does not cover the previous '
             'event range for deletion ${deletion.eventId}.';
       }
