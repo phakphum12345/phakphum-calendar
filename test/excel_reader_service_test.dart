@@ -43,6 +43,59 @@ void main() {
     expect(rows[1].cells.map((cell) => cell.value), ['Anan', 'Morning']);
   });
 
+  test('preserves cached formula date and time values through import rows', () {
+    final workbook = Excel.createExcel();
+    workbook.rename('Sheet1', 'Roster');
+    final sheet = workbook['Roster'];
+    sheet.cell(CellIndex.indexByString('A1')).value =
+        FormulaCellValue('TIME(8, 0, 0)');
+    sheet.cell(CellIndex.indexByString('B1')).value =
+        FormulaCellValue('DATE(2026, 12, 1)');
+
+    final metadata = XlsxWorkbookMetadataReadResult(
+      worksheets: {
+        'Roster': XlsxWorksheetMetadata(
+          visibility: WorksheetVisibility.visible,
+          formulaCellsByA1: {
+            'A1': const XlsxFormulaCellMetadata(
+              formula: 'TIME(8, 0, 0)',
+              cachedValue: Duration(hours: 8),
+              cellType: 'n',
+              isDateFormatted: false,
+              numberFormatKind: XlsxNumberFormatKind.time,
+            ),
+            'B1': const XlsxFormulaCellMetadata(
+              formula: 'DATE(2026, 12, 1)',
+              cachedValue: DateTime.utc(2026, 12, 1),
+              cellType: 'n',
+              isDateFormatted: true,
+              numberFormatKind: XlsxNumberFormatKind.date,
+            ),
+          },
+        ),
+      },
+      date1904: false,
+    );
+    final service = ExcelReaderService(
+      metadataReader: _FixedFormulaMetadataReader(metadata),
+    );
+    final file = ImportFile(
+      name: 'formula-roster.xlsx',
+      bytes: Uint8List.fromList(workbook.encode()!),
+    );
+
+    final workbookInfo = service.openWorkbook(file);
+    final roster = workbookInfo.worksheets.single;
+    final rows = service.readWorksheetForImport(roster);
+
+    expect(rows, hasLength(1));
+    expect(rows.single.cells, hasLength(2));
+    expect(rows.single.cells[0].value, const Duration(hours: 8));
+    expect(rows.single.cells[0].formula, 'TIME(8, 0, 0)');
+    expect(rows.single.cells[1].value, DateTime.utc(2026, 12, 1));
+    expect(rows.single.cells[1].formula, 'DATE(2026, 12, 1)');
+  });
+
   test('rejects files that are not xlsx workbooks', () {
     final service = ExcelReaderService();
     final file = ImportFile(name: 'roster.csv', bytes: Uint8List.fromList([1]));
@@ -855,6 +908,15 @@ ImportFile _workbookFile() {
     name: 'roster.xlsx',
     bytes: Uint8List.fromList(workbook.encode()!),
   );
+}
+
+class _FixedFormulaMetadataReader extends XlsxWorkbookMetadataReader {
+  const _FixedFormulaMetadataReader(this.result);
+
+  final XlsxWorkbookMetadataReadResult result;
+
+  @override
+  XlsxWorkbookMetadataReadResult read(List<int> bytes) => result;
 }
 
 class _FixedDateSystemMetadataReader extends XlsxWorkbookMetadataReader {
