@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:phakphum_calendar/features/excel_import/data/xlsx_workbook_metadata_reader.dart';
 
 void main() {
@@ -124,8 +125,8 @@ void main() {
         <Relationship Id="rIdImage1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/roster-photo.png"/>
       </Relationships>
     ''';
-    // The metadata reader records the package part name but never reads image
-    // bytes or invokes OCR during workbook metadata extraction.
+    // Deliberately malformed image bytes exercise signature rejection while
+    // retaining the exact source relationship and anchor metadata.
     entries['__part__/xl/media/roster-photo.png'] = '';
 
     final result = reader.readEntries(entries);
@@ -137,6 +138,12 @@ void main() {
     expect(anchor.toRowIndex, 8);
     expect(anchor.toColumnIndex, 4);
     expect(anchor.mediaPartNames, ['xl/media/roster-photo.png']);
+    expect(anchor.mediaReferences, hasLength(1));
+    expect(anchor.mediaReferences.single.relationshipId, 'rIdImage1');
+    expect(
+      anchor.mediaReferences.single.mediaPartName,
+      'xl/media/roster-photo.png',
+    );
   });
 
   test('loads drawing image relationships from actual XLSX package parts', () {
@@ -278,6 +285,285 @@ void main() {
     expect(result.warnings.join(' '), contains('anchor evidence คงเป็น unknown'));
     expect(result.warnings.join(' '), isNot(contains('Workbook มี drawing anchors/objects')));
   });
+  test('extracts validated image bytes once and preserves every drawing source', () {
+    final imageBytes = Uint8List.fromList(
+      img.encodePng(img.Image(width: 2, height: 3)),
+    );
+    final entries = _workbookEntries('''
+      <xdr:wsDr
+        xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+        xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic><xdr:blipFill><a:blip r:embed="rIdFirst"/></xdr:blipFill></xdr:pic>
+        </xdr:oneCellAnchor>
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>5</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>7</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic><xdr:blipFill><a:blip r:embed="rIdSecond"/></xdr:blipFill></xdr:pic>
+        </xdr:oneCellAnchor>
+      </xdr:wsDr>
+    ''');
+    entries['xl/drawings/_rels/drawing1.xml.rels'] = '''
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdFirst" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/roster.png"/>
+        <Relationship Id="rIdSecond" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/roster.png"/>
+      </Relationships>
+    ''';
+
+    final archive = Archive();
+    for (final entry in entries.entries) {
+      archive.addFile(ArchiveFile.string(entry.key, entry.value));
+    }
+    archive.addFile(
+      ArchiveFile('xl/media/roster.png', imageBytes.length, imageBytes),
+    );
+    final bytes = ZipEncoder().encode(archive)!;
+
+    final result = reader.read(bytes);
+
+    expect(result.embeddedMediaAssets, hasLength(1));
+    final asset = result.embeddedMediaAssets.single;
+    expect(asset.mediaPartName, 'xl/media/roster.png');
+    expect(asset.mimeType, 'image/png');
+    expect(asset.width, 2);
+    expect(asset.height, 3);
+    expect(asset.bytes, imageBytes);
+    expect(asset.sha256, startsWith('sha256:'));
+    expect(asset.workbookFingerprint, startsWith('sha256:'));
+    expect(asset.sources, hasLength(2));
+    expect(
+      asset.sources.map((source) => source.relationshipId),
+      unorderedEquals(['rIdFirst', 'rIdSecond']),
+    );
+    expect(
+      asset.sources.map((source) => source.worksheetName).toSet(),
+      {'Roster'},
+    );
+    expect(
+      asset.sources.map((source) => source.fromRowIndex),
+      unorderedEquals([2, 7]),
+    );
+  });
+
+  test('rejects media with forged image dimensions before decoding', () {
+    final entries = _workbookEntries('''
+      <xdr:wsDr
+        xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+        xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic><xdr:blipFill><a:blip r:embed="rIdImage"/></xdr:blipFill></xdr:pic>
+        </xdr:oneCellAnchor>
+      </xdr:wsDr>
+    ''');
+    entries['xl/drawings/_rels/drawing1.xml.rels'] = '''
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdImage" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/oversized.png"/>
+      </Relationships>
+    ''';
+    final oversizedHeader = Uint8List(24)
+      ..setRange(0, 8, const [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+      ..setRange(8, 12, const [0, 0, 0, 13])
+      ..setRange(12, 16, const [0x49, 0x48, 0x44, 0x52]);
+    final headerData = ByteData.sublistView(oversizedHeader);
+    headerData.setUint32(16, 9000, Endian.big);
+    headerData.setUint32(20, 9000, Endian.big);
+
+    final archive = Archive();
+    for (final entry in entries.entries) {
+      archive.addFile(ArchiveFile.string(entry.key, entry.value));
+    }
+    archive.addFile(
+      ArchiveFile(
+        'xl/media/oversized.png',
+        oversizedHeader.length,
+        oversizedHeader,
+      ),
+    );
+
+    final result = reader.read(ZipEncoder().encode(archive)!);
+
+    expect(result.embeddedMediaAssets, isEmpty);
+    expect(result.warnings.join(' '), contains('dimension'));
+  });
+
+  test('preflight rejects Unix symbolic-link payloads before ZIP decoding', () {
+    final archive = Archive()
+      ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'))
+      ..addFile(ArchiveFile.string('xl/media/link', 'symbolic-link target'));
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final entryOffset = _centralDirectoryEntryOffset(bytes, 'xl/media/link');
+    final data = ByteData.sublistView(bytes);
+
+    // Unix creator + S_IFLNK. Archive 3.x resolves link contents during
+    // ZipDecoder construction, so this must be rejected by the preflight.
+    data.setUint16(entryOffset + 4, 0x0314, Endian.little);
+    data.setUint32(entryOffset + 38, 0xa1ff0000, Endian.little);
+
+    expect(
+      () => reader.validateArchiveContainer(bytes),
+      throwsFormatException,
+    );
+  });
+
+  test('preflight rejects ZIP entries that exceed the expansion budget', () {
+    final archive = Archive()
+      ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final entryOffset = _centralDirectoryEntryOffset(bytes, 'xl/workbook.xml');
+    final data = ByteData.sublistView(bytes);
+    final localHeaderOffset = data.getUint32(entryOffset + 42, Endian.little);
+    const oversizedLength = 128 * 1024 * 1024 + 1;
+    data.setUint32(entryOffset + 24, oversizedLength, Endian.little);
+    data.setUint32(
+      localHeaderOffset + 22,
+      oversizedLength,
+      Endian.little,
+    );
+
+    expect(
+      () => reader.validateArchiveContainer(bytes),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('declared uncompressed size exceeds'),
+        ),
+      ),
+    );
+  });
+
+  test('preflight rejects ZIP64 entry sizes until extended bounds are supported', () {
+    final archive = Archive()
+      ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final entryOffset = _centralDirectoryEntryOffset(bytes, 'xl/workbook.xml');
+    final data = ByteData.sublistView(bytes);
+    data.setUint32(entryOffset + 24, 0xffffffff, Endian.little);
+
+    expect(
+      () => reader.validateArchiveContainer(bytes),
+      throwsFormatException,
+    );
+  });
+
+  test('preflight rejects Zip64 sentinels in local file headers', () {
+    final archive = Archive()
+      ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final centralEntry = _centralDirectoryEntryOffset(
+      bytes,
+      'xl/workbook.xml',
+    );
+    final data = ByteData.sublistView(bytes);
+    final localHeaderOffset = data.getUint32(
+      centralEntry + 42,
+      Endian.little,
+    );
+    data.setUint32(localHeaderOffset + 22, 0xffffffff, Endian.little);
+
+    expect(
+      () => reader.validateArchiveContainer(bytes),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('Zip64 XLSX local file entries'),
+        ),
+      ),
+    );
+  });
+
+  test('preflight rejects a local file header signature mismatch', () {
+    final archive = Archive()
+      ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final centralEntry = _centralDirectoryEntryOffset(
+      bytes,
+      'xl/workbook.xml',
+    );
+    final data = ByteData.sublistView(bytes);
+    final localHeaderOffset = data.getUint32(
+      centralEntry + 42,
+      Endian.little,
+    );
+    data.setUint32(localHeaderOffset, 0xdeadbeef, Endian.little);
+
+    expect(
+      () => reader.validateArchiveContainer(bytes),
+      throwsFormatException,
+    );
+  });
+
+  test('preflight rejects mismatched local and central file names', () {
+    final archive = Archive()
+      ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final centralEntry = _centralDirectoryEntryOffset(
+      bytes,
+      'xl/workbook.xml',
+    );
+    final data = ByteData.sublistView(bytes);
+    final localHeaderOffset = data.getUint32(
+      centralEntry + 42,
+      Endian.little,
+    );
+    bytes[localHeaderOffset + 30] ^= 0x01;
+
+    expect(
+      () => reader.validateArchiveContainer(bytes),
+      throwsFormatException,
+    );
+  });
+
+
+  test('validates an animated GIF using only its first frame', () {
+    final encoder = img.GifEncoder();
+    for (var index = 0; index < 24; index++) {
+      encoder.addFrame(img.Image(width: 2, height: 3), duration: 5);
+    }
+    final animatedGif = encoder.finish();
+    if (animatedGif == null) {
+      throw StateError('Test GIF encoder did not produce bytes.');
+    }
+
+    final entries = _workbookEntries('''
+      <xdr:wsDr
+        xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+        xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+        xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic><xdr:blipFill><a:blip r:embed="rIdImage"/></xdr:blipFill></xdr:pic>
+        </xdr:oneCellAnchor>
+      </xdr:wsDr>
+    ''');
+    entries['xl/drawings/_rels/drawing1.xml.rels'] = '''
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdImage" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/roster.gif"/>
+      </Relationships>
+    ''';
+
+    final archive = Archive();
+    for (final entry in entries.entries) {
+      archive.addFile(ArchiveFile.string(entry.key, entry.value));
+    }
+    archive.addFile(
+      ArchiveFile('xl/media/roster.gif', animatedGif.length, animatedGif),
+    );
+
+    final result = reader.read(ZipEncoder().encode(archive)!);
+
+    expect(result.embeddedMediaAssets, hasLength(1));
+    final asset = result.embeddedMediaAssets.single;
+    expect(asset.mimeType, 'image/gif');
+    expect(asset.width, 2);
+    expect(asset.height, 3);
+    expect(asset.bytes, animatedGif);
+  });
+
 }
 
 Map<String, String> _workbookEntries(String drawingXml) => {
@@ -303,3 +589,36 @@ Map<String, String> _workbookEntries(String drawingXml) => {
   ''',
   'xl/drawings/drawing1.xml': drawingXml,
 };
+
+int _centralDirectoryEntryOffset(Uint8List bytes, String wantedName) {
+  final data = ByteData.sublistView(bytes);
+  final searchStart = bytes.length > 22 + 0xffff
+      ? bytes.length - 22 - 0xffff
+      : 0;
+  var endRecordOffset = -1;
+  for (var offset = bytes.length - 22; offset >= searchStart; offset--) {
+    if (data.getUint32(offset, Endian.little) != 0x06054b50) continue;
+    final commentLength = data.getUint16(offset + 20, Endian.little);
+    if (offset + 22 + commentLength == bytes.length) {
+      endRecordOffset = offset;
+      break;
+    }
+  }
+  if (endRecordOffset < 0) {
+    throw StateError('Test ZIP has no end-of-central-directory record.');
+  }
+
+  var cursor = data.getUint32(endRecordOffset + 16, Endian.little);
+  final entryCount = data.getUint16(endRecordOffset + 10, Endian.little);
+  for (var index = 0; index < entryCount; index++) {
+    final nameLength = data.getUint16(cursor + 28, Endian.little);
+    final extraLength = data.getUint16(cursor + 30, Endian.little);
+    final commentLength = data.getUint16(cursor + 32, Endian.little);
+    final name = String.fromCharCodes(
+      bytes.sublist(cursor + 46, cursor + 46 + nameLength),
+    );
+    if (name == wantedName) return cursor;
+    cursor += 46 + nameLength + extraLength + commentLength;
+  }
+  throw StateError('Test ZIP entry $wantedName was not found.');
+}

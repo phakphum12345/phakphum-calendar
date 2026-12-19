@@ -117,6 +117,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   static const String _allDepartmentScopesValue = '\u0000all-departments';
   late GridRosterImportReviewContext _reviewContext;
   bool _saving = false;
+  bool _recognizingEmbeddedMedia = false;
   bool _splittingRegions = false;
   bool _forceContextIsolation = false;
   final Set<String> _segmentedRegionSourceKeys = {};
@@ -159,6 +160,71 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       unawaited(_loadPersonalTemplates());
     }
   }
+
+  Future<void> _recognizeEmbeddedMedia() async {
+    final current = _reviewContext.session;
+    if (current.embeddedMediaAssets.isEmpty || _recognizingEmbeddedMedia) return;
+    setState(() {
+      _recognizingEmbeddedMedia = true;
+      _error = null;
+    });
+    try {
+      final report = MonthlyRosterParseReport(
+        sections: current.sections
+            .map((review) => review.assessment.section)
+            .toList(growable: false),
+        warnings: current.warnings,
+        sourceSheetCount: current.sourceSheetCount,
+        sheetSummaries: current.sheetSummaries,
+        sourceFingerprint: current.sourceFingerprint,
+        sourceObservations: current.sourceObservations,
+        imageProvenance: current.imageProvenance,
+        regionCandidates: current.regionCandidates,
+        embeddedMediaAssets: current.embeddedMediaAssets,
+        embeddedMediaEvidence: current.embeddedMediaEvidence,
+      );
+      final enriched = await widget.workflow.recognizeEmbeddedWorkbookMedia(
+        report: report,
+      );
+      final nextSession = widget.workflow.reviewSessionBuilder.build(
+        report: enriched,
+        employees: widget.employees,
+        shiftTemplates: widget.shiftTemplates,
+        sourceFingerprint: current.sourceFingerprint,
+        targetScheduleId: current.targetScheduleId,
+        targetScheduleRevision: current.targetScheduleRevision,
+        sectionContexts: _sectionContextMap(
+          current.sections.map((review) => review.assessment.section),
+        ),
+        contextIsolationEnabled: current.contextIsolationEnabled,
+      );
+      if (!mounted) return;
+      setState(() {
+        _reviewContext = GridRosterImportReviewContext(
+          session: nextSession,
+          targetSchedule: _reviewContext.targetSchedule,
+          targetExisted: _reviewContext.targetExisted,
+          sourceRevisionId: _reviewContext.sourceRevisionId,
+          revisionDiff: _reviewContext.revisionDiff,
+        );
+        _recognizingEmbeddedMedia = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'OCR ภาพฝังเสร็จแล้ว: เพิ่มเฉพาะหลักฐานข้อความและพิกัด ยังไม่มีการสร้างรายการเวร',
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _recognizingEmbeddedMedia = false;
+        _error = 'อ่าน OCR จากภาพฝังไม่สำเร็จ: $error';
+      });
+    }
+  }
+
 
   @override
   void dispose() {
@@ -307,6 +373,97 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                                       .join(', '),
                                 ),
                               ),
+                        ],
+                      ),
+                    ),
+                  if (session.embeddedMediaAssets.isNotEmpty)
+                    Card(
+                      child: ExpansionTile(
+                        key: const PageStorageKey<String>(
+                          'grid-roster-embedded-media-evidence',
+                        ),
+                        initiallyExpanded: true,
+                        title: const Text('ภาพที่ฝังอยู่ใน Workbook ต้นฉบับ'),
+                        subtitle: Text(
+                          '${session.embeddedMediaAssets.length} ภาพ • '
+                          'แสดงเป็นหลักฐานต้นฉบับ ไม่ใช่รายการเวรที่ยืนยันแล้ว',
+                        ),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Text(
+                                  'การอ่านข้อความจากภาพจะทำเมื่อผู้ตรวจสั่งเท่านั้น '
+                                  'และระบบจะไม่สร้างวัน บุคลากร หรือเวรจาก OCR โดยอัตโนมัติ',
+                                ),
+                                const SizedBox(height: 8),
+                                OutlinedButton.icon(
+                                  onPressed: _saving || _recognizingEmbeddedMedia
+                                      ? null
+                                      : _recognizeEmbeddedMedia,
+                                  icon: _recognizingEmbeddedMedia
+                                      ? const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(Icons.document_scanner_outlined),
+                                  label: Text(
+                                    _recognizingEmbeddedMedia
+                                        ? 'กำลังอ่านภาพ...'
+                                        : 'อ่าน OCR จากภาพที่ฝัง',
+                                  ),
+                                ),
+                                for (final asset in session.embeddedMediaAssets) ...[
+                                  const Divider(height: 24),
+                                  Text(
+                                    asset.mediaPartName,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Image.memory(
+                                      asset.bytes,
+                                      height: 180,
+                                      width: double.infinity,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (context, error, stackTrace) =>
+                                          const Text('ไม่สามารถแสดงภาพต้นฉบับนี้ได้'),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    '${asset.width} × ${asset.height} • ${asset.mimeType}',
+                                  ),
+                                  Text('Media SHA-256: ${asset.sha256}'),
+                                  for (final source in asset.sources)
+                                    Text(
+                                      'Worksheet: ${source.worksheetName} • '
+                                      '${source.anchorType} • '
+                                      '${source.relationshipId} • '
+                                      '${source.drawingPartName}'
+                                      '${source.fromRowIndex == null ? '' : ' • แถว ${source.fromRowIndex! + 1}'}'
+                                      '${source.fromColumnIndex == null ? '' : ' • คอลัมน์ ${source.fromColumnIndex! + 1}'}',
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                  for (final evidence in session.embeddedMediaEvidence)
+                                    if (evidence.sha256 == asset.sha256)
+                                      Text(
+                                        'OCR observations: ${evidence.ocrObservationIds.length} • '
+                                        'Workbook: ${evidence.workbookFingerprint}',
+                                        style: Theme.of(context).textTheme.bodySmall,
+                                      ),
+                                ],
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -1113,6 +1270,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sourceFingerprint: currentSession.sourceFingerprint,
         sourceObservations: currentSession.sourceObservations,
         imageProvenance: currentSession.imageProvenance,
+        embeddedMediaAssets: currentSession.embeddedMediaAssets,
+        embeddedMediaEvidence: currentSession.embeddedMediaEvidence,
         regionCandidates: nextRegionCandidates,
       );
       final nextSession = widget.workflow.reviewSessionBuilder.build(
@@ -1261,6 +1420,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sourceFingerprint: currentSession.sourceFingerprint,
         sourceObservations: currentSession.sourceObservations,
         imageProvenance: currentSession.imageProvenance,
+        embeddedMediaAssets: currentSession.embeddedMediaAssets,
+        embeddedMediaEvidence: currentSession.embeddedMediaEvidence,
         regionCandidates: currentSession.regionCandidates,
       );
       final nextSession = widget.workflow.reviewSessionBuilder.build(
@@ -1454,6 +1615,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sheetSummaries: previous.session.sheetSummaries,
         sourceObservations: previous.session.sourceObservations,
         imageProvenance: previous.session.imageProvenance,
+        embeddedMediaAssets: previous.session.embeddedMediaAssets,
+        embeddedMediaEvidence: previous.session.embeddedMediaEvidence,
         regionCandidates: previous.session.regionCandidates,
         sourceFingerprint: previous.session.sourceFingerprint,
       ),
@@ -2505,6 +2668,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sourceFingerprint: currentSession.sourceFingerprint,
         sourceObservations: currentSession.sourceObservations,
         imageProvenance: currentSession.imageProvenance,
+        embeddedMediaAssets: currentSession.embeddedMediaAssets,
+        embeddedMediaEvidence: currentSession.embeddedMediaEvidence,
         regionCandidates: currentSession.regionCandidates,
       );
       final nextSession = widget.workflow.reviewSessionBuilder.build(
@@ -2611,6 +2776,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         sourceFingerprint: _reviewContext.session.sourceFingerprint,
         sourceObservations: _reviewContext.session.sourceObservations,
         imageProvenance: _reviewContext.session.imageProvenance,
+        embeddedMediaAssets: _reviewContext.session.embeddedMediaAssets,
+        embeddedMediaEvidence: _reviewContext.session.embeddedMediaEvidence,
         regionCandidates: _reviewContext.session.regionCandidates,
       );
       final nextSession = widget.workflow.reviewSessionBuilder.build(

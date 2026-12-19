@@ -1,9 +1,13 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
+import 'package:image/image.dart' as img;
 import 'package:xml/xml.dart';
 
 import '../domain/worksheet_info.dart';
+import '../domain/xlsx_embedded_media_asset.dart';
 
 class XlsxWorksheetMetadata {
   const XlsxWorksheetMetadata({
@@ -119,11 +123,13 @@ class XlsxWorkbookMetadataReadResult {
     List<XlsxDefinedNameMetadata> definedNames = const [],
     List<XlsxThreadedCommentSummary> threadedComments = const [],
     List<XlsxCellNoteSummary> cellNotes = const [],
+    List<XlsxEmbeddedMediaAsset> embeddedMediaAssets = const [],
     List<String> warnings = const [],
   }) : worksheets = Map.unmodifiable(worksheets),
        definedNames = List.unmodifiable(definedNames),
        threadedComments = List.unmodifiable(threadedComments),
        cellNotes = List.unmodifiable(cellNotes),
+       embeddedMediaAssets = List.unmodifiable(embeddedMediaAssets),
        warnings = List.unmodifiable(warnings);
 
   final Map<String, XlsxWorksheetMetadata> worksheets;
@@ -134,6 +140,8 @@ class XlsxWorkbookMetadataReadResult {
   final List<XlsxThreadedCommentSummary> threadedComments;
   /// Legacy cell-note source coordinates/counts without note text or authors.
   final List<XlsxCellNoteSummary> cellNotes;
+  /// Only bounded, internal media parts referenced by unambiguous drawings.
+  final List<XlsxEmbeddedMediaAsset> embeddedMediaAssets;
   final List<String> warnings;
 }
 
@@ -147,33 +155,289 @@ class XlsxWorkbookMetadataReader {
   static const _maxTotalMetadataBytes = 16 * 1024 * 1024;
   static const _maxMetadataEntries = 512;
   static const _maxArchiveEntries = 2048;
+  static const _maxArchiveDeclaredUncompressedBytes = 128 * 1024 * 1024;
+  static const _maxMediaEntryBytes = 8 * 1024 * 1024;
+  static const _maxMediaCompressedBytes = 4 * 1024 * 1024;
+  static const _maxTotalMediaBytes = 24 * 1024 * 1024;
+  static const _maxMediaParts = 32;
+  static const _maxImageDimension = 8192;
+  static const _maxImagePixels = 12 * 1024 * 1024;
+  static const _maxTotalDecodedImagePixels = 24 * 1024 * 1024;
+  static const _maxImageExpansionRatio = 200;
   static const _relationshipNamespace =
       'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   static const _packageRelationshipNamespace =
       'http://schemas.openxmlformats.org/package/2006/relationships';
 
+  /// Validates ZIP container metadata before any entry payload is decoded.
+  ///
+  /// Archive 3.x resolves Unix symbolic-link targets while constructing an
+  /// Archive. Reject those entries before ZipDecoder can materialize their
+  /// payload, and cap the declared expansion using the central directory.
+  /// Zip64 and multi-disk containers fail closed until this preflight parser
+  /// supports their extended directory records.
+  void validateArchiveContainer(List<int> bytes) {
+    if (bytes.length < 22) {
+      throw const FormatException(
+        'XLSX ZIP end-of-central-directory record is missing.',
+      );
+    }
+    final typedBytes = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
+    final data = ByteData.sublistView(typedBytes);
+    final searchStart = bytes.length > 22 + 0xffff
+        ? bytes.length - 22 - 0xffff
+        : 0;
+    var endRecordOffset = -1;
+    for (var offset = bytes.length - 22; offset >= searchStart; offset--) {
+      if (data.getUint32(offset, Endian.little) != 0x06054b50) continue;
+      final commentLength = data.getUint16(offset + 20, Endian.little);
+      if (offset + 22 + commentLength == bytes.length) {
+        endRecordOffset = offset;
+        break;
+      }
+    }
+    if (endRecordOffset < 0) {
+      throw const FormatException(
+        'XLSX ZIP end-of-central-directory record is invalid.',
+      );
+    }
+
+    final diskNumber = data.getUint16(endRecordOffset + 4, Endian.little);
+    final centralDirectoryDisk = data.getUint16(
+      endRecordOffset + 6,
+      Endian.little,
+    );
+    final entriesOnDisk = data.getUint16(endRecordOffset + 8, Endian.little);
+    final totalEntries = data.getUint16(endRecordOffset + 10, Endian.little);
+    final centralDirectorySize = data.getUint32(
+      endRecordOffset + 12,
+      Endian.little,
+    );
+    final centralDirectoryOffset = data.getUint32(
+      endRecordOffset + 16,
+      Endian.little,
+    );
+
+    if (diskNumber != 0 ||
+        centralDirectoryDisk != 0 ||
+        entriesOnDisk != totalEntries) {
+      throw const FormatException(
+        'Multi-disk XLSX ZIP containers are not supported.',
+      );
+    }
+    if (totalEntries == 0xffff ||
+        centralDirectorySize == 0xffffffff ||
+        centralDirectoryOffset == 0xffffffff) {
+      throw const FormatException(
+        'Zip64 XLSX containers are not supported by the bounded reader.',
+      );
+    }
+    if (totalEntries > _maxArchiveEntries) {
+      throw FormatException(
+        'XLSX ZIP has more than $_maxArchiveEntries archive entries.',
+      );
+    }
+    if (centralDirectoryOffset > endRecordOffset ||
+        centralDirectorySize > endRecordOffset - centralDirectoryOffset) {
+      throw const FormatException(
+        'XLSX ZIP central directory is outside the archive bounds.',
+      );
+    }
+
+    final centralDirectoryEnd = centralDirectoryOffset + centralDirectorySize;
+    var cursor = centralDirectoryOffset;
+    var totalDeclaredUncompressedBytes = 0;
+    for (var index = 0; index < totalEntries; index++) {
+      if (cursor > centralDirectoryEnd || centralDirectoryEnd - cursor < 46) {
+        throw const FormatException(
+          'XLSX ZIP central directory entry is truncated.',
+        );
+      }
+      if (data.getUint32(cursor, Endian.little) != 0x02014b50) {
+        throw const FormatException(
+          'XLSX ZIP central directory signature is invalid.',
+        );
+      }
+
+      final versionMadeBy = data.getUint16(cursor + 4, Endian.little);
+      final compressedSize = data.getUint32(cursor + 20, Endian.little);
+      final uncompressedSize = data.getUint32(cursor + 24, Endian.little);
+      final fileNameLength = data.getUint16(cursor + 28, Endian.little);
+      final extraLength = data.getUint16(cursor + 30, Endian.little);
+      final commentLength = data.getUint16(cursor + 32, Endian.little);
+      final localHeaderOffset = data.getUint32(cursor + 42, Endian.little);
+      final entryLength = 46 + fileNameLength + extraLength + commentLength;
+
+      if (entryLength > centralDirectoryEnd - cursor) {
+        throw const FormatException(
+          'XLSX ZIP central directory entry exceeds its declared bounds.',
+        );
+      }
+      if (compressedSize == 0xffffffff ||
+          uncompressedSize == 0xffffffff ||
+          localHeaderOffset == 0xffffffff) {
+        throw const FormatException(
+          'Zip64 XLSX entries are not supported by the bounded reader.',
+        );
+      }
+
+      final operatingSystem = versionMadeBy >> 8;
+      final externalAttributes = data.getUint32(cursor + 38, Endian.little);
+      final unixMode = (externalAttributes >> 16) & 0xffff;
+      if (operatingSystem == 3 && (unixMode & 0xf000) == 0xa000) {
+        throw const FormatException(
+          'XLSX ZIP contains a Unix symbolic-link entry; it was rejected before decompression.',
+        );
+      }
+
+      if (localHeaderOffset >= centralDirectoryOffset ||
+          centralDirectoryOffset - localHeaderOffset < 30) {
+        throw const FormatException(
+          'XLSX ZIP local file header offset is invalid.',
+        );
+      }
+
+      final localHeaderOffsetInt = localHeaderOffset;
+      if (data.getUint32(localHeaderOffsetInt, Endian.little) != 0x04034b50) {
+        throw const FormatException('XLSX ZIP local file header signature is invalid.');
+      }
+      final localFlags = data.getUint16(localHeaderOffsetInt + 6, Endian.little);
+      final localCompressionMethod =
+          data.getUint16(localHeaderOffsetInt + 8, Endian.little);
+      final centralFlags = data.getUint16(cursor + 8, Endian.little);
+      final centralCompressionMethod = data.getUint16(cursor + 10, Endian.little);
+      if ((centralFlags & 0x0041) != 0 || (localFlags & 0x0041) != 0) {
+        throw const FormatException(
+          'Encrypted XLSX ZIP entries are not supported by the bounded reader.',
+        );
+      }
+      if (localFlags != centralFlags ||
+          localCompressionMethod != centralCompressionMethod) {
+        throw const FormatException(
+          'XLSX ZIP local and central entry metadata do not match.',
+        );
+      }
+
+      final localCompressedSize =
+          data.getUint32(localHeaderOffsetInt + 18, Endian.little);
+      final localUncompressedSize =
+          data.getUint32(localHeaderOffsetInt + 22, Endian.little);
+      if (localCompressedSize == 0xffffffff ||
+          localUncompressedSize == 0xffffffff) {
+        throw const FormatException(
+          'Zip64 XLSX local file entries are not supported by the bounded reader.',
+        );
+      }
+      if ((localFlags & 0x0008) == 0 &&
+          (localCompressedSize != compressedSize ||
+              localUncompressedSize != uncompressedSize)) {
+        throw const FormatException(
+          'XLSX ZIP local and central entry sizes do not match.',
+        );
+      }
+
+      final localFileNameLength =
+          data.getUint16(localHeaderOffsetInt + 26, Endian.little);
+      final localExtraLength =
+          data.getUint16(localHeaderOffsetInt + 28, Endian.little);
+      if (localFileNameLength != fileNameLength) {
+        throw const FormatException(
+          'XLSX ZIP local and central file names have different lengths.',
+        );
+      }
+      final localExtraOffset =
+          localHeaderOffsetInt + 30 + localFileNameLength;
+      final dataOffset = localExtraOffset + localExtraLength;
+      if (dataOffset > centralDirectoryOffset ||
+          compressedSize > centralDirectoryOffset - dataOffset) {
+        throw const FormatException(
+          'XLSX ZIP compressed entry data exceeds its declared container bounds.',
+        );
+      }
+      for (var nameIndex = 0; nameIndex < fileNameLength; nameIndex++) {
+        if (bytes[localHeaderOffsetInt + 30 + nameIndex] !=
+            bytes[cursor + 46 + nameIndex]) {
+          throw const FormatException(
+            'XLSX ZIP local and central file names do not match.',
+          );
+        }
+      }
+
+      if (uncompressedSize >
+          _maxArchiveDeclaredUncompressedBytes -
+              totalDeclaredUncompressedBytes) {
+        throw FormatException(
+          'XLSX ZIP declared uncompressed size exceeds '
+          '$_maxArchiveDeclaredUncompressedBytes bytes.',
+        );
+      }
+      totalDeclaredUncompressedBytes += uncompressedSize;
+      cursor += entryLength;
+    }
+  }
+
   XlsxWorkbookMetadataReadResult read(List<int> bytes) {
     try {
+      validateArchiveContainer(bytes);
       final archive = ZipDecoder().decodeBytes(bytes);
       final entries = <String, String>{};
+      final packageFiles = <String, ArchiveFile>{};
+      final ambiguousPackagePaths = <String>{};
       final extractionWarnings = <String>[];
       var inspectedEntries = 0;
       var decodedMetadataEntries = 0;
       var totalMetadataBytes = 0;
+      var totalDeclaredUncompressedBytes = 0;
+      var archiveResourceLimitExceeded = false;
       for (final entry in archive.files) {
         if (!entry.isFile) continue;
         if (inspectedEntries >= _maxArchiveEntries) {
           extractionWarnings.add(
             'Workbook มี package entries เกินขีดจำกัด $_maxArchiveEntries; '
-            'metadata ที่เหลือจะไม่ถูกอ่าน',
+            'metadata และ embedded media ที่เหลือจะไม่ถูกอ่าน',
           );
+          archiveResourceLimitExceeded = true;
           break;
         }
         inspectedEntries++;
-        // Keep package-part names even when the content is binary or exceeds
-        // the metadata budget, so unsupported embedded evidence is surfaced.
-        entries['__part__/${entry.name}'] = '';
-        if (!_isMetadataXmlPart(entry.name)) continue;
+        final partName = _normalizeArchivePartName(entry.name);
+        if (partName == null) {
+          extractionWarnings.add(
+            'ข้าม package part ที่มี path ไม่ปลอดภัยหรือไม่เป็น canonical: ${entry.name}',
+          );
+          continue;
+        }
+        if (ambiguousPackagePaths.contains(partName)) continue;
+        if (packageFiles.containsKey(partName)) {
+          packageFiles.remove(partName);
+          entries.remove(partName);
+          entries.remove('__part__/$partName');
+          ambiguousPackagePaths.add(partName);
+          extractionWarnings.add(
+            'พบ package part path ซ้ำ $partName; จะไม่เลือก bytes หรือ metadata จาก entry ใด',
+          );
+          continue;
+        }
+        if (entry.size < 0) {
+          extractionWarnings.add(
+            'package part $partName มี uncompressed size ไม่ถูกต้อง',
+          );
+          continue;
+        }
+        totalDeclaredUncompressedBytes += entry.size;
+        if (totalDeclaredUncompressedBytes >
+            _maxArchiveDeclaredUncompressedBytes) {
+          archiveResourceLimitExceeded = true;
+          extractionWarnings.add(
+            'Workbook มี declared uncompressed size เกิน '
+            '$_maxArchiveDeclaredUncompressedBytes bytes; ปิดการสกัด embedded media',
+          );
+        }
+        packageFiles[partName] = entry;
+        // Preserve part existence separately from its contents. The metadata
+        // parser must not mistake an unreadable binary part for missing bytes.
+        entries['__part__/$partName'] = '';
+        if (!_isMetadataXmlPart(partName)) continue;
         if (decodedMetadataEntries >= _maxMetadataEntries) {
           extractionWarnings.add(
             'Workbook มี metadata XML เกินขีดจำกัด $_maxMetadataEntries entries',
@@ -182,7 +446,14 @@ class XlsxWorkbookMetadataReader {
         }
         if (entry.size > _maxMetadataEntryBytes) {
           extractionWarnings.add(
-            'ข้าม metadata part ${entry.name} เพราะมีขนาดเกิน $_maxMetadataEntryBytes bytes',
+            'ข้าม metadata part $partName เพราะมีขนาดเกิน $_maxMetadataEntryBytes bytes',
+          );
+          continue;
+        }
+        final compressedLength = entry.rawContent?.length ?? entry.size;
+        if (compressedLength > _maxMetadataEntryBytes) {
+          extractionWarnings.add(
+            'ข้าม metadata part $partName เพราะ compressed size เกินขีดจำกัด',
           );
           continue;
         }
@@ -193,24 +464,40 @@ class XlsxWorkbookMetadataReader {
           continue;
         }
         final content = entry.content;
-        if (content is! List<int>) continue;
+        if (content is! List<int> || content.length != entry.size) {
+          extractionWarnings.add(
+            'metadata part $partName มี bytes ไม่ครบตามขนาดที่ระบุ; คง metadata เป็น unknown',
+          );
+          continue;
+        }
         try {
-          entries[entry.name] = utf8.decode(content, allowMalformed: false);
+          entries[partName] = utf8.decode(content, allowMalformed: false);
           decodedMetadataEntries++;
           totalMetadataBytes += content.length;
         } on FormatException {
           extractionWarnings.add(
-            'metadata part ${entry.name} ไม่ใช่ UTF-8 ที่อ่านได้; คงค่าเป็น unknown',
+            'metadata part $partName ไม่ใช่ UTF-8 ที่อ่านได้; คงค่าเป็น unknown',
           );
         }
       }
+
       final result = readEntries(entries);
+      final embeddedMediaAssets = archiveResourceLimitExceeded
+          ? const <XlsxEmbeddedMediaAsset>[]
+          : _extractReferencedMedia(
+              worksheets: result.worksheets,
+              packageFiles: packageFiles,
+              ambiguousPackagePaths: ambiguousPackagePaths,
+              workbookFingerprint: 'sha256:${sha256.convert(bytes)}',
+              warnings: extractionWarnings,
+            );
       return XlsxWorkbookMetadataReadResult(
         worksheets: result.worksheets,
         date1904: result.date1904,
         definedNames: result.definedNames,
         threadedComments: result.threadedComments,
         cellNotes: result.cellNotes,
+        embeddedMediaAssets: embeddedMediaAssets,
         warnings: [...extractionWarnings, ...result.warnings],
       );
     } on Object {
@@ -218,6 +505,243 @@ class XlsxWorkbookMetadataReader {
     }
   }
 
+  String? _normalizeArchivePartName(String rawName) {
+    if (rawName.isEmpty ||
+        rawName.startsWith('/') ||
+        rawName.contains('\\') ||
+        rawName.contains(':') ||
+        rawName.contains('\u0000') ||
+        rawName.contains('?') ||
+        rawName.contains('#') ||
+        rawName.contains('%')) {
+      return null;
+    }
+    final segments = rawName.split('/');
+    if (segments.any(
+      (segment) => segment.isEmpty || segment == '.' || segment == '..',
+    )) {
+      return null;
+    }
+    return segments.join('/');
+  }
+
+  List<XlsxEmbeddedMediaAsset> _extractReferencedMedia({
+    required Map<String, XlsxWorksheetMetadata> worksheets,
+    required Map<String, ArchiveFile> packageFiles,
+    required Set<String> ambiguousPackagePaths,
+    required String workbookFingerprint,
+    required List<String> warnings,
+  }) {
+    final sourcesByPart = <String, List<XlsxEmbeddedMediaSource>>{};
+    for (final worksheetEntry in worksheets.entries) {
+      for (final anchor in worksheetEntry.value.drawingAnchors) {
+        for (final reference in anchor.mediaReferences) {
+          if (!reference.mediaPartName.startsWith('xl/media/')) continue;
+          sourcesByPart
+              .putIfAbsent(reference.mediaPartName, () => [])
+              .add(
+                XlsxEmbeddedMediaSource(
+                  worksheetName: worksheetEntry.key,
+                  drawingPartName: anchor.drawingPartName,
+                  anchorType: anchor.anchorType,
+                  relationshipId: reference.relationshipId,
+                  fromRowIndex: anchor.fromRowIndex,
+                  fromColumnIndex: anchor.fromColumnIndex,
+                  toRowIndex: anchor.toRowIndex,
+                  toColumnIndex: anchor.toColumnIndex,
+                ),
+              );
+        }
+      }
+    }
+
+    if (sourcesByPart.isEmpty) return const [];
+    final assets = <XlsxEmbeddedMediaAsset>[];
+    var totalMediaBytes = 0;
+    var totalDecodedImagePixels = 0;
+    for (final item in sourcesByPart.entries) {
+      final partName = item.key;
+      if (assets.length >= _maxMediaParts) {
+        warnings.add(
+          'Workbook มี embedded media ที่อ้างถึงเกินขีดจำกัด $_maxMediaParts parts; '
+          'สกัดเฉพาะรายการก่อนหน้าและไม่เดาส่วนที่เหลือ',
+        );
+        break;
+      }
+      if (ambiguousPackagePaths.contains(partName)) {
+        warnings.add('ไม่สกัด embedded media $partName เพราะ package path ซ้ำ');
+        continue;
+      }
+      final file = packageFiles[partName];
+      if (file == null || file.isSymbolicLink) {
+        warnings.add('ไม่สกัด embedded media $partName เพราะไม่มี package file ที่ยืนยันได้');
+        continue;
+      }
+      final declaredBytes = file.size;
+      final compressedBytes = file.rawContent?.length ?? 0;
+      if (declaredBytes <= 0 ||
+          declaredBytes > _maxMediaEntryBytes ||
+          compressedBytes <= 0 ||
+          compressedBytes > _maxMediaCompressedBytes ||
+          declaredBytes > compressedBytes * _maxImageExpansionRatio) {
+        warnings.add(
+          'ไม่สกัด embedded media $partName เพราะขนาดหรือ compression ratio เกินขีดจำกัด',
+        );
+        continue;
+      }
+      if (totalMediaBytes + declaredBytes > _maxTotalMediaBytes) {
+        warnings.add(
+          'หยุดสกัด embedded media เมื่อเกินงบรวม $_maxTotalMediaBytes bytes',
+        );
+        break;
+      }
+
+      final List<int> rawContent;
+      try {
+        final content = file.content;
+        if (content is! List<int> || content.length != declaredBytes) {
+          warnings.add('ไม่สกัด embedded media $partName เพราะ bytes ไม่ครบตามขนาดที่ระบุ');
+          continue;
+        }
+        rawContent = List<int>.from(content, growable: false);
+      } on Object {
+        warnings.add('ไม่สกัด embedded media $partName เพราะอ่านหรือคลาย ZIP entry ไม่สำเร็จ');
+        continue;
+      }
+      final imageBytes = Uint8List.fromList(rawContent);
+      final header = _readImageHeader(imageBytes);
+      if (header == null) {
+        warnings.add(
+          'ไม่สกัด embedded media $partName: ไม่พบ image signature ที่รองรับหรือ header ไม่สมบูรณ์',
+        );
+        continue;
+      }
+      final pixels = header.width * header.height;
+      if (header.width <= 0 ||
+          header.height <= 0 ||
+          header.width > _maxImageDimension ||
+          header.height > _maxImageDimension ||
+          pixels > _maxImagePixels ||
+          totalDecodedImagePixels + pixels > _maxTotalDecodedImagePixels ||
+          pixels * 4 > 64 * 1024 * 1024) {
+        warnings.add(
+          'ไม่สกัด embedded media $partName เพราะ dimension หรือ decoded pixel budget เกินขีดจำกัด',
+        );
+        continue;
+      }
+
+      final img.Image? decoded;
+      try {
+        // Decode only the first frame. The default decoder expands every frame
+        // of animated GIF/APNG inputs, which can exceed the pixel budget even
+        // when the declared canvas dimensions are within bounds.
+        decoded = img.decodeImage(imageBytes, frame: 0);
+      } on Object {
+        warnings.add('ไม่สกัด embedded media $partName เพราะ image decoder ปฏิเสธข้อมูล');
+        continue;
+      }
+      if (decoded == null ||
+          decoded.width != header.width ||
+          decoded.height != header.height) {
+        warnings.add(
+          'ไม่สกัด embedded media $partName เพราะ decoder ไม่ยืนยัน image dimensions ตาม signature',
+        );
+        continue;
+      }
+
+      assets.add(
+        XlsxEmbeddedMediaAsset(
+          workbookFingerprint: workbookFingerprint,
+          mediaPartName: partName,
+          sha256: 'sha256:${sha256.convert(imageBytes)}',
+          mimeType: header.mimeType,
+          width: header.width,
+          height: header.height,
+          sources: item.value,
+          bytes: imageBytes,
+        ),
+      );
+      totalMediaBytes += imageBytes.length;
+      totalDecodedImagePixels += pixels;
+    }
+    return List.unmodifiable(assets);
+  }
+
+  _XlsxImageHeader? _readImageHeader(Uint8List bytes) {
+    if (bytes.length >= 24 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4e &&
+        bytes[3] == 0x47 &&
+        bytes[4] == 0x0d &&
+        bytes[5] == 0x0a &&
+        bytes[6] == 0x1a &&
+        bytes[7] == 0x0a &&
+        bytes[12] == 0x49 &&
+        bytes[13] == 0x48 &&
+        bytes[14] == 0x44 &&
+        bytes[15] == 0x52) {
+      final data = ByteData.sublistView(bytes);
+      if (data.getUint32(8, Endian.big) != 13) return null;
+      return _XlsxImageHeader(
+        mimeType: 'image/png',
+        width: data.getUint32(16, Endian.big),
+        height: data.getUint32(20, Endian.big),
+      );
+    }
+
+    if (bytes.length >= 10 &&
+        (ascii.decode(bytes.sublist(0, 6), allowInvalid: true) == 'GIF87a' ||
+            ascii.decode(bytes.sublist(0, 6), allowInvalid: true) == 'GIF89a')) {
+      final data = ByteData.sublistView(bytes);
+      return _XlsxImageHeader(
+        mimeType: 'image/gif',
+        width: data.getUint16(6, Endian.little),
+        height: data.getUint16(8, Endian.little),
+      );
+    }
+
+    if (bytes.length >= 4 && bytes[0] == 0xff && bytes[1] == 0xd8) {
+      var offset = 2;
+      while (offset + 4 <= bytes.length) {
+        while (offset < bytes.length && bytes[offset] != 0xff) {
+          offset++;
+        }
+        while (offset < bytes.length && bytes[offset] == 0xff) {
+          offset++;
+        }
+        if (offset >= bytes.length) break;
+        final marker = bytes[offset++];
+        if (marker == 0xd8 ||
+            marker == 0xd9 ||
+            marker == 0x01 ||
+            (marker >= 0xd0 && marker <= 0xd7)) {
+          continue;
+        }
+        if (offset + 2 > bytes.length) break;
+        final segmentLength = ByteData.sublistView(bytes, offset, offset + 2)
+            .getUint16(0, Endian.big);
+        if (segmentLength < 2 || offset + segmentLength > bytes.length) break;
+        final isStartOfFrame =
+            (marker >= 0xc0 && marker <= 0xc3) ||
+            (marker >= 0xc5 && marker <= 0xc7) ||
+            (marker >= 0xc9 && marker <= 0xcb) ||
+            (marker >= 0xcd && marker <= 0xcf);
+        if (isStartOfFrame) {
+          if (segmentLength < 7) return null;
+          final data = ByteData.sublistView(bytes, offset);
+          return _XlsxImageHeader(
+            mimeType: 'image/jpeg',
+            height: data.getUint16(3, Endian.big),
+            width: data.getUint16(5, Endian.big),
+          );
+        }
+        if (marker == 0xda) break;
+        offset += segmentLength;
+      }
+    }
+    return null;
+  }
 
   bool _isMetadataXmlPart(String name) =>
       name == 'xl/workbook.xml' ||
@@ -557,13 +1081,17 @@ class XlsxWorkbookMetadataReader {
             final to = anchorType == 'twoCellAnchor'
                 ? _readDrawingMarker(anchor, 'to')
                 : null;
-            final mediaPartNames = _readDrawingMediaPartNames(
+            final mediaReferences = _readDrawingMediaReferences(
               anchor,
               imageRelationships,
               worksheetName,
               partName,
               warnings,
             );
+            final mediaPartNames = mediaReferences
+                .map((reference) => reference.mediaPartName)
+                .toSet()
+                .toList(growable: false);
             if (anchorType != 'absoluteAnchor' && from == null) {
               warnings.add('Worksheet "$worksheetName" มี $anchorType ใน $partName ที่ไม่มี from marker ที่ถูกต้อง');
             }
@@ -579,6 +1107,7 @@ class XlsxWorkbookMetadataReader {
                 anchorType: anchorType,
                 objectKinds: objectKinds,
                 mediaPartNames: mediaPartNames,
+                mediaReferences: mediaReferences,
                 fromRowIndex: from?.$1,
                 fromColumnIndex: from?.$2,
                 toRowIndex: to?.$1,
@@ -688,7 +1217,7 @@ class XlsxWorkbookMetadataReader {
     }
   }
 
-  List<String> _readDrawingMediaPartNames(
+  List<WorksheetDrawingMediaReference> _readDrawingMediaReferences(
     XmlElement anchor,
     Map<String, String> imageRelationships,
     String worksheetName,
@@ -708,7 +1237,7 @@ class XlsxWorkbookMetadataReader {
       relationshipIds.add(relationshipId);
     }
 
-    final mediaParts = <String>[];
+    final references = <WorksheetDrawingMediaReference>[];
     for (final relationshipId in relationshipIds) {
       final mediaPart = imageRelationships[relationshipId];
       if (mediaPart == null) {
@@ -717,11 +1246,15 @@ class XlsxWorkbookMetadataReader {
         );
         continue;
       }
-      if (!mediaParts.contains(mediaPart)) mediaParts.add(mediaPart);
+      references.add(
+        WorksheetDrawingMediaReference(
+          relationshipId: relationshipId,
+          mediaPartName: mediaPart,
+        ),
+      );
     }
-    return List.unmodifiable(mediaParts);
+    return List.unmodifiable(references);
   }
-
   String? _relationshipAttribute(XmlElement element, String localName) {
     for (final attribute in element.attributes) {
       if (attribute.name.local == localName &&
@@ -1605,4 +2138,16 @@ class XlsxWorkbookMetadataReader {
     null => false,
     _ => null,
   };
+}
+
+class _XlsxImageHeader {
+  const _XlsxImageHeader({
+    required this.mimeType,
+    required this.width,
+    required this.height,
+  });
+
+  final String mimeType;
+  final int width;
+  final int height;
 }

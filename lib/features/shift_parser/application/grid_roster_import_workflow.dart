@@ -11,6 +11,8 @@ import '../../../domain/repositories/schedule_repository.dart';
 import '../../../domain/repositories/conditional_schedule_writer.dart';
 import '../../../domain/repositories/schedule_revision_source.dart';
 import '../../excel_import/domain/workbook_info.dart';
+import '../../excel_import/domain/xlsx_embedded_media_asset.dart';
+import '../../excel_import/application/xlsx_embedded_media_ocr_service.dart';
 import '../../google_sheets/domain/spreadsheet_snapshot.dart';
 import '../../../services/local_roster_file_service.dart';
 import '../../schedule/data/schedule_json_codec.dart';
@@ -367,6 +369,66 @@ class GridRosterImportWorkflow {
     return workbookScanner.scan(
       workbook: workbook,
       readWorksheet: readWorksheet,
+    );
+  }
+
+  /// Runs image OCR only after an explicit caller/reviewer action. Extracted
+  /// observations retain workbook and media hashes and are never assignments.
+  Future<MonthlyRosterParseReport> recognizeEmbeddedWorkbookMedia({
+    required MonthlyRosterParseReport report,
+    XlsxEmbeddedMediaOcrService service =
+        const XlsxEmbeddedMediaOcrService(),
+  }) async {
+    final fingerprint = report.sourceFingerprint;
+    if (fingerprint == null || fingerprint.trim().isEmpty) {
+      throw ArgumentError('Embedded-image OCR requires a workbook fingerprint.');
+    }
+    if (report.embeddedMediaAssets.isEmpty) return report;
+    for (final asset in report.embeddedMediaAssets) {
+      if (!asset.isCurrentFor(fingerprint)) {
+        throw StateError(
+          'Embedded image ${asset.mediaPartName} belongs to a different workbook revision.',
+        );
+      }
+    }
+
+    final recognized = await service.recognizeAll(report.embeddedMediaAssets);
+    final replacedObservationIds = report.embeddedMediaEvidence
+        .expand((item) => item.ocrObservationIds)
+        .toSet();
+    final retainedObservations = report.sourceObservations
+        .where((item) => !replacedObservationIds.contains(item.id))
+        .toList(growable: false);
+    final nextEvidence = <XlsxEmbeddedMediaEvidence>[
+      for (final evidence in recognized)
+        XlsxEmbeddedMediaEvidence.fromAsset(
+          evidence.asset,
+          ocrObservationIds: [
+            for (final observation in evidence.observations) observation.id,
+          ],
+          coordinateSpace: evidence.observations.isEmpty
+              ? null
+              : 'xlsx_embedded_image_normalized_top_left',
+        ),
+    ];
+    return MonthlyRosterParseReport(
+      sections: report.sections,
+      warnings: [
+        ...report.warnings,
+        if (recognized.isNotEmpty)
+          'ตรวจ OCR ภาพฝังใน Workbook แล้ว; ข้อความและพิกัดเป็นหลักฐานรอตรวจสอบ ไม่ได้สร้างรายการเวรหรือกำหนดบุคลากร/วันที่/เวรอัตโนมัติ',
+      ],
+      sourceSheetCount: report.sourceSheetCount,
+      sheetSummaries: report.sheetSummaries,
+      sourceFingerprint: fingerprint,
+      sourceObservations: [
+        ...retainedObservations,
+        for (final evidence in recognized) ...evidence.observations,
+      ],
+      imageProvenance: report.imageProvenance,
+      regionCandidates: report.regionCandidates,
+      embeddedMediaAssets: report.embeddedMediaAssets,
+      embeddedMediaEvidence: nextEvidence,
     );
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_import_provenance_json_codec.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
+import 'package:phakphum_calendar/features/excel_import/domain/xlsx_embedded_media_asset.dart';
 
 void main() {
   const codec = GridRosterImportProvenanceJsonCodec();
@@ -504,6 +505,83 @@ void main() {
       ),
       throwsArgumentError,
     );
+  });
+
+  test('round-trips redacted embedded-media OCR lineage without image bytes', () {
+    const coordinateSpace = 'xlsx_embedded_image_normalized_top_left';
+    final evidence = XlsxEmbeddedMediaEvidence(
+      workbookFingerprint: 'sha256:workbook',
+      mediaPartName: 'xl/media/roster.png',
+      sha256: 'sha256:media',
+      mimeType: 'image/png',
+      width: 1200,
+      height: 800,
+      sources: const [
+        XlsxEmbeddedMediaSource(
+          worksheetName: 'November',
+          drawingPartName: 'xl/drawings/drawing2.xml',
+          anchorType: 'twoCellAnchor',
+          relationshipId: 'rIdRoster',
+          fromRowIndex: 4,
+          fromColumnIndex: 2,
+          toRowIndex: 28,
+          toColumnIndex: 16,
+        ),
+      ],
+      ocrObservationIds: const ['media-ocr-0001'],
+      coordinateSpace: coordinateSpace,
+    );
+    final original = GridRosterImportProvenance(
+      importRunId: 'xlsx-image-run',
+      sourceFingerprint: 'sha256:workbook',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: DateTime.utc(2026, 12, 19),
+      targetScheduleId: 'schedule-image',
+      targetScheduleRevision: 'revision-1',
+      lifecycle: GridRosterImportLifecycle.prepared,
+      sections: const [],
+      assignments: const [],
+      diagnostics: const [],
+      embeddedMediaEvidence: [evidence],
+      sourceObservations: [
+        RosterSourceObservation(
+          id: 'media-ocr-0001',
+          text: 'P1 เช้า',
+          bounds: RosterSourceBounds(
+            left: 0.1,
+            top: 0.2,
+            right: 0.35,
+            bottom: 0.4,
+          ),
+          confidence: 96,
+          coordinateSpace: coordinateSpace,
+        ),
+      ],
+    );
+
+    final encoded = codec.encode(original);
+    final decoded = codec.decode(encoded);
+    final restored = decoded.embeddedMediaEvidence.single;
+
+    expect(restored.workbookFingerprint, 'sha256:workbook');
+    expect(restored.mediaPartName, 'xl/media/roster.png');
+    expect(restored.sha256, 'sha256:media');
+    expect(restored.mimeType, 'image/png');
+    expect(restored.width, 1200);
+    expect(restored.height, 800);
+    expect(restored.sources.single.worksheetName, 'November');
+    expect(restored.sources.single.drawingPartName, 'xl/drawings/drawing2.xml');
+    expect(restored.sources.single.anchorType, 'twoCellAnchor');
+    expect(restored.sources.single.relationshipId, 'rIdRoster');
+    expect(restored.sources.single.fromRowIndex, 4);
+    expect(restored.sources.single.toColumnIndex, 16);
+    expect(restored.ocrObservationIds, ['media-ocr-0001']);
+    expect(restored.coordinateSpace, coordinateSpace);
+    expect(decoded.sourceObservations.single.text, '[redacted]');
+    expect(decoded.sourceObservations.single.textRedacted, isTrue);
+    expect(decoded.sourceObservations.single.coordinateSpace, coordinateSpace);
+    expect(encoded, isNot(contains('P1 เช้า')));
+    expect(encoded, isNot(contains('base64')));
   });
 
   test('unsupported schema versions fail explicitly', () {

@@ -3,6 +3,7 @@ import 'package:crypto/crypto.dart';
 import '../../excel_import/domain/excel_row.dart';
 import '../../excel_import/domain/import_file.dart';
 import '../../excel_import/domain/workbook_info.dart';
+import '../../excel_import/domain/xlsx_embedded_media_asset.dart';
 import '../../excel_import/domain/worksheet_info.dart';
 import '../../../models/shift.dart' show SheetSnapshot;
 import '../domain/a1_notation.dart';
@@ -412,6 +413,11 @@ class GridRosterWorkbookScanner {
       sheetSummaries: List.unmodifiable(summaries),
       sourceFingerprint: fingerprint,
       regionCandidates: List.unmodifiable(regionCandidates),
+      embeddedMediaAssets: workbook.embeddedMediaAssets,
+      embeddedMediaEvidence: [
+        for (final asset in workbook.embeddedMediaAssets)
+          XlsxEmbeddedMediaEvidence.fromAsset(asset),
+      ],
     );
   }
 }

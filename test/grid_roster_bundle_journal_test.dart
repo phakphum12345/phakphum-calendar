@@ -4,6 +4,7 @@ import 'package:phakphum_calendar/features/schedule/data/shared_preferences_sche
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
+import 'package:phakphum_calendar/features/excel_import/domain/xlsx_embedded_media_asset.dart';
 
 class _MemoryStore implements ScheduleKeyValueStore, ScheduleKeyEnumerator {
   final values = <String, String>{};
@@ -38,6 +39,7 @@ GridRosterImportProvenance _provenance({
   GridRosterOcrLayoutReview? ocrLayoutReview,
   List<RosterSourceObservation> sourceObservations = const [],
   List<GridRosterProvenanceRegionCandidate> regionCandidates = const [],
+  List<XlsxEmbeddedMediaEvidence> embeddedMediaEvidence = const [],
 }) {
   return GridRosterImportProvenance(
     importRunId: runId,
@@ -50,6 +52,7 @@ GridRosterImportProvenance _provenance({
     ocrLayoutReview: ocrLayoutReview,
     sourceObservations: sourceObservations,
     regionCandidates: regionCandidates,
+    embeddedMediaEvidence: embeddedMediaEvidence,
     acceptedScheduleFingerprint:
         lifecycle == GridRosterImportLifecycle.committed
             ? 'sha256:accepted-$runId'
@@ -130,6 +133,78 @@ void main() {
       'sheet-10:r0-2:c0-7',
     );
     expect(recovered?.provenance.regionCandidates.single.blankColumnGaps, [3]);
+  });
+
+  test('commits and reads back embedded XLSX media hashes and anchor lineage', () async {
+    const coordinateSpace = 'xlsx_embedded_image_normalized_top_left';
+    final sourceObservations = [
+      RosterSourceObservation(
+        id: 'journal-media-ocr-1',
+        text: 'P2',
+        bounds: RosterSourceBounds(
+          left: 0.2,
+          top: 0.1,
+          right: 0.4,
+          bottom: 0.2,
+        ),
+        coordinateSpace: coordinateSpace,
+      ),
+    ];
+    final media = XlsxEmbeddedMediaEvidence(
+      workbookFingerprint: 'sha256:source-media-run',
+      mediaPartName: 'xl/media/embedded.png',
+      sha256: 'sha256:media-payload',
+      mimeType: 'image/png',
+      width: 64,
+      height: 32,
+      sources: const [
+        XlsxEmbeddedMediaSource(
+          worksheetName: 'Night',
+          drawingPartName: 'xl/drawings/drawing3.xml',
+          anchorType: 'oneCellAnchor',
+          relationshipId: 'rIdMedia3',
+          fromRowIndex: 7,
+          fromColumnIndex: 5,
+        ),
+      ],
+      ocrObservationIds: const ['journal-media-ocr-1'],
+      coordinateSpace: coordinateSpace,
+    );
+    await journal.commit(
+      schedule: schedule,
+      preparedProvenance: _provenance(
+        runId: 'media-run',
+        lifecycle: GridRosterImportLifecycle.prepared,
+        embeddedMediaEvidence: [media],
+        sourceObservations: sourceObservations,
+      ),
+      committedProvenance: _provenance(
+        runId: 'media-run',
+        lifecycle: GridRosterImportLifecycle.committed,
+        embeddedMediaEvidence: [media],
+        sourceObservations: sourceObservations,
+      ),
+      currentTargetRevision: 'revision-1',
+    );
+
+    final recovered = await journal.recover('schedule-1');
+    final restored = recovered!.provenance.embeddedMediaEvidence.single;
+
+    expect(restored.mediaPartName, 'xl/media/embedded.png');
+    expect(restored.sha256, 'sha256:media-payload');
+    expect(restored.sources.single.relationshipId, 'rIdMedia3');
+    expect(restored.sources.single.fromRowIndex, 7);
+    expect(restored.sources.single.fromColumnIndex, 5);
+    expect(restored.ocrObservationIds, ['journal-media-ocr-1']);
+    expect(restored.coordinateSpace, coordinateSpace);
+    expect(
+      recovered.provenance.sourceObservations.single.text,
+      '[redacted]',
+    );
+    expect(
+      recovered.provenance.sourceObservations.single.coordinateSpace,
+      coordinateSpace,
+    );
   });
 
   test('commits and recovers reviewer-confirmed OCR layout evidence', () async {
