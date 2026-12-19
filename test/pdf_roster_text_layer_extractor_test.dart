@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pdf/pdf.dart' as pdf;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:phakphum_calendar/features/excel_import/data/pdf_roster_text_layer_extractor.dart';
 
@@ -9,7 +10,7 @@ void main() {
     final document = pw.Document();
     document.addPage(
       pw.Page(
-        pageFormat: pw.PdfPageFormat.a4,
+        pageFormat: pdf.PdfPageFormat.a4,
         build: (_) => pw.Padding(
           padding: const pw.EdgeInsets.all(24),
           child: pw.Column(
@@ -25,7 +26,7 @@ void main() {
     );
     document.addPage(
       pw.Page(
-        pageFormat: pw.PdfPageFormat.a4.landscape,
+        pageFormat: pdf.PdfPageFormat.a4.landscape,
         build: (_) => pw.Center(
           child: pw.Text('Roster employee page two'),
         ),
