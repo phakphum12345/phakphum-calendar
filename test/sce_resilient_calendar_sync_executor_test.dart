@@ -185,6 +185,84 @@ class ReadBackCalendarGateway implements CalendarSyncGateway {
 }
 
 void main() {
+  test('blocks inserts when a bounded plan omits expected event content',
+      () async {
+    final gateway = ReadBackCalendarGateway();
+    final executor = ResilientCalendarSyncExecutor(
+      gateway: gateway,
+      historyRepository: InMemorySyncHistoryRepository(),
+    );
+    final start = DateTime(2026, 12, 9, 8);
+    final end = DateTime(2026, 12, 9, 16);
+    final command = CalendarSyncCommand(
+      syncId: 'sync-missing-expected-command',
+      title: 'ER เช้า',
+      start: start,
+      end: end,
+    );
+
+    final result = await executor.execute(
+      CalendarSyncPlan(
+        inserts: [command],
+        updates: const [],
+        deletes: const [],
+        scheduleId: 'schedule-missing-expected-command',
+        timeMin: start.subtract(const Duration(hours: 1)),
+        timeMax: end.add(const Duration(hours: 1)),
+      ),
+    );
+
+    expect(result.hasFailures, isTrue);
+    expect(result.operations.single.message, contains('Expected event content'));
+    expect(gateway.events, isEmpty);
+    expect(result.historyEntry.status, SyncHistoryStatus.failure);
+  });
+
+  test('blocks deletes when the prior event range is unavailable for read-back',
+      () async {
+    final gateway = ReadBackCalendarGateway();
+    final start = DateTime(2026, 12, 9, 8);
+    final end = DateTime(2026, 12, 9, 16);
+    gateway.events.add(
+      ManagedCalendarEvent(
+        eventId: 'event-without-range',
+        syncId: 'sync-delete-without-range',
+        title: 'ER เช้า',
+        start: start,
+        end: end,
+        etag: 'etag-v1',
+        providerSyncId: 'sync-delete-without-range',
+      ),
+    );
+    final executor = ResilientCalendarSyncExecutor(
+      gateway: gateway,
+      historyRepository: InMemorySyncHistoryRepository(),
+    );
+
+    final result = await executor.execute(
+      CalendarSyncPlan(
+        inserts: const [],
+        updates: const [],
+        deletes: const [
+          CalendarDeleteOperation(
+            eventId: 'event-without-range',
+            calendarId: 'primary',
+            expectedEtag: 'etag-v1',
+            expectedSyncId: 'sync-delete-without-range',
+          ),
+        ],
+        scheduleId: 'schedule-delete-without-range',
+        timeMin: start.subtract(const Duration(hours: 1)),
+        timeMax: end.add(const Duration(hours: 1)),
+      ),
+    );
+
+    expect(result.hasFailures, isTrue);
+    expect(result.operations.single.message, contains('previous event range'));
+    expect(gateway.events.single.eventId, 'event-without-range');
+    expect(result.historyEntry.status, SyncHistoryStatus.failure);
+  });
+
   test('blocks inserts before provider calls when read-back evidence is incomplete',
       () async {
     final gateway = ReadBackCalendarGateway();
