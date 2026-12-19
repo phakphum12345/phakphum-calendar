@@ -69,6 +69,28 @@ void main() {
   });
 
 
+  test('enforces the cumulative decoded pixel budget across PDF pages', () async {
+    final rasterizer = PdfRosterPageRasterizer(
+      backend: _FakePdfRasterBackend([
+        _pixel(2, 2, List.filled(16, 255)),
+        _pixel(2, 2, List.filled(16, 255)),
+      ]),
+      maxPagePixels: 4,
+      maxTotalPagePixels: 4,
+    );
+
+    await expectLater(
+      rasterizer.rasterize(Uint8List.fromList([1])),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          contains('aggregate page pixel budget'),
+        ),
+      ),
+    );
+  });
+
   test('enforces the cumulative PNG output budget', () async {
     final rasterizer = PdfRosterPageRasterizer(
       backend: _FakePdfRasterBackend([
