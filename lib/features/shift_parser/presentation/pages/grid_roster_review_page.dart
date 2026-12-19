@@ -162,10 +162,24 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           widget.sourceLabel == null
               ? 'ตรวจสอบตารางเวรแบบ Grid'
               : 'ตรวจสอบและกู้คืนตารางเวร',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
-      body: SafeArea(
-        child: Column(
+      body: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        label: 'หน้าตรวจสอบตารางเวรจากต้นฉบับ',
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final contentWidth = constraints.maxWidth >= 1200
+                  ? 1120.0
+                  : constraints.maxWidth;
+              return Center(
+                child: SizedBox(
+                  width: contentWidth,
+                  child: Column(
           children: [
             Expanded(
               child: ListView(
@@ -178,9 +192,12 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            widget.sourceLabel ?? 'Workbook review',
-                            style: Theme.of(context).textTheme.titleLarge,
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              widget.sourceLabel ?? 'Workbook review',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           Text('จำนวน Worksheet ที่สแกน: ${session.sourceSheetCount}'),
@@ -193,9 +210,14 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                             Text('จาก Revision: $assignmentCount รายการ'),
                           ] else
                             Text('จำนวนรายการ: $assignmentCount'),
-                          Text(
-                            'รายการที่เลือกนำเข้า: $includedCount',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          Semantics(
+                            liveRegion: true,
+                            label:
+                                'รายการเวรทั้งหมด $assignmentCount รายการ เลือกนำเข้า $includedCount รายการ',
+                            child: Text(
+                              'รายการที่เลือกนำเข้า: $includedCount',
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
                           ),
                           if (widget.defaultEmployeeId != null)
                             const Text(
@@ -670,10 +692,13 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                       ),
                     ),
                   ],
@@ -701,6 +726,11 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               ),
             ),
           ],
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
