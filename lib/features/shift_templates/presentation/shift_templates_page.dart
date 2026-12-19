@@ -378,7 +378,7 @@ class _ShiftTemplatesPageState extends State<ShiftTemplatesPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(context.l10n.close),
+            child: Text(context.l10n.cancel),
           ),
         ],
       ),
