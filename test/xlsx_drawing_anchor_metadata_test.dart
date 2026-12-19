@@ -39,6 +39,36 @@ void main() {
     expect(anchors[1].hasCellOrigin, isTrue);
   });
 
+  test('follows only the drawing relationship referenced by the worksheet', () {
+    final entries = _workbookEntries('''
+      <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing">
+        <xdr:twoCellAnchor>
+          <xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:to><xdr:col>4</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>8</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
+          <xdr:pic/>
+        </xdr:twoCellAnchor>
+      </xdr:wsDr>
+    ''');
+    entries['xl/worksheets/_rels/sheet1.xml.rels'] = '''
+      <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+        <Relationship Id="rIdDrawing" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
+        <Relationship Id="rIdOrphan" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/orphan.xml"/>
+      </Relationships>
+    ''';
+    entries['xl/drawings/orphan.xml'] = '''
+      <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing">
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>9</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>9</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic/>
+        </xdr:oneCellAnchor>
+      </xdr:wsDr>
+    ''';
+
+    final anchors = reader.readEntries(entries).worksheets['Roster']!.drawingAnchors;
+    expect(anchors, hasLength(1));
+    expect(anchors.single.drawingPartName, 'xl/drawings/drawing1.xml');
+  });
+
   test('keeps malformed and absolute drawing anchors coordinate-unknown', () {
     final result = reader.readEntries(_workbookEntries('''
       <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing">
@@ -49,19 +79,39 @@ void main() {
           <xdr:to><xdr:col>5</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>6</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
           <xdr:pic/>
         </xdr:twoCellAnchor>
+        <xdr:twoCellAnchor>
+          <xdr:from><xdr:row>4</xdr:row><xdr:col>3</xdr:col><xdr:colOff>0</xdr:colOff><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:to><xdr:col>5</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>6</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
+          <xdr:pic/>
+        </xdr:twoCellAnchor>
       </xdr:wsDr>
     '''));
 
     final anchors = result.worksheets['Roster']!.drawingAnchors;
-    expect(anchors, hasLength(3));
+    expect(anchors, hasLength(4));
     expect(anchors.first.fromRowIndex, isNull);
     expect(anchors.first.toColumnIndex, isNull);
     expect(anchors[1].anchorType, 'absoluteAnchor');
     expect(anchors[1].hasCellOrigin, isFalse);
     expect(anchors[2].fromColumnIndex, isNull);
     expect(anchors[2].toColumnIndex, 5);
+    expect(anchors[3].fromRowIndex, isNull);
+    expect(anchors[3].fromColumnIndex, isNull);
     expect(result.warnings.join(' '), contains('absolute drawing anchor'));
     expect(result.warnings.join(' '), contains('ไม่มี from marker'));
+  });
+
+  test('keeps malformed drawing XML as unknown rather than positive evidence', () {
+    final entries = _workbookEntries('''
+      <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing">
+        <xdr:twoCellAnchor><xdr:pic/></xdr:twoCellAnchor>
+      </xdr:wsDr>
+    ''')..['xl/drawings/drawing1.xml'] = '<xdr:wsDr';
+    final result = reader.readEntries(entries);
+
+    expect(result.worksheets['Roster']!.drawingAnchors, isEmpty);
+    expect(result.warnings.join(' '), contains('คงหลักฐานเป็น unknown'));
+    expect(result.warnings.join(' '), isNot(contains('Workbook มี drawing anchors/objects')));
   });
 
   test('does not invent drawing coordinates when worksheet relationships are missing', () {
