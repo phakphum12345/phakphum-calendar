@@ -55,5 +55,7 @@ void main() {
     expect(plan.deletes.single.eventId, 'google-delete');
     expect(plan.deletes.single.expectedEtag, 'etag-delete');
     expect(plan.deletes.single.expectedSyncId, 'delete');
+    expect(plan.deletes.single.expectedStart, start);
+    expect(plan.deletes.single.expectedEnd, end);
   });
 }
