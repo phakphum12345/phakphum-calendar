@@ -512,6 +512,11 @@ class ScheduleWorkspaceBackupService {
         'The workspace restore preview belongs to a different Schedule repository.',
       );
     }
+    if (!preview.canRestore) {
+      return const ValidationFailure(
+        'The workspace restore preview contains destination conflicts or unavailable revisions. Resolve them with a fresh preview before restoring.',
+      );
+    }
     if (repository is! ScheduleRevisionSource ||
         repository is! ConditionalScheduleWriter ||
         repository is! ConditionalScheduleTombstoneWriter) {
