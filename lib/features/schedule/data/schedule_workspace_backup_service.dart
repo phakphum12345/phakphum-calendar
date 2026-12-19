@@ -30,30 +30,54 @@ class ScheduleWorkspaceBackupService {
         'The configured Schedule repository cannot enumerate a complete local workspace.',
       );
     }
-    final loaded = await (repository as ScheduleCollectionReader).readAll();
-    if (loaded is Failure<List<ScheduleCollectionEntry>>) {
-      return PersistenceFailure(
-        'Could not read every local Schedule and tombstone for backup.',
-        cause: loaded,
-      );
-    }
     try {
+      final reader = repository as ScheduleCollectionReader;
+      List<ScheduleCollectionEntry>? stableEntries;
+      for (var attempt = 0; attempt < 3; attempt++) {
+        final firstRead = await reader.readAll();
+        if (firstRead is Failure<List<ScheduleCollectionEntry>>) {
+          return PersistenceFailure(
+            'Could not read every local Schedule and tombstone for backup.',
+            cause: firstRead,
+          );
+        }
+        final secondRead = await reader.readAll();
+        if (secondRead is Failure<List<ScheduleCollectionEntry>>) {
+          return PersistenceFailure(
+            'Could not verify a stable local Schedule workspace snapshot.',
+            cause: secondRead,
+          );
+        }
+        final firstEntries =
+            (firstRead as Success<List<ScheduleCollectionEntry>>).value;
+        final secondEntries =
+            (secondRead as Success<List<ScheduleCollectionEntry>>).value;
+        if (_sameCollectionSnapshot(firstEntries, secondEntries)) {
+          stableEntries = secondEntries;
+          break;
+        }
+      }
+      final entries = stableEntries;
+      if (entries == null) {
+        return const ValidationFailure(
+          'The Schedule workspace changed repeatedly during backup. No inconsistent backup was created; retry after edits finish.',
+        );
+      }
       return Success(
         backupCodec.encode(
-          entries:
-              (loaded as Success<List<ScheduleCollectionEntry>>).value,
+          entries: entries,
           exportedAtUtc: exportedAtUtc ?? DateTime.now().toUtc(),
         ),
       );
     } on FormatException catch (error, stackTrace) {
       return ValidationFailure(
-        'The local Schedule workspace could not be encoded safely.',
+        'The local Schedule workspace could not be encoded or verified safely.',
         cause: error,
         stackTrace: stackTrace,
       );
     } on Object catch (error, stackTrace) {
       return PersistenceFailure(
-        'Could not create the local Schedule workspace backup.',
+        'Could not create a stable local Schedule workspace backup.',
         cause: error,
         stackTrace: stackTrace,
       );
@@ -419,4 +443,28 @@ class ScheduleWorkspaceBackupService {
       ScheduleWorkspaceRestoreReport(items: List.unmodifiable(outcomes)),
     );
   }
+  bool _sameCollectionSnapshot(
+    List<ScheduleCollectionEntry> left,
+    List<ScheduleCollectionEntry> right,
+  ) {
+    if (left.length != right.length) return false;
+    for (var index = 0; index < left.length; index++) {
+      final a = left[index];
+      final b = right[index];
+      if (a.id != b.id ||
+          a.revision != b.revision ||
+          a.isDeleted != b.isDeleted ||
+          a.deletedFromRevision != b.deletedFromRevision) {
+        return false;
+      }
+      if (a.schedule == null || b.schedule == null) {
+        if (a.schedule != null || b.schedule != null) return false;
+      } else if (backupCodec.scheduleCodec.encode(a.schedule!) !=
+          backupCodec.scheduleCodec.encode(b.schedule!)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
 }
