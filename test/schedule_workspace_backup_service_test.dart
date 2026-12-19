@@ -394,7 +394,7 @@ void main() {
               .value;
       expect(
         refreshedPreview.items.single.status,
-        ScheduleWorkspaceRestoreStatus.alreadyDeleted,
+        ScheduleWorkspaceRestoreStatus.alreadyRestored,
       );
       final retried = await service.restoreFromPreview(
         refreshedPreview,
