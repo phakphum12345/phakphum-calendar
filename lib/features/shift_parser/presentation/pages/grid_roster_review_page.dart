@@ -224,7 +224,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Semantics(
+                            container: true,
                             header: true,
+                            label: widget.sourceLabel ?? 'Workbook review',
                             child: Text(
                               widget.sourceLabel ?? 'Workbook review',
                               style: Theme.of(context).textTheme.titleLarge,
