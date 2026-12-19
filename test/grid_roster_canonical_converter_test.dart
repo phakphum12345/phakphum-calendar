@@ -1539,10 +1539,13 @@ GridRosterReviewSession _session(
     targetScheduleRevision: 'revision-1',
     sectionContexts: contextIsolation
         ? {
-            contextId: GridRosterSectionContext(
-              id: contextId,
+            contextId: GridRosterSectionContext.forSection(
+              section: report.sections.single,
+              sourceRevisionFingerprint: 'sha256:source-1',
               employeeIds: contextEmployeeIds,
-              shiftTemplateIds: contextShiftTemplateIds,
+              shiftTemplates: shiftTemplates.where(
+                (template) => contextShiftTemplateIds.contains(template.id),
+              ),
               calendarSystem: GridRosterCalendarSystem.gregorian,
               timeZone: 'Asia/Bangkok',
             ),
