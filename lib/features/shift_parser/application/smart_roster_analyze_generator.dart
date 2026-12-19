@@ -103,10 +103,8 @@ class SmartRosterAnalyzeGenerator {
   }
 
   String _logicalCellKey(Shift shift) =>
-      '${_normalize(shift.sheetTitle)}|${shift.cell.trim().toUpperCase().replaceAll(r'
-      value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
-}
-, '')}';
+      '${_normalize(shift.sheetTitle)}|'
+      '${shift.cell.trim().toUpperCase().replaceAll(r"$", "")}';
 
   String _dayWorkerKey(Shift shift) =>
       '${shift.start.year}-${shift.start.month}-${shift.start.day}|'
