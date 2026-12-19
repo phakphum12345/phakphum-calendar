@@ -23,7 +23,7 @@ class XlsxWorksheetMetadata {
   final List<WorksheetDrawingAnchorInfo> drawingAnchors;
 }
 
-enum XlsxNumberFormatKind { number, date, time, dateTime, unknown }
+enum XlsxNumberFormatKind { number, date, time, elapsedTime, dateTime, unknown }
 
 class XlsxFormulaCellMetadata {
   const XlsxFormulaCellMetadata({
@@ -940,7 +940,8 @@ class XlsxWorkbookMetadataReader {
       14, 15, 16, 17, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
       50, 51, 52, 53, 54, 55, 56, 57, 58,
     };
-    const builtInTimeFormatIds = {18, 19, 20, 21, 45, 46, 47};
+    const builtInTimeFormatIds = {18, 19, 20, 21, 45, 47};
+    const builtInElapsedTimeFormatIds = {46};
     try {
       final document = XmlDocument.parse(xml);
       final customFormats = <int, String>{};
@@ -970,6 +971,8 @@ class XlsxWorkbookMetadataReader {
           kinds[index] = XlsxNumberFormatKind.date;
         } else if (builtInTimeFormatIds.contains(id)) {
           kinds[index] = XlsxNumberFormatKind.time;
+        } else if (builtInElapsedTimeFormatIds.contains(id)) {
+          kinds[index] = XlsxNumberFormatKind.elapsedTime;
         } else {
           kinds[index] = XlsxNumberFormatKind.number;
         }
@@ -1013,6 +1016,7 @@ class XlsxWorkbookMetadataReader {
           (hasMonthToken && monthIsMinute);
       if (hasDate && hasTime) return XlsxNumberFormatKind.dateTime;
       if (hasDate) return XlsxNumberFormatKind.date;
+      if (hasElapsedTime) return XlsxNumberFormatKind.elapsedTime;
       if (hasTime) return XlsxNumberFormatKind.time;
     }
     return XlsxNumberFormatKind.number;
@@ -1114,6 +1118,21 @@ class XlsxWorkbookMetadataReader {
               }
             } else if (cachedValue is num &&
                 numberFormatKind == XlsxNumberFormatKind.time) {
+              final serialDays = cachedValue.toDouble();
+              if (!serialDays.isFinite || serialDays < 0) {
+                warnings.add('Worksheet "$worksheetName" formula $address มี time serial ที่ไม่ถูกต้อง');
+                cachedValue = null;
+              } else {
+                // Ordinary h:mm/mm:ss formats display the time-of-day
+                // fraction; elapsed-time formats retain complete day totals.
+                final timeOfDay = serialDays - serialDays.floorToDouble();
+                cachedValue = Duration(
+                  microseconds:
+                      (timeOfDay * Duration.microsecondsPerDay).round(),
+                );
+              }
+            } else if (cachedValue is num &&
+                numberFormatKind == XlsxNumberFormatKind.elapsedTime) {
               cachedValue = Duration(
                 microseconds:
                     (cachedValue.toDouble() *
