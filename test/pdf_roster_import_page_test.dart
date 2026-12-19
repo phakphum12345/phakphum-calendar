@@ -10,7 +10,8 @@ import 'package:phakphum_calendar/features/excel_import/presentation/pages/pdf_r
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
 void main() {
-  testWidgets('keeps PDF pages separate and invalidates edited-page OCR geometry', (tester) async {
+  testWidgets('uses PDF text layer per page and falls back to OCR for scanned pages', (tester) async {
+    var ocrCalls = 0;
     const sourceFingerprint = 'sha256:pdf-fixture';
     final rasterizer = _FixedPdfPageRasterizer([
       for (var index = 0; index < 2; index++)
@@ -77,7 +78,9 @@ void main() {
                         name: 'roster.pdf',
                         bytes: Uint8List.fromList([37, 80, 68, 70]),
                       ),
-                      ocrRecognizer: (_) async => RosterOcrResult(
+                      ocrRecognizer: (_) async {
+                        ocrCalls++;
+                        return RosterOcrResult(
                         text:
                             'Employee | 03/12/2569 | 04/12/2569\n'
                             'B Person | D | E',
@@ -96,7 +99,8 @@ void main() {
                       ),
                           ),
                         ],
-                      ),
+                        );
+                      },
                     ),
                   ),
                 );
@@ -123,6 +127,7 @@ void main() {
     expect(find.text('หน้า 1 • 1 × 1'), findsOneWidget);
     expect(find.text('หน้า 2 • 1 × 1'), findsOneWidget);
     expect(find.byType(TextField), findsNWidgets(2));
+    expect(ocrCalls, 1, reason: 'the text-layer page should not invoke OCR');
 
     await tester.enterText(
       find.byType(TextField).at(1),
