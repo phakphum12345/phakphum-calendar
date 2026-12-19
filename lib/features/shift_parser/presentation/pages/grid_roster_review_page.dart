@@ -162,7 +162,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   }
 
   Future<void> _recognizeEmbeddedMedia() async {
-    final current = _reviewContext.session;
+    final previousContext = _reviewContext;
+    final current = previousContext.session;
     if (current.embeddedMediaAssets.isEmpty || _recognizingEmbeddedMedia) return;
     setState(() {
       _recognizingEmbeddedMedia = true;
@@ -199,13 +200,20 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
         contextIsolationEnabled: current.contextIsolationEnabled,
       );
       if (!mounted) return;
+      if (!identical(_reviewContext.session, current)) {
+        setState(() {
+          _recognizingEmbeddedMedia = false;
+          _error = 'ข้อมูลตรวจเวรเปลี่ยนระหว่างอ่านภาพ กรุณาตรวจสอบอีกครั้ง';
+        });
+        return;
+      }
       setState(() {
         _reviewContext = GridRosterImportReviewContext(
           session: nextSession,
-          targetSchedule: _reviewContext.targetSchedule,
-          targetExisted: _reviewContext.targetExisted,
-          sourceRevisionId: _reviewContext.sourceRevisionId,
-          revisionDiff: _reviewContext.revisionDiff,
+          targetSchedule: previousContext.targetSchedule,
+          targetExisted: previousContext.targetExisted,
+          sourceRevisionId: previousContext.sourceRevisionId,
+          revisionDiff: previousContext.revisionDiff,
         );
         _recognizingEmbeddedMedia = false;
       });
