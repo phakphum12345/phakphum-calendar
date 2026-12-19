@@ -193,6 +193,7 @@ class XlsxWorkbookMetadataReader {
           continue;
         }
         final content = entry.content;
+        if (content is! List<int>) continue;
         try {
           entries[entry.name] = utf8.decode(content, allowMalformed: false);
           decodedMetadataEntries++;
@@ -1071,9 +1072,10 @@ class XlsxWorkbookMetadataReader {
     }
     // Conditional format sections ([>=100], [<0], etc.) need the full Excel
     // condition evaluator. Until implemented, fail closed instead of guessing.
+    final conditionSource = _withoutQuotedAndEscapedLiterals(formatCode);
     final hasConditions = RegExp(
       r'\[(?:<=|>=|<>|=|<|>)[^\]]+\]',
-    ).hasMatch(formatCode);
+    ).hasMatch(conditionSource);
     return _XlsxNumberFormatDescriptor(
       List.unmodifiable(
         sections.map(_classifyCustomNumberFormatSection),
@@ -1231,12 +1233,24 @@ class XlsxWorkbookMetadataReader {
               }
             } else if (cachedValue is num &&
                 numberFormatKind == XlsxNumberFormatKind.elapsedTime) {
-              cachedValue = Duration(
-                microseconds:
-                    (cachedValue.toDouble() *
-                            Duration.microsecondsPerDay)
-                        .round(),
-              );
+              final elapsedMicroseconds =
+                  cachedValue.toDouble() * Duration.microsecondsPerDay;
+              // Keep elapsed values inside the exact integer range shared by
+              // Dart VM and JavaScript-backed Flutter web builds. Outside this
+              // range, rounding can silently saturate or lose precision.
+              const maximumSafeMicroseconds = 9007199254740991.0;
+              if (!elapsedMicroseconds.isFinite ||
+                  elapsedMicroseconds > maximumSafeMicroseconds ||
+                  elapsedMicroseconds < -maximumSafeMicroseconds) {
+                warnings.add(
+                  'Worksheet "$worksheetName" formula $address มี elapsed-time serial ที่เกินช่วง Duration',
+                );
+                cachedValue = null;
+              } else {
+                cachedValue = Duration(
+                  microseconds: elapsedMicroseconds.round(),
+                );
+              }
             }
             if (cachedValue == null) {
               warnings.add('Worksheet "$worksheetName" formula $address มี cached value ที่ไม่รู้จัก');
@@ -1262,7 +1276,7 @@ class XlsxWorkbookMetadataReader {
 
   DateTime? _parseIsoDateCachedValue(String rawValue) {
     final match = RegExp(
-      r'^([0-9]{4})-([0-9]{2})-([0-9]{2})(?:T.*)?$',
+      r'^([0-9]{4})-([0-9]{2})-([0-9]{2})(?:T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,6}))?(Z|([+-])([0-9]{2}):([0-9]{2}))?)?$',
     ).firstMatch(rawValue);
     if (match == null) return null;
     final year = int.tryParse(match.group(1)!);
@@ -1273,6 +1287,19 @@ class XlsxWorkbookMetadataReader {
     if (calendarDate.year != year ||
         calendarDate.month != month ||
         calendarDate.day != day) {
+      return null;
+    }
+    final hour = int.tryParse(match.group(4) ?? '0');
+    final minute = int.tryParse(match.group(5) ?? '0');
+    final second = int.tryParse(match.group(6) ?? '0');
+    if (hour == null || minute == null || second == null ||
+        hour > 23 || minute > 59 || second > 59) {
+      return null;
+    }
+    final offsetHour = int.tryParse(match.group(10) ?? '0');
+    final offsetMinute = int.tryParse(match.group(11) ?? '0');
+    if (offsetHour == null || offsetMinute == null ||
+        offsetHour > 23 || offsetMinute > 59) {
       return null;
     }
     final parsed = DateTime.tryParse(rawValue);
@@ -1287,6 +1314,30 @@ class XlsxWorkbookMetadataReader {
       parsed.millisecond,
       parsed.microsecond,
     );
+  }
+
+  String _withoutQuotedAndEscapedLiterals(String value) {
+    final result = StringBuffer();
+    var inQuotedLiteral = false;
+    for (var index = 0; index < value.length; index++) {
+      final character = value[index];
+      if (character == '\\') {
+        if (index + 1 < value.length) index++;
+        continue;
+      }
+      if (character == '"') {
+        if (inQuotedLiteral &&
+            index + 1 < value.length &&
+            value[index + 1] == '"') {
+          index++;
+          continue;
+        }
+        inQuotedLiteral = !inQuotedLiteral;
+        continue;
+      }
+      if (!inQuotedLiteral) result.write(character);
+    }
+    return result.toString();
   }
 
   DateTime? _dateTimeFromExcelSerial(double serialDays, bool date1904) {

@@ -300,7 +300,7 @@ void main() {
           '</Relationships>',
       'xl/styles.xml':
           '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-          '<numFmts count="9">'
+          '<numFmts count="10">'
           '<numFmt numFmtId="164" formatCode="h:mm AM/PM"/>'
           '<numFmt numFmtId="165" formatCode="mm:ss.0"/>'
           '<numFmt numFmtId="166" formatCode="[h]:mm:ss"/>'
@@ -310,8 +310,9 @@ void main() {
           '<numFmt numFmtId="170" formatCode="0 &quot;h:mm"/>'
           '<numFmt numFmtId="171" formatCode="0;0;h:mm"/>'
           '<numFmt numFmtId="172" formatCode="[>=1]h:mm;0"/>'
+          '<numFmt numFmtId="173" formatCode="0 &quot;[&gt;0]&quot;"/>'
           '</numFmts>'
-          '<cellXfs count="13">'
+          '<cellXfs count="14">'
           '<xf numFmtId="0"/>'
           '<xf numFmtId="164"/>'
           '<xf numFmtId="165"/>'
@@ -325,6 +326,7 @@ void main() {
           '<xf numFmtId="170"/>'
           '<xf numFmtId="171"/>'
           '<xf numFmtId="172"/>'
+          '<xf numFmtId="173"/>'
           '</cellXfs></styleSheet>',
       'xl/worksheets/sheet1.xml':
           '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -346,6 +348,9 @@ void main() {
           '<c r="O1" s="11"><f>0</f><v>0</v></c>'
           '<c r="P1" s="11"><f>-11/2</f><v>-5.5</v></c>'
           '<c r="Q1" s="12"><f>3/2</f><v>1.5</v></c>'
+          '<c r="R1" s="7"><f>1E100</f><v>1E100</v></c>'
+          '<c r="S1" s="13"><f>3/2</f><v>1.5</v></c>'
+          '<c r="T1" s="7"><f>60/24</f><v>2.5</v></c>'
           '</row></sheetData></worksheet>',
     };
 
@@ -396,9 +401,18 @@ void main() {
     expect(formulas['P1']!.cachedValue, -5.5);
     expect(formulas['Q1']!.numberFormatKind, XlsxNumberFormatKind.unknown);
     expect(formulas['Q1']!.cachedValue, isNull);
+    expect(formulas['R1']!.numberFormatKind, XlsxNumberFormatKind.elapsedTime);
+    expect(formulas['R1']!.cachedValue, isNull);
+    expect(formulas['S1']!.numberFormatKind, XlsxNumberFormatKind.number);
+    expect(formulas['S1']!.cachedValue, 1.5);
+    expect(formulas['T1']!.cachedValue, const Duration(hours: 60));
     expect(
       result.warnings,
       contains(contains('numeric cache ที่ไม่ finite')),
+    );
+    expect(
+      result.warnings,
+      contains(contains('elapsed-time serial ที่เกินช่วง Duration')),
     );
   });
 
@@ -502,6 +516,10 @@ void main() {
           '<sheetData><row r="1">'
           '<c r="A1" t="d"><f>TODAY()</f><v>2026-12-01T07:30:00</v></c>'
           '<c r="B1" t="d"><f>DATE(2026,2,30)</f><v>2026-02-30</v></c>'
+          '<c r="C1" t="d"><f>bad-hour</f><v>2026-12-01T25:00:00</v></c>'
+          '<c r="D1" t="d"><f>bad-minute</f><v>2026-12-01T12:60:00</v></c>'
+          '<c r="E1" t="d"><f>bad-second</f><v>2026-12-01T12:30:60</v></c>'
+          '<c r="F1" t="d"><f>offset</f><v>2026-12-01T12:30:00+02:00</v></c>'
           '</row></sheetData></worksheet>',
     };
 
@@ -514,6 +532,16 @@ void main() {
     final invalidFormula =
         result.worksheets['Roster']!.formulaCellsByA1['B1']!;
     expect(invalidFormula.cachedValue, isNull);
+    for (final address in ['C1', 'D1', 'E1']) {
+      expect(
+        result.worksheets['Roster']!.formulaCellsByA1[address]!.cachedValue,
+        isNull,
+      );
+    }
+    expect(
+      result.worksheets['Roster']!.formulaCellsByA1['F1']!.cachedValue,
+      DateTime.utc(2026, 12, 1, 10, 30),
+    );
     expect(
       result.warnings,
       contains(contains('ISO date cache ที่ไม่ถูกต้อง')),
@@ -738,7 +766,7 @@ void main() {
     );
 
     final result = const XlsxWorkbookMetadataReader().read(
-      ZipEncoder().encode(archive),
+      ZipEncoder().encode(archive)!,
     );
 
     expect(result.cellNotes, hasLength(1));
@@ -793,7 +821,7 @@ void main() {
     );
 
     final result = const XlsxWorkbookMetadataReader().read(
-      ZipEncoder().encode(archive),
+      ZipEncoder().encode(archive)!,
     );
 
     expect(result.threadedComments, hasLength(1));
@@ -879,7 +907,7 @@ void main() {
     );
     archive.addFile(ArchiveFile('xl/media/image1.png', 4, [0, 1, 2, 3]));
 
-    final bytes = ZipEncoder().encode(archive);
+    final bytes = ZipEncoder().encode(archive)!;
     final result = const XlsxWorkbookMetadataReader().read(bytes);
 
     expect(result.worksheets.keys, contains('Roster'));
