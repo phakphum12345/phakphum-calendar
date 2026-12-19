@@ -9,6 +9,7 @@ import 'package:phakphum_calendar/domain/repositories/conditional_schedule_delet
 import 'package:phakphum_calendar/domain/repositories/conditional_schedule_writer.dart';
 import 'package:phakphum_calendar/domain/repositories/schedule_revision_source.dart';
 import 'package:phakphum_calendar/features/schedule/data/canonical_schedule_backup_service.dart';
+import 'package:phakphum_calendar/features/schedule/data/canonical_schedule_backup_restore_preview_service.dart';
 import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
 
 import 'support/canonical_schedule_fixture.dart';
@@ -106,7 +107,7 @@ void main() {
       );
       final schedule = canonicalScheduleFixture(name: 'Preview source');
       await _saveNew(sourceRepository, schedule);
-      final backup = await CanonicalScheduleBackupService(
+      final backup = await CanonicalScheduleBackupRestorePreviewService(
         repository: sourceRepository,
       ).exportPersistedSchedule(schedule.id);
       final encoded = (backup as Success<String>).value;
@@ -114,7 +115,7 @@ void main() {
       final destinationRepository = SharedPreferencesScheduleRepository(
         store: InMemoryScheduleKeyValueStore(),
       );
-      final service = CanonicalScheduleBackupService(
+      final service = CanonicalScheduleBackupRestorePreviewService(
         repository: destinationRepository,
       );
       final prepared = await service.prepareRestorePreview(encoded);
@@ -168,7 +169,7 @@ void main() {
       );
       final schedule = canonicalScheduleFixture(name: 'Preview source');
       await _saveNew(sourceRepository, schedule);
-      final backup = await CanonicalScheduleBackupService(
+      final backup = await CanonicalScheduleBackupRestorePreviewService(
         repository: sourceRepository,
       ).exportPersistedSchedule(schedule.id);
       final encoded = (backup as Success<String>).value;
@@ -176,7 +177,7 @@ void main() {
       final destinationRepository = SharedPreferencesScheduleRepository(
         store: InMemoryScheduleKeyValueStore(),
       );
-      final service = CanonicalScheduleBackupService(
+      final service = CanonicalScheduleBackupRestorePreviewService(
         repository: destinationRepository,
       );
       final prepared = await service.prepareRestorePreview(encoded);
@@ -209,7 +210,7 @@ void main() {
       );
       final schedule = canonicalScheduleFixture(name: 'Backup source');
       await _saveNew(sourceRepository, schedule);
-      final backup = await CanonicalScheduleBackupService(
+      final backup = await CanonicalScheduleBackupRestorePreviewService(
         repository: sourceRepository,
       ).exportPersistedSchedule(schedule.id);
       final encoded = (backup as Success<String>).value;
@@ -224,7 +225,7 @@ void main() {
           name: 'Existing destination',
         ),
       );
-      final existingPreview = await CanonicalScheduleBackupService(
+      final existingPreview = await CanonicalScheduleBackupRestorePreviewService(
         repository: existingRepository,
       ).prepareRestorePreview(encoded);
       final existing =
@@ -249,7 +250,7 @@ void main() {
           .deleteIfRevision(schedule.id, liveRevision);
       expect(deleted, isA<Success<void>>());
 
-      final deletedPreview = await CanonicalScheduleBackupService(
+      final deletedPreview = await CanonicalScheduleBackupRestorePreviewService(
         repository: deletedRepository,
       ).prepareRestorePreview(encoded);
       final tombstone =
@@ -260,7 +261,7 @@ void main() {
         CanonicalScheduleBackupRestoreStatus.destinationDeleted,
       );
       expect(tombstone.canRestore, isFalse);
-      final blocked = await CanonicalScheduleBackupService(
+      final blocked = await CanonicalScheduleBackupRestorePreviewService(
         repository: deletedRepository,
       ).restoreFromPreview(tombstone, confirmed: true);
       expect(blocked, isA<ValidationFailure<Schedule>>());
@@ -272,7 +273,7 @@ void main() {
       );
       final persisted = canonicalScheduleFixture(name: 'Persisted source');
       await _saveNew(repository, persisted);
-      final service = CanonicalScheduleBackupService(repository: repository);
+      final service = CanonicalScheduleBackupRestorePreviewService(repository: repository);
 
       final result = await service.exportPersistedSchedule(
         persisted.id,
@@ -294,7 +295,7 @@ void main() {
       final repository = SharedPreferencesScheduleRepository(
         store: InMemoryScheduleKeyValueStore(),
       );
-      final service = CanonicalScheduleBackupService(repository: repository);
+      final service = CanonicalScheduleBackupRestorePreviewService(repository: repository);
 
       final result = await service.exportPersistedSchedule('missing-schedule');
 
