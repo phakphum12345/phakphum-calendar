@@ -1,10 +1,4 @@
-import 'dart:convert';
-
-import 'package:crypto/crypto.dart';
-
-import '../../../domain/entities/schedule.dart';
-import '../../../domain/repositories/schedule_collection_reader.dart';
-import 'schedule_json_codec.dart';
+part of 'schedule_workspace_backup_service.dart';
 
 /// A portable snapshot of every canonical Schedule and deletion tombstone in
 /// one enumerable local Schedule store.
