@@ -562,6 +562,11 @@ void main() {
     expect(asset.width, 2);
     expect(asset.height, 3);
     expect(asset.bytes, animatedGif);
+    expect(asset.firstFramePngBytes, isNotNull);
+    expect(
+      asset.firstFramePngBytes!.take(8).toList(),
+      [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    );
   });
 
 }

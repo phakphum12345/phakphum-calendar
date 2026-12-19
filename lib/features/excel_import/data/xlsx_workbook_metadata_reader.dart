@@ -164,6 +164,7 @@ class XlsxWorkbookMetadataReader {
   static const _maxImagePixels = 12 * 1024 * 1024;
   static const _maxTotalDecodedImagePixels = 24 * 1024 * 1024;
   static const _maxImageExpansionRatio = 200;
+  static const _maxTotalNormalizedMediaBytes = 32 * 1024 * 1024;
   static const _relationshipNamespace =
       'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   static const _packageRelationshipNamespace =
@@ -558,6 +559,7 @@ class XlsxWorkbookMetadataReader {
     if (sourcesByPart.isEmpty) return const [];
     final assets = <XlsxEmbeddedMediaAsset>[];
     var totalMediaBytes = 0;
+    var totalNormalizedMediaBytes = 0;
     var totalDecodedImagePixels = 0;
     for (final item in sourcesByPart.entries) {
       final partName = item.key;
@@ -649,6 +651,26 @@ class XlsxWorkbookMetadataReader {
         continue;
       }
 
+      Uint8List? firstFramePngBytes;
+      if (header.mimeType == 'image/gif') {
+        try {
+          firstFramePngBytes = Uint8List.fromList(img.encodePng(decoded));
+        } on Object {
+          warnings.add(
+            'ไม่สกัด embedded media $partName เพราะสร้างภาพนิ่งจากเฟรมแรกของ GIF ไม่สำเร็จ',
+          );
+          continue;
+        }
+        if (firstFramePngBytes.length > _maxTotalNormalizedMediaBytes ||
+            totalNormalizedMediaBytes + firstFramePngBytes.length >
+                _maxTotalNormalizedMediaBytes) {
+          warnings.add(
+            'ไม่สกัด embedded media $partName เพราะภาพนิ่งจาก GIF เกิน normalized media byte budget',
+          );
+          continue;
+        }
+      }
+
       assets.add(
         XlsxEmbeddedMediaAsset(
           workbookFingerprint: workbookFingerprint,
@@ -659,9 +681,11 @@ class XlsxWorkbookMetadataReader {
           height: header.height,
           sources: item.value,
           bytes: imageBytes,
+          firstFramePngBytes: firstFramePngBytes,
         ),
       );
       totalMediaBytes += imageBytes.length;
+      totalNormalizedMediaBytes += firstFramePngBytes?.length ?? 0;
       totalDecodedImagePixels += pixels;
     }
     return List.unmodifiable(assets);

@@ -438,7 +438,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(8),
                                     child: Image.memory(
-                                      asset.bytes,
+                                      asset.firstFramePngBytes ?? asset.bytes,
                                       height: 180,
                                       width: double.infinity,
                                       fit: BoxFit.contain,

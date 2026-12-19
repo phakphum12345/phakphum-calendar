@@ -19,7 +19,11 @@ class XlsxEmbeddedMediaOcrService {
   Future<XlsxEmbeddedMediaOcrEvidence> recognize(
     XlsxEmbeddedMediaAsset asset,
   ) async {
-    final result = await recognizer(asset.bytes);
+    // OCR providers receive a static first-frame PNG for animated GIFs.
+    // This avoids asking Web/iOS decoders to expand the original animation.
+    final result = await recognizer(
+      asset.firstFramePngBytes ?? asset.bytes,
+    );
     final observations = <RosterSourceObservation>[
       for (var index = 0; index < result.observations.length; index++)
         RosterSourceObservation(

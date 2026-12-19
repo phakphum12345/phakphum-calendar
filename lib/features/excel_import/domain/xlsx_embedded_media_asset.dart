@@ -105,8 +105,12 @@ class XlsxEmbeddedMediaAsset {
     required this.height,
     required List<XlsxEmbeddedMediaSource> sources,
     required Uint8List bytes,
+    Uint8List? firstFramePngBytes,
   }) : sources = List.unmodifiable(sources),
-       _bytes = Uint8List.fromList(bytes) {
+       _bytes = Uint8List.fromList(bytes),
+       _firstFramePngBytes = firstFramePngBytes == null
+           ? null
+           : Uint8List.fromList(firstFramePngBytes) {
     if (workbookFingerprint.trim().isEmpty ||
         mediaPartName.trim().isEmpty ||
         sha256.trim().isEmpty ||
@@ -114,7 +118,8 @@ class XlsxEmbeddedMediaAsset {
         sources.isEmpty ||
         width <= 0 ||
         height <= 0 ||
-        bytes.isEmpty) {
+        bytes.isEmpty ||
+        (firstFramePngBytes != null && firstFramePngBytes.isEmpty)) {
       throw ArgumentError('Embedded media provenance and image data must be complete.');
     }
   }
@@ -127,8 +132,14 @@ class XlsxEmbeddedMediaAsset {
   final int height;
   final List<XlsxEmbeddedMediaSource> sources;
   final Uint8List _bytes;
+  final Uint8List? _firstFramePngBytes;
 
   Uint8List get bytes => Uint8List.fromList(_bytes);
+
+  /// Static PNG snapshot for animated sources; original bytes remain intact.
+  Uint8List? get firstFramePngBytes => _firstFramePngBytes == null
+      ? null
+      : Uint8List.fromList(_firstFramePngBytes);
 
   /// Confirms that these transient image bytes belong to the current workbook.
   bool isCurrentFor(String currentWorkbookFingerprint) =>

@@ -89,6 +89,44 @@ void main() {
     expect(evidence.observations.last.id, endsWith('ocr-0002'));
   });
 
+
+  test('passes the normalized first-frame PNG to OCR for animated media', () async {
+    final previewBytes = Uint8List.fromList([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
+    final asset = XlsxEmbeddedMediaAsset(
+      workbookFingerprint: 'sha256:workbook-gif',
+      mediaPartName: 'xl/media/animated.gif',
+      sha256: 'sha256:animated-gif',
+      mimeType: 'image/gif',
+      width: 2,
+      height: 3,
+      sources: const [
+        XlsxEmbeddedMediaSource(
+          worksheetName: 'Roster',
+          drawingPartName: 'xl/drawings/drawing1.xml',
+          anchorType: 'oneCellAnchor',
+          relationshipId: 'rIdGif',
+        ),
+      ],
+      bytes: Uint8List.fromList([0x47, 0x49, 0x46, 0x38]),
+      firstFramePngBytes: previewBytes,
+    );
+    Uint8List? received;
+    final service = XlsxEmbeddedMediaOcrService(
+      recognizer: (bytes) async {
+        received = Uint8List.fromList(bytes);
+        return RosterOcrResult(text: 'P1 เช้า', observations: const []);
+      },
+    );
+
+    final evidence = await service.recognize(asset);
+
+    expect(received, previewBytes);
+    expect(evidence.asset.bytes, [0x47, 0x49, 0x46, 0x38]);
+    expect(evidence.result.text, 'P1 เช้า');
+  });
+
   test('processes multiple workbook images sequentially and retains ordering', () async {
     final assets = [
       for (var index = 0; index < 3; index++)
