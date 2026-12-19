@@ -350,7 +350,9 @@ class _ShiftTemplatesPageState extends State<ShiftTemplatesPage> {
       );
       return;
     }
-    final currentVersion = revisions.first.version;
+    final currentVersion = revisions
+        .map((revision) => revision.version)
+        .reduce((left, right) => left > right ? left : right);
     final selectedVersion = await showDialog<int>(
       context: context,
       builder: (dialogContext) => AlertDialog(
