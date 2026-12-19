@@ -185,6 +185,82 @@ class ReadBackCalendarGateway implements CalendarSyncGateway {
 }
 
 void main() {
+  test('blocks insert plans that target a different Calendar than read-back', () async {
+    final gateway = ReadBackCalendarGateway();
+    final executor = ResilientCalendarSyncExecutor(
+      gateway: gateway,
+      historyRepository: InMemorySyncHistoryRepository(),
+    );
+    final start = DateTime(2026, 12, 9, 8);
+    final end = DateTime(2026, 12, 9, 16);
+    final command = CalendarSyncCommand(
+      syncId: 'sync-secondary-calendar',
+      title: 'ER เช้า',
+      start: start,
+      end: end,
+      calendarId: 'secondary',
+    );
+
+    final result = await executor.execute(
+      CalendarSyncPlan(
+        inserts: [command],
+        updates: const [],
+        deletes: const [],
+        calendarId: 'primary',
+        timeMin: start.subtract(const Duration(hours: 1)),
+        timeMax: end.add(const Duration(hours: 1)),
+        expectedCommandsBySyncId: {command.syncId: command},
+      ),
+    );
+
+    expect(result.hasFailures, isTrue);
+    expect(result.operations.single.type, CalendarSyncOperationType.verify);
+    expect(result.operations.single.message, contains('different Calendar ID'));
+    expect(gateway.events, isEmpty);
+  });
+
+  test('blocks delete plans that target a different Calendar than read-back', () async {
+    final gateway = ReadBackCalendarGateway();
+    final start = DateTime(2026, 12, 9, 8);
+    final end = DateTime(2026, 12, 9, 16);
+    gateway.events.add(
+      ManagedCalendarEvent(
+        eventId: 'secondary-event',
+        syncId: 'sync-secondary-delete',
+        title: 'ER เช้า',
+        start: start,
+        end: end,
+      ),
+    );
+    final executor = ResilientCalendarSyncExecutor(
+      gateway: gateway,
+      historyRepository: InMemorySyncHistoryRepository(),
+    );
+
+    final result = await executor.execute(
+      CalendarSyncPlan(
+        inserts: const [],
+        updates: const [],
+        deletes: [
+          CalendarDeleteOperation(
+            eventId: 'secondary-event',
+            calendarId: 'secondary',
+            expectedStart: start,
+            expectedEnd: end,
+          ),
+        ],
+        calendarId: 'primary',
+        timeMin: start.subtract(const Duration(hours: 1)),
+        timeMax: end.add(const Duration(hours: 1)),
+      ),
+    );
+
+    expect(result.hasFailures, isTrue);
+    expect(result.operations.single.type, CalendarSyncOperationType.verify);
+    expect(result.operations.single.message, contains('different Calendar ID'));
+    expect(gateway.events.single.eventId, 'secondary-event');
+  });
+
   test('blocks inserts when a bounded plan omits expected event content',
       () async {
     final gateway = ReadBackCalendarGateway();
