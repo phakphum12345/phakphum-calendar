@@ -86,3 +86,11 @@ explicit policy change and isolated verification. macOS has an active optional u
 - Windows, iOS, macOS, Auto Detect CI and Cross-platform Runtime were in progress at the initial checkpoint. Fetch exact-head status again; no pass is implied here.
 - PR #415 has no review submissions or inline review threads in the inspected state. Review approval remains outstanding if required by repository policy.
 - This document distinguishes CI evidence from public Pages deployment, deployed Laravel readiness, live Google Calendar read/write/read-back, real notification delivery, signed installation and production acceptance. None of those external acceptances are inferred from PR CI.
+
+
+### PR #415 exact-head correction — 2026-12-19 12:20 ICT
+
+- Latest observed PR head: `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22` (base `cf1dd180a72fa15e58616f2ff7f1a8a1b9afc664`), open and mergeable.
+- The prior head `dd8cc885...` had two actionable CI observations: Android Gradle dependency resolution received Maven Central HTTP 429; Linux PDFium integration test failed at line 53 because `firstWhere` found no fragment. The current test source now uses `reduce` to locate top/bottom fragments, but no completed exact-current-head test result is available yet.
+- Exact-current-head workflow runs were reported as `action_required`. They are unresolved; do not call them pending/in-progress or PASS. The old Android rerun attempt was cancelled and does not validate the new head.
+- PR #415 still has no recorded review submissions/inline threads in the latest inspection. No merge has occurred.
