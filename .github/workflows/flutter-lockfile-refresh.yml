@@ -58,7 +58,7 @@ jobs:
 
       - name: Commit lockfile and canonical manifests only
         run: |
-          if git diff --quiet -- pubspec.lock DISKPATH.json DISKPATH.md; then
+          if git diff --cached --quiet -- pubspec.lock DISKPATH.json DISKPATH.md; then
             echo "Lockfile and DISKPATH manifests are already current."
           else
             git config user.name "github-actions[bot]"
