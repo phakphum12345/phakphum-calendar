@@ -192,3 +192,10 @@ The following is an exact-head CI/review snapshot, not a release acceptance stat
 - #444 head `d17dd57fbb7b65b4984115a29c8723153bc08f72`: Dart Format Audit success; 12/13 remaining checks in progress or queued after rebasing base SHA to `8ed377d...`.
 - #445 head `45fa3eef3c2df746cf4690280da1b63c74268b64`: tombstone restore now verifies collection read-back identity, `deletedFromRevision` and revision equality; tampered-readback test added; 13 workflows queued/pending.
 - #415 remains `action_required` and has not run jobs.
+
+## Latest validation repair — 2026-12-19
+
+- #445 static analysis failure from exact head `45fa3eef3c2df746cf4690280da1b63c74268b64` was inspected from Windows job logs. Fixed: `ScheduleWorkspaceRestorePreviewItem._` constructor invocation; `ScheduleWorkspaceRestorePreview` public named `repository` constructor argument; nullable tombstone entry promotion; explicit `ScheduleKeyEnumerator` cast for key enumeration; and missing `ConditionalScheduleTombstoneWriter` test import. Post-write tombstone read-back now verifies collection entry uniqueness, deleted state, exact `deletedFromRevision` and persisted revision. New regression covers tampered read-back. Current head `104840d5ff8758e41937e2dc43621f2144fd4fb3`; fresh 13-workflow matrix queued/pending.
+- #444 `d17dd57fbb7b65b4984115a29c8723153bc08f72`: Dart Format Baseline Audit passed; Windows/Android/web/Linux/macOS and Gate runs active; security and Cross-platform Runtime queued.
+- #446 `5bf9edba5960e034b9006b8653beba6930167192`: clean replacement for old stacked #441/#442; exactly 10 intended files based on current main; fresh matrix queued/pending.
+- #440 merge commit / main remains `8ed377d73ccb8355251712b11db19dae1194b85b`; post-merge runs were queued at last poll.
