@@ -14,10 +14,12 @@ import 'package:phakphum_calendar/features/schedule/data/shared_preferences_sche
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_import_workflow.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_review_session.dart';
+import 'package:phakphum_calendar/features/employees/application/employee_directory_scope_service.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_parser.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/roster_template_catalog_service.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_section_context.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
@@ -54,6 +56,270 @@ class _MemoryTemplateCatalogRepository
 }
 
 void main() {
+  testWidgets(
+    'review page announces its route and summary and adapts to narrow and wide viewports',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const sourceFingerprint = 'sha256:ri04-accessibility-responsive';
+      final report = MonthlyRosterParseReport(
+        sections: [
+          MonthlyRosterSection(
+            title: 'Accessibility roster',
+            headerRowIndex: 0,
+            assignments: const [],
+            dateColumns: const [],
+            rosterRows: const [],
+          ),
+        ],
+        warnings: const [],
+        sourceSheetCount: 1,
+        sourceFingerprint: sourceFingerprint,
+      );
+      final session = const GridRosterReviewSessionBuilder().build(
+        report: report,
+        employees: const [],
+        shiftTemplates: const [],
+        sourceFingerprint: sourceFingerprint,
+        targetScheduleId: 'schedule-ri04-accessibility',
+        targetScheduleRevision: 'absent:schedule-ri04-accessibility',
+      );
+      final workflow = GridRosterImportWorkflow(
+        scheduleRepository: _UnusedScheduleRepository(),
+        journal: GridRosterBundleJournal(store: _MemoryStore()),
+      );
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+
+      Future<void> pumpAtWidth(double width) async {
+        tester.view.physicalSize = Size(width, 900);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: Size(width, 900),
+                textScaler: TextScaler.linear(2),
+              ),
+              child: GridRosterReviewPage(
+                workflow: workflow,
+                contextSnapshot: GridRosterImportReviewContext(
+                  session: session,
+                  targetSchedule: Schedule(
+                    id: 'schedule-ri04-accessibility',
+                    name: 'Accessibility roster',
+                  ),
+                  targetExisted: false,
+                ),
+                employees: const [],
+                shiftTemplates: const [],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pumpAtWidth(360);
+      expect(
+        find.bySemanticsLabel('หน้าตรวจสอบตารางเวรจากต้นฉบับ'),
+        findsOneWidget,
+      );
+      final summaryFinder = find.bySemanticsLabel(
+        'รายการเวรทั้งหมด 0 รายการ เลือกนำเข้า 0 รายการ',
+      );
+      expect(summaryFinder, findsOneWidget);
+      expect(
+        tester
+            .getSemantics(summaryFinder)
+            .getSemanticsData()
+            .flagsCollection
+            .isLiveRegion,
+        isTrue,
+      );
+      expect(
+        tester
+            .getSemantics(find.text('Accessibility roster').first)
+            .getSemanticsData()
+            .flagsCollection
+            .isHeader,
+        isTrue,
+      );
+      expect(tester.takeException(), isNull);
+
+      await pumpAtWidth(1440);
+      expect(
+        tester.getSize(
+          find.byKey(const ValueKey('grid-roster-review-list')),
+        ).width,
+        1120,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+
+  testWidgets(
+    'organization review scopes departments by server UUID, not local department ID',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const sharedLocalDepartment = Department(
+        id: 'same-local-id',
+        code: 'LOCAL',
+        name: 'Shared local department',
+      );
+      final employees = [
+        const Employee(
+          id: 'employee-one',
+          employeeCode: '001',
+          firstName: 'Alpha',
+          lastName: 'One',
+          nickname: '',
+          department: sharedLocalDepartment,
+          position: 'Staff',
+          organizationDepartmentId: 'organization-department-one',
+          organizationDepartmentCode: 'D1',
+          organizationDepartmentName: 'Department One',
+          organizationDepartmentIsActive: true,
+        ),
+        const Employee(
+          id: 'employee-two',
+          employeeCode: '002',
+          firstName: 'Beta',
+          lastName: 'Two',
+          nickname: '',
+          department: sharedLocalDepartment,
+          position: 'Staff',
+          organizationDepartmentId: 'organization-department-two',
+          organizationDepartmentCode: 'D2',
+          organizationDepartmentName: 'Department Two',
+          organizationDepartmentIsActive: true,
+        ),
+      ];
+      const sourceFingerprint = 'sha256:organization-department-context';
+      final report = MonthlyRosterParseReport(
+        sections: [
+          MonthlyRosterSection(
+            title: 'Organization context section',
+            headerRowIndex: 0,
+            assignments: [
+              MonthlyRosterAssignment(
+                sectionTitle: 'Organization context section',
+                rowLabel: 'GEN',
+                rowIndex: 1,
+                workerName: 'Source Person',
+                date: DateTime(2026, 12, 1),
+                sourceCell: 'A2',
+              ),
+            ],
+          ),
+        ],
+        warnings: const [],
+        sourceFingerprint: sourceFingerprint,
+      );
+      final session = const GridRosterReviewSessionBuilder().build(
+        report: report,
+        employees: employees,
+        shiftTemplates: const [
+          ShiftTemplate(
+            id: 'context-gen',
+            code: 'GEN',
+            name: 'GEN',
+            shortName: 'GEN',
+            startTime: Duration(hours: 8),
+            endTime: Duration(hours: 16),
+            color: 0xff123456,
+            workingHours: 8,
+          ),
+        ],
+        sourceFingerprint: sourceFingerprint,
+        targetScheduleId: 'schedule-organization-context',
+        targetScheduleRevision: 'absent:schedule-organization-context',
+      );
+      final workflow = GridRosterImportWorkflow(
+        scheduleRepository: _UnusedScheduleRepository(),
+        journal: GridRosterBundleJournal(store: _MemoryStore()),
+      );
+      final snapshot = EmployeeDirectoryScopeSnapshot(
+        ownerNamespace: 'owner-1',
+        organizationId: 'organization-1',
+        employees: employees,
+        directoryFingerprint: 'directory-fingerprint-1',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GridRosterReviewPage(
+            workflow: workflow,
+            contextSnapshot: GridRosterImportReviewContext(
+              session: session,
+              targetSchedule: Schedule(
+                id: 'schedule-organization-context',
+                name: 'Organization review',
+              ),
+              targetExisted: false,
+            ),
+            employees: employees,
+            shiftTemplates: const [
+              ShiftTemplate(
+                id: 'context-gen',
+                code: 'GEN',
+                name: 'GEN',
+                shortName: 'GEN',
+                startTime: Duration(hours: 8),
+                endTime: Duration(hours: 16),
+                color: 0xff123456,
+                workingHours: 8,
+              ),
+            ],
+            employeeScopeSnapshot: snapshot,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final toggle = find.text('แยก Context ของ Section นี้');
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+
+      final contextId =
+          GridRosterSectionContext.idFor(report.sections.single);
+      final departmentDropdown = find.byKey(
+        ValueKey('context-department-$contextId'),
+      );
+      await tester.ensureVisible(departmentDropdown);
+      await tester.tap(departmentDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('D2 — Department Two').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Alpha One'), findsNothing);
+      expect(find.text('Beta Two'), findsOneWidget);
+      final permittedEmployee = find.byKey(
+        ValueKey('context-employee-$contextId-employee-two'),
+      );
+      expect(permittedEmployee, findsOneWidget);
+      await tester.tap(permittedEmployee);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<CheckboxListTile>(permittedEmployee).value,
+        isTrue,
+      );
+      expect(
+        find.text('รหัสแผนกองค์กร: organization-department-two'),
+        findsOneWidget,
+      );
+      expect(find.text('รหัสแผนกส่วนตัว: same-local-id'), findsNothing);
+    },
+  );
+
   testWidgets('failed region split preserves the existing review decisions', (
     tester,
   ) async {
