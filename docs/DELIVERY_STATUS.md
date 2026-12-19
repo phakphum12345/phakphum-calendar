@@ -183,3 +183,12 @@ The following is an exact-head CI/review snapshot, not a release acceptance stat
 - #442, #444 and #445 each have 13/13 exact-head runs queued/pending; no pass can be inferred.
 - #443 previous docs head `629136fc65e5b97e09a3ad5fbcc56b29c8ba45c4` had four queued/pending workflows; this update triggers a fresh docs head and validation.
 - #415 remains blocked by 14 `action_required` workflow conclusions; no job has run.
+
+## Department chain reconciliation — 2026-12-19
+
+- #440 merged to main at `8ed377d73ccb8355251712b11db19dae1194b85b` after 13/13 exact-head workflows succeeded.
+- #441 and #442 were closed as superseded: after #440 squash merge, their old stacked ancestry replayed five #440 files in #441's diff.
+- #446 is the clean replacement based on `main`, with exactly ten intended changed files (8 identity bridge + 2 review UX); exact head `5bf9edba5960e034b9006b8653beba6930167192`; 12 workflows queued/pending at initial poll.
+- #444 head `d17dd57fbb7b65b4984115a29c8723153bc08f72`: Dart Format Audit success; 12/13 remaining checks in progress or queued after rebasing base SHA to `8ed377d...`.
+- #445 head `45fa3eef3c2df746cf4690280da1b63c74268b64`: tombstone restore now verifies collection read-back identity, `deletedFromRevision` and revision equality; tampered-readback test added; 13 workflows queued/pending.
+- #415 remains `action_required` and has not run jobs.
