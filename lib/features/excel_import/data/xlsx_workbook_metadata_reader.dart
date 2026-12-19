@@ -1098,8 +1098,8 @@ class XlsxWorkbookMetadataReader {
           ? XlsxNumberFormatKind.unknown
           : numberFormatKindsByStyleIndex?[styleIndex] ??
                 XlsxNumberFormatKind.unknown;
-      final bool? isDateFormatted = numberFormatKind == null ||
-              numberFormatKind == XlsxNumberFormatKind.unknown
+      final bool? isDateFormatted =
+          numberFormatKind == XlsxNumberFormatKind.unknown
           ? null
           : numberFormatKind == XlsxNumberFormatKind.date ||
                 numberFormatKind == XlsxNumberFormatKind.dateTime;
