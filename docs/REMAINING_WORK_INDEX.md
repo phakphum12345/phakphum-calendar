@@ -844,3 +844,11 @@ This checkpoint supersedes the earlier 12:40 ICT snapshot for current PR heads. 
 - PR #444 remains at `d17dd57fbb7b65b4984115a29c8723153bc08f72`; its 13 exact-head workflow runs are queued/pending.
 - PR #442 remains at `e5e004248df4af15ffabb0a1e4653521390fa88f`; its 13 exact-head workflow runs are queued/pending after the responsive semantics test repair.
 - PR #443 itself is a docs-only branch and its own CI is re-triggered by this update. The tracker #358 and the individual RI-02 / SCH issues have been updated with the exact heads and remaining acceptance boundaries.
+
+## Queue refresh — 2026-12-19
+
+- PR #440 exact head `b96411dbea191795f00bacc28bb985399d937e74` now has 12/13 workflows successful. All build/platform checks, Cross-platform Runtime, Auto Detect CI and Pull Request Gate are successful; only Dependency Security remains queued.
+- PR #441 exact head `4419ef39da74402ecb246a126f269ab3313c5e50` has 10/13 successful; Pull Request Gate is still in progress and Auto Detect CI / Dependency Security remain queued.
+- PR #442 `e5e004248df4af15ffabb0a1e4653521390fa88f`, #444 `d17dd57fbb7b65b4984115a29c8723153bc08f72`, and #445 `83444a1ae467c6c109bfc24d2cdf544d6ebe6531` each have 13 exact-head workflows queued/pending and no completed checks at this poll.
+- PR #443 docs head before this queue refresh: `629136fc65e5b97e09a3ad5fbcc56b29c8ba45c4`; its four exact-head workflows were queued/pending. This queue refresh triggers new documentation validation.
+- PR #415 remains `action_required` with no executed jobs; owner approval/activation remains unresolved.
