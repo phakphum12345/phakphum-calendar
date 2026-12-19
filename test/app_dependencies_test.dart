@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:excel/excel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/app.dart';
@@ -6,6 +10,8 @@ import 'package:phakphum_calendar/domain/entities/schedule.dart';
 import 'package:phakphum_calendar/features/excel_import/application/import_engine.dart';
 import 'support/in_memory_conditional_schedule_repository.dart';
 import 'package:phakphum_calendar/features/excel_import/data/excel_reader_service.dart';
+import 'package:phakphum_calendar/features/excel_import/presentation/pages/import_excel_page.dart';
+import 'package:phakphum_calendar/features/excel_import/domain/import_file.dart';
 import 'package:phakphum_calendar/features/rule_engine/domain/default_schedule_rules.dart'
     as legacy;
 import 'package:phakphum_calendar/features/rule_engine/domain/schedule_rule.dart'
@@ -88,6 +94,56 @@ void main() {
     expect(settings.loadCalls, 1);
     expect(auth.initializeCalls, 1);
   });
+
+  testWidgets(
+    'signed-out file import opens guest-local Grid intake without Google sign-in',
+    (tester) async {
+      final auth = _FakeGoogleAuthService();
+      final dependencies = AppDependencies(
+        googleAuthService: auth,
+        legacySettingsService: _FakeSettingsService(),
+        excelReaderService: ExcelReaderService(
+          filePicker: () async => _guestWorkbookFile(),
+        ),
+      );
+
+      await tester.pumpWidget(ShiftToolsApp(dependencies: dependencies));
+      await tester.pumpAndSettle();
+
+      expect(auth.isSignedIn, isFalse);
+      final appContext = tester.element(find.byType(AppShell));
+      unawaited(
+        Navigator.of(appContext).pushNamed(ImportExcelPage.routeName),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Select Excel File'), findsOneWidget);
+      await tester.tap(find.text('Select Excel File'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('roster.xlsx'), findsOneWidget);
+      expect(
+        find.text('วิเคราะห์ตารางแบบ Grid ทุก Worksheet'),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.text('วิเคราะห์ตารางแบบ Grid ทุก Worksheet'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('ประเภทตารางจากไฟล์ในอุปกรณ์'), findsOneWidget);
+      expect(find.text('ตารางส่วนตัว'), findsOneWidget);
+      expect(find.text('ตารางกลุ่ม'), findsOneWidget);
+      expect(auth.isSignedIn, isFalse);
+      expect(auth.initializeCalls, 1);
+
+      await tester.tap(find.text('ยกเลิก').last);
+      await tester.pumpAndSettle();
+
+      expect(auth.isSignedIn, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   test('composition root accepts feature dependency replacements', () {
     final reader = _FakeExcelReaderService();
@@ -393,6 +449,28 @@ class _FakeSettingsService extends SettingsService {
 }
 
 class _FakeExcelReaderService extends ExcelReaderService {}
+
+ImportFile _guestWorkbookFile() {
+  final workbook = Excel.createExcel();
+  workbook.rename('Sheet1', 'Roster');
+  workbook['Roster']
+    ..appendRow([
+      TextCellValue('Date'),
+      TextCellValue('Shift'),
+      TextCellValue('Employee'),
+    ])
+    ..appendRow([
+      TextCellValue('2026-07-24'),
+      TextCellValue('Morning'),
+      TextCellValue('Anan'),
+    ]);
+
+  return ImportFile(
+    name: 'roster.xlsx',
+    bytes: Uint8List.fromList(workbook.encode()!),
+  );
+}
+
 
 class _FakeRosterShiftParser implements RosterShiftParser {
   @override
