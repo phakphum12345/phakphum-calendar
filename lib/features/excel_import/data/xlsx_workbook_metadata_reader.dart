@@ -23,12 +23,15 @@ class XlsxWorksheetMetadata {
   final List<WorksheetDrawingAnchorInfo> drawingAnchors;
 }
 
+enum XlsxNumberFormatKind { number, date, time, dateTime, unknown }
+
 class XlsxFormulaCellMetadata {
   const XlsxFormulaCellMetadata({
     required this.formula,
     required this.cachedValue,
     required this.cellType,
     this.isDateFormatted,
+    this.numberFormatKind,
   });
 
   final String formula;
@@ -36,6 +39,9 @@ class XlsxFormulaCellMetadata {
   final String? cellType;
   /// Null means number-format metadata is unavailable or malformed.
   final bool? isDateFormatted;
+  /// Parsed Excel number format for a formula's cached numeric result.
+  /// Null means the cell style could not be established.
+  final XlsxNumberFormatKind? numberFormatKind;
 }
 
 
@@ -244,7 +250,7 @@ class XlsxWorkbookMetadataReader {
       final threadedComments = <XlsxThreadedCommentSummary>[];
       final cellNotes = <XlsxCellNoteSummary>[];
       final referencedDrawingParts = <String>{};
-      final dateStyleIndexes = _readDateStyleIndexes(entries);
+      final numberFormatKindsByStyleIndex = _readNumberFormatKindsByStyleIndex(entries);
       final sharedStrings = _readSharedStrings(entries, warnings);
       final relationships = _readWorksheetRelationships(entries, warnings);
       final worksheets = <String, XlsxWorksheetMetadata>{};
@@ -343,7 +349,7 @@ class XlsxWorkbookMetadataReader {
           final formulaCells = _readFormulaCells(
             document,
             sharedStrings,
-            dateStyleIndexes,
+            numberFormatKindsByStyleIndex,
             date1904,
             warnings,
             name,
@@ -925,50 +931,91 @@ class XlsxWorkbookMetadataReader {
 
 
 
-  Set<int>? _readDateStyleIndexes(Map<String, String> entries) {
+  Map<int, XlsxNumberFormatKind>? _readNumberFormatKindsByStyleIndex(
+    Map<String, String> entries,
+  ) {
     final xml = entries['xl/styles.xml'];
     if (xml == null) return null;
     const builtInDateFormatIds = {
-      14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
+      14, 15, 16, 17, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
       50, 51, 52, 53, 54, 55, 56, 57, 58,
     };
+    const builtInTimeFormatIds = {18, 19, 20, 21, 45, 46, 47};
     try {
       final document = XmlDocument.parse(xml);
       final customFormats = <int, String>{};
       for (final format in _elements(document, 'numFmt')) {
         final id = int.tryParse(format.getAttribute('numFmtId') ?? '');
-        if (id != null) {
-          customFormats[id] = format.getAttribute('formatCode') ?? '';
+        final code = format.getAttribute('formatCode');
+        if (id != null && code != null && code.isNotEmpty) {
+          customFormats[id] = code;
         }
       }
       final cellXfs = _elements(document, 'cellXfs').toList();
-      if (cellXfs.isEmpty) return null;
-      final dateStyles = <int>{};
-      final formats = _elements(cellXfs.first, 'xf').toList();
+      if (cellXfs.length != 1) return null;
+      final formats = _elements(cellXfs.single, 'xf').toList();
+      if (formats.isEmpty) return null;
+      final kinds = <int, XlsxNumberFormatKind>{};
       for (var index = 0; index < formats.length; index++) {
-        final id = int.tryParse(formats[index].getAttribute('numFmtId') ?? '0') ?? 0;
-        final customCode = customFormats[id];
-        if (builtInDateFormatIds.contains(id) ||
-            (customCode != null && _looksLikeDateFormat(customCode))) {
-          dateStyles.add(index);
+        final rawId = formats[index].getAttribute('numFmtId');
+        final id = rawId == null ? 0 : int.tryParse(rawId);
+        if (id == null) return null;
+        if (customFormats.containsKey(id)) {
+          kinds[index] = _classifyCustomNumberFormat(customFormats[id]!);
+        } else if (id >= 164) {
+          kinds[index] = XlsxNumberFormatKind.unknown;
+        } else if (id == 22) {
+          kinds[index] = XlsxNumberFormatKind.dateTime;
+        } else if (builtInDateFormatIds.contains(id)) {
+          kinds[index] = XlsxNumberFormatKind.date;
+        } else if (builtInTimeFormatIds.contains(id)) {
+          kinds[index] = XlsxNumberFormatKind.time;
+        } else {
+          kinds[index] = XlsxNumberFormatKind.number;
         }
       }
-      return Set.unmodifiable(dateStyles);
+      return Map.unmodifiable(kinds);
     } on Object {
       return null;
     }
   }
 
-  bool _looksLikeDateFormat(String formatCode) {
-    final normalized = formatCode
-        .replaceAll(RegExp(r'"[^"]*"'), '')
-        .replaceAll(RegExp(r'\\.'), '')
-        .replaceAll(RegExp(r'\[[^\]]*\]'), '');
-    final hasYearOrDay = RegExp(r'[yd]', caseSensitive: false).hasMatch(normalized);
-    final hasMonth = RegExp(r'm{1,4}', caseSensitive: false).hasMatch(normalized);
-    final hasDateSeparator = RegExp(r'[/.-]').hasMatch(normalized);
-    final hasTimeToken = RegExp(r'[hs]', caseSensitive: false).hasMatch(normalized);
-    return hasYearOrDay || (hasMonth && hasDateSeparator && !hasTimeToken);
+  XlsxNumberFormatKind _classifyCustomNumberFormat(String formatCode) {
+    final sections = formatCode.split(';').take(3);
+    for (final section in sections) {
+      final hasElapsedTime = RegExp(
+        r'\[(?:h+|m+|s+)\]',
+        caseSensitive: false,
+      ).hasMatch(section);
+      final hasAmPm = RegExp(r'am/pm|a/p', caseSensitive: false)
+          .hasMatch(section);
+      final normalized = section
+          .replaceAll(RegExp(r'"(?:[^"]|"")*"'), '')
+          .replaceAll(RegExp(r'\\.'), '')
+          .replaceAll(RegExp(r'_[^;]|\\*[^;]'), '')
+          .replaceAll(RegExp(r'\[[^\]]*\]'), '')
+          .toLowerCase();
+      final hasYearOrDay = RegExp(r'[yd]').hasMatch(normalized);
+      final hasHour = RegExp(r'h+').hasMatch(normalized);
+      final hasSecond = RegExp(r's+').hasMatch(normalized);
+      final hasMonthToken = RegExp(r'm+').hasMatch(normalized);
+      final hasColon = normalized.contains(':');
+      final monthIsMinute = hasHour ||
+          hasSecond ||
+          hasElapsedTime ||
+          hasAmPm ||
+          (hasColon && !hasYearOrDay);
+      final hasDate = hasYearOrDay || (hasMonthToken && !monthIsMinute);
+      final hasTime = hasHour ||
+          hasSecond ||
+          hasElapsedTime ||
+          hasAmPm ||
+          (hasMonthToken && monthIsMinute);
+      if (hasDate && hasTime) return XlsxNumberFormatKind.dateTime;
+      if (hasDate) return XlsxNumberFormatKind.date;
+      if (hasTime) return XlsxNumberFormatKind.time;
+    }
+    return XlsxNumberFormatKind.number;
   }
 
   Map<String, String> _readCellTypes(XmlDocument document) {
