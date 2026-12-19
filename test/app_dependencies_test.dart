@@ -717,16 +717,19 @@ class _FakeExcelReaderService extends ExcelReaderService {}
 ImportFile _guestWorkbookFile() {
   final workbook = Excel.createExcel();
   workbook.rename('Sheet1', 'Roster');
-  workbook['Roster']
+  final roster = workbook['Roster'];
+  roster
     ..appendRow([
-      TextCellValue('Date'),
-      TextCellValue('Shift'),
-      TextCellValue('Employee'),
+      TextCellValue('เวรเช้า ประจำเดือน กรกฎาคม พ.ศ. 2569'),
     ])
     ..appendRow([
-      TextCellValue('2026-07-24'),
-      TextCellValue('Morning'),
-      TextCellValue('Anan'),
+      TextCellValue('วันที่'),
+      for (var day = 1; day <= 31; day++) IntCellValue(day),
+    ])
+    ..appendRow([
+      TextCellValue('เวรเช้า'),
+      for (var day = 1; day <= 31; day++)
+        TextCellValue(day == 24 ? 'Anan' : ''),
     ]);
 
   return ImportFile(
