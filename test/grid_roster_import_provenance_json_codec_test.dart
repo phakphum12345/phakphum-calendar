@@ -743,7 +743,10 @@ void main() {
     final assignments = provenance['assignments']! as List<Object?>;
     (assignments.single! as Map<String, Object?>).remove('assignmentDate');
 
-    expect(() => codec.decode(jsonEncode(json)), throwsArgumentError);
+    expect(
+      () => codec.decode(jsonEncode(json)),
+      throwsA(isA<GridRosterProvenanceCodecException>()),
+    );
   });
 
   test('rejects an included employee outside the persisted context allow-list', () {
