@@ -1299,9 +1299,13 @@ class XlsxWorkbookMetadataReader {
     final maximumDate = DateTime.utc(275760, 9, 13);
     final maximumMicroseconds =
         maximumDate.difference(epoch).inMicroseconds;
+    final maximumSerialDays =
+        maximumMicroseconds / Duration.microsecondsPerDay;
+    if (serialDays > maximumSerialDays) return null;
 
     // Excel's 1900 date system includes the fictitious 1900-02-29.
     // Correct serials before that value, and fail closed for the invalid day.
+    // The upper-bound check above also guarantees floor() stays in range.
     final wholeDays = serialDays.floor();
     if (!date1904 && wholeDays == 60) return null;
     final adjustedSerial = !date1904 && wholeDays < 60
