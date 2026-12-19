@@ -10,19 +10,19 @@ Future<void> _scrollMembershipPanelTo(
   WidgetTester tester,
   Finder finder,
 ) async {
-  final listView = find.byType(ListView).first;
-  final scrollable = find.descendant(
-    of: listView,
+  final verticalScrollables = find.descendant(
+    of: find.byType(OrganizationMembershipPanel),
     matching: find.byWidgetPredicate(
       (widget) =>
           widget is Scrollable &&
           widget.axisDirection == AxisDirection.down,
     ),
-  ).first;
+  );
+  expect(verticalScrollables, findsAtLeastNWidgets(1));
   await tester.scrollUntilVisible(
     finder,
     300,
-    scrollable: scrollable,
+    scrollable: verticalScrollables.first,
   );
 }
 
