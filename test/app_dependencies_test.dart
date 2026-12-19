@@ -198,7 +198,7 @@ void main() {
         find.text('ประเภทตารางจากไฟล์ในอุปกรณ์'),
         findsOneWidget,
         reason: 'Guest Grid action did not reach the guest-mode chooser. '
-            'localOnly=${guestWorkflow.localOnly}; '
+            'localOnly=${activeGuestWorkflow.localOnly}; '
             'snackBars=$snackBarMessages',
       );
       expect(find.text('ตารางส่วนตัว'), findsOneWidget);
