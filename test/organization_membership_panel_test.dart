@@ -13,7 +13,11 @@ Future<void> _scrollMembershipPanelTo(
   final listView = find.byType(ListView).first;
   final scrollable = find.descendant(
     of: listView,
-    matching: find.byType(Scrollable),
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable &&
+          widget.axisDirection == AxisDirection.down,
+    ),
   ).first;
   await tester.scrollUntilVisible(
     finder,
