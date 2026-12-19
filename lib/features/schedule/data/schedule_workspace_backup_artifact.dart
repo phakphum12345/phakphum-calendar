@@ -313,9 +313,9 @@ class ScheduleWorkspaceRestorePreviewItem {
     required this.isDeleted,
     required this.status,
     required this.destinationRevision,
-    required String? expectedDestinationRevision,
+    required this._expectedDestinationRevision,
     this.scheduleName,
-  }) : _expectedDestinationRevision = expectedDestinationRevision;
+  });
 
   final String scheduleId;
   final bool isDeleted;
