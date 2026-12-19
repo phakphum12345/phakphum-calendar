@@ -54,8 +54,11 @@ void main() {
     expect(coordination.updates.map((value) => value.status), [
       'running',
       'succeeded',
+      'succeeded',
     ]);
-    expect(coordination.updates.last.providerEventId, 'provider-event-1');
+    // The final ledger update records successful provider read-back; the
+    // provider event identity belongs to the original insert completion.
+    expect(coordination.updates[1].providerEventId, 'provider-event-1');
     expect(coordination.released.single.status, 'success');
     expect(coordination.calls.first, 'acquire:primary:schedule-1');
     expect(coordination.calls.last, 'release:success');
