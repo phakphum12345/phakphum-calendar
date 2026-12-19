@@ -3860,19 +3860,10 @@ class AppController extends ChangeNotifier implements ControllerState {
     required int generation,
     required String? accountId,
   }) async {
-    final repository = _guestScheduleRepository;
-    if (repository is! ConditionalScheduleWriter ||
-        repository is! ScheduleRevisionSource) {
-      if (_isCurrentIdentityScheduleLoad(
-        generation: generation,
-        accountId: accountId,
-      )) {
-        error ??= 'Guest Schedule repository ไม่รองรับ conditional read/write อย่างปลอดภัย';
-      }
-      return false;
-    }
     try {
-      final result = await repository.findById(_runtimeScheduleId);
+      final result = await _guestScheduleRepository.findById(
+        _runtimeScheduleId,
+      );
       if (!_isCurrentIdentityScheduleLoad(
         generation: generation,
         accountId: accountId,
