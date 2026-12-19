@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
-import 'package:excel/excel.dart';
+import 'package:excel_ce/excel_ce.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/excel_import/data/excel_reader_service.dart';
 import 'package:phakphum_calendar/features/excel_import/data/xlsx_workbook_metadata_reader.dart';
