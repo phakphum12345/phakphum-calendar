@@ -143,6 +143,38 @@ void main() {
   });
 
 
+  test('department scope blocks employees from another department', () {
+    final report = _report();
+    final section = report.sections.single;
+    final contextId = GridRosterSectionContext.idFor(section);
+
+    GridRosterReviewSession buildFor(String departmentId) => builder.build(
+      report: report,
+      employees: [_employee],
+      shiftTemplates: const [],
+      sourceFingerprint: 'source-department',
+      targetScheduleId: 'schedule-department',
+      targetScheduleRevision: 'revision-department',
+      sectionContexts: {
+        contextId: GridRosterSectionContext(
+          id: contextId,
+          employeeIds: {'employee-1'},
+          shiftTemplateIds: {},
+          calendarSystem: GridRosterCalendarSystem.gregorian,
+          timeZone: 'Asia/Bangkok',
+          departmentId: departmentId,
+        ),
+      },
+    );
+
+    final matching = buildFor('d1');
+    final mismatched = buildFor('d2');
+
+    expect(matching.assignments.single.identity.candidates, hasLength(1));
+    expect(mismatched.assignments.single.identity.candidates, isEmpty);
+    expect(mismatched.assignments.single.context?.departmentId, 'd2');
+  });
+
   test('uses independent section context identities for separate PDF pages', () {
     final firstPage = MonthlyRosterSection(
       title: 'US Clinic',
