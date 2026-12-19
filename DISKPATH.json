@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1354,
+  "file_count": 1356,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -3358,8 +3358,8 @@
     },
     {
       "path": "lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart",
-      "size": 54975,
-      "sha256": "30ae7523c9527f1a93283192a8e7709162d3c14c69b183f0a9dd69d810a6c501"
+      "size": 57166,
+      "sha256": "f275e27e5797c4372b96a1d74aae9574fbf8dd79d6de734c0045d8acbf0250ca"
     },
     {
       "path": "lib/features/excel_import/domain/column_mapping.dart",
@@ -4247,6 +4247,11 @@
       "sha256": "f44bc46f88d8fb32c77afd34269b031e31adf744f8188f396d8910b499f1e375"
     },
     {
+      "path": "lib/features/shift_parser/application/grid_roster_ocr_evidence_invalidator.dart",
+      "size": 2802,
+      "sha256": "5c9262a438a0ccabdfccd0e1a31030846ed9a6d8fa5ebf6bc27cc6cd396d88f2"
+    },
+    {
       "path": "lib/features/shift_parser/application/grid_roster_review_session.dart",
       "size": 7814,
       "sha256": "dbc0d369612613547031466de54aad5f4fef93e2d1850d1b55dc1a736af3ada6"
@@ -4493,8 +4498,8 @@
     },
     {
       "path": "lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart",
-      "size": 160548,
-      "sha256": "3f88d1b1c7b88ddbedf3dec577c52a412076772fc55535a33b069296e61fb9e0"
+      "size": 160331,
+      "sha256": "aa7bb5c2cc10a4243afbba56aa933a9f40808b253a02cb74616ee5ebd37cc02a"
     },
     {
       "path": "lib/features/shift_parser/presentation/widgets/roster_image_cell_bounds_editor.dart",
@@ -5473,8 +5478,8 @@
     },
     {
       "path": "test/excel_reader_service_test.dart",
-      "size": 42577,
-      "sha256": "43c5399988c0de255b1a2fa041b6098baf66cf676146277b713f5899592b3513"
+      "size": 43910,
+      "sha256": "2501b932865db0bf497a8925bcd19aa28d61c12c781895fbc37decca805a814a"
     },
     {
       "path": "test/features/backend_employee_repository_test.dart",
@@ -5747,6 +5752,11 @@
       "sha256": "9e8933bf46cd1a20c3d80bccf30742ce2f51ce407778a2807f1fcacc2b062746"
     },
     {
+      "path": "test/grid_roster_ocr_evidence_invalidator_test.dart",
+      "size": 6437,
+      "sha256": "2da73927f80c6da32139fcd015cb7ce635b24cba4d083d95dda5a6434a9c8ccf"
+    },
+    {
       "path": "test/grid_roster_ocr_text_input_adapter_test.dart",
       "size": 3777,
       "sha256": "57e53c8deac8da2021b5e809d9dfffe8a313ab1a78d296fb413861b8561db1f9"
@@ -5763,8 +5773,8 @@
     },
     {
       "path": "test/grid_roster_review_page_test.dart",
-      "size": 88248,
-      "sha256": "2799474a2ace38c6fb65018041b80666b8fd13f463cbf08b2c5c2f4eb266bc83"
+      "size": 88192,
+      "sha256": "6ce3959464300e0933fd70b215ef04b5326cfccdca89f1d89020abbc65b354bc"
     },
     {
       "path": "test/grid_roster_review_session_test.dart",
