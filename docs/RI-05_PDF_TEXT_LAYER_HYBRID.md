@@ -43,7 +43,7 @@ The XLSX metadata reader only uses the in-memory ZIP API (`ZipDecoder.decodeByte
 ## Verification
 
 The RI-05 tests cover:
-- A generated two-page PDF with embedded text, distinct page dimensions and normalized fragment bounds.
+- A generated two-page PDF with embedded text, distinct page dimensions and normalized fragment bounds. Real PDFium opening/text extraction runs in `integration_test/pdf_roster_text_layer_integration_test.dart` under the Linux app runner; the standard unit suite keeps only the PDFium-independent byte-limit test.
 - Fragment start/end offsets against the original page full text.
 - Text-layer extraction on a digital page and OCR fallback on a scanned/empty-text page.
 - Page index, page fingerprint, extraction method and warning propagation.
