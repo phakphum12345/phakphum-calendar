@@ -129,7 +129,7 @@ void main() {
 
     await tester.enterText(
       find.byType(TextField).at(1),
-      'Employee | 03/12/2569 | 04/12/2569\nB Person | D | E',
+      'Employee | 03/12/2569 | 04/12/2569\nB Person | D | E (corrected)',
     );
     await tester.pump();
     expect(find.textContaining('ระบบจะไม่นำพิกัด PDF/OCR เดิม'), findsOneWidget);
