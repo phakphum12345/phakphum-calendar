@@ -738,7 +738,7 @@ void main() {
     );
 
     final result = const XlsxWorkbookMetadataReader().read(
-      ZipEncoder().encode(archive)!,
+      ZipEncoder().encode(archive),
     );
 
     expect(result.cellNotes, hasLength(1));
@@ -793,7 +793,7 @@ void main() {
     );
 
     final result = const XlsxWorkbookMetadataReader().read(
-      ZipEncoder().encode(archive)!,
+      ZipEncoder().encode(archive),
     );
 
     expect(result.threadedComments, hasLength(1));
@@ -879,7 +879,7 @@ void main() {
     );
     archive.addFile(ArchiveFile('xl/media/image1.png', 4, [0, 1, 2, 3]));
 
-    final bytes = ZipEncoder().encode(archive)!;
+    final bytes = ZipEncoder().encode(archive);
     final result = const XlsxWorkbookMetadataReader().read(bytes);
 
     expect(result.worksheets.keys, contains('Roster'));
