@@ -34,7 +34,11 @@ The existing rasterizer retains its independent page, pixel and memory limits. A
 
 ## Dependency constraint
 
-The application pins `pdfrx 2.4.8` and `archive 4.1.0` to satisfy `pdfrx_engine 0.4.7` (`archive ^4.0.9`). The XLSX metadata reader only uses the in-memory ZIP API (`ZipDecoder.decodeBytes`, `Archive.files`, `ArchiveFile.content`); the Archive 3→4 migration renames the stream types and `decodeBuffer`, neither of which is used by the current XLSX reader. Existing XLSX reader tests construct archives with `Archive`, `ArchiveFile` and `ZipEncoder`, so the complete XLSX import and metadata suites remain mandatory CI acceptance for this dependency migration.
+The application pins `pdfrx 2.4.8` / `pdfrx_engine 0.4.7` for PDFium text extraction and geometry, `archive 4.4.0`, and `image 4.11.1`. The image 4.11.1 release corrects its Archive constraint to the 4.4.0 API level and uses `ZLibDecoder.decodeLazy`; Archive 4.1.0 does not expose that API and must not be used with the selected image package. Archive 4.4.0 also includes the ZIP64 compressed-size bounds fix for untrusted archives.
+
+The old `excel 4.0.6` package uses Archive 3 APIs that were removed in Archive 4. The app therefore migrates all Excel imports and tests to `excel_ce 5.0.1`, a community-maintained MIT fork that supports Dart 3.12+, Archive 4 and XML 7. Its package publisher is unverified and adoption is lower than the original package; this is an explicit supply-chain tradeoff, not a security certification. The dependency security workflow and a dedicated security review are required before merge. The Excel CE API preserves the app's `Excel.decodeBytes`, typed cell values, styles, merged cells and number-format behavior.
+
+The XLSX metadata reader only uses the in-memory ZIP API (`ZipDecoder.decodeBytes`, `Archive.files`, `ArchiveFile.content`); the Archive 3→4 migration renames the stream types and `decodeBuffer`, neither of which is used by the current XLSX reader. Existing XLSX reader tests construct archives with `Archive`, `ArchiveFile` and `ZipEncoder`, so the complete XLSX import and metadata suites remain mandatory CI acceptance for this dependency migration.
 
 ## Verification
 
