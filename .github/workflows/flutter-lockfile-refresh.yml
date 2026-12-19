@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - chore/dependency-quality-baseline
+      - work/ri05-pdf-text-layer-hybrid-main
 
 permissions:
   contents: write
