@@ -1031,7 +1031,7 @@ class XlsxWorkbookMetadataReader {
   Map<String, XlsxFormulaCellMetadata> _readFormulaCells(
     XmlDocument document,
     Map<String, String> sharedStrings,
-    Set<int>? dateStyleIndexes,
+    Map<int, XlsxNumberFormatKind>? numberFormatKindsByStyleIndex,
     bool? date1904,
     List<String> warnings,
     String worksheetName,
@@ -1044,7 +1044,11 @@ class XlsxWorkbookMetadataReader {
       final rawCache = _directChildText(cell, 'v');
       final cellType = cell.getAttribute('t');
       final styleIndex = int.tryParse(cell.getAttribute('s') ?? '0') ?? 0;
-      final bool? isDateFormatted = dateStyleIndexes?.contains(styleIndex);
+      final numberFormatKind = numberFormatKindsByStyleIndex?[styleIndex];
+      final bool? isDateFormatted = numberFormatKind == null
+          ? null
+          : numberFormatKind == XlsxNumberFormatKind.date ||
+                numberFormatKind == XlsxNumberFormatKind.dateTime;
       Object? cachedValue;
       if (rawCache != null && rawCache.isNotEmpty) {
         switch (cellType) {
@@ -1066,24 +1070,56 @@ class XlsxWorkbookMetadataReader {
             }
           case 'e':
             cachedValue = rawCache;
+          case 'd':
+            final parsed = DateTime.tryParse(rawCache);
+            if (parsed == null) {
+              warnings.add('Worksheet "$worksheetName" formula $address มี ISO date cache ที่ไม่ถูกต้อง');
+            } else {
+              // OOXML date-typed values are ISO values, not Excel serials.
+              cachedValue = DateTime.utc(
+                parsed.year,
+                parsed.month,
+                parsed.day,
+                parsed.hour,
+                parsed.minute,
+                parsed.second,
+                parsed.millisecond,
+                parsed.microsecond,
+              );
+            }
           default:
             cachedValue = int.tryParse(rawCache) ?? double.tryParse(rawCache);
-            if (cachedValue is num && isDateFormatted == null) {
+            if (cachedValue is num &&
+                (numberFormatKind == null ||
+                    numberFormatKind == XlsxNumberFormatKind.unknown)) {
               warnings.add('Worksheet "$worksheetName" formula $address มี numeric cache แต่ไม่ทราบ number format; ไม่ใช้เป็นค่า roster');
               cachedValue = null;
-            } else if (cachedValue is num && isDateFormatted == true) {
+            } else if (cachedValue is num &&
+                (numberFormatKind == XlsxNumberFormatKind.date ||
+                    numberFormatKind == XlsxNumberFormatKind.dateTime)) {
               if (date1904 == null) {
                 warnings.add('Worksheet "$worksheetName" formula $address เป็นวันที่แต่ไม่ทราบ date system');
                 cachedValue = null;
               } else {
-                final epoch = date1904
-                    ? DateTime.utc(1904, 1, 1)
-                    : DateTime.utc(1899, 12, 30);
-                final serialDays = cachedValue.toDouble();
-                cachedValue = epoch.add(
-                  Duration(microseconds: (serialDays * Duration.microsecondsPerDay).round()),
+                final converted = _dateTimeFromExcelSerial(
+                  cachedValue.toDouble(),
+                  date1904,
                 );
+                if (converted == null) {
+                  warnings.add('Worksheet "$worksheetName" formula $address มี Excel date serial ที่ไม่สามารถแทนวันที่ได้');
+                  cachedValue = null;
+                } else {
+                  cachedValue = converted;
+                }
               }
+            } else if (cachedValue is num &&
+                numberFormatKind == XlsxNumberFormatKind.time) {
+              cachedValue = Duration(
+                microseconds:
+                    (cachedValue.toDouble() *
+                            Duration.microsecondsPerDay)
+                        .round(),
+              );
             }
             if (cachedValue == null) {
               warnings.add('Worksheet "$worksheetName" formula $address มี cached value ที่ไม่รู้จัก');
@@ -1097,9 +1133,33 @@ class XlsxWorkbookMetadataReader {
         cachedValue: cachedValue,
         cellType: cellType,
         isDateFormatted: isDateFormatted,
+        numberFormatKind: numberFormatKind,
       );
     }
     return result;
+  }
+
+  DateTime? _dateTimeFromExcelSerial(double serialDays, bool date1904) {
+    if (!serialDays.isFinite || serialDays < 0) return null;
+    final wholeDays = serialDays.floor();
+    if (date1904) {
+      return DateTime.utc(1904, 1, 1).add(
+        Duration(
+          microseconds:
+              (serialDays * Duration.microsecondsPerDay).round(),
+        ),
+      );
+    }
+    // Excel's 1900 date system includes the fictitious 1900-02-29.
+    // Correct serials before that value, and fail closed for the invalid day.
+    if (wholeDays == 60) return null;
+    final adjustedSerial = serialDays + (wholeDays < 60 ? 1 : 0);
+    return DateTime.utc(1899, 12, 30).add(
+      Duration(
+        microseconds:
+            (adjustedSerial * Duration.microsecondsPerDay).round(),
+      ),
+    );
   }
 
   String? _directChildText(XmlElement parent, String localName) {
