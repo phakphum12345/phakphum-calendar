@@ -170,10 +170,10 @@ void main() {
 
     expect(worksheet.mergedRanges, hasLength(2));
     expect(worksheet.mergedRanges.map((range) => range.rangeA1), ['A1:B1', 'C3:D4']);
-    expect(worksheet.mergedRanges.single.startRowIndex, 0);
-    expect(worksheet.mergedRanges.single.startColumnIndex, 0);
-    expect(worksheet.mergedRanges.single.endRowIndex, 0);
-    expect(worksheet.mergedRanges.single.endColumnIndex, 1);
+    expect(worksheet.mergedRanges.first.startRowIndex, 0);
+    expect(worksheet.mergedRanges.first.startColumnIndex, 0);
+    expect(worksheet.mergedRanges.first.endRowIndex, 0);
+    expect(worksheet.mergedRanges.first.endColumnIndex, 1);
     expect(rows.first.cells, hasLength(2));
     for (final cell in rows.first.cells) {
       expect(cell.isMerged, isTrue);
