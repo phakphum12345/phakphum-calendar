@@ -87,6 +87,19 @@ class ScheduleWorkspaceBackupService {
       );
     }
 
+    final collectionResult =
+        await (repository as ScheduleCollectionReader).readAll();
+    if (collectionResult is Failure<List<ScheduleCollectionEntry>>) {
+      return PersistenceFailure(
+        'Could not inspect destination Schedule tombstones for restore preview.',
+        cause: collectionResult,
+      );
+    }
+    final destinationEntries = {
+      for (final item in
+          (collectionResult as Success<List<ScheduleCollectionEntry>>).value)
+        item.id: item,
+    };
     final revisionSource = repository as ScheduleRevisionSource;
     final items = <ScheduleWorkspaceRestorePreviewItem>[];
     for (final entry in artifact.entries) {
@@ -104,15 +117,21 @@ class ScheduleWorkspaceBackupService {
       final String? expected;
       final ScheduleWorkspaceRestoreStatus status;
       if (entry.isDeleted) {
+        final existingEntry = destinationEntries[entry.id];
         if (destination != null) {
           expected = null;
           status = ScheduleWorkspaceRestoreStatus.destinationExists;
+        } else if (existingEntry?.isDeleted == true) {
+          expected = null;
+          status = existingEntry.deletedFromRevision == entry.deletedFromRevision
+              ? ScheduleWorkspaceRestoreStatus.alreadyDeleted
+              : ScheduleWorkspaceRestoreStatus.destinationDeleted;
         } else if (absentRevision != null) {
           expected = absentRevision;
           status = ScheduleWorkspaceRestoreStatus.readyTombstone;
         } else if (currentRevision != null) {
           expected = null;
-          status = ScheduleWorkspaceRestoreStatus.alreadyDeleted;
+          status = ScheduleWorkspaceRestoreStatus.destinationDeleted;
         } else {
           expected = null;
           status = ScheduleWorkspaceRestoreStatus.revisionUnavailable;
@@ -180,6 +199,19 @@ class ScheduleWorkspaceBackupService {
       );
     }
 
+    final destinationResult =
+        await (repository as ScheduleCollectionReader).readAll();
+    if (destinationResult is Failure<List<ScheduleCollectionEntry>>) {
+      return PersistenceFailure(
+        'Could not inspect destination Schedule tombstones before restore.',
+        cause: destinationResult,
+      );
+    }
+    final destinationEntries = {
+      for (final item in
+          (destinationResult as Success<List<ScheduleCollectionEntry>>).value)
+        item.id: item,
+    };
     final revisionSource = repository as ScheduleRevisionSource;
     final writer = repository as ConditionalScheduleWriter;
     final tombstoneWriter = repository as ConditionalScheduleTombstoneWriter;
@@ -221,10 +253,18 @@ class ScheduleWorkspaceBackupService {
           revisionSource.revisionForAbsentSchedule(entry.id);
 
       if (entry.isDeleted && destination == null && absentRevision == null) {
+        final existingEntry = destinationEntries[entry.id];
+        final sameTombstone = existingEntry?.isDeleted == true &&
+            existingEntry?.deletedFromRevision == entry.deletedFromRevision;
         outcomes.add(
           ScheduleWorkspaceRestoreItemResult(
             scheduleId: entry.id,
-            outcome: ScheduleWorkspaceRestoreOutcome.alreadyDeleted,
+            outcome: sameTombstone
+                ? ScheduleWorkspaceRestoreOutcome.alreadyDeleted
+                : ScheduleWorkspaceRestoreOutcome.conflict,
+            message: sameTombstone
+                ? null
+                : 'A different destination tombstone already exists.',
           ),
         );
         continue;
