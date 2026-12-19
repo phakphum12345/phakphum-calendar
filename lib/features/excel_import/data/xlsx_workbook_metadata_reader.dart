@@ -1250,7 +1250,31 @@ class XlsxWorkbookMetadataReader {
                 cachedValue = Duration(
                   microseconds: elapsedMicroseconds.round(),
                 );
-          DateTime? _parseIsoDateCachedValue(String rawValue) {
+              }
+            }
+            if (cachedValue == null) {
+              warnings.add('Worksheet "$worksheetName" formula $address มี cached value ที่ไม่รู้จัก');
+            }
+        }
+      } else {
+        warnings.add('Worksheet "$worksheetName" formula $address ไม่มี cached result; จะไม่ใช้สูตรแทนค่าผลลัพธ์');
+      }
+      isDateFormatted = numberFormatKind == XlsxNumberFormatKind.unknown
+          ? null
+          : numberFormatKind == XlsxNumberFormatKind.date ||
+                numberFormatKind == XlsxNumberFormatKind.dateTime;
+      result[address] = XlsxFormulaCellMetadata(
+        formula: formula,
+        cachedValue: cachedValue,
+        cellType: cellType,
+        isDateFormatted: isDateFormatted,
+        numberFormatKind: numberFormatKind,
+      );
+    }
+    return result;
+  }
+
+  DateTime? _parseIsoDateCachedValue(String rawValue) {
     final match = RegExp(
       r'^([0-9]{4})-([0-9]{2})-([0-9]{2})(?:T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,6}))?(Z|([+-])([0-9]{2}):([0-9]{2}))?)?$',
     ).firstMatch(rawValue);
@@ -1314,33 +1338,6 @@ class XlsxWorkbookMetadataReader {
       if (!inQuotedLiteral) result.write(character);
     }
     return result.toString();
-  }
-
- r'^([0-9]{4})-([0-9]{2})-([0-9]{2})(?:T.*)?$',
-    ).firstMatch(rawValue);
-    if (match == null) return null;
-    final year = int.tryParse(match.group(1)!);
-    final month = int.tryParse(match.group(2)!);
-    final day = int.tryParse(match.group(3)!);
-    if (year == null || month == null || day == null) return null;
-    final calendarDate = DateTime.utc(year, month, day);
-    if (calendarDate.year != year ||
-        calendarDate.month != month ||
-        calendarDate.day != day) {
-      return null;
-    }
-    final parsed = DateTime.tryParse(rawValue);
-    if (parsed == null) return null;
-    return DateTime.utc(
-      parsed.year,
-      parsed.month,
-      parsed.day,
-      parsed.hour,
-      parsed.minute,
-      parsed.second,
-      parsed.millisecond,
-      parsed.microsecond,
-    );
   }
 
   DateTime? _dateTimeFromExcelSerial(double serialDays, bool date1904) {
