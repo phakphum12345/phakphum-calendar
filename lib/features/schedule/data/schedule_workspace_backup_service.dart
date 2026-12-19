@@ -185,7 +185,7 @@ class ScheduleWorkspaceBackupService {
           scheduleName: entry.schedule?.name,
           status: status,
           destinationRevision: currentRevision,
-          expectedDestinationRevision: expected,
+          _expectedDestinationRevision: expected,
         ),
       );
     }
