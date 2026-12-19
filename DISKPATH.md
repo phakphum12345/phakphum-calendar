@@ -361,7 +361,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/REMAINING_WORK_INDEX.md` | 108439 | `23b678654fe97625e1146fc69b38d216f1ac8fc6af735f4afd3253dc5557046e` |
 | `docs/REPOSITORY_AUDIT.md` | 8830 | `e16ea06fabfd80db5501948e9eb60e21161314c2b1b0fc036238a87bebc365b0` |
 | `docs/RESEARCH_OS_CALENDAR_BRIDGE.md` | 2165 | `f03b31b53ccfa8c3b643b1b1ca454ce0b405b22bbb2bcf272e4769b400c6b092` |
-| `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 3911 | `b940549ff938657ae83c15d7590b4e21917e51673a2aae69b7733dfe11c0ff6b` |
+| `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 4852 | `04b778d61226bc738b5e76bba3e3739e25340296a3eb9737e1909c65a59a06e9` |
 | `docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md` | 39143 | `8322e9eb7a0e69ccd277e89c1e296822e9b22fb274fb9f7db3361cc83bd61785` |
 | `docs/ROSTER_DATE_FIRST_GENERATION.md` | 3528 | `a366ecaa9cb2be68c192b0aa0763648d29b16973a5ed56dcb289340a177e5c48` |
 | `docs/ROSTER_IMPORT_CONTEXT_INTELLIGENCE_SPEC.md` | 48510 | `9af4b70f7a28396e99d7003f29573cc07e1d76f9fe4800080c163c71d8d625f2` |
@@ -992,7 +992,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/services/drive_ownership_service.dart` | 9290 | `e30489316965e91f008baf31d6fe2f1f3c592643257399117462e125c2d6f9e1` |
 | `lib/services/google_api_client.dart` | 1792 | `1527e3eba493828c6221141d41db87560e593fb2629341d1f0ba148a62380366` |
 | `lib/services/google_auth_service.dart` | 14581 | `2ddaad19589db8c231364476a73dfeb45c141dac513da0786ca3951790da0abc` |
-| `lib/services/local_roster_file_service.dart` | 6601 | `cb068b7f4b78657c851f859ecc21a9078ff7133e3a1edbf2cc91d217c69bd3bc` |
+| `lib/services/local_roster_file_service.dart` | 6606 | `db418eca9e9dcea1f6500a3e195f798190f59877705596fac3ec8d6f2c70d270` |
 | `lib/services/roster_revision_service.dart` | 10046 | `5abe378db7c2296fcf0321c6a4ef2573618a2f9768c729df3862de553052666e` |
 | `lib/services/roster_timeline_generator.dart` | 7939 | `eddac47f868dfb54ba3946bfaf5093bace477e8e0512fbb164345436a4fc9363` |
 | `lib/services/settings_service.dart` | 8208 | `732d6754db002c00ef7e37e3ba7534d72eafc491c4582c715c8a5c83c359511d` |
@@ -1064,7 +1064,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `packages/ios_vision_ocr/lib/ios_vision_ocr.dart` | 1429 | `9c23ab1b840ac03f4ddbaa5b37d4ff125f62651b47c046ab60c03928d0992f97` |
 | `packages/ios_vision_ocr/pubspec.yaml` | 316 | `6bbf90948ffca32b2e9f8de5d01bd3d1351e3f551c6e81b569de37adba53a166` |
 | `pubspec.lock` | 32749 | `594f8a0b62eb549843917a7f37b71b977ec2b0d58bb7550bce18c69771901833` |
-| `pubspec.yaml` | 5378 | `13ce24cd229708b391d5e8a8532ce97f370d0b09c2a7193e4bd59a112c5d19f4` |
+| `pubspec.yaml` | 5378 | `9af6f79ed405538ce1f3b18d1d52de89723f805bf19587260e8c64e8fa386aa7` |
 | `schemas/roster-knowledge-entry.schema.json` | 3636 | `88bbff8191f09a5d3074fb30f1538266d193e8f1595ba4871b4c18a0f84ed3ab` |
 | `scripts/ci/detect-change-scope.sh` | 943 | `04d1901549e8a1bfbbec30aad6ee48b2769305c4841422db85b430ad031c625c` |
 | `scripts/ci/run-flutter-pdfium-retry.sh` | 1208 | `b225ebcfc0d6c070fcdba835c5f83cd0ee1050167229a030f677d8cfe27048a3` |
@@ -1097,7 +1097,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/authorized_google_gateway_session_test.dart` | 959 | `3a27ab4391c56b281d1d046f1ffaee70ce12a3776d28b1c37b1f3728e94be3f0` |
 | `test/backend_calendar_sync_coordination_gateway_test.dart` | 5194 | `e56b276f0b757a2eb82f68041f36bb2bb9bc482ca0aa06795e5d110743e89448` |
 | `test/backend_grid_roster_import_journal_gateway_test.dart` | 12103 | `8a311e422a791769e09ed106f6e986d7df83959ba661066d9304eb22a96844a6` |
-| `test/backend_roster_import_persistence_e2e_test.dart` | 16872 | `3c1cc8184e3fb3192b79e9769edf0f5e9037ac07449ef9cff4d9f5ae969385f5` |
+| `test/backend_roster_import_persistence_e2e_test.dart` | 16877 | `ee4223fa45c50ea5e675149f26da80df91d9d0334cef02b44fb6b2d41ce25af0` |
 | `test/backend_schedule_repository_test.dart` | 14003 | `76f294b41c53ddb260d2ab34c6b04c0e1380cb28e11c0525cc6c67faee959fe4` |
 | `test/calendar_color_service_test.dart` | 942 | `c8d6238ab098971cddaacda11b0cb00f6cf6df57f967878106e9191df985f78c` |
 | `test/calendar_event_matcher_test.dart` | 3007 | `8b2104f19c9e308504a7a71d822ebf203ba9b4006f043a5379cf8472d6c6f642` |
@@ -1121,7 +1121,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/employee_match_resolver_test.dart` | 6681 | `640e2384238ed53505e5260e7fe3e91c4a57cc476f5a01f324b8c9f1c76fa51f` |
 | `test/employee_repository_test.dart` | 6341 | `61e28ad8f3af77195a19a1f425e4056532e1b6f24a6f2de3e1ead06c00f69400` |
 | `test/empty_roster_sync_diagnostic_test.dart` | 1932 | `fc039ac95dcc56811b4eeb4c4128b0962fe88a68865c88964ff24c497b74bcea` |
-| `test/excel_import_controller_test.dart` | 6598 | `ca753679a051971eb841f76a581e2102ca28c0709951c589b1ab16648f898f20` |
+| `test/excel_import_controller_test.dart` | 6603 | `08b1dab47802ddfe428b46f264bd30150561b79650a43497d2f007860bf96ab6` |
 | `test/excel_preview_table_test.dart` | 2584 | `784f34f60f3d54d29b645128ed9f6c5ba8c9fa6c870f5f532a0c0137c91b9b82` |
 | `test/excel_reader_service_test.dart` | 43910 | `2501b932865db0bf497a8925bcd19aa28d61c12c781895fbc37decca805a814a` |
 | `test/features/backend_employee_repository_test.dart` | 11805 | `dd2df8fdf29274d648a9692abe827e3c4b2292c93e965213f63a33d049ba3db2` |
@@ -1174,8 +1174,8 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/grid_roster_canonical_converter_test.dart` | 53354 | `053aadb818a00ac36d88748dc00e9befc6e95a8547a2a435796b839fdf110e29` |
 | `test/grid_roster_employee_identity_resolver_test.dart` | 7556 | `8ae42ba585d447fcf14aa004f9f4083dd89c46538002ffef44b01a04e88be6e3` |
 | `test/grid_roster_import_provenance_json_codec_test.dart` | 29417 | `d03a119bdbe43e652f2f1b23053401863957dc250676bee432db3324a6f0d03a` |
-| `test/grid_roster_import_workflow_test.dart` | 65710 | `f0a40240e7b262eb6bb10f7089c3c6c98971862261ac0a0dfa1d0b6dd9a0ac18` |
-| `test/grid_roster_merged_cell_provenance_test.dart` | 2588 | `53c8821ca3f1263e6c146b94d2508b3c78f3aea8514263ba3f3bba7a1701d4e9` |
+| `test/grid_roster_import_workflow_test.dart` | 65715 | `0fae15f87fc9400d19e2bfde575b7e87dc28bacf02fd13cdb755fb09941c05f5` |
+| `test/grid_roster_merged_cell_provenance_test.dart` | 2593 | `54fb9b32f0ec19bf991c0c6b15a04c1f54fa28051cc56df9b551318651a48765` |
 | `test/grid_roster_ocr_cell_mapping_journal_test.dart` | 10593 | `bc19da67c43b8b31a3521afd620b1cba26806436220b1d6dfa24a4d3c94efe57` |
 | `test/grid_roster_ocr_cell_mapping_test.dart` | 4047 | `9e8933bf46cd1a20c3d80bccf30742ce2f51ce407778a2807f1fcacc2b062746` |
 | `test/grid_roster_ocr_evidence_invalidator_test.dart` | 6437 | `2da73927f80c6da32139fcd015cb7ce635b24cba4d083d95dda5a6434a9c8ccf` |
@@ -1184,15 +1184,15 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/grid_roster_recovery_assessment_test.dart` | 10126 | `dbac2fa2d0e6e24943db04b85eec4bd1503d464ff8b733989d24e11e1c2822b9` |
 | `test/grid_roster_review_page_test.dart` | 88192 | `6ce3959464300e0933fd70b215ef04b5326cfccdca89f1d89020abbc65b354bc` |
 | `test/grid_roster_review_session_test.dart` | 12594 | `11c41320c691d9312df67ca63f2f267ada8555a897fcff6d0b5726f3939fc5a1` |
-| `test/grid_roster_workbook_scanner_test.dart` | 45616 | `0d2fa258cc84097faa923132d6793b0ee4c6370f424f800b0bd1c9c725e8e4d4` |
+| `test/grid_roster_workbook_scanner_test.dart` | 45621 | `876b0a8cf60db3e187b61595e61944dad2788040b376731c045c2a7e3b90ea69` |
 | `test/guest_grid_roster_preparation_service_test.dart` | 6485 | `314d04c11c2ef73da3bec3b3e58a134324e60913efe67f2e92dd2669e79c9267` |
 | `test/hospital_roster_date_first_e2e_test.dart` | 7039 | `b75f5b17947638a295426d9127b30ed066ada61ac94dce5a5ce120c5e19bff3b` |
 | `test/hybrid_roster_ai_analyzer_test.dart` | 3945 | `eecebfa1228c97439fee3f15dc27bf92ade9c5916af79b24b166156e38895fcd` |
 | `test/idempotency_service_test.dart` | 1237 | `9b780fd4776b7f6598397ed7f6f0e175768b3d88d6ceaeb4e42e2909cfabd8eb` |
 | `test/image_roster_grid_parser_test.dart` | 10976 | `7c24de19e464ec377665ddd69545d6e53a68a76c950666bc35e71de002adcb74` |
 | `test/import_engine_test.dart` | 5290 | `5c02ed0112782b97ed6d70fc10c70b8258259df9e002982ee70e57c0b2991d35` |
-| `test/import_excel_page_test.dart` | 5815 | `33d48119ce0ef179cdb38ba6721f58fb30967eb530f2bac8a286ca4a75d9fb06` |
-| `test/import_preview_review_confirm_vertical_slice_test.dart` | 5278 | `2e82979cee0ebcbd391b3eec336026183ec4585446afb603103b3ede56098b01` |
+| `test/import_excel_page_test.dart` | 5820 | `0e632d92f2c01dd94548053e7d40d83576402e30f395363b559fdb73b8bfc72c` |
+| `test/import_preview_review_confirm_vertical_slice_test.dart` | 5283 | `1e0cfe2083da49fbe2c97c8bf4141e0d088b421b4e961a91181fab3266062a7a` |
 | `test/import_staging_applier_test.dart` | 4380 | `10624c0a7b9be1905cdfab7bd37dfca583ef7298f0ab266ae2d7fd87bdc6cf21` |
 | `test/import_staging_legacy_adapter_test.dart` | 8501 | `a8607afacda20ff07084518a4b700dc612b8cef0336dc98e78a76bc6ea52eda8` |
 | `test/import_staging_persistence_e2e_test.dart` | 7314 | `9f2014ba8c55175c00e493f5361d07a3c07689dad4e528fea6d0f6021690b44b` |
@@ -1204,7 +1204,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/incremental_google_calendar_sync_gateway_test.dart` | 7159 | `566ddb74a6aa5fb198d316226f5e1234b6bdfc88b152a4ebe36154f2de75a16b` |
 | `test/legacy_schedule_conversion_test.dart` | 2266 | `93248ec5cb582d7e88b701a478aac9f0b764b8ac18aaaf916d57501dc0f57dcb` |
 | `test/local_only_mode_banner_test.dart` | 2196 | `037e0f9ae75d2e5f7ecb5b2896c73dd791671351e0ae83296d94d7ed1728bf90` |
-| `test/local_roster_file_service_test.dart` | 3270 | `c24fd872e51a8e603bf9098f21f56adbf93928b5e2abb05d724087351fb37ad9` |
+| `test/local_roster_file_service_test.dart` | 3275 | `b32f3308a9cf8d7aa0df74e4f00c13ebaf5e9bf3f46e66c01305de2a30104862` |
 | `test/localization_widget_test.dart` | 3440 | `840bb439b0be32f2a9151705f1086abceacc86af904addb69ac0298682b6026c` |
 | `test/manual_roster_editor_test.dart` | 4831 | `2c24bc70ab5e4474d78f8261c89f0b7a6e7ca6733b9d0a5dd4d985939d6bdac4` |
 | `test/monthly_roster_all_dates_test.dart` | 4902 | `a5fdab96f0c2399f12b252acfeea1452e5a1cfb4a443e8064e2caad400b08bb0` |

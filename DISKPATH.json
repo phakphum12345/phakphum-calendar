@@ -1668,8 +1668,8 @@
     },
     {
       "path": "docs/RI-05_PDF_TEXT_LAYER_HYBRID.md",
-      "size": 3911,
-      "sha256": "b940549ff938657ae83c15d7590b4e21917e51673a2aae69b7733dfe11c0ff6b"
+      "size": 4852,
+      "sha256": "04b778d61226bc738b5e76bba3e3739e25340296a3eb9737e1909c65a59a06e9"
     },
     {
       "path": "docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md",
@@ -4823,8 +4823,8 @@
     },
     {
       "path": "lib/services/local_roster_file_service.dart",
-      "size": 6601,
-      "sha256": "cb068b7f4b78657c851f859ecc21a9078ff7133e3a1edbf2cc91d217c69bd3bc"
+      "size": 6606,
+      "sha256": "db418eca9e9dcea1f6500a3e195f798190f59877705596fac3ec8d6f2c70d270"
     },
     {
       "path": "lib/services/roster_revision_service.dart",
@@ -5184,7 +5184,7 @@
     {
       "path": "pubspec.yaml",
       "size": 5378,
-      "sha256": "13ce24cd229708b391d5e8a8532ce97f370d0b09c2a7193e4bd59a112c5d19f4"
+      "sha256": "9af6f79ed405538ce1f3b18d1d52de89723f805bf19587260e8c64e8fa386aa7"
     },
     {
       "path": "schemas/roster-knowledge-entry.schema.json",
@@ -5348,8 +5348,8 @@
     },
     {
       "path": "test/backend_roster_import_persistence_e2e_test.dart",
-      "size": 16872,
-      "sha256": "3c1cc8184e3fb3192b79e9769edf0f5e9037ac07449ef9cff4d9f5ae969385f5"
+      "size": 16877,
+      "sha256": "ee4223fa45c50ea5e675149f26da80df91d9d0334cef02b44fb6b2d41ce25af0"
     },
     {
       "path": "test/backend_schedule_repository_test.dart",
@@ -5468,8 +5468,8 @@
     },
     {
       "path": "test/excel_import_controller_test.dart",
-      "size": 6598,
-      "sha256": "ca753679a051971eb841f76a581e2102ca28c0709951c589b1ab16648f898f20"
+      "size": 6603,
+      "sha256": "08b1dab47802ddfe428b46f264bd30150561b79650a43497d2f007860bf96ab6"
     },
     {
       "path": "test/excel_preview_table_test.dart",
@@ -5733,13 +5733,13 @@
     },
     {
       "path": "test/grid_roster_import_workflow_test.dart",
-      "size": 65710,
-      "sha256": "f0a40240e7b262eb6bb10f7089c3c6c98971862261ac0a0dfa1d0b6dd9a0ac18"
+      "size": 65715,
+      "sha256": "0fae15f87fc9400d19e2bfde575b7e87dc28bacf02fd13cdb755fb09941c05f5"
     },
     {
       "path": "test/grid_roster_merged_cell_provenance_test.dart",
-      "size": 2588,
-      "sha256": "53c8821ca3f1263e6c146b94d2508b3c78f3aea8514263ba3f3bba7a1701d4e9"
+      "size": 2593,
+      "sha256": "54fb9b32f0ec19bf991c0c6b15a04c1f54fa28051cc56df9b551318651a48765"
     },
     {
       "path": "test/grid_roster_ocr_cell_mapping_journal_test.dart",
@@ -5783,8 +5783,8 @@
     },
     {
       "path": "test/grid_roster_workbook_scanner_test.dart",
-      "size": 45616,
-      "sha256": "0d2fa258cc84097faa923132d6793b0ee4c6370f424f800b0bd1c9c725e8e4d4"
+      "size": 45621,
+      "sha256": "876b0a8cf60db3e187b61595e61944dad2788040b376731c045c2a7e3b90ea69"
     },
     {
       "path": "test/guest_grid_roster_preparation_service_test.dart",
@@ -5818,13 +5818,13 @@
     },
     {
       "path": "test/import_excel_page_test.dart",
-      "size": 5815,
-      "sha256": "33d48119ce0ef179cdb38ba6721f58fb30967eb530f2bac8a286ca4a75d9fb06"
+      "size": 5820,
+      "sha256": "0e632d92f2c01dd94548053e7d40d83576402e30f395363b559fdb73b8bfc72c"
     },
     {
       "path": "test/import_preview_review_confirm_vertical_slice_test.dart",
-      "size": 5278,
-      "sha256": "2e82979cee0ebcbd391b3eec336026183ec4585446afb603103b3ede56098b01"
+      "size": 5283,
+      "sha256": "1e0cfe2083da49fbe2c97c8bf4141e0d088b421b4e961a91181fab3266062a7a"
     },
     {
       "path": "test/import_staging_applier_test.dart",
@@ -5883,8 +5883,8 @@
     },
     {
       "path": "test/local_roster_file_service_test.dart",
-      "size": 3270,
-      "sha256": "c24fd872e51a8e603bf9098f21f56adbf93928b5e2abb05d724087351fb37ad9"
+      "size": 3275,
+      "sha256": "b32f3308a9cf8d7aa0df74e4f00c13ebaf5e9bf3f46e66c01305de2a30104862"
     },
     {
       "path": "test/localization_widget_test.dart",
