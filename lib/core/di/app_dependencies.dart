@@ -23,6 +23,7 @@ import '../../features/excel_import/presentation/controllers/excel_import_contro
 import '../../features/excel_import/domain/shift_record.dart';
 import '../../features/google_sheets/infrastructure/google_sheets_gateway.dart';
 import '../../core/google/authorized_google_gateway_session.dart';
+import '../../core/google/account_bound_google_client_factory.dart';
 import '../../core/google/google_scopes.dart';
 import '../../core/google/google_scope_routing_client.dart';
 import '../../features/calendar_engine/infrastructure/google_calendar_gateway.dart';
@@ -912,10 +913,23 @@ class AppDependencies {
   /// Requests Calendar authorization and owns the client for the controller.
   Future<ShiftCalendarWorkflowController>
   createAuthorizedCalendarWorkflowController() async {
+    final accountId = googleAuthService.account?.id;
+    if (accountId == null || accountId.trim().isEmpty) {
+      throw StateError('กรุณาเชื่อมต่อบัญชี Google ก่อนเปิด Calendar');
+    }
+    // The controller, incremental cache and every lazily-created OAuth scope
+    // client must share one immutable account identity. Otherwise a user who
+    // switches accounts before the first Calendar request could attach the
+    // new account's token to the previous account's sync-state namespace.
+    final accountBoundClientFactory = AccountBoundGoogleClientFactory(
+      accountId: accountId,
+      activeAccountId: () => googleAuthService.account?.id,
+      clientForScopes: (scopes) => googleAuthService.clientFor(scopes),
+    );
     // The routing client requests read-only access for preview/list/get calls
     // and requests write access only when the user confirms a provider write.
     final scopedClient = GoogleScopeRoutingClient(
-      clientForScopes: googleAuthService.clientFor,
+      clientForScopes: accountBoundClientFactory.call,
     );
     // Keep the established GoogleApiClient gateway contract while routing
     // each provider request through the scope-specific authorized client.
@@ -923,11 +937,6 @@ class AppDependencies {
       const <String, String>{},
       scopedClient,
     );
-    final accountId = googleAuthService.account?.id;
-    if (accountId == null || accountId.isEmpty) {
-      client.close();
-      throw StateError('บัญชี Google เปลี่ยนระหว่างเปิด Calendar');
-    }
     return createShiftCalendarWorkflowController(
       _calendarGatewayForAccount(client, accountId),
       onDispose: client.close,
