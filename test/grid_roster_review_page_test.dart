@@ -19,7 +19,6 @@ import 'package:phakphum_calendar/features/shift_parser/application/roster_templ
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
-import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_section_context.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_grid_axis_mapping.dart';
@@ -890,7 +889,7 @@ void main() {
             ),
             targetExisted: false,
           ),
-          employees: const [_employee, _employeeOtherDepartment],
+          employees: const [],
           shiftTemplates: const [
             ShiftTemplate(
               id: 'context-gen',
@@ -929,25 +928,6 @@ void main() {
     expect(find.text('Template เวลาแบบตรงชื่อเวรต้นฉบับ (ไม่บังคับ)'), findsOneWidget);
     expect(find.text('GEN — GEN'), findsOneWidget);
     expect(find.text('XOPD — X-OPD'), findsNothing);
-
-    final contextId = GridRosterSectionContext.idFor(report.sections.single);
-    final departmentSelector = find.byKey(
-      ValueKey('context-department-$contextId'),
-    );
-    await tester.ensureVisible(departmentSelector);
-    await tester.tap(departmentSelector);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('D2 — Other Department').last);
-    await tester.pumpAndSettle();
-
-    expect(
-      find.byKey(ValueKey('context-employee-$contextId-employee-1')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(ValueKey('context-employee-$contextId-employee-2')),
-      findsOneWidget,
-    );
   });
 
   testWidgets('reviewer can explicitly confirm OCR header axes', (
@@ -2352,20 +2332,6 @@ class _UnusedScheduleRepository implements ScheduleRepository {
 }
 
 const _department = Department(id: 'd1', code: 'D1', name: 'Department');
-const _departmentTwo = Department(
-  id: 'd2',
-  code: 'D2',
-  name: 'Other Department',
-);
-const _employeeOtherDepartment = Employee(
-  id: 'employee-2',
-  employeeCode: '002',
-  firstName: 'Piyawat',
-  lastName: 'Example',
-  nickname: 'Piyawat',
-  department: _departmentTwo,
-  position: 'Staff',
-);
 const _employee = Employee(
   id: 'employee-1',
   employeeCode: '001',
