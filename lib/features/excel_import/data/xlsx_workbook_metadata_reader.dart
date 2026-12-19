@@ -981,7 +981,8 @@ class XlsxWorkbookMetadataReader {
     for (final part in source.split('/')) {
       if (part.isEmpty || part == '.') continue;
       if (part == '..') {
-        if (parts.isNotEmpty) parts.removeLast();
+        if (parts.isEmpty) return '';
+        parts.removeLast();
       } else {
         parts.add(part);
       }
