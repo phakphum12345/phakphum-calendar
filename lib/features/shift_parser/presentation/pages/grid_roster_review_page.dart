@@ -1563,11 +1563,15 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       final selectedTemplateIds =
           (_sectionShiftTemplateIds[id] ?? const <String>{})
               .intersection(compatibleTemplateIds);
+      final selectedTemplates = widget.shiftTemplates
+          .where((template) => selectedTemplateIds.contains(template.id))
+          .toList(growable: false);
       final departmentScope = _sectionDepartmentScopes[id];
-      contexts[id] = GridRosterSectionContext(
-        id: id,
-        employeeIds: Set.unmodifiable(_sectionEmployeeIds[id] ?? const <String>{}),
-        shiftTemplateIds: Set.unmodifiable(selectedTemplateIds),
+      contexts[id] = GridRosterSectionContext.forSection(
+        section: source,
+        sourceRevisionFingerprint: _reviewContext.session.sourceFingerprint,
+        employeeIds: _sectionEmployeeIds[id] ?? const <String>{},
+        shiftTemplates: selectedTemplates,
         calendarSystem: _sectionCalendarSystems[id] ?? GridRosterCalendarSystem.gregorian,
         timeZone: (_sectionTimeZones[id] ?? 'Asia/Bangkok').trim(),
         calendarId: _sectionCalendarIds[id]?.trim().isEmpty == true
