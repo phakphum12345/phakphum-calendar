@@ -64,7 +64,7 @@ void main() {
               isDateFormatted: false,
               numberFormatKind: XlsxNumberFormatKind.time,
             ),
-            'B1': const XlsxFormulaCellMetadata(
+            'B1': XlsxFormulaCellMetadata(
               formula: 'DATE(2026, 12, 1)',
               cachedValue: DateTime.utc(2026, 12, 1),
               cellType: 'n',
