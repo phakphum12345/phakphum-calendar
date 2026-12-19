@@ -193,7 +193,7 @@ class ScheduleWorkspaceBackupService {
       ScheduleWorkspaceRestorePreview._(
         artifact: artifact,
         items: List.unmodifiable(items),
-        _repository: repository,
+        repository: repository,
       ),
     );
   }
