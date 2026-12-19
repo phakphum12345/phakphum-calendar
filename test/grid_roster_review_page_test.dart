@@ -959,8 +959,11 @@ void main() {
     expect(find.text('GEN — GEN'), findsOneWidget);
     expect(find.text('XOPD — X-OPD'), findsNothing);
 
-    final departmentDropdown =
-        find.byType(DropdownButtonFormField<String?>);
+    final departmentDropdown = find.byKey(
+      ValueKey(
+        'context-department-${GridRosterSectionContext.idFor(report.sections.single)}',
+      ),
+    );
     expect(departmentDropdown, findsOneWidget);
     await tester.tap(departmentDropdown);
     await tester.pumpAndSettle();
