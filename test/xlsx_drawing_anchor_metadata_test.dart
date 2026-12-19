@@ -200,19 +200,26 @@ void main() {
           <xdr:from><xdr:col>3</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>4</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
           <xdr:pic><xdr:blipFill><a:blip r:embed="rIdOutside"/></xdr:blipFill></xdr:pic>
         </xdr:oneCellAnchor>
+        <xdr:oneCellAnchor>
+          <xdr:from><xdr:col>4</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>5</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:pic><xdr:blipFill><a:blip r:embed="rIdEscape"/></xdr:blipFill></xdr:pic>
+        </xdr:oneCellAnchor>
       </xdr:wsDr>
     ''');
     entries['xl/drawings/_rels/drawing1.xml.rels'] = '''
       <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
         <Relationship Id="rIdExternal" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="https://example.com/roster.png" TargetMode="External"/>
         <Relationship Id="rIdOutside" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../../docProps/core.xml"/>
+        <Relationship Id="rIdEscape" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../../../xl/media/escape.png"/>
       </Relationships>
     ''';
+
+    entries['__part__/xl/media/escape.png'] = '';
 
     final result = reader.readEntries(entries);
     final anchors = result.worksheets['Roster']!.drawingAnchors;
 
-    expect(anchors, hasLength(3));
+    expect(anchors, hasLength(4));
     expect(anchors.every((anchor) => anchor.mediaPartNames.isEmpty), isTrue);
     expect(result.warnings.join(' '), contains('ภายนอก'));
     expect(result.warnings.join(' '), contains('rIdMissing'));
