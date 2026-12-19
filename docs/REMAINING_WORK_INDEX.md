@@ -747,3 +747,11 @@ These items were previously identified in repository audit documentation and sho
 - A successful Pages deployment does not imply shared-backend mode; record the exact published mode and deployed SHA.
 - Generated/de-identified fixtures do not replace the original workbook or prove all source OOXML fidelity.
 - No local canonical Schedule data, production secrets or backend deployment configuration were changed in this checkpoint.
+
+
+### PR #415 follow-up observation — 2026-12-19 12:20 ICT
+
+- PR #415 advanced after the earlier checkpoint. Current head is `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`; base remains `cf1dd180a72fa15e58616f2ff7f1a8a1b9afc664`; PR remains open and mergeable.
+- The earlier exact head `dd8cc885...` had a Linux PDFium integration failure at `integration_test/pdf_roster_text_layer_integration_test.dart:53`: the test used `firstWhere` and threw `Bad state: No element` because the generated PDF yielded no fragments. The Android failure on that earlier head was Maven Central HTTP 429 while resolving Kotlin/Gradle dependencies.
+- The current `c41a01f...` source test has replaced the brittle `firstWhere` lookup with topmost/bottommost reductions, but this is not yet validated by a completed current-head workflow. Current-head workflow records returned `action_required`; treat them as unresolved, not running or passing. Re-evaluate activation and rerun the exact current head before merge.
+- No review submissions or inline threads were present at the latest inspection. Review state remains unapproved/unverified.
