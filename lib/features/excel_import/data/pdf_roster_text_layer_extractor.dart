@@ -1,0 +1,251 @@
+import 'dart:typed_data';
+
+import 'package:flutter/widgets.dart';
+import 'package:pdfrx/pdfrx.dart';
+
+import '../../shift_parser/domain/roster_source_location.dart';
+
+/// A text fragment returned by the PDF text layer with geometry in the same
+/// top-left normalized coordinate space as the rendered page preview.
+class PdfRosterTextFragment {
+  const PdfRosterTextFragment({
+    required this.id,
+    required this.text,
+    required this.start,
+    required this.end,
+    required this.bounds,
+  });
+
+  final String id;
+  final String text;
+  final int start;
+  final int end;
+  final RosterSourceBounds bounds;
+}
+
+/// Text-layer result for one original PDF page.
+///
+/// Empty text or an empty fragment list means the page must use the OCR
+/// fallback. A failure is page-scoped so another page can still use its text
+/// layer.
+class PdfRosterTextLayerPage {
+  const PdfRosterTextLayerPage({
+    required this.pageIndex,
+    required this.widthPoints,
+    required this.heightPoints,
+    required this.fullText,
+    required this.fragments,
+    this.failure,
+  });
+
+  final int pageIndex;
+  final double widthPoints;
+  final double heightPoints;
+  final String fullText;
+  final List<PdfRosterTextFragment> fragments;
+  final String? failure;
+
+  bool get hasUsableTextLayer =>
+      failure == null &&
+      fullText.trim().isNotEmpty &&
+      fragments.isNotEmpty &&
+      widthPoints.isFinite &&
+      heightPoints.isFinite &&
+      widthPoints > 0 &&
+      heightPoints > 0;
+}
+
+class PdfRosterTextLayerExtraction {
+  PdfRosterTextLayerExtraction({
+    required List<PdfRosterTextLayerPage> pages,
+    required List<String> warnings,
+  }) : pages = List.unmodifiable(pages),
+       warnings = List.unmodifiable(warnings);
+
+  final List<PdfRosterTextLayerPage> pages;
+  final List<String> warnings;
+
+  PdfRosterTextLayerPage? pageAt(int pageIndex) {
+    for (final page in pages) {
+      if (page.pageIndex == pageIndex) return page;
+    }
+    return null;
+  }
+}
+
+abstract interface class PdfRosterTextLayerExtractor {
+  Future<PdfRosterTextLayerExtraction> extract(
+    Uint8List document, {
+    required String sourceName,
+  });
+}
+
+/// PDFium text-layer extraction with page/character limits and explicit
+/// top-left coordinate normalization.
+///
+/// The package is pinned in pubspec.yaml to a version compatible with the
+/// repository's Dart SDK. No PDF text is written to Schedule automatically;
+/// results are only offered to the existing review pipeline.
+class PdfrxPdfRosterTextLayerExtractor
+    implements PdfRosterTextLayerExtractor {
+  const PdfrxPdfRosterTextLayerExtractor({
+    this.maxDocumentBytes = 20 * 1024 * 1024,
+    this.maxPages = 40,
+    this.maxCharactersPerPage = 500000,
+    this.maxTotalCharacters = 5000000,
+    this.maxFragmentsPerPage = 20000,
+    this.maxTotalFragments = 100000,
+  });
+
+  final int maxDocumentBytes;
+  final int maxPages;
+  final int maxCharactersPerPage;
+  final int maxTotalCharacters;
+  final int maxFragmentsPerPage;
+  final int maxTotalFragments;
+
+  static Future<void>? _initialization;
+
+  Future<void> _ensureInitialized() async {
+    final initialization = _initialization ??= pdfrxFlutterInitialize();
+    try {
+      await initialization;
+    } on Object {
+      _initialization = null;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<PdfRosterTextLayerExtraction> extract(
+    Uint8List documentBytes, {
+    required String sourceName,
+  }) async {
+    if (documentBytes.isEmpty ||
+        documentBytes.length > maxDocumentBytes ||
+        sourceName.trim().isEmpty) {
+      throw ArgumentError(
+        'PDF text extraction requires a named document within the configured size limit.',
+      );
+    }
+
+    await _ensureInitialized();
+    final document = await PdfDocument.openData(
+      documentBytes,
+      sourceName: sourceName,
+    );
+    final pages = <PdfRosterTextLayerPage>[];
+    final warnings = <String>[];
+    var totalCharacters = 0;
+    var totalFragments = 0;
+
+    try {
+      if (document.pages.length > maxPages) {
+        throw StateError('PDF exceeds the $maxPages-page text extraction limit.');
+      }
+
+      for (var pageIndex = 0; pageIndex < document.pages.length; pageIndex++) {
+        try {
+          final page = await document.pages[pageIndex].ensureLoaded();
+          final pageText = await page.loadStructuredText();
+          final fullText = pageText.fullText;
+          if (fullText.length > maxCharactersPerPage) {
+            throw StateError(
+              'PDF page ${pageIndex + 1} exceeds the text character limit.',
+            );
+          }
+          totalCharacters += fullText.length;
+          if (totalCharacters > maxTotalCharacters) {
+            throw StateError('PDF exceeds the total text character limit.');
+          }
+          if (pageText.fragments.length > maxFragmentsPerPage) {
+            throw StateError(
+              'PDF page ${pageIndex + 1} exceeds the text fragment limit.',
+            );
+          }
+          totalFragments += pageText.fragments.length;
+          if (totalFragments > maxTotalFragments) {
+            throw StateError('PDF exceeds the total text fragment limit.');
+          }
+
+          final fragments = <PdfRosterTextFragment>[];
+          for (final fragment in pageText.fragments) {
+            final text = fragment.text.trim();
+            if (text.isEmpty) continue;
+            final rect = fragment.bounds.toRect(page: page);
+            final width = page.width;
+            final height = page.height;
+            if (!width.isFinite ||
+                !height.isFinite ||
+                width <= 0 ||
+                height <= 0 ||
+                !rect.left.isFinite ||
+                !rect.top.isFinite ||
+                !rect.right.isFinite ||
+                !rect.bottom.isFinite ||
+                rect.left < 0 ||
+                rect.top < 0 ||
+                rect.right > width ||
+                rect.bottom > height ||
+                rect.right <= rect.left ||
+                rect.bottom <= rect.top) {
+              warnings.add(
+                'หน้า ${pageIndex + 1}: ข้าม text fragment ที่มีพิกัดไม่ถูกต้อง',
+              );
+              continue;
+            }
+
+            try {
+              fragments.add(
+                PdfRosterTextFragment(
+                  id: 'pdf-text-page-${pageIndex + 1}-fragment-${fragment.index}',
+                  text: text,
+                  start: fragment.index,
+                  end: fragment.end,
+                  bounds: RosterSourceBounds(
+                    left: rect.left / width,
+                    top: rect.top / height,
+                    right: rect.right / width,
+                    bottom: rect.bottom / height,
+                  ),
+                ),
+              );
+            } on ArgumentError {
+              warnings.add(
+                'หน้า ${pageIndex + 1}: ข้าม text fragment ที่อยู่นอก page bounds',
+              );
+            }
+          }
+
+          pages.add(
+            PdfRosterTextLayerPage(
+              pageIndex: pageIndex,
+              widthPoints: page.width,
+              heightPoints: page.height,
+              fullText: fullText,
+              fragments: List.unmodifiable(fragments),
+            ),
+          );
+        } on Object catch (error) {
+          pages.add(
+            PdfRosterTextLayerPage(
+              pageIndex: pageIndex,
+              widthPoints: 0,
+              heightPoints: 0,
+              fullText: '',
+              fragments: const [],
+              failure: error.toString(),
+            ),
+          );
+          warnings.add(
+            'หน้า ${pageIndex + 1}: อ่าน PDF text layer ไม่สำเร็จ; จะใช้ OCR จากภาพแทน',
+          );
+        }
+      }
+    } finally {
+      await document.dispose();
+    }
+
+    return PdfRosterTextLayerExtraction(pages: pages, warnings: warnings);
+  }
+}
