@@ -153,6 +153,11 @@ void main() {
       CellIndex.indexByString('B1'),
       customValue: TextCellValue('Period'),
     );
+    sheet.merge(
+      CellIndex.indexByString('C3'),
+      CellIndex.indexByString('D4'),
+      customValue: TextCellValue('Nested header'),
+    );
     final service = ExcelReaderService();
     final file = ImportFile(
       name: 'merged-roster.xlsx',
@@ -163,8 +168,8 @@ void main() {
     final worksheet = workbookInfo.worksheets.single;
     final rows = service.readWorksheetForImport(worksheet);
 
-    expect(worksheet.mergedRanges, hasLength(1));
-    expect(worksheet.mergedRanges.single.rangeA1, 'A1:B1');
+    expect(worksheet.mergedRanges, hasLength(2));
+    expect(worksheet.mergedRanges.map((range) => range.rangeA1), ['A1:B1', 'C3:D4']);
     expect(worksheet.mergedRanges.single.startRowIndex, 0);
     expect(worksheet.mergedRanges.single.startColumnIndex, 0);
     expect(worksheet.mergedRanges.single.endRowIndex, 0);
