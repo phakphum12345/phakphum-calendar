@@ -435,9 +435,6 @@ class XlsxWorkbookMetadataReader {
     final worksheetFileName = pathParts.removeLast();
     final relationshipsPath =
         '${pathParts.join('/')}/_rels/$worksheetFileName.rels';
-    final relationshipsXml = entries[relationshipsPath];
-    if (relationshipsXml == null) return const [];
-
     final worksheetXml = entries[worksheetPath];
     if (worksheetXml == null) {
       warnings.add('Worksheet "$worksheetName" อ่าน XML เพื่อยืนยัน drawing relationship ไม่ได้; anchor evidence คงเป็น unknown');
@@ -458,6 +455,11 @@ class XlsxWorkbookMetadataReader {
       if (drawingElements.length > 1) {
         warnings.add('Worksheet "$worksheetName" มี drawing element ซ้ำ; anchor evidence คงเป็น unknown');
       }
+      return const [];
+    }
+    final relationshipsXml = entries[relationshipsPath];
+    if (relationshipsXml == null) {
+      warnings.add('Worksheet "$worksheetName" มี drawing element แต่ worksheet relationships อ่านไม่ได้; anchor evidence คงเป็น unknown');
       return const [];
     }
     final drawingRelationshipId = _relationshipId(drawingElements.single);
