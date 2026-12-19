@@ -313,9 +313,9 @@ class ScheduleWorkspaceRestorePreviewItem {
     required this.isDeleted,
     required this.status,
     required this.destinationRevision,
-    required this._expectedDestinationRevision,
+    required String? expectedDestinationRevision,
     this.scheduleName,
-  });
+  }) : _expectedDestinationRevision = expectedDestinationRevision;
 
   final String scheduleId;
   final bool isDeleted;
@@ -329,8 +329,8 @@ class ScheduleWorkspaceRestorePreview {
   const ScheduleWorkspaceRestorePreview._({
     required this.artifact,
     required this.items,
-    required ScheduleRepository repository,
-  }) : _repository = repository;
+    required this._repository,
+  });
 
   final ScheduleWorkspaceBackupArtifact artifact;
   final List<ScheduleWorkspaceRestorePreviewItem> items;
