@@ -445,7 +445,12 @@ class SharedPreferencesScheduleRepository
         final current = await _readState(scheduleId);
         if (current.isDeleted) {
           _rememberState(scheduleId, current);
-          return const Success(null);
+          if (current.deletedFromRevision == deletedFromRevision) {
+            return const Success(null);
+          }
+          return const ValidationFailure(
+            'A different Schedule deletion tombstone already exists for this identity.',
+          );
         }
         if (current.schedule != null ||
             current.revision != expectedAbsentRevision) {
