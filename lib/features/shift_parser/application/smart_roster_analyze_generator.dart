@@ -35,8 +35,33 @@ class SmartRosterAnalyzeGenerator {
     required Iterable<Shift> legacyShifts,
     required Iterable<Shift> monthlyShifts,
   }) {
+    final monthly = monthlyShifts.toList(growable: false);
+    final monthlyByLogicalCell = <String, List<Shift>>{};
+    for (final shift in monthly) {
+      if (shift.cell.trim().isEmpty || shift.sheetTitle.trim().isEmpty) {
+        continue;
+      }
+      monthlyByLogicalCell
+          .putIfAbsent(_logicalCellKey(shift), () => <Shift>[])
+          .add(shift);
+    }
+
+    // The legacy parser may omit spreadsheet/sheet IDs while the monthly
+    // parser supplies synthetic local source IDs. Treat the same worksheet
+    // cell as one source only when its date, worker and shift code also agree.
+    // This prevents a mixed-parser local import from persisting one assignment
+    // twice without collapsing genuinely distinct shifts in the same day.
+    final legacy = legacyShifts.where((shift) {
+      final candidates = monthlyByLogicalCell[_logicalCellKey(shift)];
+      if (candidates == null) return true;
+      return !candidates.any(
+        (candidate) =>
+            _dayWorkerKey(candidate) == _dayWorkerKey(shift) &&
+            _normalize(candidate.code) == _normalize(shift.code),
+      );
+    }).toList(growable: false);
+
     final mergedBySource = <String, Shift>{};
-    final legacy = legacyShifts.toList(growable: false);
     for (final shift in legacy) {
       mergedBySource.putIfAbsent(shift.sourceIdentityKey, () => shift);
     }
@@ -50,7 +75,7 @@ class SmartRosterAnalyzeGenerator {
           .add(shift);
     }
 
-    for (final candidate in monthlyShifts) {
+    for (final candidate in monthly) {
       if (mergedBySource.containsKey(candidate.sourceIdentityKey)) continue;
 
       final sameDayWorker =
@@ -77,6 +102,12 @@ class SmartRosterAnalyzeGenerator {
       possibleDuplicates: List.unmodifiable(possibleDuplicates),
     );
   }
+
+  String _logicalCellKey(Shift shift) =>
+      '${_normalize(shift.sheetTitle)}|${shift.cell.trim().toUpperCase().replaceAll(r'
+      value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
+}
+, '')}';
 
   String _dayWorkerKey(Shift shift) =>
       '${shift.start.year}-${shift.start.month}-${shift.start.day}|'

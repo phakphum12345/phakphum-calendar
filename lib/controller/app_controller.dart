@@ -550,6 +550,17 @@ class AppController extends ChangeNotifier implements ControllerState {
     });
   }
 
+  /// Retries the current identity's Templates + Schedule read without
+  /// requesting Google scopes again. This is safe after a transient API error.
+  Future<void> retryIdentityContextLoad() async {
+    await _loadIdentityContextForCurrentAccount(auth.account?.id);
+    if (!_scheduleContextReady) {
+      throw StateError(
+        'ยังโหลดข้อมูลของบัญชีปัจจุบันไม่สำเร็จ กรุณาตรวจการเชื่อมต่อแล้วลองใหม่',
+      );
+    }
+  }
+
   Future<void> signOut() async {
     _timelineLoadGeneration++;
     timelineLoading = false;
@@ -3807,9 +3818,15 @@ class AppController extends ChangeNotifier implements ControllerState {
       if (accountId == null &&
           _scheduleRepository is BackendScheduleRepository) {
         _usingGuestScheduleRepository = true;
-        contextReady = await _loadGuestCanonicalRuntimeSchedule();
+        contextReady = await _loadGuestCanonicalRuntimeSchedule(
+          generation: generation,
+          accountId: accountId,
+        );
       } else {
-        contextReady = await _loadCanonicalRuntimeSchedule();
+        contextReady = await _loadCanonicalRuntimeSchedule(
+          generation: generation,
+          accountId: accountId,
+        );
       }
     } finally {
       // A slower read from an older account must not unlock writes for a
@@ -3827,10 +3844,37 @@ class AppController extends ChangeNotifier implements ControllerState {
     }
   }
 
-  Future<bool> _loadGuestCanonicalRuntimeSchedule() async {
+  bool _isCurrentIdentityScheduleLoad({
+    required int generation,
+    required String? accountId,
+  }) =>
+      !_isDisposed &&
+      generation == _scheduleContextLoadGeneration &&
+      auth.account?.id == accountId;
+
+  Future<bool> _loadGuestCanonicalRuntimeSchedule({
+    required int generation,
+    required String? accountId,
+  }) async {
+    final repository = _guestScheduleRepository;
+    if (repository is! ConditionalScheduleWriter ||
+        repository is! ScheduleRevisionSource) {
+      if (_isCurrentIdentityScheduleLoad(
+        generation: generation,
+        accountId: accountId,
+      )) {
+        error ??= 'Guest Schedule repository ไม่รองรับ conditional read/write อย่างปลอดภัย';
+      }
+      return false;
+    }
     try {
-      final repository = _guestScheduleRepository;
       final result = await repository.findById(_runtimeScheduleId);
+      if (!_isCurrentIdentityScheduleLoad(
+        generation: generation,
+        accountId: accountId,
+      )) {
+        return false;
+      }
       switch (result) {
         case Success<Schedule?>(value: final schedule):
           _lastPersistedSchedule = schedule;
@@ -3846,19 +3890,39 @@ class AppController extends ChangeNotifier implements ControllerState {
           return false;
       }
     } catch (caught) {
-      error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: $caught';
-      notifyListeners();
+      if (_isCurrentIdentityScheduleLoad(
+        generation: generation,
+        accountId: accountId,
+      )) {
+        error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: $caught';
+        notifyListeners();
+      }
       return false;
     }
   }
 
-  Future<bool> _loadCanonicalRuntimeSchedule() async {
-    if (_scheduleRepository is! ConditionalScheduleWriter) {
-      error ??= 'Schedule repository ไม่รองรับ conditional read/write สำหรับการบันทึกอย่างปลอดภัย';
+  Future<bool> _loadCanonicalRuntimeSchedule({
+    required int generation,
+    required String? accountId,
+  }) async {
+    if (_scheduleRepository is! ConditionalScheduleWriter ||
+        _scheduleRepository is! ScheduleRevisionSource) {
+      if (_isCurrentIdentityScheduleLoad(
+        generation: generation,
+        accountId: accountId,
+      )) {
+        error ??= 'Schedule repository ไม่รองรับ conditional read/write และ revision source สำหรับการบันทึกอย่างปลอดภัย';
+      }
       return false;
     }
     try {
       final result = await _scheduleRepository.findById(_runtimeScheduleId);
+      if (!_isCurrentIdentityScheduleLoad(
+        generation: generation,
+        accountId: accountId,
+      )) {
+        return false;
+      }
       switch (result) {
         case Success<Schedule?>(value: final schedule):
           if (schedule != null) {
@@ -3872,6 +3936,12 @@ class AppController extends ChangeNotifier implements ControllerState {
             final local = await _guestScheduleRepository.findById(
               _runtimeScheduleId,
             );
+            if (!_isCurrentIdentityScheduleLoad(
+              generation: generation,
+              accountId: accountId,
+            )) {
+              return false;
+            }
             switch (local) {
               case Success<Schedule?>(value: final localSchedule):
                 _usingGuestScheduleRepository = localSchedule != null;
@@ -3897,8 +3967,13 @@ class AppController extends ChangeNotifier implements ControllerState {
           return false;
       }
     } catch (caught) {
-      error ??= 'โหลดตารางหลักไม่สำเร็จ: $caught';
-      notifyListeners();
+      if (_isCurrentIdentityScheduleLoad(
+        generation: generation,
+        accountId: accountId,
+      )) {
+        error ??= 'โหลดตารางหลักไม่สำเร็จ: $caught';
+        notifyListeners();
+      }
       return false;
     }
   }

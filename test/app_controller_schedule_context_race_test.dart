@@ -59,7 +59,9 @@ void main() {
       await controller.initialize();
       expect(auth.isSignedIn, isFalse);
 
-      backend.delayNextAccountRead = true;
+      backend
+        ..delayNextAccountRead = true
+        ..nextAccountScheduleName = 'Account schedule';
       auth.signInAs('account-123');
       await backend.accountReadStarted.future.timeout(
         const Duration(seconds: 5),
@@ -245,6 +247,46 @@ void main() {
     },
   );
 
+
+  test(
+    'discards a delayed Schedule read when a newer account context wins',
+    () async {
+      final auth = _ControllableGoogleAuthService();
+      final backend = _DelayedBackendScheduleRepository();
+      final controller = AppDependencies(
+        googleAuthService: auth,
+        scheduleRepository: backend,
+      ).createAppController();
+      addTearDown(() {
+        controller.dispose();
+        backend.close();
+      });
+
+      await controller.initialize();
+      backend
+        ..delayNextAccountRead = true
+        ..nextAccountScheduleName = 'Account A schedule';
+      auth.signInAs('account-A');
+      await backend.accountReadStarted.future.timeout(
+        const Duration(seconds: 5),
+      );
+
+      backend.nextAccountScheduleName = 'Account B schedule';
+      auth.signInAs('account-B');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(controller.canonicalSchedule.name, 'Account B schedule');
+
+      backend.releaseAccountRead();
+      await backend.accountReadFinished.future.timeout(
+        const Duration(seconds: 5),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(controller.canonicalSchedule.name, 'Account B schedule');
+      expect(controller.success, isTrue);
+    },
+  );
+
 }
 
 class _ControllableGoogleAuthService extends GoogleAuthService {
@@ -290,6 +332,7 @@ class _DelayedBackendScheduleRepository extends BackendScheduleRepository {
   final Completer<void> _releaseAccountRead = Completer<void>();
   bool delayNextAccountRead = false;
   bool failAccountRead = false;
+  String nextAccountScheduleName = 'Account schedule';
 
   void releaseAccountRead() {
     _releaseAccountRead.complete();
@@ -299,6 +342,7 @@ class _DelayedBackendScheduleRepository extends BackendScheduleRepository {
   Future<Result<Schedule?>> findById(String id) async {
     if (delayNextAccountRead) {
       delayNextAccountRead = false;
+      final scheduleName = nextAccountScheduleName;
       accountReadStarted.complete();
       await _releaseAccountRead.future;
       accountReadFinished.complete();
@@ -308,7 +352,12 @@ class _DelayedBackendScheduleRepository extends BackendScheduleRepository {
         );
       }
       return Success<Schedule?>(
-        Schedule(id: id, name: 'Account schedule'),
+        Schedule(id: id, name: scheduleName),
+      );
+    }
+    if (nextAccountScheduleName != 'Account schedule') {
+      return Success<Schedule?>(
+        Schedule(id: id, name: nextAccountScheduleName),
       );
     }
     return const Success<Schedule?>(null);

@@ -11,6 +11,8 @@ void main() {
     required String cell,
     DateTime? start,
     String worker = 'ภาคภูมิ',
+    String? spreadsheetId,
+    int? sheetId,
   }) => Shift(
     code: code,
     rowLabel: label,
@@ -20,6 +22,8 @@ void main() {
     sheetTitle: 'สิงหาคม 2569',
     cell: cell,
     category: ShiftCategory.own,
+    sourceSpreadsheetId: spreadsheetId,
+    sourceSheetId: sheetId,
   );
 
   test('generates only monthly records absent from the legacy source keys', () {
@@ -61,6 +65,34 @@ void main() {
     expect(result.possibleDuplicates, hasLength(1));
     expect(result.mergedShifts, hasLength(2));
   });
+
+
+  test(
+    'deduplicates the same local source cell when parser source IDs differ',
+    () {
+      final legacy = shift(
+        code: 'UP1',
+        label: 'P1 เช้า',
+        cell: 'B2',
+      );
+      final monthly = shift(
+        code: 'UP1',
+        label: 'P1 เช้า',
+        cell: 'B2',
+        spreadsheetId: 'local-xlsx',
+        sheetId: 7,
+      );
+
+      final result = analyzer.analyze(
+        legacyShifts: [legacy],
+        monthlyShifts: [monthly],
+      );
+
+      expect(result.mergedShifts, [monthly]);
+      expect(result.recoveredShifts, isEmpty);
+      expect(result.possibleDuplicates, isEmpty);
+    },
+  );
 
   test('does not mutate the input iterables or auto-sync candidates', () {
     final candidate = shift(code: 'UP2', label: 'P2 เช้า', cell: 'D4');
