@@ -103,3 +103,11 @@ explicit policy change and isolated verification. macOS has an active optional u
 - RI-02 read-only audit on main `cf1dd180...`: existing code captures worksheet visibility, hidden row/column indexes, formula/cache metadata, cell types, defined names, drawing-anchor summaries and comment/note locations. The reader derives merged-cell anchor flags from the `excel` package's `spannedItems`; first-class merge-range inventory is not exposed by the inspected WorksheetInfo metadata model. Full raw OOXML values/styles for all cell types and drawing payload retention remain unproven.
 - Resource-boundary concern: `XlsxWorkbookMetadataReader.read` calls `ZipDecoder().decodeBytes(bytes)` before applying per-entry/total metadata limits. The input file is capped at 15 MB in the Excel reader, but the inspected path does not establish a decompressed-size cap before archive decoding. Requires a focused security audit and regression tests before claiming archive-bomb resistance.
 - These audit notes are not yet code changes and do not establish a confirmed exploitable vulnerability; validate the archive library behavior and all parser layers before remediation design.
+
+
+### Exact-head delivery snapshot — 2026-12-19 12:40 ICT
+
+- PR #415 head `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`: Actions runs are `action_required` with no jobs; not a pass. Earlier head failures were Maven Central HTTP 429 for Android Gradle dependencies and a Linux PDFium integration test empty-fragment assumption. Current head needs valid workflow activation and review.
+- PR #416 head `084f3beb822f789c1850f8ab3987f707a172cac7`: Dependency Security and Xcode retry helper passed; Auto Detect CI and Cross-platform Runtime queued. Review not yet recorded.
+- PR #428 head `62f41a02dca4c90cc47ea146886592dd3b3674e5`: workflows queued/pending after the latest test correction; no exact-head test result yet. Review not yet recorded.
+- These are PR validation snapshots only. They do not establish deployment, production Laravel, live Google Calendar, actual notifications, signed installation or original-source acceptance.
