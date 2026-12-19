@@ -72,6 +72,8 @@ void main() {
     final memberMenu = find.byKey(
       const ValueKey('organization-member-menu-member-id'),
     );
+    await _scrollMembershipPanelTo(tester, memberMenu);
+    expect(memberMenu, findsOneWidget);
     await tester.ensureVisible(memberMenu);
     await tester.tap(memberMenu);
     await tester.pumpAndSettle();
