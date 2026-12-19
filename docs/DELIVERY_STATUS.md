@@ -224,3 +224,13 @@ The following is an exact-head CI/review snapshot, not a release acceptance stat
 - #444 has 7/13 exact-head checks successful and zero failures; 3 checks active and 3 queued.
 - #445 fresh exact-head matrix 13/13 queued/pending following Windows analyzer corrections and exact tombstone read-back tests.
 - #443 current docs head is being updated by this checkpoint. #415 remains action_required pending owner workflow approval.
+
+## Exact-head status reconciliation — 2026-12-19
+
+- Current main: `8ed377d73ccb8355251712b11db19dae1194b85b`. Post-#440 merge runs succeeded for Android, format, Linux, Windows, iOS, macOS, Web, Auto Detect, Final Gate and Cross-platform Runtime. Dependency Security remains queued; cancelled duplicate reruns are recorded separately.
+- #444: 11/13 success, zero failures; iOS build in progress and Dependency Security queued. Head `d17dd57fbb7b65b4984115a29c8723153bc08f72`.
+- #445: head `b58a95dc6dbcb51e79fe246fb141e5c3d43d6406`; exact constructor argument mismatch fixed from Windows analyzer evidence. Fresh 13/13 matrix pending/queued.
+- #446: head `5300bc1987e45384003eefe49067eba4b977c9c2`, 10 intended files based directly on main. Restored Calendar account binding, organization member DI, merged-range evidence and five report propagation fields; existing review selectors/alias matching verified. Fresh 13/13 matrix pending/queued.
+- #447: head `cf0ef7081161b5692ae6e508a3bf2cf883f76e49`; local-variable type promotion repair after Linux compile failure. Fresh 13/13 matrix pending/queued.
+- #443's previous head `da51c19d6fb7117634e05dde8eb1e2e380d5f3cd` had four pending/queued runs; this update triggers a new docs validation head.
+- #415 remains blocked by 14 `action_required` workflow runs; no workflow jobs have executed.
