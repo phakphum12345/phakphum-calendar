@@ -1,5 +1,17 @@
 # Master Work Index
 
+## Current live checkpoint — 2026-12-20 02:07 ICT
+
+- Verified production branch: `main`; latest main HEAD is `b92ab5b560084744cbeb32390e77e4e3695e7d14` (PR #449 squash merge). PR #451 is also merged at `d95f149432b60c7289b6899eca0f70ea645ad08d`.
+- PR #449 exact head `a7e890d08a978e32c94ce271228b1b88af98994d` completed the configured exact-head platform, runtime, gate and dependency-security workflows successfully and was merged. It is an implementation slice only. Real source-derived XLSX fixtures, reviewer-drawn semantic image-to-cell mapping, Web/iOS device acceptance and measured resource/performance acceptance remain open under RI-02/#448.
+- PR #450 current exact head: `e5933ddb9c80cf0d93609a921281693671b5733e`, targeting `main`. The previous exact head `eb5758b16f3536619b8a2f2ddea024a79df39af3` failed one guest-import widget test because the test tapped the Excel picker at y=600, outside the 800x600 test surface. The injected picker was not invoked. The regression test now scrolls the button into hit-test bounds. Fresh exact-head CI is in progress; do not merge until all required checks pass.
+- PR #415 remains open/held: head `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`, stale base `7a44a9dd832d7e4df31335c5828e47e23bccb3b6`, `mergeable=false`. Its 29-file diff mixes PDF text-layer implementation with Archive/XML/Excel dependency migration. Isolate and revalidate a minimal PDF-only slice before considering merge; keep dependency migration separate and subject to supply-chain review.
+- PR #449 post-merge workflows on main merge SHA `b92ab5b...` are still queued/in progress (Final Gate and Windows running at the latest poll; platform builds, format, security, runtime and web deployment queued). This is not yet a settled post-merge PASS.
+- Master E2E tracker: Issue #358. RI-02 acceptance: #448 and #417. RI-03: #419. RI-04: #420. RI-05/06: #415 and the relevant acceptance issue. RI-07/CFG, Schedule, Calendar, TXN/PAY, API/SEC/ORG, NOTIF/AI/UX and OPS/REL remain dependency-ordered workstreams in the tracker.
+- Keep CI-PASS, MERGED, installed-app TESTED, live-provider ACCEPTED and production-deployed ACCEPTED distinct. No live Google Calendar account, owner-controlled Laravel production database, real push delivery, clean-device signed installation or deployed-SHA acceptance is claimed by these CI results.
+
+> This checkpoint supersedes earlier current-status summaries below. Earlier checkpoints remain historical audit evidence only.
+
 ## Current live checkpoint — 2026-12-19
 
 - Verified `main` HEAD: `8ed377d73ccb8355251712b11db19dae1194b85b` (PR #440 squash merge). This replaces all earlier main-SHA references in historical snapshots below.

@@ -1,5 +1,16 @@
 # Delivery Status
 
+## Current live checkpoint — 2026-12-20 02:07 ICT
+
+- Verified production `main` HEAD: `b92ab5b560084744cbeb32390e77e4e3695e7d14` (PR #449 squash merge). PR #451 was merged earlier at `d95f149432b60c7289b6899eca0f70ea645ad08d`.
+- PR #449 exact-head configured CI passed before merge. Its post-merge workflows are still queued/in progress; latest poll showed Final Gate and Windows in progress and the remaining post-merge platform/security/runtime/web checks queued. Do not mark post-merge verification complete until all required workflows settle.
+- PR #450 fix commit `e5933ddb9c80cf0d93609a921281693671b5733e` corrects the widget test's scroll/hit-test setup after exact-head CI showed the picker button was outside the test surface. New exact-head CI is running. Previous-head failures are superseded and must not be attributed to the new head.
+- PR #415 is still open and stale (base `7a44a9dd832d7e4df31335c5828e47e23bccb3b6`, head `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`, mergeability false). The 29-file diff includes a coordinated dependency migration. Keep held; extract and validate PDF-only functionality separately from the Archive/XML/Excel package migration.
+- RI-02 remains partially implemented, not product-accepted. Outstanding: real source-derived XLSX media fixtures, reviewer semantic cell mapping, real Web/iOS OCR acceptance, resource/performance measurements and end-to-end journal read-back.
+- External acceptance remains unverified: original roster files through the installed app, live Google Calendar OAuth write/read-back, deployed Laravel/database tenancy, actual push delivery, signed clean-device installation and deployed-SHA verification.
+
+> Earlier dated delivery checkpoints below are historical. Use this checkpoint and `REMAINING_WORK_INDEX.md` for current status.
+
 ## Current live checkpoint — 2026-12-19
 
 - Verified `main` HEAD: `8ed377d73ccb8355251712b11db19dae1194b85b` (PR #440 squash merge). This replaces all earlier main-SHA references in historical snapshots below.
