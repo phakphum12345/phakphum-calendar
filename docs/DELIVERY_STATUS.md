@@ -74,3 +74,15 @@ application delivery gate.
 Android, iOS, and Linux artifacts are already built by independent workflows;
 they remain optional evidence. Making any one a required gate requires an
 explicit policy change and isolated verification. macOS has an active optional unsigned/ad-hoc artifact workflow; this does not establish production signing, notarization or public-release readiness.
+
+
+## Live CI/CD reconciliation — 2026-12-19
+
+- Verified `main` HEAD: `cf1dd180a72fa15e58616f2ff7f1a8a1b9afc664`.
+- Active PR #415 head: `dd8cc885b60cc84b8cae6624731423e93184d4dd`; open, not merged.
+- Exact-head successes observed: DISKPATH Manifest Validation, Dart Format Baseline Audit, Dependency Security, Linux and Web.
+- Android release build failed because Maven Central returned HTTP 429 while Gradle resolved Kotlin artifacts. The failed job was retried; retry outcome is not yet established in this checkpoint.
+- Pull Request Gate failed after detecting Android failure. It must be rerun/re-evaluated after Android retry and all remaining core workflows finish.
+- Windows, iOS, macOS, Auto Detect CI and Cross-platform Runtime were in progress at the initial checkpoint. Fetch exact-head status again; no pass is implied here.
+- PR #415 has no review submissions or inline review threads in the inspected state. Review approval remains outstanding if required by repository policy.
+- This document distinguishes CI evidence from public Pages deployment, deployed Laravel readiness, live Google Calendar read/write/read-back, real notification delivery, signed installation and production acceptance. None of those external acceptances are inferred from PR CI.
