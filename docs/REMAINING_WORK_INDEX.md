@@ -1,6 +1,19 @@
 # Master Work Index
 
-## Live reconciliation checkpoint — 2026-12-19 (updated 12:40 ICT)
+## Live reconciliation checkpoint — 2026-12-19 (updated 16:50 ICT)
+
+> This checkpoint supersedes earlier inventory snapshots below where they conflict. Historical entries remain for audit only.
+
+- Verified production branch: `main`; exact HEAD: `72a42233f9a2b6369a9be3518c4a839994030bc7`. This includes merged PR #433 (tenant-scoped Laravel departments), #438 (account-bound Google Calendar OAuth clients), #431 (merged-range source evidence through review), and #416 (RI-02/03/04 specifications and E2E protocol).
+- Post-merge workflows for this exact main SHA are queued/pending: Dependency Security, Auto Detect CI and Cross-platform Runtime. Main is not yet post-merge-settled.
+- Open implementation PRs: #415 (PDF text-layer/OCR hybrid; `action_required`), #437 (backup/restore preview; Dependency Security queued, other exact-head workflows successful), #439 (mandatory Calendar provider read-back; Dependency Security queued, other exact-head workflows successful), #440 (clean department admin UI branch; exact-head CI queued/in progress), #441 (clean department identity bridge stacked on #440; exact-head CI queued), and #442 (department-aware review UI stacked on #441; exact-head CI queued).
+- Superseded stacked PRs #434, #435 and #436 were closed after their branches were reconstructed into clean PRs #440, #441 and #442. This avoids replaying the already-merged #433 backend changes and keeps each dependency diff limited to its own scope.
+- PR #440 contains only five Flutter admin/client/test files. PR #441 contains only the unique organization identity-bridge files, including the review-session regression test. PR #442 contains only the review page and its widget test.
+- PR #437 and #439 are not mergeable until Dependency Security completes successfully. PR #415 requires repository-owner approval to activate its workflow runs; `action_required` is not PASS.
+- Status vocabulary remains strict: IMPLEMENTED, TESTED, CI-PASS, REVIEWED, MERGED and LIVE-ACCEPTED are distinct. Pending, queued, skipped-required, cancelled, action_required or unknown checks are not PASS.
+- External acceptance remains outstanding: deployed Laravel origin/database and tenant acceptance, live Google Calendar write/read-back, original permissioned roster source acceptance through the installed app, real push delivery, clean-device signed installation and deployed-SHA verification.
+
+## Superseded reconciliation checkpoint — 2026-12-19 (updated 12:40 ICT)
 
 > This checkpoint supersedes older inventory snapshots below where they conflict. Historical entries are retained as history, not current status.
 
