@@ -192,7 +192,7 @@ void main() {
 
 class _FakePdfRosterTextLayerExtractor
     implements PdfRosterTextLayerExtractor {
-  const _FakePdfRosterTextLayerExtractor(this.result);
+  _FakePdfRosterTextLayerExtractor(this.result);
 
   final PdfRosterTextLayerExtraction result;
   int calls = 0;
