@@ -10,8 +10,16 @@ void main() {
     document.addPage(
       pw.Page(
         pageFormat: pw.PdfPageFormat.a4,
-        build: (_) => pw.Center(
-          child: pw.Text('Roster employee page one'),
+        build: (_) => pw.Padding(
+          padding: const pw.EdgeInsets.all(24),
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text('TOP ANCHOR - Employee - 01/12/2569'),
+              pw.Spacer(),
+              pw.Text('BOTTOM ANCHOR - A Person - Night'),
+            ],
+          ),
         ),
       ),
     );
@@ -32,12 +40,24 @@ void main() {
 
     expect(result.pages, hasLength(2));
     expect(result.pages.map((page) => page.pageIndex), [0, 1]);
-    expect(result.pages[0].fullText, contains('Roster employee page one'));
+    expect(result.pages[0].fullText, contains('TOP ANCHOR - Employee'));
+    expect(result.pages[0].fullText, contains('BOTTOM ANCHOR - A Person'));
     expect(result.pages[1].fullText, contains('Roster employee page two'));
     expect(result.pages.every((page) => page.hasUsableTextLayer), isTrue);
 
+    final topAnchor = result.pages.first.fragments.firstWhere(
+      (fragment) => fragment.text.contains('TOP ANCHOR'),
+    );
+    final bottomAnchor = result.pages.first.fragments.firstWhere(
+      (fragment) => fragment.text.contains('BOTTOM ANCHOR'),
+    );
+    expect(
+      topAnchor.bounds.top,
+      lessThan(bottomAnchor.bounds.top),
+      reason: 'PDFium bottom-left coordinates must be transformed to top-left.',
+    );
     final first = result.pages.first.fragments.firstWhere(
-      (fragment) => fragment.text.contains('Roster'),
+      (fragment) => fragment.text.contains('Employee'),
     );
     final second = result.pages.last.fragments.firstWhere(
       (fragment) => fragment.text.contains('Roster'),
