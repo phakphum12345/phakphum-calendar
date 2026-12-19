@@ -1,6 +1,16 @@
 # Delivery Status
 
-> **Historical checkpoint — 2026-12-10; not the live repository status.** The references below to main SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`, integration branch `completion/full-e2e-2026`, and PR #359 are historical and must not guide current execution. Use [REMAINING_WORK_INDEX.md](REMAINING_WORK_INDEX.md) for the verified 2026-12-18 baseline (`main` `3fca9a958d17bc31fb1db15aa24c850a7fff8380`) and current PR inventory.
+## Live delivery checkpoint — 2026-12-19 16:50 ICT
+
+- Verified `main` HEAD: `72a42233f9a2b6369a9be3518c4a839994030bc7`.
+- Merged: #433 tenant-scoped Laravel departments; #438 account-bound Google Calendar OAuth clients; #431 exact merged-range evidence in roster review; #416 project acceptance specifications and E2E protocol.
+- Post-merge workflows for this exact SHA are queued/pending (Dependency Security, Auto Detect CI and Cross-platform Runtime); do not declare the main merge cycle settled yet.
+- Open code PRs: #415 PDF text-layer/OCR hybrid (`action_required`, owner approval needed); #437 backup/restore preview (Dependency Security queued; remaining exact-head checks succeeded); #439 mandatory provider read-back (Dependency Security queued; remaining exact-head checks succeeded); #440 clean department admin UI; #441 organization department identity bridge stacked on #440; #442 department-aware review UI stacked on #441. Exact-head workflows for #440–#442 are queued/in progress.
+- PRs #434–#436 were closed as superseded after reconstructing clean, dependency-ordered replacements #440–#442. The replacements do not replay backend/API changes already merged by #433.
+- CI evidence is not equivalent to installed-app acceptance, production backend deployment, live Calendar provider acceptance, real notification delivery, signed clean-device installation or deployed-SHA verification. Those remain unverified until direct evidence is recorded.
+- No PR is merged while required checks are pending, skipped-required, cancelled, action_required, failing or unknown.
+
+> **Historical checkpoint — 2026-12-10; not the live repository status.** The references below to main SHA `4a5e91574f7d389bba7ca42d4d08b66cbff00f61`, integration branch `completion/full-e2e-2026`, and PR #359 are historical and must not guide current execution. Use [REMAINING_WORK_INDEX.md](REMAINING_WORK_INDEX.md) for the live 2026-12-19 baseline (`main` `72a42233f9a2b6369a9be3518c4a839994030bc7`) and current PR inventory.
 
 ## Historical repository snapshot — 2026-12-10
 
@@ -76,7 +86,7 @@ they remain optional evidence. Making any one a required gate requires an
 explicit policy change and isolated verification. macOS has an active optional unsigned/ad-hoc artifact workflow; this does not establish production signing, notarization or public-release readiness.
 
 
-## Live CI/CD reconciliation — 2026-12-19
+## Superseded CI/CD reconciliation — 2026-12-19
 
 - Verified `main` HEAD: `cf1dd180a72fa15e58616f2ff7f1a8a1b9afc664`.
 - Active PR #415 head: `dd8cc885b60cc84b8cae6624731423e93184d4dd`; open, not merged.
