@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/calendar_engine/application/calendar_sync_plan.dart';
+import 'package:phakphum_calendar/features/calendar_engine/application/calendar_sync_plan_readback_validator.dart';
 import 'package:phakphum_calendar/features/calendar_engine/application/resilient_calendar_sync_executor.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_command.dart';
 import 'package:phakphum_calendar/features/calendar_engine/domain/calendar_sync_gateway.dart';
@@ -581,6 +582,78 @@ void main() {
     expect(result.operations.single.type, CalendarSyncOperationType.verify);
     expect(result.operations.single.readBackVerified, isTrue);
     expect(result.operations.single.readBackEventId, 'google-unchanged');
+  });
+
+
+  test('verifies unchanged overnight shifts overlapping the read-back boundary', () async {
+    final gateway = ReadBackCalendarGateway();
+    final start = DateTime(2026, 11, 30, 22);
+    final end = DateTime(2026, 12, 1, 6);
+    final timeMin = DateTime(2026, 12, 1);
+    final timeMax = DateTime(2026, 12, 3);
+    final command = CalendarSyncCommand(
+      syncId: 'sync-overnight-boundary',
+      title: 'เวรดึก',
+      start: start,
+      end: end,
+    );
+    gateway.events.add(
+      ManagedCalendarEvent(
+        eventId: 'google-overnight-boundary',
+        syncId: command.syncId,
+        title: command.title,
+        start: command.start,
+        end: command.end,
+      ),
+    );
+    final executor = ResilientCalendarSyncExecutor(
+      gateway: gateway,
+      historyRepository: InMemorySyncHistoryRepository(),
+    );
+
+    final result = await executor.execute(
+      CalendarSyncPlan(
+        inserts: const [],
+        updates: const [],
+        deletes: const [],
+        scheduleId: 'schedule-overnight-boundary',
+        calendarId: 'primary',
+        timeMin: timeMin,
+        timeMax: timeMax,
+        expectedCommandsBySyncId: {command.syncId: command},
+      ),
+    );
+
+    expect(result.hasFailures, isFalse);
+    expect(result.operations.single.readBackVerified, isTrue);
+    expect(
+      result.operations.single.readBackEventId,
+      'google-overnight-boundary',
+    );
+  });
+
+  test('accepts a delete whose previous event overlaps a read-back boundary', () {
+    final start = DateTime(2026, 11, 30, 22);
+    final end = DateTime(2026, 12, 1, 6);
+    final reason = CalendarSyncPlanReadBackValidator.validate(
+      CalendarSyncPlan(
+        inserts: const [],
+        updates: const [],
+        deletes: [
+          CalendarDeleteOperation(
+            eventId: 'overnight-delete',
+            calendarId: 'primary',
+            expectedStart: start,
+            expectedEnd: end,
+          ),
+        ],
+        calendarId: 'primary',
+        timeMin: DateTime(2026, 12, 1),
+        timeMax: DateTime(2026, 12, 3),
+      ),
+    );
+
+    expect(reason, isNull);
   });
 
   test('retries a temporary failure and records successful history', () async {
