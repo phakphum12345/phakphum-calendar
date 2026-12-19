@@ -209,7 +209,7 @@ void main() {
         'Original roster',
       );
       expect(
-        artifact.entries.single.revision,
+        artifact.entries.single.sourceRevision,
         (repository as ScheduleRevisionSource)
             .currentRevisionFor('schedule-changing'),
       );
