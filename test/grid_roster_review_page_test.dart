@@ -140,7 +140,8 @@ void main() {
         isTrue,
       );
       final sectionHeading = find.bySemanticsLabel(
-        RegExp(r'^Accessibility\\s+roster
+        RegExp('^Accessibility\\s+roster$'),
+      );
       expect(sectionHeading, findsOneWidget);
       expect(
         tester
