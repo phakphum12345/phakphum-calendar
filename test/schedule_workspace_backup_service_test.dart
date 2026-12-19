@@ -333,7 +333,7 @@ void main() {
       expect(retryReport.isComplete, isTrue);
       expect(
         retryReport.items.single.outcome,
-        ScheduleWorkspaceRestoreOutcome.alreadyRestored,
+        ScheduleWorkspaceRestoreOutcome.alreadyDeleted,
       );
 
       final existingStore = InMemoryScheduleKeyValueStore();
