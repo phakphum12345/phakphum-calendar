@@ -146,3 +146,15 @@ The following is an exact-head CI/review snapshot, not a release acceptance stat
 - The organization UI/backend PRs are stacked. Before merge, update each child branch to include the latest accepted parent SHA and rerun exact-head checks. The #435 base currently references an older #434 head; this is a known integration task.
 - PR #433's Composer advisory resolution is performed through Composer's solver in a one-time CI workflow. It remains unverified until the job completes, a generated lockfile is read back, and the normal Laravel/security workflows pass. No lockfile hashes are edited manually.
 - No PR in this snapshot is merged. CI does not establish Pages publication, production Laravel readiness, live OAuth/Calendar write/read-back, actual push notification delivery, signed/notarized release, or clean-device installation.
+
+## Live execution update — 2026-12-19 19:53 ICT
+
+- Current verified `main`: `7a44a9dd832d7e4df31335c5828e47e23bccb3b6`, the PR #439 merge commit. PR #437 merged immediately before it at `523d607eb722c460b304e100073bdea638078656`.
+- Open PRs at this checkpoint: #415, #440, #441, #442, #443, #444 and #445. PR #440 → #441 → #442 is a stacked organization-department chain. Do not merge a child before its parent or reuse workflow evidence from an older base/head pair.
+- #415 remains `action_required` from its earlier exact-head workflow attempt; no job execution was available at that poll. It remains blocked pending workflow activation / owner approval.
+- #444 exact head `f2ef92f835bae1ee55dcf2693d338e9ee5d9f905`: parser hardening and a cross-type duplicate relationship-ID regression test committed; fresh validation started and was not yet a pass.
+- #445 exact head `af5594a6646692adf228c36d7d5eae959d6dce3f`: workspace backup codec / models split from the service using a Dart `part` file to preserve private library semantics and the existing public import. Service is 351 lines and part file is 381 lines; fresh exact-head CI was queued / pending, not a pass.
+- #440 exact head `b96411dbea191795f00bacc28bb985399d937e74`: platform builds observed successful; Auto Detect CI, Dependency Security and Pull Request Gate remained queued / running.
+- #441 exact head `4419ef39da74402ecb246a126f269ab3313c5e50`: platform builds observed successful; Auto Detect CI, Dependency Security and Pull Request Gate remained queued / running.
+- #442 exact head `cb193dba53660cbacb3cde4a59ec690355505a93`: validation matrix still running; no failure was observed at the latest poll.
+- These observations are repository CI only. They do not prove production deployment, Laravel database acceptance, live Google Calendar write/read-back, real notification display, original-source import acceptance or signed installation.
