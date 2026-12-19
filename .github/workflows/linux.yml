@@ -105,7 +105,8 @@ jobs:
           FLUTTER_PDFIUM_BUILD_DIR: build/linux
         run: |
           set -euo pipefail
-          xvfb-run -a flutter test -d linux integration_test/pdf_roster_text_layer_integration_test.dart
+          bash scripts/ci/run-flutter-pdfium-retry.sh \
+            xvfb-run -a flutter test -d linux integration_test/pdf_roster_text_layer_integration_test.dart
 
       - name: Require a backend origin for production artifact
         id: backend_gate
