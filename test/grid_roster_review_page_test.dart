@@ -196,7 +196,43 @@ void main() {
     await tester.tap(regionHeading);
     await tester.pumpAndSettle();
 
-    final splitAction = find.text('ยืนยันแยกเป็น Section อิสระ');
+    // Candidate tiles are lazy children of the expanded review list. Scroll
+    // the actual list until each tile is mounted before interacting with it.
+    final reviewList = find.byKey(
+      const ValueKey('grid-roster-review-list'),
+    );
+    for (final candidate in candidates) {
+      // The tile title includes the sheet label before the candidate ID;
+      // use a substring finder instead of widgetWithText's exact text match.
+      final candidateTile = find.ancestor(
+        of: find.textContaining(candidate.id),
+        matching: find.byType(CheckboxListTile),
+      );
+      await _dragListUntilTextExists(
+        tester,
+        list: reviewList,
+        target: candidateTile,
+        dragOffset: const Offset(0, -160),
+      );
+      await tester.tap(candidateTile);
+      await tester.pumpAndSettle();
+    }
+    final mergeAction = find.text('รวมพื้นที่ที่เลือกเป็นกลุ่มเดียว (2)');
+    await tester.ensureVisible(mergeAction);
+    expect(mergeAction, findsOneWidget);
+    await tester.tap(mergeAction);
+    await tester.pumpAndSettle();
+    expect(find.text('ยืนยันรวมพื้นที่ตาราง'), findsOneWidget);
+    await tester.tap(find.text('ยกเลิก'));
+    await tester.pumpAndSettle();
+    // Cancel keeps the candidate selection intact and leaves the original
+    // review decisions untouched.
+    expect(
+      find.text('รวมพื้นที่ที่เลือกเป็นกลุ่มเดียว (2)'),
+      findsOneWidget,
+    );
+
+    final splitAction = find.text('ยืนยันแยกทุกพื้นที่เป็น Section');
     await tester.ensureVisible(splitAction);
     await tester.tap(splitAction);
     await tester.pumpAndSettle();
@@ -428,7 +464,7 @@ void main() {
     await tester.tap(regionHeading);
     await tester.pumpAndSettle();
 
-    final splitAction = find.text('ยืนยันแยกเป็น Section อิสระ');
+    final splitAction = find.text('ยืนยันแยกทุกพื้นที่เป็น Section');
     await _dragListUntilTextExists(
       tester,
       list: reviewList,
@@ -441,24 +477,329 @@ void main() {
     expect(find.text('ยืนยันแยกพื้นที่ตาราง'), findsOneWidget);
     await tester.tap(find.text('ยกเลิก'));
     await tester.pumpAndSettle();
-    expect(find.text('ยืนยันแยกเป็น Section อิสระ'), findsOneWidget);
+    expect(find.text('ยืนยันแยกทุกพื้นที่เป็น Section'), findsOneWidget);
     expect(
       find.text('แยกเป็น Section อิสระแล้ว — กรุณาตรวจ Context ของแต่ละส่วน'),
       findsNothing,
     );
 
-    await tester.tap(find.text('ยืนยันแยกเป็น Section อิสระ'));
+    await tester.tap(find.text('ยืนยันแยกทุกพื้นที่เป็น Section'));
     await tester.pumpAndSettle();
     expect(find.text('ยืนยันแยกพื้นที่ตาราง'), findsOneWidget);
     await tester.tap(find.text('ยืนยันแยกพื้นที่'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('แยกเป็น Section อิสระแล้ว — กรุณาตรวจ Context ของแต่ละส่วน'),
-      findsOneWidget,
+    final segmentedStatus = find.text(
+      'แยกเป็น Section อิสระแล้ว — กรุณาตรวจ Context ของแต่ละส่วน',
     );
+    // Rebuilds may evict an expanded ListView child; re-open its stable
+    // ExpansionTile before asserting the persistent split state.
+    if (segmentedStatus.evaluate().isEmpty) {
+      // The source-region card itself is a lazy list child. Mount it before
+      // deciding whether its ExpansionTile needs to be reopened.
+      await _dragListUntilTextExists(
+        tester,
+        list: reviewList,
+        target: regionHeading,
+        dragOffset: const Offset(0, 180),
+      );
+      if (segmentedStatus.evaluate().isEmpty) {
+        await tester.tap(regionHeading);
+        await tester.pumpAndSettle();
+      }
+    }
+    expect(segmentedStatus, findsOneWidget);
     expect(
       find.textContaining('แยกพื้นที่เป็น 2 Section แล้ว'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('กรอบที่ยืนยัน:'), findsNothing);
+    final replacementLayout = find.text('OCR Layout / Region ของ Section นี้');
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: replacementLayout,
+      dragOffset: const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('reviewer can merge selected source regions while retaining provenance', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    List<NormalizedCell> cellsFor({
+      required int firstColumn,
+      required String title,
+      required String shiftLabel,
+    }) {
+      NormalizedCell cell(int row, int column, Object value) {
+        final absoluteColumn = firstColumn + column;
+        return NormalizedCell(
+          sheetId: 7,
+          sheetTitle: 'Sheet A',
+          a1: '${String.fromCharCode(65 + absoluteColumn)}${row + 1}',
+          rowIndex: row,
+          columnIndex: absoluteColumn,
+          text: value.toString(),
+          rawValue: value,
+        );
+      }
+
+      return [
+        cell(0, 0, title),
+        cell(1, 0, 'เวร'),
+        cell(1, 1, 'จ'),
+        cell(1, 2, 'อ'),
+        cell(1, 3, 'พ'),
+        cell(2, 0, 'วันที่'),
+        cell(2, 1, '1'),
+        cell(2, 2, '2'),
+        cell(2, 3, '3'),
+        cell(3, 0, shiftLabel),
+        cell(3, 1, 'นาย ก'),
+        cell(3, 2, 'นาย ข'),
+        cell(3, 3, 'นาย ค'),
+      ];
+    }
+
+    final firstCells = cellsFor(
+      firstColumn: 0,
+      title: 'GEN ประจำเดือน พฤศจิกายน พ.ศ. 2569',
+      shiftLabel: 'GEN',
+    );
+    final secondCells = cellsFor(
+      firstColumn: 6,
+      title: 'คลินิก A ประจำเดือน พฤศจิกายน พ.ศ. 2569',
+      shiftLabel: 'คลินิก A',
+    );
+    final candidates = [
+      RosterRegionCandidate(
+        id: 'sheet-7:r0-3:c0-3',
+        spreadsheetId: 'book-1',
+        spreadsheetTitle: 'Roster',
+        sheetId: 7,
+        sheetTitle: 'Sheet A',
+        startRow: 0,
+        endRow: 3,
+        startColumn: 0,
+        endColumn: 3,
+        sourceCells: firstCells,
+        evidence: const ['date_header_like_evidence'],
+        sourceLocationKind: RosterSourceLocationKind.originalGridCell,
+      ),
+      RosterRegionCandidate(
+        id: 'sheet-7:r0-3:c6-9',
+        spreadsheetId: 'book-1',
+        spreadsheetTitle: 'Roster',
+        sheetId: 7,
+        sheetTitle: 'Sheet A',
+        startRow: 0,
+        endRow: 3,
+        startColumn: 6,
+        endColumn: 9,
+        sourceCells: secondCells,
+        evidence: const ['date_header_like_evidence'],
+        sourceLocationKind: RosterSourceLocationKind.originalGridCell,
+      ),
+    ];
+    final report = MonthlyRosterParseReport(
+      sections: [
+        MonthlyRosterSection(
+          title: 'GEN ประจำเดือน พฤศจิกายน พ.ศ. 2569',
+          headerRowIndex: 2,
+          sourceSpreadsheetId: 'book-1',
+          sourceSheetId: 7,
+          sourceSheetTitle: 'Sheet A',
+          sourceCells: [...firstCells, ...secondCells],
+          assignments: [
+            MonthlyRosterAssignment(
+              sectionTitle: 'GEN ประจำเดือน พฤศจิกายน พ.ศ. 2569',
+              rowLabel: 'GEN',
+              rowIndex: 3,
+              workerName: 'นาย ก',
+              date: DateTime(2026, 11, 1),
+              sourceCell: 'B4',
+              spreadsheetId: 'book-1',
+              sheetId: 7,
+              sheetTitle: 'Sheet A',
+            ),
+          ],
+        ),
+      ],
+      warnings: const [],
+      sourceSheetCount: 1,
+      sourceFingerprint: 'sha256:region-split-ui',
+      imageProvenance: RosterImageProvenance(
+        sourceFileName: 'split-roster.png',
+        originalFingerprint: 'sha256:split-original',
+        croppedFingerprint: 'sha256:region-split-ui',
+        originalWidth: 1600,
+        originalHeight: 1200,
+        croppedWidth: 800,
+        croppedHeight: 600,
+        cropRectInOriginalImage: null,
+      ),
+      sourceObservations: [
+        RosterSourceObservation(
+          id: 'split-observation',
+          text: 'นาย ก',
+          bounds: RosterSourceBounds(left: .10, top: .30, right: .25, bottom: .36),
+        ),
+      ],
+      regionCandidates: candidates,
+    );
+    final session = const GridRosterReviewSessionBuilder().build(
+      report: report,
+      employees: const [],
+      shiftTemplates: const [],
+      sourceFingerprint: 'sha256:region-split-ui',
+      targetScheduleId: 'schedule-region-split',
+      targetScheduleRevision: 'absent:schedule-region-split',
+    );
+    final workflow = GridRosterImportWorkflow(
+      scheduleRepository: _UnusedScheduleRepository(),
+      journal: GridRosterBundleJournal(store: _MemoryStore()),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GridRosterReviewPage(
+          workflow: workflow,
+          contextSnapshot: GridRosterImportReviewContext(
+            session: session,
+            targetSchedule: Schedule(
+              id: 'schedule-region-split',
+              name: 'Region split review',
+            ),
+            targetExisted: false,
+          ),
+          employees: const [],
+          shiftTemplates: const [],
+          sourceImageBytes: Uint8List.fromList(
+            base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final reviewList = find.byKey(
+      const ValueKey('grid-roster-review-list'),
+    );
+
+    final includeAssignment = find.text('นำรายการนี้เข้า Schedule');
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: includeAssignment,
+      dragOffset: const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(includeAssignment);
+    await tester.pumpAndSettle();
+
+    final sectionLayoutHeading = find.text('OCR Layout / Region ของ Section นี้');
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: sectionLayoutHeading,
+      dragOffset: const Offset(0, -180),
+    );
+    await tester.pumpAndSettle();
+    final boundsCanvas = find.byKey(
+      const ValueKey('roster-image-cell-bounds-canvas'),
+    );
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: boundsCanvas,
+      dragOffset: const Offset(0, -160),
+    );
+    await tester.pumpAndSettle();
+    // Drawing and normalized-coordinate behavior is covered by the dedicated
+    // RosterImageCellBoundsEditor widget tests. This page test verifies that
+    // the editor is attached to the selected source assignment.
+    expect(
+      find.text('ยังไม่กำหนดกรอบเซลล์ • ลากบนภาพเพื่อกำหนด'),
+      findsOneWidget,
+    );
+
+    final regionHeading = find.text('ขอบเขตตารางจากต้นฉบับ (ยังไม่ยืนยัน)');
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: regionHeading,
+      // The region card precedes the assignment editor in the lazy list.
+      dragOffset: const Offset(0, 180),
+    );
+    await tester.tap(regionHeading);
+    await tester.pumpAndSettle();
+
+    // Select the two source regions explicitly before merging them. The
+    // candidate checkboxes are lazy children, so scroll until each is mounted.
+    for (final candidate in candidates) {
+      // The tile title includes the sheet label before the candidate ID;
+      // use a substring finder instead of widgetWithText's exact text match.
+      final candidateTile = find.ancestor(
+        of: find.textContaining(candidate.id),
+        matching: find.byType(CheckboxListTile),
+      );
+      await _dragListUntilTextExists(
+        tester,
+        list: reviewList,
+        target: candidateTile,
+        dragOffset: const Offset(0, -160),
+      );
+      await tester.tap(candidateTile);
+      await tester.pumpAndSettle();
+    }
+
+    final mergeAction = find.text('รวมพื้นที่ที่เลือกเป็นกลุ่มเดียว (2)');
+    await _dragListUntilTextExists(
+      tester,
+      list: reviewList,
+      target: mergeAction,
+      dragOffset: const Offset(0, 180),
+    );
+    await tester.tap(mergeAction);
+    await tester.pumpAndSettle();
+
+    expect(find.text('ยืนยันรวมพื้นที่ตาราง'), findsOneWidget);
+    await tester.tap(find.text('ยืนยันรวมพื้นที่'));
+    await tester.pumpAndSettle();
+
+    final groupedStatus = find.text(
+      'รวมพื้นที่ที่เลือกเป็นกลุ่มแล้ว — กรุณาตรวจ Context และพิกัดต้นฉบับ',
+    );
+    if (groupedStatus.evaluate().isEmpty) {
+      // A setState after grouping may evict/collapse the lazy region card.
+      // Bring the card into the list before reopening it for the durable-state
+      // assertion; the grouping confirmation itself remains mandatory above.
+      await _dragListUntilTextExists(
+        tester,
+        list: reviewList,
+        target: regionHeading,
+        dragOffset: const Offset(0, 180),
+      );
+      if (groupedStatus.evaluate().isEmpty) {
+        await tester.tap(regionHeading);
+        await tester.pumpAndSettle();
+      }
+    }
+    expect(groupedStatus, findsOneWidget);
+    expect(
+      find.textContaining('รวมพื้นที่ที่เลือกเป็นกลุ่มเดียวแล้ว'),
       findsOneWidget,
     );
     expect(find.textContaining('กรอบที่ยืนยัน:'), findsNothing);
