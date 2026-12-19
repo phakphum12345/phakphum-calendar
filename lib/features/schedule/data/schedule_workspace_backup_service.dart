@@ -663,7 +663,8 @@ class ScheduleWorkspaceBackupService {
         final verification = await repository.findById(entry.id);
         if (verification is Failure<Schedule?> ||
             (verification as Success<Schedule?>).value != null ||
-            revisionSource.revisionForAbsentSchedule(entry.id) != null) {
+            revisionSource.revisionForAbsentSchedule(entry.id) != null ||
+            revisionSource.currentRevisionFor(entry.id) == null) {
           outcomes.add(
             ScheduleWorkspaceRestoreItemResult(
               scheduleId: entry.id,
