@@ -56,7 +56,7 @@ dependencies:
   intl: ^0.20.2
   pdf: ^3.11.3
   printing: ^5.14.2
-  pdfrx: 2.4.6
+  pdfrx: 2.4.7
   url_launcher: 6.3.2
   image_picker: ^1.2.3
   ios_vision_ocr:
@@ -81,10 +81,12 @@ dev_dependencies:
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
-# Keep the PDFium engine on a Dart-image version compatible with the app's
-# archive 3.x dependency while using pdfrx_engine 0.4.5 null-safety fixes.
+# Keep a tested Dart-3.10-compatible PDFium engine and the archive 3.x
+# dependency used by the XLSX reader. pdfrx's broad 0.4.x range would otherwise
+# allow engine 0.4.7, which requires archive 4.x.
 dependency_overrides:
   image: 4.3.0
+  pdfrx_engine: 0.4.6
 
 # The following section is specific to Flutter packages.
 flutter:
