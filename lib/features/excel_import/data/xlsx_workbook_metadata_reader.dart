@@ -243,8 +243,8 @@ class XlsxWorkbookMetadataReader {
       final definedNames = _readDefinedNames(workbook, warnings);
       final threadedComments = <XlsxThreadedCommentSummary>[];
       final cellNotes = <XlsxCellNoteSummary>[];
+      final referencedDrawingParts = <String>{};
       final dateStyleIndexes = _readDateStyleIndexes(entries);
-      _addUnsupportedPartWarnings(entries, warnings);
       final sharedStrings = _readSharedStrings(entries, warnings);
       final relationships = _readWorksheetRelationships(entries, warnings);
       final worksheets = <String, XlsxWorksheetMetadata>{};
@@ -285,6 +285,7 @@ class XlsxWorkbookMetadataReader {
           worksheetPath,
           name,
           warnings,
+          referencedDrawingParts,
         );
         final sheetThreadedComments = _readThreadedCommentSummaries(
           entries,
@@ -400,6 +401,11 @@ class XlsxWorkbookMetadataReader {
         }
       }
 
+      _addUnsupportedPartWarnings(
+        entries,
+        warnings,
+        referencedDrawingParts,
+      );
       return XlsxWorkbookMetadataReadResult(
         worksheets: worksheets,
         date1904: date1904,
@@ -430,6 +436,7 @@ class XlsxWorkbookMetadataReader {
     String worksheetPath,
     String worksheetName,
     List<String> warnings,
+    Set<String> referencedDrawingParts,
   ) {
     final pathParts = worksheetPath.split('/');
     final worksheetFileName = pathParts.removeLast();
@@ -482,6 +489,7 @@ class XlsxWorkbookMetadataReader {
           continue;
         }
         final partName = _resolvePackageRelationshipTarget(pathParts.join('/'), target);
+        referencedDrawingParts.add(partName);
         final xml = entries[partName];
         if (xml == null) {
           warnings.add('Worksheet "$worksheetName" อ้าง drawing part $partName ที่อ่านไม่ได้; พิกัด object คงเป็น unknown');
@@ -825,6 +833,7 @@ class XlsxWorkbookMetadataReader {
   void _addUnsupportedPartWarnings(
     Map<String, String> entries,
     List<String> warnings,
+    Set<String> referencedDrawingParts,
   ) {
     final names = entries.keys
         .map((name) => name.startsWith('__part__/') ? name.substring(9) : name)
@@ -836,7 +845,9 @@ class XlsxWorkbookMetadataReader {
     // workbooks and do not represent source content. Warn only when a drawing
     // contains an actual drawable object, or when its XML is unavailable or
     // malformed (unknown). An anchor without a child object has no cell evidence.
-    final drawingParts = names
+    // An unreferenced package part is not worksheet evidence. Count only
+    // drawing parts reached through a worksheet's own <drawing r:id>.
+    final drawingParts = referencedDrawingParts
         .where(
           (name) => name.startsWith('xl/drawings/') && name.endsWith('.xml'),
         )
