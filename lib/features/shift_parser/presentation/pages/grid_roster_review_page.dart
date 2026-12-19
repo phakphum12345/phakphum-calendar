@@ -620,9 +620,14 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              section.assessment.section.title,
-                              style: Theme.of(context).textTheme.titleMedium,
+                            Semantics(
+                              container: true,
+                              header: true,
+                              label: section.assessment.section.title,
+                              child: Text(
+                                section.assessment.section.title,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Text(
