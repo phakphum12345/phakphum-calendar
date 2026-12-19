@@ -247,13 +247,16 @@ void main() {
           '</Relationships>',
       'xl/styles.xml':
           '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-          '<numFmts count="4">'
+          '<numFmts count="7">'
           '<numFmt numFmtId="164" formatCode="h:mm AM/PM"/>'
           '<numFmt numFmtId="165" formatCode="mm:ss.0"/>'
           '<numFmt numFmtId="166" formatCode="[h]:mm:ss"/>'
           '<numFmt numFmtId="167" formatCode="yyyy-mm-dd hh:mm"/>'
+          '<numFmt numFmtId="168" formatCode="0 &quot;AM/PM;h:mm&quot;"/>'
+          '<numFmt numFmtId="169" formatCode="yyyy-mm-dd &quot;h:mm&quot;"/>'
+          '<numFmt numFmtId="170" formatCode="0 &quot;h:mm"/>'
           '</numFmts>'
-          '<cellXfs count="8">'
+          '<cellXfs count="11">'
           '<xf numFmtId="0"/>'
           '<xf numFmtId="164"/>'
           '<xf numFmtId="165"/>'
@@ -262,6 +265,9 @@ void main() {
           '<xf numFmtId="18"/>'
           '<xf numFmtId="22"/>'
           '<xf numFmtId="46"/>'
+          '<xf numFmtId="168"/>'
+          '<xf numFmtId="169"/>'
+          '<xf numFmtId="170"/>'
           '</cellXfs></styleSheet>',
       'xl/worksheets/sheet1.xml':
           '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -274,6 +280,9 @@ void main() {
           '<c r="F1" s="6"><f>DATE(2026,12,1)+TIME(12,0,0)</f><v>46357.5</v></c>'
           '<c r="G1" s="1"><f>TIME(12,0,0)</f><v>1.5</v></c>'
           '<c r="H1" s="7"><f>36/24</f><v>1.5</v></c>'
+          '<c r="I1" s="8"><f>3/2</f><v>1.5</v></c>'
+          '<c r="J1" s="9"><f>DATE(2026,12,1)</f><v>46357</v></c>'
+          '<c r="K1" s="10"><f>1/2</f><v>0.5</v></c>'
           '</row></sheetData></worksheet>',
     };
 
@@ -303,6 +312,14 @@ void main() {
     expect(formulas['G1']!.cachedValue, const Duration(hours: 12));
     expect(formulas['H1']!.numberFormatKind, XlsxNumberFormatKind.elapsedTime);
     expect(formulas['H1']!.cachedValue, const Duration(hours: 36));
+    expect(formulas['I1']!.numberFormatKind, XlsxNumberFormatKind.number);
+    expect(formulas['I1']!.isDateFormatted, isFalse);
+    expect(formulas['I1']!.cachedValue, 1.5);
+    expect(formulas['J1']!.numberFormatKind, XlsxNumberFormatKind.date);
+    expect(formulas['J1']!.cachedValue, DateTime.utc(2026, 12, 1));
+    expect(formulas['K1']!.numberFormatKind, XlsxNumberFormatKind.unknown);
+    expect(formulas['K1']!.isDateFormatted, isNull);
+    expect(formulas['K1']!.cachedValue, isNull);
   });
 
   test('converts the 1900 Excel date system without inventing February 29', () {
