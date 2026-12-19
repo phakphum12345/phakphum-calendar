@@ -10,7 +10,11 @@ Future<void> _scrollMembershipPanelTo(
   WidgetTester tester,
   Finder finder,
 ) async {
-  final scrollable = find.byType(Scrollable).first;
+  final listView = find.byType(ListView).first;
+  final scrollable = find.ancestor(
+    of: listView,
+    matching: find.byType(Scrollable),
+  ).first;
   await tester.scrollUntilVisible(
     finder,
     300,
