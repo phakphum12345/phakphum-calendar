@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/excel_import/application/roster_ocr_result.dart';
 import 'package:phakphum_calendar/features/excel_import/data/pdf_roster_page_rasterizer.dart';
+import 'package:phakphum_calendar/features/excel_import/data/pdf_roster_text_layer_extractor.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/import_file.dart';
 import 'package:phakphum_calendar/features/excel_import/presentation/pages/pdf_roster_import_page.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
@@ -36,22 +37,63 @@ void main() {
                   MaterialPageRoute(
                     builder: (_) => PdfRosterImportPage(
                       rasterizer: rasterizer,
+                      textLayerExtractor: _FakePdfRosterTextLayerExtractor(
+                        PdfRosterTextLayerExtraction(
+                          pages: [
+                            PdfRosterTextLayerPage(
+                              pageIndex: 0,
+                              widthPoints: 1,
+                              heightPoints: 1,
+                              fullText:
+                                  'Employee | 01/12/2569 | 02/12/2569\n'
+                                  'A Person | N | OFF',
+                              fragments: [
+                                PdfRosterTextFragment(
+                                  id: 'pdf-text-page-1-fragment-0',
+                                  text: '01/12/2569',
+                                  start: 12,
+                                  end: 22,
+                                  bounds: RosterSourceBounds(
+                                    left: 0.1,
+                                    top: 0.1,
+                                    right: 0.3,
+                                    bottom: 0.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const PdfRosterTextLayerPage(
+                              pageIndex: 1,
+                              widthPoints: 1,
+                              heightPoints: 1,
+                              fullText: '',
+                              fragments: [],
+                            ),
+                          ],
+                          warnings: const [],
+                        ),
+                      ),
                       filePicker: () async => ImportFile(
                         name: 'roster.pdf',
                         bytes: Uint8List.fromList([37, 80, 68, 70]),
                       ),
                       ocrRecognizer: (_) async => RosterOcrResult(
-                        text: 'Employee | 01/12/2569 | 02/12/2569\nA Person | N | OFF',
+                        text:
+                            'Employee | 03/12/2569 | 04/12/2569\n'
+                            'B Person | D | E',
                         observations: [
                           RosterOcrObservation(
-                            id: 'provider-word-1',
-                            text: '01/12/2569',
+                            id: 'ocr-page-2-date',
+                            text: '03/12/2569',
                             bounds: RosterSourceBounds(
-                              left: 0.1,
+                              left: 0.2,
                               top: 0.1,
-                              right: 0.3,
+                              right: 0.4,
                               bottom: 0.2,
                             ),
+                          ),
+                        ],
+                      ),
                           ),
                         ],
                       ),
@@ -98,13 +140,37 @@ void main() {
     expect(result!.pages.map((page) => page.pageIndex), [0, 1]);
     expect(result!.pages.first.sourceObservations, hasLength(1));
     expect(
+      result!.pages.first.sourceObservations.single.id,
+      'pdf-page-1:pdf-text-page-1-fragment-0',
+    );
+    expect(
       result!.pages.first.sourceObservations.single.coordinateSpace,
       'pdf_page_0_normalized_top_left',
     );
     expect(result!.pages.first.sourceObservations.single.pageIndex, 0);
     expect(result!.pages.last.sourceObservations, isEmpty);
+    expect(
+      result!.pages.map((page) => page.extractionMethod),
+      [
+        PdfRosterPageExtractionMethod.pdfTextLayer,
+        PdfRosterPageExtractionMethod.ocrFallback,
+      ],
+    );
     expect(result!.sourceFingerprint, startsWith('sha256:'));
   });
+}
+
+class _FakePdfRosterTextLayerExtractor
+    implements PdfRosterTextLayerExtractor {
+  const _FakePdfRosterTextLayerExtractor(this.result);
+
+  final PdfRosterTextLayerExtraction result;
+
+  @override
+  Future<PdfRosterTextLayerExtraction> extract(
+    Uint8List document, {
+    required String sourceName,
+  }) async => result;
 }
 
 class _FixedPdfPageRasterizer extends PdfRosterPageRasterizer {
