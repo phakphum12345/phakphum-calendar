@@ -185,6 +185,36 @@ void main() {
       );
     });
 
+    test('retries export when a Schedule changes between collection reads', () async {
+      final store = InMemoryScheduleKeyValueStore();
+      final repository = _ChangingAfterFirstCollectionReadRepository(
+        store: store,
+      );
+      await _saveNew(
+        repository,
+        canonicalScheduleFixture(id: 'schedule-changing', name: 'Original roster'),
+      );
+
+      final result = await ScheduleWorkspaceBackupService(
+        repository: repository,
+      ).exportWorkspace(exportedAtUtc: DateTime.utc(2026, 12, 19));
+
+      expect(result, isA<Success<String>>());
+      expect(repository.readCount, 4);
+      final artifact = const ScheduleWorkspaceBackupCodec().decode(
+        (result as Success<String>).value,
+      );
+      expect(
+        artifact.entries.single.schedule!.name,
+        'Original roster',
+      );
+      expect(
+        artifact.entries.single.revision,
+        (repository as ScheduleRevisionSource)
+            .currentRevisionFor('schedule-changing'),
+      );
+    });
+
     test('does not treat a different existing tombstone as an idempotent retry', () async {
       final repository = SharedPreferencesScheduleRepository(
         store: InMemoryScheduleKeyValueStore(),
@@ -590,5 +620,26 @@ class _TamperedTombstoneReadBackRepository
         ),
       ),
     );
+  }
+}
+class _ChangingAfterFirstCollectionReadRepository
+    extends SharedPreferencesScheduleRepository {
+  _ChangingAfterFirstCollectionReadRepository({required super.store});
+
+  int readCount = 0;
+
+  @override
+  Future<Result<List<ScheduleCollectionEntry>>> readAll() async {
+    final result = await super.readAll();
+    readCount++;
+    if (readCount == 1 &&
+        result is Success<List<ScheduleCollectionEntry>>) {
+      final entry = result.value.single;
+      await (this as ConditionalScheduleWriter).saveIfRevision(
+        entry.schedule!,
+        entry.revision,
+      );
+    }
+    return result;
   }
 }
