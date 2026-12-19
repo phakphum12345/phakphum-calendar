@@ -466,6 +466,8 @@ void main() {
           '<c r="B1" s="1"><f>59</f><v>59</v></c>'
           '<c r="C1" s="1"><f>60</f><v>60</v></c>'
           '<c r="D1" s="1"><f>61</f><v>61</v></c>'
+          '<c r="E1" s="1"><f>1E100</f><v>1E100</v></c>'
+          '<c r="F1" s="1"><f>62</f><v>62</v></c>'
           '</row></sheetData></worksheet>',
     };
 
@@ -476,6 +478,13 @@ void main() {
     expect(formulas['B1']!.cachedValue, DateTime.utc(1900, 2, 28));
     expect(formulas['C1']!.cachedValue, isNull);
     expect(formulas['D1']!.cachedValue, DateTime.utc(1900, 3, 1));
+    expect(formulas['E1']!.cachedValue, isNull);
+    expect(formulas['F1']!.cachedValue, DateTime.utc(1900, 3, 2));
+    expect(formulas, contains('F1'));
+    expect(
+      result.warnings,
+      contains(contains('Excel date serial ที่ไม่สามารถแทนวันที่ได้')),
+    );
     expect(
       result.warnings,
       contains(contains('Excel date serial ที่ไม่สามารถแทนวันที่ได้')),
