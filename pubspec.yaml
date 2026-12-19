@@ -35,7 +35,7 @@ dependencies:
   archive: 4.1.0
   # Community-maintained Excel 5.x supports Archive 4 and XML 7 on Dart 3.12+.
   excel_ce: ^5.0.1
-  xml: ^6.6.1
+  xml: ^7.0.1
   # 11.0.2 does not compile its Kotlin Android implementation under AGP 9.
   # Keep this on the latest known-good release until the upstream fix lands.
   file_picker: 10.3.10
