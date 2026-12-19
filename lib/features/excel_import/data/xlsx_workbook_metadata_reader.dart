@@ -227,6 +227,7 @@ class XlsxWorkbookMetadataReader {
       (name.startsWith('xl/worksheets/') && name.endsWith('.xml')) ||
       (name.startsWith('xl/worksheets/_rels/') && name.endsWith('.rels')) ||
       (name.startsWith('xl/drawings/') && name.endsWith('.xml')) ||
+      (name.startsWith('xl/drawings/_rels/') && name.endsWith('.rels')) ||
       (name.startsWith('xl/threadedComments/') && name.endsWith('.xml')) ||
       (name.startsWith('xl/comments') && name.endsWith('.xml')) ||
       name == 'xl/persons/person.xml';
@@ -529,6 +530,12 @@ class XlsxWorkbookMetadataReader {
         }
         try {
           final document = XmlDocument.parse(xml);
+          final imageRelationships = _readDrawingImageRelationships(
+            entries,
+            partName,
+            worksheetName,
+            warnings,
+          );
           for (final anchor in document.descendants.whereType<XmlElement>()) {
             final anchorType = anchor.name.local;
             if (anchorType != 'twoCellAnchor' &&
@@ -550,6 +557,13 @@ class XlsxWorkbookMetadataReader {
             final to = anchorType == 'twoCellAnchor'
                 ? _readDrawingMarker(anchor, 'to')
                 : null;
+            final mediaPartNames = _readDrawingMediaPartNames(
+              anchor,
+              imageRelationships,
+              worksheetName,
+              partName,
+              warnings,
+            );
             if (anchorType != 'absoluteAnchor' && from == null) {
               warnings.add('Worksheet "$worksheetName" มี $anchorType ใน $partName ที่ไม่มี from marker ที่ถูกต้อง');
             }
@@ -564,6 +578,7 @@ class XlsxWorkbookMetadataReader {
                 drawingPartName: partName,
                 anchorType: anchorType,
                 objectKinds: objectKinds,
+                mediaPartNames: mediaPartNames,
                 fromRowIndex: from?.$1,
                 fromColumnIndex: from?.$2,
                 toRowIndex: to?.$1,
@@ -580,6 +595,128 @@ class XlsxWorkbookMetadataReader {
       warnings.add('Worksheet "$worksheetName" มี drawing relationships metadata ที่อ่านไม่ได้; ไม่สามารถยืนยัน anchor source-cell mapping');
       return const [];
     }
+  }
+
+  Map<String, String> _readDrawingImageRelationships(
+    Map<String, String> entries,
+    String drawingPartName,
+    String worksheetName,
+    List<String> warnings,
+  ) {
+    final pathParts = drawingPartName.split('/');
+    final drawingFileName = pathParts.removeLast();
+    final relationshipsPath =
+        '${pathParts.join('/')}/_rels/$drawingFileName.rels';
+    final relationshipsXml = entries[relationshipsPath];
+    if (relationshipsXml == null) return const {};
+
+    try {
+      final document = XmlDocument.parse(relationshipsXml);
+      final relationships = <String, String>{};
+      final ambiguousIds = <String>{};
+      for (final relationship in _elements(document, 'Relationship')) {
+        if (relationship.getAttribute('Type')?.endsWith('/image') != true) {
+          continue;
+        }
+        final id = relationship.getAttribute('Id')?.trim() ?? '';
+        if (id.isEmpty) {
+          warnings.add(
+            'Drawing part $drawingPartName ของ Worksheet "$worksheetName" มี image relationship ที่ไม่มี Id; media provenance คงเป็น unknown',
+          );
+          continue;
+        }
+        if (relationship.getAttribute('TargetMode')?.toLowerCase() ==
+            'external') {
+          ambiguousIds.add(id);
+          warnings.add(
+            'Drawing part $drawingPartName ของ Worksheet "$worksheetName" อ้าง image relationship ภายนอก; ไม่เก็บ URL ภายนอกเป็น media provenance',
+          );
+          continue;
+        }
+        final target = relationship.getAttribute('Target')?.trim() ?? '';
+        if (target.isEmpty) {
+          ambiguousIds.add(id);
+          warnings.add(
+            'Drawing part $drawingPartName ของ Worksheet "$worksheetName" มี image relationship ที่ไม่มี Target; media provenance คงเป็น unknown',
+          );
+          continue;
+        }
+        final partName = _resolvePackageRelationshipTarget(
+          pathParts.join('/'),
+          target,
+        );
+        if (!partName.startsWith('xl/media/') ||
+            partName.split('/').any((segment) => segment == '..')) {
+          ambiguousIds.add(id);
+          warnings.add(
+            'Drawing part $drawingPartName ของ Worksheet "$worksheetName" อ้าง media target ที่อยู่นอก xl/media; media provenance คงเป็น unknown',
+          );
+          continue;
+        }
+        if (relationships.containsKey(id)) {
+          relationships.remove(id);
+          ambiguousIds.add(id);
+          warnings.add(
+            'Drawing part $drawingPartName ของ Worksheet "$worksheetName" มี image relationship Id ซ้ำ; media provenance คงเป็น unknown',
+          );
+          continue;
+        }
+        relationships[id] = partName;
+      }
+      for (final id in ambiguousIds) {
+        relationships.remove(id);
+      }
+      return Map.unmodifiable(relationships);
+    } on Object {
+      warnings.add(
+        'Drawing relationships ของ Worksheet "$worksheetName" อ่านไม่ได้; media provenance คงเป็น unknown',
+      );
+      return const {};
+    }
+  }
+
+  List<String> _readDrawingMediaPartNames(
+    XmlElement anchor,
+    Map<String, String> imageRelationships,
+    String worksheetName,
+    String drawingPartName,
+    List<String> warnings,
+  ) {
+    final relationshipIds = <String>{};
+    for (final element in anchor.descendants.whereType<XmlElement>()) {
+      if (element.name.local != 'blip') continue;
+      final relationshipId = _relationshipAttribute(element, 'embed');
+      if (relationshipId == null || relationshipId.isEmpty) {
+        warnings.add(
+          'Drawing anchor ใน $drawingPartName ของ Worksheet "$worksheetName" มี blip ที่ไม่มี r:embed; media provenance คงเป็น unknown',
+        );
+        continue;
+      }
+      relationshipIds.add(relationshipId);
+    }
+
+    final mediaParts = <String>[];
+    for (final relationshipId in relationshipIds) {
+      final mediaPart = imageRelationships[relationshipId];
+      if (mediaPart == null) {
+        warnings.add(
+          'Drawing anchor ใน $drawingPartName ของ Worksheet "$worksheetName" อ้าง image relationship "$relationshipId" ที่ไม่สามารถยืนยันเป็น package media part ได้',
+        );
+        continue;
+      }
+      if (!mediaParts.contains(mediaPart)) mediaParts.add(mediaPart);
+    }
+    return List.unmodifiable(mediaParts);
+  }
+
+  String? _relationshipAttribute(XmlElement element, String localName) {
+    for (final attribute in element.attributes) {
+      if (attribute.name.local == localName &&
+          attribute.name.namespaceUri == _relationshipNamespace) {
+        return attribute.value;
+      }
+    }
+    return null;
   }
 
   (int, int)? _readDrawingMarker(XmlElement anchor, String markerName) {
@@ -1417,15 +1554,8 @@ class XlsxWorkbookMetadataReader {
     return result;
   }
 
-  String? _relationshipId(XmlElement sheet) {
-    for (final attribute in sheet.attributes) {
-      if (attribute.name.local == 'id' &&
-          attribute.name.namespaceUri == _relationshipNamespace) {
-        return attribute.value;
-      }
-    }
-    return null;
-  }
+  String? _relationshipId(XmlElement sheet) =>
+      _relationshipAttribute(sheet, 'id');
 
   String _resolveWorksheetTarget(String target) {
     final source = target.startsWith('/')
