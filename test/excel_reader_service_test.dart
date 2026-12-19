@@ -247,7 +247,7 @@ void main() {
           '</Relationships>',
       'xl/styles.xml':
           '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-          '<numFmts count="7">'
+          '<numFmts count="9">'
           '<numFmt numFmtId="164" formatCode="h:mm AM/PM"/>'
           '<numFmt numFmtId="165" formatCode="mm:ss.0"/>'
           '<numFmt numFmtId="166" formatCode="[h]:mm:ss"/>'
@@ -255,8 +255,10 @@ void main() {
           '<numFmt numFmtId="168" formatCode="0 &quot;AM/PM;h:mm&quot;"/>'
           '<numFmt numFmtId="169" formatCode="yyyy-mm-dd &quot;h:mm&quot;"/>'
           '<numFmt numFmtId="170" formatCode="0 &quot;h:mm"/>'
+          '<numFmt numFmtId="171" formatCode="0;0;h:mm"/>'
+          '<numFmt numFmtId="172" formatCode="[>=1]h:mm;0"/>'
           '</numFmts>'
-          '<cellXfs count="11">'
+          '<cellXfs count="13">'
           '<xf numFmtId="0"/>'
           '<xf numFmtId="164"/>'
           '<xf numFmtId="165"/>'
@@ -268,6 +270,8 @@ void main() {
           '<xf numFmtId="168"/>'
           '<xf numFmtId="169"/>'
           '<xf numFmtId="170"/>'
+          '<xf numFmtId="171"/>'
+          '<xf numFmtId="172"/>'
           '</cellXfs></styleSheet>',
       'xl/worksheets/sheet1.xml':
           '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -285,6 +289,10 @@ void main() {
           '<c r="K1" s="10"><f>1/2</f><v>0.5</v></c>'
           '<c r="L1" s="invalid"><f>1/2</f><v>0.5</v></c>'
           '<c r="M1" s="0"><f>0/0</f><v>NaN</v></c>'
+          '<c r="N1" s="11"><f>11/2</f><v>5.5</v></c>'
+          '<c r="O1" s="11"><f>0</f><v>0</v></c>'
+          '<c r="P1" s="11"><f>-11/2</f><v>-5.5</v></c>'
+          '<c r="Q1" s="12"><f>3/2</f><v>1.5</v></c>'
           '</row></sheetData></worksheet>',
     };
 
@@ -327,6 +335,14 @@ void main() {
     expect(formulas['L1']!.cachedValue, isNull);
     expect(formulas['M1']!.numberFormatKind, XlsxNumberFormatKind.number);
     expect(formulas['M1']!.cachedValue, isNull);
+    expect(formulas['N1']!.numberFormatKind, XlsxNumberFormatKind.number);
+    expect(formulas['N1']!.cachedValue, 5.5);
+    expect(formulas['O1']!.numberFormatKind, XlsxNumberFormatKind.time);
+    expect(formulas['O1']!.cachedValue, Duration.zero);
+    expect(formulas['P1']!.numberFormatKind, XlsxNumberFormatKind.number);
+    expect(formulas['P1']!.cachedValue, -5.5);
+    expect(formulas['Q1']!.numberFormatKind, XlsxNumberFormatKind.unknown);
+    expect(formulas['Q1']!.cachedValue, isNull);
     expect(
       result.warnings,
       contains(contains('numeric cache ที่ไม่ finite')),
@@ -427,6 +443,7 @@ void main() {
           '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
           '<sheetData><row r="1">'
           '<c r="A1" t="d"><f>TODAY()</f><v>2026-12-01T07:30:00</v></c>'
+          '<c r="B1" t="d"><f>DATE(2026,2,30)</f><v>2026-02-30</v></c>'
           '</row></sheetData></worksheet>',
     };
 
@@ -436,6 +453,13 @@ void main() {
     expect(formula.cellType, 'd');
     expect(formula.cachedValue, DateTime.utc(2026, 12, 1, 7, 30));
     expect(formula.numberFormatKind, XlsxNumberFormatKind.unknown);
+    final invalidFormula =
+        result.worksheets['Roster']!.formulaCellsByA1['B1']!;
+    expect(invalidFormula.cachedValue, isNull);
+    expect(
+      result.warnings,
+      contains(contains('ISO date cache ที่ไม่ถูกต้อง')),
+    );
   });
 
   test('does not use numeric formula cache when number-format metadata is missing', () {
