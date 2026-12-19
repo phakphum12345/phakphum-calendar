@@ -45,13 +45,14 @@ void main() {
       targetScheduleId: 'schedule-organization-department',
       targetScheduleRevision: 'revision-organization-department',
       sectionContexts: {
-        contextId: GridRosterSectionContext(
-          id: contextId,
+        contextId: GridRosterSectionContext.forSection(
+          section: section,
+          sourceRevisionFingerprint: 'source-organization-department',
           employeeIds: {
             'employee-local-collision',
             'employee-organization-mapped',
           },
-          shiftTemplateIds: const {},
+          shiftTemplates: const [],
           calendarSystem: GridRosterCalendarSystem.gregorian,
           timeZone: 'Asia/Bangkok',
           departmentId: 'organization-department-uuid',
@@ -290,10 +291,11 @@ void main() {
       targetScheduleId: 'schedule-1',
       targetScheduleRevision: 'revision-7',
       sectionContexts: {
-        contextId: GridRosterSectionContext(
-          id: contextId,
+        contextId: GridRosterSectionContext.forSection(
+          section: section,
+          sourceRevisionFingerprint: 'source-context',
           employeeIds: {'someone-else'},
-          shiftTemplateIds: {},
+          shiftTemplates: const [],
           calendarSystem: GridRosterCalendarSystem.thaiBuddhist,
           timeZone: 'Asia/Bangkok',
         ),
@@ -438,17 +440,19 @@ void main() {
       targetScheduleId: 'schedule-contexts',
       targetScheduleRevision: 'revision-contexts',
       sectionContexts: {
-        firstContextId: GridRosterSectionContext(
-          id: firstContextId,
+        firstContextId: GridRosterSectionContext.forSection(
+          section: firstSection,
+          sourceRevisionFingerprint: 'sha256:two-contexts',
           employeeIds: {'employee-1'},
-          shiftTemplateIds: {'shift-day'},
+          shiftTemplates: const [dayTemplate],
           calendarSystem: GridRosterCalendarSystem.gregorian,
           timeZone: 'Asia/Bangkok',
         ),
-        secondContextId: GridRosterSectionContext(
-          id: secondContextId,
+        secondContextId: GridRosterSectionContext.forSection(
+          section: secondSection,
+          sourceRevisionFingerprint: 'sha256:two-contexts',
           employeeIds: {'employee-1'},
-          shiftTemplateIds: {'shift-night'},
+          shiftTemplates: const [nightTemplate],
           calendarSystem: GridRosterCalendarSystem.thaiBuddhist,
           timeZone: 'Asia/Bangkok',
         ),
@@ -460,6 +464,136 @@ void main() {
     expect(session.sections[1].assignments.single.shiftRule.templateId, 'shift-night');
     expect(session.sections[0].assignments.single.contextId, firstContextId);
     expect(session.sections[1].assignments.single.contextId, secondContextId);
+  });
+
+  test('stale source revision fails closed without reusing employee context', () {
+    final report = _report();
+    final section = report.sections.single;
+    final contextId = GridRosterSectionContext.idFor(section);
+    final staleContext = GridRosterSectionContext.forSection(
+      section: section,
+      sourceRevisionFingerprint: 'sha256:old-source',
+      employeeIds: {'employee-1'},
+      shiftTemplates: const [],
+      calendarSystem: GridRosterCalendarSystem.gregorian,
+      timeZone: 'Asia/Bangkok',
+    );
+    final session = builder.build(
+      report: report,
+      employees: [_employee],
+      shiftTemplates: const [],
+      sourceFingerprint: 'sha256:new-source',
+      targetScheduleId: 'schedule-source-revision',
+      targetScheduleRevision: 'revision-source-revision',
+      sectionContexts: {contextId: staleContext},
+    );
+    expect(session.sections.single.contextConfigured, isFalse);
+    expect(session.sections.single.context, isNull);
+    expect(session.assignments.single.identity.candidates, isEmpty);
+    expect(session.assignments.single.sectionBlocked, isTrue);
+  });
+
+  test('changed pay or timing invalidates a selected shift-rule fingerprint', () {
+    final section = MonthlyRosterSection(
+      title: 'Pay-sensitive roster',
+      headerRowIndex: 0,
+      startDate: DateTime(2026, 11, 1),
+      endDate: DateTime(2026, 11, 30),
+      assignments: [
+        MonthlyRosterAssignment(
+          sectionTitle: 'Pay-sensitive roster',
+          rowLabel: 'GEN',
+          rowIndex: 1,
+          workerName: 'สมชาย ใจดี',
+          date: DateTime(2026, 11, 1),
+          sourceCell: 'B2',
+        ),
+      ],
+    );
+    const reviewedRule = ShiftTemplate(
+      id: 'rule-gen',
+      code: 'GEN',
+      name: 'GEN Day',
+      shortName: 'GEN',
+      startTime: Duration(hours: 8),
+      endTime: Duration(hours: 16),
+      color: 0xff123456,
+      workingHours: 8,
+      rate: 500,
+      location: 'Clinic A',
+    );
+    final changedRule = reviewedRule.copyWith(
+      startTime: const Duration(hours: 9),
+      rate: 650,
+      location: 'Clinic B',
+    );
+    final contextId = GridRosterSectionContext.idFor(section);
+    final context = GridRosterSectionContext.forSection(
+      section: section,
+      sourceRevisionFingerprint: 'sha256:rule-source',
+      employeeIds: {'employee-1'},
+      shiftTemplates: const [reviewedRule],
+      calendarSystem: GridRosterCalendarSystem.gregorian,
+      timeZone: 'Asia/Bangkok',
+    );
+    final session = builder.build(
+      report: MonthlyRosterParseReport(sections: [section], warnings: const []),
+      employees: [_employee],
+      shiftTemplates: [changedRule],
+      sourceFingerprint: 'sha256:rule-source',
+      targetScheduleId: 'schedule-rule-revision',
+      targetScheduleRevision: 'revision-rule-revision',
+      sectionContexts: {contextId: context},
+    );
+    expect(session.sections.single.contextConfigured, isFalse);
+    expect(session.assignments.single.shiftRule.templateId, isNull);
+    expect(session.assignments.single.sectionBlocked, isTrue);
+    expect(
+      GridRosterSectionContext.fingerprintShiftRules([reviewedRule]),
+      isNot(GridRosterSectionContext.fingerprintShiftRules([changedRule])),
+    );
+  });
+
+  test('date scope rejects assignments outside the discovered section range', () {
+    final section = MonthlyRosterSection(
+      title: 'Range mismatch',
+      headerRowIndex: 0,
+      startDate: DateTime(2026, 11, 1),
+      endDate: DateTime(2026, 11, 30),
+      assignments: [
+        MonthlyRosterAssignment(
+          sectionTitle: 'Range mismatch',
+          rowLabel: 'GEN',
+          rowIndex: 1,
+          workerName: 'สมชาย ใจดี',
+          date: DateTime(2026, 12, 1),
+          sourceCell: 'B2',
+        ),
+      ],
+    );
+    final contextId = GridRosterSectionContext.idFor(section);
+    final context = GridRosterSectionContext.forSection(
+      section: section,
+      sourceRevisionFingerprint: 'sha256:range-source',
+      employeeIds: {'employee-1'},
+      shiftTemplates: const [],
+      calendarSystem: GridRosterCalendarSystem.gregorian,
+      timeZone: 'Asia/Bangkok',
+    );
+    final session = builder.build(
+      report: MonthlyRosterParseReport(sections: [section], warnings: const []),
+      employees: [_employee],
+      shiftTemplates: const [],
+      sourceFingerprint: 'sha256:range-source',
+      targetScheduleId: 'schedule-range',
+      targetScheduleRevision: 'revision-range',
+      sectionContexts: {contextId: context},
+    );
+    expect(context.dateScopeStart, isNull);
+    expect(context.dateScopeEnd, isNull);
+    expect(session.sections.single.contextConfigured, isFalse);
+    expect(session.assignments.single.identity.candidates, isEmpty);
+    expect(session.assignments.single.sectionBlocked, isTrue);
   });
 
   test('preserves explicit isolation when every section context is unconfigured', () {
