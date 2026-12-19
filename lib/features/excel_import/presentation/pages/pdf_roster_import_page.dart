@@ -58,6 +58,7 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
   List<TextEditingController> _textControllers = const [];
   List<String?> _pageErrors = const [];
   List<PdfRosterPageExtractionMethod> _pageExtractionMethods = const [];
+  List<String> _textLayerWarnings = const [];
   bool _working = false;
   String? _error;
 
@@ -187,6 +188,7 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
         ];
         _pageErrors = errors;
         _pageExtractionMethods = methods;
+        _textLayerWarnings = textLayer?.warnings ?? const [];
       });
     } on Object catch (error) {
       if (!mounted) return;
@@ -262,8 +264,9 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'ระบบจะแยก PDF เป็นหน้า ๆ และ OCR ทีละหน้า '
-                    'ไม่รวมข้อความหรือพิกัดข้ามหน้า ตรวจแก้ข้อความได้ก่อนส่งเข้าหน้าตรวจสอบ',
+                    'ระบบจะอ่านข้อความและพิกัดจาก PDF text layer ก่อน '
+                    'และใช้ OCR จากภาพเป็น fallback สำหรับหน้าที่เป็น scan หรืออ่าน text layer ไม่ได้ '
+                    'แยกผลตามหน้าและให้ตรวจแก้ก่อนส่งเข้าหน้าตรวจสอบ',
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
@@ -276,6 +279,13 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
                         : const Icon(Icons.picture_as_pdf_outlined),
                     label: Text(_working ? 'กำลังอ่านข้อความ PDF และ OCR fallback…' : 'เลือกไฟล์ PDF'),
                   ),
+                  if (_textLayerWarnings.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _textLayerWarnings.take(3).join(' • '),
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
+                  ],
                   if (_error != null) ...[
                     const SizedBox(height: 8),
                     Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -347,7 +357,7 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
                                     child: Text(
                                       '${_pageErrors[index]} • สามารถแก้ไขข้อความเองได้',
                                       style: TextStyle(
-                                        color: Theme.of(context).colorScheme.error,
+                                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                                       ),
                                     ),
                                   ),
@@ -355,7 +365,7 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
                                   const Padding(
                                     padding: EdgeInsets.only(top: 6),
                                     child: Text(
-                                      'ข้อความถูกแก้ไขแล้ว: ระบบจะไม่นำพิกัด OCR เดิมของหน้านี้ไปใช้',
+                                      'ข้อความถูกแก้ไขแล้ว: ระบบจะไม่นำพิกัด PDF/OCR เดิมของหน้านี้ไปใช้',
                                     ),
                                   ),
                               ],
