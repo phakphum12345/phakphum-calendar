@@ -36,34 +36,14 @@ class SmartRosterAnalyzeGenerator {
     required Iterable<Shift> monthlyShifts,
   }) {
     final monthly = monthlyShifts.toList(growable: false);
-    final monthlyByLogicalCell = <String, List<Shift>>{};
-    for (final shift in monthly) {
-      if (shift.cell.trim().isEmpty || shift.sheetTitle.trim().isEmpty) {
-        continue;
-      }
-      monthlyByLogicalCell
-          .putIfAbsent(_logicalCellKey(shift), () => <Shift>[])
-          .add(shift);
-    }
-
-    // The legacy parser may omit spreadsheet/sheet IDs while the monthly
-    // parser supplies synthetic local source IDs. Treat the same worksheet
-    // cell as one source only when its date, worker and shift code also agree.
-    // This prevents a mixed-parser local import from persisting one assignment
-    // twice without collapsing genuinely distinct shifts in the same day.
-    final legacy = legacyShifts.where((shift) {
-      final candidates = monthlyByLogicalCell[_logicalCellKey(shift)];
-      if (candidates == null) return true;
-      return !candidates.any(
-        (candidate) =>
-            _dayWorkerKey(candidate) == _dayWorkerKey(shift) &&
-            _normalize(candidate.code) == _normalize(shift.code),
-      );
-    }).toList(growable: false);
-
+    final legacy = legacyShifts.toList(growable: false);
     final mergedBySource = <String, Shift>{};
+    final legacyByLogicalCell = <String, Shift>{};
     for (final shift in legacy) {
       mergedBySource.putIfAbsent(shift.sourceIdentityKey, () => shift);
+      if (shift.cell.trim().isNotEmpty && shift.sheetTitle.trim().isNotEmpty) {
+        legacyByLogicalCell.putIfAbsent(_logicalCellKey(shift), () => shift);
+      }
     }
 
     final recovered = <Shift>[];
@@ -77,6 +57,25 @@ class SmartRosterAnalyzeGenerator {
 
     for (final candidate in monthly) {
       if (mergedBySource.containsKey(candidate.sourceIdentityKey)) continue;
+
+      // The legacy parser may omit spreadsheet/sheet IDs while the monthly
+      // parser supplies synthetic local source IDs. Prefer the monthly record
+      // (which carries source coordinates) for the same worksheet cell only
+      // when date, worker and shift code agree. It is a provenance upgrade,
+      // not a recovered second assignment.
+      if (candidate.cell.trim().isNotEmpty &&
+          candidate.sheetTitle.trim().isNotEmpty) {
+        final logicalCellKey = _logicalCellKey(candidate);
+        final existingAtCell = legacyByLogicalCell[logicalCellKey];
+        if (existingAtCell != null &&
+            _dayWorkerKey(existingAtCell) == _dayWorkerKey(candidate) &&
+            _normalize(existingAtCell.code) == _normalize(candidate.code)) {
+          mergedBySource.remove(existingAtCell.sourceIdentityKey);
+          mergedBySource[candidate.sourceIdentityKey] = candidate;
+          legacyByLogicalCell[logicalCellKey] = candidate;
+          continue;
+        }
+      }
 
       final sameDayWorker =
           legacyByDayAndWorker[_dayWorkerKey(candidate)] ?? const <Shift>[];
