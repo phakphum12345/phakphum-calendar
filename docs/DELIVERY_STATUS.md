@@ -74,3 +74,62 @@ application delivery gate.
 Android, iOS, and Linux artifacts are already built by independent workflows;
 they remain optional evidence. Making any one a required gate requires an
 explicit policy change and isolated verification. macOS has an active optional unsigned/ad-hoc artifact workflow; this does not establish production signing, notarization or public-release readiness.
+
+
+## Live CI/CD reconciliation — 2026-12-19
+
+- Verified `main` HEAD: `cf1dd180a72fa15e58616f2ff7f1a8a1b9afc664`.
+- Active PR #415 head: `dd8cc885b60cc84b8cae6624731423e93184d4dd`; open, not merged.
+- Exact-head successes observed: DISKPATH Manifest Validation, Dart Format Baseline Audit, Dependency Security, Linux and Web.
+- Android release build failed because Maven Central returned HTTP 429 while Gradle resolved Kotlin artifacts. The failed job was retried; retry outcome is not yet established in this checkpoint.
+- Pull Request Gate failed after detecting Android failure. It must be rerun/re-evaluated after Android retry and all remaining core workflows finish.
+- Windows, iOS, macOS, Auto Detect CI and Cross-platform Runtime were in progress at the initial checkpoint. Fetch exact-head status again; no pass is implied here.
+- PR #415 has no review submissions or inline review threads in the inspected state. Review approval remains outstanding if required by repository policy.
+- This document distinguishes CI evidence from public Pages deployment, deployed Laravel readiness, live Google Calendar read/write/read-back, real notification delivery, signed installation and production acceptance. None of those external acceptances are inferred from PR CI.
+
+
+### PR #415 exact-head correction — 2026-12-19 12:20 ICT
+
+- Latest observed PR head: `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22` (base `cf1dd180a72fa15e58616f2ff7f1a8a1b9afc664`), open and mergeable.
+- The prior head `dd8cc885...` had two actionable CI observations: Android Gradle dependency resolution received Maven Central HTTP 429; Linux PDFium integration test failed at line 53 because `firstWhere` found no fragment. The current test source now uses `reduce` to locate top/bottom fragments, but no completed exact-current-head test result is available yet.
+- Exact-current-head workflow runs were reported as `action_required`. They are unresolved; do not call them pending/in-progress or PASS. The old Android rerun attempt was cancelled and does not validate the new head.
+- PR #415 still has no recorded review submissions/inline threads in the latest inspection. No merge has occurred.
+
+
+## Live workstream register and RI-02 audit — 2026-12-19
+
+- Active PRs: #415 (RI-05/06 implementation) and #416 (RI-02/03/04 specs + protocol + index/delivery reconciliation). Both remain open and unmerged at this checkpoint.
+- Master tracker: #358. Workstream issues: #417 RI-02, #418 RI-03, #419 RI-04, #420 RI-05/06, #421 RI-07/CFG, #422 SCH, #423 CAL, #424 TXN/PAY, #425 API/SEC/ORG, #426 NOTIF/AI/UX, #427 OPS/REL.
+- RI-02 read-only audit on main `cf1dd180...`: existing code captures worksheet visibility, hidden row/column indexes, formula/cache metadata, cell types, defined names, drawing-anchor summaries and comment/note locations. The reader derives merged-cell anchor flags from the `excel` package's `spannedItems`; first-class merge-range inventory is not exposed by the inspected WorksheetInfo metadata model. Full raw OOXML values/styles for all cell types and drawing payload retention remain unproven.
+- Resource-boundary concern: `XlsxWorkbookMetadataReader.read` calls `ZipDecoder().decodeBytes(bytes)` before applying per-entry/total metadata limits. The input file is capped at 15 MB in the Excel reader, but the inspected path does not establish a decompressed-size cap before archive decoding. Requires a focused security audit and regression tests before claiming archive-bomb resistance.
+- These audit notes are not yet code changes and do not establish a confirmed exploitable vulnerability; validate the archive library behavior and all parser layers before remediation design.
+
+
+### Exact-head delivery snapshot — 2026-12-19 12:40 ICT
+
+- PR #415 head `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`: Actions runs are `action_required` with no jobs; not a pass. Earlier head failures were Maven Central HTTP 429 for Android Gradle dependencies and a Linux PDFium integration test empty-fragment assumption. Current head needs valid workflow activation and review.
+- PR #416 head `084f3beb822f789c1850f8ab3987f707a172cac7`: Dependency Security and Xcode retry helper passed; Auto Detect CI and Cross-platform Runtime queued. Review not yet recorded.
+- PR #428 head `62f41a02dca4c90cc47ea146886592dd3b3674e5`: workflows queued/pending after the latest test correction; no exact-head test result yet. Review not yet recorded.
+- These are PR validation snapshots only. They do not establish deployment, production Laravel, live Google Calendar, actual notifications, signed installation or original-source acceptance.
+
+
+### E2E PR validation checkpoint — 2026-12-19
+
+The following is an exact-head CI/review snapshot, not a release acceptance statement:
+
+| PR | Exact head | CI / review observation | Delivery state |
+|---|---|---|---|
+| #415 | `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22` | Workflow runs `action_required` with no jobs; no current review | Blocked before test execution |
+| #416 | `0bdeda236dad73ba350a5be740b8a544d7ea67fd` | Prior exact-head CI successes observed; no review | Awaiting review |
+| #428 | `0c66fbbac44f0afdacf80f1be065b10e229f4cbc` | Exact-head CI matrix observed successful; no review | Awaiting review |
+| #430 | `9269d920449d6cce6179710a89110d54b03a890c` | Checks queued/pending; no review | Validation in progress |
+| #431 | `f71f9ba0ba1407379004aa0aa79e1e57b1b4490d` | Reparse report now retains sheet summaries; regression added; checks queued/pending; old review is not current-head approval | Validation in progress |
+| #433 | `97c2fe2f6d7858230cb814b6c8c7de93cd381f3e` | Laravel/platform checks and Composer security-refresh workflow queued | Dependency/security validation pending |
+| #434 | `84aa24f10b36baa8126c9bb2d71c5d7bec56e0e1` | Dialog lifecycle and lazy-list tests corrected; checks queued/pending | Validation in progress |
+| #435 | `dd88349aea12cb969d81177d0e47b3fec341a791` | Department UUID mapping and candidate filter; Android/Windows/Gate in progress; prior review is COMMENTED on an older head | Validation in progress |
+| #436 | `f32c1db728b27ae6923d4f559ddbb9c55b97e30d` | Stacked department-aware Section UI; all checks queued; no review yet | Validation pending |
+
+- PR #429 and #432 are closed as superseded, not merged. Their intended client-only/local-namespace changes are superseded by the #435/#436 department identity and UI chain.
+- The organization UI/backend PRs are stacked. Before merge, update each child branch to include the latest accepted parent SHA and rerun exact-head checks. The #435 base currently references an older #434 head; this is a known integration task.
+- PR #433's Composer advisory resolution is performed through Composer's solver in a one-time CI workflow. It remains unverified until the job completes, a generated lockfile is read back, and the normal Laravel/security workflows pass. No lockfile hashes are edited manually.
+- No PR in this snapshot is merged. CI does not establish Pages publication, production Laravel readiness, live OAuth/Calendar write/read-back, actual push notification delivery, signed/notarized release, or clean-device installation.

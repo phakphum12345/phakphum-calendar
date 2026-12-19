@@ -1,8 +1,22 @@
-# Master Work Index — live baseline 2026-12-19 (05:17 ICT)
+# Master Work Index
 
-> **Live repository snapshot (verified 2026-12-19, Asia/Bangkok):** production `main` is `aad758309326a3d4abf9c94a86073300972f123e`. PR #401 and PR #403 are merged. The current open PRs are **#402**, **#405**, and **#406**, all targeting `main` from this exact base. PR #406 is this live-index documentation refresh itself; it is included in the inventory to keep the snapshot complete. PR #402 is the guest personal file import path; PR #405 is RI-01b selectable mixed-region review. Their latest heads and exact-head CI snapshots are recorded below. No PR is approved for merge until all required checks and review findings pass on its current immutable head. Issue #358 remains the master E2E tracker. Older dated checkpoints below are historical evidence only and must not override this live baseline.
+## Live reconciliation checkpoint — 2026-12-19 (updated 12:40 ICT)
 
-## Repository inventory — verified 2026-12-19
+> This checkpoint supersedes older inventory snapshots below where they conflict. Historical entries are retained as history, not current status.
+
+- Verified production branch: `main`; exact HEAD: `cf1dd180a72fa15e58616f2ff7f1a8a1b9afc664`.
+- Active PRs at the latest reconciliation: [#415 — PDF text-layer geometry with OCR fallback](https://github.com/phakphum12345/phakphum-calendar/pull/415) (head `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`), [#416 — RI-02/03/04 specifications and protocol](https://github.com/phakphum12345/phakphum-calendar/pull/416) (head `084f3beb822f789c1850f8ab3987f707a172cac7`), and [#428 — exact merged-range inventory](https://github.com/phakphum12345/phakphum-calendar/pull/428) (head `62f41a02dca4c90cc47ea146886592dd3b3674e5`). All target `main`; none is marked merged in this checkpoint.
+- PR #415 has no submitted reviews and no inline review threads in the latest inspection. Do not infer approval from the absence of review threads.
+- PR #415 at head `c41a01f...`: workflow runs currently report `action_required` with no jobs; this is not a pass and requires workflow activation/approval through the repository's Actions controls. Prior-head failures included Android Maven Central HTTP 429 and Linux PDFium integration test `firstWhere` on an empty fragment list. PR #416 at head `084f3beb...`: Dependency Security and Retry unstarted Xcode jobs passed; Auto Detect CI and Cross-platform Runtime remain queued. PR #428 at head `62f41a...`: exact-head workflows have just been re-triggered and are queued/pending; no test pass is claimed. Fetch each exact head again before any merge decision.
+- Live work register at this checkpoint: open PRs #415 (RI-05/06), #416 (specifications/protocol/docs) and #428 (RI-02 merged-range inventory); master tracker #358; workstream Issues #417–#427 cover RI-02, RI-03, RI-04, RI-05/06, RI-07/CFG, SCH, CAL, TXN/PAY, API/SEC/ORG, NOTIF/AI/UX and OPS/REL respectively. Re-run inventory before every subsequent scope/status update.
+- `DELIVERY_STATUS.md` previously carried a 2026-12-10 historical banner and old references. This checkpoint is the current evidence snapshot; older sections remain historical.
+- RI-02/03/04 detailed acceptance specifications and the one-pass completion protocol are introduced alongside this checkpoint. Their existence does not imply implementation acceptance.
+- Status vocabulary: IMPLEMENTED (code exists), TESTED (named tests passed on exact SHA), CI-PASS (required exact-head workflows passed), REVIEWED (review gate satisfied), MERGED (verified on main), LIVE-ACCEPTED (real account/provider/device/production evidence). Never collapse these states.
+
+
+> **Historical repository snapshot (verified 2026-12-19, Asia/Bangkok):** production `main` is `aad758309326a3d4abf9c94a86073300972f123e`. PR #401 and PR #403 are merged. The current open PRs are **#402**, **#405**, and **#406**, all targeting `main` from this exact base. PR #406 is this live-index documentation refresh itself; it is included in the inventory to keep the snapshot complete. PR #402 is the guest personal file import path; PR #405 is RI-01b selectable mixed-region review. Their latest heads and exact-head CI snapshots are recorded below. No PR is approved for merge until all required checks and review findings pass on its current immutable head. Issue #358 remains the master E2E tracker. Older dated checkpoints below are historical evidence only and must not override this live baseline.
+
+## Historical repository inventory — verified 2026-12-19 (superseded by the live checkpoint above)
 
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
 - Verified production `main` SHA: `aad758309326a3d4abf9c94a86073300972f123e`.
@@ -733,3 +747,58 @@ These items were previously identified in repository audit documentation and sho
 - A successful Pages deployment does not imply shared-backend mode; record the exact published mode and deployed SHA.
 - Generated/de-identified fixtures do not replace the original workbook or prove all source OOXML fidelity.
 - No local canonical Schedule data, production secrets or backend deployment configuration were changed in this checkpoint.
+
+
+### PR #415 follow-up observation — 2026-12-19 12:20 ICT
+
+- PR #415 advanced after the earlier checkpoint. Current head is `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`; base remains `cf1dd180a72fa15e58616f2ff7f1a8a1b9afc664`; PR remains open and mergeable.
+- The earlier exact head `dd8cc885...` had a Linux PDFium integration failure at `integration_test/pdf_roster_text_layer_integration_test.dart:53`: the test used `firstWhere` and threw `Bad state: No element` because the generated PDF yielded no fragments. The Android failure on that earlier head was Maven Central HTTP 429 while resolving Kotlin/Gradle dependencies.
+- The current `c41a01f...` source test has replaced the brittle `firstWhere` lookup with topmost/bottommost reductions, but this is not yet validated by a completed current-head workflow. Current-head workflow records returned `action_required`; treat them as unresolved, not running or passing. Re-evaluate activation and rerun the exact current head before merge.
+- No review submissions or inline threads were present at the latest inspection. Review state remains unapproved/unverified.
+
+
+### Workstream issue register — 2026-12-19
+
+- #358 is the master E2E tracker.
+- #417 RI-02 Native source fidelity; #418 RI-03 Context semantics; #419 RI-04 Review UX; #420 RI-05/06 PDF/OCR/revision; #421 RI-07/CFG template governance; #422 SCH Schedule; #423 CAL Google Calendar; #424 TXN/PAY; #425 API/SEC/ORG; #426 NOTIF/AI/UX; #427 OPS/REL.
+- PR #416 carries the RI-02/03/04 acceptance specifications, one-pass protocol and documentation reconciliation. PR #415 remains the active RI-05/06 implementation PR. Neither PR is marked merged in this checkpoint.
+
+### RI-02 source audit — main SHA cf1dd180a72fa15e58616f2ff7f1a8a1b9afc664
+
+- Existing OOXML reader already records sheet visibility, hidden rows/columns, formula cache metadata, cell type, workbook date system, defined names, drawing-anchor summaries and privacy-preserving comment/note locations. Do not reimplement these features without checking the current tests.
+- Excel reader uses the `excel` package's `spannedItems` to expand merged cells into per-cell merged/anchor flags; a first-class immutable source merge-range inventory is not exposed in `WorksheetInfo`/workbook metadata. Validate whether downstream provenance retains exact range endpoints before claiming merge-range fidelity.
+- Formula metadata currently retains formula text and a parsed cached value; ordinary cells are normalized through the package model. Full raw OOXML value/style/number-format preservation for all cell types is not established by these two files alone.
+- Drawing anchors are summarized as geometry/object kinds; drawing payloads and media bytes are not surfaced as a durable source artifact in this model. This is inventory evidence, not image-based shift inference.
+- Metadata extraction limits are applied after `ZipDecoder().decodeBytes(bytes)` has decoded the archive. A decompression/resource-boundary audit is required; do not claim ZIP-bomb protection from the post-decode metadata byte limits alone.
+- These are audit gaps requiring focused regression/source-derived fixtures; they are not yet confirmed production vulnerabilities or proof that other layers do not preserve the data.
+
+
+### Latest execution snapshot — 2026-12-19 12:40 ICT
+
+- PR #415: head `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`; all listed workflow runs conclude `action_required` and have no jobs. No workflow result is a PASS. Available GitHub connector actions cannot approve these runs; inspect repository Actions UI for the required approval/activation.
+- PR #416: head `084f3beb822f789c1850f8ab3987f707a172cac7`; Dependency Security and Retry unstarted Xcode jobs passed; Auto Detect CI and Cross-platform Runtime are queued. No review submission is present.
+- PR #428: head `62f41a02dca4c90cc47ea146886592dd3b3674e5`; exact-head workflows are queued/pending. A pre-CI test review caught and corrected a `.single` assertion after the fixture was expanded to two merged ranges; the final head includes the corrected `.first` assertions. No test pass is claimed until exact-head CI completes.
+- All three PRs remain open and unmerged; review submissions have not yet been recorded.
+
+
+### E2E execution checkpoint — 2026-12-19 (PR queue reconciliation)
+
+This checkpoint supersedes the earlier 12:40 ICT snapshot for current PR heads. Historical SHA/status entries above are retained as history and must not be used as evidence for current heads.
+
+| PR | Workstream | Current head | Base | Latest observed state | Merge |
+|---|---|---|---|---|---|
+| #415 | RI-05/06 PDF + OCR | `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22` | `main` | `action_required`, no jobs | No |
+| #416 | E2E specs/protocol/docs | `0bdeda236dad73ba350a5be740b8a544d7ea67fd` | `main` | CI successes were observed; no review submission | No |
+| #428 | RI-02 merged-range source model | `0c66fbbac44f0afdacf80f1be065b10e229f4cbc` | `main` | Exact-head CI matrix previously returned success; no review submission | No |
+| #430 | RI-04 responsive/accessibility UI | `9269d920449d6cce6179710a89110d54b03a890c` | `main` | Exact-head jobs queued/pending at latest inspection | No |
+| #431 | RI-02 merged-range evidence through Review | `f71f9ba0ba1407379004aa0aa79e1e57b1b4490d` | #428 branch | Propagates `sheetSummaries` through every reconstructed Review report; adds orientation-reparse regression. Exact-head CI queued/pending; previous review was COMMENTED on an older SHA | No |
+| #433 | API/SEC/ORG department boundaries | `97c2fe2f6d7858230cb814b6c8c7de93cd381f3e` | `main` | Laravel and platform workflows queued; one-time Composer dependency-refresh job queued | No |
+| #434 | Organization department admin UI | `84aa24f10b36baa8126c9bb2d71c5d7bec56e0e1` | #433 branch | Dialog controller lifecycle and lazy-list widget-test fixes pushed; exact-head workflows queued/pending | No |
+| #435 | RI-03 organization department identity bridge | `dd88349aea12cb969d81177d0e47b3fec341a791` | #434 branch (base SHA is older than #434's latest head; reconcile before merge) | Analyzer test assertion corrected; Android/Windows/Gate in progress at latest inspection; old-head review COMMENTED | No |
+| #436 | RI-03 department-aware Section UI | `f32c1db728b27ae6923d4f559ddbb9c55b97e30d` | #435 branch | New PR; exact-head workflows queued; no review submission yet | No |
+
+- PR #429 and #432 were closed as superseded, not merged. #435 supersedes #429's local-only model with an organization UUID namespace; #436 supersedes #432's local-only UI by wiring the correct local/organization ID namespace into the normal Section context.
+- #431 addresses the old Codex review finding that merged-range worksheet summaries disappeared after date-axis/orientation reparse. The current regression verifies the merged range remains visible after reparse. A new independent review is requested on the current head.
+- #435's old review finding that the standard Grid page did not populate department scope is addressed by the stacked #436 UI branch. Do not claim the combined behavior is validated until #436 exact-head CI/review completes.
+- #433 Composer security findings are being resolved with Composer's dependency solver in CI; no `composer.lock` versions or hashes are edited manually. The refresh job has not yet completed.
+- No PR in this checkpoint has merged. No production deployment, live Calendar write/read-back, real notification delivery, signed release or live Laravel acceptance is inferred from PR CI.
