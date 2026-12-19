@@ -316,8 +316,16 @@ void main() {
         isTrue,
       );
 
+      final refreshedPreview =
+          (await service.prepareRestorePreview(encoded)
+                  as Success<ScheduleWorkspaceRestorePreview>)
+              .value;
+      expect(
+        refreshedPreview.items.single.status,
+        ScheduleWorkspaceRestoreStatus.alreadyDeleted,
+      );
       final retried = await service.restoreFromPreview(
-        preview,
+        refreshedPreview,
         confirmed: true,
       );
       final retryReport =
@@ -393,6 +401,41 @@ void main() {
       );
       final current = await destination.findById('same-id');
       expect((current as Success<Schedule?>).value!.name, 'Created later');
+    });
+
+    test('rejects a different existing deletion tombstone during preview', () async {
+      final source = SharedPreferencesScheduleRepository(
+        store: InMemoryScheduleKeyValueStore(),
+      );
+      await _deleteSchedule(source, 'retired-id');
+      final encoded = (await ScheduleWorkspaceBackupService(
+        repository: source,
+      ).exportWorkspace() as Success<String>).value;
+
+      final destination = SharedPreferencesScheduleRepository(
+        store: InMemoryScheduleKeyValueStore(),
+      );
+      await _saveNew(
+        destination,
+        canonicalScheduleFixture(id: 'retired-id', name: 'Different roster'),
+      );
+      final loaded = await destination.findById('retired-id');
+      final schedule = (loaded as Success<Schedule?>).value!;
+      final revision =
+          (destination as ScheduleRevisionSource).revisionForSnapshot(schedule)!;
+      final deleted = await (destination as ConditionalScheduleDeleter)
+          .deleteIfRevision(schedule.id, revision);
+      expect(deleted, isA<Success<void>>());
+
+      final preview = await ScheduleWorkspaceBackupService(
+        repository: destination,
+      ).prepareRestorePreview(encoded);
+      final value = (preview as Success<ScheduleWorkspaceRestorePreview>).value;
+      expect(value.canRestore, isFalse);
+      expect(
+        value.items.single.status,
+        ScheduleWorkspaceRestoreStatus.destinationDeleted,
+      );
     });
 
     test('does not export when the store cannot enumerate durable keys', () async {
