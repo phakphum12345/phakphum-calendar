@@ -1062,7 +1062,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `packages/ios_vision_ocr/ios/ios_vision_ocr.podspec` | 629 | `d7b0668f16f20a373e9a1dbbb527becbaf425c986d5b7260e72e528846f61710` |
 | `packages/ios_vision_ocr/lib/ios_vision_ocr.dart` | 1429 | `9c23ab1b840ac03f4ddbaa5b37d4ff125f62651b47c046ab60c03928d0992f97` |
 | `packages/ios_vision_ocr/pubspec.yaml` | 316 | `6bbf90948ffca32b2e9f8de5d01bd3d1351e3f551c6e81b569de37adba53a166` |
-| `pubspec.lock` | 32525 | `1ac6576672d7be1a9ab2e2b1cf56f249e1c78ffd41f182b52a2c98108c160382` |
+| `pubspec.lock` | 32749 | `594f8a0b62eb549843917a7f37b71b977ec2b0d58bb7550bce18c69771901833` |
 | `pubspec.yaml` | 5378 | `13ce24cd229708b391d5e8a8532ce97f370d0b09c2a7193e4bd59a112c5d19f4` |
 | `schemas/roster-knowledge-entry.schema.json` | 3636 | `88bbff8191f09a5d3074fb30f1538266d193e8f1595ba4871b4c18a0f84ed3ab` |
 | `scripts/ci/detect-change-scope.sh` | 943 | `04d1901549e8a1bfbbec30aad6ee48b2769305c4841422db85b430ad031c625c` |
