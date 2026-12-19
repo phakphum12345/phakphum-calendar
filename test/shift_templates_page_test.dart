@@ -4,6 +4,7 @@ import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/domain/repositories/shift_template_repository.dart';
 import 'package:phakphum_calendar/features/configuration/domain/configuration_sync_metadata.dart';
+import 'package:phakphum_calendar/features/configuration/infrastructure/configuration_document_api_client.dart';
 import 'package:phakphum_calendar/features/shift_templates/application/shift_template_controller.dart';
 import 'package:phakphum_calendar/features/shift_templates/presentation/shift_templates_page.dart';
 
@@ -96,6 +97,48 @@ void main() {
     expect(controller.lastUseRemoteChoice, isTrue);
   });
 
+  testWidgets('revision history requires confirmation before restoring an older version', (
+    tester,
+  ) async {
+    final controller = _FakeShiftTemplateController(
+      revisions: [
+        ConfigurationDocumentRevision(
+          version: 2,
+          schemaVersion: 1,
+          payload: {'templates': ['remote-template']},
+          actorUserId: 'owner-2',
+          createdAt: '2026-12-02T10:00:00Z',
+        ),
+        ConfigurationDocumentRevision(
+          version: 1,
+          schemaVersion: 1,
+          payload: {'templates': ['local-template']},
+          actorUserId: 'owner-1',
+          createdAt: '2026-12-01T10:00:00Z',
+        ),
+      ],
+    );
+    await _pumpPage(tester, controller);
+
+    await tester.tap(find.text('ประวัติเวอร์ชันและกู้คืน'));
+    await tester.pumpAndSettle();
+    expect(controller.revisionHistoryLoads, 1);
+    expect(find.text('เวอร์ชัน 2 · ปัจจุบัน'), findsOneWidget);
+    expect(find.textContaining('owner-1'), findsOneWidget);
+
+    await tester.tap(find.text('เวอร์ชัน 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('ยืนยันการกู้คืนเวอร์ชัน'), findsOneWidget);
+    expect(controller.revisionRestores, 0);
+    await tester.tap(find.text('ยืนยันกู้คืน'));
+    await tester.pumpAndSettle();
+
+    expect(controller.revisionRestores, 1);
+    expect(controller.restoredVersion, 1);
+    expect(controller.restoreWasExplicitlyApproved, isTrue);
+    expect(find.textContaining('สร้าง revision ใหม่'), findsOneWidget);
+  });
+
   testWidgets('ambiguous-write banner invokes read-only recovery action', (
     tester,
   ) async {
@@ -143,6 +186,7 @@ class _FakeShiftTemplateController extends ShiftTemplateController {
     List<ShiftTemplate> migrationCandidate = const [],
     ConfigurationSyncMetadata? syncMetadata,
     this.remoteSnapshot = const [],
+    this.revisions = const [],
   }) : templateValues = templates,
        migrationCandidateValues = migrationCandidate,
        syncMetadataValue = syncMetadata,
@@ -152,6 +196,11 @@ class _FakeShiftTemplateController extends ShiftTemplateController {
   final List<ShiftTemplate> migrationCandidateValues;
   final ConfigurationSyncMetadata? syncMetadataValue;
   final List<ShiftTemplate> remoteSnapshot;
+  final List<ConfigurationDocumentRevision> revisions;
+  int revisionHistoryLoads = 0;
+  int revisionRestores = 0;
+  int? restoredVersion;
+  bool? restoreWasExplicitlyApproved;
   int migrationCalls = 0;
   int remoteSnapshotLoads = 0;
   int conflictResolutions = 0;
@@ -170,6 +219,31 @@ class _FakeShiftTemplateController extends ShiftTemplateController {
 
   @override
   List<ShiftTemplate> get remoteConflictSnapshot => remoteSnapshot;
+
+  @override
+  bool get supportsRevisionHistory => true;
+
+  @override
+  List<ConfigurationDocumentRevision> get revisionHistory => revisions;
+
+  @override
+  Future<bool> loadRevisionHistory() async {
+    revisionHistoryLoads++;
+    notifyListeners();
+    return true;
+  }
+
+  @override
+  Future<bool> restoreRevision({
+    required int version,
+    required bool explicitlyApproved,
+  }) async {
+    revisionRestores++;
+    restoredVersion = version;
+    restoreWasExplicitlyApproved = explicitlyApproved;
+    notifyListeners();
+    return true;
+  }
 
   @override
   bool get loading => false;

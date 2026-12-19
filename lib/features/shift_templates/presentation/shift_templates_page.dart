@@ -46,6 +46,17 @@ class _ShiftTemplatesPageState extends State<ShiftTemplatesPage> {
         padding: const EdgeInsets.all(20),
         children: [
           Text(context.l10n.shiftTemplatesDescription),
+          if (controller.supportsRevisionHistory) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: controller.loading ? null : _viewRevisionHistory,
+                icon: const Icon(Icons.history),
+                label: const Text('ประวัติเวอร์ชันและกู้คืน'),
+              ),
+            ),
+          ],
           if (controller.migrationCandidate.isNotEmpty) ...[
             const SizedBox(height: 12),
             MaterialBanner(
@@ -318,6 +329,88 @@ class _ShiftTemplatesPageState extends State<ShiftTemplatesPage> {
                   ? 'ใช้ข้อมูลจากเซิร์ฟเวอร์แล้ว'
                   : 'บันทึกข้อมูลในเครื่องเป็นเวอร์ชันใหม่แล้ว'
               : controller.error ?? 'แก้ไข Conflict ไม่สำเร็จ',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _viewRevisionHistory() async {
+    final loaded = await controller.loadRevisionHistory();
+    if (!mounted) return;
+    if (!loaded) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(controller.error ?? 'โหลดประวัติเวอร์ชันไม่สำเร็จ')),
+      );
+      return;
+    }
+    final revisions = controller.revisionHistory;
+    if (revisions.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ยังไม่มีประวัติเวอร์ชันบนเซิร์ฟเวอร์')),
+      );
+      return;
+    }
+    final currentVersion = revisions
+        .map((revision) => revision.version)
+        .reduce((left, right) => left > right ? left : right);
+    final selectedVersion = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ประวัติการตั้งค่าเวร'),
+        content: SizedBox(
+          width: 560,
+          height: 380,
+          child: ListView.builder(
+            itemCount: revisions.length,
+            itemBuilder: (context, index) {
+              final revision = revisions[index];
+              final isCurrent = revision.version == currentVersion;
+              final templates = revision.payload['templates'];
+              final count = templates is List ? templates.length : 0;
+              return ListTile(
+                leading: CircleAvatar(child: Text('v${revision.version}')),
+                title: Text(isCurrent ? 'เวอร์ชัน ${revision.version} · ปัจจุบัน' : 'เวอร์ชัน ${revision.version}'),
+                subtitle: Text('แก้ไขโดยบัญชี ${revision.actorUserId} · ${revision.createdAt} · $count รายการ'),
+                trailing: isCurrent ? const Icon(Icons.check_circle_outline) : const Icon(Icons.restore),
+                onTap: isCurrent ? null : () => Navigator.pop(dialogContext, revision.version),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(context.l10n.cancel),
+          ),
+        ],
+      ),
+    );
+    if (selectedVersion == null || !mounted) return;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ยืนยันการกู้คืนเวอร์ชัน'),
+        content: Text(
+          'นำข้อมูลเวอร์ชัน $selectedVersion กลับมาใช้หรือไม่? ระบบจะบันทึกเป็นเวอร์ชันใหม่ด้วย CAS และเก็บประวัติเดิมไว้ทั้งหมด',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(context.l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('ยืนยันกู้คืน')),
+        ],
+      ),
+    );
+    if (approved != true || !mounted) return;
+    final restored = await controller.restoreRevision(
+      version: selectedVersion,
+      explicitlyApproved: true,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          restored
+              ? 'กู้คืนเวอร์ชัน $selectedVersion แล้ว โดยสร้าง revision ใหม่และเก็บประวัติเดิมไว้'
+              : controller.error ?? 'กู้คืนเวอร์ชันไม่สำเร็จ',
         ),
       ),
     );

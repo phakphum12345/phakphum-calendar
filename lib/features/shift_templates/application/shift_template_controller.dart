@@ -4,6 +4,7 @@ import '../../../core/result/result.dart';
 import '../../../domain/entities/shift_template.dart';
 import '../../../domain/repositories/shift_template_repository.dart';
 import '../../configuration/domain/configuration_sync_metadata.dart';
+import '../../configuration/infrastructure/configuration_document_api_client.dart';
 import '../infrastructure/backend_shift_template_repository.dart';
 
 /// Owns configurable shift-template state and persistence.
@@ -17,6 +18,7 @@ class ShiftTemplateController extends ChangeNotifier {
   List<ShiftTemplate> _migrationCandidate = const [];
   ConfigurationSyncMetadata? _syncMetadata;
   List<ShiftTemplate> _remoteConflictSnapshot = const [];
+  List<ConfigurationDocumentRevision> _revisionHistory = const [];
 
   List<ShiftTemplate> get templates => _templates;
 
@@ -29,6 +31,14 @@ class ShiftTemplateController extends ChangeNotifier {
   ConfigurationSyncMetadata? get syncMetadata => _syncMetadata;
 
   List<ShiftTemplate> get remoteConflictSnapshot => _remoteConflictSnapshot;
+
+  List<ConfigurationDocumentRevision> get revisionHistory => _revisionHistory;
+
+  bool get supportsRevisionHistory {
+    final backend = repository;
+    return backend is BackendShiftTemplateRepository &&
+        backend.api.isConfigured;
+  }
 
   /// Loads templates and creates the standard editable defaults once.
   Future<void> load() async {
@@ -142,6 +152,55 @@ class ShiftTemplateController extends ChangeNotifier {
         _loading = false;
         notifyListeners();
         await load();
+        return true;
+      case Failure<void>():
+        _error = result.message;
+        _syncMetadata = await backend.loadSyncMetadata();
+        _loading = false;
+        notifyListeners();
+        return false;
+    }
+  }
+
+  /// Loads immutable server revisions for inspection before a restore decision.
+  Future<bool> loadRevisionHistory() async {
+    final backend = repository;
+    if (backend is! BackendShiftTemplateRepository) return false;
+    _setLoading();
+    final result = await backend.loadRevisionHistory();
+    switch (result) {
+      case Success<List<ConfigurationDocumentRevision>>(value: final values):
+        _revisionHistory = List.unmodifiable(values);
+        _loading = false;
+        notifyListeners();
+        return true;
+      case Failure<List<ConfigurationDocumentRevision>>():
+        _error = result.message;
+        _loading = false;
+        notifyListeners();
+        return false;
+    }
+  }
+
+  /// Restores a selected revision only after the page presents confirmation.
+  Future<bool> restoreRevision({
+    required int version,
+    required bool explicitlyApproved,
+  }) async {
+    final backend = repository;
+    if (backend is! BackendShiftTemplateRepository) return false;
+    _setLoading();
+    final result = await backend.restoreRevision(
+      version: version,
+      explicitlyApproved: explicitlyApproved,
+    );
+    switch (result) {
+      case Success<void>():
+        _revisionHistory = const [];
+        _loading = false;
+        notifyListeners();
+        await load();
+        await loadRevisionHistory();
         return true;
       case Failure<void>():
         _error = result.message;

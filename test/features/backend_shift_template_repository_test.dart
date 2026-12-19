@@ -426,6 +426,83 @@ void main() {
     client.close();
   });
 
+  test('restores a selected immutable revision as a new CAS revision', () async {
+    final olderPayload = jsonDecode(codec.encode([sample(id: 'old', code: 'O')])) as Map<String, Object?>;
+    final currentPayload = jsonDecode(codec.encode([sample(id: 'current', code: 'C')])) as Map<String, Object?>;
+    var remoteVersion = 2;
+    Map<String, Object?> remotePayload = currentPayload;
+    var writes = 0;
+    final client = MockClient((request) async {
+      if (request.method == 'GET' && request.url.path.endsWith('/revisions')) {
+        return http.Response.bytes(utf8.encode(jsonEncode({'data': [
+          {
+            'version': 1,
+            'schema_version': 1,
+            'payload': olderPayload,
+            'previous_payload': null,
+            'actor_user_id': 'owner-17',
+            'created_at': '2026-12-01T10:00:00Z',
+            'effective_from': '2026-12-01',
+            'effective_to': null,
+          },
+          {
+            'version': 2,
+            'schema_version': 1,
+            'payload': currentPayload,
+            'previous_payload': olderPayload,
+            'actor_user_id': 'owner-18',
+            'created_at': '2026-12-02T10:00:00Z',
+            'effective_from': '2026-12-02',
+            'effective_to': null,
+          },
+        ]})), 200, headers: {'content-type': 'application/json'});
+      }
+      if (request.method == 'GET') {
+        return response(document(version: remoteVersion, payload: remotePayload));
+      }
+      if (request.method == 'PUT') {
+        writes++;
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['expected_version'], 2);
+        expect(body['payload'], olderPayload);
+        expect(body['effective_from'], '2026-12-01');
+        remoteVersion = 3;
+        remotePayload = Map<String, Object?>.from(body['payload'] as Map);
+        return response(document(version: remoteVersion, payload: remotePayload));
+      }
+      return http.Response('', 404);
+    });
+    final repo = repository(client);
+
+    final declined = await repo.restoreRevision(version: 1, explicitlyApproved: false);
+    expect(declined, isA<Failure<void>>());
+    expect(writes, 0);
+
+    final revisions = await repo.loadRevisionHistory();
+    expect(revisions, isA<Success<List<ConfigurationDocumentRevision>>>());
+    final history = (revisions as Success<List<ConfigurationDocumentRevision>>).value;
+    expect(history.first.actorUserId, 'owner-17');
+
+    final restored = await repo.restoreRevision(version: 1, explicitlyApproved: true);
+    expect(restored, isA<Success<void>>());
+    expect(writes, 1);
+    expect(remoteVersion, 3);
+    expect(codec.decode(jsonEncode(remotePayload)).single.id, 'old');
+
+    final cacheKey = '$cachePrefix${sha256.convert(utf8.encode(owner))}';
+    final cached = (await SharedPreferences.getInstance()).getString(cacheKey)!;
+    expect(codec.decode(cached).single.id, 'old');
+    final metadata = await SharedPreferencesConfigurationSyncMetadataStore().read(
+      ownerNamespace: owner,
+      scopeType: 'personal',
+      scopeId: owner,
+      configKey: BackendShiftTemplateRepository.configKey,
+    );
+    expect(metadata?.remoteVersion, 3);
+    expect(metadata?.state, ConfigurationSyncState.synchronized);
+    client.close();
+  });
+
   test('discards an in-flight result when the authenticated account changes', () async {
     var currentOwner = owner;
     final client = MockClient((request) async {
