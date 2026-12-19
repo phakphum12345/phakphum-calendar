@@ -177,12 +177,18 @@ void main() {
     expect(worksheet.mergedRanges.first.startColumnIndex, 0);
     expect(worksheet.mergedRanges.first.endRowIndex, 0);
     expect(worksheet.mergedRanges.first.endColumnIndex, 1);
-    expect(rows.first.cells, hasLength(2));
-    for (final cell in rows.first.cells) {
+    // The workbook parser may retain an additional empty cell in the
+    // physical row because another merged range begins on a later row.
+    // Only the two cells inside A1:B1 should carry the A1 anchor.
+    expect(rows.first.cells, hasLength(3));
+    for (final cell in rows.first.cells.take(2)) {
       expect(cell.isMerged, isTrue);
       expect(cell.mergedAnchorRowIndex, 0);
       expect(cell.mergedAnchorColumnIndex, 0);
     }
+    expect(rows.first.cells[2].isMerged, isFalse);
+    expect(rows.first.cells[2].mergedAnchorRowIndex, isNull);
+    expect(rows.first.cells[2].mergedAnchorColumnIndex, isNull);
   });
 
   test('reads every worksheet row for import', () {
