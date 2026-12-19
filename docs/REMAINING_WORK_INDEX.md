@@ -8,7 +8,7 @@
 - Active PR: [#415 — PDF text-layer geometry with OCR fallback](https://github.com/phakphum12345/phakphum-calendar/pull/415), base `main`, head `dd8cc885b60cc84b8cae6624731423e93184d4dd`, open and mergeable at the time of this checkpoint.
 - PR #415 has no submitted reviews and no inline review threads in the latest inspection. Do not infer approval from the absence of review threads.
 - Exact-head workflows observed: DISKPATH Manifest Validation, Dart Format Baseline Audit, Dependency Security, Linux, and Web succeeded; Android failed and caused Pull Request Gate to fail; Windows, iOS, macOS, Auto Detect CI, and Cross-platform Runtime were still running at the initial poll. Android's failure log shows Maven Central HTTP 429 while resolving Kotlin/Gradle artifacts, not a Dart/source compilation diagnostic. A retry of the failed Android job was requested; its result must be fetched again before any merge decision.
-- Only #415 was returned by the open-PR search; only #358 was returned by the open-issue search. Re-run inventory before every subsequent scope/status update.
+- Live work register at this checkpoint: open PRs #415 (RI-05/06) and #416 (specifications/protocol/docs); master tracker #358; workstream Issues #417–#427 cover RI-02, RI-03, RI-04, RI-05/06, RI-07/CFG, SCH, CAL, TXN/PAY, API/SEC/ORG, NOTIF/AI/UX and OPS/REL respectively. Re-run inventory before every subsequent scope/status update.
 - `DELIVERY_STATUS.md` previously carried a 2026-12-10 historical banner and old references. This checkpoint is the current evidence snapshot; older sections remain historical.
 - RI-02/03/04 detailed acceptance specifications and the one-pass completion protocol are introduced alongside this checkpoint. Their existence does not imply implementation acceptance.
 - Status vocabulary: IMPLEMENTED (code exists), TESTED (named tests passed on exact SHA), CI-PASS (required exact-head workflows passed), REVIEWED (review gate satisfied), MERGED (verified on main), LIVE-ACCEPTED (real account/provider/device/production evidence). Never collapse these states.
@@ -755,3 +755,19 @@ These items were previously identified in repository audit documentation and sho
 - The earlier exact head `dd8cc885...` had a Linux PDFium integration failure at `integration_test/pdf_roster_text_layer_integration_test.dart:53`: the test used `firstWhere` and threw `Bad state: No element` because the generated PDF yielded no fragments. The Android failure on that earlier head was Maven Central HTTP 429 while resolving Kotlin/Gradle dependencies.
 - The current `c41a01f...` source test has replaced the brittle `firstWhere` lookup with topmost/bottommost reductions, but this is not yet validated by a completed current-head workflow. Current-head workflow records returned `action_required`; treat them as unresolved, not running or passing. Re-evaluate activation and rerun the exact current head before merge.
 - No review submissions or inline threads were present at the latest inspection. Review state remains unapproved/unverified.
+
+
+### Workstream issue register — 2026-12-19
+
+- #358 is the master E2E tracker.
+- #417 RI-02 Native source fidelity; #418 RI-03 Context semantics; #419 RI-04 Review UX; #420 RI-05/06 PDF/OCR/revision; #421 RI-07/CFG template governance; #422 SCH Schedule; #423 CAL Google Calendar; #424 TXN/PAY; #425 API/SEC/ORG; #426 NOTIF/AI/UX; #427 OPS/REL.
+- PR #416 carries the RI-02/03/04 acceptance specifications, one-pass protocol and documentation reconciliation. PR #415 remains the active RI-05/06 implementation PR. Neither PR is marked merged in this checkpoint.
+
+### RI-02 source audit — main SHA cf1dd180a72fa15e58616f2ff7f1a8a1b9afc664
+
+- Existing OOXML reader already records sheet visibility, hidden rows/columns, formula cache metadata, cell type, workbook date system, defined names, drawing-anchor summaries and privacy-preserving comment/note locations. Do not reimplement these features without checking the current tests.
+- Excel reader uses the `excel` package's `spannedItems` to expand merged cells into per-cell merged/anchor flags; a first-class immutable source merge-range inventory is not exposed in `WorksheetInfo`/workbook metadata. Validate whether downstream provenance retains exact range endpoints before claiming merge-range fidelity.
+- Formula metadata currently retains formula text and a parsed cached value; ordinary cells are normalized through the package model. Full raw OOXML value/style/number-format preservation for all cell types is not established by these two files alone.
+- Drawing anchors are summarized as geometry/object kinds; drawing payloads and media bytes are not surfaced as a durable source artifact in this model. This is inventory evidence, not image-based shift inference.
+- Metadata extraction limits are applied after `ZipDecoder().decodeBytes(bytes)` has decoded the archive. A decompression/resource-boundary audit is required; do not claim ZIP-bomb protection from the post-decode metadata byte limits alone.
+- These are audit gaps requiring focused regression/source-derived fixtures; they are not yet confirmed production vulnerabilities or proof that other layers do not preserve the data.
