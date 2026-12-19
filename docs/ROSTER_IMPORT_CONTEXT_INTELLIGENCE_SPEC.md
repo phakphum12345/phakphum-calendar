@@ -493,7 +493,7 @@ These checkpoints record branch implementation, not completion of the requiremen
 - Workbook defined names are retained as metadata only; they are not treated as roster headers or mappings.
 - Comments/notes, embedded media, Excel tables and external links are surfaced as unsupported parts. Drawing anchors retain object kinds and source-cell geometry where the OOXML relationships and markers are valid; embedded image/shape content is still not interpreted as roster assignments.
 - Metadata ZIP scanning is bounded by 2 MiB per metadata entry, 16 MiB total decoded metadata, 512 metadata XML entries and 2048 archive entries. XLSX file-size validation remains 15 MiB.
-- Still OPEN: style-aware formula cached-date/time decoding, date-format custom-code coverage, comments/notes and drawing-anchor interpretation, embedded image extraction/OCR, external-link policy tests and acceptance using the user's original workbook through the app's actual pipeline.
+- Still OPEN: style-aware formula cached-date/time decoding, date-format custom-code coverage, comment/note content interpretation, drawing-object semantics beyond retained anchor geometry, embedded image extraction/OCR, external-link policy tests and acceptance using the user's original workbook through the app's actual pipeline.
 
 ### 22.2 Multi-page PDF/OCR source units (RI-05 — PARTIAL)
 
