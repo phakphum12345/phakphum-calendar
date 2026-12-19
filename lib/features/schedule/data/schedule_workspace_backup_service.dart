@@ -161,7 +161,7 @@ class ScheduleWorkspaceBackupService {
           scheduleName: entry.schedule?.name,
           status: status,
           destinationRevision: currentRevision,
-          _expectedDestinationRevision: expected,
+          expectedDestinationRevision: expected,
         ),
       );
     }
@@ -169,7 +169,7 @@ class ScheduleWorkspaceBackupService {
       ScheduleWorkspaceRestorePreview._(
         artifact: artifact,
         items: List.unmodifiable(items),
-        repository: repository,
+        _repository: repository,
       ),
     );
   }
