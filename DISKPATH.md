@@ -142,7 +142,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/app/Contracts/GoogleIdentityTokenVerifier.php` | 177 | `c759ca57017ef2484d4e715026137ab3396fa635b518ba43dd1ad552a774a25f` |
 | `backend/app/Http/Controllers/Api/V1/CalendarSyncCoordinationController.php` | 22861 | `34838052e2fefc0fd34f9ddd316e05ad95d984455d5d770ea70a03fd417b96f4` |
 | `backend/app/Http/Controllers/Api/V1/ClientErrorController.php` | 1007 | `dc81034a41491b29dd73348b51064d6c18a44bcaea3b164f149024e4c56c3a94` |
-| `backend/app/Http/Controllers/Api/V1/ConfigurationDocumentController.php` | 10466 | `837ffa125548d5b0dbd640921cd5aa3d3fe85328ebb91d41e693d58f25353c18` |
+| `backend/app/Http/Controllers/Api/V1/ConfigurationDocumentController.php` | 11496 | `ae0bea7cc461b7df2740a8ab9365683b9e29919f350b403b6e857e53799aa372` |
 | `backend/app/Http/Controllers/Api/V1/DocumentationBackupController.php` | 35916 | `9c65175df5ec3d97ee263aaccecab230fe52d63976274187ddd772cd2a6ee1cf` |
 | `backend/app/Http/Controllers/Api/V1/DocumentationController.php` | 29071 | `afe24e87d568d30ac2528cb3d00216e3ab6b496cdfd2e7b254f1443120400dad` |
 | `backend/app/Http/Controllers/Api/V1/DocumentationFolderController.php` | 27123 | `605d411d39dbc52b40818766ce3d52a13b146757c29a2827770a02b9090c50aa` |
@@ -278,7 +278,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/tests/Feature/ApiCorsTest.php` | 1849 | `83bb4d11a8f1f79c2d93f16d4440396773d35e9a21cf50718ba231503273667b` |
 | `backend/tests/Feature/CalendarSyncCoordinationApiTest.php` | 14689 | `3884b4d3a47f5ab8dc44265fa344e72160a2d0a1ba48186cbb7a3747a830ff71` |
 | `backend/tests/Feature/ClientErrorApiTest.php` | 10492 | `c92d8faa7e6f36cf9251e43294c91c34bc28d77aaf8a893331d49a13d4c34322` |
-| `backend/tests/Feature/ConfigurationDocumentApiTest.php` | 6201 | `7a5062a7105d63324be926bffa9b9f212df6a876c4a1170dc9de10a4f26c4475` |
+| `backend/tests/Feature/ConfigurationDocumentApiTest.php` | 9283 | `ddfd27f844e0d0a750823d398ef75bcddb384001faa6e3a6f6992094de63c84a` |
 | `backend/tests/Feature/DocumentationBackupApiTest.php` | 13102 | `6fd2cf91e54aa704f464060f39ef9b9419772b1b86ee39405ad5170ecfa7aeba` |
 | `backend/tests/Feature/DocumentationFolderApiTest.php` | 12066 | `1e981bb613346a34d127b17c318797c3bb41cb0337c8d97b2110aeb1c1aed68e` |
 | `backend/tests/Feature/DocumentationLibraryApiTest.php` | 10166 | `0ee2b8b72e772c34afc488822fbc1f7516130b0e0ee475331bbae22506caab1d` |
@@ -556,7 +556,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/app.dart` | 9037 | `e4d330019e28faae6bf4e65cc445a42117269e6868c6a34b4c1c4e1c4482e2ab` |
 | `lib/bootstrap/app_bootstrap.dart` | 380 | `cada71fb830d954d0bd4df8e8892b7e0b62a5844a01d00daf1cd0007c9f23cb0` |
 | `lib/controller/app_controller.dart` | 179008 | `baac27d8118683352af03a83aa0edaf494588d594d2f88b670f9dbebe09fd42d` |
-| `lib/core/di/app_dependencies.dart` | 46684 | `e005151c3f638ebf91582d307f9610863be2380a77fa31be016b66449b0a8377` |
+| `lib/core/di/app_dependencies.dart` | 47055 | `f45cab05cfe25a8aa5c116abef620b9782b920db1667abfa4bfcce15d02215d4` |
 | `lib/core/google/account_bound_google_client_factory.dart` | 1551 | `57b82ef359e4cb56d3a3ff57f56f367f90a68b800ab947cd4aa6c6b12e68777a` |
 | `lib/core/google/authorized_google_gateway_session.dart` | 705 | `1bb3763920de7ecc7b6d6b51a8c66dc7a1d7a7954321fdc326af11d91b984803` |
 | `lib/core/google/google_scope_routing_client.dart` | 2476 | `7acd77c22c5844dc2f3c0553901b60b6ec0fd296841139c8730dfa8619cb0b07` |
@@ -827,7 +827,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/schedule/data/schedule_service.dart` | 7509 | `eab96a2538bc3f5d0ad27ca243df7a64f999fd0bb3592f6273102f91f5e830e6` |
 | `lib/features/schedule/data/schedule_workspace_backup_artifact.dart` | 11855 | `14355d82ad587af579cf1464ebcb074daa0caac4f722671466c30acad0104044` |
 | `lib/features/schedule/data/schedule_workspace_backup_service.dart` | 18174 | `01e0e686c12990b25fae80fe406172e54e51fbe84fb25a53544306d2dbbbb222` |
-| `lib/features/schedule/data/shared_preferences_schedule_repository.dart` | 21512 | `440baef7ea302566bcbfee6b7e862ea7177da554415e9cddef4ae43ee6fbd581` |
+| `lib/features/schedule/data/shared_preferences_schedule_repository.dart` | 21683 | `381a3fc9723f424f61ede32a07071e855706cd7461e712092381e229b9d511da` |
 | `lib/features/schedule/domain/department.dart` | 51 | `40f7efe9cc3b564bb6d54e38b129ae3fbff6f9525000c3720fe6e237ae3a4584` |
 | `lib/features/schedule/domain/employee.dart` | 49 | `b275a77d7ededbc82cd23286de18736480c33603d12bb93df3cc805e0e4e296d` |
 | `lib/features/schedule/domain/schedule_day.dart` | 53 | `02905ca780f59f848a72ea81f8f01857b0c4c4f5d13636453ef943f0d68b15b1` |
@@ -948,7 +948,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_parser/domain/thai_roster_period_parser.dart` | 9995 | `c7b02a4b0a33fd30f6e59c79165fd229949e74bea3b5ddf154b016824b90c423` |
 | `lib/features/shift_parser/infrastructure/backend_roster_template_catalog_repository.dart` | 20298 | `5ea70122df54a08dab494b305e7101592ba0ae8874095a0d4b93d9506231c4fb` |
 | `lib/features/shift_parser/infrastructure/shared_preferences_roster_template_catalog_repository.dart` | 3200 | `07a556c5359b68681b2cfbfb090f57efe12729a4e3c088ed4ec30438e48d8243` |
-| `lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart` | 182886 | `9e454765b0adc0bcbb11090d8bd35b6862e1e27b411fb4a0fdf47bc2cbf7a56f` |
+| `lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart` | 183280 | `d46520178f6763d9616f97449209d24d09dbd050664b40ce4485b4b94ec20629` |
 | `lib/features/shift_parser/presentation/widgets/roster_image_cell_bounds_editor.dart` | 5697 | `1c3974b78789a3930cd14622ef36d5ab55f3ee3bf3fed3a4c592c6e9e88e2e97` |
 | `lib/features/shift_pay/application/shift_pay_work_confirmation_evidence_mapper.dart` | 2992 | `cd2b1b039f06b0893b265a817f2da79314203ac894fd9f01323261a8375cb01b` |
 | `lib/features/shift_pay/infrastructure/shift_pay_backend_configuration.dart` | 704 | `6cd93904c44a9cd3f05df12378d5e03111cbbf7c811d926fda4992df86823dc5` |
