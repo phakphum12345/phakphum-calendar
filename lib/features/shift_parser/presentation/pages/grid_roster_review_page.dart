@@ -3722,6 +3722,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       sectionOcrLayoutReviews[sectionId] = GridRosterOcrLayoutReview(
         sourceFingerprint: _reviewContext.session.sourceFingerprint,
         coordinateSpace: spaces.single,
+        sourceAssetId: evidence.first.sourceAssetId,
         orientation: orientation,
         dateHeaderIndex: dateHeaderIndices.first,
         employeeHeaderIndex: employeeHeaderIndices.first,
@@ -3798,6 +3799,14 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 'หลักฐาน OCR ของรายการ ${review.source.sourceCell} ไม่อยู่ในต้นฉบับชุดปัจจุบัน');
             return;
           }
+          final selectedAssetIds = selected
+              .map((id) => observations[id]!.sourceAssetId)
+              .toSet();
+          if (selectedAssetIds.length != 1) {
+            setState(() => _error =
+                'หลักฐาน OCR ของรายการ ${review.source.sourceCell} ต้องมาจากภาพ/Anchor ต้นฉบับเดียวกัน');
+            return;
+          }
           final selectedPageIndexes = selected
               .map((id) => observations[id]!.pageIndex)
               .toSet();
@@ -3837,6 +3846,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             sourceAssignmentId: sourceId,
             sourceFingerprint: _reviewContext.session.sourceFingerprint,
             coordinateSpace: coordinateSpaces.single,
+            sourceAssetId: selectedAssetIds.single,
             dateObservationIds: dateIds,
             employeeObservationIds: employeeIds,
             shiftObservationIds: shiftIds,
