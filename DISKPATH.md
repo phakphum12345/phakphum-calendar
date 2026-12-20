@@ -368,7 +368,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/RI-02_NATIVE_SOURCE_FIDELITY.md` | 4965 | `6460db1a5ff79d0c795f45d04951c9b1e7325b1394e0730a75dece306d95b544` |
 | `docs/RI-03_CONTEXT_SEMANTICS.md` | 5045 | `9a38c40ba14cb0d9cd2f95bad95942ec6d267fd5dbf849753d31ecb235050b49` |
 | `docs/RI-04_REVIEW_UX.md` | 4591 | `63aeb6d82efb135f6f84eaf749dacddcaccab1c0782e31ca586b5e711ee63602` |
-| `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 6598 | `123b57697c22a502a08735aa670d782cd1188c0b0050f3f6bae7b3ad10e8febd` |
+| `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 6548 | `83ee2eedb25e1c248c8211033200ebe0d2142f0df34e77e55a5f610fa99c98b8` |
 | `docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md` | 39143 | `8322e9eb7a0e69ccd277e89c1e296822e9b22fb274fb9f7db3361cc83bd61785` |
 | `docs/ROSTER_DATE_FIRST_GENERATION.md` | 3528 | `a366ecaa9cb2be68c192b0aa0763648d29b16973a5ed56dcb289340a177e5c48` |
 | `docs/ROSTER_IMPORT_CONTEXT_INTELLIGENCE_SPEC.md` | 48510 | `9af4b70f7a28396e99d7003f29573cc07e1d76f9fe4800080c163c71d8d625f2` |
@@ -711,7 +711,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/data/excel_reader_service.dart` | 16795 | `2ab6227fae83b1e5deffd2ee135d40a4d6315ed746b795df8f7106854b11d0d1` |
 | `lib/features/excel_import/data/google_sheets_import_data_source.dart` | 4648 | `03c328d2537b60193c25937d954a49c00adc39395c64a5379dab8a621b6bd3cb` |
 | `lib/features/excel_import/data/pdf_roster_page_rasterizer.dart` | 5858 | `093797e4e33f72a9256a946fc5eb9889aacce127396366f95ab6664f61f2a4db` |
-| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 9867 | `2820b7c75030ea241ded5570c55962d34fb246b3b1dfee401dc3babc0a7302fe` |
+| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 9288 | `f0729413afb394b097b5590c8df686989c7ed29c6d94655b5736feac0c273f1a` |
 | `lib/features/excel_import/data/spreadsheet_ownership_verifier.dart` | 883 | `da7261193fac4bc1b8d6b555d27f75f684a02562d47efd9e6577731fa07fac0f` |
 | `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 87381 | `a902418a92fcfe44564b980376a8ed3aa43e5a190741c5fa099ec8ee5386fda9` |
 | `lib/features/excel_import/domain/column_mapping.dart` | 2759 | `60f6b1a490866acdbd980e6d60c7042ae57de3d2d73f71ea9fd2b083842fed9a` |

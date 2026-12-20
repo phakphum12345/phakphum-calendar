@@ -1703,8 +1703,8 @@
     },
     {
       "path": "docs/RI-05_PDF_TEXT_LAYER_HYBRID.md",
-      "size": 6598,
-      "sha256": "123b57697c22a502a08735aa670d782cd1188c0b0050f3f6bae7b3ad10e8febd"
+      "size": 6548,
+      "sha256": "83ee2eedb25e1c248c8211033200ebe0d2142f0df34e77e55a5f610fa99c98b8"
     },
     {
       "path": "docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md",
@@ -3418,8 +3418,8 @@
     },
     {
       "path": "lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart",
-      "size": 9867,
-      "sha256": "2820b7c75030ea241ded5570c55962d34fb246b3b1dfee401dc3babc0a7302fe"
+      "size": 9288,
+      "sha256": "f0729413afb394b097b5590c8df686989c7ed29c6d94655b5736feac0c273f1a"
     },
     {
       "path": "lib/features/excel_import/data/spreadsheet_ownership_verifier.dart",
