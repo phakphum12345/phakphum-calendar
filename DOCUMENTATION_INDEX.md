@@ -5,14 +5,14 @@ This file is the central map of project documentation. Prefer updating an existi
 ## Documentation governance and reconciliation
 
 - [Documentation reconciliation baseline audit (2026-11-30)](docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md) — repository inventory snapshot, stale/overlapping source findings, provisional authority hierarchy, work packages, and acceptance criteria. This is an audit checkpoint, not a completion claim.
-- [Markdown/MDX inventory and authority map](docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md) — 207-file historical baseline plus a 2026-12-01 addendum for the current 221-file tree; provisional canonical owners and conflict records. Full content-to-code verification remains in progress.
+- [Markdown/MDX inventory and authority map](docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md) — 247-file current path inventory (188 under docs/, 59 elsewhere) with historical 207/221/236 snapshots retained; canonical owners and conflicts remain under DOC-02 review in Issue #475. Full content-to-code verification remains in progress.
 - [Requirement-to-source and test traceability matrix (2026-11-30)](docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) — product-critical requirements linked to source, tests, status and remaining acceptance.
 - [Domain rules and data-model reconciliation (2026-11-30)](docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md) — compares legacy shift rules and data models against current roster, transaction and shift-pay implementation; records unresolved conflicts without guessing.
 
 
 ## Live repository audit entry points — 2026-12-20
 
-- Current production baseline: `main@2a180fdcba957d58e95b34b90ed77d40387836c3` (PR #469 merge).
+- Current verified main baseline at this checkpoint: `main@885a750755c52f284d15427a8ace277149c0dc5e` (PR #472 merge plus canonical DISKPATH refresh). Refresh this SHA after each subsequent merge.
 - Current Markdown/MDX tree: 247 files (188 in `docs/`, 59 elsewhere). The path inventory is current; body-level authority and requirement traceability remain in progress.
 - [Master Work Index](docs/REMAINING_WORK_INDEX.md) is the live status, dependency and external-blocker register.
 - [Delivery status](docs/DELIVERY_STATUS.md) records exact-head CI and post-merge evidence separately from installation/provider/production acceptance.
@@ -21,7 +21,7 @@ This file is the central map of project documentation. Prefer updating an existi
 - [Project Work Breakdown and Dependency Map](docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) is the canonical task/dependency registry.
 - [E2E completion protocol](docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md) defines continuous parallel implementation, root-cause CI recovery, external research escalation, exact-head merge gates and post-merge verification.
 - [Google Calendar API synchronization guide](https://developers.google.com/workspace/calendar/api/guides/sync) and [ETag conditional modification guide](https://developers.google.com/workspace/calendar/api/guides/version-resources) are primary references for sync-token persistence, deletion propagation and conditional writes.
-- Open workstreams: #358, #417–#427, #448, #457, #459–#461. Active PRs must be re-fetched before status claims; stale PRs #466/#468 are not merge candidates and #464 requires fresh exact-head validation.
+- Open workstreams: #358, #417–#427, #448, #457, #459–#461 and #475 (DOC-02). Documentation PRs #474 and #476–#479 are active reconciliation slices; re-fetch exact heads and checks before status claims.
 - [API security and authorization matrix](docs/domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md) has a live 2026-12-20 source addendum; the dated body remains historical until route-by-route acceptance is complete.
 
 Historical audit documents remain available; do not treat their old SHA, PR count, branch count, or CI results as current status.
@@ -29,11 +29,12 @@ Historical audit documents remain available; do not treat their old SHA, PR coun
 
 ## Project overview and status
 
-- [Master execution roadmap — seven work packages (2026-11-28)](docs/MASTER_EXECUTION_ROADMAP_2026-11-28.md) — acceptance criteria, dependencies, blockers, and evidence-based progress log.
+- [Master execution roadmap — seven work packages (2026-11-28)](docs/MASTER_EXECUTION_ROADMAP_2026-11-28.md) — dated execution snapshot based on its recorded November 2026 SHA; historical checkpoint and dependency plan, not live status.
+
 
 - [README](README.md) — user installation, setup and usage.
-- [Roadmap](ROADMAP.md) — planned product direction.
-- [Implementation status](IMPLEMENTATION_STATUS.md) — current repository inventory and open gaps.
+- [Roadmap](ROADMAP.md) — package-level engineering scope and acceptance criteria; not the live backlog or current status.
+- [Implementation status](IMPLEMENTATION_STATUS.md) — historical audit snapshot dated 2026-11-25; not current repository status.
 - [Requirements traceability](REQUIREMENTS_TRACEABILITY.md) — requirement-to-code/test evidence map.
 - [Delivery status and merge policy](docs/DELIVERY_STATUS.md) — delivery gates and evidence policy.
 - [Integration status](docs/INTEGRATION_STATUS.md) — integration progress.
@@ -45,8 +46,8 @@ Historical audit documents remain available; do not treat their old SHA, PR coun
 - [Coding standards](docs/wiki/CODING_STANDARDS.md)
 - [Contribution guide](docs/wiki/CONTRIBUTING.md)
 - [Architecture Decision Records](docs/adr/) — accepted decisions and their rationale.
-- [SCE 3.0 system design](docs/SCE_3_0_SYSTEM_DESIGN.md)
-- [SCE 3.0 implementation map](docs/SCE_3_0_IMPLEMENTATION_MAP.md)
+- [SCE 3.0 system design](docs/SCE_3_0_SYSTEM_DESIGN.md) — historical product/system design reference, not current source architecture.
+- [SCE 3.0 implementation map](docs/SCE_3_0_IMPLEMENTATION_MAP.md) — historical migration snapshot; validate against current source/tests.
 
 ## Protocols and integration contracts
 
