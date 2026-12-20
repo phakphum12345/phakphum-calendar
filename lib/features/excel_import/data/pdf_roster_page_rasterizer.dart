@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'package:crypto/crypto.dart';
@@ -85,13 +84,12 @@ class PdfrxPdfRosterRasterBackend implements PdfRosterRasterBackend {
         }
         try {
           final rgbaPixels = Uint8List.fromList(image.pixels);
-          // PDFium native returns BGRA; the Web backend already returns RGBA.
-          if (!kIsWeb) {
-            for (var offset = 0; offset < rgbaPixels.length; offset += 4) {
-              final blue = rgbaPixels[offset];
-              rgbaPixels[offset] = rgbaPixels[offset + 2];
-              rgbaPixels[offset + 2] = blue;
-            }
+          // PdfImage exposes BGRA8888 on every pdfrx platform; Printing's
+          // PdfRaster expects RGBA8888.
+          for (var offset = 0; offset < rgbaPixels.length; offset += 4) {
+            final blue = rgbaPixels[offset];
+            rgbaPixels[offset] = rgbaPixels[offset + 2];
+            rgbaPixels[offset + 2] = blue;
           }
           yield PdfRaster(image.width, image.height, rgbaPixels);
         } finally {
