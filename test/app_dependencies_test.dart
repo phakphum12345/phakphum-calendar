@@ -272,10 +272,16 @@ void main() {
         matching: find.byType(CheckboxListTile),
       );
       expect(includeAssignment, findsOneWidget);
+      final reviewScrollable = find
+          .ancestor(
+            of: includeAssignment,
+            matching: find.byType(Scrollable),
+          )
+          .first;
       await tester.scrollUntilVisible(
         includeAssignment,
         240,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: reviewScrollable,
       );
       await tester.pumpAndSettle();
       await tester.ensureVisible(includeAssignment);
