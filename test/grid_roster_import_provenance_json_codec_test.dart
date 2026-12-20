@@ -538,6 +538,102 @@ void main() {
     );
   });
 
+
+  test('rejects an OCR layout that combines different embedded media anchors', () {
+    const coordinateSpace = 'xlsx_embedded_image_normalized_top_left';
+    const firstSource = XlsxEmbeddedMediaSource(
+      worksheetName: 'November',
+      drawingPartName: 'xl/drawings/drawing1.xml',
+      anchorType: 'oneCellAnchor',
+      relationshipId: 'rIdFirst',
+    );
+    const secondSource = XlsxEmbeddedMediaSource(
+      worksheetName: 'December',
+      drawingPartName: 'xl/drawings/drawing2.xml',
+      anchorType: 'oneCellAnchor',
+      relationshipId: 'rIdSecond',
+    );
+    final asset = XlsxEmbeddedMediaAsset(
+      workbookFingerprint: 'sha256:multi-sheet-workbook',
+      mediaPartName: 'xl/media/shared.png',
+      sha256: 'sha256:shared-media',
+      mimeType: 'image/png',
+      width: 100,
+      height: 50,
+      sources: const [firstSource, secondSource],
+      bytes: Uint8List.fromList([1, 2, 3]),
+    );
+    final firstId = asset.sourceIdentityFor(firstSource);
+    final secondId = asset.sourceIdentityFor(secondSource);
+    final observations = [
+      RosterSourceObservation(
+        id: 'first-observation',
+        text: 'P1',
+        bounds: RosterSourceBounds(
+          left: 0.1,
+          top: 0.1,
+          right: 0.3,
+          bottom: 0.3,
+        ),
+        sourceAssetId: firstId,
+        coordinateSpace: coordinateSpace,
+      ),
+      RosterSourceObservation(
+        id: 'second-observation',
+        text: 'P2',
+        bounds: RosterSourceBounds(
+          left: 0.5,
+          top: 0.5,
+          right: 0.7,
+          bottom: 0.7,
+        ),
+        sourceAssetId: secondId,
+        coordinateSpace: coordinateSpace,
+      ),
+    ];
+
+    expect(
+      () => GridRosterImportProvenance(
+        importRunId: 'multi-anchor-run',
+        sourceFingerprint: 'sha256:multi-sheet-workbook',
+        parserVersion: 'grid-parser/1',
+        createdAtUtc: DateTime.utc(2026, 12, 20),
+        targetScheduleId: 'schedule-multi-anchor',
+        targetScheduleRevision: 'revision-1',
+        lifecycle: GridRosterImportLifecycle.prepared,
+        sections: const [],
+        assignments: const [],
+        diagnostics: const [],
+        embeddedMediaEvidence: [
+          XlsxEmbeddedMediaEvidence.fromAsset(
+            asset,
+            ocrObservationIds: const [
+              'first-observation',
+              'second-observation',
+            ],
+            coordinateSpace: coordinateSpace,
+          ),
+        ],
+        sourceObservations: observations,
+        ocrLayoutReview: GridRosterOcrLayoutReview(
+          sourceFingerprint: 'sha256:multi-sheet-workbook',
+          coordinateSpace: coordinateSpace,
+          sourceAssetId: firstId,
+          orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+          dateHeaderIndex: 0,
+          employeeHeaderIndex: 0,
+          reviewerId: 'reviewer',
+          reviewedAtUtc: DateTime.utc(2026, 12, 20),
+          sourceObservationIds: const [
+            'first-observation',
+            'second-observation',
+          ],
+        ),
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('round-trips redacted embedded-media OCR lineage without image bytes', () {
     const coordinateSpace = 'xlsx_embedded_image_normalized_top_left';
     final evidence = XlsxEmbeddedMediaEvidence(
