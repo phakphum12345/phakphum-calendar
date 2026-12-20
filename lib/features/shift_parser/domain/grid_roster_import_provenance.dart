@@ -573,6 +573,15 @@ class GridRosterImportProvenance {
           'Section context snapshot must match the import source fingerprint.',
         );
       }
+      if (context != null &&
+          section.startDate != null &&
+          section.endDate != null &&
+          (context.dateScopeStart.isBefore(_dateOnlyUtc(section.startDate!)) ||
+              context.dateScopeEnd.isAfter(_dateOnlyUtc(section.endDate!)))) {
+        throw ArgumentError(
+          'Section context date scope must remain inside its explicit section date range.',
+        );
+      }
     }
     if (ocrLayoutReview != null) {
       if (ocrLayoutReview!.sourceFingerprint != sourceFingerprint) {
