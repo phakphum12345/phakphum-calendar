@@ -126,3 +126,9 @@ Do not infer installed-app, live-provider or production acceptance from CI.
 The first lockfile refresh used Flutter 3.44.4 and passed locally, but cross-platform CI on Flutter 3.47.2 exposed five SDK-derived dependency differences under `--enforce-lockfile`. The refresh workflow is now pinned to Flutter 3.47.2 to match all build/test workflows. The corrected refresh completed successfully: enforced lockfile resolution passed, then DISKPATH was regenerated after transient generated files were restored and both manifests validated. `pdfium_flutter 0.2.3` is declared directly for native character preflight; `archive 4.5.1` remains pinned for the ZIP data-descriptor fix.
 
 The RI-05 branch was synchronized with current `main` via maintenance PR #463 so the final merge-tree manifest includes the merged RI-03 provenance and delivery-inventory files. The pinned Flutter 3.47.2 lockfile refresh and post-restore DISKPATH validation passed on the synchronized branch.
+## 2026-12-20 Windows test-harness follow-up
+
+- The text-layer unit tests now mock the `path_provider` temporary-directory channel explicitly so native PDFium preflight tests run consistently on Windows as well as Linux.
+- The legacy ZIP data-descriptor regression fixture writes the local-header flag and descriptor explicitly; it no longer depends on a particular `archive` encoder version emitting bit 3 by default.
+- The redundant `dart:typed_data` import was removed from the PDF extractor test because Flutter services already exports the used typed-data symbols.
+- These are test-harness and fixture corrections only; the character/fragment limits, archive validation and runtime assertions remain enabled.
