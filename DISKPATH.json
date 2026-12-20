@@ -87,11 +87,6 @@
       "sha256": "3bd4862a6d72a18d39c685dc2ee7330e854e84bc83bfa8b06c8f36cfd971c04e"
     },
     {
-      "path": ".github/workflows/README.md",
-      "size": 11587,
-      "sha256": "eddadbb1b58298c31e6ce380289bef3583d138370a2f844ac8983f4ee5adeb3d"
-    },
-    {
       "path": ".github/workflows/android.yml",
       "size": 7390,
       "sha256": "5e1de8648f24031685aba0d426d5c74bb5d430c7a43e283cd596d5fba47d3c77"
@@ -129,7 +124,7 @@
     {
       "path": ".github/workflows/diskpath-manifest-evidence.yml",
       "size": 1985,
-      "sha256": "cc7f6d60c5df60c36014d916430c7afa6c05dbffb32082f10acbe814d1837408"
+      "sha256": "605cdab0c98f20a3eaedbc0dff1bd572d9921e29712276e859168e171286edd8"
     },
     {
       "path": ".github/workflows/final-gate.yml",
@@ -187,6 +182,11 @@
       "sha256": "fbd376c1757878d77b9dbfea555a97ffa9e288ac20fed0655e91218cc00b80cf"
     },
     {
+      "path": ".github/workflows/README.md",
+      "size": 11587,
+      "sha256": "eddadbb1b58298c31e6ce380289bef3583d138370a2f844ac8983f4ee5adeb3d"
+    },
+    {
       "path": ".github/workflows/retry-unstarted-xcode.yml",
       "size": 9625,
       "sha256": "781869de3ecf36a5bf7fc170b11a36957d2df0311a3af89c403b779e1bdf241c"
@@ -230,156 +230,6 @@
       "path": "AI_GUIDE.md",
       "size": 764,
       "sha256": "a371137228538147759c16eeed0dcff6543d500db269cf62d564374e8d0578b3"
-    },
-    {
-      "path": "ARCHITECTURE.md",
-      "size": 4196,
-      "sha256": "1f7aa6dd70c192d12097cea5ca86f36ef21772aef88d48861e8ff4705547f7d5"
-    },
-    {
-      "path": "BUSINESS_RULES.md",
-      "size": 3299,
-      "sha256": "a16760b82abcaea67dc81735c97d55acdaee12b388adc07e09d824c420e935c4"
-    },
-    {
-      "path": "CHANGELOG.md",
-      "size": 4769,
-      "sha256": "a4b55dba93872de99bdc0d5713121e46c74f5ff021d641963c6336661dece2e0"
-    },
-    {
-      "path": "CODE_STYLE.md",
-      "size": 3238,
-      "sha256": "876174cecd8d0474f35335a34133d5415c36b676ecf1d146bcd144bd6dee0613"
-    },
-    {
-      "path": "CONTRIBUTING.md",
-      "size": 3267,
-      "sha256": "8a62c5ffd0ccca9c39e4b24a0db5e0d463ebb80634a492aa927038f19aa408a0"
-    },
-    {
-      "path": "DATA_MODEL.md",
-      "size": 2080,
-      "sha256": "1dbe22ef502798688ecaedbf59d595f66fd3e8d15c2fade95eaba97f35607f46"
-    },
-    {
-      "path": "DOCUMENTATION_INDEX.md",
-      "size": 12392,
-      "sha256": "7b0e076e54842430911e81cae4df87a964de119be50db565f3a5f8be7643f917"
-    },
-    {
-      "path": "IMPLEMENTATION_STATUS.md",
-      "size": 16581,
-      "sha256": "c950aacc71f2974da678b660ce8cb79abe22439c33c7dfb88fb46241dbf4ff75"
-    },
-    {
-      "path": "LICENSE",
-      "size": 11358,
-      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-    },
-    {
-      "path": "MASTER_PLAN.md",
-      "size": 5507,
-      "sha256": "ccb137e31b38204f879889750ed60507585bfb78a5e96c8b5ed4d5f381826f1d"
-    },
-    {
-      "path": "NOTICE",
-      "size": 101,
-      "sha256": "466fa508291567626fb52fdf58e15ce228338a594f9c368d0324af3b9b9087b5"
-    },
-    {
-      "path": "PROJECT_CONSTITUTION.md",
-      "size": 866,
-      "sha256": "eedb48be10263e7911a13132efca01abb75086c5fcc8e1eb713961777c10ccba"
-    },
-    {
-      "path": "PROJECT_RULES.md",
-      "size": 659,
-      "sha256": "71fe177e689a61a01ede7fcc30f329beaead72aef84815440a364f7a540d51d6"
-    },
-    {
-      "path": "README.md",
-      "size": 21971,
-      "sha256": "a70324de062f6114d77c7f6ca0a8873e2a79f59de8b5387d6dc8975d7dd85b85"
-    },
-    {
-      "path": "REQUIREMENTS_TRACEABILITY.md",
-      "size": 18113,
-      "sha256": "916f80710d313e9dc92fffad57a033b61352c3cc11ede4f9a9e8fe7990cbac44"
-    },
-    {
-      "path": "ROADMAP.md",
-      "size": 8852,
-      "sha256": "8f392f758831a7d400dd9fb3e9543a88de4ef2ff6b6948a37228593443cc0870"
-    },
-    {
-      "path": "SDD.md",
-      "size": 975,
-      "sha256": "bf5598e72477d8f1bf4845589b720dfb7ac9f7de5d7ada9a1158800d7a593be5"
-    },
-    {
-      "path": "SECURITY.md",
-      "size": 3392,
-      "sha256": "a98cac784973ee96ed39e04d7e03730a8f22b1dd3b6892f10d5a008fde9cbe1c"
-    },
-    {
-      "path": "SPRINT_1_STATUS.md",
-      "size": 1257,
-      "sha256": "392e8f6101b792934fa9cfda334326664c48ca6d878e34e4c947024a4b8f9397"
-    },
-    {
-      "path": "SPRINT_2_1_STATUS.md",
-      "size": 1118,
-      "sha256": "403e9d1b24ac4748833be0eb4f6a6c050b97b36c5ab4747148bae9f7da2cfcd4"
-    },
-    {
-      "path": "SPRINT_2_STATUS.md",
-      "size": 1122,
-      "sha256": "ad4868a3f92feb416ed1040600c9568961743efc7643cc4b4118b1d80d361737"
-    },
-    {
-      "path": "SPRINT_3_1_STATUS.md",
-      "size": 1050,
-      "sha256": "b3f50e38074ae145d48bfa803cb8a2a2d66a91f4ab87af4c7329d06ef4b85b28"
-    },
-    {
-      "path": "SPRINT_3_STATUS.md",
-      "size": 1182,
-      "sha256": "6bbef322b5d057540aa5954dc3953171e18677da3935d17e60736b2baa0b9b75"
-    },
-    {
-      "path": "SPRINT_4_STATUS.md",
-      "size": 406,
-      "sha256": "79f03b6451ed222dd18b5eca8885071dc8ff55afaa30adb0a250be5b53cadbe0"
-    },
-    {
-      "path": "SPRINT_5_STATUS.md",
-      "size": 592,
-      "sha256": "8902d6a55f203cfc4667be2e9941c63d9e2071928d3aff627447d8b4b9979b42"
-    },
-    {
-      "path": "SPRINT_6_STATUS.md",
-      "size": 703,
-      "sha256": "91118d016752c5373a072191c8da67ef2e6eb1a0d2d07acaa0f6217d43e647d5"
-    },
-    {
-      "path": "TESTING.md",
-      "size": 2671,
-      "sha256": "e295cc8a2cfc592a4b4d3b3d5ec353f4b7b4b0558e4bb794d195d5caa83059f8"
-    },
-    {
-      "path": "VERSION_2_0_STATUS.md",
-      "size": 1107,
-      "sha256": "1a3265cb0b873fdda5a5ccbd990de5b70beee839220359109d41c7c0922636f8"
-    },
-    {
-      "path": "VERSION_3_0_STATUS.md",
-      "size": 1650,
-      "sha256": "342b1067c053e616af214a8ab836fc2ba951858f13b8091557cb26851a49e9dd"
-    },
-    {
-      "path": "VERSION_4_0_STATUS.md",
-      "size": 1342,
-      "sha256": "701e9c3b3f0d585dd6c84bc5287b76f16e1e4eee6263e4460056aa8b9636b947"
     },
     {
       "path": "analysis_options.yaml",
@@ -482,6 +332,11 @@
       "sha256": "2b291a5980962b27229bc4e4096d2a19f3a85ea308f93084f07e0ae7a7156c3d"
     },
     {
+      "path": "ARCHITECTURE.md",
+      "size": 4196,
+      "sha256": "1f7aa6dd70c192d12097cea5ca86f36ef21772aef88d48861e8ff4705547f7d5"
+    },
+    {
       "path": "artifacts/ios/phakphum-calendar-unsigned.ipa",
       "size": 12475880,
       "sha256": "4c0d1f75669f6d4c94331b694e5e899075d9f9a170c3adec6af231b31026cbc3"
@@ -525,26 +380,6 @@
       "path": "backend/API_DOCUMENTATION.md",
       "size": 23589,
       "sha256": "a393708da394f104db98037cc273583f17f762b2119070715f3fa5b0ba0d5e32"
-    },
-    {
-      "path": "backend/BACKEND_EVOLUTION_BLUEPRINT.md",
-      "size": 13419,
-      "sha256": "519ecf16f94aab5dab704f706d33f85fced10e50dde637e899b2a30f67ef205a"
-    },
-    {
-      "path": "backend/DATABASE_SCHEMA.md",
-      "size": 11997,
-      "sha256": "c868fbc9bcec966b5151003939de42512d5e6336128b6dd031723ec91f02ced3"
-    },
-    {
-      "path": "backend/PRODUCTION_DEPLOYMENT.md",
-      "size": 15068,
-      "sha256": "f43b6844da5f8806cab6221af1cf5beef326500b3fc8fc532a4b7fcdc0ade9d7"
-    },
-    {
-      "path": "backend/README.md",
-      "size": 10040,
-      "sha256": "a4e594ff74409b57249728e9b3903dd2043d271b205318f45683606d383ecf07"
     },
     {
       "path": "backend/app/Console/Commands/DeliverNotificationOutbox.php",
@@ -797,6 +632,11 @@
       "sha256": "f91a517c0c5d3a904c3f390933964a5e08ec1fc68146882730daac4aca4ffcec"
     },
     {
+      "path": "backend/BACKEND_EVOLUTION_BLUEPRINT.md",
+      "size": 13419,
+      "sha256": "519ecf16f94aab5dab704f706d33f85fced10e50dde637e899b2a30f67ef205a"
+    },
+    {
       "path": "backend/backend/composer-setup.php",
       "size": 59524,
       "sha256": "aad0c40a36d9938664f5a34eb2ed39dbc1021792f9706dbcb9cd6d8001227c99"
@@ -880,6 +720,11 @@
       "path": "backend/config/session.php",
       "size": 8423,
       "sha256": "64272cfbef6f47c65bf857f1c5b1e853700c0d0278de46b86663fd83ef4aeed8"
+    },
+    {
+      "path": "backend/DATABASE_SCHEMA.md",
+      "size": 11997,
+      "sha256": "c868fbc9bcec966b5151003939de42512d5e6336128b6dd031723ec91f02ced3"
     },
     {
       "path": "backend/database/.gitignore",
@@ -1132,6 +977,11 @@
       "sha256": "c274d270bd6fe19670dc4f1267023c15287431ce16edae22b35d46f9cbc84051"
     },
     {
+      "path": "backend/PRODUCTION_DEPLOYMENT.md",
+      "size": 15068,
+      "sha256": "f43b6844da5f8806cab6221af1cf5beef326500b3fc8fc532a4b7fcdc0ade9d7"
+    },
+    {
       "path": "backend/public/.htaccess",
       "size": 740,
       "sha256": "b7e379c77639fd56144947dbae84c84eb466d9c686ea81f2f013ae85421da923"
@@ -1150,6 +1000,11 @@
       "path": "backend/public/robots.txt",
       "size": 24,
       "sha256": "e5c4b84484ee4216e9373be99380320c25dd94805f99f0a805846f087636553f"
+    },
+    {
+      "path": "backend/README.md",
+      "size": 10040,
+      "sha256": "a4e594ff74409b57249728e9b3903dd2043d271b205318f45683606d383ecf07"
     },
     {
       "path": "backend/resources/css/app.css",
@@ -1437,6 +1292,136 @@
       "sha256": "f413e14379e2db8b200c63a6326b925f6d47cc0df458c77bfe188cfc23e8081f"
     },
     {
+      "path": "BUSINESS_RULES.md",
+      "size": 3299,
+      "sha256": "a16760b82abcaea67dc81735c97d55acdaee12b388adc07e09d824c420e935c4"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "size": 4769,
+      "sha256": "a4b55dba93872de99bdc0d5713121e46c74f5ff021d641963c6336661dece2e0"
+    },
+    {
+      "path": "CODE_STYLE.md",
+      "size": 3238,
+      "sha256": "876174cecd8d0474f35335a34133d5415c36b676ecf1d146bcd144bd6dee0613"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "size": 3267,
+      "sha256": "8a62c5ffd0ccca9c39e4b24a0db5e0d463ebb80634a492aa927038f19aa408a0"
+    },
+    {
+      "path": "DATA_MODEL.md",
+      "size": 2080,
+      "sha256": "1dbe22ef502798688ecaedbf59d595f66fd3e8d15c2fade95eaba97f35607f46"
+    },
+    {
+      "path": "docs/adr/ADR-0001-project-structure.md",
+      "size": 561,
+      "sha256": "c308f72d365dcc18de908148f5ff335dd00cc822a8e3f0f4f298917a9297ce9f"
+    },
+    {
+      "path": "docs/adr/ADR-0002-state-management.md",
+      "size": 408,
+      "sha256": "1923c9e6e55047a54a8de57637a869e46e8e38cc9ec55c0a4b26e4c5db2d83fd"
+    },
+    {
+      "path": "docs/adr/ADR-0003-local-storage.md",
+      "size": 425,
+      "sha256": "2adfd55c31e03c78a7a85ae731acd0ff0a95aca8241e97710b1d739368093d00"
+    },
+    {
+      "path": "docs/adr/ADR-0004-calendar-sync.md",
+      "size": 445,
+      "sha256": "f25b6b2c9e02a751d778e4075334fdf32a3326c020e15acdc9b058537e86c7b1"
+    },
+    {
+      "path": "docs/adr/ADR-0005-google-authentication.md",
+      "size": 3821,
+      "sha256": "ecc49d04421ff207648c87aa8ca007b421dce1664f17f4c23ef5a92db90c74ae"
+    },
+    {
+      "path": "docs/adr/ADR-0006-drive-file-selection.md",
+      "size": 946,
+      "sha256": "626ac1bb39dda53d3bceb666ad83e28f8c3d3d09fd294ddd3411defbf25ac16b"
+    },
+    {
+      "path": "docs/adr/ADR-0007-sheet-normalization.md",
+      "size": 818,
+      "sha256": "054d105ee271fb28e96bfe3113b1c1b330bf6ab69575147f4b34c996d7fe10bd"
+    },
+    {
+      "path": "docs/adr/ADR-0008-comparison-before-sync.md",
+      "size": 718,
+      "sha256": "7f165b99adde5563e52832fda80960cea8f0f46929c6a891737abeeab85dd741"
+    },
+    {
+      "path": "docs/adr/ADR-0009-managed-calendar-events.md",
+      "size": 727,
+      "sha256": "3f9f69843e94315c9814974864c44ecba9eeb6b101392d2517de96939a51d5ad"
+    },
+    {
+      "path": "docs/adr/ADR-0010-sync-reliability.md",
+      "size": 637,
+      "sha256": "db90088b22e0c305c0739b0033f2ff1a47c68eb36543e4e818d91d26c011aa90"
+    },
+    {
+      "path": "docs/adr/ADR-0011-durable-history-storage.md",
+      "size": 326,
+      "sha256": "4aa58fd4a76ff92a0c5a02f7e3005a5c943744f11558079149b26cd3e5a8533f"
+    },
+    {
+      "path": "docs/adr/ADR-0012-text-first-roster-comparison.md",
+      "size": 845,
+      "sha256": "239cbf3677b2831a91c0eecc99ea2fe27bbc5f8685e48d1f24f49c1e09f71656"
+    },
+    {
+      "path": "docs/adr/ADR-0012-timeline-persistence-and-drive-backup.md",
+      "size": 363,
+      "sha256": "8b38d7a24bbb6ba5cb02107b571d3f4753587f35f855264cac5eeff606cdb6a4"
+    },
+    {
+      "path": "docs/adr/ADR-0013-block-on-unknown-shift-time.md",
+      "size": 445,
+      "sha256": "5c7b32feb0d1b6e418d9dc09144ed5aa6b87e991b1900e548467234c96235cd4"
+    },
+    {
+      "path": "docs/adr/ADR-0013-shift-transactions.md",
+      "size": 365,
+      "sha256": "2164839705b8e53f1fc3e10dd24f005a068f279d977bfb4013492d29bac034de"
+    },
+    {
+      "path": "docs/adr/ADR-0014-multi-source-multi-period-review.md",
+      "size": 1376,
+      "sha256": "ddad342731c19761300348cf7e7590ab7253e9b4836c93baad4bb72a949285db"
+    },
+    {
+      "path": "docs/adr/ADR-0015-timeline-persistence-and-drive-backup.md",
+      "size": 7929,
+      "sha256": "5fdcc7341a509fa6f8596053201920fae2810e9de69277054927c1e0bfdffe40"
+    },
+    {
+      "path": "docs/adr/ADR-0016-shift-transactions.md",
+      "size": 5412,
+      "sha256": "7490c58ac0e78353c24460288641295c878bf8ff60f47a836eade8e860c27cd5"
+    },
+    {
+      "path": "docs/adr/CONDITIONAL_SCHEDULE_PERSISTENCE_AND_JOURNAL_DISCOVERY.md",
+      "size": 19750,
+      "sha256": "34a7c698e89e1acbd4a08a3de3e4be1276de62ca7af735bdd806e64e18f56b81"
+    },
+    {
+      "path": "docs/adr/ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md",
+      "size": 6937,
+      "sha256": "4cff1362ce533cae29b17760f680dee52f0765ccb4f794785413a8afd767f611"
+    },
+    {
+      "path": "docs/adr/README.md",
+      "size": 1894,
+      "sha256": "a1446d64afab5b01b9f5bd218e50f95f0faf4e42d1165fe1f73798974e514fc5"
+    },
+    {
       "path": "docs/AI_ASSISTANT_END_TO_END_COMPLETION.md",
       "size": 17541,
       "sha256": "10034812e2fde69c54bb7eaa0ea5d542c196e8b9c69a10301544b45a9ce07f22"
@@ -1457,6 +1442,31 @@
       "sha256": "27f4e33d9509cf1e9247b91809c7bf7675c2e2380586a79eedacc82972e10e7a"
     },
     {
+      "path": "docs/ai-assistant/AI_ASSISTANT_CAPABILITY_MATRIX.md",
+      "size": 1064,
+      "sha256": "48a7dbb503650e4a1c08bbb778ca284252e577be6cf2f03b606840452d26f34e"
+    },
+    {
+      "path": "docs/ai-assistant/AI_PRIVACY_AND_TOOL_GOVERNANCE.md",
+      "size": 690,
+      "sha256": "310d52b75ed406479b9e16878a93378089f597571013b4e1e029a408d0191d8d"
+    },
+    {
+      "path": "docs/ai-assistant/AI_PROVIDER_AND_BACKEND_CONTRACT.md",
+      "size": 752,
+      "sha256": "d6cac57c6891cce72fd8fa3aa08fc55bd7cecd1cc9c3c293aaf2bf0c2ac8d4a9"
+    },
+    {
+      "path": "docs/ai-assistant/AI_RESEARCH_AND_REPORTS.md",
+      "size": 615,
+      "sha256": "350d7f1613dfa001051f8ce3f8a5059a7ee7ee3194f2ea419234270e49c74fac"
+    },
+    {
+      "path": "docs/ai-assistant/README.md",
+      "size": 386,
+      "sha256": "674449bd992f818a6ff91452c00f561be1a33b1bfb90472d423f1d5753894e2a"
+    },
+    {
       "path": "docs/API_AND_INTEGRATION_CONTRACTS.md",
       "size": 8213,
       "sha256": "8c930bcebef6a997ca7b44cf7a3dfa701f8b4095b0c5d1dde3f8a258146f7c90"
@@ -1467,9 +1477,34 @@
       "sha256": "e2fad2e3f128f0c6c3a20479148b0b603c15634ad22a6b877c5e6bb1fc3a6d8d"
     },
     {
+      "path": "docs/api/DOCUMENTATION_LIBRARY_API_V1.md",
+      "size": 7674,
+      "sha256": "50cdc0e0261b7f078d2f18f59c4049267dcf157203b4c72d545442adb0708e62"
+    },
+    {
       "path": "docs/APP_WIDE_UX_REDESIGN.md",
       "size": 4654,
       "sha256": "100689ca7e02212a619e39ae4fff1a5006ebf5cd1dbbd5ee7adf639051a77b89"
+    },
+    {
+      "path": "docs/architecture/MODULE_BOUNDARIES_AND_DEPENDENCY_RULES.md",
+      "size": 751,
+      "sha256": "39e3f6d826c2e3263bd31f5135633e6a4aa9886331d66e7699ef29a9d2343fc5"
+    },
+    {
+      "path": "docs/architecture/README.md",
+      "size": 362,
+      "sha256": "edc84389268ca90ef9b1c03445f6e95603975b5192b3d38ea7a7a7b3b21ab14b"
+    },
+    {
+      "path": "docs/architecture/RUNTIME_AND_DEPLOYMENT_TOPOLOGY.md",
+      "size": 6675,
+      "sha256": "5356894f17d5afd9bb7afdad9ba61415d6aa232a2644f3587820dc783dfd1580"
+    },
+    {
+      "path": "docs/architecture/SYSTEM_CONTEXT_AND_BOUNDED_CONTEXTS.md",
+      "size": 740,
+      "sha256": "36e674941233cf6f6417cdef2e64f3f408635b2d5e0f0bc3d07017eb60aee504"
     },
     {
       "path": "docs/CALENDAR_PREVIEW_AND_SYNC.md",
@@ -1480,6 +1515,11 @@
       "path": "docs/CI_AUTO_DETECTION.md",
       "size": 1448,
       "sha256": "9905115406d5c15d3cc83e30e10bd6c8a9e75b39aacf01833950e1de79222113"
+    },
+    {
+      "path": "docs/ci/SELF_HOSTED_WINDOWS_RUNNER.md",
+      "size": 3532,
+      "sha256": "2b660bec432720b722ab01e337d5fadca3763d5de531222367f99b278f6a923e"
     },
     {
       "path": "docs/COMPARISON_FOUNDATION.md",
@@ -1502,14 +1542,44 @@
       "sha256": "a8ac759bfbedd50b3f21569124916f493ffd0adfe16f6218e638c6353705965c"
     },
     {
+      "path": "docs/data/DATA_MODEL_AND_MIGRATION_POLICY.md",
+      "size": 586,
+      "sha256": "be6e2c2139069e1755326b0940ed0ea5c2245a0629f9ef7d4195bd3e023eedbf"
+    },
+    {
+      "path": "docs/data/README.md",
+      "size": 201,
+      "sha256": "9089fdb2a420f5d0b385236ca406ebe18def36b8b6e974ab10bb50f071d399d2"
+    },
+    {
       "path": "docs/DELIVERY_STATUS.md",
       "size": 35451,
-      "sha256": "2f20ac00993d28ea08518bcf805cb342475adbf07eb9f611dfd0a5e094bc9446"
+      "sha256": "0257ec8ede8a4404ad4a1a256d916be6a71bd379c9eda49b7b5017b4e69165d2"
     },
     {
       "path": "docs/DOCUMENTATION_MASTER_INDEX.md",
       "size": 15851,
       "sha256": "0211d40d0d7897372f4cd97331be12e380db5948449c71719a36abb6b23357c1"
+    },
+    {
+      "path": "docs/domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md",
+      "size": 17382,
+      "sha256": "41b6053503b3333dfa29fb19137b9e39ea54c8d62c0e6cbec92a7fe0f6d628d3"
+    },
+    {
+      "path": "docs/domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md",
+      "size": 16438,
+      "sha256": "827d34e0cf13641ccceb70e80234384042c63a44c40badf4950f3e3e9572d195"
+    },
+    {
+      "path": "docs/domain/DOMAIN_RULES_AND_LIFECYCLES.md",
+      "size": 13684,
+      "sha256": "a4e1673c2c802d822297101dc3982cd8a9d5315bdf3d3e43e73787f1df8ff211"
+    },
+    {
+      "path": "docs/domain/SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md",
+      "size": 14829,
+      "sha256": "a3f0b44309e9c1ece5e9705888622a08f0f6139a3e29e331e046c6fd653232bd"
     },
     {
       "path": "docs/DURABLE_HISTORY_AND_RESUME.md",
@@ -1552,9 +1622,124 @@
       "sha256": "2514d7222962cf9fa564f9acfa4181dea02d290ecf57e49ebac153232569a95a"
     },
     {
+      "path": "docs/engineering/CHANGE_DELIVERY_PROTOCOL.md",
+      "size": 1002,
+      "sha256": "d7c0811fe5ad4bf641c410e9920403c39ea8967bab99b2b233068375a5fdec6c"
+    },
+    {
+      "path": "docs/engineering/CI_AND_QUALITY_POLICY.md",
+      "size": 502,
+      "sha256": "edd7dd483d2a29259597a52d71dcf4dad44d454cd33dd2761d4ba52875a9cc2d"
+    },
+    {
+      "path": "docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md",
+      "size": 21827,
+      "sha256": "d049b87511c97c73aa679775fa6736f2d3f96d0a41ef758f894666f494726595"
+    },
+    {
+      "path": "docs/engineering/README.md",
+      "size": 216,
+      "sha256": "e7f1fb155f3da29af01994557f3f6de7e13803b20ec759bb42ed83565b1ab31c"
+    },
+    {
+      "path": "docs/flexible-workforce/ACCEPTANCE_TESTS.md",
+      "size": 5945,
+      "sha256": "ebd6afc013524570c7a3b1b146e3f8ce20d15c7ef127d0f4b2fa2eb15f26eea8"
+    },
+    {
+      "path": "docs/flexible-workforce/ARCHITECTURE.md",
+      "size": 6666,
+      "sha256": "44a5d163d1102e53befd7af4d4b9d0758f341c8d10c0c281b6080a8f2cd64de0"
+    },
+    {
+      "path": "docs/flexible-workforce/DATA_MODEL.md",
+      "size": 6394,
+      "sha256": "f96249ce676d7e8e37f4b55c0ec248c6ac467da1c276f577b46df1bb011e560f"
+    },
+    {
+      "path": "docs/flexible-workforce/README.md",
+      "size": 3714,
+      "sha256": "fa285199c8eddb2475c953c32caa8a19f459da1d620a61a7bab0d93eed2a874f"
+    },
+    {
+      "path": "docs/flexible-workforce/REQUIREMENTS.md",
+      "size": 10724,
+      "sha256": "127d90d9d82814cf048a0f8e5322566ee414a03d7ae1b71bed683f9fa6c34e02"
+    },
+    {
+      "path": "docs/flexible-workforce/ROADMAP.md",
+      "size": 4238,
+      "sha256": "718551d6cf0331a61e32bed547dbd22a6cf35abb9d0ba6d7914c631763789db1"
+    },
+    {
+      "path": "docs/flexible-workforce/TRACEABILITY_MATRIX.md",
+      "size": 42577,
+      "sha256": "2031cb7bbce140b9f10cebdcee633e45f7a32d0a18c9aba92f51ffbd3555b9b1"
+    },
+    {
       "path": "docs/GOOGLE_SETUP.md",
       "size": 5607,
       "sha256": "fe4d477801d8bd2235d11b436a13d3cfd935e59eda0fc738d9bc4cd834b851d6"
+    },
+    {
+      "path": "docs/google-workspace-setup.html",
+      "size": 10208,
+      "sha256": "52295a4bbc8a585f0df9256431555f6275dd3b0750b21b7d94bcb9d29ee6c47c"
+    },
+    {
+      "path": "docs/google/GOOGLE_FUNCTION_ACCEPTANCE_MATRIX.md",
+      "size": 18909,
+      "sha256": "97e6571cedda3c9896b36c26e96fda19579fd0f1c637fc48dce0199b940f123c"
+    },
+    {
+      "path": "docs/governance/BRANCH_INVENTORY_2026-12-04.md",
+      "size": 42665,
+      "sha256": "2db29da9aa81b2598ef61fb4ff5c4cdd60611f2a0466e6e0f0a51339145aacf0"
+    },
+    {
+      "path": "docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md",
+      "size": 49034,
+      "sha256": "17cf717793fffcb4b89821ca1c077218dcf538abc737a8989de264fbbc899b80"
+    },
+    {
+      "path": "docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-10.md",
+      "size": 8715,
+      "sha256": "90923fae1d39deb9c9d91e59af556b599588023b295fd877f74f36370d868e00"
+    },
+    {
+      "path": "docs/governance/DOCUMENT_CONTROL_AND_STATUS_POLICY.md",
+      "size": 770,
+      "sha256": "a4cae7f89564b7d1bf6956d1beea4f0225770cff73179aff728da3425662d411"
+    },
+    {
+      "path": "docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md",
+      "size": 73481,
+      "sha256": "fd66a5fac6e5be1ced5b4e8d68d2c49d617e149516c3258f9ae38f3bb3308f52"
+    },
+    {
+      "path": "docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md",
+      "size": 12089,
+      "sha256": "a62dacbd2c7b707d397200814bda1e700be17ef7555d30d6860bfeb903256073"
+    },
+    {
+      "path": "docs/governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md",
+      "size": 24065,
+      "sha256": "1c0a7afe08483af919b01e04bec08d8fb0030854a91c30ac9e0bbb2c579a0f72"
+    },
+    {
+      "path": "docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md",
+      "size": 16186,
+      "sha256": "32b029d7a8facd9f2af6d7e8c32528274b7e5caf330b024572701c65e83ef380"
+    },
+    {
+      "path": "docs/governance/README.md",
+      "size": 1061,
+      "sha256": "0c5011e644e4b1cd5b038eb3d855a05b647025ffd4dc4090cba0683addf3a2a4"
+    },
+    {
+      "path": "docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md",
+      "size": 32709,
+      "sha256": "22683eb9db25fe68cbb686c50558b60048d93b6ab402c759b6847228624d899d"
     },
     {
       "path": "docs/GRID_IMPORT_RECOVERY_AND_CONCURRENCY.md",
@@ -1570,6 +1755,16 @@
       "path": "docs/HYBRID_ROSTER_AI.md",
       "size": 2659,
       "sha256": "c60732e0d3b6ead770366fa08c05b61674df5aef54dd492bf737014d20940db7"
+    },
+    {
+      "path": "docs/identity/PUBLIC_AUTHENTICATION_AND_ACCOUNT_LIFECYCLE.md",
+      "size": 763,
+      "sha256": "a303e9f2d9960714c77f6951dac20d43f287c9d4becdff817e1a4bbf3033ac1e"
+    },
+    {
+      "path": "docs/identity/README.md",
+      "size": 217,
+      "sha256": "f738931042ca42848dd256dd67bc716d0e4237bf68ef7c6a86b42417bf40e745"
     },
     {
       "path": "docs/IMPLEMENTATION_BOUNDARY_AUDIT_2026-11-24.md",
@@ -1617,6 +1812,21 @@
       "sha256": "c44cb2fd346cd3db9e19ab44000a5930a7c9e2b9b9f0c4b4547e0fcd48d945e3"
     },
     {
+      "path": "docs/operations/PRODUCTION_ACCEPTANCE_RUNBOOK.md",
+      "size": 11332,
+      "sha256": "41ea2c82908db2bc75272148182c867302b7b820b34ee7e72a9e1cff8396a97f"
+    },
+    {
+      "path": "docs/operations/README.md",
+      "size": 399,
+      "sha256": "ce710da93e0dadacc5230d42d8787180ccf750955bbc0302cfb8cb6b4cc379fe"
+    },
+    {
+      "path": "docs/operations/ZERO_COST_OPERATIONS_AND_OBSERVABILITY.md",
+      "size": 631,
+      "sha256": "4f97eba20e66662a4dbe1c489373e166313ccfeaf5f55254e0fc2d7cf9794290"
+    },
+    {
       "path": "docs/ORGANIZATION_MEMBER_MANAGEMENT.md",
       "size": 3928,
       "sha256": "5e56d36f645d5960cab48074e69ab11c0f32660c3ba190862ce0726014b8f962"
@@ -1630,6 +1840,56 @@
       "path": "docs/PLATFORM_SUPPORT.md",
       "size": 2207,
       "sha256": "519f4deb785d0f8d972c541dae211d518d85efd11e0ce155385b6a885b4c43d3"
+    },
+    {
+      "path": "docs/platform/INSTALLATION_AND_RELEASE_MATRIX.md",
+      "size": 734,
+      "sha256": "b55b51c94a05aa8c09b2251eee2399284ab0fafb28de9cff8bdd76c7d71f869b"
+    },
+    {
+      "path": "docs/platform/README.md",
+      "size": 191,
+      "sha256": "cdb7af1d8cd3f98e96c0e7b77163c2163f866795def425a0d6978b2d8614adab"
+    },
+    {
+      "path": "docs/PR_DELIVERY_TRACKER_2026-11-24.md",
+      "size": 4112,
+      "sha256": "d6c3ccc4d9c49e85888ae59b557a3f6a71066c4fff610d24735ac1d018180027"
+    },
+    {
+      "path": "docs/PR_DELIVERY_TRACKER_2026-11-25.md",
+      "size": 3474,
+      "sha256": "d78d7c0147b586fff816da4f9ef5c3e2d5e3f9dd2c3efe0058d964dd48897088"
+    },
+    {
+      "path": "docs/product/ADAPTIVE_FULL_SCREEN_WORKSPACE_ACCEPTANCE_MATRIX.md",
+      "size": 7061,
+      "sha256": "e322265bad8ba8d72202aeb8d4d4288ee5148734aa065cbe54a1ea449b5002cd"
+    },
+    {
+      "path": "docs/product/ADAPTIVE_FULL_SCREEN_WORKSPACE_SPEC.md",
+      "size": 10118,
+      "sha256": "791c369696cb31086ac9e2aa431b459404dd38276f1c2ea46bb44e28a5d03425"
+    },
+    {
+      "path": "docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md",
+      "size": 10720,
+      "sha256": "8f7f550043874e8c05ee0217205eb5aefaa2b74146238fb63575e4bc33154faa"
+    },
+    {
+      "path": "docs/product/PRODUCT_SCOPE_AND_USER_MODES.md",
+      "size": 23765,
+      "sha256": "b3d1eb463a613904f6af19ad40965d87f9c5315cb607831a76ed865c6e6959fa"
+    },
+    {
+      "path": "docs/product/README.md",
+      "size": 1602,
+      "sha256": "9d7270ae1a5ca286cb79fbe048b4781d6fa83624e02019eb71c3fb5ac5e20bf7"
+    },
+    {
+      "path": "docs/product/USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md",
+      "size": 17325,
+      "sha256": "b6c7ea7a406168103255de2a923b8348d6ef8e762f006c17c7583b5788ab60d0"
     },
     {
       "path": "docs/PROJECT_AUDIT.md",
@@ -1647,19 +1907,39 @@
       "sha256": "9849d026d52abb1749109e25df846cb849e3a4ade74821d73b11a553eb9f3d63"
     },
     {
-      "path": "docs/PR_DELIVERY_TRACKER_2026-11-24.md",
-      "size": 4112,
-      "sha256": "d6c3ccc4d9c49e85888ae59b557a3f6a71066c4fff610d24735ac1d018180027"
+      "path": "docs/project/LIVE_PROJECT_STATUS_2026-11-28.md",
+      "size": 10208,
+      "sha256": "7e19415aa92b5a7f866bcc341406a6b00bb89f35fb51034bea41055496266873"
     },
     {
-      "path": "docs/PR_DELIVERY_TRACKER_2026-11-25.md",
-      "size": 3474,
-      "sha256": "d78d7c0147b586fff816da4f9ef5c3e2d5e3f9dd2c3efe0058d964dd48897088"
+      "path": "docs/project/REMAINING_ACCEPTANCE_2026-11-28.md",
+      "size": 9073,
+      "sha256": "c5f76dd61580677a4da9990d579d07c55bd62faf676fb2f3e2c3055789873d3c"
+    },
+    {
+      "path": "docs/protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md",
+      "size": 12066,
+      "sha256": "c05cd5034aa78dba002e68ab55e5a85799133a804d6061181ba03b987678441d"
+    },
+    {
+      "path": "docs/protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md",
+      "size": 23564,
+      "sha256": "23412aa1025bcf45b4bf8f68139361710c551223cced8535b06abd03b5dff9f9"
     },
     {
       "path": "docs/PUBLIC_GOOGLE_AUTH_READINESS.md",
       "size": 6911,
       "sha256": "4c832e580468a0d2fdb8eda60ed0494921bbfcbe38f62c33d449bd6962ef7a33"
+    },
+    {
+      "path": "docs/quality/END_TO_END_TEST_STRATEGY.md",
+      "size": 610,
+      "sha256": "71704f83e1567fc1d79cf606295de976e06bd542bbff6d5430356abbb3e7ff17"
+    },
+    {
+      "path": "docs/quality/README.md",
+      "size": 175,
+      "sha256": "a5cecc1ab8888630fc756d705cd0449fee0c6fc30215ead75d1d3032364bca08"
     },
     {
       "path": "docs/README.md",
@@ -1674,7 +1954,7 @@
     {
       "path": "docs/REMAINING_WORK_INDEX.md",
       "size": 150041,
-      "sha256": "e29fe77c42d2197ef1d025cc51d3bd7debb112cb36ce7bb903974538917b82a0"
+      "sha256": "71120262f21419f0520bd8bc03ee881501286f34d35322dd8ed7a0c9262b5694"
     },
     {
       "path": "docs/REPOSITORY_AUDIT.md",
@@ -1787,6 +2067,11 @@
       "sha256": "24e5f2517d834d60997681fab265de9728ffaded48f63be0c10e9d57702ce219"
     },
     {
+      "path": "docs/security/SAFE_MARKDOWN_RENDERER.md",
+      "size": 1646,
+      "sha256": "88e9d464b051341af449c72fb92fb727c7f5ae537a4402ef2bf0b0d2faa8b533"
+    },
+    {
       "path": "docs/SHIFT_PAY_RULES.md",
       "size": 13771,
       "sha256": "7fea6c1f9a6873a7024172fe6138eeabf9c6bea77e6baf464d8355a69b4fed02"
@@ -1837,6 +2122,11 @@
       "sha256": "9b07bc5902d3a4c30b1c49a82514a89c090be2d605664ade45e989d7e56cafbe"
     },
     {
+      "path": "docs/universal-generator-calendar-adapter.md",
+      "size": 2286,
+      "sha256": "956baeae8204bcc11b34e6b974fcf1e4767e34f47a5bf8153941f346552db363"
+    },
+    {
       "path": "docs/USER_CONFIGURABLE_PLATFORM_SPEC.md",
       "size": 16540,
       "sha256": "2f7df659ed25bf797cf11d21348dc48e9221281a61bffd6ccca26baefefcf678"
@@ -1845,416 +2135,6 @@
       "path": "docs/WEB_PUSH_NOTIFICATIONS.md",
       "size": 4349,
       "sha256": "d3e25e4640a55e3566a8c07bb6f40cca68efb7b63c757370b9759dce6278ec1e"
-    },
-    {
-      "path": "docs/adr/ADR-0001-project-structure.md",
-      "size": 561,
-      "sha256": "c308f72d365dcc18de908148f5ff335dd00cc822a8e3f0f4f298917a9297ce9f"
-    },
-    {
-      "path": "docs/adr/ADR-0002-state-management.md",
-      "size": 408,
-      "sha256": "1923c9e6e55047a54a8de57637a869e46e8e38cc9ec55c0a4b26e4c5db2d83fd"
-    },
-    {
-      "path": "docs/adr/ADR-0003-local-storage.md",
-      "size": 425,
-      "sha256": "2adfd55c31e03c78a7a85ae731acd0ff0a95aca8241e97710b1d739368093d00"
-    },
-    {
-      "path": "docs/adr/ADR-0004-calendar-sync.md",
-      "size": 445,
-      "sha256": "f25b6b2c9e02a751d778e4075334fdf32a3326c020e15acdc9b058537e86c7b1"
-    },
-    {
-      "path": "docs/adr/ADR-0005-google-authentication.md",
-      "size": 3821,
-      "sha256": "ecc49d04421ff207648c87aa8ca007b421dce1664f17f4c23ef5a92db90c74ae"
-    },
-    {
-      "path": "docs/adr/ADR-0006-drive-file-selection.md",
-      "size": 946,
-      "sha256": "626ac1bb39dda53d3bceb666ad83e28f8c3d3d09fd294ddd3411defbf25ac16b"
-    },
-    {
-      "path": "docs/adr/ADR-0007-sheet-normalization.md",
-      "size": 818,
-      "sha256": "054d105ee271fb28e96bfe3113b1c1b330bf6ab69575147f4b34c996d7fe10bd"
-    },
-    {
-      "path": "docs/adr/ADR-0008-comparison-before-sync.md",
-      "size": 718,
-      "sha256": "7f165b99adde5563e52832fda80960cea8f0f46929c6a891737abeeab85dd741"
-    },
-    {
-      "path": "docs/adr/ADR-0009-managed-calendar-events.md",
-      "size": 727,
-      "sha256": "3f9f69843e94315c9814974864c44ecba9eeb6b101392d2517de96939a51d5ad"
-    },
-    {
-      "path": "docs/adr/ADR-0010-sync-reliability.md",
-      "size": 637,
-      "sha256": "db90088b22e0c305c0739b0033f2ff1a47c68eb36543e4e818d91d26c011aa90"
-    },
-    {
-      "path": "docs/adr/ADR-0011-durable-history-storage.md",
-      "size": 326,
-      "sha256": "4aa58fd4a76ff92a0c5a02f7e3005a5c943744f11558079149b26cd3e5a8533f"
-    },
-    {
-      "path": "docs/adr/ADR-0012-text-first-roster-comparison.md",
-      "size": 845,
-      "sha256": "239cbf3677b2831a91c0eecc99ea2fe27bbc5f8685e48d1f24f49c1e09f71656"
-    },
-    {
-      "path": "docs/adr/ADR-0012-timeline-persistence-and-drive-backup.md",
-      "size": 363,
-      "sha256": "8b38d7a24bbb6ba5cb02107b571d3f4753587f35f855264cac5eeff606cdb6a4"
-    },
-    {
-      "path": "docs/adr/ADR-0013-block-on-unknown-shift-time.md",
-      "size": 445,
-      "sha256": "5c7b32feb0d1b6e418d9dc09144ed5aa6b87e991b1900e548467234c96235cd4"
-    },
-    {
-      "path": "docs/adr/ADR-0013-shift-transactions.md",
-      "size": 365,
-      "sha256": "2164839705b8e53f1fc3e10dd24f005a068f279d977bfb4013492d29bac034de"
-    },
-    {
-      "path": "docs/adr/ADR-0014-multi-source-multi-period-review.md",
-      "size": 1376,
-      "sha256": "ddad342731c19761300348cf7e7590ab7253e9b4836c93baad4bb72a949285db"
-    },
-    {
-      "path": "docs/adr/ADR-0015-timeline-persistence-and-drive-backup.md",
-      "size": 7929,
-      "sha256": "5fdcc7341a509fa6f8596053201920fae2810e9de69277054927c1e0bfdffe40"
-    },
-    {
-      "path": "docs/adr/ADR-0016-shift-transactions.md",
-      "size": 5412,
-      "sha256": "7490c58ac0e78353c24460288641295c878bf8ff60f47a836eade8e860c27cd5"
-    },
-    {
-      "path": "docs/adr/CONDITIONAL_SCHEDULE_PERSISTENCE_AND_JOURNAL_DISCOVERY.md",
-      "size": 19750,
-      "sha256": "34a7c698e89e1acbd4a08a3de3e4be1276de62ca7af735bdd806e64e18f56b81"
-    },
-    {
-      "path": "docs/adr/ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md",
-      "size": 6937,
-      "sha256": "4cff1362ce533cae29b17760f680dee52f0765ccb4f794785413a8afd767f611"
-    },
-    {
-      "path": "docs/adr/README.md",
-      "size": 1894,
-      "sha256": "a1446d64afab5b01b9f5bd218e50f95f0faf4e42d1165fe1f73798974e514fc5"
-    },
-    {
-      "path": "docs/ai-assistant/AI_ASSISTANT_CAPABILITY_MATRIX.md",
-      "size": 1064,
-      "sha256": "48a7dbb503650e4a1c08bbb778ca284252e577be6cf2f03b606840452d26f34e"
-    },
-    {
-      "path": "docs/ai-assistant/AI_PRIVACY_AND_TOOL_GOVERNANCE.md",
-      "size": 690,
-      "sha256": "310d52b75ed406479b9e16878a93378089f597571013b4e1e029a408d0191d8d"
-    },
-    {
-      "path": "docs/ai-assistant/AI_PROVIDER_AND_BACKEND_CONTRACT.md",
-      "size": 752,
-      "sha256": "d6cac57c6891cce72fd8fa3aa08fc55bd7cecd1cc9c3c293aaf2bf0c2ac8d4a9"
-    },
-    {
-      "path": "docs/ai-assistant/AI_RESEARCH_AND_REPORTS.md",
-      "size": 615,
-      "sha256": "350d7f1613dfa001051f8ce3f8a5059a7ee7ee3194f2ea419234270e49c74fac"
-    },
-    {
-      "path": "docs/ai-assistant/README.md",
-      "size": 386,
-      "sha256": "674449bd992f818a6ff91452c00f561be1a33b1bfb90472d423f1d5753894e2a"
-    },
-    {
-      "path": "docs/api/DOCUMENTATION_LIBRARY_API_V1.md",
-      "size": 7674,
-      "sha256": "50cdc0e0261b7f078d2f18f59c4049267dcf157203b4c72d545442adb0708e62"
-    },
-    {
-      "path": "docs/architecture/MODULE_BOUNDARIES_AND_DEPENDENCY_RULES.md",
-      "size": 751,
-      "sha256": "39e3f6d826c2e3263bd31f5135633e6a4aa9886331d66e7699ef29a9d2343fc5"
-    },
-    {
-      "path": "docs/architecture/README.md",
-      "size": 362,
-      "sha256": "edc84389268ca90ef9b1c03445f6e95603975b5192b3d38ea7a7a7b3b21ab14b"
-    },
-    {
-      "path": "docs/architecture/RUNTIME_AND_DEPLOYMENT_TOPOLOGY.md",
-      "size": 6675,
-      "sha256": "5356894f17d5afd9bb7afdad9ba61415d6aa232a2644f3587820dc783dfd1580"
-    },
-    {
-      "path": "docs/architecture/SYSTEM_CONTEXT_AND_BOUNDED_CONTEXTS.md",
-      "size": 740,
-      "sha256": "36e674941233cf6f6417cdef2e64f3f408635b2d5e0f0bc3d07017eb60aee504"
-    },
-    {
-      "path": "docs/ci/SELF_HOSTED_WINDOWS_RUNNER.md",
-      "size": 3532,
-      "sha256": "2b660bec432720b722ab01e337d5fadca3763d5de531222367f99b278f6a923e"
-    },
-    {
-      "path": "docs/data/DATA_MODEL_AND_MIGRATION_POLICY.md",
-      "size": 586,
-      "sha256": "be6e2c2139069e1755326b0940ed0ea5c2245a0629f9ef7d4195bd3e023eedbf"
-    },
-    {
-      "path": "docs/data/README.md",
-      "size": 201,
-      "sha256": "9089fdb2a420f5d0b385236ca406ebe18def36b8b6e974ab10bb50f071d399d2"
-    },
-    {
-      "path": "docs/domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md",
-      "size": 17382,
-      "sha256": "c7378dd09abb4927278321329ad10ba5f1ed27703b59e633b5894a708636eb59"
-    },
-    {
-      "path": "docs/domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md",
-      "size": 16438,
-      "sha256": "827d34e0cf13641ccceb70e80234384042c63a44c40badf4950f3e3e9572d195"
-    },
-    {
-      "path": "docs/domain/DOMAIN_RULES_AND_LIFECYCLES.md",
-      "size": 13684,
-      "sha256": "a4e1673c2c802d822297101dc3982cd8a9d5315bdf3d3e43e73787f1df8ff211"
-    },
-    {
-      "path": "docs/domain/SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md",
-      "size": 14829,
-      "sha256": "a3f0b44309e9c1ece5e9705888622a08f0f6139a3e29e331e046c6fd653232bd"
-    },
-    {
-      "path": "docs/engineering/CHANGE_DELIVERY_PROTOCOL.md",
-      "size": 1002,
-      "sha256": "d7c0811fe5ad4bf641c410e9920403c39ea8967bab99b2b233068375a5fdec6c"
-    },
-    {
-      "path": "docs/engineering/CI_AND_QUALITY_POLICY.md",
-      "size": 502,
-      "sha256": "edd7dd483d2a29259597a52d71dcf4dad44d454cd33dd2761d4ba52875a9cc2d"
-    },
-    {
-      "path": "docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md",
-      "size": 21827,
-      "sha256": "d049b87511c97c73aa679775fa6736f2d3f96d0a41ef758f894666f494726595"
-    },
-    {
-      "path": "docs/engineering/README.md",
-      "size": 216,
-      "sha256": "e7f1fb155f3da29af01994557f3f6de7e13803b20ec759bb42ed83565b1ab31c"
-    },
-    {
-      "path": "docs/flexible-workforce/ACCEPTANCE_TESTS.md",
-      "size": 5945,
-      "sha256": "ebd6afc013524570c7a3b1b146e3f8ce20d15c7ef127d0f4b2fa2eb15f26eea8"
-    },
-    {
-      "path": "docs/flexible-workforce/ARCHITECTURE.md",
-      "size": 6666,
-      "sha256": "44a5d163d1102e53befd7af4d4b9d0758f341c8d10c0c281b6080a8f2cd64de0"
-    },
-    {
-      "path": "docs/flexible-workforce/DATA_MODEL.md",
-      "size": 6394,
-      "sha256": "f96249ce676d7e8e37f4b55c0ec248c6ac467da1c276f577b46df1bb011e560f"
-    },
-    {
-      "path": "docs/flexible-workforce/README.md",
-      "size": 3714,
-      "sha256": "fa285199c8eddb2475c953c32caa8a19f459da1d620a61a7bab0d93eed2a874f"
-    },
-    {
-      "path": "docs/flexible-workforce/REQUIREMENTS.md",
-      "size": 10724,
-      "sha256": "127d90d9d82814cf048a0f8e5322566ee414a03d7ae1b71bed683f9fa6c34e02"
-    },
-    {
-      "path": "docs/flexible-workforce/ROADMAP.md",
-      "size": 4238,
-      "sha256": "718551d6cf0331a61e32bed547dbd22a6cf35abb9d0ba6d7914c631763789db1"
-    },
-    {
-      "path": "docs/flexible-workforce/TRACEABILITY_MATRIX.md",
-      "size": 42577,
-      "sha256": "2031cb7bbce140b9f10cebdcee633e45f7a32d0a18c9aba92f51ffbd3555b9b1"
-    },
-    {
-      "path": "docs/google-workspace-setup.html",
-      "size": 10208,
-      "sha256": "52295a4bbc8a585f0df9256431555f6275dd3b0750b21b7d94bcb9d29ee6c47c"
-    },
-    {
-      "path": "docs/google/GOOGLE_FUNCTION_ACCEPTANCE_MATRIX.md",
-      "size": 18909,
-      "sha256": "97e6571cedda3c9896b36c26e96fda19579fd0f1c637fc48dce0199b940f123c"
-    },
-    {
-      "path": "docs/governance/BRANCH_INVENTORY_2026-12-04.md",
-      "size": 42665,
-      "sha256": "2db29da9aa81b2598ef61fb4ff5c4cdd60611f2a0466e6e0f0a51339145aacf0"
-    },
-    {
-      "path": "docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md",
-      "size": 49034,
-      "sha256": "17cf717793fffcb4b89821ca1c077218dcf538abc737a8989de264fbbc899b80"
-    },
-    {
-      "path": "docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-10.md",
-      "size": 8715,
-      "sha256": "90923fae1d39deb9c9d91e59af556b599588023b295fd877f74f36370d868e00"
-    },
-    {
-      "path": "docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md",
-      "size": 73481,
-      "sha256": "64c62ff96463c38bf87dc2b51b5ad9044070f7465f51d8541808ed19e54f576b"
-    },
-    {
-      "path": "docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md",
-      "size": 12089,
-      "sha256": "a62dacbd2c7b707d397200814bda1e700be17ef7555d30d6860bfeb903256073"
-    },
-    {
-      "path": "docs/governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md",
-      "size": 24065,
-      "sha256": "1c0a7afe08483af919b01e04bec08d8fb0030854a91c30ac9e0bbb2c579a0f72"
-    },
-    {
-      "path": "docs/governance/DOCUMENT_CONTROL_AND_STATUS_POLICY.md",
-      "size": 770,
-      "sha256": "a4cae7f89564b7d1bf6956d1beea4f0225770cff73179aff728da3425662d411"
-    },
-    {
-      "path": "docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md",
-      "size": 16186,
-      "sha256": "32b029d7a8facd9f2af6d7e8c32528274b7e5caf330b024572701c65e83ef380"
-    },
-    {
-      "path": "docs/governance/README.md",
-      "size": 1061,
-      "sha256": "0c5011e644e4b1cd5b038eb3d855a05b647025ffd4dc4090cba0683addf3a2a4"
-    },
-    {
-      "path": "docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md",
-      "size": 32709,
-      "sha256": "1ddc5ac9f871f689eecc2a31957d20594d11cbc935b23563ed5b82a4fc1b4a67"
-    },
-    {
-      "path": "docs/identity/PUBLIC_AUTHENTICATION_AND_ACCOUNT_LIFECYCLE.md",
-      "size": 763,
-      "sha256": "a303e9f2d9960714c77f6951dac20d43f287c9d4becdff817e1a4bbf3033ac1e"
-    },
-    {
-      "path": "docs/identity/README.md",
-      "size": 217,
-      "sha256": "f738931042ca42848dd256dd67bc716d0e4237bf68ef7c6a86b42417bf40e745"
-    },
-    {
-      "path": "docs/operations/PRODUCTION_ACCEPTANCE_RUNBOOK.md",
-      "size": 11332,
-      "sha256": "41ea2c82908db2bc75272148182c867302b7b820b34ee7e72a9e1cff8396a97f"
-    },
-    {
-      "path": "docs/operations/README.md",
-      "size": 399,
-      "sha256": "ce710da93e0dadacc5230d42d8787180ccf750955bbc0302cfb8cb6b4cc379fe"
-    },
-    {
-      "path": "docs/operations/ZERO_COST_OPERATIONS_AND_OBSERVABILITY.md",
-      "size": 631,
-      "sha256": "4f97eba20e66662a4dbe1c489373e166313ccfeaf5f55254e0fc2d7cf9794290"
-    },
-    {
-      "path": "docs/platform/INSTALLATION_AND_RELEASE_MATRIX.md",
-      "size": 734,
-      "sha256": "b55b51c94a05aa8c09b2251eee2399284ab0fafb28de9cff8bdd76c7d71f869b"
-    },
-    {
-      "path": "docs/platform/README.md",
-      "size": 191,
-      "sha256": "cdb7af1d8cd3f98e96c0e7b77163c2163f866795def425a0d6978b2d8614adab"
-    },
-    {
-      "path": "docs/product/ADAPTIVE_FULL_SCREEN_WORKSPACE_ACCEPTANCE_MATRIX.md",
-      "size": 7061,
-      "sha256": "e322265bad8ba8d72202aeb8d4d4288ee5148734aa065cbe54a1ea449b5002cd"
-    },
-    {
-      "path": "docs/product/ADAPTIVE_FULL_SCREEN_WORKSPACE_SPEC.md",
-      "size": 10118,
-      "sha256": "791c369696cb31086ac9e2aa431b459404dd38276f1c2ea46bb44e28a5d03425"
-    },
-    {
-      "path": "docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md",
-      "size": 10720,
-      "sha256": "8f7f550043874e8c05ee0217205eb5aefaa2b74146238fb63575e4bc33154faa"
-    },
-    {
-      "path": "docs/product/PRODUCT_SCOPE_AND_USER_MODES.md",
-      "size": 23765,
-      "sha256": "b3d1eb463a613904f6af19ad40965d87f9c5315cb607831a76ed865c6e6959fa"
-    },
-    {
-      "path": "docs/product/README.md",
-      "size": 1602,
-      "sha256": "9d7270ae1a5ca286cb79fbe048b4781d6fa83624e02019eb71c3fb5ac5e20bf7"
-    },
-    {
-      "path": "docs/product/USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md",
-      "size": 17325,
-      "sha256": "b6c7ea7a406168103255de2a923b8348d6ef8e762f006c17c7583b5788ab60d0"
-    },
-    {
-      "path": "docs/project/LIVE_PROJECT_STATUS_2026-11-28.md",
-      "size": 10208,
-      "sha256": "7e19415aa92b5a7f866bcc341406a6b00bb89f35fb51034bea41055496266873"
-    },
-    {
-      "path": "docs/project/REMAINING_ACCEPTANCE_2026-11-28.md",
-      "size": 9073,
-      "sha256": "c5f76dd61580677a4da9990d579d07c55bd62faf676fb2f3e2c3055789873d3c"
-    },
-    {
-      "path": "docs/protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md",
-      "size": 12066,
-      "sha256": "c05cd5034aa78dba002e68ab55e5a85799133a804d6061181ba03b987678441d"
-    },
-    {
-      "path": "docs/protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md",
-      "size": 23564,
-      "sha256": "23412aa1025bcf45b4bf8f68139361710c551223cced8535b06abd03b5dff9f9"
-    },
-    {
-      "path": "docs/quality/END_TO_END_TEST_STRATEGY.md",
-      "size": 610,
-      "sha256": "71704f83e1567fc1d79cf606295de976e06bd542bbff6d5430356abbb3e7ff17"
-    },
-    {
-      "path": "docs/quality/README.md",
-      "size": 175,
-      "sha256": "a5cecc1ab8888630fc756d705cd0449fee0c6fc30215ead75d1d3032364bca08"
-    },
-    {
-      "path": "docs/security/SAFE_MARKDOWN_RENDERER.md",
-      "size": 1646,
-      "sha256": "88e9d464b051341af449c72fb92fb727c7f5ae537a4402ef2bf0b0d2faa8b533"
-    },
-    {
-      "path": "docs/universal-generator-calendar-adapter.md",
-      "size": 2286,
-      "sha256": "956baeae8204bcc11b34e6b974fcf1e4767e34f47a5bf8153941f346552db363"
     },
     {
       "path": "docs/wiki/ARCHITECTURE.md",
@@ -2307,14 +2187,14 @@
       "sha256": "22c8b938ad7dbb0806eef5f454150f308c73b3a0fc625eb41cfd8114cc4e5328"
     },
     {
-      "path": "docs/wiki/VERSION_3_ARCHITECTURE.md",
-      "size": 1292,
-      "sha256": "4c3130b9f7b47cf05e748fd975665d492644fd71197ab5375e3ca14a59ba7afd"
-    },
-    {
       "path": "docs/wiki/v2/README.md",
       "size": 2058,
       "sha256": "8bd07ac2fa2942fc65b50b4604f20c2f35278e7214c224d5c226436035dd044e"
+    },
+    {
+      "path": "docs/wiki/VERSION_3_ARCHITECTURE.md",
+      "size": 1292,
+      "sha256": "4c3130b9f7b47cf05e748fd975665d492644fd71197ab5375e3ca14a59ba7afd"
     },
     {
       "path": "docs/workforce/ASSIGNMENT_CALCULATION_AND_MONTHLY_STATEMENT.md",
@@ -2382,14 +2262,24 @@
       "sha256": "ac477af1328f4815ef5a1f42eb02c2f2a491b6f3b30d40b225700721c24ef12c"
     },
     {
-      "path": "integration_test/README.md",
-      "size": 994,
-      "sha256": "e8bf04ceb203d38d429b1879e33c7928d9e7e54886a443c02cede0acd5349b8f"
+      "path": "DOCUMENTATION_INDEX.md",
+      "size": 12392,
+      "sha256": "a49610893b104f640039df4a2b0806efb8dd4531ef8a8e90cf357e802737d15f"
+    },
+    {
+      "path": "IMPLEMENTATION_STATUS.md",
+      "size": 16581,
+      "sha256": "c950aacc71f2974da678b660ce8cb79abe22439c33c7dfb88fb46241dbf4ff75"
     },
     {
       "path": "integration_test/pdf_roster_text_layer_integration_test.dart",
       "size": 7358,
       "sha256": "2c5df41d7c85a29ced7e296d413678aae8aa94e22920f0df3bac53faea761f86"
+    },
+    {
+      "path": "integration_test/README.md",
+      "size": 994,
+      "sha256": "e8bf04ceb203d38d429b1879e33c7928d9e7e54886a443c02cede0acd5349b8f"
     },
     {
       "path": "ios/.gitignore",
@@ -2717,11 +2607,6 @@
       "sha256": "42fdc32bc04a0c11d35cfb5d68c704feccace8b42eefef3b64d46dd8279fea6b"
     },
     {
-      "path": "lib/domain/entities/schedule.dart",
-      "size": 1470,
-      "sha256": "976f3dc21100235d2b1ea1268cf07d9139391baa04650a63b6bcea0a898175b9"
-    },
-    {
       "path": "lib/domain/entities/schedule_day.dart",
       "size": 821,
       "sha256": "25a3699701c072975c38e5b4e2882c1da56b09b6047e402314268bcf8c8d466b"
@@ -2730,6 +2615,11 @@
       "path": "lib/domain/entities/schedule_month.dart",
       "size": 1126,
       "sha256": "c77ad2280e40dde68a69effef169f442389529f20219b17456de1fe284493293"
+    },
+    {
+      "path": "lib/domain/entities/schedule.dart",
+      "size": 1470,
+      "sha256": "976f3dc21100235d2b1ea1268cf07d9139391baa04650a63b6bcea0a898175b9"
     },
     {
       "path": "lib/domain/entities/shift_assignment.dart",
@@ -2967,11 +2857,6 @@
       "sha256": "4367777f8357e7d0d6bd8423a981be29fc37e94175905ca9bde423bc1f7d1acc"
     },
     {
-      "path": "lib/features/calendar_engine/application/calendar_sync_plan.dart",
-      "size": 1492,
-      "sha256": "b635d0181086f88127c385576eaf3ae16b7013ed8fc835be9c6d31e3b7b81893"
-    },
-    {
       "path": "lib/features/calendar_engine/application/calendar_sync_plan_builder.dart",
       "size": 2793,
       "sha256": "fbe1c9db33065f84497859b63d68b6a4b9fdcd2f1b7ce54bf489a053dcb2daa6"
@@ -2980,6 +2865,11 @@
       "path": "lib/features/calendar_engine/application/calendar_sync_plan_readback_validator.dart",
       "size": 3339,
       "sha256": "9c258de16b237f5483f3bc4d10b1b83a6e156518bde41da56b46e94f56dac268"
+    },
+    {
+      "path": "lib/features/calendar_engine/application/calendar_sync_plan.dart",
+      "size": 1492,
+      "sha256": "b635d0181086f88127c385576eaf3ae16b7013ed8fc835be9c6d31e3b7b81893"
     },
     {
       "path": "lib/features/calendar_engine/application/resilient_calendar_sync_executor.dart",
@@ -3017,14 +2907,14 @@
       "sha256": "4d6a62fa1e9b2b668089111600a791eec70651a9e63fcb17de39d0d01bdbde39"
     },
     {
-      "path": "lib/features/calendar_engine/domain/calendar_sync_state.dart",
-      "size": 1546,
-      "sha256": "bcbe74f88041ca46a4c268a7217a1170555b8e88ad4fed9c073a5a8a9040f46d"
-    },
-    {
       "path": "lib/features/calendar_engine/domain/calendar_sync_state_repository.dart",
       "size": 416,
       "sha256": "dc685bd0bdebf98882fa8e63f489312456e94c8171ba6e906832e69dd230b167"
+    },
+    {
+      "path": "lib/features/calendar_engine/domain/calendar_sync_state.dart",
+      "size": 1546,
+      "sha256": "bcbe74f88041ca46a4c268a7217a1170555b8e88ad4fed9c073a5a8a9040f46d"
     },
     {
       "path": "lib/features/calendar_engine/domain/failed_sync_operation.dart",
@@ -3232,11 +3122,6 @@
       "sha256": "cc932c44bbaa470518f53b33cc9e396d1ec970657bb53713c672f54765f62753"
     },
     {
-      "path": "lib/features/dashboard/README.md",
-      "size": 301,
-      "sha256": "5906b25bc190134f77b9f01f77d710fd254b508cd89048ebc6481d8659a71ec7"
-    },
-    {
       "path": "lib/features/dashboard/application/dashboard_summary_service.dart",
       "size": 1906,
       "sha256": "7b188156577297f196d5f19cc8c303c585f8a5d5e6459f0c63584d0d7d5a04f0"
@@ -3250,6 +3135,11 @@
       "path": "lib/features/dashboard/presentation/widgets/dashboard_summary_grid.dart",
       "size": 4923,
       "sha256": "8e26aebbff20d7d10003cae80dee51ef445d2572279bd04264fd1ffe49674341"
+    },
+    {
+      "path": "lib/features/dashboard/README.md",
+      "size": 301,
+      "sha256": "5906b25bc190134f77b9f01f77d710fd254b508cd89048ebc6481d8659a71ec7"
     },
     {
       "path": "lib/features/diff_engine/application/calendar_diff_engine.dart",
@@ -3285,11 +3175,6 @@
       "path": "lib/features/edition/domain/app_edition.dart",
       "size": 1542,
       "sha256": "be9f589c2c708d340638ba703d02c6cb187da31e45e929b51fcab6e479784d55"
-    },
-    {
-      "path": "lib/features/employees/README.md",
-      "size": 1477,
-      "sha256": "9bde50d94912b3f6307bd539c50d3b1384ffcd3f79afef697b4042cf7d726694"
     },
     {
       "path": "lib/features/employees/application/employee_directory_scope_service.dart",
@@ -3352,6 +3237,11 @@
       "sha256": "ac0d7e793654f2c19c16df060ab48b5efe13c04a73f0f9a0649ab87d8b514380"
     },
     {
+      "path": "lib/features/employees/README.md",
+      "size": 1477,
+      "sha256": "9bde50d94912b3f6307bd539c50d3b1384ffcd3f79afef697b4042cf7d726694"
+    },
+    {
       "path": "lib/features/excel_import/application/import_engine.dart",
       "size": 7885,
       "sha256": "e8fc6ffef24ff52ddbbd444c541436937bb7f6ecec558f1e910ac3a92bed98a5"
@@ -3365,11 +3255,6 @@
       "path": "lib/features/excel_import/application/import_staging_planner.dart",
       "size": 10048,
       "sha256": "336fd6e9bab1701227d11d295cdfb20b756eeff47b8b3d1c882bf7fba18cbf08"
-    },
-    {
-      "path": "lib/features/excel_import/application/roster_ocr.dart",
-      "size": 456,
-      "sha256": "0658d7ca75e17e651431617867a08a452ef0e89a0706d0d5956edced96bcd435"
     },
     {
       "path": "lib/features/excel_import/application/roster_ocr_io.dart",
@@ -3397,6 +3282,11 @@
       "sha256": "a14ffada96662a267893ded485ae195648b964ef62a75a073c8ff54d77df5aa5"
     },
     {
+      "path": "lib/features/excel_import/application/roster_ocr.dart",
+      "size": 456,
+      "sha256": "0658d7ca75e17e651431617867a08a452ef0e89a0706d0d5956edced96bcd435"
+    },
+    {
       "path": "lib/features/excel_import/application/xlsx_embedded_media_ocr_service.dart",
       "size": 2708,
       "sha256": "ff11ec2dad050564b9aa902b0c155ed16d19939f8ea4ae8d1f7e58d12638bb43"
@@ -3412,11 +3302,6 @@
       "sha256": "03c328d2537b60193c25937d954a49c00adc39395c64a5379dab8a621b6bd3cb"
     },
     {
-      "path": "lib/features/excel_import/data/pdf_roster_page_character_counter.dart",
-      "size": 548,
-      "sha256": "b5280165df5667444f93822e5ac1b3ebfdc3303d00da1f1afe8c13824058ef92"
-    },
-    {
       "path": "lib/features/excel_import/data/pdf_roster_page_character_counter_native.dart",
       "size": 1264,
       "sha256": "c64195363caf6ca6c3550332fdb132d76141e8b3d6d3011d60319a229059df4a"
@@ -3425,6 +3310,11 @@
       "path": "lib/features/excel_import/data/pdf_roster_page_character_counter_stub.dart",
       "size": 218,
       "sha256": "f6ba2a38483c34e0867c745e28abd668dcffdb7e1112b18ce9fc8ebfb3a04cf3"
+    },
+    {
+      "path": "lib/features/excel_import/data/pdf_roster_page_character_counter.dart",
+      "size": 548,
+      "sha256": "b5280165df5667444f93822e5ac1b3ebfdc3303d00da1f1afe8c13824058ef92"
     },
     {
       "path": "lib/features/excel_import/data/pdf_roster_page_rasterizer.dart",
@@ -3632,11 +3522,6 @@
       "sha256": "4f7f1713d61150b7b3ea6b753aceedb883047dc2e874ffe0544d26c34650c616"
     },
     {
-      "path": "lib/features/google_drive/README.md",
-      "size": 536,
-      "sha256": "5f7ad5c975c37f2c557dc52c24717b2f92ae3f7ec9cd84f9f9b3e692d6f1604f"
-    },
-    {
       "path": "lib/features/google_drive/application/multi_sheet_picker_selection.dart",
       "size": 1179,
       "sha256": "27d63b76944ae07f093982732805221ee1bcc4578194eda58f11da3a902a71de"
@@ -3657,14 +3542,14 @@
       "sha256": "0e04cb9f13e023e6fc5e852ad658c83f8d73aa1e2249123818ed82e44153b010"
     },
     {
-      "path": "lib/features/google_drive/domain/roster_file.dart",
-      "size": 241,
-      "sha256": "25a182e5f55c169f25ea3eb237efece196bed4ac9a2332a2bb1891f3ee89dcd1"
-    },
-    {
       "path": "lib/features/google_drive/domain/roster_file_picker.dart",
       "size": 115,
       "sha256": "5c43da376048e05efcca1f9151d8d9c4d8ded5611fbb3e2cd4094bd74be3c4cb"
+    },
+    {
+      "path": "lib/features/google_drive/domain/roster_file.dart",
+      "size": 241,
+      "sha256": "25a182e5f55c169f25ea3eb237efece196bed4ac9a2332a2bb1891f3ee89dcd1"
     },
     {
       "path": "lib/features/google_drive/infrastructure/google_drive_gateway.dart",
@@ -3675,6 +3560,11 @@
       "path": "lib/features/google_drive/presentation/roster_selection_panel.dart",
       "size": 6071,
       "sha256": "1b5bec57608e2bf0e4fc31a75b77216904e24713447a42d5e8fdeec374c31d82"
+    },
+    {
+      "path": "lib/features/google_drive/README.md",
+      "size": 536,
+      "sha256": "5f7ad5c975c37f2c557dc52c24717b2f92ae3f7ec9cd84f9f9b3e692d6f1604f"
     },
     {
       "path": "lib/features/google_sheets/domain/grid_range.dart",
@@ -3897,11 +3787,6 @@
       "sha256": "71b26d27fbca3b0f1aa92bf58ea7ed60c84447148b3e1e54a2f424101bb013b2"
     },
     {
-      "path": "lib/features/rules/domain/rule.dart",
-      "size": 299,
-      "sha256": "21d57ad7b16c462d7d438192ce4d188706c62df41f680d7994821a001a026e7f"
-    },
-    {
       "path": "lib/features/rules/domain/rule_category.dart",
       "size": 114,
       "sha256": "a983fe9da16e6edd91003051026803fbf424665272cd7407560effda57a15556"
@@ -3927,6 +3812,11 @@
       "sha256": "30a8ac7966c154c56cb99d72ce3b753563abf6a8c605f006510b0ed1e4bf1409"
     },
     {
+      "path": "lib/features/rules/domain/rule.dart",
+      "size": 299,
+      "sha256": "21d57ad7b16c462d7d438192ce4d188706c62df41f680d7994821a001a026e7f"
+    },
+    {
       "path": "lib/features/rules/domain/schedule_rules.dart",
       "size": 12221,
       "sha256": "c8a445ba85838b8011deace575d75c8f8126f441723e3ecca0bf958ca5df160f"
@@ -3950,206 +3840,6 @@
       "path": "lib/features/rules/presentation/widgets/violation_tile.dart",
       "size": 1165,
       "sha256": "4414b4fe3f78b7072ee274ca5c5fb53896085979436f0bb2e1c287fe759c4435"
-    },
-    {
-      "path": "lib/features/schedule/data/backend_schedule_repository.dart",
-      "size": 13825,
-      "sha256": "9b81df5832d7ef74ccf2ced103d72d855aa0dafac47839c4b4ce28d354037d7c"
-    },
-    {
-      "path": "lib/features/schedule/data/canonical_schedule_backup_restore_preview_service.dart",
-      "size": 10545,
-      "sha256": "75e17fe05155d9762d0743bc7a8b34e22169f7912c7674faba9226c7424811a0"
-    },
-    {
-      "path": "lib/features/schedule/data/canonical_schedule_backup_service.dart",
-      "size": 12392,
-      "sha256": "ce6f964e0f171f9ff5ccec91bb1f9d13c361298a9994608333c9caf291b036fd"
-    },
-    {
-      "path": "lib/features/schedule/data/imported_schedule_adapter.dart",
-      "size": 5394,
-      "sha256": "f515069c39ca72e74457ed0bc229e243931b4cb609029c806d5168dfd5ecb12a"
-    },
-    {
-      "path": "lib/features/schedule/data/legacy_schedule_adapter.dart",
-      "size": 8265,
-      "sha256": "f1c343dd886d9d5ece481b3ac483e95ed744dc299b40e9a2738140064a02d501"
-    },
-    {
-      "path": "lib/features/schedule/data/schedule_json_codec.dart",
-      "size": 14377,
-      "sha256": "eecf91c899a2cbc3970a4ba8653646ef473f0bd8990840ba021bf1a859969f09"
-    },
-    {
-      "path": "lib/features/schedule/data/schedule_service.dart",
-      "size": 7509,
-      "sha256": "eab96a2538bc3f5d0ad27ca243df7a64f999fd0bb3592f6273102f91f5e830e6"
-    },
-    {
-      "path": "lib/features/schedule/data/schedule_workspace_backup_artifact.dart",
-      "size": 11855,
-      "sha256": "14355d82ad587af579cf1464ebcb074daa0caac4f722671466c30acad0104044"
-    },
-    {
-      "path": "lib/features/schedule/data/schedule_workspace_backup_service.dart",
-      "size": 18174,
-      "sha256": "01e0e686c12990b25fae80fe406172e54e51fbe84fb25a53544306d2dbbbb222"
-    },
-    {
-      "path": "lib/features/schedule/data/shared_preferences_schedule_repository.dart",
-      "size": 21683,
-      "sha256": "ae29e4330532d736d838b5fef593642e98815873e34a9167b2bc73188a4ce659"
-    },
-    {
-      "path": "lib/features/schedule/domain/department.dart",
-      "size": 51,
-      "sha256": "40f7efe9cc3b564bb6d54e38b129ae3fbff6f9525000c3720fe6e237ae3a4584"
-    },
-    {
-      "path": "lib/features/schedule/domain/employee.dart",
-      "size": 49,
-      "sha256": "b275a77d7ededbc82cd23286de18736480c33603d12bb93df3cc805e0e4e296d"
-    },
-    {
-      "path": "lib/features/schedule/domain/schedule_day.dart",
-      "size": 53,
-      "sha256": "02905ca780f59f848a72ea81f8f01857b0c4c4f5d13636453ef943f0d68b15b1"
-    },
-    {
-      "path": "lib/features/schedule/domain/schedule_drag_payload.dart",
-      "size": 462,
-      "sha256": "22092a746d8c6fa398e6712d428e54c3e34d52c936d7e420cdd81a7302d96f49"
-    },
-    {
-      "path": "lib/features/schedule/domain/schedule_month.dart",
-      "size": 55,
-      "sha256": "ce589c689965d8281f571ec37760b40b40c72d2e4579a3edcd480a20c70309ee"
-    },
-    {
-      "path": "lib/features/schedule/domain/schedule_statistics.dart",
-      "size": 429,
-      "sha256": "6df74650e15ac8b0aa6708aa7c4a6bb101d96c1a2a47bf4b2f2d1d250225b725"
-    },
-    {
-      "path": "lib/features/schedule/domain/shift.dart",
-      "size": 131,
-      "sha256": "c1d36ceed87e525dc55dc61f78da4d4daaceadbe12a72c84ac4fc1d7abf871ad"
-    },
-    {
-      "path": "lib/features/schedule/domain/shift_assignment.dart",
-      "size": 57,
-      "sha256": "20c02c8da723353d99915493037e391f2a2d686cda914804aef66c2c523925a2"
-    },
-    {
-      "path": "lib/features/schedule/presentation/controllers/schedule_controller.dart",
-      "size": 15299,
-      "sha256": "7090f71f41704e0120928b2dfd57b3b0e8f93cc81709bd320fbfd9e289b1dcbb"
-    },
-    {
-      "path": "lib/features/schedule/presentation/pages/daily_schedule_page.dart",
-      "size": 2995,
-      "sha256": "8c6f17f5405eaffc3c2d64daaee93c925e7e4ff3797a3456c8cad66b29606680"
-    },
-    {
-      "path": "lib/features/schedule/presentation/pages/imported_month_calendar_page.dart",
-      "size": 3802,
-      "sha256": "2ac2d749dc3748a2480a82b22ede20579c7a2e09ae43f34cb8d0a2fe6ae52316"
-    },
-    {
-      "path": "lib/features/schedule/presentation/pages/monthly_schedule_page.dart",
-      "size": 2306,
-      "sha256": "313a5661551c1422e8726b010a2bc17216a94594b9bcd31c47e68352ebd4007b"
-    },
-    {
-      "path": "lib/features/schedule/presentation/pages/schedule_workspace_page.dart",
-      "size": 27015,
-      "sha256": "d2cde5fd3dc6b5678fc84eb3de4f5749ef85e9acfaa87bf7ee1b228dfcb75a45"
-    },
-    {
-      "path": "lib/features/schedule/presentation/pages/weekly_schedule_page.dart",
-      "size": 1867,
-      "sha256": "1e7b1b517855db6ca95ce1b7a92ec4a183ece7af53e2ed759d337a27b5bc3e60"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/employee_chip.dart",
-      "size": 549,
-      "sha256": "bd987ff1479e80101e2c9dbe436258bb61394c8e685d12eac90a5a9baa2997b6"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/legend.dart",
-      "size": 918,
-      "sha256": "6ee503a20e313944e52d1c0631e59befcdc5b2967d60baa00cec01836280393b"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/month_header.dart",
-      "size": 1073,
-      "sha256": "ff84beb8d415f9daf1cf89a293933eabaad043c04297be12eeec532bdee21bed"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/roster_display_preferences.dart",
-      "size": 5292,
-      "sha256": "cc16420883a0a3fbbba8d4ee3effb27925d5a957ad52a0a095267262ff2186ee"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/roster_display_settings_dialog.dart",
-      "size": 2642,
-      "sha256": "5ee289b14b3da715c25d40182554929b5ea6e01007c082c9dedc7a8dbadb15a3"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/schedule_cell.dart",
-      "size": 6724,
-      "sha256": "125f2323662cc67ac32765bb97c695ebf26613c7ca8fe818f060dac6fdbb33e7"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/schedule_controller_host.dart",
-      "size": 1015,
-      "sha256": "3f43f317ff9f37a71f01f430ec41b2dce0983f2c4e411d8466f040fa622fa7b2"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/schedule_filters.dart",
-      "size": 5047,
-      "sha256": "05daf6d2af081c5f9094055d153e5a73948387c8167ea576f6e81b83c5732d7c"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/schedule_grid.dart",
-      "size": 7193,
-      "sha256": "5b056ab2ac11de173db8c44da1d336e97f77432ede9e6a373aa464c02df6f367"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/schedule_statistics_panel.dart",
-      "size": 1565,
-      "sha256": "2cbcbc27814c7848ce0366ada7e6e6aea728dcd184e5bc0e9252f08f97b01659"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/schedule_table_view.dart",
-      "size": 18124,
-      "sha256": "a6119f79b23f1a31258558868369c5d85aa173ccece112755278c1d1102e0b40"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/schedule_timeline_view.dart",
-      "size": 2407,
-      "sha256": "64f0c64674fba01337bcaabf766f55daec9231f992829c15a3f928b8c694007c"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/schedule_view_scaffold.dart",
-      "size": 8375,
-      "sha256": "05149b72d8bf5bfcc291b79c69c8d39dc4f576e09734871d4057fbbc7dd2f1e1"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/schedule_view_selector.dart",
-      "size": 1713,
-      "sha256": "e34528950d26f5a17c112e36fcff82351e699c3837217105994ac5998eb4d73d"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/schedule_year_overview.dart",
-      "size": 5537,
-      "sha256": "c41944cb1c5ea0b871b2a5b1ee86138ad40a3dd505fbbc0e2363155b42f400f4"
-    },
-    {
-      "path": "lib/features/schedule/presentation/widgets/shift_chip.dart",
-      "size": 626,
-      "sha256": "bba083b0013c9565a5d41913a43af4b3823ae0d85c01c56afeca5acb53b9e80c"
     },
     {
       "path": "lib/features/schedule_generation/application/auto_assignment_service.dart",
@@ -4262,9 +3952,204 @@
       "sha256": "5dad67c49495b04c36c87fb1e24bbae05a3b7ce20668d70ec25a076f028a44e7"
     },
     {
-      "path": "lib/features/shift_exchange/README.md",
-      "size": 3362,
-      "sha256": "d15e095d8c3184e3fb343913268025d77887c1a9778781bbcbdbee15c94ecac1"
+      "path": "lib/features/schedule/data/backend_schedule_repository.dart",
+      "size": 13825,
+      "sha256": "9b81df5832d7ef74ccf2ced103d72d855aa0dafac47839c4b4ce28d354037d7c"
+    },
+    {
+      "path": "lib/features/schedule/data/canonical_schedule_backup_restore_preview_service.dart",
+      "size": 10545,
+      "sha256": "75e17fe05155d9762d0743bc7a8b34e22169f7912c7674faba9226c7424811a0"
+    },
+    {
+      "path": "lib/features/schedule/data/canonical_schedule_backup_service.dart",
+      "size": 12392,
+      "sha256": "ce6f964e0f171f9ff5ccec91bb1f9d13c361298a9994608333c9caf291b036fd"
+    },
+    {
+      "path": "lib/features/schedule/data/imported_schedule_adapter.dart",
+      "size": 5394,
+      "sha256": "f515069c39ca72e74457ed0bc229e243931b4cb609029c806d5168dfd5ecb12a"
+    },
+    {
+      "path": "lib/features/schedule/data/legacy_schedule_adapter.dart",
+      "size": 8265,
+      "sha256": "f1c343dd886d9d5ece481b3ac483e95ed744dc299b40e9a2738140064a02d501"
+    },
+    {
+      "path": "lib/features/schedule/data/schedule_json_codec.dart",
+      "size": 14377,
+      "sha256": "eecf91c899a2cbc3970a4ba8653646ef473f0bd8990840ba021bf1a859969f09"
+    },
+    {
+      "path": "lib/features/schedule/data/schedule_service.dart",
+      "size": 7509,
+      "sha256": "eab96a2538bc3f5d0ad27ca243df7a64f999fd0bb3592f6273102f91f5e830e6"
+    },
+    {
+      "path": "lib/features/schedule/data/schedule_workspace_backup_artifact.dart",
+      "size": 11855,
+      "sha256": "14355d82ad587af579cf1464ebcb074daa0caac4f722671466c30acad0104044"
+    },
+    {
+      "path": "lib/features/schedule/data/schedule_workspace_backup_service.dart",
+      "size": 18174,
+      "sha256": "01e0e686c12990b25fae80fe406172e54e51fbe84fb25a53544306d2dbbbb222"
+    },
+    {
+      "path": "lib/features/schedule/data/shared_preferences_schedule_repository.dart",
+      "size": 21683,
+      "sha256": "ae29e4330532d736d838b5fef593642e98815873e34a9167b2bc73188a4ce659"
+    },
+    {
+      "path": "lib/features/schedule/domain/department.dart",
+      "size": 51,
+      "sha256": "40f7efe9cc3b564bb6d54e38b129ae3fbff6f9525000c3720fe6e237ae3a4584"
+    },
+    {
+      "path": "lib/features/schedule/domain/employee.dart",
+      "size": 49,
+      "sha256": "b275a77d7ededbc82cd23286de18736480c33603d12bb93df3cc805e0e4e296d"
+    },
+    {
+      "path": "lib/features/schedule/domain/schedule_day.dart",
+      "size": 53,
+      "sha256": "02905ca780f59f848a72ea81f8f01857b0c4c4f5d13636453ef943f0d68b15b1"
+    },
+    {
+      "path": "lib/features/schedule/domain/schedule_drag_payload.dart",
+      "size": 462,
+      "sha256": "22092a746d8c6fa398e6712d428e54c3e34d52c936d7e420cdd81a7302d96f49"
+    },
+    {
+      "path": "lib/features/schedule/domain/schedule_month.dart",
+      "size": 55,
+      "sha256": "ce589c689965d8281f571ec37760b40b40c72d2e4579a3edcd480a20c70309ee"
+    },
+    {
+      "path": "lib/features/schedule/domain/schedule_statistics.dart",
+      "size": 429,
+      "sha256": "6df74650e15ac8b0aa6708aa7c4a6bb101d96c1a2a47bf4b2f2d1d250225b725"
+    },
+    {
+      "path": "lib/features/schedule/domain/shift_assignment.dart",
+      "size": 57,
+      "sha256": "20c02c8da723353d99915493037e391f2a2d686cda914804aef66c2c523925a2"
+    },
+    {
+      "path": "lib/features/schedule/domain/shift.dart",
+      "size": 131,
+      "sha256": "c1d36ceed87e525dc55dc61f78da4d4daaceadbe12a72c84ac4fc1d7abf871ad"
+    },
+    {
+      "path": "lib/features/schedule/presentation/controllers/schedule_controller.dart",
+      "size": 15299,
+      "sha256": "7090f71f41704e0120928b2dfd57b3b0e8f93cc81709bd320fbfd9e289b1dcbb"
+    },
+    {
+      "path": "lib/features/schedule/presentation/pages/daily_schedule_page.dart",
+      "size": 2995,
+      "sha256": "8c6f17f5405eaffc3c2d64daaee93c925e7e4ff3797a3456c8cad66b29606680"
+    },
+    {
+      "path": "lib/features/schedule/presentation/pages/imported_month_calendar_page.dart",
+      "size": 3802,
+      "sha256": "2ac2d749dc3748a2480a82b22ede20579c7a2e09ae43f34cb8d0a2fe6ae52316"
+    },
+    {
+      "path": "lib/features/schedule/presentation/pages/monthly_schedule_page.dart",
+      "size": 2306,
+      "sha256": "313a5661551c1422e8726b010a2bc17216a94594b9bcd31c47e68352ebd4007b"
+    },
+    {
+      "path": "lib/features/schedule/presentation/pages/schedule_workspace_page.dart",
+      "size": 27015,
+      "sha256": "d2cde5fd3dc6b5678fc84eb3de4f5749ef85e9acfaa87bf7ee1b228dfcb75a45"
+    },
+    {
+      "path": "lib/features/schedule/presentation/pages/weekly_schedule_page.dart",
+      "size": 1867,
+      "sha256": "1e7b1b517855db6ca95ce1b7a92ec4a183ece7af53e2ed759d337a27b5bc3e60"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/employee_chip.dart",
+      "size": 549,
+      "sha256": "bd987ff1479e80101e2c9dbe436258bb61394c8e685d12eac90a5a9baa2997b6"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/legend.dart",
+      "size": 918,
+      "sha256": "6ee503a20e313944e52d1c0631e59befcdc5b2967d60baa00cec01836280393b"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/month_header.dart",
+      "size": 1073,
+      "sha256": "ff84beb8d415f9daf1cf89a293933eabaad043c04297be12eeec532bdee21bed"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/roster_display_preferences.dart",
+      "size": 5292,
+      "sha256": "cc16420883a0a3fbbba8d4ee3effb27925d5a957ad52a0a095267262ff2186ee"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/roster_display_settings_dialog.dart",
+      "size": 2642,
+      "sha256": "5ee289b14b3da715c25d40182554929b5ea6e01007c082c9dedc7a8dbadb15a3"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/schedule_cell.dart",
+      "size": 6724,
+      "sha256": "125f2323662cc67ac32765bb97c695ebf26613c7ca8fe818f060dac6fdbb33e7"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/schedule_controller_host.dart",
+      "size": 1015,
+      "sha256": "3f43f317ff9f37a71f01f430ec41b2dce0983f2c4e411d8466f040fa622fa7b2"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/schedule_filters.dart",
+      "size": 5047,
+      "sha256": "05daf6d2af081c5f9094055d153e5a73948387c8167ea576f6e81b83c5732d7c"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/schedule_grid.dart",
+      "size": 7193,
+      "sha256": "5b056ab2ac11de173db8c44da1d336e97f77432ede9e6a373aa464c02df6f367"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/schedule_statistics_panel.dart",
+      "size": 1565,
+      "sha256": "2cbcbc27814c7848ce0366ada7e6e6aea728dcd184e5bc0e9252f08f97b01659"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/schedule_table_view.dart",
+      "size": 18124,
+      "sha256": "a6119f79b23f1a31258558868369c5d85aa173ccece112755278c1d1102e0b40"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/schedule_timeline_view.dart",
+      "size": 2407,
+      "sha256": "64f0c64674fba01337bcaabf766f55daec9231f992829c15a3f928b8c694007c"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/schedule_view_scaffold.dart",
+      "size": 8375,
+      "sha256": "05149b72d8bf5bfcc291b79c69c8d39dc4f576e09734871d4057fbbc7dd2f1e1"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/schedule_view_selector.dart",
+      "size": 1713,
+      "sha256": "e34528950d26f5a17c112e36fcff82351e699c3837217105994ac5998eb4d73d"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/schedule_year_overview.dart",
+      "size": 5537,
+      "sha256": "c41944cb1c5ea0b871b2a5b1ee86138ad40a3dd505fbbc0e2363155b42f400f4"
+    },
+    {
+      "path": "lib/features/schedule/presentation/widgets/shift_chip.dart",
+      "size": 626,
+      "sha256": "bba083b0013c9565a5d41913a43af4b3823ae0d85c01c56afeca5acb53b9e80c"
     },
     {
       "path": "lib/features/shift_exchange/application/shift_exchange_service.dart",
@@ -4302,14 +4187,14 @@
       "sha256": "ae22bf595ce28b1f312005be5435fe576473ede04303f72f3771e06c907a990a"
     },
     {
-      "path": "lib/features/shift_exchange/domain/shift_transaction.dart",
-      "size": 15977,
-      "sha256": "2381fa63a599f5ab9e68f2618bd67b61fcd725163000d1c425db4c3becefc75b"
-    },
-    {
       "path": "lib/features/shift_exchange/domain/shift_transaction_types.dart",
       "size": 2475,
       "sha256": "0a3fd95c96aefde45f60d84db87b204b8e7f9bd934053013269e1f2dde417126"
+    },
+    {
+      "path": "lib/features/shift_exchange/domain/shift_transaction.dart",
+      "size": 15977,
+      "sha256": "2381fa63a599f5ab9e68f2618bd67b61fcd725163000d1c425db4c3becefc75b"
     },
     {
       "path": "lib/features/shift_exchange/infrastructure/shift_transaction_api_client.dart",
@@ -4330,6 +4215,11 @@
       "path": "lib/features/shift_exchange/presentation/widgets/shift_transaction_history_panel.dart",
       "size": 25637,
       "sha256": "76232beace16f4876810582a7c7d1183e400f9c1494058ebee1aaec104c1cb46"
+    },
+    {
+      "path": "lib/features/shift_exchange/README.md",
+      "size": 3362,
+      "sha256": "d15e095d8c3184e3fb343913268025d77887c1a9778781bbcbdbee15c94ecac1"
     },
     {
       "path": "lib/features/shift_parser/application/google_sheets_grid_roster_adapter.dart",
@@ -4552,14 +4442,14 @@
       "sha256": "f07880f2e0949171bf41f75a4d3bc066e2b34f52404b13f39611d0e6b8ee1555"
     },
     {
-      "path": "lib/features/shift_parser/domain/roster_template_catalog.dart",
-      "size": 18724,
-      "sha256": "f88a22cceae65ae9a5536ef991ae379fb4469ee98aa9735c978f646e8c4cc5d4"
-    },
-    {
       "path": "lib/features/shift_parser/domain/roster_template_catalog_repository.dart",
       "size": 335,
       "sha256": "3c85aec74705c0fed662f801b03416d1fb4322abd582ae32f67b80da96f68610"
+    },
+    {
+      "path": "lib/features/shift_parser/domain/roster_template_catalog.dart",
+      "size": 18724,
+      "sha256": "f88a22cceae65ae9a5536ef991ae379fb4469ee98aa9735c978f646e8c4cc5d4"
     },
     {
       "path": "lib/features/shift_parser/domain/shift_catalog.dart",
@@ -4577,14 +4467,14 @@
       "sha256": "2a97a4ec42d13714163d1ac14f28b370ec217a73db11786e283005310672dc27"
     },
     {
-      "path": "lib/features/shift_parser/domain/shift_parser.dart",
-      "size": 345,
-      "sha256": "e3afb0184be4e32a0d1579da3de2f433308a22643f70b60e04eef9596453fca6"
-    },
-    {
       "path": "lib/features/shift_parser/domain/shift_parser_input.dart",
       "size": 1355,
       "sha256": "fa4f6625f1f47cd1f2544172eebffadd83fe0951cf0befffc37e6c825c7c2dda"
+    },
+    {
+      "path": "lib/features/shift_parser/domain/shift_parser.dart",
+      "size": 345,
+      "sha256": "e3afb0184be4e32a0d1579da3de2f433308a22643f70b60e04eef9596453fca6"
     },
     {
       "path": "lib/features/shift_parser/domain/thai_roster_period_parser.dart",
@@ -4662,11 +4552,6 @@
       "sha256": "ed0495ee27b36b31e72a49b142b8125fd353dcf29abdf462180c2a70be32ceea"
     },
     {
-      "path": "lib/features/shift_templates/README.md",
-      "size": 1011,
-      "sha256": "00d61cb297445bc4e4ece51386122056f8e4d521d60f10516cc2758c5d780200"
-    },
-    {
       "path": "lib/features/shift_templates/application/shift_template_controller.dart",
       "size": 10596,
       "sha256": "c97af916ef1e731c5ad4eee282f7b47163796de06c6122429cd842f84384946b"
@@ -4690,6 +4575,11 @@
       "path": "lib/features/shift_templates/presentation/shift_templates_page.dart",
       "size": 25146,
       "sha256": "8d544cfd12ca9ca7c77edfb32a679ef45c532c85e96a9630dda4d2bcf4d59a23"
+    },
+    {
+      "path": "lib/features/shift_templates/README.md",
+      "size": 1011,
+      "sha256": "00d61cb297445bc4e4ece51386122056f8e4d521d60f10516cc2758c5d780200"
     },
     {
       "path": "lib/features/simulation/application/simulation_controller.dart",
@@ -4812,11 +4702,6 @@
       "sha256": "7adf487ca4304c2407cef289f2642d2d5b1f0ae2c0f94fbddcf3e72a68085aeb"
     },
     {
-      "path": "lib/l10n/app_localizations.dart",
-      "size": 29851,
-      "sha256": "df57e38383721b28ea459df427cdbe290b4d84e16d4131b7b8dc1dc1f563d60d"
-    },
-    {
       "path": "lib/l10n/app_localizations_en.dart",
       "size": 12435,
       "sha256": "a56c867ab8db4104202951a63ab3f3b758bc3e05fdcfeb124ffbbf1f1509a5e4"
@@ -4825,6 +4710,11 @@
       "path": "lib/l10n/app_localizations_th.dart",
       "size": 17319,
       "sha256": "f45a0417c10f47d0ec375dfef63525594b4f38a58b03fc4454f177e0dd65c2ba"
+    },
+    {
+      "path": "lib/l10n/app_localizations.dart",
+      "size": 29851,
+      "sha256": "df57e38383721b28ea459df427cdbe290b4d84e16d4131b7b8dc1dc1f563d60d"
     },
     {
       "path": "lib/l10n/app_th.arb",
@@ -4877,14 +4767,14 @@
       "sha256": "6698d929b467a4decaee950205f2db63ccb020cfa3e490b68007f45c0839e520"
     },
     {
-      "path": "lib/models/shift.dart",
-      "size": 7605,
-      "sha256": "ea650c2aefa1efd84dc61b00d81c86d1b5ba529c4e964382b944f069921a5f3e"
-    },
-    {
       "path": "lib/models/shift_alert.dart",
       "size": 1536,
       "sha256": "a1675d47a92e1075b6b2fcd8e2d4b22ea5fa1f36c285cdc711fdc1b338eabf4c"
+    },
+    {
+      "path": "lib/models/shift.dart",
+      "size": 7605,
+      "sha256": "ea650c2aefa1efd84dc61b00d81c86d1b5ba529c4e964382b944f069921a5f3e"
     },
     {
       "path": "lib/models/swap_request.dart",
@@ -4982,14 +4872,14 @@
       "sha256": "440d803636f82446718f09483c40d3e33ce616fafb1efcaca9a099f16b00530f"
     },
     {
-      "path": "lib/services/web_push_browser_bridge.dart",
-      "size": 825,
-      "sha256": "1d841475ee6a182704d915523fcae7fd58cba2fb26577e90f32871ab0aa5bf80"
-    },
-    {
       "path": "lib/services/web_push_browser_bridge_web.dart",
       "size": 2157,
       "sha256": "e262217619c1e21b410eb94245a2046613438a2c58e26da067ab7e6d29763217"
+    },
+    {
+      "path": "lib/services/web_push_browser_bridge.dart",
+      "size": 825,
+      "sha256": "1d841475ee6a182704d915523fcae7fd58cba2fb26577e90f32871ab0aa5bf80"
     },
     {
       "path": "lib/services/web_push_subscription_client.dart",
@@ -5002,9 +4892,9 @@
       "sha256": "632e9de1c6f386b0ef04fdc15e0870c0ac633859493fa2acea07e8c7926dabfd"
     },
     {
-      "path": "lib/ui/app_shell.dart",
-      "size": 267350,
-      "sha256": "1f7eca26b09bb149532e2a146ca3655edec7167227619dcd989e2d8976077b58"
+      "path": "lib/ui/app_shell_navigation_view.dart",
+      "size": 9905,
+      "sha256": "90ec817e8c062e7e2a17a128725fabb9bac177cb2856dd701dce740b4b0f3158"
     },
     {
       "path": "lib/ui/app_shell_navigation.dart",
@@ -5012,9 +4902,9 @@
       "sha256": "27dffc3d9275c9792180397d69abe499e2f6a2d1bde6f7e292d4184889ebd4ba"
     },
     {
-      "path": "lib/ui/app_shell_navigation_view.dart",
-      "size": 9905,
-      "sha256": "90ec817e8c062e7e2a17a128725fabb9bac177cb2856dd701dce740b4b0f3158"
+      "path": "lib/ui/app_shell.dart",
+      "size": 267350,
+      "sha256": "1f7eca26b09bb149532e2a146ca3655edec7167227619dcd989e2d8976077b58"
     },
     {
       "path": "lib/ui/audit_log_page.dart",
@@ -5032,11 +4922,6 @@
       "sha256": "38d98cd2da5a0f12f6997695783589dd3796a9123fd3f01fbf8d46c815a848d4"
     },
     {
-      "path": "lib/ui/google_sign_in_button.dart",
-      "size": 102,
-      "sha256": "250dcb07d7da55efdcbe2f2f164ef395050f5b635e044e48f16575dc035ad2b7"
-    },
-    {
       "path": "lib/ui/google_sign_in_button_stub.dart",
       "size": 485,
       "sha256": "a7dc983f3b084047340e7899c25abe7f89fc45401653e3a41ecc83f868504656"
@@ -5045,6 +4930,11 @@
       "path": "lib/ui/google_sign_in_button_web.dart",
       "size": 600,
       "sha256": "b817de5a6e8960ca5e42cc386c7f85f0a41c75e01c350ed783dedc1d8cedb9ca"
+    },
+    {
+      "path": "lib/ui/google_sign_in_button.dart",
+      "size": 102,
+      "sha256": "250dcb07d7da55efdcbe2f2f164ef395050f5b635e044e48f16575dc035ad2b7"
     },
     {
       "path": "lib/ui/local_only_mode_banner.dart",
@@ -5070,6 +4960,11 @@
       "path": "lib/ui/workspace_layout_breakpoints.dart",
       "size": 715,
       "sha256": "c76538cb314d50832a0f6934d0bba407268fd80f3077c516a2dd8eb69f172f57"
+    },
+    {
+      "path": "LICENSE",
+      "size": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
     {
       "path": "linux/.gitignore",
@@ -5172,11 +5067,6 @@
       "sha256": "ce9dbe45a57c59e85519da50a26c471615b9c8cdd85a8f4a39d2e480e62a4af4"
     },
     {
-      "path": "macos/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json",
-      "size": 1582,
-      "sha256": "2f6d47350f39cde7d3fabf1dc8109e0ed6638d0ca353c20d3f70b0ad43e5c102"
-    },
-    {
       "path": "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png",
       "size": 596595,
       "sha256": "a6dfe985b5c1aecc746a69e3fd9448d5fa19708a09f25b22e1fc97c3a018ddc1"
@@ -5210,6 +5100,11 @@
       "path": "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_64.png",
       "size": 3214,
       "sha256": "d78a1bb855a16bdb8526a2c63d51a818e0f7923ce3afd68a5a57b96413a36644"
+    },
+    {
+      "path": "macos/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json",
+      "size": 1582,
+      "sha256": "2f6d47350f39cde7d3fabf1dc8109e0ed6638d0ca353c20d3f70b0ad43e5c102"
     },
     {
       "path": "macos/Runner/Base.lproj/MainMenu.xib",
@@ -5262,6 +5157,16 @@
       "sha256": "6bc180bc77c7def7a21d197233e25dff42cc493ab9d294632edafc18fdf0ac44"
     },
     {
+      "path": "MASTER_PLAN.md",
+      "size": 5507,
+      "sha256": "ccb137e31b38204f879889750ed60507585bfb78a5e96c8b5ed4d5f381826f1d"
+    },
+    {
+      "path": "NOTICE",
+      "size": 101,
+      "sha256": "466fa508291567626fb52fdf58e15ce228338a594f9c368d0324af3b9b9087b5"
+    },
+    {
       "path": "packages/ios_vision_ocr/ios/Classes/IosVisionOcrPlugin.swift",
       "size": 4335,
       "sha256": "c9362b49fb5d16a9d057901afdf81fd82f985b32f25dbbb1e5d4492a62e660da"
@@ -5282,6 +5187,16 @@
       "sha256": "6bbf90948ffca32b2e9f8de5d01bd3d1351e3f551c6e81b569de37adba53a166"
     },
     {
+      "path": "PROJECT_CONSTITUTION.md",
+      "size": 866,
+      "sha256": "eedb48be10263e7911a13132efca01abb75086c5fcc8e1eb713961777c10ccba"
+    },
+    {
+      "path": "PROJECT_RULES.md",
+      "size": 659,
+      "sha256": "71fe177e689a61a01ede7fcc30f329beaead72aef84815440a364f7a540d51d6"
+    },
+    {
       "path": "pubspec.lock",
       "size": 32752,
       "sha256": "388b720f40853dda80a85ed9f0768ff7432fbd496a67a81247e4e0dfbe1b3cc5"
@@ -5290,6 +5205,21 @@
       "path": "pubspec.yaml",
       "size": 5778,
       "sha256": "a9d64c9b29f9084a261b40d912be77441e3b3d601f2c37fd8a973d321498c5e2"
+    },
+    {
+      "path": "README.md",
+      "size": 21971,
+      "sha256": "bbc1dd0d7d8d64e95622b90871fe2cba95decb3b00a63165c9fda381496b6766"
+    },
+    {
+      "path": "REQUIREMENTS_TRACEABILITY.md",
+      "size": 18113,
+      "sha256": "916f80710d313e9dc92fffad57a033b61352c3cc11ede4f9a9e8fe7990cbac44"
+    },
+    {
+      "path": "ROADMAP.md",
+      "size": 8852,
+      "sha256": "8f392f758831a7d400dd9fb3e9543a88de4ef2ff6b6948a37228593443cc0870"
     },
     {
       "path": "schemas/roster-knowledge-entry.schema.json",
@@ -5337,19 +5267,19 @@
       "sha256": "119f9c10902f703f6f6ea92b23094fe2e1dd77a032cda5e63bedaa38fb503142"
     },
     {
+      "path": "SDD.md",
+      "size": 975,
+      "sha256": "bf5598e72477d8f1bf4845589b720dfb7ac9f7de5d7ada9a1158800d7a593be5"
+    },
+    {
+      "path": "SECURITY.md",
+      "size": 3392,
+      "sha256": "a98cac784973ee96ed39e04d7e03730a8f22b1dd3b6892f10d5a008fde9cbe1c"
+    },
+    {
       "path": "services/roster_analyzer/.dockerignore",
       "size": 74,
       "sha256": "ebb073b49ae58571c966104b56b8c88009bd5ce170c57f493c47b8bf2a8aba12"
-    },
-    {
-      "path": "services/roster_analyzer/Dockerfile",
-      "size": 711,
-      "sha256": "57a74d461623dfd153988c7691447b8a66a75856f68d926013cacdf7651b23ed"
-    },
-    {
-      "path": "services/roster_analyzer/README.md",
-      "size": 3838,
-      "sha256": "207f5416ffb2befe8f0ff5beb74db6d68f16262b51c02d1c07182986e437eb78"
     },
     {
       "path": "services/roster_analyzer/app/__init__.py",
@@ -5362,9 +5292,19 @@
       "sha256": "b665691e70ccdc8ee7f608b47fa68d99901f040abe199f7fe77da0acb34799ba"
     },
     {
+      "path": "services/roster_analyzer/Dockerfile",
+      "size": 711,
+      "sha256": "57a74d461623dfd153988c7691447b8a66a75856f68d926013cacdf7651b23ed"
+    },
+    {
       "path": "services/roster_analyzer/pyproject.toml",
       "size": 192,
       "sha256": "331d848db2ae55ddbfda788a79b7a1519c5448c0a3e4a5efc9d9945b295f8df8"
+    },
+    {
+      "path": "services/roster_analyzer/README.md",
+      "size": 3838,
+      "sha256": "207f5416ffb2befe8f0ff5beb74db6d68f16262b51c02d1c07182986e437eb78"
     },
     {
       "path": "services/roster_analyzer/requirements.txt",
@@ -5375,6 +5315,46 @@
       "path": "services/roster_analyzer/tests/test_inspection_api.py",
       "size": 4526,
       "sha256": "76fe2c0e6909d17c580cde4fa6ebf5c0be1ac1ae7c9b100a1146af2d7dbea264"
+    },
+    {
+      "path": "SPRINT_1_STATUS.md",
+      "size": 1257,
+      "sha256": "392e8f6101b792934fa9cfda334326664c48ca6d878e34e4c947024a4b8f9397"
+    },
+    {
+      "path": "SPRINT_2_1_STATUS.md",
+      "size": 1118,
+      "sha256": "403e9d1b24ac4748833be0eb4f6a6c050b97b36c5ab4747148bae9f7da2cfcd4"
+    },
+    {
+      "path": "SPRINT_2_STATUS.md",
+      "size": 1122,
+      "sha256": "ad4868a3f92feb416ed1040600c9568961743efc7643cc4b4118b1d80d361737"
+    },
+    {
+      "path": "SPRINT_3_1_STATUS.md",
+      "size": 1050,
+      "sha256": "b3f50e38074ae145d48bfa803cb8a2a2d66a91f4ab87af4c7329d06ef4b85b28"
+    },
+    {
+      "path": "SPRINT_3_STATUS.md",
+      "size": 1182,
+      "sha256": "6bbef322b5d057540aa5954dc3953171e18677da3935d17e60736b2baa0b9b75"
+    },
+    {
+      "path": "SPRINT_4_STATUS.md",
+      "size": 406,
+      "sha256": "79f03b6451ed222dd18b5eca8885071dc8ff55afaa30adb0a250be5b53cadbe0"
+    },
+    {
+      "path": "SPRINT_5_STATUS.md",
+      "size": 592,
+      "sha256": "8902d6a55f203cfc4667be2e9941c63d9e2071928d3aff627447d8b4b9979b42"
+    },
+    {
+      "path": "SPRINT_6_STATUS.md",
+      "size": 703,
+      "sha256": "91118d016752c5373a072191c8da67ef2e6eb1a0d2d07acaa0f6217d43e647d5"
     },
     {
       "path": "test/account_bound_google_client_factory_test.dart",
@@ -6747,9 +6727,9 @@
       "sha256": "bcde773ba11177da61c1ebcf45cd76fe526976d56485f6af061d854710b16263"
     },
     {
-      "path": "tool/schedule_cas_spike/README.md",
-      "size": 3915,
-      "sha256": "9d29a7bcdb953b51d7f3ec1afb4bd9be45db92f7250804eb94ada3a53d441fc9"
+      "path": "TESTING.md",
+      "size": 2671,
+      "sha256": "e295cc8a2cfc592a4b4d3b3d5ec353f4b7b4b0558e4bb794d195d5caa83059f8"
     },
     {
       "path": "tool/schedule_cas_spike/lib/conditional_schedule_store.dart",
@@ -6767,6 +6747,11 @@
       "sha256": "57e08885e236059efb6cee6207184c98036f22a8530904f248cd275f50f8f52a"
     },
     {
+      "path": "tool/schedule_cas_spike/README.md",
+      "size": 3915,
+      "sha256": "9d29a7bcdb953b51d7f3ec1afb4bd9be45db92f7250804eb94ada3a53d441fc9"
+    },
+    {
       "path": "tool/schedule_cas_spike/test/conditional_schedule_store_test.dart",
       "size": 9224,
       "sha256": "047f82ae07959f0b0e6a01695bebeac91af4f477173b1e06f66479c1f7aece8c"
@@ -6780,6 +6765,21 @@
       "path": "tools/diskpath/validate_diskpath.py",
       "size": 7564,
       "sha256": "b7988a31006b42abc37e53483b309594cdddde0ad038985c19141e7bff3adf2e"
+    },
+    {
+      "path": "VERSION_2_0_STATUS.md",
+      "size": 1107,
+      "sha256": "1a3265cb0b873fdda5a5ccbd990de5b70beee839220359109d41c7c0922636f8"
+    },
+    {
+      "path": "VERSION_3_0_STATUS.md",
+      "size": 1650,
+      "sha256": "342b1067c053e616af214a8ab836fc2ba951858f13b8091557cb26851a49e9dd"
+    },
+    {
+      "path": "VERSION_4_0_STATUS.md",
+      "size": 1342,
+      "sha256": "701e9c3b3f0d585dd6c84bc5287b76f16e1e4eee6263e4460056aa8b9636b947"
     },
     {
       "path": "web/favicon.png",
@@ -6817,14 +6817,14 @@
       "sha256": "dcf52e8a0cac0b3fcad9fc7363f42ca823fb7ce11d58f585818194269fe0227f"
     },
     {
-      "path": "web/push-scope/service-worker.js",
-      "size": 1711,
-      "sha256": "ea377691082e09275c30495b1167ec868b2d116987913acc28cfca93c0a6fd51"
-    },
-    {
       "path": "web/push_notifications.js",
       "size": 3218,
       "sha256": "d6667f990fd000d22ef20fdf924b63e3a6d564f73323aa9abf5ee6131f2993e9"
+    },
+    {
+      "path": "web/push-scope/service-worker.js",
+      "size": 1711,
+      "sha256": "ea377691082e09275c30495b1167ec868b2d116987913acc28cfca93c0a6fd51"
     },
     {
       "path": "windows/.gitignore",
@@ -6862,11 +6862,6 @@
       "sha256": "34119ec122e36940235ef4bc245fcfb43b6960ed443e28af1a8d833a81209b9e"
     },
     {
-      "path": "windows/runner/Runner.rc",
-      "size": 3057,
-      "sha256": "e753ea4bf28e1cde3f787846f84e81a11ecaa233559fe02f9ff7de262add3b45"
-    },
-    {
       "path": "windows/runner/flutter_window.cpp",
       "size": 2122,
       "sha256": "dd185884c0b5301d400b58f12ebb36b1c8b326531597e531b40e44a6eeb0e943"
@@ -6895,6 +6890,11 @@
       "path": "windows/runner/runner.exe.manifest",
       "size": 602,
       "sha256": "825d243e9fa1542619909c1b72d09b3ed7c1f3b225bb8367c125835e5dc3f8aa"
+    },
+    {
+      "path": "windows/runner/Runner.rc",
+      "size": 3057,
+      "sha256": "e753ea4bf28e1cde3f787846f84e81a11ecaa233559fe02f9ff7de262add3b45"
     },
     {
       "path": "windows/runner/utils.cpp",
