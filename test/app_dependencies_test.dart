@@ -272,6 +272,12 @@ void main() {
         matching: find.byType(CheckboxListTile),
       );
       expect(includeAssignment, findsOneWidget);
+      await tester.scrollUntilVisible(
+        includeAssignment,
+        240,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
       await tester.ensureVisible(includeAssignment);
       await tester.tap(includeAssignment);
       await tester.pumpAndSettle();
