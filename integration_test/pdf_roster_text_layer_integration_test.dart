@@ -196,4 +196,163 @@ void main() {
       expect(result.warnings, hasLength(1));
     },
   );
+
+  testWidgets(
+    'PDFium aligns text pixels for every rotation and offset CropBox',
+    (tester) async {
+      const mediaWidth = 400.0;
+      const mediaHeight = 600.0;
+      const cropLeft = 40.0;
+      const cropBottom = 60.0;
+      const cropRight = 360.0;
+      const cropTop = 540.0;
+      const cropWidth = cropRight - cropLeft;
+      const cropHeight = cropTop - cropBottom;
+      final rotations = [
+        pdf.PdfPageRotation.none,
+        pdf.PdfPageRotation.rotate90,
+        pdf.PdfPageRotation.rotate180,
+        pdf.PdfPageRotation.rotate270,
+      ];
+      final document = pw.Document();
+      for (var pageIndex = 0; pageIndex < rotations.length; pageIndex++) {
+        document.addPage(
+          pw.Page(
+            pageFormat: const pdf.PdfPageFormat(
+              mediaWidth,
+              mediaHeight,
+              marginAll: 0,
+            ),
+            build: (_) => pw.Align(
+              alignment: pw.Alignment.topLeft,
+              child: pw.Padding(
+                padding: const pw.EdgeInsets.only(left: 100, top: 100),
+                child: pw.Text('ROTATION $pageIndex'),
+              ),
+            ),
+          ),
+        );
+      }
+
+      // Set page dictionary entries after widget layout so the fixture has a
+      // real non-default CropBox and Rotate entry, not just a landscape
+      // MediaBox with a matching aspect ratio.
+      for (var pageIndex = 0; pageIndex < rotations.length; pageIndex++) {
+        final page = document.document.pdfPageList.pages[pageIndex];
+        page
+          ..rotate = rotations[pageIndex]
+          ..params['CropBox'] = pdf.PdfArray([
+            pdf.PdfNum(cropLeft),
+            pdf.PdfNum(cropBottom),
+            pdf.PdfNum(cropRight),
+            pdf.PdfNum(cropTop),
+          ]);
+      }
+
+      final documentBytes = Uint8List.fromList(await document.save());
+      const extractor = PdfrxPdfRosterTextLayerExtractor();
+      const rasterizer = PdfRosterPageRasterizer();
+      final result = await extractor.extract(
+        documentBytes,
+        sourceName: 'rotated-offset-cropbox-roster.pdf',
+      );
+      final rasterPages = await rasterizer.rasterize(
+        documentBytes,
+        dpi: 72,
+      );
+
+      expect(result.pages, hasLength(rotations.length));
+      expect(rasterPages, hasLength(rotations.length));
+      for (var pageIndex = 0; pageIndex < rotations.length; pageIndex++) {
+        final isQuarterTurn = pageIndex.isOdd;
+        final expectedWidth = isQuarterTurn ? cropHeight : cropWidth;
+        final expectedHeight = isQuarterTurn ? cropWidth : cropHeight;
+        final page = result.pages[pageIndex];
+        final raster = rasterPages[pageIndex];
+
+        expect(page.fullText, contains('ROTATION $pageIndex'));
+        expect(page.widthPoints, closeTo(expectedWidth, 1));
+        expect(page.heightPoints, closeTo(expectedHeight, 1));
+        expect(raster.width, closeTo(expectedWidth, 1));
+        expect(raster.height, closeTo(expectedHeight, 1));
+        expect(
+          page.matchesRaster(
+            rasterWidth: raster.width,
+            rasterHeight: raster.height,
+            dpi: 72,
+          ),
+          isTrue,
+          reason: 'CropBox and Rotate must affect text and raster identically.',
+        );
+
+        final image = img.decodePng(raster.pngBytes)!;
+        var pixelLeft = image.width;
+        var pixelTop = image.height;
+        var pixelRight = -1;
+        var pixelBottom = -1;
+        for (var y = 0; y < image.height; y++) {
+          for (var x = 0; x < image.width; x++) {
+            final pixel = image.getPixel(x, y);
+            if (pixel.r < 160 && pixel.g < 160 && pixel.b < 160) {
+              if (x < pixelLeft) {
+                pixelLeft = x;
+              }
+              if (y < pixelTop) {
+                pixelTop = y;
+              }
+              if (x > pixelRight) {
+                pixelRight = x;
+              }
+              if (y > pixelBottom) {
+                pixelBottom = y;
+              }
+            }
+          }
+        }
+        expect(pixelRight, greaterThanOrEqualTo(pixelLeft));
+        expect(pixelBottom, greaterThanOrEqualTo(pixelTop));
+
+        var textLeft = 1.0;
+        var textTop = 1.0;
+        var textRight = 0.0;
+        var textBottom = 0.0;
+        for (final fragment in page.fragments) {
+          if (fragment.bounds.left < textLeft) {
+            textLeft = fragment.bounds.left;
+          }
+          if (fragment.bounds.top < textTop) {
+            textTop = fragment.bounds.top;
+          }
+          if (fragment.bounds.right > textRight) {
+            textRight = fragment.bounds.right;
+          }
+          if (fragment.bounds.bottom > textBottom) {
+            textBottom = fragment.bounds.bottom;
+          }
+        }
+        expect(page.fragments, isNotEmpty);
+        expect(
+          pixelLeft / image.width,
+          closeTo(textLeft, 0.05),
+          reason: 'Left pixel edge must match the rotated text anchor.',
+        );
+        expect(
+          pixelTop / image.height,
+          closeTo(textTop, 0.05),
+          reason: 'Top pixel edge must match the rotated text anchor.',
+        );
+        expect(
+          (pixelRight + 1) / image.width,
+          closeTo(textRight, 0.05),
+          reason: 'Right pixel edge must match the rotated text anchor.',
+        );
+        expect(
+          (pixelBottom + 1) / image.height,
+          closeTo(textBottom, 0.05),
+          reason: 'Bottom pixel edge must match the rotated text anchor.',
+        );
+      }
+    },
+  );
+
 }
