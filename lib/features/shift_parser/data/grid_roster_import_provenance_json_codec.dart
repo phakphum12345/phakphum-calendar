@@ -30,6 +30,7 @@ class GridRosterImportProvenanceJsonCodec {
       'targetScheduleId': value.targetScheduleId,
       'targetScheduleRevision': value.targetScheduleRevision,
       'lifecycle': value.lifecycle.name,
+      'contextIsolationEnabled': value.contextIsolationEnabled,
       'acceptedScheduleFingerprint': value.acceptedScheduleFingerprint,
       'sourceRevisionId': value.sourceRevisionId,
       'imageProvenance': value.imageProvenance?.toMap(),
@@ -142,6 +143,31 @@ class GridRosterImportProvenanceJsonCodec {
             'sourceRegionEndColumn': section.sourceRegionEndColumn,
             'reasonCodes': section.reasonCodes,
             'ocrObservationIds': section.ocrObservationIds,
+            'contextSnapshot': section.contextSnapshot == null
+                ? null
+                : {
+                    'contextId': section.contextSnapshot!.contextId,
+                    'sourceRevisionFingerprint':
+                        section.contextSnapshot!.sourceRevisionFingerprint,
+                    'sourceRegionIdentity':
+                        section.contextSnapshot!.sourceRegionIdentity,
+                    'dateScopeStart': _dateOnly(
+                      section.contextSnapshot!.dateScopeStart,
+                    ),
+                    'dateScopeEnd': _dateOnly(
+                      section.contextSnapshot!.dateScopeEnd,
+                    ),
+                    'employeeIds': section.contextSnapshot!.employeeIds,
+                    'shiftTemplateIds': section.contextSnapshot!.shiftTemplateIds,
+                    'calendarSystem': section.contextSnapshot!.calendarSystem,
+                    'timeZone': section.contextSnapshot!.timeZone,
+                    'shiftRuleFingerprint':
+                        section.contextSnapshot!.shiftRuleFingerprint,
+                    'calendarId': section.contextSnapshot!.calendarId,
+                    'departmentId': section.contextSnapshot!.departmentId,
+                    'usesOrganizationDepartmentIds':
+                        section.contextSnapshot!.usesOrganizationDepartmentIds,
+                  },
           },
       ],
       'assignments': [
@@ -329,6 +355,10 @@ class GridRosterImportProvenanceJsonCodec {
               'ocrObservationIds',
               '$path.ocrObservationIds',
             ) ?? const [],
+            contextSnapshot: _optionalSectionContext(
+              item['contextSnapshot'],
+              '$path.contextSnapshot',
+            ),
           );
         })
         .toList(growable: false);
@@ -425,7 +455,8 @@ class GridRosterImportProvenanceJsonCodec {
       );
     }).toList(growable: false);
 
-    return GridRosterImportProvenance(
+    try {
+      return GridRosterImportProvenance(
       importRunId: _string(json, 'importRunId', r'$.provenance.importRunId'),
       sourceFingerprint: _string(json, 'sourceFingerprint', r'$.provenance.sourceFingerprint'),
       parserVersion: _string(json, 'parserVersion', r'$.provenance.parserVersion'),
@@ -437,6 +468,9 @@ class GridRosterImportProvenanceJsonCodec {
         _string(json, 'lifecycle', r'$.provenance.lifecycle'),
         r'$.provenance.lifecycle',
       ),
+      contextIsolationEnabled:
+          _optionalBoolean(json, 'contextIsolationEnabled', r'$.provenance') ??
+          false,
       acceptedScheduleFingerprint: _optionalString(
         json,
         'acceptedScheduleFingerprint',
@@ -473,6 +507,80 @@ class GridRosterImportProvenanceJsonCodec {
       diagnostics: diagnostics,
       sourceObservations: sourceObservations,
       embeddedMediaEvidence: embeddedMediaEvidence,
+      );
+    } on ArgumentError catch (error) {
+      throw GridRosterProvenanceCodecException(
+        'Invalid Grid provenance: ${error.message}',
+      );
+    }
+  }
+}
+
+bool? _optionalBoolean(
+  Map<String, Object?> json,
+  String key,
+  String path,
+) {
+  final value = json[key];
+  if (value == null) return null;
+  if (value is! bool) {
+    throw GridRosterProvenanceCodecException(
+      '$path.$key must be boolean or null.',
+    );
+  }
+  return value;
+}
+
+GridRosterProvenanceSectionContext? _optionalSectionContext(
+  Object? value,
+  String path,
+) {
+  if (value == null) return null;
+  final item = _object(value, path);
+  final start = _optionalDate(item, 'dateScopeStart', path);
+  final end = _optionalDate(item, 'dateScopeEnd', path);
+  if (start == null || end == null) {
+    throw GridRosterProvenanceCodecException(
+      '$path must include both dateScopeStart and dateScopeEnd.',
+    );
+  }
+  final organizationIds =
+      _optionalBoolean(item, 'usesOrganizationDepartmentIds', path) ?? false;
+  try {
+    return GridRosterProvenanceSectionContext(
+      contextId: _string(item, 'contextId', '$path.contextId'),
+      sourceRevisionFingerprint: _string(
+        item,
+        'sourceRevisionFingerprint',
+        '$path.sourceRevisionFingerprint',
+      ),
+      sourceRegionIdentity: _string(
+        item,
+        'sourceRegionIdentity',
+        '$path.sourceRegionIdentity',
+      ),
+      dateScopeStart: start,
+      dateScopeEnd: end,
+      employeeIds: _stringList(item, 'employeeIds', '$path.employeeIds'),
+      shiftTemplateIds: _stringList(
+        item,
+        'shiftTemplateIds',
+        '$path.shiftTemplateIds',
+      ),
+      calendarSystem: _string(item, 'calendarSystem', '$path.calendarSystem'),
+      timeZone: _string(item, 'timeZone', '$path.timeZone'),
+      shiftRuleFingerprint: _string(
+        item,
+        'shiftRuleFingerprint',
+        '$path.shiftRuleFingerprint',
+      ),
+      calendarId: _optionalString(item, 'calendarId', path),
+      departmentId: _optionalString(item, 'departmentId', path),
+      usesOrganizationDepartmentIds: organizationIds,
+    );
+  } on ArgumentError catch (error) {
+    throw GridRosterProvenanceCodecException(
+      '$path is invalid: ${error.message}',
     );
   }
 }

@@ -168,6 +168,78 @@ enum GridRosterShiftRuleKind {
 
 enum GridRosterDiagnosticSeverity { info, warning, blocking }
 
+/// Immutable, privacy-minimizing record of the context used to review one
+/// source section. Stable ids and fingerprints are kept; raw employee names
+/// and source cell values are deliberately excluded.
+class GridRosterProvenanceSectionContext {
+  GridRosterProvenanceSectionContext({
+    required this.contextId,
+    required this.sourceRevisionFingerprint,
+    required this.sourceRegionIdentity,
+    required DateTime dateScopeStart,
+    required DateTime dateScopeEnd,
+    required List<String> employeeIds,
+    required List<String> shiftTemplateIds,
+    required this.calendarSystem,
+    required this.timeZone,
+    required this.shiftRuleFingerprint,
+    this.calendarId,
+    this.departmentId,
+    this.usesOrganizationDepartmentIds = false,
+  }) : dateScopeStart = _dateOnlyUtc(dateScopeStart),
+       dateScopeEnd = _dateOnlyUtc(dateScopeEnd),
+       employeeIds = List.unmodifiable(employeeIds.toList()..sort()),
+       shiftTemplateIds = List.unmodifiable(shiftTemplateIds.toList()..sort()) {
+    _requireText(contextId, 'contextId');
+    _requireText(sourceRevisionFingerprint, 'sourceRevisionFingerprint');
+    _requireText(sourceRegionIdentity, 'sourceRegionIdentity');
+    _requireText(calendarSystem, 'calendarSystem');
+    _requireText(timeZone, 'timeZone');
+    _requireText(shiftRuleFingerprint, 'shiftRuleFingerprint');
+    if (!const {'gregorian', 'thaiBuddhist'}.contains(calendarSystem)) {
+      throw ArgumentError('calendarSystem has an unsupported value.');
+    }
+    if (this.dateScopeEnd.isBefore(this.dateScopeStart)) {
+      throw ArgumentError('Context date scope must be ordered.');
+    }
+    for (final entry in <String, List<String>>{
+      'employeeIds': this.employeeIds,
+      'shiftTemplateIds': this.shiftTemplateIds,
+    }.entries) {
+      if (entry.value.any((value) => value.trim().isEmpty) ||
+          entry.value.toSet().length != entry.value.length) {
+        throw ArgumentError('${entry.key} must contain unique, non-empty ids.');
+      }
+    }
+    if (calendarId != null) _requireText(calendarId!, 'calendarId');
+    if (departmentId != null) _requireText(departmentId!, 'departmentId');
+    if (usesOrganizationDepartmentIds && departmentId == null) {
+      throw ArgumentError(
+        'Organization department ids require an explicit department id.',
+      );
+    }
+  }
+
+  final String contextId;
+  final String sourceRevisionFingerprint;
+  final String sourceRegionIdentity;
+  final DateTime dateScopeStart;
+  final DateTime dateScopeEnd;
+  final List<String> employeeIds;
+  final List<String> shiftTemplateIds;
+  final String calendarSystem;
+  final String timeZone;
+  final String shiftRuleFingerprint;
+  final String? calendarId;
+  final String? departmentId;
+  final bool usesOrganizationDepartmentIds;
+
+  bool containsDate(DateTime value) {
+    final date = _dateOnlyUtc(value);
+    return !date.isBefore(dateScopeStart) && !date.isAfter(dateScopeEnd);
+  }
+}
+
 /// Section-level evidence. Dates are ISO calendar dates, not timestamps.
 class GridRosterProvenanceSection {
   GridRosterProvenanceSection({
@@ -188,6 +260,7 @@ class GridRosterProvenanceSection {
     this.sourceRegionStartColumn,
     this.sourceRegionEndColumn,
     List<String> ocrObservationIds = const [],
+    this.contextSnapshot,
   }) : reasonCodes = List.unmodifiable(reasonCodes),
        ocrObservationIds = List.unmodifiable(ocrObservationIds) {
     _requireText(sectionId, 'sectionId');
@@ -259,6 +332,8 @@ class GridRosterProvenanceSection {
   /// OCR evidence explicitly attached to assignments in this source section.
   /// Unselected observations, including blank spacers, remain unassigned.
   final List<String> ocrObservationIds;
+  /// Exact source/rule context used for this section's reviewer decisions.
+  final GridRosterProvenanceSectionContext? contextSnapshot;
 }
 
 /// Privacy-minimizing geometry for a discovered source region candidate.
@@ -450,6 +525,7 @@ class GridRosterImportProvenance {
     required List<GridRosterProvenanceDiagnostic> diagnostics,
     this.acceptedScheduleFingerprint,
     this.sourceRevisionId,
+    this.contextIsolationEnabled = false,
     this.imageProvenance,
     this.ocrLayoutReview,
     List<GridRosterSectionOcrLayoutReview> sectionOcrLayoutReviews = const [],
@@ -485,6 +561,27 @@ class GridRosterImportProvenance {
     }
     if (sourceRevisionId != null) {
       _requireText(sourceRevisionId!, 'sourceRevisionId');
+    }
+    final sectionById = {
+      for (final section in this.sections) section.sectionId: section,
+    };
+    for (final section in this.sections) {
+      final context = section.contextSnapshot;
+      if (context != null &&
+          context.sourceRevisionFingerprint != sourceFingerprint) {
+        throw ArgumentError(
+          'Section context snapshot must match the import source fingerprint.',
+        );
+      }
+      if (context != null &&
+          section.startDate != null &&
+          section.endDate != null &&
+          (context.dateScopeStart.isBefore(_dateOnlyUtc(section.startDate!)) ||
+              context.dateScopeEnd.isAfter(_dateOnlyUtc(section.endDate!)))) {
+        throw ArgumentError(
+          'Section context date scope must remain inside its explicit section date range.',
+        );
+      }
     }
     if (ocrLayoutReview != null) {
       if (ocrLayoutReview!.sourceFingerprint != sourceFingerprint) {
@@ -641,7 +738,42 @@ class GridRosterImportProvenance {
       throw ArgumentError('Every assignment must reference a known section.');
     }
     for (final assignment in this.assignments) {
-      final section = this.sections.singleWhere((item) => item.sectionId == assignment.sectionId);
+      final section = sectionById[assignment.sectionId]!;
+      final context = section.contextSnapshot;
+      if (contextIsolationEnabled &&
+          assignment.reviewDecision == GridRosterReviewDecision.include &&
+          assignment.assignmentDate == null) {
+        throw ArgumentError(
+          'Included assignments under context isolation require an explicit assignment date.',
+        );
+      }
+      if (contextIsolationEnabled &&
+          assignment.reviewDecision == GridRosterReviewDecision.include &&
+          context == null) {
+        throw ArgumentError(
+          'Included assignments under context isolation require a persisted section context snapshot.',
+        );
+      }
+      if (context != null) {
+        if (assignment.assignmentDate != null &&
+            !context.containsDate(assignment.assignmentDate!)) {
+          throw ArgumentError(
+            'Assignment date must remain inside its persisted section context scope.',
+          );
+        }
+        if (assignment.canonicalEmployeeId != null &&
+            !context.employeeIds.contains(assignment.canonicalEmployeeId)) {
+          throw ArgumentError(
+            'Canonical employee must belong to its persisted section context.',
+          );
+        }
+        if (assignment.shiftTemplateId != null &&
+            !context.shiftTemplateIds.contains(assignment.shiftTemplateId)) {
+          throw ArgumentError(
+            'Shift template must belong to its persisted section context.',
+          );
+        }
+      }
       if (assignment.sourcePageIndex != section.sourcePageIndex) {
         throw ArgumentError('Assignment PDF page index must match its source section.');
       }
@@ -801,6 +933,8 @@ class GridRosterImportProvenance {
   final String targetScheduleId;
   final String targetScheduleRevision;
   final GridRosterImportLifecycle lifecycle;
+  /// True when employee and shift resolution was fail-closed per source section.
+  final bool contextIsolationEnabled;
   final String? acceptedScheduleFingerprint;
   final String? sourceRevisionId;
   final RosterImageProvenance? imageProvenance;
@@ -824,3 +958,6 @@ void _requireText(String value, String name) {
 }
 
 DateTime _asUtc(DateTime value) => value.toUtc();
+
+DateTime _dateOnlyUtc(DateTime value) =>
+    DateTime.utc(value.year, value.month, value.day);

@@ -174,6 +174,7 @@ class GridRosterBundleJournal {
       targetScheduleId: preparedProvenance.targetScheduleId,
       targetScheduleRevision: preparedProvenance.targetScheduleRevision,
       lifecycle: GridRosterImportLifecycle.committed,
+      contextIsolationEnabled: preparedProvenance.contextIsolationEnabled,
       acceptedScheduleFingerprint:
           committedProvenance.acceptedScheduleFingerprint,
       sourceRevisionId: preparedProvenance.sourceRevisionId,

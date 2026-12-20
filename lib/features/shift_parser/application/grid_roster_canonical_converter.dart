@@ -71,6 +71,7 @@ class GridRosterCanonicalConversionResult {
       targetScheduleId: preparedProvenance.targetScheduleId,
       targetScheduleRevision: preparedProvenance.targetScheduleRevision,
       lifecycle: GridRosterImportLifecycle.committed,
+      contextIsolationEnabled: preparedProvenance.contextIsolationEnabled,
       acceptedScheduleFingerprint: acceptedScheduleFingerprint,
       sourceRevisionId: preparedProvenance.sourceRevisionId,
       imageProvenance: preparedProvenance.imageProvenance,
@@ -149,6 +150,35 @@ class GridRosterCanonicalConverter {
       }
       sectionIds[sectionId] = section.title;
       final assessment = sectionReview.assessment;
+      final sectionContext = sectionReview.context;
+      GridRosterProvenanceSectionContext? contextSnapshot;
+      if (sectionContext != null) {
+        if (!sectionContext.matchesSection(
+          section: section,
+          sourceRevisionFingerprint: session.sourceFingerprint,
+          availableShiftTemplates: templateById.values,
+        )) {
+          throw const GridRosterCanonicalConversionException(
+            'Section context no longer matches the source revision, date scope or selected shift-rule snapshot.',
+          );
+        }
+        contextSnapshot = GridRosterProvenanceSectionContext(
+          contextId: sectionContext.id,
+          sourceRevisionFingerprint: sectionContext.sourceRevisionFingerprint,
+          sourceRegionIdentity: sectionContext.sourceRegionIdentity,
+          dateScopeStart: sectionContext.dateScopeStart!,
+          dateScopeEnd: sectionContext.dateScopeEnd!,
+          employeeIds: sectionContext.employeeIds.toList(),
+          shiftTemplateIds: sectionContext.shiftTemplateIds.toList(),
+          calendarSystem: sectionContext.calendarSystem.name,
+          timeZone: sectionContext.timeZone,
+          shiftRuleFingerprint: sectionContext.shiftRuleFingerprint,
+          calendarId: sectionContext.calendarId,
+          departmentId: sectionContext.departmentId,
+          usesOrganizationDepartmentIds:
+              sectionContext.usesOrganizationDepartmentIds,
+        );
+      }
       provenanceSections.add(
         GridRosterProvenanceSection(
           sectionId: sectionId,
@@ -167,6 +197,7 @@ class GridRosterCanonicalConverter {
           sourceRegionStartColumn: section.sourceRegionStartColumn,
           sourceRegionEndColumn: section.sourceRegionEndColumn,
           reasonCodes: assessment.reasonCodes,
+          contextSnapshot: contextSnapshot,
         ),
       );
 
@@ -710,6 +741,7 @@ class GridRosterCanonicalConverter {
         sourceRegionEndColumn: section.sourceRegionEndColumn,
         reasonCodes: section.reasonCodes,
         ocrObservationIds: ids,
+        contextSnapshot: section.contextSnapshot,
       );
     }
 
@@ -769,6 +801,7 @@ class GridRosterCanonicalConverter {
       targetScheduleId: targetSchedule.id,
       targetScheduleRevision: session.targetScheduleRevision,
       lifecycle: GridRosterImportLifecycle.prepared,
+      contextIsolationEnabled: session.contextIsolationEnabled,
       sourceRevisionId: sourceRevisionId,
       imageProvenance: session.imageProvenance,
       ocrLayoutReview: ocrLayoutReview,
