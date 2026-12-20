@@ -412,7 +412,7 @@ void main() {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
     final bytes = Uint8List.fromList(
-      ZipEncoder(streamed: true).encode(archive),
+      ZipEncoder().encode(archive),
     );
     final entryOffset = _centralDirectoryEntryOffset(bytes, 'xl/workbook.xml');
     final data = ByteData.sublistView(bytes);
@@ -423,7 +423,7 @@ void main() {
       data.getUint16(localHeaderOffset + 6, Endian.little) &
           dataDescriptorFlag,
       isNonZero,
-      reason: 'The streamed fixture must contain a real local data descriptor.',
+      reason: 'Archive 4.5.1 must emit a local data descriptor for the regression fixture.',
     );
 
     // Reproduce archive 4.4.0: local bit 3 is set but central bit 3 is clear.
