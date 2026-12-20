@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1384`
+- Tracked files: `1385`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -1379,6 +1379,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/widget_test.dart` | 25615 | `ab4ac4478a8297c91561b7262c6ac728ae353f0402785fa4c6c545031ffb9248` |
 | `test/workspace_layout_breakpoints_test.dart` | 1591 | `6e59999c5e2b9784950681ac32aec5481ea7f635185074d087a6aeb03ca79042` |
 | `test/xlsx_drawing_anchor_metadata_test.dart` | 31519 | `f3a1d58ee5479acafa6d8255e980df8adb52cfced343465f21fc9e19253e34b3` |
+| `test/xlsx_embedded_media_journal_e2e_test.dart` | 11761 | `f7ec619989b8e8be8c3b113ce368dd956e80eead05efee8a20777e8da1225cc4` |
 | `test/xlsx_embedded_media_ocr_service_test.dart` | 8269 | `a5495cb231299b07f9ac4cc966e371a67fd811bcb0bd9b68fda69988cee56d2b` |
 | `tool/schedule_cas_spike/README.md` | 3915 | `9d29a7bcdb953b51d7f3ec1afb4bd9be45db92f7250804eb94ada3a53d441fc9` |
 | `tool/schedule_cas_spike/lib/conditional_schedule_store.dart` | 7821 | `be5a88bfe322ae844d9212bf104ffdad623a34418757c8a27dfbd2a93c83aabe` |

@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1384,
+  "file_count": 1385,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -6755,6 +6755,11 @@
       "path": "test/xlsx_drawing_anchor_metadata_test.dart",
       "size": 31519,
       "sha256": "f3a1d58ee5479acafa6d8255e980df8adb52cfced343465f21fc9e19253e34b3"
+    },
+    {
+      "path": "test/xlsx_embedded_media_journal_e2e_test.dart",
+      "size": 11761,
+      "sha256": "f7ec619989b8e8be8c3b113ce368dd956e80eead05efee8a20777e8da1225cc4"
     },
     {
       "path": "test/xlsx_embedded_media_ocr_service_test.dart",
