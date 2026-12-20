@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:pdf/pdf.dart' as pdf;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:phakphum_calendar/features/excel_import/data/pdf_roster_page_rasterizer.dart';
@@ -84,6 +85,34 @@ void main() {
         topAnchor.bounds.top,
         lessThan(bottomAnchor.bounds.top),
         reason: 'PDFium bottom-left coordinates must be transformed to top-left.',
+      );
+
+      // Compare the outer text pixels in the actual PDFium raster against the
+      // normalized PDFium text anchors. Both paths must use the same page
+      // transform, not merely pages with a coincidentally matching aspect ratio.
+      final rasterImage = img.decodePng(rasterPages.first.pngBytes)!;
+      final darkPixelRows = <int>[];
+      for (var y = 0; y < rasterImage.height; y++) {
+        var hasTextPixel = false;
+        for (var x = 0; x < rasterImage.width; x++) {
+          final pixel = rasterImage.getPixel(x, y);
+          if (pixel.r < 160 && pixel.g < 160 && pixel.b < 160) {
+            hasTextPixel = true;
+            break;
+          }
+        }
+        if (hasTextPixel) darkPixelRows.add(y);
+      }
+      expect(darkPixelRows, isNotEmpty);
+      expect(
+        darkPixelRows.first / rasterImage.height,
+        closeTo(topAnchor.bounds.top, 0.04),
+        reason: 'Top text anchor must align with the first rendered text pixels.',
+      );
+      expect(
+        (darkPixelRows.last + 1) / rasterImage.height,
+        closeTo(bottomAnchor.bounds.bottom, 0.04),
+        reason: 'Bottom text anchor must align with the last rendered text pixels.',
       );
 
       final first = firstPageFragments.first;
