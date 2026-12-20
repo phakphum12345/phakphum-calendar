@@ -1,5 +1,7 @@
 # Product and Engineering Roadmap
 
+> **Scope authority:** `docs/product/PRODUCT_SCOPE_AND_USER_MODES.md` owns public product identity and product boundaries. This roadmap owns package-level engineering scope and acceptance criteria only; it is not the live backlog or status snapshot. Historical sprint and dated execution plans remain historical unless explicitly refreshed against current source/tests/CI.
+
 This roadmap is evidence-driven. A phase is complete only when implementation, tests, security review, documentation and exact-head CI agree. Roadmap presence is not proof of implementation. For current repository SHA, PR, CI and package status, use the live [Master Work Index](docs/REMAINING_WORK_INDEX.md); this roadmap records package scope and acceptance, not a substitute status snapshot.
 
 ## Phase 1 — Core roster and calendar workflows
