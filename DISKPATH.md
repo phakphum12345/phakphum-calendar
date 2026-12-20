@@ -142,7 +142,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/app/Contracts/GoogleIdentityTokenVerifier.php` | 177 | `c759ca57017ef2484d4e715026137ab3396fa635b518ba43dd1ad552a774a25f` |
 | `backend/app/Http/Controllers/Api/V1/CalendarSyncCoordinationController.php` | 22861 | `34838052e2fefc0fd34f9ddd316e05ad95d984455d5d770ea70a03fd417b96f4` |
 | `backend/app/Http/Controllers/Api/V1/ClientErrorController.php` | 1007 | `dc81034a41491b29dd73348b51064d6c18a44bcaea3b164f149024e4c56c3a94` |
-| `backend/app/Http/Controllers/Api/V1/ConfigurationDocumentController.php` | 10466 | `52aa49245674dabcb0b97b73610863b481228b4be0244bef9fe1261c08a9a772` |
+| `backend/app/Http/Controllers/Api/V1/ConfigurationDocumentController.php` | 11496 | `e8269a0f23f5da78e0c4f6809e5190b3b6ee947b76ad3fc4647c43eeab4c27c3` |
 | `backend/app/Http/Controllers/Api/V1/DocumentationBackupController.php` | 35916 | `9c65175df5ec3d97ee263aaccecab230fe52d63976274187ddd772cd2a6ee1cf` |
 | `backend/app/Http/Controllers/Api/V1/DocumentationController.php` | 29071 | `afe24e87d568d30ac2528cb3d00216e3ab6b496cdfd2e7b254f1443120400dad` |
 | `backend/app/Http/Controllers/Api/V1/DocumentationFolderController.php` | 27123 | `605d411d39dbc52b40818766ce3d52a13b146757c29a2827770a02b9090c50aa` |
@@ -278,7 +278,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/tests/Feature/ApiCorsTest.php` | 1849 | `83bb4d11a8f1f79c2d93f16d4440396773d35e9a21cf50718ba231503273667b` |
 | `backend/tests/Feature/CalendarSyncCoordinationApiTest.php` | 14689 | `3884b4d3a47f5ab8dc44265fa344e72160a2d0a1ba48186cbb7a3747a830ff71` |
 | `backend/tests/Feature/ClientErrorApiTest.php` | 10492 | `c92d8faa7e6f36cf9251e43294c91c34bc28d77aaf8a893331d49a13d4c34322` |
-| `backend/tests/Feature/ConfigurationDocumentApiTest.php` | 6201 | `f490df574683f289118082450fa514f3cfab021fdbba14ab31c5af1113de6faf` |
+| `backend/tests/Feature/ConfigurationDocumentApiTest.php` | 9283 | `baa935eace4de3d6a126c82fb34ca77c71477107a709045b95f9da125b18aa46` |
 | `backend/tests/Feature/DocumentationBackupApiTest.php` | 13102 | `6fd2cf91e54aa704f464060f39ef9b9419772b1b86ee39405ad5170ecfa7aeba` |
 | `backend/tests/Feature/DocumentationFolderApiTest.php` | 12066 | `1e981bb613346a34d127b17c318797c3bb41cb0337c8d97b2110aeb1c1aed68e` |
 | `backend/tests/Feature/DocumentationLibraryApiTest.php` | 10166 | `0ee2b8b72e772c34afc488822fbc1f7516130b0e0ee475331bbae22506caab1d` |
