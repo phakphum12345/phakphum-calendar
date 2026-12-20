@@ -1571,6 +1571,17 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      const tinyPng = <int>[
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+        0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+        0x89, 0x00, 0x00, 0x00, 0x0b, 0x49, 0x44, 0x41,
+        0x54, 0x78, 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00,
+        0x05, 0x00, 0x01, 0xa5, 0xf6, 0x45, 0x40, 0x00,
+        0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae,
+        0x42, 0x60, 0x82,
+      ];
       const alphaSource = XlsxEmbeddedMediaSource(
         worksheetName: 'Alpha',
         drawingPartName: 'xl/drawings/drawing1.xml',
@@ -1591,7 +1602,7 @@ void main() {
         width: 100,
         height: 50,
         sources: const [alphaSource],
-        bytes: Uint8List.fromList([1]),
+        bytes: Uint8List.fromList(tinyPng),
       );
       final betaAsset = XlsxEmbeddedMediaAsset(
         workbookFingerprint: 'sha256:section-isolation',
@@ -1601,7 +1612,7 @@ void main() {
         width: 100,
         height: 50,
         sources: const [betaSource],
-        bytes: Uint8List.fromList([2]),
+        bytes: Uint8List.fromList(tinyPng),
       );
       final observations = [
         RosterSourceObservation(id: 'a-date-1', text: 'A date 1', bounds: RosterSourceBounds(left: .10, top: .10, right: .30, bottom: .16), sourceAssetId: alphaAsset.sourceIdentityFor(alphaSource)),
