@@ -1,8 +1,8 @@
 # Product scope and operating modes
 
 - Status: canonical product-scope contract; capability status below is an evidence snapshot, not a release claim.
-- Reviewed: 2026-11-30
-- Repository baseline: `main` `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`
+- Reviewed: 2026-12-20
+- Repository baseline for this identity audit: `main` `885a750755c52f284d15427a8ace277149c0dc5e`
 - Product name used by the current repository README: **Phakphum Calendar** (also titled “Shift Tools — Phakphum Calendar”).
 - Audience: individuals managing personal rosters and organizations coordinating people, schedules, shift transactions and compensation.
 
