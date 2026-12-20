@@ -22,6 +22,7 @@ import '../../domain/roster_grid_axis_mapping.dart';
 import '../../domain/normalized_cell.dart';
 import '../../domain/roster_region_candidate.dart';
 import '../../domain/roster_source_location.dart';
+import '../../domain/roster_ocr_cell_bounds_validator.dart';
 import '../../domain/roster_template_catalog.dart';
 import '../../../configuration/domain/configuration_sync_metadata.dart';
 import '../../../employees/application/employee_directory_scope_service.dart';
@@ -3881,6 +3882,27 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             setState(() => _error =
                 'กรุณาวาดและยืนยันกรอบเซลล์วันที่ บุคลากร และข้อมูลเวรจากภาพหรือหน้า PDF ต้นฉบับสำหรับ ${review.source.sourceCell}');
             return;
+          }
+          if (requiresSemanticCellBounds) {
+            final roleObservations = <String, List<String>>{
+              'date': dateIds,
+              'employee': employeeIds,
+              'shift': shiftIds,
+            };
+            for (final entry in roleObservations.entries) {
+              final cellBoundsForRole = cellBounds[entry.key]!;
+              final allObservationsInsideCell = entry.value.every((id) =>
+                  RosterOcrCellBoundsValidator.contains(
+                    cellBounds: cellBoundsForRole,
+                    observationBounds: observations[id]!.bounds,
+                  ));
+              if (!allObservationsInsideCell) {
+                setState(() => _error =
+                    'กรอบเซลล์${entry.key == 'date' ? 'วันที่' : entry.key == 'employee' ? 'บุคลากร' : 'ข้อมูลเวร'} '
+                    'ต้องครอบคลุมหลักฐาน OCR ที่เลือกทั้งหมดสำหรับ ${review.source.sourceCell}');
+                return;
+              }
+            }
           }
           final coordinateSpaces = selected
               .map((id) => observations[id]!.coordinateSpace)
