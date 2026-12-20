@@ -2931,16 +2931,60 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     final session = _reviewContext.session;
     final pageIndex = section.sourcePageIndex;
     final pdfPage = pageIndex == null ? null : widget.pdfPageImages[pageIndex];
-    final sourceImageBytes = widget.sourceImageBytes ?? pdfPage?.pngBytes;
-    final sourceImageWidth = session.imageProvenance?.croppedWidth ?? pdfPage?.width;
-    final sourceImageHeight = session.imageProvenance?.croppedHeight ?? pdfPage?.height;
     final id = GridRosterCanonicalConverter.sectionIdFor(
       session.sourceFingerprint,
       section,
     );
-    final sectionObservations = session.sourceObservations
-        .where((item) => item.pageIndex == section.sourcePageIndex)
+    final mediaSourceChoices = [
+      for (final asset in session.embeddedMediaAssets)
+        for (final source in asset.sources)
+          if (section.sourceSheetTitle != null &&
+              source.worksheetName == section.sourceSheetTitle)
+            (
+              asset: asset,
+              source: source,
+              sourceId: asset.sourceIdentityFor(source),
+            ),
+    ];
+    final hasEmbeddedWorkbookMedia =
+        session.embeddedMediaAssets.isNotEmpty && pageIndex == null;
+    final requestedMediaSourceId = _selectedEmbeddedMediaSourceBySection[id];
+    final selectedMediaSourceId = requestedMediaSourceId != null &&
+            mediaSourceChoices.any(
+              (choice) => choice.sourceId == requestedMediaSourceId,
+            )
+        ? requestedMediaSourceId
+        : mediaSourceChoices.length == 1
+            ? mediaSourceChoices.single.sourceId
+            : null;
+    final selectedMediaChoices = mediaSourceChoices
+        .where((choice) => choice.sourceId == selectedMediaSourceId)
         .toList(growable: false);
+    final selectedMediaSource =
+        selectedMediaChoices.isEmpty ? null : selectedMediaChoices.single;
+    final sourceImageBytes = selectedMediaSource?.asset.firstFramePngBytes ??
+        selectedMediaSource?.asset.bytes ??
+        widget.sourceImageBytes ??
+        pdfPage?.pngBytes;
+    final sourceImageWidth = selectedMediaSource?.asset.width ??
+        session.imageProvenance?.croppedWidth ??
+        pdfPage?.width;
+    final sourceImageHeight = selectedMediaSource?.asset.height ??
+        session.imageProvenance?.croppedHeight ??
+        pdfPage?.height;
+    final sectionObservations = hasEmbeddedWorkbookMedia
+        ? selectedMediaSourceId == null
+            ? const <RosterSourceObservation>[]
+            : session.sourceObservations
+                .where((item) => item.sourceAssetId == selectedMediaSourceId)
+                .toList(growable: false)
+        : session.sourceObservations
+            .where(
+              (item) =>
+                  item.pageIndex == section.sourcePageIndex &&
+                  item.sourceAssetId == null,
+            )
+            .toList(growable: false);
     final selected = _ocrObservationIdsBySection[id] ?? const <String>[];
     final evidence = sectionObservations
         .where((item) => selected.contains(item.id))
@@ -3048,6 +3092,60 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             Text('Section ID: $id', style: Theme.of(context).textTheme.bodySmall),
+            if (hasEmbeddedWorkbookMedia && mediaSourceChoices.length > 1)
+              DropdownButtonFormField<String>(
+                initialValue: selectedMediaSourceId,
+                decoration: const InputDecoration(
+                  labelText: 'เลือกภาพ/Anchor ต้นฉบับของ Worksheet นี้',
+                  helperText: 'แต่ละภาพมีพิกัด OCR แยกกัน ห้ามนำ Observation ข้ามภาพมารวมกัน',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (final choice in mediaSourceChoices)
+                    DropdownMenuItem(
+                      value: choice.sourceId,
+                      child: Text(
+                        '${choice.asset.mediaPartName} • ${choice.source.relationshipId} • ${choice.source.anchorType}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() {
+                          if (value == null) {
+                            _selectedEmbeddedMediaSourceBySection.remove(id);
+                          } else {
+                            _selectedEmbeddedMediaSourceBySection[id] = value;
+                          }
+                          _ocrObservationIdsBySection.remove(id);
+                          _confirmOcrLayoutBySection[id] = false;
+                          _dateHeaderIndicesBySection.remove(id);
+                          _employeeHeaderIndicesBySection.remove(id);
+                          _clearOcrCellMappingsForSection(section);
+                        }),
+              ),
+            if (hasEmbeddedWorkbookMedia && mediaSourceChoices.isEmpty)
+              const Text(
+                'ไม่พบ Anchor ของภาพที่ผูกกับ Worksheet นี้อย่างชัดเจน จึงไม่เปิดใช้ OCR จากภาพอื่นแทน',
+              ),
+            if (selectedMediaSource != null) ...[
+              Text(
+                'ภาพต้นฉบับ: ${selectedMediaSource.asset.mediaPartName} • '
+                '${selectedMediaSource.source.relationshipId} • '
+                '${selectedMediaSource.source.anchorType}',
+              ),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 240),
+                child: Image.memory(
+                  selectedMediaSource.asset.firstFramePngBytes ??
+                      selectedMediaSource.asset.bytes,
+                  fit: BoxFit.contain,
+                  semanticLabel: 'Selected embedded workbook image for roster review',
+                ),
+              ),
+            ],
             if (pdfPage != null) ...[
               Text('PDF หน้า ${pdfPage.pageIndex + 1} • ${pdfPage.width}×${pdfPage.height} • ${pdfPage.pageFingerprint}'),
               const SizedBox(height: 8),
