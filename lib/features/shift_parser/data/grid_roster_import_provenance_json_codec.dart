@@ -39,6 +39,7 @@ class GridRosterImportProvenanceJsonCodec {
           : {
               'sourceFingerprint': value.ocrLayoutReview!.sourceFingerprint,
               'coordinateSpace': value.ocrLayoutReview!.coordinateSpace,
+              'sourceAssetId': value.ocrLayoutReview!.sourceAssetId,
               'orientation': value.ocrLayoutReview!.orientation.name,
               'dateHeaderIndex': value.ocrLayoutReview!.dateHeaderIndex,
               'employeeHeaderIndex': value.ocrLayoutReview!.employeeHeaderIndex,
@@ -55,6 +56,7 @@ class GridRosterImportProvenanceJsonCodec {
             'layoutReview': {
               'sourceFingerprint': scoped.layoutReview.sourceFingerprint,
               'coordinateSpace': scoped.layoutReview.coordinateSpace,
+              'sourceAssetId': scoped.layoutReview.sourceAssetId,
               'orientation': scoped.layoutReview.orientation.name,
               'dateHeaderIndex': scoped.layoutReview.dateHeaderIndex,
               'employeeHeaderIndex': scoped.layoutReview.employeeHeaderIndex,
@@ -105,6 +107,7 @@ class GridRosterImportProvenanceJsonCodec {
             },
             'confidence': observation.confidence,
             'pageIndex': observation.pageIndex,
+            'sourceAssetId': observation.sourceAssetId,
             'coordinateSpace': observation.coordinateSpace,
           },
       ],
@@ -197,6 +200,7 @@ class GridRosterImportProvenanceJsonCodec {
               'sourceAssignmentId': assignment.ocrCellMapping!.sourceAssignmentId,
               'sourceFingerprint': assignment.ocrCellMapping!.sourceFingerprint,
               'coordinateSpace': assignment.ocrCellMapping!.coordinateSpace,
+              'sourceAssetId': assignment.ocrCellMapping!.sourceAssetId,
               'dateObservationIds': assignment.ocrCellMapping!.dateObservationIds,
               'employeeObservationIds': assignment.ocrCellMapping!.employeeObservationIds,
               'shiftObservationIds': assignment.ocrCellMapping!.shiftObservationIds,
@@ -795,6 +799,7 @@ RosterSourceObservation _sourceObservation(Object? raw, String path) {
       bounds: bounds,
       confidence: (confidenceRaw as num?)?.toDouble(),
       pageIndex: _optionalInteger(item, 'pageIndex', '$path.pageIndex'),
+      sourceAssetId: _optionalString(item, 'sourceAssetId', path),
       coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
       textRedacted: isRedacted,
     );
@@ -809,6 +814,7 @@ GridRosterOcrLayoutReview? _optionalOcrLayoutReview(Object? value, String path) 
   return GridRosterOcrLayoutReview(
     sourceFingerprint: _string(item, 'sourceFingerprint', '$path.sourceFingerprint'),
     coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
+    sourceAssetId: _optionalString(item, 'sourceAssetId', path),
     orientation: _enumValue(
       GridRosterOcrLayoutOrientation.values,
       _string(item, 'orientation', '$path.orientation'),
@@ -864,6 +870,7 @@ GridRosterOcrCellMapping? _optionalOcrCellMapping(Object? value, String path) {
       sourceAssignmentId: _string(item, 'sourceAssignmentId', '$path.sourceAssignmentId'),
       sourceFingerprint: _string(item, 'sourceFingerprint', '$path.sourceFingerprint'),
       coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
+      sourceAssetId: _optionalString(item, 'sourceAssetId', path),
       dateObservationIds: _optionalStringList(item, 'dateObservationIds', '$path.dateObservationIds') ??
           [_string(item, 'dateObservationId', '$path.dateObservationId')],
       employeeObservationIds: _optionalStringList(item, 'employeeObservationIds', '$path.employeeObservationIds') ??
