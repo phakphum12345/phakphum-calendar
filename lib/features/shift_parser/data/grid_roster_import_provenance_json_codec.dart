@@ -245,7 +245,7 @@ class GridRosterImportProvenanceJsonCodec {
       );
     }
     final json = _object(root['provenance'], r'$.provenance');
-    final sourceObservations = json['sourceObservations'] == null
+    final decodedSourceObservations = json['sourceObservations'] == null
         ? const <RosterSourceObservation>[]
         : _array(json, 'sourceObservations', r'$.provenance.sourceObservations')
               .map((entry) => _sourceObservation(entry, r'$.provenance.sourceObservations[]'))
@@ -328,6 +328,13 @@ class GridRosterImportProvenanceJsonCodec {
               coordinateSpace: _optionalString(item, 'coordinateSpace', path),
             );
           }).toList(growable: false);
+    final sourceObservations = _migrateLegacyEmbeddedMediaSourceIdentities(
+      decodedSourceObservations,
+      embeddedMediaEvidence,
+    );
+    final sourceObservationById = {
+      for (final observation in sourceObservations) observation.id: observation,
+    };
 
     final sections = _array(json, 'sections', r'$.provenance.sections')
         .asMap()
@@ -437,7 +444,11 @@ class GridRosterImportProvenanceJsonCodec {
         // independently verified, so do not restore dangling evidence.
         ocrCellMapping: sourceObservations.isEmpty
             ? null
-            : _optionalOcrCellMapping(item['ocrCellMapping'], '$path.ocrCellMapping'),
+            : _optionalOcrCellMapping(
+                item['ocrCellMapping'],
+                '$path.ocrCellMapping',
+                sourceObservationById,
+              ),
       );
     }).toList(growable: false);
     final diagnostics = _array(
@@ -498,12 +509,14 @@ class GridRosterImportProvenanceJsonCodec {
           : _optionalOcrLayoutReview(
               json['ocrLayoutReview'],
               r'$.provenance.ocrLayoutReview',
+              sourceObservationById,
             ),
       sectionOcrLayoutReviews: sourceObservations.isEmpty
           ? const []
           : _optionalSectionOcrLayoutReviews(
               json['sectionOcrLayoutReviews'],
               r'$.provenance.sectionOcrLayoutReviews',
+              sourceObservationById,
             ),
       regionCandidates: regionCandidates,
       sections: sections,
