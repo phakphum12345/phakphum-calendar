@@ -126,6 +126,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, bool> _confirmOcrLayoutBySection = {};
   final Map<String, GridRosterOcrLayoutOrientation> _ocrOrientationBySection = {};
   final Map<String, List<String>> _ocrObservationIdsBySection = {};
+  final Map<String, String> _selectedEmbeddedMediaSourceBySection = {};
   final Map<String, List<int>> _dateHeaderIndicesBySection = {};
   final Map<String, List<int>> _employeeHeaderIndicesBySection = {};
   final Map<String, String> _selectedOcrGeometryAssignmentBySection = {};
@@ -243,12 +244,13 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   @override
   Widget build(BuildContext context) {
     final session = _reviewContext.session;
-    final observationsByPage = <int?, List<RosterSourceObservation>>{};
+    final observationsBySource = <String, List<RosterSourceObservation>>{};
     for (final observation in session.sourceObservations) {
-      observationsByPage.putIfAbsent(observation.pageIndex, () => []).add(observation);
+      final sourceScope = observation.sourceAssetId ?? 'page:${observation.pageIndex ?? 'none'}';
+      observationsBySource.putIfAbsent(sourceScope, () => []).add(observation);
     }
-    final pageLayoutCandidates = <int?, RosterOcrLayoutCandidate?>{
-      for (final entry in observationsByPage.entries)
+    final pageLayoutCandidates = <String, RosterOcrLayoutCandidate?>{
+      for (final entry in observationsBySource.entries)
         entry.key: entry.value.length < 2
             ? null
             : RosterOcrLayoutCandidate.buildFromSourceObservations(entry.value),
