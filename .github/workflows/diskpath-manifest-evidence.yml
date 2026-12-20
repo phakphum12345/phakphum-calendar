@@ -41,6 +41,10 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Diagnose exact manifest entries
+        continue-on-error: true
+        run: python3 tools/diskpath/validate_diskpath.py
+
       - name: Validate committed manifests without rewriting
         run: |
           python3 tools/diskpath/generate_diskpath.py --check
