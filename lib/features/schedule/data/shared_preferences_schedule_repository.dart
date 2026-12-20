@@ -27,9 +27,13 @@ abstract interface class ScheduleKeyEnumerator {
   Future<Set<String>> getKeys();
 }
 
+/// Store contract required by namespaced schedule journals.
+abstract interface class EnumeratingScheduleKeyValueStore
+    implements ScheduleKeyValueStore, ScheduleKeyEnumerator {}
+
 /// SharedPreferences-backed production schedule key-value store.
 class SharedPreferencesScheduleKeyValueStore
-    implements ScheduleKeyValueStore, ScheduleKeyEnumerator {
+    implements EnumeratingScheduleKeyValueStore {
   SharedPreferencesAsync? _preferences;
 
   SharedPreferencesAsync get _instance =>
