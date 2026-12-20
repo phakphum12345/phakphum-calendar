@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -64,9 +65,14 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
   List<String> _textLayerWarnings = const [];
   bool _working = false;
   String? _error;
+  Completer<void>? _activeTextLayerCancellation;
 
   @override
   void dispose() {
+    final cancellation = _activeTextLayerCancellation;
+    if (cancellation != null && !cancellation.isCompleted) {
+      cancellation.complete();
+    }
     for (final controller in _textControllers) {
       controller.dispose();
     }
@@ -102,6 +108,8 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
       _working = true;
       _error = null;
     });
+    final cancellation = Completer<void>();
+    _activeTextLayerCancellation = cancellation;
     try {
       final file = await (widget.filePicker ?? _pickPdfFile)();
       if (file == null || !mounted) return;
@@ -120,13 +128,18 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
         textLayer = await widget.textLayerExtractor.extract(
           file.bytes,
           sourceName: file.name,
+          cancellationSignal: cancellation.future,
         );
+      } on PdfRosterTextLayerCancelledException {
+        return;
       } on Object catch (error) {
         // A PDF without readable text must still reach the existing OCR path.
         documentTextLayerFailure = error.toString();
       }
 
+      if (!mounted || cancellation.isCompleted) return;
       final pages = await widget.rasterizer.rasterize(file.bytes);
+      if (!mounted || cancellation.isCompleted) return;
       final recognizer =
           widget.ocrRecognizer ?? recognizeRosterImageWithGeometry;
       final results = <RosterOcrResult>[];
@@ -165,6 +178,7 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
 
         try {
           results.add(await recognizer(page.pngBytes));
+          if (!mounted || cancellation.isCompleted) return;
           methods.add(PdfRosterPageExtractionMethod.ocrFallback);
           if (extracted?.failure != null) {
             errors.add(
@@ -208,10 +222,15 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
         _pageExtractionMethods = methods;
         _textLayerWarnings = textLayer?.warnings ?? const [];
       });
+    } on PdfRosterTextLayerCancelledException {
+      return;
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _error = error.toString());
     } finally {
+      if (identical(_activeTextLayerCancellation, cancellation)) {
+        _activeTextLayerCancellation = null;
+      }
       if (mounted) setState(() => _working = false);
     }
   }
