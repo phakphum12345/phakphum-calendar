@@ -1,13 +1,12 @@
-# SCE Master Plan
+# Master Plan — Phakphum Calendar
 
 ## 1. Project identity
 
-- Product: Shift Tools
-- Short name: SCE
-- Codename: Nightingale
-- Initial release target: 1.0
-- Framework: Flutter
-- Primary language: Dart
+- Product name: **Phakphum Calendar** (canonical public product name; see `docs/product/PRODUCT_SCOPE_AND_USER_MODES.md`).
+- Repository / application title: **Shift Tools — Phakphum Calendar** (the current README display title).
+- SCE and Nightingale: historical/internal project labels retained in older design documents; they are not alternate public product names or authorization to rename package IDs, OAuth clients, API fields, or deployed resources.
+- Framework: Flutter (Dart); Laravel is the API backend.
+- This master plan records foundational principles and architecture intent. It is not the live execution/status tracker; use `docs/REMAINING_WORK_INDEX.md` and `docs/DELIVERY_STATUS.md` for current SHA, issues, PRs, CI and acceptance evidence.
 
 ## 2. Mission
 
@@ -135,7 +134,9 @@ Failure-containment rules:
 4. Formatting changes are committed explicitly, not auto-committed by release gates.
 5. Windows and Web workflows remain independent.
 
-## 10. Roadmap
+## 10. Historical foundation roadmap
+
+> The sprint list below is the original foundation plan. It is retained for context and is not a current backlog, completion report, or source of release status. Use `ROADMAP.md` for package acceptance and `docs/REMAINING_WORK_INDEX.md` for live work.
 
 ### Sprint 0 — Foundation
 - project structure;
@@ -205,8 +206,6 @@ A feature is complete only when:
 - changelog is updated;
 - an ADR exists when architecture changed.
 
-## 12. Immediate next milestone
+## 12. Foundational delivery policy (historical baseline)
 
-Maintain Windows and Web as the required delivery targets, keep Android, iOS,
-and Linux artifact builds optional, and restore macOS only after an explicit
-platform-specific verification cycle.
+Platform support and required/optional delivery gates are governed by the current workflow policy in `.github/workflows/README.md` and `docs/DELIVERY_STATUS.md`; do not treat this historical note as an independent platform-support decision.
