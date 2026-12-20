@@ -74,8 +74,8 @@ void main() {
         );
         expect(
           result.pages[pageIndex].matchesRaster(
-            rasterWidth: rasterPages[pageIndex].width + 120,
-            rasterHeight: rasterPages[pageIndex].height + 120,
+            rasterWidth: (rasterPages[pageIndex].width * 1.2).round(),
+            rasterHeight: (rasterPages[pageIndex].height * 1.2).round(),
             dpi: 72,
           ),
           isFalse,
