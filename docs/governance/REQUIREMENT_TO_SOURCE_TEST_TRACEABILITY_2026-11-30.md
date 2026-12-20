@@ -1,3 +1,17 @@
+> ## Live reconciliation checkpoint — 2026-12-20 21:20 ICT
+>
+> - Audited repository baseline: `main@885a750755c52f284d15427a8ace277149c0dc5e` (PR #472 merge followed by canonical DISKPATH refresh).
+> - This matrix's original requirement rows and older addenda remain historical until each row is revalidated against current source, tests, exact-head CI, review/merge and external acceptance. Do not promote an old PASS/PARTIAL label automatically.
+> - Open acceptance tracks: #358, #417–#427, #448, #457, #459, #460, #461 and #475 (DOC-02). DOC-01 path enumeration/provisional purpose classification is complete for the 247-file Markdown/MDX tree; body-level authority and requirement traceability remain partial.
+> - Merged source slice: PR #472 adds generated PDF rotation/CropBox integration coverage; it does not close PDF geometry acceptance #420/#459.
+> - Active code PRs: #471 RI-02 embedded XLSX media isolation (8 successes, 1 transient macOS artifact-upload failure due DNS resolution, 4 active/queued; failed job retry requested); #473 Documentation Library staged restore preview (9 successes, 0 failures, 5 active/queued). Re-fetch exact heads before relying on these counts.
+> - Active documentation PRs: #474 live index/delivery/authority reconciliation; #476 DOC-C01 plan/roadmap authority; #477 DOC-C03 product/platform identity; #478 DOC-C02 architecture/source alignment; #479 DOC-C04 rules/data-model reconciliation. Their exact-head CI is queued/in progress at this checkpoint; none is merged.
+> - The 247-file path count (188 under `docs/`, 59 elsewhere) is structural inventory only, not evidence that every body or requirement is current.
+> - Status discipline: source presence, automated test, exact-head CI, review, merge, installed-app verification, live-provider acceptance and production deployment are separate states.
+> - External acceptance still requires owner-controlled evidence for original roster files, installed apps, authorized Google Calendar read/write/read-back, deployed Laravel HTTPS/database/tenant operation, real notification receipt, signed clean-device installation, deployed SHA and disaster-recovery drills.
+>
+> ---
+>
 > ## Live reconciliation checkpoint — 2026-12-20
 >
 > - Audited code baseline: `main@2a180fdcba957d58e95b34b90ed77d40387836c3` (PR #469 merge).
