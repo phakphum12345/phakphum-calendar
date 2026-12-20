@@ -1503,8 +1503,8 @@
     },
     {
       "path": "docs/DELIVERY_STATUS.md",
-      "size": 33547,
-      "sha256": "9300201c7d05da6ca362e3a90994ba3d77f14f75e7d32f9b8a44b35a8d51848a"
+      "size": 35262,
+      "sha256": "9850d3506a0394bcaf3b317450ffafab3c6dae6aafb5bab10d1f4f1076abea6c"
     },
     {
       "path": "docs/DOCUMENTATION_MASTER_INDEX.md",
@@ -1673,8 +1673,8 @@
     },
     {
       "path": "docs/REMAINING_WORK_INDEX.md",
-      "size": 145169,
-      "sha256": "a837a6f732bf0d13799a61ddf6764d435b61c84601cd16c27ec0aef90e753779"
+      "size": 147967,
+      "sha256": "6323b524f66f84a07690322cb792a85b9413cb47325da1c7e0f55605092ec14b"
     },
     {
       "path": "docs/REPOSITORY_AUDIT.md",
@@ -4338,8 +4338,8 @@
     },
     {
       "path": "lib/features/shift_parser/application/grid_roster_canonical_converter.dart",
-      "size": 45917,
-      "sha256": "524cdb5cbcc0ccae6df1d8144f2a599bf47367668a9bd1359de56a6113764275"
+      "size": 47591,
+      "sha256": "2f173eb9179fd5caf7e81dbc61f2c32e6303c994edb6131f432a885199172009"
     },
     {
       "path": "lib/features/shift_parser/application/grid_roster_employee_identity_resolver.dart",
@@ -4453,13 +4453,13 @@
     },
     {
       "path": "lib/features/shift_parser/data/grid_roster_bundle_journal.dart",
-      "size": 15085,
-      "sha256": "e447d7a3c742599c05644be9b5acae3d860cd681c7da3536e4fee217227a792a"
+      "size": 15160,
+      "sha256": "ff80f864bdf308bb83a1ee85af2afa9fdb6e6934eba166d48606020539f482cd"
     },
     {
       "path": "lib/features/shift_parser/data/grid_roster_import_provenance_json_codec.dart",
-      "size": 33129,
-      "sha256": "c1a9084ca5f0eebc3068d33689d8af45df4298c428f13233f069f9babe3ba7e1"
+      "size": 37120,
+      "sha256": "60999efea1183988c1869b4d9fdf1355c93197146e1a8a358084fa8a0b3942fa"
     },
     {
       "path": "lib/features/shift_parser/data/namespaced_schedule_key_value_store.dart",
@@ -4483,8 +4483,8 @@
     },
     {
       "path": "lib/features/shift_parser/domain/grid_roster_import_provenance.dart",
-      "size": 36056,
-      "sha256": "203eb86fc9f255dfff98507076e6aa2ebe124b2d822a012a20dafbef0db0d5fa"
+      "size": 41644,
+      "sha256": "5a33eb2b234723d6a4a15a26f414f3a639b5d9dbcf1c880f86d4bdeffae1da41"
     },
     {
       "path": "lib/features/shift_parser/domain/grid_roster_section_context.dart",
@@ -5828,13 +5828,13 @@
     },
     {
       "path": "test/grid_roster_bundle_journal_test.dart",
-      "size": 13748,
-      "sha256": "33a620d60807a7d7e60e11450a2d3fa8d9a084ff21598b15f99e1bec42202f70"
+      "size": 16778,
+      "sha256": "b4178a3aca30d586b92a8ac3c5523a993479fe00802a2e1ee10c05960c7b3e1b"
     },
     {
       "path": "test/grid_roster_canonical_converter_test.dart",
-      "size": 53532,
-      "sha256": "83d05f3de9557f386f863d4c2f91067f04807177816edea784e497803bb8fd80"
+      "size": 56412,
+      "sha256": "d76e89109ee5829146c50b91a505b4ba5a508bae9dbb9d6aa115811fe0e6addc"
     },
     {
       "path": "test/grid_roster_employee_identity_resolver_test.dart",
@@ -5843,8 +5843,8 @@
     },
     {
       "path": "test/grid_roster_import_provenance_json_codec_test.dart",
-      "size": 32457,
-      "sha256": "7f05d29322e69bc90e007dc413bab806c2498ebbbeb5d2b94173d63b81e9d3ed"
+      "size": 38070,
+      "sha256": "a6483b4c1692c126ab9ae42f4c944e5322bb94cf119e415dbd011363cf94b173"
     },
     {
       "path": "test/grid_roster_import_workflow_test.dart",
