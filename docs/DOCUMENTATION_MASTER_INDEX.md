@@ -2,6 +2,8 @@
 
 This index defines the documentation architecture, not a fixed implementation sequence. Workstreams progress according to verified dependencies and readiness.
 
+> **Navigation/status boundary — 2026-12-20:** the root [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) is the canonical navigation entry point. Live work and CI status are maintained in [REMAINING_WORK_INDEX.md](REMAINING_WORK_INDEX.md) and [DELIVERY_STATUS.md](DELIVERY_STATUS.md); this file describes the document architecture and retains historical inventory references. Current baseline at audit start: `main@a2ddeb389b040df29bb3b26be781d773236c9cfe`; DOC-02 content authority review is tracked in Issue #475.
+
 - Repository: phakphum12345/phakphum-calendar
 - Historical delivery baseline: documentation tree introduced through PR #188. PR #256's source-reconciliation baseline is merged, but its 2026-11-30 inventory and traceability snapshots are dated evidence, not live CI status. The root [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md) is the canonical navigation index.
 - Rule: document presence is not implementation evidence; every status needs source/runtime evidence and exact SHA. Re-fetch the live repository state before making release claims. Historical inventory and traceability snapshots remain available in [DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md](governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md) and [REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md](governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md).

@@ -1,4 +1,4 @@
-<!-- Historical snapshot: audit dated 2026-07-24. Do not treat its test counts, branch state or implementation findings as current. See ../IMPLEMENTATION_STATUS.md and ../REQUIREMENTS_TRACEABILITY.md for the newer repository-wide inventory. -->
+<!-- Historical snapshot: audit dated 2026-07-24. Do not treat its test counts, branch state or implementation findings as current. Use REMAINING_WORK_INDEX.md and DELIVERY_STATUS.md for live work and CI evidence; use governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md only as a dated traceability baseline with a live checkpoint addendum. -->
 
 # Shift Tools Project Audit
 

@@ -1,3 +1,5 @@
+> **Historical branch/PR reference inventory — 2026-12-10.** The branch, pull-request, settings and ancestry findings below are dated evidence, not current GitHub state. Re-query GitHub before acting. Use [Master Work Index](../REMAINING_WORK_INDEX.md) and [Delivery Status](../DELIVERY_STATUS.md) for live work and delivery evidence.
+
 # Branch and Pull Request Reference Inventory — 2026-12-10
 
 **Repository:** `phakphum12345/phakphum-calendar`  

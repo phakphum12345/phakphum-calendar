@@ -1,3 +1,5 @@
+> **Historical integration snapshot — not live status.** The Sprint 6 architecture and integration notes below describe an earlier merged increment; they do not prove current provider configuration, end-to-end operation or production readiness. Use [Master Work Index](REMAINING_WORK_INDEX.md) and [Delivery Status](DELIVERY_STATUS.md) for current evidence.
+
 # Integration Status
 
 ## Included

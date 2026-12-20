@@ -1,3 +1,5 @@
+> **Historical release snapshot — not current version or production status.** This file records the scope of an earlier version increment. Verify current package/platform version from source and use [Master Work Index](docs/REMAINING_WORK_INDEX.md) and [Delivery Status](docs/DELIVERY_STATUS.md) for live acceptance evidence.
+
 # Shift Tools v4.0
 
 ## ขอบเขตการปรับปรุง

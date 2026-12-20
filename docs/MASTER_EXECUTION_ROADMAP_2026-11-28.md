@@ -1,3 +1,5 @@
+> **Historical execution snapshot — 2026-11-29.** The baseline SHA, PR states and checkpoint below are not current. Preserve this as a historical dependency/decision record; use [Master Work Index](REMAINING_WORK_INDEX.md) and [Delivery Status](DELIVERY_STATUS.md) for current work and evidence.
+
 # Master Execution Roadmap — 2026-11-29
 
 > Repository: `phakphum12345/phakphum-calendar`  

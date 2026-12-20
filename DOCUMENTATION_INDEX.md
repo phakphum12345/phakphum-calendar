@@ -24,7 +24,7 @@ This file is the central map of project documentation. Prefer updating an existi
 - Open workstreams: #358, #417–#427, #448, #457, #459–#461 and #475 (DOC-02). Documentation PRs #474 and #476–#479 are active reconciliation slices; re-fetch exact heads and checks before status claims.
 - [API security and authorization matrix](docs/domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md) has a live 2026-12-20 source addendum; the dated body remains historical until route-by-route acceptance is complete.
 
-Historical audit documents remain available; do not treat their old SHA, PR count, branch count, or CI results as current status.
+Historical audit documents remain available; do not treat their old SHA, PR count, branch count, or CI results as current status. The 2026-07-24 Project Audit and 2026-11-22 End-to-End Repository Audit are historical snapshots; their banners point to live work and delivery indexes.
 
 
 ## Project overview and status
