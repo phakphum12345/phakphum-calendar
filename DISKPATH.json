@@ -5283,8 +5283,8 @@
     },
     {
       "path": "pubspec.lock",
-      "size": 32750,
-      "sha256": "37260008e947541207996e855076705e130b98a3c6a3614cbc9dff65352d3ca5"
+      "size": 32752,
+      "sha256": "388b720f40853dda80a85ed9f0768ff7432fbd496a67a81247e4e0dfbe1b3cc5"
     },
     {
       "path": "pubspec.yaml",
