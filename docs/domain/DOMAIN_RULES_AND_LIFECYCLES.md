@@ -1,5 +1,20 @@
 # Domain rules and lifecycle contract
 
+> **Current source cross-check addendum — 2026-12-20:** the original body below records a 2026-11-30 evidence snapshot. The source cross-check in this addendum was performed against `main@885a750755c52f284d15427a8ace277149c0dc5e`; it supplements, but does not silently refresh, older per-section implementation claims.
+
+## Current shift-rule and data-model evidence
+
+- `BUSINESS_RULES.md` explicitly labels category/time/color tables as profile-specific observations, not universal defaults.
+- `assets/data/shift_code_registry.json` declares `status: curated-seed-not-universal`; its normalization policy prohibits deriving a canonical meaning from a code alone.
+- `ShiftCodeRegistryEntry.timeExample` is descriptive evidence only; the code comments prohibit using it to create shift start/end times.
+- Registry lookup returns `unknown`, `ambiguous`, `confirmationRequired` or `resolved`; contextual or locally-confirmed entries require review.
+- `test/features/shift_parser/shift_code_registry_test.dart` covers valid source references, ambiguous `L`, source-scoped narrowing that still requires confirmation, case/Thai-code behavior and malformed source references.
+- `lib/domain/entities/ShiftAssignment` contains employee, shift, remark and location; `ShiftType` contains code/name/color/start/end/working hours. Neither alone represents all proposed source provenance, transaction, pay or synchronization fields.
+- `DATA_MODEL.md` is a legacy ShiftRecord sketch, not a competing canonical schedule table. The canonical Schedule aggregate and its versioned persistence envelope, transaction lifecycle and shift-pay snapshots are separate contracts.
+
+**Status boundary:** these source/test findings establish a non-universal, confirmation-aware design foundation. They do not prove every source workbook, organization mapping, color/time rule, schedule persistence path or installed-app journey is accepted. User-confirmed local configuration remains authoritative and must not be overwritten by registry suggestions.
+
+
 - Status: canonical domain-rule contract with a historical source-evidence snapshot; distinguishes implementation evidence from target behavior.
 - Source snapshot reviewed against main `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`.
 - Live implementation status: see [remaining work index](../REMAINING_WORK_INDEX.md) and [requirement traceability](../governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md); this domain contract is not a live CI/deployment report.
