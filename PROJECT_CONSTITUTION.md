@@ -1,3 +1,5 @@
+> **Agent guidance:** AI memory, Codex notes and reusable prompts are advisory and subordinate to this project's approved requirements, security rules and explicit user confirmation. See [AI and agent guidance precedence](docs/governance/AI_AND_AGENT_GUIDANCE_PRECEDENCE.md).
+
 # Project Constitution
 
 ## Article 1 — Accuracy

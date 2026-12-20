@@ -1,8 +1,10 @@
-# Shift Tools Project
+> **Agent guidance precedence:** this file is advisory only. Follow [AI and agent guidance precedence](../docs/governance/AI_AND_AGENT_GUIDANCE_PRECEDENCE.md). Canonical user-approved requirements, security rules, accepted ADRs, current source/tests and live evidence take precedence. Do not infer policy from this note.
+
+# Phakphum Calendar Project
 
 ## Project overview
 
-Shift Tools is a cross-platform Flutter application for importing staff rosters,
+Phakphum Calendar (display title: Shift Tools) is a cross-platform Flutter application for importing staff rosters,
 reviewing and validating shift schedules, and synchronizing approved work with
 calendar systems. It runs on Web, Android, iOS, Windows, macOS, and Linux.
 
