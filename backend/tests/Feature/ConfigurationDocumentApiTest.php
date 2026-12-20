@@ -106,6 +106,32 @@ class ConfigurationDocumentApiTest extends TestCase
 
         $this->putJson($path, [
             'expected_version' => 1,
+            'payload' => [
+                'time_zone' => 'Asia/Bangkok',
+                'week_starts_on' => 'monday',
+            ],
+        ], $this->auth('owner-token'))->assertOk()
+            ->assertJsonPath('data.version', 2);
+
+        $revisionsPath = $path.'/revisions';
+        $this->getJson($revisionsPath.'?limit=1', $this->auth('member-token'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.version', 2)
+            ->assertJsonPath('meta.has_more', true)
+            ->assertJsonPath('meta.next_before_version', 2);
+        $this->getJson(
+            $revisionsPath.'?limit=1&before_version=2',
+            $this->auth('member-token'),
+        )->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.version', 1)
+            ->assertJsonPath('meta.has_more', false);
+        $this->getJson($revisionsPath, $this->auth('outsider-token'))
+            ->assertForbidden();
+
+        $this->putJson($path, [
+            'expected_version' => 1,
             'payload' => ['time_zone' => 'UTC'],
         ], $this->auth('member-token'))->assertForbidden();
 
