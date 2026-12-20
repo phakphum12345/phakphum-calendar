@@ -25,7 +25,9 @@ void main() {
     });
   });
 
-  test('rejects an oversized native character count before structured extraction', () async {
+  test(
+    'rejects an oversized native character count before structured extraction',
+    () async {
     final pdf = pw.Document()
       ..addPage(
         pw.Page(
@@ -46,9 +48,15 @@ void main() {
     expect(counter.calls, 1);
     expect(result.pageAt(0)?.failure, contains('preflight limit'));
     expect(result.pageAt(0)?.fragments, isEmpty);
-  });
+    },
+    skip: Platform.isLinux
+        ? 'Linux full-suite runner does not install the PDFium native module.'
+        : false,
+  );
 
-  test('preflights the worst-case fragment budget before structured extraction', () async {
+  test(
+    'preflights the worst-case fragment budget before structured extraction',
+    () async {
     final pdf = pw.Document()
       ..addPage(
         pw.Page(
@@ -70,7 +78,11 @@ void main() {
     expect(counter.calls, 1);
     expect(result.pageAt(0)?.failure, contains('fragment preflight limit'));
     expect(result.pageAt(0)?.fragments, isEmpty);
-  });
+    },
+    skip: Platform.isLinux
+        ? 'Linux full-suite runner does not install the PDFium native module.'
+        : false,
+  );
 
   test('enforces document byte limit before initializing PDFium', () async {
     const extractor = PdfrxPdfRosterTextLayerExtractor(
