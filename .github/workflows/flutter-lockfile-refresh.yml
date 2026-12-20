@@ -102,3 +102,4 @@ jobs:
 # This workflow is limited to the dedicated dependency maintenance branch.
 
 # The refresh job fetches the latest branch head before writing generated files.
+# Canonical manifests are regenerated again after transient pub-get files are restored.
