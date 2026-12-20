@@ -714,7 +714,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/data/pdf_roster_page_character_counter_native.dart` | 1264 | `c64195363caf6ca6c3550332fdb132d76141e8b3d6d3011d60319a229059df4a` |
 | `lib/features/excel_import/data/pdf_roster_page_character_counter_stub.dart` | 218 | `f6ba2a38483c34e0867c745e28abd668dcffdb7e1112b18ce9fc8ebfb3a04cf3` |
 | `lib/features/excel_import/data/pdf_roster_page_rasterizer.dart` | 5806 | `3395bf57f6a3e7decbe1aa159397dadabc0e43139e63a4ec4b2b993fc89566c0` |
-| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 10731 | `6a7c0145415e6d64828268e61b7d73ebf02720c616f63f9e949f3a435912122b` |
+| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 11722 | `17a1f65ee47cfcc8525db89135bce834f210a6bc2c6dd2fd9725c23286367d82` |
 | `lib/features/excel_import/data/spreadsheet_ownership_verifier.dart` | 883 | `da7261193fac4bc1b8d6b555d27f75f684a02562d47efd9e6577731fa07fac0f` |
 | `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 87381 | `a902418a92fcfe44564b980376a8ed3aa43e5a190741c5fa099ec8ee5386fda9` |
 | `lib/features/excel_import/domain/column_mapping.dart` | 2759 | `60f6b1a490866acdbd980e6d60c7042ae57de3d2d73f71ea9fd2b083842fed9a` |
@@ -738,7 +738,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/presentation/pages/cropped_image_roster_import_page.dart` | 25297 | `938c3f033b7011e36418a652ed21ce88035e217572008a5b9f896df17ea4f6d7` |
 | `lib/features/excel_import/presentation/pages/import_excel_page.dart` | 62293 | `a316aa8b549e26dbbcd65beff0b2871aa3b30237fc53755e3a7c2f6c73378da9` |
 | `lib/features/excel_import/presentation/pages/import_summary_page.dart` | 33722 | `115e3ac9e63b76f279e0b637f15a254a9a980fe747be56742d509f3778b28fc9` |
-| `lib/features/excel_import/presentation/pages/pdf_roster_import_page.dart` | 18427 | `cf6f0c4388f03b3a1f25727efda312dcec24c3ef5f9c424830cf40d50353c99c` |
+| `lib/features/excel_import/presentation/pages/pdf_roster_import_page.dart` | 18511 | `ca38312a32ef7de78c433d9713528c0687a033107c2c63179bc60b1bd66fa2b9` |
 | `lib/features/excel_import/presentation/widgets/column_dropdown.dart` | 1163 | `5b0f1c5e908aa8f648534f1b1c7be266d9e7fb3e3a31e54a508ee0c8efaeebd1` |
 | `lib/features/excel_import/presentation/widgets/duplicate_warning_card.dart` | 938 | `a89801a1a28aa6e262077230dc3f7602032d864d57ffd4f95925d2c8e4f37413` |
 | `lib/features/excel_import/presentation/widgets/empty_import_view.dart` | 1326 | `38e043abdcc80faae14e3865eb1810852cd57c1aef369dc0c23f3969dfd2aa45` |
