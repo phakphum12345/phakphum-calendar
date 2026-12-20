@@ -368,7 +368,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/RI-02_NATIVE_SOURCE_FIDELITY.md` | 4965 | `6460db1a5ff79d0c795f45d04951c9b1e7325b1394e0730a75dece306d95b544` |
 | `docs/RI-03_CONTEXT_SEMANTICS.md` | 5045 | `9a38c40ba14cb0d9cd2f95bad95942ec6d267fd5dbf849753d31ecb235050b49` |
 | `docs/RI-04_REVIEW_UX.md` | 4591 | `63aeb6d82efb135f6f84eaf749dacddcaccab1c0782e31ca586b5e711ee63602` |
-| `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 8678 | `84d36000c68d42c9f3f941359e3e4daf72b9a4d5b8ab2545ba7d89ad1cab3ff7` |
+| `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 8989 | `f54eef1fd95eb0304658a3e8019e75568644324fe97487c5d1f39878bc095bbc` |
 | `docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md` | 39143 | `8322e9eb7a0e69ccd277e89c1e296822e9b22fb274fb9f7db3361cc83bd61785` |
 | `docs/ROSTER_DATE_FIRST_GENERATION.md` | 3528 | `a366ecaa9cb2be68c192b0aa0763648d29b16973a5ed56dcb289340a177e5c48` |
 | `docs/ROSTER_IMPORT_CONTEXT_INTELLIGENCE_SPEC.md` | 48510 | `9af4b70f7a28396e99d7003f29573cc07e1d76f9fe4800080c163c71d8d625f2` |
@@ -1257,9 +1257,9 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/organization_membership_panel_test.dart` | 18942 | `95f975e97b539a168a60c70bdada4403dfe1838d27ff1b0f22b31bed810018df` |
 | `test/organization_roster_template_catalog_ui_test.dart` | 8690 | `3bc4a3a8d968ba1e728388cdf643357241096ccdc0013db67f5bc6cf3ee30907` |
 | `test/pdf_page_import_workflow_e2e_test.dart` | 18157 | `1b5e595bfd8a37364321b5034df476fcc70d0952bb391a070f354a9fd5f135eb` |
-| `test/pdf_roster_import_page_test.dart` | 10128 | `00c4f18abc61d23d2f4d528b75f9f4900177cef16a11dec0281f7645befd70a2` |
+| `test/pdf_roster_import_page_test.dart` | 12033 | `56f62070a7f7162948ca226db8559d97c49592bc992fe3ffb868cd7a1db4cbe8` |
 | `test/pdf_roster_page_rasterizer_test.dart` | 3760 | `45bb177948726232f9b110e964372f319d92f76af0d9fe3add38cfe6889ee29f` |
-| `test/pdf_roster_text_layer_extractor_test.dart` | 3006 | `f28b664868513214c5efa5a583054dcf49812897dfb9dd08e96e180e83bfab91` |
+| `test/pdf_roster_text_layer_extractor_test.dart` | 3282 | `2cd6993ac0bb6603d8c5f4d49d3db0b53ef4161806c3e8c2b49f6a68d2334d34` |
 | `test/plugin_registry_test.dart` | 1487 | `02d16914879b047c97f0d1c0d9929cc4ae4a3551ab3fde79d6361b8ff0853f29` |
 | `test/radiology_roster_structure_test.dart` | 4209 | `e526b10d9c6039756439032c4062739886780b735aeea99beff9e04119e1d843` |
 | `test/research_os_calendar_bridge_contract_test.dart` | 1320 | `5096b1ac7c532d9722e364a71a10caf9c3e0f00a2d8b2d3bea027a9dda88f284` |
