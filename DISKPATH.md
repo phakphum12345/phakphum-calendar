@@ -710,7 +710,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/application/xlsx_embedded_media_ocr_service.dart` | 2708 | `ff11ec2dad050564b9aa902b0c155ed16d19939f8ea4ae8d1f7e58d12638bb43` |
 | `lib/features/excel_import/data/excel_reader_service.dart` | 16795 | `2ab6227fae83b1e5deffd2ee135d40a4d6315ed746b795df8f7106854b11d0d1` |
 | `lib/features/excel_import/data/google_sheets_import_data_source.dart` | 4648 | `03c328d2537b60193c25937d954a49c00adc39395c64a5379dab8a621b6bd3cb` |
-| `lib/features/excel_import/data/pdf_roster_page_rasterizer.dart` | 5858 | `093797e4e33f72a9256a946fc5eb9889aacce127396366f95ab6664f61f2a4db` |
+| `lib/features/excel_import/data/pdf_roster_page_rasterizer.dart` | 5806 | `3395bf57f6a3e7decbe1aa159397dadabc0e43139e63a4ec4b2b993fc89566c0` |
 | `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 9288 | `f0729413afb394b097b5590c8df686989c7ed29c6d94655b5736feac0c273f1a` |
 | `lib/features/excel_import/data/spreadsheet_ownership_verifier.dart` | 883 | `da7261193fac4bc1b8d6b555d27f75f684a02562d47efd9e6577731fa07fac0f` |
 | `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 87381 | `a902418a92fcfe44564b980376a8ed3aa43e5a190741c5fa099ec8ee5386fda9` |
