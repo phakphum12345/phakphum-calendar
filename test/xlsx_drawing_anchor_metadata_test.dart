@@ -408,6 +408,34 @@ void main() {
     );
   });
 
+  test('preflight accepts the OOXML data descriptor flag exception', () {
+    final archive = Archive()
+      ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
+    final bytes = Uint8List.fromList(
+      ZipEncoder(streamed: true).encode(archive),
+    );
+    final entryOffset = _centralDirectoryEntryOffset(bytes, 'xl/workbook.xml');
+    final data = ByteData.sublistView(bytes);
+    final localHeaderOffset = data.getUint32(entryOffset + 42, Endian.little);
+    const dataDescriptorFlag = 0x0008;
+
+    expect(
+      data.getUint16(localHeaderOffset + 6, Endian.little) &
+          dataDescriptorFlag,
+      isNonZero,
+      reason: 'The streamed fixture must contain a real local data descriptor.',
+    );
+
+    // Reproduce archive 4.4.0: local bit 3 is set but central bit 3 is clear.
+    data.setUint16(
+      entryOffset + 8,
+      data.getUint16(entryOffset + 8, Endian.little) & ~dataDescriptorFlag,
+      Endian.little,
+    );
+
+    expect(() => reader.validateArchiveContainer(bytes), returnsNormally);
+  });
+
   test('preflight rejects ZIP entries that exceed the expansion budget', () {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
