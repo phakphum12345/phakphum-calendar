@@ -699,7 +699,8 @@ void main() {
       ],
     );
 
-    final legacyEnvelope = jsonDecode(codec.encode(original)) as Map<String, dynamic>;
+    final encoded = codec.encode(original);
+    final legacyEnvelope = jsonDecode(encoded) as Map<String, dynamic>;
     final legacyProvenance = Map<String, dynamic>.from(
       legacyEnvelope['provenance'] as Map,
     );
