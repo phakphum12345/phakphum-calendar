@@ -123,13 +123,13 @@
     },
     {
       "path": ".github/workflows/diskpath-maintainer-refresh.yml",
-      "size": 1747,
-      "sha256": "8446f33e87dccb54fd3f1ca34bd64ea2e8eae2aa76294b101c7abf49ce0e332f"
+      "size": 1760,
+      "sha256": "fe8bd87e6a1260bd757385de04c3fe32e8f712cfbf8a1817090bc8986e6368ea"
     },
     {
       "path": ".github/workflows/diskpath-manifest-evidence.yml",
-      "size": 3140,
-      "sha256": "e84456b1bf1ee6af38b41cf0d90f7f257085045cc292b1c77125468093e7f145"
+      "size": 2649,
+      "sha256": "c98d0ea8c2547ced7ce4a0a1d22ccb505d1be5929207f8d1dde2e2ac7d07debf"
     },
     {
       "path": ".github/workflows/final-gate.yml",
@@ -148,8 +148,8 @@
     },
     {
       "path": ".github/workflows/ios-evidence-gate.yml",
-      "size": 4292,
-      "sha256": "582e2a652a2cf36d63fd8bd275cb939e64fd534d6e7c970497aa372268d0275f"
+      "size": 5361,
+      "sha256": "f4cac560bb1c7b0fd1383f569ffbf3ff000bef0d395fae560366db049973019a"
     },
     {
       "path": ".github/workflows/ios.yml",
@@ -178,8 +178,8 @@
     },
     {
       "path": ".github/workflows/pull-request-gate.yml",
-      "size": 5644,
-      "sha256": "863ad9af626d9e9881420d61bd0356024c7c5919e1ef7c646140b0fd6f7f9493"
+      "size": 6408,
+      "sha256": "9b6873b4d9df7b7402ad7aae321ae1374627b1d423ad4fcf71bfbfbe5cd8e808"
     },
     {
       "path": ".github/workflows/python-roster-analyzer.yml",
