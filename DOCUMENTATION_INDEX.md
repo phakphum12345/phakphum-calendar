@@ -29,11 +29,12 @@ Historical audit documents remain available; do not treat their old SHA, PR coun
 
 ## Project overview and status
 
-- [Master execution roadmap — seven work packages (2026-11-28)](docs/MASTER_EXECUTION_ROADMAP_2026-11-28.md) — acceptance criteria, dependencies, blockers, and evidence-based progress log.
+- [Master execution roadmap — seven work packages (2026-11-28)](docs/MASTER_EXECUTION_ROADMAP_2026-11-28.md) — dated execution snapshot based on its recorded November 2026 SHA; historical checkpoint and dependency plan, not live status.
+
 
 - [README](README.md) — user installation, setup and usage.
-- [Roadmap](ROADMAP.md) — planned product direction.
-- [Implementation status](IMPLEMENTATION_STATUS.md) — current repository inventory and open gaps.
+- [Roadmap](ROADMAP.md) — package-level engineering scope and acceptance criteria; not the live backlog or current status.
+- [Implementation status](IMPLEMENTATION_STATUS.md) — historical audit snapshot dated 2026-11-25; not current repository status.
 - [Requirements traceability](REQUIREMENTS_TRACEABILITY.md) — requirement-to-code/test evidence map.
 - [Delivery status and merge policy](docs/DELIVERY_STATUS.md) — delivery gates and evidence policy.
 - [Integration status](docs/INTEGRATION_STATUS.md) — integration progress.
