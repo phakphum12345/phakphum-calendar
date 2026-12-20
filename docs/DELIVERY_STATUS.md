@@ -1,15 +1,15 @@
 # Delivery Status
 
-## Current live checkpoint — 2026-12-20 08:30 ICT
+## Current live checkpoint — 2026-12-20 08:10 ICT
 
-- Verified production main HEAD: `712e970d17ff3e47ced018cc2aabb95522788f5b` (PR #455 merge).
-- Open implementation PR heads: #450 `4f1fb42727571dc08e6174a082812846251e3267`; #456 `b0617a38f2b7117b3e087272599b2ac4cff9df4b`; #458 `1aae89b174197b7fee19ad934a57bad059878b46`. #450 fresh CI is queued; #456 format/security/Linux/Web passed while platform/runtime/gate checks are still active or queued; #458 format/Linux/Web passed while other checks are active or queued. None is approved to merge.
-- Documentation reconciliation PR #462 is open; its current exact head before this status refresh was `27b4c51be269add1dd5269cc4eae681c4ea4d643`, with Dependency Security, Auto Detect CI and Cross-platform Runtime queued.
-- Open issues: #358 master; #417–#427 workstreams; #448, #457, #459, #460 and #461. #461 tracks Documentation Library offline conflicts, staged restore, chunked/resumable backup and disaster recovery, separate from #460 local personal-workspace archive.
-- Do not open placeholder PRs. Every issue must be decomposed into code/test/documentation slices with explicit dependency, acceptance and source evidence. Open each PR only after a concrete branch diff exists; run tests and exact-head CI; merge only after required checks and review are resolved.
-- Product acceptance is not implied by code or CI: original-source imports through installed apps, authorized Google Calendar provider read/write, deployed Laravel/database/tenant checks, actual push delivery, signed clean-device install, deployed-SHA verification and owner-controlled restore drills remain separate acceptance gates.
+- Verified production `main` HEAD: `2a180fdcba957d58e95b34b90ed77d40387836c3` (PR #469 merge).
+- PR #469 merged after all returned exact-head checks, including quality, Windows/Linux full suite, platform builds, Runtime, Dependency Security/OSV, format, Pull Request Gate and manifest regeneration, succeeded. No review submissions or unresolved review threads were present; mergeability was true. Post-merge runs on `2a180fdcba957d58e95b34b90ed77d40387836c3` were queued at the last poll and must be verified separately.
+- PR #464 is still open and not merge-ready. Latest head `c249d475c5ac720d4642a508c93d75fb925cdd80` contains two regression-test fixes and a manifest refresh after the prior head failed. Fresh CI has not yet surfaced for this exact head; it also needs reconciliation with the new main base.
+- PR #466 is superseded by #469; PR #468 is stale and will be superseded by the current-main documentation reconciliation. Neither is a merge candidate.
+- The current documentation tree contains 247 Markdown/MDX files. This count is a path inventory, not a content-level reconciliation or product-completion claim.
+- External acceptance remains separate from CI: original-source import on installed apps, live Google Calendar OAuth write/read-back, deployed Laravel/database/tenant acceptance, actual push receipt, signed clean-device installation, deployed-SHA verification and disaster-recovery drills are not established by repository CI.
 
-> Earlier checkpoints below are historical snapshots.
+> Earlier dated checkpoints below are historical snapshots. They do not override the live checkpoint above.
 
 ## Current live checkpoint — 2026-12-20 (reconciled against exact GitHub heads)
 
