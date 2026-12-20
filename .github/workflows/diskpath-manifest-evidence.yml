@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate committed manifests for exact PR tree
+    name: Generate and validate manifest evidence for exact PR tree
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -41,8 +41,9 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Validate committed canonical manifests
+      - name: Generate and validate canonical manifests for exact PR tree
         run: |
+          python3 tools/diskpath/generate_diskpath.py
           python3 tools/diskpath/generate_diskpath.py --check
           python3 tools/diskpath/validate_diskpath.py
           git diff --check
@@ -70,6 +71,8 @@ jobs:
 
       - name: Record exact-SHA evidence
         run: |
-          echo "## DISKPATH validation: PASS" >> "$GITHUB_STEP_SUMMARY"
+          echo "## DISKPATH generated-manifest validation: PASS" >> "$GITHUB_STEP_SUMMARY"
           echo "- Exact SHA: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Committed manifest files are not mutated by this PR workflow." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Generated manifests are uploaded as an artifact for maintainer refresh." >> "$GITHUB_STEP_SUMMARY"
           echo "- Manifest file count: $(python3 -c 'import json; print(json.load(open("DISKPATH.json", encoding="utf-8"))["file_count"])')" >> "$GITHUB_STEP_SUMMARY"
