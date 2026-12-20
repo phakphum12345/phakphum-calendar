@@ -497,7 +497,7 @@ void main() {
           target,
           findsAtLeastNWidgets(1),
           reason: 'Expected guest import flow to reach $target. '
-              'SnackBars=\${tester.widgetList<SnackBar>(find.byType(SnackBar)).map((item) => (item.content as Text).data).join(' | ')}',
+              'SnackBars=${tester.widgetList<SnackBar>(find.byType(SnackBar)).map((item) => (item.content as Text).data).join(' | ')}',
         );
       }
 
