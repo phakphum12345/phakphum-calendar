@@ -734,7 +734,7 @@ void main() {
     final sections = provenance['sections']! as List<Object?>;
     (sections.single! as Map<String, Object?>).remove('contextSnapshot');
 
-    expect(() => codec.decode(jsonEncode(json)), throwsArgumentError);
+    expect(() => codec.decode(jsonEncode(json)), throwsA(isA<GridRosterProvenanceCodecException>()));
   });
 
   test('fails closed when isolated included assignments lose their date', () {
@@ -759,7 +759,7 @@ void main() {
     final context = section['contextSnapshot']! as Map<String, Object?>;
     context['employeeIds'] = ['employee-other'];
 
-    expect(() => codec.decode(jsonEncode(json)), throwsArgumentError);
+    expect(() => codec.decode(jsonEncode(json)), throwsA(isA<GridRosterProvenanceCodecException>()));
   });
 
   test('rejects a shift template outside the persisted context allow-list', () {
@@ -770,7 +770,7 @@ void main() {
     final context = section['contextSnapshot']! as Map<String, Object?>;
     context['shiftTemplateIds'] = <String>[];
 
-    expect(() => codec.decode(jsonEncode(json)), throwsArgumentError);
+    expect(() => codec.decode(jsonEncode(json)), throwsA(isA<GridRosterProvenanceCodecException>()));
   });
 
   test('rejects a context snapshot bound to another source revision', () {
@@ -781,7 +781,7 @@ void main() {
     final context = section['contextSnapshot']! as Map<String, Object?>;
     context['sourceRevisionFingerprint'] = 'sha256:stale-source';
 
-    expect(() => codec.decode(jsonEncode(json)), throwsArgumentError);
+    expect(() => codec.decode(jsonEncode(json)), throwsA(isA<GridRosterProvenanceCodecException>()));
   });
 
   test('rejects a context scope that excludes an included assignment date', () {
@@ -847,7 +847,7 @@ void main() {
 
     expect(
       () => codec.decode(jsonEncode(json)),
-      throwsArgumentError,
+      throwsA(isA<GridRosterProvenanceCodecException>()),
     );
   });
 
