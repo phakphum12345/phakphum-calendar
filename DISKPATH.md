@@ -365,7 +365,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/REMAINING_WORK_INDEX.md` | 150041 | `71120262f21419f0520bd8bc03ee881501286f34d35322dd8ed7a0c9262b5694` |
 | `docs/REPOSITORY_AUDIT.md` | 8830 | `e16ea06fabfd80db5501948e9eb60e21161314c2b1b0fc036238a87bebc365b0` |
 | `docs/RESEARCH_OS_CALENDAR_BRIDGE.md` | 2165 | `f03b31b53ccfa8c3b643b1b1ca454ce0b405b22bbb2bcf272e4769b400c6b092` |
-| `docs/RI-02_NATIVE_SOURCE_FIDELITY.md` | 4965 | `6460db1a5ff79d0c795f45d04951c9b1e7325b1394e0730a75dece306d95b544` |
+| `docs/RI-02_NATIVE_SOURCE_FIDELITY.md` | 6529 | `dfa9c579a7b065842f21ab85c71db36a393912315b072425aac954058dc5907b` |
 | `docs/RI-03_CONTEXT_SEMANTICS.md` | 5045 | `9a38c40ba14cb0d9cd2f95bad95942ec6d267fd5dbf849753d31ecb235050b49` |
 | `docs/RI-04_REVIEW_UX.md` | 4591 | `63aeb6d82efb135f6f84eaf749dacddcaccab1c0782e31ca586b5e711ee63602` |
 | `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 10232 | `a082c86e8be3835d14194e5d099ec783a574da000ee4af35b35517af691280ce` |
@@ -707,7 +707,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/application/roster_ocr_result.dart` | 7484 | `a7eca05d7ff2b9e3ba6c42e3162ad9cb54739359b9d8f24998ba94acf7621d77` |
 | `lib/features/excel_import/application/roster_ocr_stub.dart` | 412 | `bec99c04b148553a4a187833efbdbb31dadb5e17a809f39f2c96a69effda2228` |
 | `lib/features/excel_import/application/roster_ocr_web.dart` | 893 | `a14ffada96662a267893ded485ae195648b964ef62a75a073c8ff54d77df5aa5` |
-| `lib/features/excel_import/application/xlsx_embedded_media_ocr_service.dart` | 2708 | `ff11ec2dad050564b9aa902b0c155ed16d19939f8ea4ae8d1f7e58d12638bb43` |
+| `lib/features/excel_import/application/xlsx_embedded_media_ocr_service.dart` | 2861 | `1a8c55227bbdadf9ecb93c8f78b4184a6e21b6dffed24abbd72aaff4832d60d4` |
 | `lib/features/excel_import/data/excel_reader_service.dart` | 16795 | `2ab6227fae83b1e5deffd2ee135d40a4d6315ed746b795df8f7106854b11d0d1` |
 | `lib/features/excel_import/data/google_sheets_import_data_source.dart` | 4648 | `03c328d2537b60193c25937d954a49c00adc39395c64a5379dab8a621b6bd3cb` |
 | `lib/features/excel_import/data/pdf_roster_page_character_counter.dart` | 548 | `b5280165df5667444f93822e5ac1b3ebfdc3303d00da1f1afe8c13824058ef92` |
@@ -731,7 +731,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/domain/shift_record.dart` | 1633 | `5832d70123e31c5ef1175a6c7bee09a14bd719a3f9523eb73efb986178d5d822` |
 | `lib/features/excel_import/domain/workbook_info.dart` | 1553 | `bc50696c97d3a67ef713f198c8cd9963814985a0473c1352b02ac459bd8d0922` |
 | `lib/features/excel_import/domain/worksheet_info.dart` | 3670 | `47164f25ad0cb9abfdb80ee80c550bc0ec130b67b80dd111a4d0390799041811` |
-| `lib/features/excel_import/domain/xlsx_embedded_media_asset.dart` | 5153 | `d81588eef6adc11cbfe90356b23b3ba8b13258775d6e5d268c650c9be08e0f04` |
+| `lib/features/excel_import/domain/xlsx_embedded_media_asset.dart` | 6468 | `b28fab979ea6f05441e0642ef8cd5cb8549dd6045a9ee3ca9181b2ac769e449f` |
 | `lib/features/excel_import/presentation/controllers/column_mapping_controller.dart` | 5852 | `66c65e699e608d3bc0fc0c21e062d4f1e006988de4e8df2b075be1c7ae271827` |
 | `lib/features/excel_import/presentation/controllers/excel_import_controller.dart` | 9048 | `531043e28cbdd4234122280d3a7693afe1ac9fdbda0c1121431f3c78efa73c85` |
 | `lib/features/excel_import/presentation/pages/column_mapping_page.dart` | 3966 | `f392845e285f40f168643e69b785694771f68f9e8accad5274248a71e8bec3b5` |
@@ -919,12 +919,12 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_parser/application/vertical_monthly_roster_section_parser.dart` | 33831 | `4a08b8bb36122b50c29f02a8acf0e8e5fa374c31a8d30a69cdd43be47b246b02` |
 | `lib/features/shift_parser/data/backend_grid_roster_import_journal_gateway.dart` | 13687 | `0133b3930373dc2cecd588ea98a7debb4061728fb67c4aa73184dade35f45e28` |
 | `lib/features/shift_parser/data/grid_roster_bundle_journal.dart` | 15160 | `ff80f864bdf308bb83a1ee85af2afa9fdb6e6934eba166d48606020539f482cd` |
-| `lib/features/shift_parser/data/grid_roster_import_provenance_json_codec.dart` | 37120 | `60999efea1183988c1869b4d9fdf1355c93197146e1a8a358084fa8a0b3942fa` |
+| `lib/features/shift_parser/data/grid_roster_import_provenance_json_codec.dart` | 40623 | `69a9193a2012fc384e83837a4940df35a61c175b8b1ee56f4eca4296330e1bc1` |
 | `lib/features/shift_parser/data/namespaced_schedule_key_value_store.dart` | 1193 | `c9695ff6fdd68e6cea2ba8ed80ca253b0e68e804479ef7c5b75088d90017b485` |
 | `lib/features/shift_parser/data/roster_analysis_api_client.dart` | 8603 | `3c17e6b941bded2a6f0dd3f7fa16397c1c6ecd9088092955683a81e41bf633e3` |
 | `lib/features/shift_parser/domain/a1_notation.dart` | 631 | `264700bc1ec9e89932ad9f17dca3811b15595dd8c392f3cd44a5efa8b29d4746` |
 | `lib/features/shift_parser/domain/color_mapping.dart` | 958 | `a2ffc6aac1ba4aee64a1afefebf659328ab4bb579b3459f02330b7e4a0321f36` |
-| `lib/features/shift_parser/domain/grid_roster_import_provenance.dart` | 41644 | `5a33eb2b234723d6a4a15a26f414f3a639b5d9dbcf1c880f86d4bdeffae1da41` |
+| `lib/features/shift_parser/domain/grid_roster_import_provenance.dart` | 44345 | `b14a76745a2edb5dd89521649fb99bcce390d017150999ff18c9c6cf765de50a` |
 | `lib/features/shift_parser/domain/grid_roster_section_context.dart` | 8838 | `0e0f3e834f7076642f6910ed9749968034861365d9e7414d800afa74a0568402` |
 | `lib/features/shift_parser/domain/monthly_roster_section.dart` | 14840 | `287e608530b742a6773ab939060befaf0c5b558dae923b6ba3eba05a0f69a4c5` |
 | `lib/features/shift_parser/domain/monthly_roster_template.dart` | 4314 | `45b758bd5712c2c3d1e18d3098b898817768b8c2faa29c9ea25b86ab7c438edf` |
@@ -936,7 +936,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_parser/domain/roster_layout_profile.dart` | 1319 | `295442e6de4d0327a4be3c566357ec927a39a9fa1c48302583449c99af5c8c64` |
 | `lib/features/shift_parser/domain/roster_parse_report.dart` | 358 | `71907b2d4e5c0285a7b07183601d5939227973adde0df3bf67f03b6683503359` |
 | `lib/features/shift_parser/domain/roster_region_candidate.dart` | 1456 | `e3b3b8680976184eb80a3f0c7733b44d24522271c15614f21dcb3b11e7de8794` |
-| `lib/features/shift_parser/domain/roster_source_location.dart` | 9186 | `b163760642a5689a2f8e11a4f234f94d7e078dc419d937afaa9e04c1858ea7f4` |
+| `lib/features/shift_parser/domain/roster_source_location.dart` | 9390 | `e16b0807645a8afd58c7d1ae6c58318093138dcd6bba0114106968d8ff6f3599` |
 | `lib/features/shift_parser/domain/roster_sync_period_filter.dart` | 1216 | `f07880f2e0949171bf41f75a4d3bc066e2b34f52404b13f39611d0e6b8ee1555` |
 | `lib/features/shift_parser/domain/roster_template_catalog.dart` | 18724 | `f88a22cceae65ae9a5536ef991ae379fb4469ee98aa9735c978f646e8c4cc5d4` |
 | `lib/features/shift_parser/domain/roster_template_catalog_repository.dart` | 335 | `3c85aec74705c0fed662f801b03416d1fb4322abd582ae32f67b80da96f68610` |
@@ -948,7 +948,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_parser/domain/thai_roster_period_parser.dart` | 9995 | `c7b02a4b0a33fd30f6e59c79165fd229949e74bea3b5ddf154b016824b90c423` |
 | `lib/features/shift_parser/infrastructure/backend_roster_template_catalog_repository.dart` | 20298 | `5ea70122df54a08dab494b305e7101592ba0ae8874095a0d4b93d9506231c4fb` |
 | `lib/features/shift_parser/infrastructure/shared_preferences_roster_template_catalog_repository.dart` | 3200 | `07a556c5359b68681b2cfbfb090f57efe12729a4e3c088ed4ec30438e48d8243` |
-| `lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart` | 183280 | `d46520178f6763d9616f97449209d24d09dbd050664b40ce4485b4b94ec20629` |
+| `lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart` | 190107 | `6d8d31b2f637228d15289416352e554ebd3245840c7d83497c911af96335d030` |
 | `lib/features/shift_parser/presentation/widgets/roster_image_cell_bounds_editor.dart` | 5697 | `1c3974b78789a3930cd14622ef36d5ab55f3ee3bf3fed3a4c592c6e9e88e2e97` |
 | `lib/features/shift_pay/application/shift_pay_work_confirmation_evidence_mapper.dart` | 2992 | `cd2b1b039f06b0893b265a817f2da79314203ac894fd9f01323261a8375cb01b` |
 | `lib/features/shift_pay/infrastructure/shift_pay_backend_configuration.dart` | 704 | `6cd93904c44a9cd3f05df12378d5e03111cbbf7c811d926fda4992df86823dc5` |
@@ -1193,10 +1193,10 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/google_sheets_grid_roster_adapter_test.dart` | 7296 | `4b3fd1b805a6411d9da7630ef9219c8d05b563476d075a63bae5ffa618e1b59f` |
 | `test/google_sheets_import_data_source_test.dart` | 9255 | `92034f1852cc24b119145efe005af8b0eaf0718b6dd771937e303580579e26e6` |
 | `test/google_sheets_import_widgets_test.dart` | 1811 | `4329dc80f095d87aea760c56fea196710f5a11bcd06753d434e567c9001a7319` |
-| `test/grid_roster_bundle_journal_test.dart` | 16778 | `b4178a3aca30d586b92a8ac3c5523a993479fe00802a2e1ee10c05960c7b3e1b` |
+| `test/grid_roster_bundle_journal_test.dart` | 16848 | `14f0df6515aa49e816cf834ef1d55c15aa65f5619fe5ae64c321224869e490d9` |
 | `test/grid_roster_canonical_converter_test.dart` | 56412 | `d76e89109ee5829146c50b91a505b4ba5a508bae9dbb9d6aa115811fe0e6addc` |
 | `test/grid_roster_employee_identity_resolver_test.dart` | 7556 | `8ae42ba585d447fcf14aa004f9f4083dd89c46538002ffef44b01a04e88be6e3` |
-| `test/grid_roster_import_provenance_json_codec_test.dart` | 38070 | `a6483b4c1692c126ab9ae42f4c944e5322bb94cf119e415dbd011363cf94b173` |
+| `test/grid_roster_import_provenance_json_codec_test.dart` | 42788 | `c38096dff3444a0b99331066fe813b6f79a6e5fc8e498919f5f66cd5c6050466` |
 | `test/grid_roster_import_workflow_test.dart` | 70443 | `a48087e02b3da79d3b9cc483c773e2ef31c39c1f6b665519da0c2aad000d8cba` |
 | `test/grid_roster_merged_cell_provenance_test.dart` | 2594 | `8f764b8f0847f872405e8c0f04fe18025741c88e2fb94033a61625e00eb2f71f` |
 | `test/grid_roster_ocr_cell_mapping_journal_test.dart` | 10593 | `bc19da67c43b8b31a3521afd620b1cba26806436220b1d6dfa24a4d3c94efe57` |
@@ -1205,7 +1205,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/grid_roster_ocr_text_input_adapter_test.dart` | 3777 | `57e53c8deac8da2021b5e809d9dfffe8a313ab1a78d296fb413861b8561db1f9` |
 | `test/grid_roster_python_evidence_adapter_test.dart` | 3283 | `b1ec0d200e1329e08cabb2b0c23cfe855045c359fccdf2d078e1f5b7f2d1b978` |
 | `test/grid_roster_recovery_assessment_test.dart` | 10126 | `dbac2fa2d0e6e24943db04b85eec4bd1503d464ff8b733989d24e11e1c2822b9` |
-| `test/grid_roster_review_page_test.dart` | 101764 | `f0fe994c5589d2aba4b9cd95a3da8d90983a772e9ee5dd93ccd5986d21ec848b` |
+| `test/grid_roster_review_page_test.dart` | 103465 | `e7d2d3b9281bdc650f252ca009b7ca9a8afae92a08300b73ac794fb41acdf00a` |
 | `test/grid_roster_review_session_test.dart` | 22883 | `b68a5851d976b642f71892cab37ce125313b516c08ffab7b01dd21bbafd80f0c` |
 | `test/grid_roster_workbook_scanner_test.dart` | 46512 | `02833c04b58e354ccaac50c81e1b8211557e0eb01af228485e20aa80d1825131` |
 | `test/guest_grid_roster_preparation_service_test.dart` | 6485 | `314d04c11c2ef73da3bec3b3e58a134324e60913efe67f2e92dd2669e79c9267` |
@@ -1376,7 +1376,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/widget_test.dart` | 25615 | `ab4ac4478a8297c91561b7262c6ac728ae353f0402785fa4c6c545031ffb9248` |
 | `test/workspace_layout_breakpoints_test.dart` | 1591 | `6e59999c5e2b9784950681ac32aec5481ea7f635185074d087a6aeb03ca79042` |
 | `test/xlsx_drawing_anchor_metadata_test.dart` | 31519 | `f3a1d58ee5479acafa6d8255e980df8adb52cfced343465f21fc9e19253e34b3` |
-| `test/xlsx_embedded_media_ocr_service_test.dart` | 6280 | `bcde773ba11177da61c1ebcf45cd76fe526976d56485f6af061d854710b16263` |
+| `test/xlsx_embedded_media_ocr_service_test.dart` | 8269 | `a5495cb231299b07f9ac4cc966e371a67fd811bcb0bd9b68fda69988cee56d2b` |
 | `tool/schedule_cas_spike/README.md` | 3915 | `9d29a7bcdb953b51d7f3ec1afb4bd9be45db92f7250804eb94ada3a53d441fc9` |
 | `tool/schedule_cas_spike/lib/conditional_schedule_store.dart` | 7821 | `be5a88bfe322ae844d9212bf104ffdad623a34418757c8a27dfbd2a93c83aabe` |
 | `tool/schedule_cas_spike/lib/spike_database.dart` | 1036 | `48b4216feeedb6ee343208bdac28e7c3161f43afb0ca40e372949ac6aed48090` |
