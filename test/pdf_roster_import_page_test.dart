@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -35,6 +36,35 @@ void main() {
 
     expect(find.textContaining('ไฟล์ PDF มีขนาดเกินขีดจำกัด'), findsOneWidget);
     expect(extractor.calls, 0);
+    expect(rasterizer.calls, 0);
+  });
+
+  testWidgets('cancels PDF text extraction when the import page is dismissed', (tester) async {
+    final rasterizer = _FixedPdfPageRasterizer(const []);
+    final extractor = _BlockingPdfRosterTextLayerExtractor();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PdfRosterImportPage(
+          rasterizer: rasterizer,
+          textLayerExtractor: extractor,
+          filePicker: () async => ImportFile(
+            name: 'roster.pdf',
+            bytes: Uint8List.fromList([37, 80, 68, 70]),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('เลือกไฟล์ PDF'));
+    await tester.pump();
+    expect(extractor.started, isTrue);
+    expect(extractor.cancellationSignal, isNotNull);
+
+    await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+    await tester.pumpAndSettle();
+
+    expect(extractor.cancelled, isTrue);
     expect(rasterizer.calls, 0);
   });
 
@@ -221,5 +251,30 @@ class _FixedPdfPageRasterizer extends PdfRosterPageRasterizer {
   }) async {
     calls++;
     return pages;
+  }
+}
+
+class _BlockingPdfRosterTextLayerExtractor
+    implements PdfRosterTextLayerExtractor {
+  bool started = false;
+  bool cancelled = false;
+  Future<void>? cancellationSignal;
+
+  @override
+  Future<PdfRosterTextLayerExtraction> extract(
+    Uint8List document, {
+    required String sourceName,
+    Future<void>? cancellationSignal,
+  }) {
+    started = true;
+    this.cancellationSignal = cancellationSignal;
+    final completer = Completer<PdfRosterTextLayerExtraction>();
+    cancellationSignal!.then((_) {
+      cancelled = true;
+      completer.completeError(
+        const PdfRosterTextLayerCancelledException(),
+      );
+    });
+    return completer.future;
   }
 }
