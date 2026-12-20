@@ -538,7 +538,10 @@ void main() {
           scrollable: find.byType(Scrollable).first,
         );
         await tester.tap(gridAnalysisButton);
-        await tester.pumpAndSettle();
+        // Grid analysis keeps an indeterminate progress animation active while
+        // the workbook is scanned; poll for the next state instead of waiting
+        // for every frame to settle.
+        await tester.pump();
         await pumpUntilVisible(find.text('ประเภทตารางจากไฟล์ในอุปกรณ์'));
         expect(auth.isSignedIn, isFalse);
         await tester.tap(find.text('ตารางส่วนตัว'));
