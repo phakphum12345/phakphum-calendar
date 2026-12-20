@@ -1209,7 +1209,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/grid_roster_recovery_assessment_test.dart` | 10126 | `dbac2fa2d0e6e24943db04b85eec4bd1503d464ff8b733989d24e11e1c2822b9` |
 | `test/grid_roster_review_page_test.dart` | 103465 | `e7d2d3b9281bdc650f252ca009b7ca9a8afae92a08300b73ac794fb41acdf00a` |
 | `test/grid_roster_review_session_test.dart` | 22883 | `b68a5851d976b642f71892cab37ce125313b516c08ffab7b01dd21bbafd80f0c` |
-| `test/grid_roster_workbook_scanner_test.dart` | 46512 | `02833c04b58e354ccaac50c81e1b8211557e0eb01af228485e20aa80d1825131` |
+| `test/grid_roster_workbook_scanner_test.dart` | 58103 | `55f4db5da229157a6636fdb064a993857ee4ac8ed8441727574aa412154d324b` |
 | `test/guest_grid_roster_preparation_service_test.dart` | 6485 | `314d04c11c2ef73da3bec3b3e58a134324e60913efe67f2e92dd2669e79c9267` |
 | `test/hospital_roster_date_first_e2e_test.dart` | 7039 | `b75f5b17947638a295426d9127b30ed066ada61ac94dce5a5ce120c5e19bff3b` |
 | `test/hybrid_roster_ai_analyzer_test.dart` | 3945 | `eecebfa1228c97439fee3f15dc27bf92ade9c5916af79b24b166156e38895fcd` |

@@ -5908,8 +5908,8 @@
     },
     {
       "path": "test/grid_roster_workbook_scanner_test.dart",
-      "size": 46512,
-      "sha256": "02833c04b58e354ccaac50c81e1b8211557e0eb01af228485e20aa80d1825131"
+      "size": 58103,
+      "sha256": "55f4db5da229157a6636fdb064a993857ee4ac8ed8441727574aa412154d324b"
     },
     {
       "path": "test/guest_grid_roster_preparation_service_test.dart",
