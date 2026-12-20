@@ -263,3 +263,11 @@ The following is an exact-head CI/review snapshot, not a release acceptance stat
 - #447: head `cf0ef7081161b5692ae6e508a3bf2cf883f76e49`; local-variable type promotion repair after Linux compile failure. Fresh 13/13 matrix pending/queued.
 - #443's previous head `da51c19d6fb7117634e05dde8eb1e2e380d5f3cd` had four pending/queued runs; this update triggers a new docs validation head.
 - #415 remains blocked by 14 `action_required` workflow runs; no workflow jobs have executed.
+
+
+## Live execution checkpoint — 2026-12-20 13:27 ICT
+
+- Verified `main` HEAD: `d747fe9d9bb337cf8e17e2e0b5cd5db9f2fb2f68` (PR #458 merged). PR #466 remains open on exact head `5ab839814bf9b4010174025ebbc7795e2cece3e9`; Format, DISKPATH, Linux, Web and Dependency Security succeeded, while Windows, Android, iOS, macOS, Cross-platform Runtime, Auto Detect CI and Pull Request Gate were still running at this checkpoint. No merge or full CI pass is claimed.
+- PR #450 is closed unmerged. RI-04 guest Grid review/confirmation, canonical Schedule + Journal read-back, repeat-import durability and signed-in isolation remain open under #419/#457; closure is not acceptance.
+- CFG audit found that immutable configuration revisions already store actor and timestamp, but the API returned only the newest 100 revisions with no continuation cursor. PR #467 adds bounded keyset pagination (`limit` 1–100, `before_version`, `meta.has_more`, `meta.next_before_version`) for personal and organization revision endpoints and adds a Laravel feature regression covering multi-page history and actor/time evidence. Exact head: `2cff0cea2ffe4b4fdd6a7c7a3c155d2768c1b34f`; PHP/Laravel, MySQL and dependency-security checks were queued/in progress at this checkpoint. No test or merge success is claimed.
+- Continue in dependency order: finish #466/#467 exact-head validation and review; then advance #459 PDF transform evidence, #417/#448 native XLSX media fidelity, #419/#457 guest import acceptance, and the remaining #421–#427/#460/#461 workstreams. Production, live provider and installed-device acceptance remain separate from CI.
