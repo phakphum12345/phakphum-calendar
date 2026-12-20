@@ -211,19 +211,6 @@ void main() {
 
   test('commits and reads back embedded XLSX media hashes and anchor lineage', () async {
     const coordinateSpace = 'xlsx_embedded_image_normalized_top_left';
-    final sourceObservations = [
-      RosterSourceObservation(
-        id: 'journal-media-ocr-1',
-        text: 'P2',
-        bounds: RosterSourceBounds(
-          left: 0.2,
-          top: 0.1,
-          right: 0.4,
-          bottom: 0.2,
-        ),
-        coordinateSpace: coordinateSpace,
-      ),
-    ];
     final media = XlsxEmbeddedMediaEvidence(
       workbookFingerprint: 'sha256:source-media-run',
       mediaPartName: 'xl/media/embedded.png',
@@ -244,6 +231,20 @@ void main() {
       ocrObservationIds: const ['journal-media-ocr-1'],
       coordinateSpace: coordinateSpace,
     );
+    final sourceObservations = [
+      RosterSourceObservation(
+        id: 'journal-media-ocr-1',
+        text: 'P2',
+        bounds: RosterSourceBounds(
+          left: 0.2,
+          top: 0.1,
+          right: 0.4,
+          bottom: 0.2,
+        ),
+        sourceAssetId: media.sourceIdentityFor(media.sources.single),
+        coordinateSpace: coordinateSpace,
+      ),
+    ];
     await journal.commit(
       schedule: schedule,
       preparedProvenance: _provenance(

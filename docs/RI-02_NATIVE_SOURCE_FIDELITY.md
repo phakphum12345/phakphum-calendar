@@ -42,3 +42,16 @@ Preserve the source workbook/document's actual structure and values before seman
 
 ## Evidence and exit gate
 Record exact fixture fingerprints, parser version, test command, commit SHA and per-case result. RI-02 is not accepted by unit tests alone: at least one permissioned representative source must pass the full intake → inventory → review evidence → canonical candidate → journal read-back path, with every source region accounted for. Live account or production dependencies must be recorded separately.
+
+## Embedded-media OCR review isolation
+
+A workbook image is not a worksheet coordinate grid. Each image occurrence must retain its own stable source identity composed from the workbook fingerprint, media package part/hash, worksheet, drawing part, relationship and anchor bounds. When one media binary is reused by multiple anchors or worksheets, OCR observations are duplicated as byte-free evidence per occurrence; the original image bytes remain one validated asset.
+
+- A section may select only image occurrences whose worksheet identity exactly matches its source worksheet.
+- OCR observations from different media occurrences must never be pooled into one layout candidate or one semantic date/employee/shift mapping.
+- The selected occurrence identity is carried by each OCR observation, the confirmed section layout, and every assignment cell mapping, then retained in redacted journal provenance.
+- Changing the selected image/anchor clears the section's selected observations, confirmed layout and cell-bound mappings. Ambiguous or unmatched worksheet anchors remain unavailable for OCR mapping; the UI must not fall back to another image.
+- Reused media binaries are distinct review scopes per anchor even when the image bytes and coordinate space are identical.
+
+Acceptance tests cover multi-anchor media reuse, per-worksheet section filtering, stable identity round-trip, and rejection of layout/mapping evidence that combines anchor identities. OCR remains observation-only until a reviewer confirms the semantic layout and assignment cell bounds.
+

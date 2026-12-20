@@ -19,6 +19,7 @@ import 'package:phakphum_calendar/features/shift_parser/application/roster_templ
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_bundle_journal.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/worksheet_info.dart';
+import 'package:phakphum_calendar/features/excel_import/domain/xlsx_embedded_media_asset.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/normalized_cell.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/shift_parser_input.dart';
@@ -1570,19 +1571,63 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final observations = [
-        RosterSourceObservation(id: 'a-date-1', text: 'A date 1', bounds: RosterSourceBounds(left: .10, top: .10, right: .30, bottom: .16)),
-        RosterSourceObservation(id: 'a-date-2', text: 'A date 2', bounds: RosterSourceBounds(left: .60, top: .10, right: .80, bottom: .16)),
-        RosterSourceObservation(id: 'a-person', text: 'A person', bounds: RosterSourceBounds(left: .10, top: .35, right: .30, bottom: .41)),
-        RosterSourceObservation(id: 'a-shift', text: 'A shift', bounds: RosterSourceBounds(left: .60, top: .35, right: .80, bottom: .41)),
-        RosterSourceObservation(id: 'b-date-1', text: 'B date 1', bounds: RosterSourceBounds(left: .10, top: .55, right: .16, bottom: .70)),
-        RosterSourceObservation(id: 'b-date-2', text: 'B date 2', bounds: RosterSourceBounds(left: .35, top: .55, right: .41, bottom: .70)),
-        RosterSourceObservation(id: 'b-person', text: 'B person', bounds: RosterSourceBounds(left: .10, top: .80, right: .16, bottom: .95)),
-        RosterSourceObservation(id: 'b-shift', text: 'B shift', bounds: RosterSourceBounds(left: .35, top: .80, right: .41, bottom: .95)),
+      const tinyPng = <int>[
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+        0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+        0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
+        0x89, 0x00, 0x00, 0x00, 0x0b, 0x49, 0x44, 0x41,
+        0x54, 0x78, 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00,
+        0x05, 0x00, 0x01, 0xa5, 0xf6, 0x45, 0x40, 0x00,
+        0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae,
+        0x42, 0x60, 0x82,
       ];
-      MonthlyRosterSection section(String title, String cell, int row) =>
+      const alphaSource = XlsxEmbeddedMediaSource(
+        worksheetName: 'Alpha',
+        drawingPartName: 'xl/drawings/drawing1.xml',
+        anchorType: 'oneCellAnchor',
+        relationshipId: 'rIdAlpha',
+      );
+      const betaSource = XlsxEmbeddedMediaSource(
+        worksheetName: 'Beta',
+        drawingPartName: 'xl/drawings/drawing2.xml',
+        anchorType: 'oneCellAnchor',
+        relationshipId: 'rIdBeta',
+      );
+      final alphaAsset = XlsxEmbeddedMediaAsset(
+        workbookFingerprint: 'sha256:section-isolation',
+        mediaPartName: 'xl/media/alpha.png',
+        sha256: 'sha256:alpha',
+        mimeType: 'image/png',
+        width: 100,
+        height: 50,
+        sources: const [alphaSource],
+        bytes: Uint8List.fromList(tinyPng),
+      );
+      final betaAsset = XlsxEmbeddedMediaAsset(
+        workbookFingerprint: 'sha256:section-isolation',
+        mediaPartName: 'xl/media/beta.png',
+        sha256: 'sha256:beta',
+        mimeType: 'image/png',
+        width: 100,
+        height: 50,
+        sources: const [betaSource],
+        bytes: Uint8List.fromList(tinyPng),
+      );
+      final observations = [
+        RosterSourceObservation(id: 'a-date-1', text: 'A date 1', bounds: RosterSourceBounds(left: .10, top: .10, right: .30, bottom: .16), sourceAssetId: alphaAsset.sourceIdentityFor(alphaSource)),
+        RosterSourceObservation(id: 'a-date-2', text: 'A date 2', bounds: RosterSourceBounds(left: .60, top: .10, right: .80, bottom: .16), sourceAssetId: alphaAsset.sourceIdentityFor(alphaSource)),
+        RosterSourceObservation(id: 'a-person', text: 'A person', bounds: RosterSourceBounds(left: .10, top: .35, right: .30, bottom: .41), sourceAssetId: alphaAsset.sourceIdentityFor(alphaSource)),
+        RosterSourceObservation(id: 'a-shift', text: 'A shift', bounds: RosterSourceBounds(left: .60, top: .35, right: .80, bottom: .41), sourceAssetId: alphaAsset.sourceIdentityFor(alphaSource)),
+        RosterSourceObservation(id: 'b-date-1', text: 'B date 1', bounds: RosterSourceBounds(left: .10, top: .55, right: .16, bottom: .70), sourceAssetId: betaAsset.sourceIdentityFor(betaSource)),
+        RosterSourceObservation(id: 'b-date-2', text: 'B date 2', bounds: RosterSourceBounds(left: .35, top: .55, right: .41, bottom: .70), sourceAssetId: betaAsset.sourceIdentityFor(betaSource)),
+        RosterSourceObservation(id: 'b-person', text: 'B person', bounds: RosterSourceBounds(left: .10, top: .80, right: .16, bottom: .95), sourceAssetId: betaAsset.sourceIdentityFor(betaSource)),
+        RosterSourceObservation(id: 'b-shift', text: 'B shift', bounds: RosterSourceBounds(left: .35, top: .80, right: .41, bottom: .95), sourceAssetId: betaAsset.sourceIdentityFor(betaSource)),
+      ];
+      MonthlyRosterSection section(String title, String sheet, String cell, int row) =>
           MonthlyRosterSection(
             title: title,
+            sourceSheetTitle: sheet,
             headerRowIndex: row - 1,
             startDate: DateTime(2026, 12, 1),
             endDate: DateTime(2026, 12, 2),
@@ -1598,9 +1643,10 @@ void main() {
             ],
           );
       final report = MonthlyRosterParseReport(
-        sections: [section('Alpha context', 'B3', 2), section('Beta context', 'G8', 7)],
+        sections: [section('Alpha context', 'Alpha', 'B3', 2), section('Beta context', 'Beta', 'G8', 7)],
         warnings: const [],
         sourceObservations: observations,
+        embeddedMediaAssets: [alphaAsset, betaAsset],
       );
       final session = const GridRosterReviewSessionBuilder().build(
         report: report,
@@ -1630,36 +1676,46 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      Future<void> reveal(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+      }
+
       final selectors = find.text('เลือก Observation ที่อยู่ในขอบเขตนี้');
-      await tester.scrollUntilVisible(selectors.at(0), 180, scrollable: find.byType(Scrollable).first);
+      await reveal(selectors.at(0));
       await tester.tap(selectors.at(0));
       await tester.pumpAndSettle();
       for (final value in ['A date 1', 'A date 2', 'A person', 'A shift']) {
         final item = find.widgetWithText(CheckboxListTile, value);
-        await tester.scrollUntilVisible(item, 180, scrollable: find.byType(Scrollable).first);
+        await reveal(item);
         await tester.tap(item);
         await tester.pumpAndSettle();
       }
 
-      await tester.scrollUntilVisible(selectors.at(1), 180, scrollable: find.byType(Scrollable).first);
+      await reveal(selectors.at(1));
       await tester.tap(selectors.at(1));
       await tester.pumpAndSettle();
-      final crossSectionObservation = find.widgetWithText(CheckboxListTile, 'A date 1').last;
-      await tester.scrollUntilVisible(crossSectionObservation, 180, scrollable: find.byType(Scrollable).first);
-      expect(tester.widget<CheckboxListTile>(crossSectionObservation).onChanged, isNull);
+      expect(
+        find.widgetWithText(CheckboxListTile, 'A date 1'),
+        findsOneWidget,
+        reason: 'The Beta worksheet must not receive OCR observations from the Alpha media anchor.',
+      );
+      expect(find.widgetWithText(CheckboxListTile, 'B date 1'), findsOneWidget);
 
       for (final value in ['B date 1', 'B date 2', 'B person', 'B shift']) {
         final item = find.widgetWithText(CheckboxListTile, value).last;
-        await tester.ensureVisible(item);
+        await reveal(item);
         await tester.tap(item);
         await tester.pumpAndSettle();
       }
 
       final confirmations = find.text('ยืนยัน Layout ของ Section นี้');
-      await tester.scrollUntilVisible(confirmations.at(0), 180, scrollable: find.byType(Scrollable).first);
+      await reveal(confirmations.at(0));
+      await tester.pumpAndSettle();
       await tester.tap(confirmations.at(0));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(confirmations.at(1), 180, scrollable: find.byType(Scrollable).first);
+      await reveal(confirmations.at(1));
+      await tester.pumpAndSettle();
       await tester.tap(confirmations.at(1));
       await tester.pumpAndSettle();
 
@@ -1673,36 +1729,40 @@ void main() {
       );
       final alphaOrientation = find.byKey(ValueKey('ocr-layout-orientation-$alphaId'));
       final betaOrientation = find.byKey(ValueKey('ocr-layout-orientation-$betaId'));
-      await tester.scrollUntilVisible(alphaOrientation, 180, scrollable: find.byType(Scrollable).first);
+      await reveal(alphaOrientation);
       expect(tester.widget<DropdownButtonFormField<GridRosterOcrLayoutOrientation>>(alphaOrientation).initialValue,
           GridRosterOcrLayoutOrientation.datesAcrossColumns);
-      await tester.scrollUntilVisible(betaOrientation, 180, scrollable: find.byType(Scrollable).first);
+      await reveal(betaOrientation);
       await tester.tap(betaOrientation);
       await tester.pumpAndSettle();
       await tester.tap(find.text('วันที่ตามแถว').last);
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(alphaOrientation, 180, scrollable: find.byType(Scrollable).first);
+      await reveal(alphaOrientation);
       expect(tester.widget<DropdownButtonFormField<GridRosterOcrLayoutOrientation>>(alphaOrientation).initialValue,
           GridRosterOcrLayoutOrientation.datesAcrossColumns);
-      await tester.scrollUntilVisible(betaOrientation, 180, scrollable: find.byType(Scrollable).first);
+      await reveal(betaOrientation);
       expect(tester.widget<DropdownButtonFormField<GridRosterOcrLayoutOrientation>>(betaOrientation).initialValue,
           GridRosterOcrLayoutOrientation.datesDownRows);
 
       // Header axes are independently selected and persisted per Section.
       final dateGroups = find.text('เลือกหัววันที่หลายระดับ');
-      await tester.scrollUntilVisible(dateGroups.at(0), 180, scrollable: find.byType(Scrollable).first);
+      await reveal(dateGroups.at(0));
+      await tester.pumpAndSettle();
       await tester.tap(dateGroups.at(0));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(dateGroups.at(1), 180, scrollable: find.byType(Scrollable).first);
+      await reveal(dateGroups.at(1));
+      await tester.pumpAndSettle();
       await tester.tap(dateGroups.at(1));
       await tester.pumpAndSettle();
 
       final employeeGroups = find.text('เลือกหัวบุคลากรหลายระดับ');
-      await tester.scrollUntilVisible(employeeGroups.at(0), 180, scrollable: find.byType(Scrollable).first);
+      await reveal(employeeGroups.at(0));
+      await tester.pumpAndSettle();
       await tester.tap(employeeGroups.at(0));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(employeeGroups.at(1), 180, scrollable: find.byType(Scrollable).first);
+      await reveal(employeeGroups.at(1));
+      await tester.pumpAndSettle();
       await tester.tap(employeeGroups.at(1));
       await tester.pumpAndSettle();
 
@@ -1718,7 +1778,7 @@ void main() {
         betaDateHeader,
         betaEmployeeHeader,
       ]) {
-        await tester.scrollUntilVisible(header, 180, scrollable: find.byType(Scrollable).first);
+        await reveal(header);
         await tester.tap(header);
         await tester.pumpAndSettle();
       }

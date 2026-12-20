@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart' as crypto;
 
 /// One exact worksheet/drawing relationship that references an embedded image.
 class XlsxEmbeddedMediaSource {
@@ -88,6 +91,14 @@ class XlsxEmbeddedMediaEvidence {
   bool isCurrentFor(String currentWorkbookFingerprint) =>
       workbookFingerprint == currentWorkbookFingerprint;
 
+  String sourceIdentityFor(XlsxEmbeddedMediaSource source) =>
+      xlsxEmbeddedMediaSourceIdentity(
+        workbookFingerprint: workbookFingerprint,
+        mediaPartName: mediaPartName,
+        mediaSha256: sha256,
+        source: source,
+      );
+
   String get evidenceKind => 'xlsx_embedded_media_lineage';
 }
 
@@ -147,5 +158,37 @@ class XlsxEmbeddedMediaAsset {
 
   int get byteLength => _bytes.length;
 
+  String sourceIdentityFor(XlsxEmbeddedMediaSource source) =>
+      xlsxEmbeddedMediaSourceIdentity(
+        workbookFingerprint: workbookFingerprint,
+        mediaPartName: mediaPartName,
+        mediaSha256: sha256,
+        source: source,
+      );
+
   String get evidenceKind => 'xlsx_embedded_image_source_evidence';
+}
+
+/// Stable identity for one worksheet/drawing anchor occurrence of a media part.
+/// Reused binary media in different anchors receives a distinct review scope.
+String xlsxEmbeddedMediaSourceIdentity({
+  required String workbookFingerprint,
+  required String mediaPartName,
+  required String mediaSha256,
+  required XlsxEmbeddedMediaSource source,
+}) {
+  final canonical = jsonEncode([
+    workbookFingerprint,
+    mediaPartName,
+    mediaSha256,
+    source.worksheetName,
+    source.drawingPartName,
+    source.anchorType,
+    source.relationshipId,
+    source.fromRowIndex,
+    source.fromColumnIndex,
+    source.toRowIndex,
+    source.toColumnIndex,
+  ]);
+  return 'xlsx-media-source:${crypto.sha256.convert(utf8.encode(canonical))}';
 }

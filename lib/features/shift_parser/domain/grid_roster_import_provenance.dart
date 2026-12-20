@@ -12,6 +12,7 @@ class GridRosterOcrLayoutReview {
   GridRosterOcrLayoutReview({
     required this.sourceFingerprint,
     required this.coordinateSpace,
+    this.sourceAssetId,
     required this.orientation,
     required this.dateHeaderIndex,
     required this.employeeHeaderIndex,
@@ -26,6 +27,7 @@ class GridRosterOcrLayoutReview {
        sourceObservationIds = List.unmodifiable(sourceObservationIds) {
     _requireText(sourceFingerprint, 'sourceFingerprint');
     _requireText(coordinateSpace, 'coordinateSpace');
+    if (sourceAssetId != null) _requireText(sourceAssetId!, 'sourceAssetId');
     _requireText(reviewerId, 'reviewerId');
     for (final entry in <String, List<int>>{
       'dateHeaderIndices': this.dateHeaderIndices,
@@ -50,6 +52,8 @@ class GridRosterOcrLayoutReview {
 
   final String sourceFingerprint;
   final String coordinateSpace;
+  /// One exact XLSX media-anchor occurrence; null for PDF/standalone images.
+  final String? sourceAssetId;
   final GridRosterOcrLayoutOrientation orientation;
   /// Row index when datesAcrossColumns; column index when datesDownRows.
   final int dateHeaderIndex;
@@ -84,6 +88,7 @@ class GridRosterOcrCellMapping {
     required this.sourceAssignmentId,
     required this.sourceFingerprint,
     required this.coordinateSpace,
+    this.sourceAssetId,
     List<String>? dateObservationIds,
     List<String>? employeeObservationIds,
     List<String>? shiftObservationIds,
@@ -113,6 +118,7 @@ class GridRosterOcrCellMapping {
     }.entries) {
       _requireText(entry.value, entry.key);
     }
+    if (sourceAssetId != null) _requireText(sourceAssetId!, 'sourceAssetId');
     for (final role in <String, List<String>>{
       'dateObservationIds': this.dateObservationIds,
       'employeeObservationIds': this.employeeObservationIds,
@@ -139,6 +145,8 @@ class GridRosterOcrCellMapping {
   final String sourceAssignmentId;
   final String sourceFingerprint;
   final String coordinateSpace;
+  /// Exact XLSX media-anchor occurrence used by every mapped observation.
+  final String? sourceAssetId;
   final List<String> dateObservationIds;
   final List<String> employeeObservationIds;
   final List<String> shiftObservationIds;
@@ -547,6 +555,7 @@ class GridRosterImportProvenance {
              bounds: observation.bounds,
              confidence: observation.confidence,
              pageIndex: observation.pageIndex,
+             sourceAssetId: observation.sourceAssetId,
              coordinateSpace: observation.coordinateSpace,
              textRedacted: true,
            ),
@@ -605,6 +614,13 @@ class GridRosterImportProvenance {
       )) {
         throw ArgumentError('OCR layout review coordinate space does not match its evidence.');
       }
+      final globalAssetIds = ocrLayoutReview!.sourceObservationIds
+          .map((id) => this.sourceObservations.singleWhere((item) => item.id == id).sourceAssetId)
+          .toSet();
+      if (globalAssetIds.length != 1 ||
+          globalAssetIds.single != ocrLayoutReview!.sourceAssetId) {
+        throw ArgumentError('OCR layout review must remain within one exact source asset.');
+      }
     }
     final observationIds = this.sourceObservations.map((item) => item.id).toSet();
     if (observationIds.length != this.sourceObservations.length) {
@@ -612,6 +628,7 @@ class GridRosterImportProvenance {
     }
     final mediaKeys = <String>{};
     final mediaObservationOwners = <String, String>{};
+    final mediaSourceWorksheets = <String, String>{};
     for (final media in this.embeddedMediaEvidence) {
       if (!media.isCurrentFor(sourceFingerprint)) {
         throw ArgumentError('Embedded media evidence must match the workbook fingerprint.');
@@ -620,6 +637,17 @@ class GridRosterImportProvenance {
       if (!mediaKeys.add(mediaKey)) {
         throw ArgumentError('Embedded media evidence must not duplicate a media hash/part pair.');
       }
+      for (final source in media.sources) {
+        final sourceId = media.sourceIdentityFor(source);
+        final previousWorksheet = mediaSourceWorksheets[sourceId];
+        if (previousWorksheet != null && previousWorksheet != source.worksheetName) {
+          throw ArgumentError('An embedded media source identity cannot map to multiple worksheets.');
+        }
+        mediaSourceWorksheets[sourceId] = source.worksheetName;
+      }
+      final validSourceIds = media.sources
+          .map(media.sourceIdentityFor)
+          .toSet();
       for (final observationId in media.ocrObservationIds) {
         if (!observationIds.contains(observationId)) {
           throw ArgumentError('Embedded media evidence references an unknown OCR observation.');
@@ -634,6 +662,10 @@ class GridRosterImportProvenance {
         );
         if (observation.coordinateSpace != media.coordinateSpace) {
           throw ArgumentError('Embedded media OCR observations must use the media coordinate space.');
+        }
+        if (observation.sourceAssetId == null ||
+            !validSourceIds.contains(observation.sourceAssetId)) {
+          throw ArgumentError('Embedded media OCR observation must identify one exact worksheet/drawing anchor.');
         }
       }
     }
@@ -687,6 +719,15 @@ class GridRosterImportProvenance {
       }
       final section = this.sections.singleWhere((item) => item.sectionId == scoped.sectionId);
       final scopedPages = ids.map((id) => observationById[id]!.pageIndex).toSet();
+      final scopedAssetIds = ids.map((id) => observationById[id]!.sourceAssetId).toSet();
+      if (scopedAssetIds.length != 1 ||
+          scopedAssetIds.single != review.sourceAssetId) {
+        throw ArgumentError('Section OCR layout review must remain within one exact source asset.');
+      }
+      if (review.sourceAssetId != null &&
+          mediaSourceWorksheets[review.sourceAssetId] != section.sourceSheetTitle) {
+        throw ArgumentError('Embedded media OCR layout must match its source worksheet.');
+      }
       if (scopedPages.length > 1 ||
           (section.sourcePageIndex != null &&
               (scopedPages.length != 1 || scopedPages.single != section.sourcePageIndex))) {
@@ -805,6 +846,11 @@ class GridRosterImportProvenance {
       if (ids.any((id) => observationById[id]!.coordinateSpace != mapping.coordinateSpace)) {
         throw ArgumentError('OCR cell mapping coordinate space does not match its observations.');
       }
+      final mappedAssetIds = ids.map((id) => observationById[id]!.sourceAssetId).toSet();
+      if (mappedAssetIds.length != 1 ||
+          mappedAssetIds.single != mapping.sourceAssetId) {
+        throw ArgumentError('OCR cell mapping must remain within one exact source asset.');
+      }
       bool containsAll(
         RosterSourceBounds? cell,
         List<String> observationIds,
@@ -827,7 +873,7 @@ class GridRosterImportProvenance {
           mapping.dateCellBounds != null ||
           mapping.employeeCellBounds != null ||
           mapping.shiftCellBounds != null;
-      if (assignment.sourcePageIndex != null &&
+      if ((assignment.sourcePageIndex != null || mapping.sourceAssetId != null) &&
           (mapping.dateCellBounds == null ||
               mapping.employeeCellBounds == null ||
               mapping.shiftCellBounds == null)) {
@@ -836,7 +882,7 @@ class GridRosterImportProvenance {
         );
       }
       final shiftCellBounds = mapping.shiftCellBounds;
-      if (shiftCellBounds != null) {
+      if (shiftCellBounds != null && mapping.sourceAssetId == null) {
         final originalImageBounds =
             imageProvenance?.hasOriginalImageTransform == true
                 ? imageProvenance!.mapCroppedBoundsToOriginalImage(
@@ -876,7 +922,8 @@ class GridRosterImportProvenance {
           );
         }
       }
-      if (imageProvenance == null &&
+      if (mapping.sourceAssetId == null &&
+          imageProvenance == null &&
           hasSemanticCellBounds &&
           assignment.sourceLocationKind !=
               RosterSourceLocationKind.pdfTextGeometry) {
@@ -898,7 +945,8 @@ class GridRosterImportProvenance {
         throw ArgumentError('OCR cell mapping reviewer evidence must match the assignment decision.');
       }
       if (confirmedLayout.sourceFingerprint != sourceFingerprint ||
-          confirmedLayout.coordinateSpace != mapping.coordinateSpace) {
+          confirmedLayout.coordinateSpace != mapping.coordinateSpace ||
+          confirmedLayout.sourceAssetId != mapping.sourceAssetId) {
         throw ArgumentError('OCR cell mapping requires a matching confirmed OCR layout.');
       }
     }

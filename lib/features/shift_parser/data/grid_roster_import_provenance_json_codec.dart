@@ -39,6 +39,7 @@ class GridRosterImportProvenanceJsonCodec {
           : {
               'sourceFingerprint': value.ocrLayoutReview!.sourceFingerprint,
               'coordinateSpace': value.ocrLayoutReview!.coordinateSpace,
+              'sourceAssetId': value.ocrLayoutReview!.sourceAssetId,
               'orientation': value.ocrLayoutReview!.orientation.name,
               'dateHeaderIndex': value.ocrLayoutReview!.dateHeaderIndex,
               'employeeHeaderIndex': value.ocrLayoutReview!.employeeHeaderIndex,
@@ -55,6 +56,7 @@ class GridRosterImportProvenanceJsonCodec {
             'layoutReview': {
               'sourceFingerprint': scoped.layoutReview.sourceFingerprint,
               'coordinateSpace': scoped.layoutReview.coordinateSpace,
+              'sourceAssetId': scoped.layoutReview.sourceAssetId,
               'orientation': scoped.layoutReview.orientation.name,
               'dateHeaderIndex': scoped.layoutReview.dateHeaderIndex,
               'employeeHeaderIndex': scoped.layoutReview.employeeHeaderIndex,
@@ -105,6 +107,7 @@ class GridRosterImportProvenanceJsonCodec {
             },
             'confidence': observation.confidence,
             'pageIndex': observation.pageIndex,
+            'sourceAssetId': observation.sourceAssetId,
             'coordinateSpace': observation.coordinateSpace,
           },
       ],
@@ -197,6 +200,7 @@ class GridRosterImportProvenanceJsonCodec {
               'sourceAssignmentId': assignment.ocrCellMapping!.sourceAssignmentId,
               'sourceFingerprint': assignment.ocrCellMapping!.sourceFingerprint,
               'coordinateSpace': assignment.ocrCellMapping!.coordinateSpace,
+              'sourceAssetId': assignment.ocrCellMapping!.sourceAssetId,
               'dateObservationIds': assignment.ocrCellMapping!.dateObservationIds,
               'employeeObservationIds': assignment.ocrCellMapping!.employeeObservationIds,
               'shiftObservationIds': assignment.ocrCellMapping!.shiftObservationIds,
@@ -241,7 +245,7 @@ class GridRosterImportProvenanceJsonCodec {
       );
     }
     final json = _object(root['provenance'], r'$.provenance');
-    final sourceObservations = json['sourceObservations'] == null
+    final decodedSourceObservations = json['sourceObservations'] == null
         ? const <RosterSourceObservation>[]
         : _array(json, 'sourceObservations', r'$.provenance.sourceObservations')
               .map((entry) => _sourceObservation(entry, r'$.provenance.sourceObservations[]'))
@@ -324,6 +328,13 @@ class GridRosterImportProvenanceJsonCodec {
               coordinateSpace: _optionalString(item, 'coordinateSpace', path),
             );
           }).toList(growable: false);
+    final sourceObservations = _migrateLegacyEmbeddedMediaSourceIdentities(
+      decodedSourceObservations,
+      embeddedMediaEvidence,
+    );
+    final sourceObservationById = {
+      for (final observation in sourceObservations) observation.id: observation,
+    };
 
     final sections = _array(json, 'sections', r'$.provenance.sections')
         .asMap()
@@ -433,7 +444,11 @@ class GridRosterImportProvenanceJsonCodec {
         // independently verified, so do not restore dangling evidence.
         ocrCellMapping: sourceObservations.isEmpty
             ? null
-            : _optionalOcrCellMapping(item['ocrCellMapping'], '$path.ocrCellMapping'),
+            : _optionalOcrCellMapping(
+                item['ocrCellMapping'],
+                '$path.ocrCellMapping',
+                sourceObservationById,
+              ),
       );
     }).toList(growable: false);
     final diagnostics = _array(
@@ -494,12 +509,14 @@ class GridRosterImportProvenanceJsonCodec {
           : _optionalOcrLayoutReview(
               json['ocrLayoutReview'],
               r'$.provenance.ocrLayoutReview',
+              sourceObservationById,
             ),
       sectionOcrLayoutReviews: sourceObservations.isEmpty
           ? const []
           : _optionalSectionOcrLayoutReviews(
               json['sectionOcrLayoutReviews'],
               r'$.provenance.sectionOcrLayoutReviews',
+              sourceObservationById,
             ),
       regionCandidates: regionCandidates,
       sections: sections,
@@ -795,6 +812,7 @@ RosterSourceObservation _sourceObservation(Object? raw, String path) {
       bounds: bounds,
       confidence: (confidenceRaw as num?)?.toDouble(),
       pageIndex: _optionalInteger(item, 'pageIndex', '$path.pageIndex'),
+      sourceAssetId: _optionalString(item, 'sourceAssetId', path),
       coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
       textRedacted: isRedacted,
     );
@@ -803,12 +821,23 @@ RosterSourceObservation _sourceObservation(Object? raw, String path) {
   }
 }
 
-GridRosterOcrLayoutReview? _optionalOcrLayoutReview(Object? value, String path) {
+GridRosterOcrLayoutReview? _optionalOcrLayoutReview(
+  Object? value,
+  String path,
+  Map<String, RosterSourceObservation> observationsById,
+) {
   if (value == null) return null;
   final item = _object(value, path);
+  final observationIds = _stringList(
+    item,
+    'sourceObservationIds',
+    '$path.sourceObservationIds',
+  );
   return GridRosterOcrLayoutReview(
     sourceFingerprint: _string(item, 'sourceFingerprint', '$path.sourceFingerprint'),
     coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
+    sourceAssetId: _optionalString(item, 'sourceAssetId', path) ??
+        _singleSourceAssetId(observationIds, observationsById),
     orientation: _enumValue(
       GridRosterOcrLayoutOrientation.values,
       _string(item, 'orientation', '$path.orientation'),
@@ -820,14 +849,14 @@ GridRosterOcrLayoutReview? _optionalOcrLayoutReview(Object? value, String path) 
     employeeHeaderIndices: _optionalIntegerList(item, 'employeeHeaderIndices', '$path.employeeHeaderIndices'),
     reviewerId: _string(item, 'reviewerId', '$path.reviewerId'),
     reviewedAtUtc: _timestamp(item, 'reviewedAtUtc', '$path.reviewedAtUtc'),
-    sourceObservationIds: _stringList(item, 'sourceObservationIds', '$path.sourceObservationIds'),
+    sourceObservationIds: observationIds,
   );
 }
-
 
 List<GridRosterSectionOcrLayoutReview> _optionalSectionOcrLayoutReviews(
   Object? value,
   String path,
+  Map<String, RosterSourceObservation> observationsById,
 ) {
   if (value == null) return const [];
   if (value is! List) {
@@ -835,7 +864,11 @@ List<GridRosterSectionOcrLayoutReview> _optionalSectionOcrLayoutReviews(
   }
   return value.map((entry) {
     final item = _object(entry, '$path[]');
-    final review = _optionalOcrLayoutReview(item['layoutReview'], '$path[].layoutReview');
+    final review = _optionalOcrLayoutReview(
+      item['layoutReview'],
+      '$path[].layoutReview',
+      observationsById,
+    );
     if (review == null) {
       throw GridRosterProvenanceCodecException('$path[].layoutReview is required.');
     }
@@ -856,20 +889,42 @@ Map<String, double>? _sourceBoundsMap(RosterSourceBounds? bounds) =>
             'bottom': bounds.bottom,
           };
 
-GridRosterOcrCellMapping? _optionalOcrCellMapping(Object? value, String path) {
+GridRosterOcrCellMapping? _optionalOcrCellMapping(
+  Object? value,
+  String path,
+  Map<String, RosterSourceObservation> observationsById,
+) {
   if (value == null) return null;
   final item = _object(value, path);
   try {
+    final dateIds = _optionalStringList(
+          item,
+          'dateObservationIds',
+          '$path.dateObservationIds',
+        ) ??
+        [_string(item, 'dateObservationId', '$path.dateObservationId')];
+    final employeeIds = _optionalStringList(
+          item,
+          'employeeObservationIds',
+          '$path.employeeObservationIds',
+        ) ??
+        [_string(item, 'employeeObservationId', '$path.employeeObservationId')];
+    final shiftIds = _optionalStringList(
+          item,
+          'shiftObservationIds',
+          '$path.shiftObservationIds',
+        ) ??
+        [_string(item, 'shiftObservationId', '$path.shiftObservationId')];
+    final allIds = [...dateIds, ...employeeIds, ...shiftIds];
     return GridRosterOcrCellMapping(
       sourceAssignmentId: _string(item, 'sourceAssignmentId', '$path.sourceAssignmentId'),
       sourceFingerprint: _string(item, 'sourceFingerprint', '$path.sourceFingerprint'),
       coordinateSpace: _string(item, 'coordinateSpace', '$path.coordinateSpace'),
-      dateObservationIds: _optionalStringList(item, 'dateObservationIds', '$path.dateObservationIds') ??
-          [_string(item, 'dateObservationId', '$path.dateObservationId')],
-      employeeObservationIds: _optionalStringList(item, 'employeeObservationIds', '$path.employeeObservationIds') ??
-          [_string(item, 'employeeObservationId', '$path.employeeObservationId')],
-      shiftObservationIds: _optionalStringList(item, 'shiftObservationIds', '$path.shiftObservationIds') ??
-          [_string(item, 'shiftObservationId', '$path.shiftObservationId')],
+      sourceAssetId: _optionalString(item, 'sourceAssetId', path) ??
+          _singleSourceAssetId(allIds, observationsById),
+      dateObservationIds: dateIds,
+      employeeObservationIds: employeeIds,
+      shiftObservationIds: shiftIds,
       reviewerId: _string(item, 'reviewerId', '$path.reviewerId'),
       reviewedAtUtc: _timestamp(item, 'reviewedAtUtc', '$path.reviewedAtUtc'),
       dateCellBounds: _optionalSourceBounds(item['dateCellBounds'], '$path.dateCellBounds'),
@@ -879,4 +934,55 @@ GridRosterOcrCellMapping? _optionalOcrCellMapping(Object? value, String path) {
   } on ArgumentError catch (error) {
     throw GridRosterProvenanceCodecException('$path is invalid: ${error.message}');
   }
+}
+
+
+String? _singleSourceAssetId(
+  List<String> observationIds,
+  Map<String, RosterSourceObservation> observationsById,
+) {
+  final sourceAssetIds = observationIds
+      .map((id) => observationsById[id]?.sourceAssetId)
+      .toSet();
+  return sourceAssetIds.length == 1 ? sourceAssetIds.single : null;
+}
+
+List<RosterSourceObservation> _migrateLegacyEmbeddedMediaSourceIdentities(
+  List<RosterSourceObservation> observations,
+  List<XlsxEmbeddedMediaEvidence> mediaEvidence,
+) {
+  final mediaByObservationId = <String, XlsxEmbeddedMediaEvidence>{};
+  for (final media in mediaEvidence) {
+    for (final observationId in media.ocrObservationIds) {
+      final previous = mediaByObservationId[observationId];
+      if (previous != null &&
+          (previous.mediaPartName != media.mediaPartName ||
+              previous.sha256 != media.sha256)) {
+        throw GridRosterProvenanceCodecException(
+          'Legacy embedded-media observation is attributed to multiple media assets.',
+        );
+      }
+      mediaByObservationId[observationId] = media;
+    }
+  }
+  return observations.map((observation) {
+    if (observation.sourceAssetId != null) return observation;
+    final media = mediaByObservationId[observation.id];
+    if (media == null) return observation;
+    if (media.sources.length != 1) {
+      throw GridRosterProvenanceCodecException(
+        'Legacy embedded-media OCR observation cannot be safely scoped because its image is reused by multiple worksheet anchors.',
+      );
+    }
+    return RosterSourceObservation(
+      id: observation.id,
+      text: observation.text,
+      bounds: observation.bounds,
+      confidence: observation.confidence,
+      pageIndex: observation.pageIndex,
+      sourceAssetId: media.sourceIdentityFor(media.sources.single),
+      coordinateSpace: observation.coordinateSpace,
+      textRedacted: observation.textRedacted,
+    );
+  }).toList(growable: false);
 }
