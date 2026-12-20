@@ -1,3 +1,5 @@
+> **Authority note (2026-12-20):** Current system context and module-boundary evidence are maintained in [System context and bounded contexts](docs/architecture/SYSTEM_CONTEXT_AND_BOUNDED_CONTEXTS.md) and [Module boundaries and dependency rules](docs/architecture/MODULE_BOUNDARIES_AND_DEPENDENCY_RULES.md). This root document remains a detailed architectural overview; its target-layer descriptions are not proof that all features have completed migration.
+
 # Shift Tools Architecture
 
 ## Overview

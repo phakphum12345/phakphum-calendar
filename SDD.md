@@ -1,3 +1,5 @@
+> **Historical concise design summary.** Current system context and observed migration boundaries are maintained in [docs/architecture](docs/architecture/README.md). Preserve this original design description as context; current implementation claims must be checked against source, tests and runtime wiring.
+
 # Software Design Description
 
 ## Layers

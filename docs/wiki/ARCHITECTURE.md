@@ -1,3 +1,5 @@
+> **Summary / navigation:** the current architecture authority is [System context and bounded contexts](../architecture/SYSTEM_CONTEXT_AND_BOUNDED_CONTEXTS.md) and [Module boundaries and dependency rules](../architecture/MODULE_BOUNDARIES_AND_DEPENDENCY_RULES.md). This wiki page remains a concise data-flow overview; source code and tests establish actual behavior.
+
 # Architecture Guide
 
 ## เป้าหมาย
