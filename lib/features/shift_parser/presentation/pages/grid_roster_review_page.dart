@@ -245,8 +245,16 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   Widget build(BuildContext context) {
     final session = _reviewContext.session;
     final observationsBySource = <String, List<RosterSourceObservation>>{};
+    final pageLayoutCandidateLabels = <String, String>{};
+    for (final asset in session.embeddedMediaAssets) {
+      for (final source in asset.sources) {
+        pageLayoutCandidateLabels[asset.sourceIdentityFor(source)] =
+            '${source.worksheetName} • ${asset.mediaPartName} • ${source.relationshipId}';
+      }
+    }
     for (final observation in session.sourceObservations) {
-      final sourceScope = observation.sourceAssetId ?? 'page:${observation.pageIndex ?? 'none'}';
+      final sourceScope =
+          observation.sourceAssetId ?? 'page:${observation.pageIndex ?? 'none'}';
       observationsBySource.putIfAbsent(sourceScope, () => []).add(observation);
     }
     final pageLayoutCandidates = <String, RosterOcrLayoutCandidate?>{
@@ -761,7 +769,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         title: const Text('หลักฐานตำแหน่งจาก OCR'),
                         subtitle: Text(
                           pageLayoutCandidates.length > 1
-                              ? '${pageLayoutCandidates.length} หน้า • แยกพิกัดและตรวจ Layout ต่อหน้า • ไม่รวม geometry ข้ามหน้า'
+                              ? '${pageLayoutCandidates.length} แหล่งภาพ/หน้า • แยกพิกัด OCR ตามต้นฉบับ • ไม่รวม geometry ข้ามแหล่ง'
                               : '${session.sourceObservations.length} word/line observations • '
                                   '${ocrLayoutCandidate?.rows.length ?? 0} แถว / '
                                   '${ocrLayoutCandidate?.columns.length ?? 0} แนวจัดวาง • '
@@ -773,9 +781,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                               Padding(
                                 padding: const EdgeInsets.all(12),
                                 child: Text(
-                                  entry.key == null
-                                      ? 'Image: ${entry.value?.rows.length ?? 0} แถว / ${entry.value?.columns.length ?? 0} แนว'
-                                      : 'PDF หน้า ${entry.key! + 1}: ${entry.value?.rows.length ?? 0} แถว / ${entry.value?.columns.length ?? 0} แนว',
+                                  '${pageLayoutCandidateLabels[entry.key] ?? (entry.key.startsWith('page:') ? 'PDF/ภาพ ${entry.key.substring(5)}' : 'ภาพ/Anchor')}'
+                                  ': ${entry.value?.rows.length ?? 0} แถว / '
+                                  '${entry.value?.columns.length ?? 0} แนว',
                                 ),
                               ),
                           if (ocrLayoutCandidate != null)
