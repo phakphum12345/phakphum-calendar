@@ -7,6 +7,7 @@
 - PR #464 is still open and not merge-ready. Latest head `c249d475c5ac720d4642a508c93d75fb925cdd80` contains two regression-test fixes and a manifest refresh after the prior head failed. Fresh CI has not yet surfaced for this exact head; it also needs reconciliation with the new main base.
 - PR #466 is superseded by #469; PR #468 is stale and will be superseded by the current-main documentation reconciliation. Neither is a merge candidate.
 - The current documentation tree contains 247 Markdown/MDX files. This count is a path inventory, not a content-level reconciliation or product-completion claim.
+- CFG/API audit: personal/organization template revision and conflict controls exist, but clinic/unit/department scopes are blocked on #425. Workspace backup still covers Schedule/tombstones only; full employee/template/settings/pay recovery and DR acceptance remain open in #460/#461.
 - External acceptance remains separate from CI: original-source import on installed apps, live Google Calendar OAuth write/read-back, deployed Laravel/database/tenant acceptance, actual push receipt, signed clean-device installation, deployed-SHA verification and disaster-recovery drills are not established by repository CI.
 
 > Earlier dated checkpoints below are historical snapshots. They do not override the live checkpoint above.
