@@ -1259,7 +1259,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/pdf_page_import_workflow_e2e_test.dart` | 18157 | `1b5e595bfd8a37364321b5034df476fcc70d0952bb391a070f354a9fd5f135eb` |
 | `test/pdf_roster_import_page_test.dart` | 10128 | `00c4f18abc61d23d2f4d528b75f9f4900177cef16a11dec0281f7645befd70a2` |
 | `test/pdf_roster_page_rasterizer_test.dart` | 3760 | `45bb177948726232f9b110e964372f319d92f76af0d9fe3add38cfe6889ee29f` |
-| `test/pdf_roster_text_layer_extractor_test.dart` | 2439 | `325436a261ba4fd71bf5dbc67e4a73a3889a9b815979a966311b39b2aa9d4434` |
+| `test/pdf_roster_text_layer_extractor_test.dart` | 3032 | `8094e38dabba14bba9cfbfd0f525400f77edb2db8c9b8e826ed1a6834366293b` |
 | `test/plugin_registry_test.dart` | 1487 | `02d16914879b047c97f0d1c0d9929cc4ae4a3551ab3fde79d6361b8ff0853f29` |
 | `test/radiology_roster_structure_test.dart` | 4209 | `e526b10d9c6039756439032c4062739886780b735aeea99beff9e04119e1d843` |
 | `test/research_os_calendar_bridge_contract_test.dart` | 1320 | `5096b1ac7c532d9722e364a71a10caf9c3e0f00a2d8b2d3bea027a9dda88f284` |
@@ -1375,7 +1375,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/web_push_subscription_client_test.dart` | 15544 | `9ad72809414a2c72be91fb51d02d4424e3184732ff578b9657f16130e7e9552f` |
 | `test/widget_test.dart` | 25615 | `ab4ac4478a8297c91561b7262c6ac728ae353f0402785fa4c6c545031ffb9248` |
 | `test/workspace_layout_breakpoints_test.dart` | 1591 | `6e59999c5e2b9784950681ac32aec5481ea7f635185074d087a6aeb03ca79042` |
-| `test/xlsx_drawing_anchor_metadata_test.dart` | 29208 | `4f5353e857710f7dadcb85bf4312a0676412db1e10dcd9dd8c02b0f20da6ff87` |
+| `test/xlsx_drawing_anchor_metadata_test.dart` | 31519 | `f3a1d58ee5479acafa6d8255e980df8adb52cfced343465f21fc9e19253e34b3` |
 | `test/xlsx_embedded_media_ocr_service_test.dart` | 6280 | `bcde773ba11177da61c1ebcf45cd76fe526976d56485f6af061d854710b16263` |
 | `tool/schedule_cas_spike/README.md` | 3915 | `9d29a7bcdb953b51d7f3ec1afb4bd9be45db92f7250804eb94ada3a53d441fc9` |
 | `tool/schedule_cas_spike/lib/conditional_schedule_store.dart` | 7821 | `be5a88bfe322ae844d9212bf104ffdad623a34418757c8a27dfbd2a93c83aabe` |

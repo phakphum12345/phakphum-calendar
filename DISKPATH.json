@@ -6158,8 +6158,8 @@
     },
     {
       "path": "test/pdf_roster_text_layer_extractor_test.dart",
-      "size": 2439,
-      "sha256": "325436a261ba4fd71bf5dbc67e4a73a3889a9b815979a966311b39b2aa9d4434"
+      "size": 3032,
+      "sha256": "8094e38dabba14bba9cfbfd0f525400f77edb2db8c9b8e826ed1a6834366293b"
     },
     {
       "path": "test/plugin_registry_test.dart",
@@ -6738,8 +6738,8 @@
     },
     {
       "path": "test/xlsx_drawing_anchor_metadata_test.dart",
-      "size": 29208,
-      "sha256": "4f5353e857710f7dadcb85bf4312a0676412db1e10dcd9dd8c02b0f20da6ff87"
+      "size": 31519,
+      "sha256": "f3a1d58ee5479acafa6d8255e980df8adb52cfced343465f21fc9e19253e34b3"
     },
     {
       "path": "test/xlsx_embedded_media_ocr_service_test.dart",
