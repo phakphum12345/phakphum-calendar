@@ -263,8 +263,8 @@
     },
     {
       "path": "DOCUMENTATION_INDEX.md",
-      "size": 12372,
-      "sha256": "27b755dd646e99149f85b492f6c272df68388551b5a876c548dd1e44b138de1d"
+      "size": 12167,
+      "sha256": "29fdfce7ef6a05e9f2a5e6a30ca2c01ae7c9748b03f4caad3a7f8c5bd0d5c8a0"
     },
     {
       "path": "IMPLEMENTATION_STATUS.md",
@@ -298,8 +298,8 @@
     },
     {
       "path": "README.md",
-      "size": 22340,
-      "sha256": "0cd751a53d89c349e7438e89563f8bbc13f4c609c281abb371af0f8d80bad1fc"
+      "size": 21971,
+      "sha256": "bbc1dd0d7d8d64e95622b90871fe2cba95decb3b00a63165c9fda381496b6766"
     },
     {
       "path": "REQUIREMENTS_TRACEABILITY.md",
@@ -1503,8 +1503,8 @@
     },
     {
       "path": "docs/DELIVERY_STATUS.md",
-      "size": 35754,
-      "sha256": "4e9d1a5ec0b3d3165c2d96c68de218704b138311484d2f6879e2314205735bd2"
+      "size": 35165,
+      "sha256": "ea7f5bea328b51b8813d09a6bc5147636094fb2dd25b6c59db51364a281f6965"
     },
     {
       "path": "docs/DOCUMENTATION_MASTER_INDEX.md",
@@ -1673,8 +1673,8 @@
     },
     {
       "path": "docs/REMAINING_WORK_INDEX.md",
-      "size": 151476,
-      "sha256": "02bed082a065f5c28169f82eb8bf7f923efb2c97d7395b80ce27faff9a163d6e"
+      "size": 148992,
+      "sha256": "772e8e7804a09faf5772fe4daf4fef1e350a2c8f99fca318485d10113f761222"
     },
     {
       "path": "docs/REPOSITORY_AUDIT.md",
@@ -2118,8 +2118,8 @@
     },
     {
       "path": "docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md",
-      "size": 74708,
-      "sha256": "2cd798d5edd4717253543e2432ea500eae5d1efd038e6bc894d49a53fac58d9b"
+      "size": 73481,
+      "sha256": "fd66a5fac6e5be1ced5b4e8d68d2c49d617e149516c3258f9ae38f3bb3308f52"
     },
     {
       "path": "docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md",
@@ -2148,8 +2148,8 @@
     },
     {
       "path": "docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md",
-      "size": 33255,
-      "sha256": "1643ba7996007a2212ad7399880a6a05d735e3481e02fc7b7b4fe1dd206b48fa"
+      "size": 32709,
+      "sha256": "22683eb9db25fe68cbb686c50558b60048d93b6ab402c759b6847228624d899d"
     },
     {
       "path": "docs/identity/PUBLIC_AUTHENTICATION_AND_ACCOUNT_LIFECYCLE.md",
