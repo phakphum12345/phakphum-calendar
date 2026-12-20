@@ -175,7 +175,7 @@ void main() {
         Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]),
       ),
     );
-    final bytes = ZipEncoder().encode(archive)!;
+    final bytes = ZipEncoder().encode(archive);
 
     final result = reader.read(bytes);
     final anchor = result.worksheets['Roster']!.drawingAnchors.single;
@@ -318,7 +318,7 @@ void main() {
     archive.addFile(
       ArchiveFile('xl/media/roster.png', imageBytes.length, imageBytes),
     );
-    final bytes = ZipEncoder().encode(archive)!;
+    final bytes = ZipEncoder().encode(archive);
 
     final result = reader.read(bytes);
 
@@ -383,7 +383,7 @@ void main() {
       ),
     );
 
-    final result = reader.read(ZipEncoder().encode(archive)!);
+    final result = reader.read(ZipEncoder().encode(archive));
 
     expect(result.embeddedMediaAssets, isEmpty);
     expect(result.warnings.join(' '), contains('dimension'));
@@ -393,7 +393,7 @@ void main() {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'))
       ..addFile(ArchiveFile.string('xl/media/link', 'symbolic-link target'));
-    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
     final entryOffset = _centralDirectoryEntryOffset(bytes, 'xl/media/link');
     final data = ByteData.sublistView(bytes);
 
@@ -408,10 +408,24 @@ void main() {
     );
   });
 
+  test('preflight accepts the OOXML data descriptor flag exception', () {
+    final archive = Archive()
+      ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
+    final encoded = Uint8List.fromList(ZipEncoder().encode(archive));
+    final bytes = _withDataDescriptorFlagMismatch(
+      encoded,
+      'xl/workbook.xml',
+    );
+
+    // Ensure the synthetic descriptor fixture remains a decodable ZIP.
+    expect(ZipDecoder().decodeBytes(bytes).files, hasLength(1));
+    expect(() => reader.validateArchiveContainer(bytes), returnsNormally);
+  });
+
   test('preflight rejects ZIP entries that exceed the expansion budget', () {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
-    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
     final entryOffset = _centralDirectoryEntryOffset(bytes, 'xl/workbook.xml');
     final data = ByteData.sublistView(bytes);
     final localHeaderOffset = data.getUint32(entryOffset + 42, Endian.little);
@@ -438,7 +452,7 @@ void main() {
   test('preflight rejects ZIP64 entry sizes until extended bounds are supported', () {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
-    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
     final entryOffset = _centralDirectoryEntryOffset(bytes, 'xl/workbook.xml');
     final data = ByteData.sublistView(bytes);
     data.setUint32(entryOffset + 24, 0xffffffff, Endian.little);
@@ -452,7 +466,7 @@ void main() {
   test('preflight rejects Zip64 sentinels in local file headers', () {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
-    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
     final centralEntry = _centralDirectoryEntryOffset(
       bytes,
       'xl/workbook.xml',
@@ -479,7 +493,7 @@ void main() {
   test('preflight rejects a local file header signature mismatch', () {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
-    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
     final centralEntry = _centralDirectoryEntryOffset(
       bytes,
       'xl/workbook.xml',
@@ -500,7 +514,7 @@ void main() {
   test('preflight rejects mismatched local and central file names', () {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
-    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
     final centralEntry = _centralDirectoryEntryOffset(
       bytes,
       'xl/workbook.xml',
@@ -554,7 +568,7 @@ void main() {
       ArchiveFile('xl/media/roster.gif', animatedGif.length, animatedGif),
     );
 
-    final result = reader.read(ZipEncoder().encode(archive)!);
+    final result = reader.read(ZipEncoder().encode(archive));
 
     expect(result.embeddedMediaAssets, hasLength(1));
     final asset = result.embeddedMediaAssets.single;
@@ -595,24 +609,95 @@ Map<String, String> _workbookEntries(String drawingXml) => {
   'xl/drawings/drawing1.xml': drawingXml,
 };
 
-int _centralDirectoryEntryOffset(Uint8List bytes, String wantedName) {
+Uint8List _withDataDescriptorFlagMismatch(
+  Uint8List original,
+  String wantedName,
+) {
+  final originalData = ByteData.sublistView(original);
+  final entryOffset = _centralDirectoryEntryOffset(original, wantedName);
+  final endRecordOffset = _endOfCentralDirectoryOffset(original);
+  final centralDirectoryOffset =
+      originalData.getUint32(endRecordOffset + 16, Endian.little);
+  final localHeaderOffset =
+      originalData.getUint32(entryOffset + 42, Endian.little);
+  final localNameLength =
+      originalData.getUint16(localHeaderOffset + 26, Endian.little);
+  final localExtraLength =
+      originalData.getUint16(localHeaderOffset + 28, Endian.little);
+  final dataOffset = localHeaderOffset + 30 + localNameLength + localExtraLength;
+  final crc32 = originalData.getUint32(entryOffset + 16, Endian.little);
+  final compressedSize =
+      originalData.getUint32(entryOffset + 20, Endian.little);
+  final uncompressedSize =
+      originalData.getUint32(entryOffset + 24, Endian.little);
+  if (dataOffset + compressedSize != centralDirectoryOffset) {
+    throw StateError('The one-entry test ZIP has unexpected trailing data.');
+  }
+
+  const descriptorLength = 16;
+  final descriptor = ByteData(descriptorLength)
+    ..setUint32(0, 0x08074b50, Endian.little)
+    ..setUint32(4, crc32, Endian.little)
+    ..setUint32(8, compressedSize, Endian.little)
+    ..setUint32(12, uncompressedSize, Endian.little);
+  final bytes = Uint8List(original.length + descriptorLength);
+  bytes.setRange(0, centralDirectoryOffset, original);
+  bytes.setRange(
+    centralDirectoryOffset,
+    centralDirectoryOffset + descriptorLength,
+    descriptor.buffer.asUint8List(),
+  );
+  bytes.setRange(
+    centralDirectoryOffset + descriptorLength,
+    bytes.length,
+    original,
+    centralDirectoryOffset,
+  );
+
+  final data = ByteData.sublistView(bytes);
+  const dataDescriptorFlag = 0x0008;
+  final localFlags = data.getUint16(localHeaderOffset + 6, Endian.little);
+  data.setUint16(
+    localHeaderOffset + 6,
+    localFlags | dataDescriptorFlag,
+    Endian.little,
+  );
+  data.setUint32(localHeaderOffset + 14, 0, Endian.little);
+  data.setUint32(localHeaderOffset + 18, 0, Endian.little);
+  data.setUint32(localHeaderOffset + 22, 0, Endian.little);
+
+  final updatedEndRecordOffset = endRecordOffset + descriptorLength;
+  data.setUint32(
+    updatedEndRecordOffset + 16,
+    centralDirectoryOffset + descriptorLength,
+    Endian.little,
+  );
+  final updatedEntryOffset = _centralDirectoryEntryOffset(bytes, wantedName);
+  final centralFlags = data.getUint16(updatedEntryOffset + 8, Endian.little);
+  data.setUint16(
+    updatedEntryOffset + 8,
+    centralFlags & ~dataDescriptorFlag,
+    Endian.little,
+  );
+  return bytes;
+}
+
+int _endOfCentralDirectoryOffset(Uint8List bytes) {
   final data = ByteData.sublistView(bytes);
   final searchStart = bytes.length > 22 + 0xffff
       ? bytes.length - 22 - 0xffff
       : 0;
-  var endRecordOffset = -1;
   for (var offset = bytes.length - 22; offset >= searchStart; offset--) {
     if (data.getUint32(offset, Endian.little) != 0x06054b50) continue;
     final commentLength = data.getUint16(offset + 20, Endian.little);
-    if (offset + 22 + commentLength == bytes.length) {
-      endRecordOffset = offset;
-      break;
-    }
+    if (offset + 22 + commentLength == bytes.length) return offset;
   }
-  if (endRecordOffset < 0) {
-    throw StateError('Test ZIP has no end-of-central-directory record.');
-  }
+  throw StateError('Test ZIP has no end-of-central-directory record.');
+}
 
+int _centralDirectoryEntryOffset(Uint8List bytes, String wantedName) {
+  final data = ByteData.sublistView(bytes);
+  final endRecordOffset = _endOfCentralDirectoryOffset(bytes);
   var cursor = data.getUint32(endRecordOffset + 16, Endian.little);
   final entryCount = data.getUint16(endRecordOffset + 10, Endian.little);
   for (var index = 0; index < entryCount; index++) {

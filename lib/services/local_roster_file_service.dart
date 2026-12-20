@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
-import 'package:excel/excel.dart';
+import 'package:excel_ce/excel_ce.dart';
 import 'package:file_selector/file_selector.dart';
 
 import '../models/shift.dart';

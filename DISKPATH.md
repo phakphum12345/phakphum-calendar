@@ -1137,7 +1137,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/employee_match_resolver_test.dart` | 6681 | `640e2384238ed53505e5260e7fe3e91c4a57cc476f5a01f324b8c9f1c76fa51f` |
 | `test/employee_repository_test.dart` | 6341 | `61e28ad8f3af77195a19a1f425e4056532e1b6f24a6f2de3e1ead06c00f69400` |
 | `test/empty_roster_sync_diagnostic_test.dart` | 1932 | `fc039ac95dcc56811b4eeb4c4128b0962fe88a68865c88964ff24c497b74bcea` |
-| `test/excel_import_controller_test.dart` | 6598 | `ca753679a051971eb841f76a581e2102ca28c0709951c589b1ab16648f898f20` |
+| `test/excel_import_controller_test.dart` | 6604 | `4c5a51d797846ed989bbe5d3f5dee3dbf426db77dfbdae905356257f406c2d36` |
 | `test/excel_preview_table_test.dart` | 2584 | `784f34f60f3d54d29b645128ed9f6c5ba8c9fa6c870f5f532a0c0137c91b9b82` |
 | `test/excel_reader_service_test.dart` | 44841 | `8f65a360c48d8142b24fd8866c5035dd42f3ac0168805a7b540553ccffb1b447` |
 | `test/features/backend_employee_repository_test.dart` | 11805 | `dd2df8fdf29274d648a9692abe827e3c4b2292c93e965213f63a33d049ba3db2` |
@@ -1208,8 +1208,8 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/idempotency_service_test.dart` | 1237 | `9b780fd4776b7f6598397ed7f6f0e175768b3d88d6ceaeb4e42e2909cfabd8eb` |
 | `test/image_roster_grid_parser_test.dart` | 10976 | `7c24de19e464ec377665ddd69545d6e53a68a76c950666bc35e71de002adcb74` |
 | `test/import_engine_test.dart` | 5290 | `5c02ed0112782b97ed6d70fc10c70b8258259df9e002982ee70e57c0b2991d35` |
-| `test/import_excel_page_test.dart` | 5815 | `33d48119ce0ef179cdb38ba6721f58fb30967eb530f2bac8a286ca4a75d9fb06` |
-| `test/import_preview_review_confirm_vertical_slice_test.dart` | 5278 | `2e82979cee0ebcbd391b3eec336026183ec4585446afb603103b3ede56098b01` |
+| `test/import_excel_page_test.dart` | 5821 | `a7ac9751ee899471ce20724218937437b8ace0aa41a6929eeff8139fddb0cff2` |
+| `test/import_preview_review_confirm_vertical_slice_test.dart` | 5284 | `ab22495d6b9c54b117d9ca7f70a1c17727a56681b6e1a984ab488ba57d25f45a` |
 | `test/import_staging_applier_test.dart` | 4380 | `10624c0a7b9be1905cdfab7bd37dfca583ef7298f0ab266ae2d7fd87bdc6cf21` |
 | `test/import_staging_legacy_adapter_test.dart` | 8501 | `a8607afacda20ff07084518a4b700dc612b8cef0336dc98e78a76bc6ea52eda8` |
 | `test/import_staging_persistence_e2e_test.dart` | 7314 | `9f2014ba8c55175c00e493f5361d07a3c07689dad4e528fea6d0f6021690b44b` |

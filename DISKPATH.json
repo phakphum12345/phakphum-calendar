@@ -5548,8 +5548,8 @@
     },
     {
       "path": "test/excel_import_controller_test.dart",
-      "size": 6598,
-      "sha256": "ca753679a051971eb841f76a581e2102ca28c0709951c589b1ab16648f898f20"
+      "size": 6604,
+      "sha256": "4c5a51d797846ed989bbe5d3f5dee3dbf426db77dfbdae905356257f406c2d36"
     },
     {
       "path": "test/excel_preview_table_test.dart",
@@ -5823,8 +5823,33 @@
     },
     {
       "path": "test/grid_roster_merged_cell_provenance_test.dart",
-      "size": 2588,
-      "sha256": "53c8821ca3f1263e6c146b94d2508b3c78f3aea8514263ba3f3bba7a1701d4e9"
+      "size": 2594,
+      "sha256": "8f764b8f0847f872405e8c0f04fe18025741c88e2fb94033a61625e00eb2f71f"
+    },
+    {
+      "path": "test/grid_roster_ocr_cell_mapping_journal_test.dart",
+      "size": 10593,
+      "sha256": "bc19da67c43b8b31a3521afd620b1cba26806436220b1d6dfa24a4d3c94efe57"
+    },
+    {
+      "path": "test/grid_roster_ocr_cell_mapping_test.dart",
+      "size": 4047,
+      "sha256": "9e8933bf46cd1a20c3d80bccf30742ce2f51ce407778a2807f1fcacc2b062746"
+    },
+    {
+      "path": "test/grid_roster_ocr_evidence_invalidator_test.dart",
+      "size": 6437,
+      "sha256": "2da73927f80c6da32139fcd015cb7ce635b24cba4d083d95dda5a6434a9c8ccf"
+    },
+    {
+      "path": "test/grid_roster_ocr_text_input_adapter_test.dart",
+      "size": 3777,
+      "sha256": "57e53c8deac8da2021b5e809d9dfffe8a313ab1a78d296fb413861b8561db1f9"
+    },
+    {
+      "path": "test/grid_roster_python_evidence_adapter_test.dart",
+      "size": 3283,
+      "sha256": "b1ec0d200e1329e08cabb2b0c23cfe855045c359fccdf2d078e1f5b7f2d1b978"
     },
     {
       "path": "test/grid_roster_ocr_cell_mapping_journal_test.dart",
@@ -5903,13 +5928,13 @@
     },
     {
       "path": "test/import_excel_page_test.dart",
-      "size": 5815,
-      "sha256": "33d48119ce0ef179cdb38ba6721f58fb30967eb530f2bac8a286ca4a75d9fb06"
+      "size": 5821,
+      "sha256": "a7ac9751ee899471ce20724218937437b8ace0aa41a6929eeff8139fddb0cff2"
     },
     {
       "path": "test/import_preview_review_confirm_vertical_slice_test.dart",
-      "size": 5278,
-      "sha256": "2e82979cee0ebcbd391b3eec336026183ec4585446afb603103b3ede56098b01"
+      "size": 5284,
+      "sha256": "ab22495d6b9c54b117d9ca7f70a1c17727a56681b6e1a984ab488ba57d25f45a"
     },
     {
       "path": "test/import_staging_applier_test.dart",

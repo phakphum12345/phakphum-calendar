@@ -140,6 +140,7 @@ class AppDependencies {
     EmployeeRepository? employeeRepository,
     ShiftTemplateRepository? shiftTemplateRepository,
     ScheduleRepository? scheduleRepository,
+    EnumeratingScheduleKeyValueStore? guestGridScheduleStore,
     this.importRepository,
     this.settingsRepository,
     this.importService,
@@ -203,6 +204,7 @@ class AppDependencies {
        _providedEmployeeRepository = employeeRepository,
        _providedShiftTemplateRepository = shiftTemplateRepository,
        _providedScheduleRepository = scheduleRepository,
+       _providedGuestGridScheduleStore = guestGridScheduleStore,
        workflowMessageProvider =
            workflowMessageProviderOverride ??
            ((key) => workflowMessageFor(AppLocalizationsTh(), key));
@@ -318,6 +320,7 @@ class AppDependencies {
     );
   }
   final ScheduleRepository? _providedScheduleRepository;
+  final EnumeratingScheduleKeyValueStore? _providedGuestGridScheduleStore;
 
   /// Server-side coordination is enabled only when an authenticated backend is configured.
   late final CalendarSyncCoordinationGateway? calendarSyncCoordinationGateway = () {
@@ -351,6 +354,7 @@ class AppDependencies {
   /// overwrite or expose account-owned imported schedules on a shared device.
   late final SharedPreferencesScheduleRepository guestGridScheduleRepository =
       SharedPreferencesScheduleRepository(
+        store: _providedGuestGridScheduleStore,
         storageKeyPrefixOverride: 'shift_tools.guest_grid.schedules.v1.',
       );
 
@@ -481,7 +485,10 @@ class AppDependencies {
   GridRosterImportWorkflow _createGridRosterImportWorkflow({
     required bool localOnly,
   }) {
-    final sharedJournalStore = SharedPreferencesScheduleKeyValueStore();
+    final sharedJournalStore =
+        localOnly && _providedGuestGridScheduleStore != null
+            ? _providedGuestGridScheduleStore
+            : SharedPreferencesScheduleKeyValueStore();
     final ScheduleKeyValueStore journalStore = localOnly
         ? NamespacedScheduleKeyValueStore(
             delegate: sharedJournalStore,

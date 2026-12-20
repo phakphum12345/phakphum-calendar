@@ -313,7 +313,12 @@ class XlsxWorkbookMetadataReader {
           'Encrypted XLSX ZIP entries are not supported by the bounded reader.',
         );
       }
-      if (localFlags != centralFlags ||
+      // OOXML permits general-purpose bit 3 (data descriptor) to differ
+      // between the local header and central directory. Archive 4.4.0 emitted
+      // exactly that legacy shape; all other general-purpose flags must match.
+      const dataDescriptorFlag = 0x0008;
+      if ((localFlags & ~dataDescriptorFlag) !=
+              (centralFlags & ~dataDescriptorFlag) ||
           localCompressionMethod != centralCompressionMethod) {
         throw const FormatException(
           'XLSX ZIP local and central entry metadata do not match.',
@@ -466,7 +471,7 @@ class XlsxWorkbookMetadataReader {
           continue;
         }
         final content = entry.content;
-        if (content is! List<int> || content.length != entry.size) {
+        if (content.length != entry.size) {
           extractionWarnings.add(
             'metadata part $partName มี bytes ไม่ครบตามขนาดที่ระบุ; คง metadata เป็น unknown',
           );
@@ -602,7 +607,7 @@ class XlsxWorkbookMetadataReader {
       final List<int> rawContent;
       try {
         final content = file.content;
-        if (content is! List<int> || content.length != declaredBytes) {
+        if (content.length != declaredBytes) {
           warnings.add('ไม่สกัด embedded media $partName เพราะ bytes ไม่ครบตามขนาดที่ระบุ');
           continue;
         }

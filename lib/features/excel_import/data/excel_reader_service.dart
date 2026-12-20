@@ -1,4 +1,4 @@
-import 'package:excel/excel.dart' as excel;
+import 'package:excel_ce/excel_ce.dart' as excel;
 import 'package:file_picker/file_picker.dart';
 
 import 'xlsx_workbook_metadata_reader.dart';

@@ -106,6 +106,32 @@ class ConfigurationDocumentApiTest extends TestCase
 
         $this->putJson($path, [
             'expected_version' => 1,
+            'payload' => [
+                'time_zone' => 'Asia/Bangkok',
+                'week_starts_on' => 'monday',
+            ],
+        ], $this->auth('owner-token'))->assertOk()
+            ->assertJsonPath('data.version', 2);
+
+        $revisionsPath = $path.'/revisions';
+        $this->getJson($revisionsPath.'?limit=1', $this->auth('member-token'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.version', 2)
+            ->assertJsonPath('meta.has_more', true)
+            ->assertJsonPath('meta.next_before_version', 2);
+        $this->getJson(
+            $revisionsPath.'?limit=1&before_version=2',
+            $this->auth('member-token'),
+        )->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.version', 1)
+            ->assertJsonPath('meta.has_more', false);
+        $this->getJson($revisionsPath, $this->auth('outsider-token'))
+            ->assertForbidden();
+
+        $this->putJson($path, [
+            'expected_version' => 1,
             'payload' => ['time_zone' => 'UTC'],
         ], $this->auth('member-token'))->assertForbidden();
 
@@ -133,6 +159,51 @@ class ConfigurationDocumentApiTest extends TestCase
 
         $this->assertDatabaseCount('configuration_documents', 0);
         $this->assertDatabaseCount('configuration_document_revisions', 0);
+    }
+
+    public function test_configuration_revision_history_can_be_read_without_truncating_older_audit_entries(): void
+    {
+        $path = '/api/v1/configuration/roster.audit-history';
+        for ($version = 0; $version < 5; $version++) {
+            $this->putJson($path, [
+                'expected_version' => $version,
+                'payload' => ['revision' => $version + 1],
+            ], $this->auth('owner-token'))->assertOk()
+                ->assertJsonPath('data.version', $version + 1);
+        }
+
+        $firstPage = $this->getJson($path.'/revisions?limit=2', $this->auth('owner-token'))
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.version', 5)
+            ->assertJsonPath('data.1.version', 4)
+            ->assertJsonPath('meta.has_more', true)
+            ->assertJsonPath('meta.next_before_version', 4);
+
+        $secondPage = $this->getJson(
+            $path.'/revisions?limit=2&before_version=4',
+            $this->auth('owner-token'),
+        )->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.version', 3)
+            ->assertJsonPath('data.1.version', 2)
+            ->assertJsonPath('meta.has_more', true)
+            ->assertJsonPath('meta.next_before_version', 2);
+
+        $thirdPage = $this->getJson(
+            $path.'/revisions?limit=2&before_version=2',
+            $this->auth('owner-token'),
+        )->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.version', 1)
+            ->assertJsonPath('meta.has_more', false)
+            ->assertJsonPath('meta.next_before_version', null);
+
+        $actorId = (string) DB::table('users')->where('email', 'owner@example.com')->value('id');
+        $this->assertSame($actorId, $firstPage->json('data.0.actor_user_id'));
+        $this->assertNotEmpty($firstPage->json('data.0.created_at'));
+        $this->getJson($path.'/revisions?limit=101', $this->auth('owner-token'))
+            ->assertUnprocessable();
     }
 
     private function organization(): array
