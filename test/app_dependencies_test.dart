@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:excel/excel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/app.dart';
@@ -6,6 +10,12 @@ import 'package:phakphum_calendar/domain/entities/schedule.dart';
 import 'package:phakphum_calendar/features/excel_import/application/import_engine.dart';
 import 'support/in_memory_conditional_schedule_repository.dart';
 import 'package:phakphum_calendar/features/excel_import/data/excel_reader_service.dart';
+import 'package:phakphum_calendar/features/excel_import/presentation/pages/import_excel_page.dart';
+import 'package:phakphum_calendar/features/excel_import/presentation/widgets/excel_preview_table.dart';
+import 'package:phakphum_calendar/features/excel_import/presentation/widgets/worksheet_list.dart';
+import 'package:phakphum_calendar/features/excel_import/domain/import_file.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
+import 'package:phakphum_calendar/features/shift_parser/presentation/pages/grid_roster_review_page.dart';
 import 'package:phakphum_calendar/features/rule_engine/domain/default_schedule_rules.dart'
     as legacy;
 import 'package:phakphum_calendar/features/rule_engine/domain/schedule_rule.dart'
@@ -21,9 +31,17 @@ import 'package:phakphum_calendar/services/settings_service.dart';
 import 'package:phakphum_calendar/services/shift_parser.dart';
 import 'package:phakphum_calendar/ui/app_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
 
   test(
     'Google integration gateways require the active Google account',
@@ -88,6 +106,358 @@ void main() {
     expect(settings.loadCalls, 1);
     expect(auth.initializeCalls, 1);
   });
+
+  testWidgets(
+    'signed-out file import opens guest-local Grid intake without Google sign-in',
+    (tester) async {
+      expect(
+        SharedPreferencesAsyncPlatform.instance,
+        isA<InMemorySharedPreferencesAsync>(),
+        reason: 'Guest import must use isolated async preferences in the test harness.',
+      );
+      final auth = _FakeGoogleAuthService();
+      final guestStorage = _MemoryScheduleKeyValueStore();
+      final dependencies = AppDependencies(
+        googleAuthService: auth,
+        legacySettingsService: _FakeSettingsService(),
+        excelReaderService: ExcelReaderService(
+          filePicker: () async => _guestWorkbookFile(),
+        ),
+        guestGridScheduleStore: guestStorage,
+      );
+
+      await tester.pumpWidget(ShiftToolsApp(dependencies: dependencies));
+      await tester.pumpAndSettle();
+
+      expect(auth.isSignedIn, isFalse);
+      final appContext = tester.element(find.byType(AppShell));
+      unawaited(
+        Navigator.of(appContext).pushNamed(ImportExcelPage.routeName),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ImportExcelPage), findsOneWidget);
+      final chooseExcelButton = find.text('เลือกไฟล์ Excel');
+      expect(chooseExcelButton, findsOneWidget);
+      await tester.scrollUntilVisible(
+        chooseExcelButton,
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(chooseExcelButton);
+      await tester.pumpAndSettle();
+
+      expect(find.text('roster.xlsx'), findsOneWidget);
+      // Grid analysis is available only after a worksheet is selected.
+      final rosterWorksheet = find.text('Roster');
+      expect(rosterWorksheet, findsOneWidget);
+      final rosterWorksheetTile = find.ancestor(
+        of: rosterWorksheet,
+        matching: find.byType(ListTile),
+      );
+      expect(rosterWorksheetTile, findsOneWidget);
+      final availableWorksheets = tester.widget<WorksheetList>(
+        find.byType(WorksheetList),
+      );
+      expect(
+        availableWorksheets.enabled,
+        isTrue,
+        reason: 'Worksheet selection must be enabled after the workbook loads.',
+      );
+      await tester.ensureVisible(rosterWorksheetTile);
+      await tester.pumpAndSettle();
+      await tester.tap(rosterWorksheetTile);
+      await tester.pumpAndSettle();
+
+      final selectedWorksheets = tester.widget<WorksheetList>(
+        find.byType(WorksheetList),
+      );
+      expect(
+        selectedWorksheets.selectedWorksheet?.name,
+        'Roster',
+        reason: 'Tapping the worksheet must complete selection before Grid analysis.',
+      );
+      expect(find.byType(ExcelPreviewTable), findsOneWidget);
+      final activeImportRoute = tester.widget<ImportExcelPage>(
+        find.byType(ImportExcelPage),
+      );
+      expect(activeImportRoute.gridRosterWorkflow, isNotNull);
+      expect(activeImportRoute.employeeRepository, isNotNull);
+      expect(activeImportRoute.shiftTemplateControllerFactory, isNotNull);
+
+      final gridAnalysisButton =
+          find.text('วิเคราะห์ตารางแบบ Grid ทุก Worksheet');
+      expect(gridAnalysisButton, findsOneWidget);
+      await tester.scrollUntilVisible(
+        gridAnalysisButton,
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(gridAnalysisButton);
+      Future<void> pumpUntilVisible(Finder target) async {
+        for (var attempt = 0;
+            attempt < 240 && target.evaluate().isEmpty;
+            attempt++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(
+          target,
+          findsAtLeastNWidgets(1),
+          reason: 'Expected the asynchronous Grid import flow to reach $target. '
+            'SnackBars=${tester.widgetList<SnackBar>(find.byType(SnackBar)).map((snackBar) => (snackBar.content as Text).data).join(' | ')}',
+        );
+      }
+
+      await pumpUntilVisible(
+        find.text('ประเภทตารางจากไฟล์ในอุปกรณ์'),
+      );
+
+      final activeImportPage =
+          tester.widget<ImportExcelPage>(find.byType(ImportExcelPage));
+      final activeGuestWorkflow = activeImportPage.gridRosterWorkflow!;
+      expect(activeGuestWorkflow.localOnly, isTrue);
+      final snackBarMessages = tester
+          .widgetList<SnackBar>(find.byType(SnackBar))
+          .map((snackBar) => (snackBar.content as Text).data)
+          .whereType<String>()
+          .join(' | ');
+      expect(
+        find.text('ประเภทตารางจากไฟล์ในอุปกรณ์'),
+        findsOneWidget,
+        reason: 'Guest Grid action did not reach the guest-mode chooser. '
+            'localOnly=${activeGuestWorkflow.localOnly}; '
+            'snackBars=$snackBarMessages',
+      );
+      expect(find.text('ตารางส่วนตัว'), findsOneWidget);
+      expect(find.text('ตารางกลุ่ม'), findsOneWidget);
+      expect(auth.isSignedIn, isFalse);
+      expect(auth.initializeCalls, 1);
+
+      await tester.tap(find.text('ตารางส่วนตัว'));
+      await pumpUntilVisible(find.text('ตรวจสอบตารางเวรแบบ Grid'));
+
+      expect(find.text('ตรวจสอบตารางเวรแบบ Grid'), findsOneWidget);
+      final guestEmployees = await dependencies.gridEmployeeRepository.findAll(
+        activeOnly: false,
+      );
+      expect(
+        guestEmployees.fold(
+          onSuccess: (employees) =>
+              employees.any((employee) => employee.firstName == 'Anan'),
+          onFailure: (_) => false,
+        ),
+        isTrue,
+        reason: 'A signed-out import must persist source identity locally.',
+      );
+      expect(auth.isSignedIn, isFalse);
+
+      // Confirm a real reviewer decision and commit the canonical Schedule.
+      final reviewPage = tester.widget<GridRosterReviewPage>(
+        find.byType(GridRosterReviewPage),
+      );
+      expect(reviewPage.contextSnapshot.session.assignments, hasLength(1));
+      final sourceAssignment =
+          reviewPage.contextSnapshot.session.assignments.single.source;
+      final sourceAssignmentId = GridRosterCanonicalConverter.assignmentId(
+        reviewPage.contextSnapshot.session.sourceFingerprint,
+        sourceAssignment,
+      );
+      expect(reviewPage.defaultEmployeeId, isNotNull);
+
+      final reviewerField = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.labelText == 'รหัสหรือชื่อผู้ตรวจสอบ',
+      );
+      expect(reviewerField, findsOneWidget);
+      await tester.enterText(reviewerField, 'guest-import-e2e');
+
+      final includeAssignment = find.ancestor(
+        of: find.text('นำรายการนี้เข้า Schedule'),
+        matching: find.byType(CheckboxListTile),
+      );
+      expect(includeAssignment, findsOneWidget);
+      final reviewList = find.byKey(
+        const ValueKey('grid-roster-review-list'),
+      );
+      expect(reviewList, findsOneWidget);
+      final reviewScrollable = find.descendant(
+        of: reviewList,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        ),
+      );
+      expect(reviewScrollable, findsOneWidget);
+      await tester.scrollUntilVisible(
+        includeAssignment,
+        160,
+        scrollable: reviewScrollable,
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(includeAssignment);
+      await tester.pumpAndSettle();
+      expect(
+        includeAssignment.hitTestable(),
+        findsOneWidget,
+        reason: 'The Schedule inclusion checkbox must be inside the visible review list before tapping.',
+      );
+      await tester.tap(includeAssignment);
+      await tester.pumpAndSettle();
+
+      final startTimeField = find.byKey(
+        ValueKey('shift-start-$sourceAssignmentId'),
+      );
+      final endTimeField = find.byKey(
+        ValueKey('shift-end-$sourceAssignmentId'),
+      );
+      expect(startTimeField, findsOneWidget);
+      expect(endTimeField, findsOneWidget);
+      await tester.ensureVisible(startTimeField);
+      await tester.enterText(startTimeField, '08:00');
+      await tester.ensureVisible(endTimeField);
+      await tester.enterText(endTimeField, '16:00');
+
+      final commitButton = find.text('ยืนยันรายการที่เลือกและบันทึก');
+      expect(commitButton, findsOneWidget);
+      await tester.ensureVisible(commitButton);
+      await tester.tap(commitButton);
+      await pumpUntilVisible(find.text('บันทึกตารางเวรจาก Grid แล้ว'));
+      // The parent route shows the success status as the review route's
+      // reverse transition completes.
+      await tester.pumpAndSettle();
+
+      expect(find.byType(GridRosterReviewPage).hitTestable(), findsNothing);
+      expect(
+        find.text('บันทึกตารางเวรจาก Grid แล้ว'),
+        findsAtLeastNWidgets(1),
+      );
+
+      final guestWorkflow = dependencies.createGridRosterImportWorkflow();
+      final savedScheduleResult = await dependencies.guestGridScheduleRepository
+          .findById('imported');
+      final savedSchedule = savedScheduleResult.fold(
+        onSuccess: (schedule) => schedule,
+        onFailure: (_) => null,
+      );
+      expect(savedSchedule, isNotNull);
+      final committedAssignments = savedSchedule!.months
+          .expand((month) => month.days)
+          .expand((day) => day.assignments)
+          .toList(growable: false);
+      expect(committedAssignments, hasLength(1));
+      expect(
+        committedAssignments.single.employee.id,
+        reviewPage.defaultEmployeeId,
+      );
+      expect(
+        committedAssignments.single.shift.startTime,
+        const Duration(hours: 8),
+      );
+      expect(
+        committedAssignments.single.shift.endTime,
+        const Duration(hours: 16),
+      );
+
+      final committedBundle = await guestWorkflow.journal.recover('imported');
+      expect(committedBundle, isNotNull);
+      expect(committedBundle!.provenance.lifecycle.name, 'committed');
+      expect(committedBundle.provenance.assignments, hasLength(1));
+      expect(
+        committedBundle.provenance.assignments.single.reviewDecision.name,
+        'include',
+      );
+      expect(
+        committedBundle.provenance.assignments.single.reviewerId,
+        'guest-import-e2e',
+      );
+      expect(
+        committedBundle.provenance.assignments.single.canonicalEmployeeId,
+        reviewPage.defaultEmployeeId,
+      );
+      final acceptedFingerprint =
+          guestWorkflow.scheduleFingerprint(savedSchedule);
+      expect(
+        committedBundle.provenance.acceptedScheduleFingerprint,
+        acceptedFingerprint,
+      );
+      expect(
+        guestWorkflow.scheduleFingerprint(committedBundle.schedule),
+        acceptedFingerprint,
+      );
+
+      // A fresh dependency graph backed by the same device-local store must
+      // read back both the canonical Schedule and committed journal. The
+      // account-owned employee directory remains isolated.
+      final restartedDependencies = AppDependencies(
+        googleAuthService: auth,
+        legacySettingsService: _FakeSettingsService(),
+        guestGridScheduleStore: guestStorage,
+      );
+      expect(
+        restartedDependencies.gridEmployeeRepository,
+        isNot(same(dependencies.gridEmployeeRepository)),
+      );
+      final reloadedGuestEmployees = await restartedDependencies
+          .gridEmployeeRepository
+          .findAll(activeOnly: false);
+      expect(
+        reloadedGuestEmployees.fold(
+          onSuccess: (employees) =>
+              employees.any((employee) => employee.firstName == 'Anan'),
+          onFailure: (_) => false,
+        ),
+        isTrue,
+        reason: 'Guest identity must survive dependency graph recreation.',
+      );
+      final accountEmployees = await restartedDependencies.employeeRepository
+          .findAll(activeOnly: false);
+      expect(
+        accountEmployees.fold(
+          onSuccess: (employees) =>
+              employees.any((employee) => employee.firstName == 'Anan'),
+          onFailure: (_) => false,
+        ),
+        isFalse,
+        reason: 'Guest-local identities must not leak into account directory.',
+      );
+      final reloadedScheduleResult = await restartedDependencies
+          .guestGridScheduleRepository
+          .findById('imported');
+      final reloadedSchedule = reloadedScheduleResult.fold(
+        onSuccess: (schedule) => schedule,
+        onFailure: (_) => null,
+      );
+      expect(reloadedSchedule, isNotNull);
+      final restartedWorkflow =
+          restartedDependencies.createGridRosterImportWorkflow();
+      final reloadedBundle = await restartedWorkflow.journal.recover('imported');
+      expect(reloadedBundle, isNotNull);
+      expect(
+        restartedWorkflow.scheduleFingerprint(reloadedSchedule!),
+        reloadedBundle!.provenance.acceptedScheduleFingerprint,
+      );
+      expect(
+        reloadedBundle.provenance.lifecycle.name,
+        'committed',
+      );
+      expect(auth.isSignedIn, isFalse);
+
+      // Pop the route through the Navigator that owns the import page.
+      // Platform pop dispatch can require a back affordance that this Material
+      // route does not expose in the test environment.
+      final importRouteContext = tester.element(find.byType(ImportExcelPage));
+      Navigator.of(importRouteContext).pop();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ImportExcelPage), findsNothing);
+      expect(auth.isSignedIn, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   test('composition root accepts feature dependency replacements', () {
     final reader = _FakeExcelReaderService();
@@ -394,6 +764,30 @@ class _FakeSettingsService extends SettingsService {
 
 class _FakeExcelReaderService extends ExcelReaderService {}
 
+ImportFile _guestWorkbookFile() {
+  final workbook = Excel.createExcel();
+  workbook.rename('Sheet1', 'Roster');
+  final roster = workbook['Roster'];
+  roster
+    ..appendRow([
+      TextCellValue('เวรเช้า ประจำเดือน กรกฎาคม พ.ศ. 2569'),
+    ])
+    ..appendRow([
+      TextCellValue('วันที่'),
+      for (var day = 1; day <= 31; day++) IntCellValue(day),
+    ])
+    ..appendRow([
+      TextCellValue('เวรเช้า'),
+      for (var day = 1; day <= 31; day++)
+        TextCellValue(day == 24 ? 'Anan' : ''),
+    ]);
+
+  return ImportFile(
+    name: 'roster.xlsx',
+    bytes: Uint8List.fromList(workbook.encode()!),
+  );
+}
+
 class _FakeRosterShiftParser implements RosterShiftParser {
   @override
   List<Shift> parse({
@@ -421,3 +815,24 @@ class _CountingLegacyRule implements legacy.ScheduleRule {
 }
 
 class _FakeScheduleRepository extends InMemoryConditionalScheduleRepository {}
+
+class _MemoryScheduleKeyValueStore
+    implements EnumeratingScheduleKeyValueStore {
+  final Map<String, String> _values = {};
+
+  @override
+  Future<Set<String>> getKeys() async => _values.keys.toSet();
+
+  @override
+  Future<String?> getString(String key) async => _values[key];
+
+  @override
+  Future<void> setString(String key, String value) async {
+    _values[key] = value;
+  }
+
+  @override
+  Future<void> remove(String key) async {
+    _values.remove(key);
+  }
+}
