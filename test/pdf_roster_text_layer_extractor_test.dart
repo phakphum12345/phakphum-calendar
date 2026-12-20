@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdfrx/pdfrx.dart';
@@ -7,6 +9,23 @@ import 'package:phakphum_calendar/features/excel_import/data/pdf_roster_page_cha
 import 'package:phakphum_calendar/features/excel_import/data/pdf_roster_text_layer_extractor.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() {
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'getTemporaryDirectory':
+        case 'getApplicationDocumentsDirectory':
+        case 'getApplicationSupportDirectory':
+          return Directory.systemTemp.path;
+        default:
+          return null;
+      }
+    });
+  });
+
   test('rejects an oversized native character count before structured extraction', () async {
     final pdf = pw.Document()
       ..addPage(
