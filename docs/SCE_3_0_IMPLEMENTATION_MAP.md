@@ -1,4 +1,6 @@
-# SCE 3.0 Implementation Map
+# SCE 3.0 Implementation Map — Historical Migration Snapshot
+
+> **Historical status notice (2026-12-20):** the phase labels and implementation states below are a dated migration snapshot and are not current capability evidence. Revalidate against the current source tree, tests, exact-head CI and acceptance issues before using them for prioritization. Current architecture boundaries are in `docs/architecture/`; live work is in `docs/REMAINING_WORK_INDEX.md` and `docs/DELIVERY_STATUS.md`.
 
 สถานะนี้ใช้สำหรับวางแผน migration จาก repository ปัจจุบัน โดยต้องตรวจซ้ำ
 หลังแต่ละ phase
