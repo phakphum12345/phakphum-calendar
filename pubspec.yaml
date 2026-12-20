@@ -36,7 +36,7 @@ dependencies:
   # minimum-SDK breaking release); keep this project's Dart 3.12.2 baseline.
   # PDFium and Excel CE share Archive 4; keep Excel 5.x on the same compatible
   # Archive/XML dependency line instead of mixing the legacy Excel package.
-  # 4.5.1 includes the upstream fix for ZIP local/central data-descriptor flag mismatches.
+  # 4.5.1 fixes ZIP data-descriptor flags; PDFium now owns both text and raster geometry.
   archive: 4.5.1
   # Community-maintained Excel 5.x supports Archive 4 and XML 7 on Dart 3.12+.
   excel_ce: ^5.0.1
