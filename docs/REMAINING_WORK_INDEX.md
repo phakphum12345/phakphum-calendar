@@ -1,5 +1,19 @@
 # Master Work Index
 
+## Current live checkpoint — 2026-12-20 08:30 ICT (issue inventory refresh)
+
+- Verified production `main` HEAD: `712e970d17ff3e47ced018cc2aabb95522788f5b` (PR #455 merge).
+- Current open implementation PRs: #450 guest Grid import E2E, #456 RI-03 durable section context provenance, #458 RI-05 bounded PDF text layer/OCR fallback. Exact heads at this update: #450 `4f1fb42727571dc08e6174a082812846251e3267`; #456 `b0617a38f2b7117b3e087272599b2ac4cff9df4b`; #458 `1aae89b174197b7fee19ad934a57bad059878b46`. #450 has fresh checks queued; #456 has successful format/security/Linux/Web checks with platform/runtime/gate work still active or queued; #458 has successful format/Linux/Web checks with other platform/runtime/security/gate work active or queued. None is declared merge-ready.
+- PR #462 is the documentation reconciliation branch at current head `27b4c51be269add1dd5269cc4eae681c4ea4d643`; its Dependency Security, Auto Detect CI and Cross-platform Runtime checks are queued. Its head will change when this live status is refreshed.
+- PR #455 merged at `712e970d17ff3e47ced018cc2aabb95522788f5b`. Its earlier inventory snapshot is superseded by this checkpoint.
+- Open workstream issues: #417 RI-02; #418 RI-03; #419 RI-04; #420 RI-05/06; #421 RI-07/CFG; #422 Schedule; #423 Calendar; #424 TXN/PAY; #425 API/SEC/ORG; #426 NOTIF/AI/UX; #427 OPS/REL; #448 embedded XLSX media acceptance; #457 guest auth-transition/repeat-import; #459 PDF geometry; #460 workspace backup/restore expansion; #461 Documentation Library offline/conflict/recovery. Master tracker: #358.
+- #461 covers the documented Documentation Library gaps: offline conflict resolution, staged restore preview, bounded/resumable chunked backup, scheduled cloud-backup contract and disaster-recovery drills. It is separate from #460 personal workspace backup and does not authorize silent cloud upload or paid infrastructure.
+- The active implementation PRs are narrow dependency slices, not one PR per issue. Every remaining issue must be decomposed into reviewable implementation PRs only after reconciling current main/source/tests/dependencies; do not create empty PRs or claim completion from tracking alone.
+- Dependency order: settle #450/#456 and resolve #458 workflow/CI; complete RI-02/#448 and PDF geometry #459; continue RI-04/#457 and RI-07/#421; then Schedule/#460, Calendar/#423, TXN/PAY/#424, API/SEC/ORG/#425, NOTIF/AI/UX/#426, Documentation Library/#461 and OPS/REL/#427.
+- Status labels remain separate: implemented, tested, exact-head CI pass, reviewed, merged, installed-app tested, live-provider accepted and production-deployed accepted. Queued/pending/action_required/stale checks are not PASS.
+
+> Earlier checkpoints below are retained as historical evidence and must not override this live inventory.
+
 ## Current live checkpoint — 2026-12-20 (reconciled against exact GitHub heads)
 
 - Repository: phakphum12345/phakphum-calendar; production branch: main.
