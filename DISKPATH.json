@@ -233,13 +233,13 @@
     },
     {
       "path": "ARCHITECTURE.md",
-      "size": 4196,
-      "sha256": "1f7aa6dd70c192d12097cea5ca86f36ef21772aef88d48861e8ff4705547f7d5"
+      "size": 4655,
+      "sha256": "4df4484038fa9f73db3aa8ed64a818149644d8026c90b7d04c35d9ccd7eebb1f"
     },
     {
       "path": "BUSINESS_RULES.md",
-      "size": 3299,
-      "sha256": "a16760b82abcaea67dc81735c97d55acdaee12b388adc07e09d824c420e935c4"
+      "size": 3636,
+      "sha256": "dd19572a61e079aa68ca6b681c775a215a81a5c3ca2f0d8e021a520d8d993358"
     },
     {
       "path": "CHANGELOG.md",
@@ -258,8 +258,8 @@
     },
     {
       "path": "DATA_MODEL.md",
-      "size": 2080,
-      "sha256": "1dbe22ef502798688ecaedbf59d595f66fd3e8d15c2fade95eaba97f35607f46"
+      "size": 2166,
+      "sha256": "7f9e546e0fa7eba9e03ce035e9b52af02831a04ad57a80269a65a64a4c28e129"
     },
     {
       "path": "DOCUMENTATION_INDEX.md",
@@ -313,8 +313,8 @@
     },
     {
       "path": "SDD.md",
-      "size": 975,
-      "sha256": "bf5598e72477d8f1bf4845589b720dfb7ac9f7de5d7ada9a1158800d7a593be5"
+      "size": 1284,
+      "sha256": "eab8a08e1fc940b633f87a022269997f1746f75e119d3d2d1472a671c4878460"
     },
     {
       "path": "SECURITY.md",
@@ -1603,8 +1603,8 @@
     },
     {
       "path": "docs/MODULE_CATALOG.md",
-      "size": 8308,
-      "sha256": "68fc82fe9b0220e679e1381c4d498afd39b22e8cf1bcee90c75989631c48460d"
+      "size": 8689,
+      "sha256": "09d92912bdc7e0f02518587ea7aabc04a34bd8847090c1781983a15e813182c5"
     },
     {
       "path": "docs/NEW_APP_STRUCTURE_TH.md",
@@ -1763,13 +1763,13 @@
     },
     {
       "path": "docs/SCE_3_0_IMPLEMENTATION_MAP.md",
-      "size": 6742,
-      "sha256": "0f8646cde4713ece8a5380a75ee68adaa66a614b3bbe2bfececf8f1aa5b7a812"
+      "size": 7207,
+      "sha256": "e739bfb7de04d802db87bb0cfbfbbdb5be21984b2a0992619c1e9c69493b6543"
     },
     {
       "path": "docs/SCE_3_0_SYSTEM_DESIGN.md",
-      "size": 13671,
-      "sha256": "2aa35351076bde8a31194239619050bfa6b22dc4014e0d52c734638e39263b06"
+      "size": 14189,
+      "sha256": "9fc98ef56303a0cff1f7538ef77a21a3dfb8aa7964fbafe89be98178d5504a3e"
     },
     {
       "path": "docs/SCHEDULE_GENERATION_APPROVAL.md",
@@ -1983,8 +1983,8 @@
     },
     {
       "path": "docs/architecture/MODULE_BOUNDARIES_AND_DEPENDENCY_RULES.md",
-      "size": 751,
-      "sha256": "39e3f6d826c2e3263bd31f5135633e6a4aa9886331d66e7699ef29a9d2343fc5"
+      "size": 3879,
+      "sha256": "91bf60ba5f37750e6a1068968a4cdb44f852f28f93a84bb28f31a6266eb7d0b0"
     },
     {
       "path": "docs/architecture/README.md",
@@ -1998,8 +1998,8 @@
     },
     {
       "path": "docs/architecture/SYSTEM_CONTEXT_AND_BOUNDED_CONTEXTS.md",
-      "size": 740,
-      "sha256": "36e674941233cf6f6417cdef2e64f3f408635b2d5e0f0bc3d07017eb60aee504"
+      "size": 4462,
+      "sha256": "dd88f6d7c49fe16ab8f193a4b126c79a92491595df1ab32ebca21aab9710e8b7"
     },
     {
       "path": "docs/ci/SELF_HOSTED_WINDOWS_RUNNER.md",
@@ -2028,8 +2028,8 @@
     },
     {
       "path": "docs/domain/DOMAIN_RULES_AND_LIFECYCLES.md",
-      "size": 13684,
-      "sha256": "a4e1673c2c802d822297101dc3982cd8a9d5315bdf3d3e43e73787f1df8ff211"
+      "size": 15709,
+      "sha256": "747eeef92ff76c29d81fa707c2a1aa40a9c02ba25fb2c0be37a9baae0c3d0f02"
     },
     {
       "path": "docs/domain/SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md",
@@ -2203,8 +2203,8 @@
     },
     {
       "path": "docs/product/PRODUCT_SCOPE_AND_USER_MODES.md",
-      "size": 23765,
-      "sha256": "b3d1eb463a613904f6af19ad40965d87f9c5315cb607831a76ed865c6e6959fa"
+      "size": 25709,
+      "sha256": "1e81d3eefe0706d3aae59af3eba94af8c91e7239583fd6c56687ed0ccf0848e1"
     },
     {
       "path": "docs/product/README.md",
@@ -2258,8 +2258,8 @@
     },
     {
       "path": "docs/wiki/ARCHITECTURE.md",
-      "size": 2497,
-      "sha256": "983ca3b8f7959c48972089643d0fa0ee7f9e4e757311e3a70306c4d23b308968"
+      "size": 2865,
+      "sha256": "f2809046cbd3a95a42c93c72d3dfabc6d8d9e80c1d2b9bcafcf6199396bbba0c"
     },
     {
       "path": "docs/wiki/CODING_STANDARDS.md",
