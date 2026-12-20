@@ -105,7 +105,7 @@ void main() {
           contextSnapshot: GridRosterProvenanceSectionContext(
             contextId: 'section-context-1',
             sourceRevisionFingerprint: 'sha256:source',
-            sourceRegionIdentity: 'sheet-10:r0-2:c0-7',
+            sourceRegionIdentity: '[null,null,null,null,null,"sheet-10:r0-2:c0-7",0,2,0,7]',
             dateScopeStart: DateTime.utc(2026, 11, 16),
             dateScopeEnd: DateTime.utc(2026, 12, 15),
             employeeIds: const ['employee-42', 'employee-43'],
