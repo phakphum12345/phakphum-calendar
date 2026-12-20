@@ -128,8 +128,8 @@
     },
     {
       "path": ".github/workflows/diskpath-manifest-evidence.yml",
-      "size": 1849,
-      "sha256": "0a4c900340f8ba7a49e87336d88336461dee8403b4ea724b865f84c55521e317"
+      "size": 1985,
+      "sha256": "cc7f6d60c5df60c36014d916430c7afa6c05dbffb32082f10acbe814d1837408"
     },
     {
       "path": ".github/workflows/final-gate.yml",
