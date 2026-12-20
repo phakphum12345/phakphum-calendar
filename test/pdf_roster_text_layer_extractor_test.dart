@@ -1,9 +1,35 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:pdfrx/pdfrx.dart';
+import 'package:phakphum_calendar/features/excel_import/data/pdf_roster_page_character_counter.dart';
 import 'package:phakphum_calendar/features/excel_import/data/pdf_roster_text_layer_extractor.dart';
 
 void main() {
+  test('rejects an oversized native character count before structured extraction', () async {
+    final pdf = pw.Document()
+      ..addPage(
+        pw.Page(
+          build: (context) => pw.Text('small fixture'),
+        ),
+      );
+    final counter = _FixedCharacterCounter(11);
+    final extractor = PdfrxPdfRosterTextLayerExtractor(
+      maxCharactersPerPage: 10,
+      characterCounter: counter,
+    );
+
+    final result = await extractor.extract(
+      Uint8List.fromList(await pdf.save()),
+      sourceName: 'oversized-text-layer.pdf',
+    );
+
+    expect(counter.calls, 1);
+    expect(result.pageAt(0)?.failure, contains('character limit'));
+    expect(result.pageAt(0)?.fragments, isEmpty);
+  });
+
   test('enforces document byte limit before initializing PDFium', () async {
     const extractor = PdfrxPdfRosterTextLayerExtractor(
       maxDocumentBytes: 4,
@@ -16,4 +42,18 @@ void main() {
       throwsArgumentError,
     );
   });
+}
+
+
+class _FixedCharacterCounter implements PdfRosterPageCharacterCounter {
+  _FixedCharacterCounter(this.count);
+
+  final int count;
+  int calls = 0;
+
+  @override
+  Future<int> countCharacters(PdfDocument document, int pageIndex) async {
+    calls++;
+    return count;
+  }
 }
