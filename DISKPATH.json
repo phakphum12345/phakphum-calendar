@@ -573,8 +573,8 @@
     },
     {
       "path": "backend/app/Http/Controllers/Api/V1/ConfigurationDocumentController.php",
-      "size": 10466,
-      "sha256": "837ffa125548d5b0dbd640921cd5aa3d3fe85328ebb91d41e693d58f25353c18"
+      "size": 11496,
+      "sha256": "ae0bea7cc461b7df2740a8ab9365683b9e29919f350b403b6e857e53799aa372"
     },
     {
       "path": "backend/app/Http/Controllers/Api/V1/DocumentationBackupController.php",
@@ -1253,8 +1253,8 @@
     },
     {
       "path": "backend/tests/Feature/ConfigurationDocumentApiTest.php",
-      "size": 6201,
-      "sha256": "7a5062a7105d63324be926bffa9b9f212df6a876c4a1170dc9de10a4f26c4475"
+      "size": 9283,
+      "sha256": "ddfd27f844e0d0a750823d398ef75bcddb384001faa6e3a6f6992094de63c84a"
     },
     {
       "path": "backend/tests/Feature/DocumentationBackupApiTest.php",
@@ -2643,8 +2643,8 @@
     },
     {
       "path": "lib/core/di/app_dependencies.dart",
-      "size": 46684,
-      "sha256": "e005151c3f638ebf91582d307f9610863be2380a77fa31be016b66449b0a8377"
+      "size": 47055,
+      "sha256": "f45cab05cfe25a8aa5c116abef620b9782b920db1667abfa4bfcce15d02215d4"
     },
     {
       "path": "lib/core/google/account_bound_google_client_factory.dart",
@@ -3998,8 +3998,8 @@
     },
     {
       "path": "lib/features/schedule/data/shared_preferences_schedule_repository.dart",
-      "size": 21512,
-      "sha256": "440baef7ea302566bcbfee6b7e862ea7177da554415e9cddef4ae43ee6fbd581"
+      "size": 21683,
+      "sha256": "381a3fc9723f424f61ede32a07071e855706cd7461e712092381e229b9d511da"
     },
     {
       "path": "lib/features/schedule/domain/department.dart",
@@ -4603,8 +4603,8 @@
     },
     {
       "path": "lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart",
-      "size": 182886,
-      "sha256": "9e454765b0adc0bcbb11090d8bd35b6862e1e27b411fb4a0fdf47bc2cbf7a56f"
+      "size": 183280,
+      "sha256": "d46520178f6763d9616f97449209d24d09dbd050664b40ce4485b4b94ec20629"
     },
     {
       "path": "lib/features/shift_parser/presentation/widgets/roster_image_cell_bounds_editor.dart",
