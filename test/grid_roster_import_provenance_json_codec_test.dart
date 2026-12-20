@@ -475,14 +475,6 @@ void main() {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     final provenance = json['provenance']! as Map<String, Object?>;
     provenance.remove('sourceRevisionId');
-    provenance.remove('regionCandidates');
-    final sections = provenance['sections']! as List<Object?>;
-    final section = sections.single! as Map<String, Object?>;
-    section.remove('sourceRegionId');
-    section.remove('sourceRegionStartRow');
-    section.remove('sourceRegionEndRow');
-    section.remove('sourceRegionStartColumn');
-    section.remove('sourceRegionEndColumn');
     provenance.remove('imageProvenance');
     provenance.remove('sourceObservations');
     final assignments = provenance['assignments']! as List<Object?>;
@@ -499,6 +491,27 @@ void main() {
     expect(decoded.assignments.first.sourceLocationKind, isNull);
     expect(decoded.assignments.first.ocrCellMapping, isNull);
   });
+
+  test(
+    'fails closed when an isolated legacy section has no source-region identity',
+    () {
+      final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+      final provenance = json['provenance']! as Map<String, Object?>;
+      provenance.remove('regionCandidates');
+      final sections = provenance['sections']! as List<Object?>;
+      final section = sections.single! as Map<String, Object?>;
+      section.remove('sourceRegionId');
+      section.remove('sourceRegionStartRow');
+      section.remove('sourceRegionEndRow');
+      section.remove('sourceRegionStartColumn');
+      section.remove('sourceRegionEndColumn');
+
+      expect(
+        () => codec.decode(jsonEncode(json)),
+        throwsFormatException,
+      );
+    },
+  );
 
   test('rejects accepted section bounds that do not match a source candidate', () {
     final original = fixture();
