@@ -12,6 +12,7 @@ class GridRosterOcrLayoutReview {
   GridRosterOcrLayoutReview({
     required this.sourceFingerprint,
     required this.coordinateSpace,
+    this.sourceAssetId,
     required this.orientation,
     required this.dateHeaderIndex,
     required this.employeeHeaderIndex,
@@ -26,6 +27,7 @@ class GridRosterOcrLayoutReview {
        sourceObservationIds = List.unmodifiable(sourceObservationIds) {
     _requireText(sourceFingerprint, 'sourceFingerprint');
     _requireText(coordinateSpace, 'coordinateSpace');
+    if (sourceAssetId != null) _requireText(sourceAssetId!, 'sourceAssetId');
     _requireText(reviewerId, 'reviewerId');
     for (final entry in <String, List<int>>{
       'dateHeaderIndices': this.dateHeaderIndices,
@@ -50,6 +52,8 @@ class GridRosterOcrLayoutReview {
 
   final String sourceFingerprint;
   final String coordinateSpace;
+  /// One exact XLSX media-anchor occurrence; null for PDF/standalone images.
+  final String? sourceAssetId;
   final GridRosterOcrLayoutOrientation orientation;
   /// Row index when datesAcrossColumns; column index when datesDownRows.
   final int dateHeaderIndex;
@@ -84,6 +88,7 @@ class GridRosterOcrCellMapping {
     required this.sourceAssignmentId,
     required this.sourceFingerprint,
     required this.coordinateSpace,
+    this.sourceAssetId,
     List<String>? dateObservationIds,
     List<String>? employeeObservationIds,
     List<String>? shiftObservationIds,
@@ -113,6 +118,7 @@ class GridRosterOcrCellMapping {
     }.entries) {
       _requireText(entry.value, entry.key);
     }
+    if (sourceAssetId != null) _requireText(sourceAssetId!, 'sourceAssetId');
     for (final role in <String, List<String>>{
       'dateObservationIds': this.dateObservationIds,
       'employeeObservationIds': this.employeeObservationIds,
@@ -139,6 +145,8 @@ class GridRosterOcrCellMapping {
   final String sourceAssignmentId;
   final String sourceFingerprint;
   final String coordinateSpace;
+  /// Exact XLSX media-anchor occurrence used by every mapped observation.
+  final String? sourceAssetId;
   final List<String> dateObservationIds;
   final List<String> employeeObservationIds;
   final List<String> shiftObservationIds;
@@ -547,6 +555,7 @@ class GridRosterImportProvenance {
              bounds: observation.bounds,
              confidence: observation.confidence,
              pageIndex: observation.pageIndex,
+             sourceAssetId: observation.sourceAssetId,
              coordinateSpace: observation.coordinateSpace,
              textRedacted: true,
            ),
