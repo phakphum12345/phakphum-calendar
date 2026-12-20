@@ -63,6 +63,59 @@ class DocumentationBackupApiTest extends TestCase
         $this->assertSame(hash_hmac('sha256', $this->canonicalJson($payload), (string) config('app.key')), $manifest['payload_hmac']);
     }
 
+    public function test_restore_preview_reports_changes_without_writing_and_can_be_applied_after_confirmation(): void
+    {
+        $this->signIn('alice-token');
+        $folder = $this->postJson('/api/v1/documentation/folders', [
+            'name' => 'preview',
+            'idempotency_key' => 'preview-folder-create',
+        ], $this->auth('alice-token'))->assertCreated()->json('data');
+        $document = $this->postJson('/api/v1/documentation', [
+            'title' => 'Preview guide',
+            'filename' => 'preview.md',
+            'folder_path' => 'preview',
+            'content' => '# Preview guide',
+        ], $this->auth('alice-token'))->assertCreated()->json('data');
+        $backup = $this->getJson('/api/v1/documentation/backup/export', $this->auth('alice-token'))
+            ->assertOk()->json('data');
+
+        DB::table('documentation_audit_events')->delete();
+        DB::table('documentation_folder_audit_events')->delete();
+        DB::table('documentation_revisions')->delete();
+        DB::table('documentation_documents')->delete();
+        DB::table('documentation_folders')->delete();
+
+        $preview = $this->postJson('/api/v1/documentation/backup/preview', [
+            'manifest' => $backup['manifest'],
+            'payload' => $backup['payload'],
+            'idempotency_key' => 'preview-run-1',
+        ], $this->auth('alice-token'))->assertOk()->json('data');
+
+        $this->assertSame('preview', $preview['status']);
+        $this->assertSame(1, $preview['counts']['inserted']['folders']);
+        $this->assertSame(1, $preview['counts']['inserted']['documents']);
+        $this->assertSame(1, $preview['counts']['inserted']['revisions']);
+        $this->assertSame(0, $preview['counts']['skipped']['folders']);
+        $this->assertSame(0, $preview['counts']['skipped']['documents']);
+        $this->assertSame(0, $preview['counts']['skipped']['revisions']);
+        $this->assertDatabaseCount('documentation_folders', 0);
+        $this->assertDatabaseCount('documentation_documents', 0);
+        $this->assertDatabaseCount('documentation_revisions', 0);
+        $this->assertDatabaseCount('documentation_audit_events', 0);
+        $this->assertDatabaseCount('documentation_folder_audit_events', 0);
+        $this->assertDatabaseCount('documentation_backup_restore_runs', 0);
+
+        $this->postJson('/api/v1/documentation/backup/restore', [
+            'manifest' => $backup['manifest'],
+            'payload' => $backup['payload'],
+            'idempotency_key' => 'restore-after-preview',
+        ], $this->auth('alice-token'))->assertOk()->assertJsonPath('data.status', 'restored');
+
+        $this->assertDatabaseHas('documentation_folders', ['id' => $folder['id']]);
+        $this->assertDatabaseHas('documentation_documents', ['id' => $document['id']]);
+        $this->assertDatabaseCount('documentation_backup_restore_runs', 1);
+    }
+
     public function test_restore_merges_missing_records_and_replays_idempotently_without_overwriting(): void
     {
         $this->signIn('alice-token');
@@ -213,6 +266,12 @@ class DocumentationBackupApiTest extends TestCase
             'content' => '# Changed after backup',
             'idempotency_key' => 'change-after-backup',
         ], $this->auth('alice-token'))->assertOk()->json('data');
+        $this->postJson('/api/v1/documentation/backup/preview', [
+            'manifest' => $backup['manifest'],
+            'payload' => $backup['payload'],
+            'idempotency_key' => 'conflicting-preview',
+        ], $this->auth('alice-token'))->assertConflict()
+            ->assertJsonPath('error.code', 'documentation_backup_restore_conflict');
         $this->postJson('/api/v1/documentation/backup/restore', [
             'manifest' => $backup['manifest'],
             'payload' => $backup['payload'],

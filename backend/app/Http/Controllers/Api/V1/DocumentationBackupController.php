@@ -142,15 +142,24 @@ class DocumentationBackupController extends Controller
         ]);
     }
 
+    public function preview(Request $request): JsonResponse
+    {
+        $request->merge(['preview' => true]);
+
+        return $this->restore($request);
+    }
+
     public function restore(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'manifest' => ['required', 'array'],
             'payload' => ['required', 'array'],
             'idempotency_key' => ['required', 'string', 'min:1', 'max:128'],
+            'preview' => ['sometimes', 'boolean'],
         ]);
         $manifest = $validated['manifest'];
         $payload = $validated['payload'];
+        $preview = (bool) ($validated['preview'] ?? false);
         if (($manifest['format'] ?? null) !== 'phakphum.documentation.backup'
             || (int) ($manifest['schema_version'] ?? 0) !== 1) {
 
@@ -218,29 +227,53 @@ class DocumentationBackupController extends Controller
             return $this->invalid('documentation_backup_size_mismatch', 'The backup payload size does not match its manifest.');
         }
 
-        $result = DB::transaction(function () use ($request, $scope, $validated, $payload, $payloadHash): array {
+        $result = DB::transaction(function () use ($request, $scope, $validated, $payload, $payloadHash, $preview): array {
             $this->lockScope($scope);
             $this->scope($request, true, $scope['scope'], $scope['organization_id']);
-            $existingRun = DB::table('documentation_backup_restore_runs')
-                ->where('scope_owner_key', $scope['key'])
-                ->where('idempotency_key', $validated['idempotency_key'])
-                ->first();
-            if ($existingRun !== null) {
-                if (hash_equals($existingRun->payload_sha256, $payloadHash) === false) {
+            if ($preview === false) {
+                $existingRun = DB::table('documentation_backup_restore_runs')
+                    ->where('scope_owner_key', $scope['key'])
+                    ->where('idempotency_key', $validated['idempotency_key'])
+                    ->first();
+                if ($existingRun !== null) {
+                    if (hash_equals($existingRun->payload_sha256, $payloadHash) === false) {
 
-                    return ['status' => 'idempotency_conflict'];
+                        return ['status' => 'idempotency_conflict'];
+                    }
+
+                    return [
+                        'status' => 'replayed',
+                        'counts' => json_decode($existingRun->imported_counts, true) ?: [],
+                    ];
                 }
-
-                return [
-                    'status' => 'replayed',
-                    'counts' => json_decode($existingRun->imported_counts, true) ?: [],
-                ];
             }
 
             $conflicts = $this->findRestoreConflicts($scope, $payload);
             if ($conflicts !== []) {
 
                 return ['status' => 'conflict', 'conflicts' => array_slice($conflicts, 0, 50)];
+            }
+
+            if ($preview) {
+                $planned = [];
+                $skipped = [];
+                foreach (self::COLUMNS as $collection => $columns) {
+                    $table = match ($collection) {
+                        'folders' => 'documentation_folders',
+                        'documents' => 'documentation_documents',
+                        'revisions' => 'documentation_revisions',
+                        'document_audit_events' => 'documentation_audit_events',
+                        'folder_audit_events' => 'documentation_folder_audit_events',
+                    };
+                    $missing = $this->missingRows($table, 'id', $payload[$collection], $columns);
+                    $planned[$collection] = count($missing);
+                    $skipped[$collection] = count($payload[$collection]) - count($missing);
+                }
+
+                return [
+                    'status' => 'preview',
+                    'counts' => ['inserted' => $planned, 'skipped' => $skipped],
+                ];
             }
 
             $inserted = [];

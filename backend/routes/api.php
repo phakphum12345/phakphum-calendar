@@ -42,6 +42,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/roster-analysis/images', [RosterAnalysisController::class, 'inspectImage'])
             ->name('api.v1.roster-analysis.images.inspect');
         Route::get('/documentation/backup/export', [DocumentationBackupController::class, 'export'])->name('api.v1.documentation.backup.export');
+        Route::post('/documentation/backup/preview', [DocumentationBackupController::class, 'preview'])->name('api.v1.documentation.backup.preview');
         Route::post('/documentation/backup/restore', [DocumentationBackupController::class, 'restore'])->name('api.v1.documentation.backup.restore');
         Route::get('/documentation/folders', [DocumentationFolderController::class, 'index'])->name('api.v1.documentation.folders.index');
         Route::get('/documentation/tree', [DocumentationFolderController::class, 'tree'])->name('api.v1.documentation.tree');
