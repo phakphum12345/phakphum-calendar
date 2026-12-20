@@ -24,7 +24,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 
 - Manifest scope: `git-tracked-regular-files`
 - Tracked files: `1374`
-- Excluded paths: `DISKPATH.json`, `DISKPATH.md`
+- Excluded paths: ``DISKPATH.json`, `DISKPATH.md``
 
 ## Repository Paths
 
@@ -1187,19 +1187,24 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/google_sheets_grid_roster_adapter_test.dart` | 7296 | `4b3fd1b805a6411d9da7630ef9219c8d05b563476d075a63bae5ffa618e1b59f` |
 | `test/google_sheets_import_data_source_test.dart` | 9255 | `92034f1852cc24b119145efe005af8b0eaf0718b6dd771937e303580579e26e6` |
 | `test/google_sheets_import_widgets_test.dart` | 1811 | `4329dc80f095d87aea760c56fea196710f5a11bcd06753d434e567c9001a7319` |
-| `test/grid_roster_bundle_journal_test.dart` | 16848 | `14f0df6515aa49e816cf834ef1d55c15aa65f5619fe5ae64c321224869e490d9` |
+| `test/grid_roster_bundle_journal_test.dart` | 17130 | `0bd03c193b75de4ae81782bf573c03f05bc0475e99f4f89464d80e621283da04` |
 | `test/grid_roster_canonical_converter_test.dart` | 56412 | `d76e89109ee5829146c50b91a505b4ba5a508bae9dbb9d6aa115811fe0e6addc` |
 | `test/grid_roster_employee_identity_resolver_test.dart` | 7556 | `8ae42ba585d447fcf14aa004f9f4083dd89c46538002ffef44b01a04e88be6e3` |
 | `test/grid_roster_import_provenance_json_codec_test.dart` | 42788 | `c38096dff3444a0b99331066fe813b6f79a6e5fc8e498919f5f66cd5c6050466` |
 | `test/grid_roster_import_workflow_test.dart` | 70437 | `328df887b3b91a5f143871eee6267b75aa7cf08d5481c45fa5e083ba06baf89f` |
-| `test/grid_roster_merged_cell_provenance_test.dart` | 2588 | `53c8821ca3f1263e6c146b94d2508b3c78f3aea8514263ba3f3bba7a1701d4e9` |
+| `test/grid_roster_merged_cell_provenance_test.dart` | 2594 | `8f764b8f0847f872405e8c0f04fe18025741c88e2fb94033a61625e00eb2f71f` |
+| `test/grid_roster_ocr_cell_mapping_journal_test.dart` | 10593 | `bc19da67c43b8b31a3521afd620b1cba26806436220b1d6dfa24a4d3c94efe57` |
+| `test/grid_roster_ocr_cell_mapping_test.dart` | 4047 | `9e8933bf46cd1a20c3d80bccf30742ce2f51ce407778a2807f1fcacc2b062746` |
+| `test/grid_roster_ocr_evidence_invalidator_test.dart` | 6437 | `2da73927f80c6da32139fcd015cb7ce635b24cba4d083d95dda5a6434a9c8ccf` |
+| `test/grid_roster_ocr_text_input_adapter_test.dart` | 3777 | `57e53c8deac8da2021b5e809d9dfffe8a313ab1a78d296fb413861b8561db1f9` |
+| `test/grid_roster_python_evidence_adapter_test.dart` | 3283 | `b1ec0d200e1329e08cabb2b0c23cfe855045c359fccdf2d078e1f5b7f2d1b978` |
 | `test/grid_roster_ocr_cell_mapping_journal_test.dart` | 10593 | `bc19da67c43b8b31a3521afd620b1cba26806436220b1d6dfa24a4d3c94efe57` |
 | `test/grid_roster_ocr_cell_mapping_test.dart` | 4047 | `9e8933bf46cd1a20c3d80bccf30742ce2f51ce407778a2807f1fcacc2b062746` |
 | `test/grid_roster_ocr_evidence_invalidator_test.dart` | 6437 | `2da73927f80c6da32139fcd015cb7ce635b24cba4d083d95dda5a6434a9c8ccf` |
 | `test/grid_roster_ocr_text_input_adapter_test.dart` | 3777 | `57e53c8deac8da2021b5e809d9dfffe8a313ab1a78d296fb413861b8561db1f9` |
 | `test/grid_roster_python_evidence_adapter_test.dart` | 3283 | `b1ec0d200e1329e08cabb2b0c23cfe855045c359fccdf2d078e1f5b7f2d1b978` |
 | `test/grid_roster_recovery_assessment_test.dart` | 10126 | `dbac2fa2d0e6e24943db04b85eec4bd1503d464ff8b733989d24e11e1c2822b9` |
-| `test/grid_roster_review_page_test.dart` | 104027 | `8cd9607cf2ba96e9bc52d0ba6a0ffdd62fda8c5f7a78091a06fd74cadca499bb` |
+| `test/grid_roster_review_page_test.dart` | 105761 | `9767529d236725c2d0047f1e751f1581c97551aca8e100b30d82552df4aa2156` |
 | `test/grid_roster_review_session_test.dart` | 22883 | `b68a5851d976b642f71892cab37ce125313b516c08ffab7b01dd21bbafd80f0c` |
 | `test/grid_roster_workbook_scanner_test.dart` | 46506 | `a4ba8625ea27876868fd5f109ce1eeda67bf777dac2d50442b33b227943a52c8` |
 | `test/guest_grid_roster_preparation_service_test.dart` | 6485 | `314d04c11c2ef73da3bec3b3e58a134324e60913efe67f2e92dd2669e79c9267` |
