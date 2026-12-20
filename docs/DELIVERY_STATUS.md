@@ -1,15 +1,22 @@
 # Delivery Status
 
-## Current live checkpoint — 2026-12-20 02:07 ICT
+## Current live checkpoint — 2026-12-20 (reconciled against exact GitHub heads)
 
-- Verified production `main` HEAD: `b92ab5b560084744cbeb32390e77e4e3695e7d14` (PR #449 squash merge). PR #451 was merged earlier at `d95f149432b60c7289b6899eca0f70ea645ad08d`.
-- PR #449 exact-head configured CI passed before merge. Its post-merge workflows are still queued/in progress; latest poll showed Final Gate and Windows in progress and the remaining post-merge platform/security/runtime/web checks queued. Do not mark post-merge verification complete until all required workflows settle.
-- PR #450 fix commit `e5933ddb9c80cf0d93609a921281693671b5733e` corrects the widget test's scroll/hit-test setup after exact-head CI showed the picker button was outside the test surface. New exact-head CI is running. Previous-head failures are superseded and must not be attributed to the new head.
-- PR #415 is still open and stale (base `7a44a9dd832d7e4df31335c5828e47e23bccb3b6`, head `c41a01f05ff6fad0efcbe7d5150de4c2d24f4e22`, mergeability false). The 29-file diff includes a coordinated dependency migration. Keep held; extract and validate PDF-only functionality separately from the Archive/XML/Excel package migration.
-- RI-02 remains partially implemented, not product-accepted. Outstanding: real source-derived XLSX media fixtures, reviewer semantic cell mapping, real Web/iOS OCR acceptance, resource/performance measurements and end-to-end journal read-back.
-- External acceptance remains unverified: original roster files through the installed app, live Google Calendar OAuth write/read-back, deployed Laravel/database tenancy, actual push delivery, signed clean-device installation and deployed-SHA verification.
+- Verified production main HEAD: a8c251568290c183034c7c1a794517ac6d876818 (PR #453 merge).
+- Merged and verified on main: #451 (d95f149432b60c7289b6899eca0f70ea645ad08d), #449 (b92ab5b560084744cbeb32390e77e4e3695e7d14), #452 (348a0eedee8c1d0bea708eaedea3abc866d9e15f) and #453 (a8c251568290c183034c7c1a794517ac6d876818).
+- The first complete post-merge workflow set for exact main SHA a8c251568290c183034c7c1a794517ac6d876818 succeeded across Windows, Linux, Android, iOS, macOS, Web deployment, Format, Dependency Security, Auto Detect CI, Cross-platform Runtime and Final Gate. A later duplicate Runtime run was cancelled and duplicate Security/Auto Detect runs were re-queued; do not conflate those with the successful complete set.
+- PR #450 exact head 41116829bfe9d6a383d4abbdd3d35a89f64b2c0b: current guest-import test fixture is now a supported Grid layout. Previous head ab2871a failed because the test's generic Date/Shift/Employee table produced no Grid assignment, so the Review page never opened. Fresh exact-head platform/runtime/format/security/gate checks are queued or pending; no merge.
+- PR #456 exact head 43fbe5e06b36208c58dee42b5e5ddab05784f2ca: persists section context snapshots into provenance and journal, maintains legacy schema-one decoding, and rejects stale source/date/employee/template context. Added a regression rejecting an included context-isolated assignment without an explicit date. Fresh exact-head CI is queued/pending; no merge.
+- PR #458 exact head edfff705406e232b5357222fcb4b90d10e86093e: page-scoped PDFium text extraction with OCR fallback, bounded input/pages/text/fragments and a Linux PDFium integration test. Platform, runtime, format, security, DISKPATH and gate workflows were queued at last poll; no merge or installed-app acceptance.
+- PR #454 exact head 86d11172359a7b94c1219ee431bbefde4e292195: Windows/Linux/Web/Android/Security succeeded, but PR Gate remained in progress and Runtime/Auto Detect queued. No merge until all required checks pass.
+- PR #455 docs refresh current reconciliation-branch head is updated in this checkpoint. No workflow runs had surfaced for the new docs SHA at the last poll; empty/unknown status is not PASS.
+- PR #415 was closed unmerged as superseded by #458; continue only from the current-main replacement, not the old dependency-heavy branch.
+- New acceptance issue #459 under #420 tracks rotation/CropBox/MediaBox geometry comparison against actual raster output, plus Thai/mixed pages, safe OCR fallback, journal lineage and resource measurements.
+- New Issue #460 under #422 tracks extension of the Schedule/tombstone-only backup manifest to employees, personal template revisions, settings, clinic/location and pay evidence. Cross-device/cloud restore depends on #421/#424/#425 ownership and backend contracts.
+- Product acceptance remains distinct from CI: installed Web/iOS/desktop import, live Calendar account read/write, production Laravel/database tenancy, real push receipt, signed clean-device install and deployed-SHA verification are not claimed here.
 
-> Earlier dated delivery checkpoints below are historical. Use this checkpoint and `REMAINING_WORK_INDEX.md` for current status.
+> Earlier dated delivery checkpoints below are historical. Use this verified checkpoint and the Master Work Index for current status.
+
 
 ## Current live checkpoint — 2026-12-19
 
