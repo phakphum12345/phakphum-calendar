@@ -426,3 +426,297 @@ The 2026-12-02 reconciliation register contains 224 Markdown/MDX paths. The foll
 The standalone HTML guide is outside the original Markdown/MDX register scope and requires content review: `docs/google-workspace-setup.html`. `web/index.html` is the Flutter web app shell, not documentation; review it under frontend shell/platform acceptance rather than the documentation register.
 
 This delta is path inventory only. It does not claim that all 236 Markdown/MDX bodies, two HTML documents, or every legacy status snapshot have been reconciled. The current eight-document governance/import reconciliation PR addresses selected high-impact contradictions; row-by-row review remains open.
+
+
+## 11. Current live inventory delta — 2026-12-20
+
+- Exact inventory baseline: `main@2a180fdcba957d58e95b34b90ed77d40387836c3`.
+- Recursive Git tree contains **247 Markdown/MDX files**: **188** under `docs/` and **59** outside `docs/`.
+- This supersedes prior count snapshots (207, 221 and 236) for current-tree counting only. Those dated snapshots remain useful historical evidence and are not rewritten.
+- The complete current path list is recorded below, grouped by first path component. Every entry is path-verified. **Path verification is not body review**: this addendum does not claim every document is authoritative, current, non-duplicative, or reconciled with implementation/tests.
+- Initial content disposition for this fresh delta is `PENDING_CONTENT_AUDIT`. Existing authority candidates in this document remain provisional until the DOC-02 conflict review confirms ownership and DOC-03 links requirements to source/tests/CI/acceptance.
+- Immediate audit order: (a) live status and master trackers; (b) product requirements and domain rules; (c) architecture/data/API/security contracts; (d) import/parser and OCR provenance; (e) Schedule/Calendar/transactions/pay; (f) notification/AI/UX; (g) deployment/operations/release; (h) historical snapshots, ADR duplication and navigation links.
+- Current implementation checkpoint: PR #469 merged at `2a180fdcba957d58e95b34b90ed77d40387836c3`; PR #464 has new test/manifest fixes but no fresh exact-head CI yet. Open acceptance issues: #358, #417, #418, #419, #420, #421, #422, #423, #424, #425, #426, #427, #448, #457, #459, #460, #461.
+
+### .ai (8)
+
+- `.ai/memory/architecture.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `.ai/memory/business_rules.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `.ai/memory/decisions.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `.ai/memory/hospital_profile.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `.ai/prompts/create_feature.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `.ai/prompts/fix_bug.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `.ai/prompts/review.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `.ai/templates/adr_template.md` — path inventoried; body-level reconciliation status unchanged/pending.
+
+### .codex (5)
+
+- `.codex/coding_rules.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `.codex/domain.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `.codex/project.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `.codex/prompts.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `.codex/roadmap.md` — path inventoried; body-level reconciliation status unchanged/pending.
+
+### .github (1)
+
+- `.github/workflows/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+
+### (root) (30)
+
+- `AI_GUIDE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `ARCHITECTURE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `BUSINESS_RULES.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `CHANGELOG.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `CODE_STYLE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `CONTRIBUTING.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `DATA_MODEL.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `DISKPATH.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `DOCUMENTATION_INDEX.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `IMPLEMENTATION_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `MASTER_PLAN.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `PROJECT_CONSTITUTION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `PROJECT_RULES.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `REQUIREMENTS_TRACEABILITY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `ROADMAP.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `SDD.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `SECURITY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `SPRINT_1_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `SPRINT_2_1_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `SPRINT_2_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `SPRINT_3_1_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `SPRINT_3_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `SPRINT_4_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `SPRINT_5_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `SPRINT_6_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `TESTING.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `VERSION_2_0_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `VERSION_3_0_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `VERSION_4_0_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+
+### backend (5)
+
+- `backend/API_DOCUMENTATION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `backend/BACKEND_EVOLUTION_BLUEPRINT.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `backend/DATABASE_SCHEMA.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `backend/PRODUCTION_DEPLOYMENT.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `backend/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+
+### docs (188)
+
+- `docs/AI_ASSISTANT_END_TO_END_COMPLETION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/AI_PROVIDER_RESEARCH_FOUNDATION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/AI_ROSTER_ANALYZER_LOGIC_TH.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/AI_SUPPORT_CHAT.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/API_AND_INTEGRATION_CONTRACTS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/API_FOUNDATION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/APP_WIDE_UX_REDESIGN.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/CALENDAR_PREVIEW_AND_SYNC.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/CI_AUTO_DETECTION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/COMPARISON_FOUNDATION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/COMPLETION_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/CONFIGURATION_CFG04_SHIFT_ROSTER_BACKEND.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/CONFIGURATION_CFG05_EMPLOYEE_DIRECTORY_BACKEND.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/DELIVERY_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/DOCUMENTATION_MASTER_INDEX.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/DURABLE_HISTORY_AND_RESUME.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/END_TO_END_ACCEPTANCE_MATRIX.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/END_TO_END_COMPLETION_AUDIT_2026-11-23.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/END_TO_END_COMPLETION_PLAN_2026-11-24.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/END_TO_END_COMPLETION_PLAN_2026-11-25.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/END_TO_END_REPOSITORY_AUDIT.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/END_TO_END_SYNC_COMPLETION_PLAN_2026-11-26.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/END_TO_END_WORKFLOW.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/GOOGLE_SETUP.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/GRID_IMPORT_RECOVERY_AND_CONCURRENCY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/GRID_IMPORT_REVIEW_WORKFLOW.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/HYBRID_ROSTER_AI.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/IMPLEMENTATION_BOUNDARY_AUDIT_2026-11-24.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/IMPLEMENTATION_EVIDENCE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/INSTALLATION_AND_USER_GUIDE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/INSTALLATION_RELEASE_READINESS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/INTEGRATION_STATUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/MASTER_EXECUTION_ROADMAP_2026-11-28.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/MODULE_CATALOG.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/NEW_APP_STRUCTURE_TH.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/NOTIFICATION_OUTBOX.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ORGANIZATION_MEMBER_MANAGEMENT.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/PARSER_FOUNDATION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/PLATFORM_SUPPORT.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/PROJECT_AUDIT.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/PR_DELIVERY_TRACKER_2026-11-24.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/PR_DELIVERY_TRACKER_2026-11-25.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/PUBLIC_GOOGLE_AUTH_READINESS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/REAL_ROSTER_PROFILE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/REMAINING_WORK_INDEX.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/REPOSITORY_AUDIT.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/RESEARCH_OS_CALENDAR_BRIDGE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/RI-02_NATIVE_SOURCE_FIDELITY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/RI-03_CONTEXT_SEMANTICS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/RI-04_REVIEW_UX.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ROSTER_DATE_FIRST_GENERATION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ROSTER_IMPORT_CONTEXT_INTELLIGENCE_SPEC.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ROSTER_KNOWLEDGE_BASE_ARCHITECTURE_TH.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ROSTER_PARSER_RELIABILITY_SPEC.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ROSTER_PHASE_0_SOURCE_AUDIT.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ROSTER_PROVENANCE_AND_RECONCILIATION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ROSTER_SHIFT_TRANSACTIONS_AND_TIMELINE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ROSTER_VERTICAL_LAYOUT_IMPLEMENTATION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/SCE_3_0_DELIVERY_ROADMAP.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/SCE_3_0_IMPLEMENTATION_MAP.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/SCE_3_0_SYSTEM_DESIGN.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/SCHEDULE_GENERATION_APPROVAL.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/SCHEDULE_GENERATION_REVIEW_AND_COMMIT.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/SCHEDULE_PERSISTENCE_WRITER_INVENTORY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/SHIFT_PAY_RULES.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/SHIFT_PAY_THREE_MODES_AND_PUBLIC_AUTH.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/SHIFT_PAY_THREE_MODES_IMPLEMENTATION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/SHIFT_TRANSACTION_CALENDAR_SYNC_E2E.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/SMART_ROSTER_ANALYZE_GENERATOR.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/SYNC_RELIABILITY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/SYNTHETIC_ROSTER_TEST_CORPUS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/TESTING_AND_RELEASE_ACCEPTANCE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/UNIVERSAL_GENERATOR_SPEC.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/UNIVERSAL_ROSTER_INTELLIGENCE_MASTER_PLAN.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/USER_CONFIGURABLE_PLATFORM_SPEC.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/WEB_PUSH_NOTIFICATIONS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0001-project-structure.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0002-state-management.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0003-local-storage.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0004-calendar-sync.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0005-google-authentication.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0006-drive-file-selection.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0007-sheet-normalization.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0008-comparison-before-sync.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0009-managed-calendar-events.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0010-sync-reliability.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0011-durable-history-storage.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0012-text-first-roster-comparison.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0012-timeline-persistence-and-drive-backup.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0013-block-on-unknown-shift-time.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0013-shift-transactions.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0014-multi-source-multi-period-review.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0015-timeline-persistence-and-drive-backup.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ADR-0016-shift-transactions.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/CONDITIONAL_SCHEDULE_PERSISTENCE_AND_JOURNAL_DISCOVERY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/adr/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ai-assistant/AI_ASSISTANT_CAPABILITY_MATRIX.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ai-assistant/AI_PRIVACY_AND_TOOL_GOVERNANCE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ai-assistant/AI_PROVIDER_AND_BACKEND_CONTRACT.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ai-assistant/AI_RESEARCH_AND_REPORTS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ai-assistant/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/api/DOCUMENTATION_LIBRARY_API_V1.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/architecture/MODULE_BOUNDARIES_AND_DEPENDENCY_RULES.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/architecture/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/architecture/RUNTIME_AND_DEPLOYMENT_TOPOLOGY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/architecture/SYSTEM_CONTEXT_AND_BOUNDED_CONTEXTS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/ci/SELF_HOSTED_WINDOWS_RUNNER.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/data/DATA_MODEL_AND_MIGRATION_POLICY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/data/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/domain/DOMAIN_RULES_AND_LIFECYCLES.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/domain/SHIFT_TRANSACTION_LIFECYCLE_MATRIX_2026-11-30.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/engineering/CHANGE_DELIVERY_PROTOCOL.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/engineering/CI_AND_QUALITY_POLICY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/engineering/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/flexible-workforce/ACCEPTANCE_TESTS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/flexible-workforce/ARCHITECTURE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/flexible-workforce/DATA_MODEL.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/flexible-workforce/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/flexible-workforce/REQUIREMENTS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/flexible-workforce/ROADMAP.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/flexible-workforce/TRACEABILITY_MATRIX.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/google/GOOGLE_FUNCTION_ACCEPTANCE_MATRIX.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/governance/BRANCH_INVENTORY_2026-12-04.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-10.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/governance/DOCUMENT_CONTROL_AND_STATUS_POLICY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/governance/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/identity/PUBLIC_AUTHENTICATION_AND_ACCOUNT_LIFECYCLE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/identity/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/operations/PRODUCTION_ACCEPTANCE_RUNBOOK.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/operations/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/operations/ZERO_COST_OPERATIONS_AND_OBSERVABILITY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/platform/INSTALLATION_AND_RELEASE_MATRIX.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/platform/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/product/ADAPTIVE_FULL_SCREEN_WORKSPACE_ACCEPTANCE_MATRIX.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/product/ADAPTIVE_FULL_SCREEN_WORKSPACE_SPEC.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/product/PRODUCT_SCOPE_AND_USER_MODES.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/product/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/product/USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/project/LIVE_PROJECT_STATUS_2026-11-28.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/project/REMAINING_ACCEPTANCE_2026-11-28.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/protocols/INTEGRATION_PROTOCOLS_AND_STATE_MACHINES.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/quality/END_TO_END_TEST_STRATEGY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/quality/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/security/SAFE_MARKDOWN_RENDERER.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/universal-generator-calendar-adapter.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/wiki/ARCHITECTURE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/wiki/CODING_STANDARDS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/wiki/CONTRIBUTING.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/wiki/PLUGIN_SDK_V3.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/wiki/PUBLIC_API_V3.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/wiki/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/wiki/RELEASE_PROCESS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/wiki/RULE_ENGINE_SPEC.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/wiki/SECURITY_AND_PRIVACY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/wiki/TESTING_GUIDE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/wiki/VERSION_3_ARCHITECTURE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/wiki/v2/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/workforce/ASSIGNMENT_CALCULATION_AND_MONTHLY_STATEMENT.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/workforce/AUTHORITATIVE_TIMEZONE_CONFIGURATION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/workforce/CALENDAR_EVENT_IDENTITY_AND_VERIFICATION.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/workforce/CENTRAL_SHIFT_CODE_REGISTRY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/workforce/CROPPED_IMAGE_ROSTER_IMPORT.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/workforce/EMPLOYMENT_AND_COMPENSATION_MODEL.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/workforce/MONTHLY_STATEMENT_API.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/workforce/PERSONAL_SHIFT_PAY_ESTIMATES.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/workforce/PERSONAL_SHIFT_PAY_STATEMENTS.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/workforce/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/workforce/RULE_CONFLICT_AND_PRECEDENCE_POLICY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/workforce/SHIFT_PAY_CALCULATION_HISTORY.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `docs/workforce/SHIFT_PAY_LIFECYCLE.md` — path inventoried; body-level reconciliation status unchanged/pending.
+
+### integration_test (1)
+
+- `integration_test/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+
+### ios (1)
+
+- `ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+
+### lib (5)
+
+- `lib/features/dashboard/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `lib/features/employees/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `lib/features/google_drive/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `lib/features/shift_exchange/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+- `lib/features/shift_templates/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+
+### scripts (1)
+
+- `scripts/runtime/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+
+### services (1)
+
+- `services/roster_analyzer/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
+
+### tool (1)
+
+- `tool/schedule_cas_spike/README.md` — path inventoried; body-level reconciliation status unchanged/pending.
