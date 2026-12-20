@@ -493,11 +493,14 @@ void main() {
             attempt++) {
           await tester.pump(const Duration(milliseconds: 50));
         }
+        final snackBars = tester
+            .widgetList<SnackBar>(find.byType(SnackBar))
+            .map((item) => (item.content as Text).data)
+            .join(' | ');
         expect(
           target,
           findsAtLeastNWidgets(1),
-          reason: 'Expected guest import flow to reach $target. '
-              'SnackBars=${tester.widgetList<SnackBar>(find.byType(SnackBar)).map((item) => (item.content as Text).data).join(' | ')}',
+          reason: 'Expected guest import flow to reach $target. SnackBars=$snackBars',
         );
       }
 
@@ -550,7 +553,8 @@ void main() {
       ) async {
         expect(reviewPage.contextSnapshot.session.assignments, hasLength(1));
         expect(reviewPage.defaultEmployeeId, isNotNull);
-        final source = reviewPage.contextSnapshot.session.assignments.single.source;
+        final source =
+            reviewPage.contextSnapshot.session.assignments.single.source;
         final sourceAssignmentId = GridRosterCanonicalConverter.assignmentId(
           reviewPage.contextSnapshot.session.sourceFingerprint,
           source,
@@ -611,7 +615,8 @@ void main() {
       }
 
       final firstReview = await openGuestReview();
-      final firstFingerprint = firstReview.contextSnapshot.session.sourceFingerprint;
+      final firstFingerprint =
+          firstReview.contextSnapshot.session.sourceFingerprint;
       await confirmOneAssignment(firstReview);
       await tester.ensureVisible(find.text('ยืนยันรายการที่เลือกและบันทึก'));
       await tester.tap(find.text('ยืนยันรายการที่เลือกและบันทึก'));
@@ -644,7 +649,8 @@ void main() {
       await tester.tap(find.text('ยืนยันรายการที่เลือกและบันทึก'));
       await pumpUntilVisible(find.textContaining('Assignment collision on'));
       expect(find.byType(GridRosterReviewPage), findsOneWidget);
-      final unchangedScheduleResult = await dependencies.guestGridScheduleRepository
+      final unchangedScheduleResult = await dependencies
+          .guestGridScheduleRepository
           .findById('imported');
       final unchangedSchedule = unchangedScheduleResult.fold(
         onSuccess: (value) => value,
@@ -684,7 +690,8 @@ void main() {
       await pumpUntilVisible(find.text('บันทึกตารางเวรจาก Grid แล้ว'));
       await tester.pumpAndSettle();
 
-      final changedScheduleResult = await dependencies.guestGridScheduleRepository
+      final changedScheduleResult = await dependencies
+          .guestGridScheduleRepository
           .findById('imported');
       final changedSchedule = changedScheduleResult.fold(
         onSuccess: (value) => value,
