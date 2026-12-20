@@ -942,7 +942,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_parser/domain/thai_roster_period_parser.dart` | 9995 | `c7b02a4b0a33fd30f6e59c79165fd229949e74bea3b5ddf154b016824b90c423` |
 | `lib/features/shift_parser/infrastructure/backend_roster_template_catalog_repository.dart` | 20298 | `5ea70122df54a08dab494b305e7101592ba0ae8874095a0d4b93d9506231c4fb` |
 | `lib/features/shift_parser/infrastructure/shared_preferences_roster_template_catalog_repository.dart` | 3200 | `07a556c5359b68681b2cfbfb090f57efe12729a4e3c088ed4ec30438e48d8243` |
-| `lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart` | 189948 | `af1a3218b2f03ebec390e7abdbaa53289724b49865ccae401c73193a64d0e6ff` |
+| `lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart` | 190107 | `6d8d31b2f637228d15289416352e554ebd3245840c7d83497c911af96335d030` |
 | `lib/features/shift_parser/presentation/widgets/roster_image_cell_bounds_editor.dart` | 5697 | `1c3974b78789a3930cd14622ef36d5ab55f3ee3bf3fed3a4c592c6e9e88e2e97` |
 | `lib/features/shift_pay/application/shift_pay_work_confirmation_evidence_mapper.dart` | 2992 | `cd2b1b039f06b0893b265a817f2da79314203ac894fd9f01323261a8375cb01b` |
 | `lib/features/shift_pay/infrastructure/shift_pay_backend_configuration.dart` | 704 | `6cd93904c44a9cd3f05df12378d5e03111cbbf7c811d926fda4992df86823dc5` |
