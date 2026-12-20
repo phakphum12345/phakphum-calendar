@@ -1,4 +1,4 @@
-> **Historical AI-assistant readiness contract — prepared 2026-11-24.** Its NOT READY finding and acceptance criteria are a dated assessment; revalidate current provider wiring, permissions, tests and installed-app behavior before using it as current readiness status. Current project status is in [Master Work Index](REMAINING_WORK_INDEX.md) and [Delivery Status](DELIVERY_STATUS.md).
+> **Historical readiness assessment — prepared 2026-11-24.** The NOT READY finding is a dated status, not a current verdict. Preserve the acceptance criteria as a requirements reference, but revalidate provider wiring, permissions, tests and installed-app behavior against current evidence before stating readiness. Current project status is in [Master Work Index](REMAINING_WORK_INDEX.md) and [Delivery Status](DELIVERY_STATUS.md).
 
 # AI Assistant — End-to-End Real-World Readiness
 
