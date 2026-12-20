@@ -313,7 +313,12 @@ class XlsxWorkbookMetadataReader {
           'Encrypted XLSX ZIP entries are not supported by the bounded reader.',
         );
       }
-      if (localFlags != centralFlags ||
+      // OOXML permits general-purpose bit 3 (data descriptor) to differ
+      // between the local header and central directory. Archive 4.4.0 emitted
+      // exactly that legacy shape; all other general-purpose flags must match.
+      const dataDescriptorFlag = 0x0008;
+      if ((localFlags & ~dataDescriptorFlag) !=
+              (centralFlags & ~dataDescriptorFlag) ||
           localCompressionMethod != centralCompressionMethod) {
         throw const FormatException(
           'XLSX ZIP local and central entry metadata do not match.',
