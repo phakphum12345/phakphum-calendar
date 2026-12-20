@@ -55,7 +55,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `.github/workflows/diskpath-maintainer-refresh.yml` | 1747 | `8446f33e87dccb54fd3f1ca34bd64ea2e8eae2aa76294b101c7abf49ce0e332f` |
 | `.github/workflows/diskpath-manifest-evidence.yml` | 1849 | `0a4c900340f8ba7a49e87336d88336461dee8403b4ea724b865f84c55521e317` |
 | `.github/workflows/final-gate.yml` | 20648 | `a6a35fdec9a7f79a98be6d79cf809539604e0711de3145662efd657f01447657` |
-| `.github/workflows/flutter-lockfile-refresh.yml` | 3056 | `6d0bcf70b511a02918bea6829ea68075dbe89deba6f0dcf3ce366437dd68884f` |
+| `.github/workflows/flutter-lockfile-refresh.yml` | 3809 | `f9a678cb706e572144c10af6489aa932a6bf4712302640dd63b128f01c12984d` |
 | `.github/workflows/generate-diskpath-md.yml` | 1274 | `be0882feacd3c13314b538938cb6c7f3f0215bf01a705e405fde29921280d1a8` |
 | `.github/workflows/ios-evidence-gate.yml` | 4292 | `582e2a652a2cf36d63fd8bd275cb939e64fd534d6e7c970497aa372268d0275f` |
 | `.github/workflows/ios.yml` | 8290 | `2946cf7f80c881053cd0666051f12131ff016a0d286b42d96305733b46a30d57` |
@@ -505,7 +505,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/workforce/SHIFT_PAY_CALCULATION_HISTORY.md` | 3526 | `99df2c1a28a3fb9e58709ce415dfdeab81d384911dec358aef2e9dc6e17f2b59` |
 | `docs/workforce/SHIFT_PAY_LIFECYCLE.md` | 10102 | `ac477af1328f4815ef5a1f42eb02c2f2a491b6f3b30d40b225700721c24ef12c` |
 | `integration_test/README.md` | 994 | `e8bf04ceb203d38d429b1879e33c7928d9e7e54886a443c02cede0acd5349b8f` |
-| `integration_test/pdf_roster_text_layer_integration_test.dart` | 6677 | `27e3808e96ab428fb7cc53b3d51125f837aaa8e9d5a340b19aaa358de1e737a8` |
+| `integration_test/pdf_roster_text_layer_integration_test.dart` | 6677 | `0cdfebef2830a0a625b53e0e9888bfe4e19e4d4e8a8f59f5aa5699bcd6740fff` |
 | `ios/.gitignore` | 569 | `37380775aeb2499662b7aca80f4ac4c95ae827c3ba2bfa179aa3e9af4812c623` |
 | `ios/Flutter/AppFrameworkInfo.plist` | 720 | `da12038f9b2688a8a26160fea2609fa8fcb11421448c109f09c0f573efe7698d` |
 | `ios/Flutter/Debug.xcconfig` | 30 | `a82d7765b37116ee4821d2cd1d65942febf8032353757ffb0826eabde785b4a6` |
@@ -1084,7 +1084,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `packages/ios_vision_ocr/ios/ios_vision_ocr.podspec` | 629 | `d7b0668f16f20a373e9a1dbbb527becbaf425c986d5b7260e72e528846f61710` |
 | `packages/ios_vision_ocr/lib/ios_vision_ocr.dart` | 1429 | `9c23ab1b840ac03f4ddbaa5b37d4ff125f62651b47c046ab60c03928d0992f97` |
 | `packages/ios_vision_ocr/pubspec.yaml` | 316 | `6bbf90948ffca32b2e9f8de5d01bd3d1351e3f551c6e81b569de37adba53a166` |
-| `pubspec.lock` | 32747 | `ec44cc4a3e0514e01f5741211bb33be7c719ebc3baaebcfa02a10d1613826e19` |
+| `pubspec.lock` | 32750 | `37260008e947541207996e855076705e130b98a3c6a3614cbc9dff65352d3ca5` |
 | `pubspec.yaml` | 5778 | `a9d64c9b29f9084a261b40d912be77441e3b3d601f2c37fd8a973d321498c5e2` |
 | `schemas/roster-knowledge-entry.schema.json` | 3636 | `88bbff8191f09a5d3074fb30f1538266d193e8f1595ba4871b4c18a0f84ed3ab` |
 | `scripts/ci/detect-change-scope.sh` | 943 | `04d1901549e8a1bfbbec30aad6ee48b2769305c4841422db85b430ad031c625c` |
@@ -1259,7 +1259,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/pdf_page_import_workflow_e2e_test.dart` | 18157 | `1b5e595bfd8a37364321b5034df476fcc70d0952bb391a070f354a9fd5f135eb` |
 | `test/pdf_roster_import_page_test.dart` | 10128 | `00c4f18abc61d23d2f4d528b75f9f4900177cef16a11dec0281f7645befd70a2` |
 | `test/pdf_roster_page_rasterizer_test.dart` | 3760 | `45bb177948726232f9b110e964372f319d92f76af0d9fe3add38cfe6889ee29f` |
-| `test/pdf_roster_text_layer_extractor_test.dart` | 2439 | `4ebf78a54f073a0810a185d1b9289a69710b44e1e21d9a4b644e373d66a2189b` |
+| `test/pdf_roster_text_layer_extractor_test.dart` | 2439 | `325436a261ba4fd71bf5dbc67e4a73a3889a9b815979a966311b39b2aa9d4434` |
 | `test/plugin_registry_test.dart` | 1487 | `02d16914879b047c97f0d1c0d9929cc4ae4a3551ab3fde79d6361b8ff0853f29` |
 | `test/radiology_roster_structure_test.dart` | 4209 | `e526b10d9c6039756439032c4062739886780b735aeea99beff9e04119e1d843` |
 | `test/research_os_calendar_bridge_contract_test.dart` | 1320 | `5096b1ac7c532d9722e364a71a10caf9c3e0f00a2d8b2d3bea027a9dda88f284` |
@@ -1375,7 +1375,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/web_push_subscription_client_test.dart` | 15544 | `9ad72809414a2c72be91fb51d02d4424e3184732ff578b9657f16130e7e9552f` |
 | `test/widget_test.dart` | 25615 | `ab4ac4478a8297c91561b7262c6ac728ae353f0402785fa4c6c545031ffb9248` |
 | `test/workspace_layout_breakpoints_test.dart` | 1591 | `6e59999c5e2b9784950681ac32aec5481ea7f635185074d087a6aeb03ca79042` |
-| `test/xlsx_drawing_anchor_metadata_test.dart` | 29210 | `04b8909660ed50ed95a5524c7c3fec265df509f36193384e81c95cb51ff7d0d4` |
+| `test/xlsx_drawing_anchor_metadata_test.dart` | 29208 | `4f5353e857710f7dadcb85bf4312a0676412db1e10dcd9dd8c02b0f20da6ff87` |
 | `test/xlsx_embedded_media_ocr_service_test.dart` | 6280 | `bcde773ba11177da61c1ebcf45cd76fe526976d56485f6af061d854710b16263` |
 | `tool/schedule_cas_spike/README.md` | 3915 | `9d29a7bcdb953b51d7f3ec1afb4bd9be45db92f7250804eb94ada3a53d441fc9` |
 | `tool/schedule_cas_spike/lib/conditional_schedule_store.dart` | 7821 | `be5a88bfe322ae844d9212bf104ffdad623a34418757c8a27dfbd2a93c83aabe` |

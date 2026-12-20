@@ -138,8 +138,8 @@
     },
     {
       "path": ".github/workflows/flutter-lockfile-refresh.yml",
-      "size": 3056,
-      "sha256": "6d0bcf70b511a02918bea6829ea68075dbe89deba6f0dcf3ce366437dd68884f"
+      "size": 3809,
+      "sha256": "f9a678cb706e572144c10af6489aa932a6bf4712302640dd63b128f01c12984d"
     },
     {
       "path": ".github/workflows/generate-diskpath-md.yml",
@@ -2389,7 +2389,7 @@
     {
       "path": "integration_test/pdf_roster_text_layer_integration_test.dart",
       "size": 6677,
-      "sha256": "27e3808e96ab428fb7cc53b3d51125f837aaa8e9d5a340b19aaa358de1e737a8"
+      "sha256": "0cdfebef2830a0a625b53e0e9888bfe4e19e4d4e8a8f59f5aa5699bcd6740fff"
     },
     {
       "path": "ios/.gitignore",
@@ -5283,8 +5283,8 @@
     },
     {
       "path": "pubspec.lock",
-      "size": 32747,
-      "sha256": "ec44cc4a3e0514e01f5741211bb33be7c719ebc3baaebcfa02a10d1613826e19"
+      "size": 32750,
+      "sha256": "37260008e947541207996e855076705e130b98a3c6a3614cbc9dff65352d3ca5"
     },
     {
       "path": "pubspec.yaml",
@@ -6159,7 +6159,7 @@
     {
       "path": "test/pdf_roster_text_layer_extractor_test.dart",
       "size": 2439,
-      "sha256": "4ebf78a54f073a0810a185d1b9289a69710b44e1e21d9a4b644e373d66a2189b"
+      "sha256": "325436a261ba4fd71bf5dbc67e4a73a3889a9b815979a966311b39b2aa9d4434"
     },
     {
       "path": "test/plugin_registry_test.dart",
@@ -6738,8 +6738,8 @@
     },
     {
       "path": "test/xlsx_drawing_anchor_metadata_test.dart",
-      "size": 29210,
-      "sha256": "04b8909660ed50ed95a5524c7c3fec265df509f36193384e81c95cb51ff7d0d4"
+      "size": 29208,
+      "sha256": "4f5353e857710f7dadcb85bf4312a0676412db1e10dcd9dd8c02b0f20da6ff87"
     },
     {
       "path": "test/xlsx_embedded_media_ocr_service_test.dart",
