@@ -5798,8 +5798,8 @@
     },
     {
       "path": "test/grid_roster_bundle_journal_test.dart",
-      "size": 16848,
-      "sha256": "14f0df6515aa49e816cf834ef1d55c15aa65f5619fe5ae64c321224869e490d9"
+      "size": 17130,
+      "sha256": "0bd03c193b75de4ae81782bf573c03f05bc0475e99f4f89464d80e621283da04"
     },
     {
       "path": "test/grid_roster_canonical_converter_test.dart",
@@ -5883,8 +5883,8 @@
     },
     {
       "path": "test/grid_roster_review_page_test.dart",
-      "size": 104027,
-      "sha256": "8cd9607cf2ba96e9bc52d0ba6a0ffdd62fda8c5f7a78091a06fd74cadca499bb"
+      "size": 105761,
+      "sha256": "9767529d236725c2d0047f1e751f1581c97551aca8e100b30d82552df4aa2156"
     },
     {
       "path": "test/grid_roster_review_session_test.dart",
