@@ -824,7 +824,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_parser/application/vertical_monthly_roster_section_parser.dart` | 29118 | `5f1d0fe56154d8000bc8fcb63f87a6be5f383a805209de3e2be1e154c319c0e9` |
 | `lib/features/shift_parser/data/backend_grid_roster_import_journal_gateway.dart` | 10606 | `38f6261c6427cfce5ce9b5954423871f525dc9f08869ee8a9a187f84df510866` |
 | `lib/features/shift_parser/data/grid_roster_bundle_journal.dart` | 14695 | `7cc375116e4043fb67deebcf9d54edb5362c6a4bcb23339ac1e8fc107970cf48` |
-| `lib/features/shift_parser/data/grid_roster_import_provenance_json_codec.dart` | 37583 | `f7bf9de4173ce48953fad637ccfe158b3f16c6647fdee68af007457efc502a02` |
+| `lib/features/shift_parser/data/grid_roster_import_provenance_json_codec.dart` | 40623 | `69a9193a2012fc384e83837a4940df35a61c175b8b1ee56f4eca4296330e1bc1` |
 | `lib/features/shift_parser/domain/a1_notation.dart` | 631 | `264700bc1ec9e89932ad9f17dca3811b15595dd8c392f3cd44a5efa8b29d4746` |
 | `lib/features/shift_parser/domain/color_mapping.dart` | 958 | `a2ffc6aac1ba4aee64a1afefebf659328ab4bb579b3459f02330b7e4a0321f36` |
 | `lib/features/shift_parser/domain/grid_roster_import_provenance.dart` | 44234 | `dc5f06190f920f57ad33fae2a34bcf1d00a42f7065cbb85a28966bc90f6a3d78` |
@@ -1046,7 +1046,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/grid_roster_bundle_journal_test.dart` | 7918 | `302a2f0b9b38cf2f02f6ba58d48aa03591f62f13cf771b4356c1d18d8fdd4b36` |
 | `test/grid_roster_canonical_converter_test.dart` | 14623 | `e145b1c2b66c6eefb7fd17da3229344647c0f87dc862a40b9b3f5b6fcb3bcd4a` |
 | `test/grid_roster_employee_identity_resolver_test.dart` | 7556 | `8ae42ba585d447fcf14aa004f9f4083dd89c46538002ffef44b01a04e88be6e3` |
-| `test/grid_roster_import_provenance_json_codec_test.dart` | 41381 | `ed28e6a5ec5597f3a74fbab72552ee92384a4dd9e89608f8fbee9cad93c8133e` |
+| `test/grid_roster_import_provenance_json_codec_test.dart` | 42759 | `eccfff6f5410fcd4ff670091f9eaacba9eca92899463477e85c6f3611b77cd54` |
 | `test/grid_roster_import_workflow_test.dart` | 25372 | `06d038ddce6b01ccf0501b05128ae54258b318c8a06a1ef214cd662e5c3e321c` |
 | `test/grid_roster_merged_cell_provenance_test.dart` | 2588 | `53c8821ca3f1263e6c146b94d2508b3c78f3aea8514263ba3f3bba7a1701d4e9` |
 | `test/grid_roster_recovery_assessment_test.dart` | 10126 | `dbac2fa2d0e6e24943db04b85eec4bd1503d464ff8b733989d24e11e1c2822b9` |
