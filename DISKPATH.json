@@ -574,7 +574,7 @@
     {
       "path": "backend/app/Http/Controllers/Api/V1/ConfigurationDocumentController.php",
       "size": 10466,
-      "sha256": "837ffa125548d5b0dbd640921cd5aa3d3fe85328ebb91d41e693d58f25353c18"
+      "sha256": "52aa49245674dabcb0b97b73610863b481228b4be0244bef9fe1261c08a9a772"
     },
     {
       "path": "backend/app/Http/Controllers/Api/V1/DocumentationBackupController.php",
@@ -1254,7 +1254,7 @@
     {
       "path": "backend/tests/Feature/ConfigurationDocumentApiTest.php",
       "size": 6201,
-      "sha256": "7a5062a7105d63324be926bffa9b9f212df6a876c4a1170dc9de10a4f26c4475"
+      "sha256": "f490df574683f289118082450fa514f3cfab021fdbba14ab31c5af1113de6faf"
     },
     {
       "path": "backend/tests/Feature/DocumentationBackupApiTest.php",
