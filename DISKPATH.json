@@ -4349,7 +4349,7 @@
     {
       "path": "lib/features/shift_parser/application/grid_roster_import_workflow.dart",
       "size": 46390,
-      "sha256": "cdb46cca6528f736cf6beed4d237b079def291c2ade692113646d3a1cf60b66d"
+      "sha256": "cdb46cca6528f736cf6beed4d237b079def291c2ade692113646d3a1cf60b66"
     },
     {
       "path": "lib/features/shift_parser/application/grid_roster_ocr_evidence_invalidator.dart",
@@ -5289,7 +5289,7 @@
     {
       "path": "pubspec.yaml",
       "size": 5778,
-      "sha256": "a9d64c9b29f9084a261b40d912be77441e3b3d601f2c37fd8a973d321498c5e2"
+      "sha256": "a9d64c9b29f9084a261b40d912be77441f2c37fd8a973d321498c5e2"
     },
     {
       "path": "schemas/roster-knowledge-entry.schema.json",
