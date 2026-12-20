@@ -45,9 +45,11 @@ The extractor defaults to:
 A native PDFium character-count preflight now runs before `loadStructuredText`
 creates Dart strings, fragments and per-character geometry. It opens a native
 PDFium text-page handle, calls `FPDFText_CountChars`, and releases both text and
-page handles before structured extraction. Pages exceeding per-page or
-aggregate character limits fail before the large Dart geometry graph is
-created. Web has no FFI surface for `pdfium_flutter`, so it deliberately uses
+page handles before structured extraction. The preflight applies the lower of
+the character and fragment budgets, using the conservative bound that every
+retained fragment must contain at least one character. Pages exceeding the
+per-page or aggregate text/fragment budget fail before the large Dart geometry
+graph is created. Web has no FFI surface for `pdfium_flutter`, so it deliberately uses
 the existing image OCR fallback rather than attempting unbounded text-layer
 extraction. PDFium's own `FPDFText_LoadPage` still prepares its native character
 index before the count is returned; this is not a guarantee that hostile native
