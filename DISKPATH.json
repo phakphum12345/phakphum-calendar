@@ -3418,8 +3418,8 @@
     },
     {
       "path": "lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart",
-      "size": 8172,
-      "sha256": "ead35bbdc86f363638f3ea0fd9549bb397cada4fd7d2eb2eb59fee57653a585a"
+      "size": 9867,
+      "sha256": "2820b7c75030ea241ded5570c55962d34fb246b3b1dfee401dc3babc0a7302fe"
     },
     {
       "path": "lib/features/excel_import/data/spreadsheet_ownership_verifier.dart",
@@ -3428,8 +3428,8 @@
     },
     {
       "path": "lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart",
-      "size": 87046,
-      "sha256": "7f8dd6d8401ddb7493f8449a0095b8efeaf54f79fa3be2d86c8397f1cdc9b893"
+      "size": 87381,
+      "sha256": "a902418a92fcfe44564b980376a8ed3aa43e5a190741c5fa099ec8ee5386fda9"
     },
     {
       "path": "lib/features/excel_import/domain/column_mapping.dart",
@@ -3538,8 +3538,8 @@
     },
     {
       "path": "lib/features/excel_import/presentation/pages/pdf_roster_import_page.dart",
-      "size": 17640,
-      "sha256": "e9216ac97e370ea53096e08c2d18e498cc762fb75351d52ad28eb3b46f270830"
+      "size": 18427,
+      "sha256": "cf6f0c4388f03b3a1f25727efda312dcec24c3ef5f9c424830cf40d50353c99c"
     },
     {
       "path": "lib/features/excel_import/presentation/widgets/column_dropdown.dart",
@@ -5273,8 +5273,8 @@
     },
     {
       "path": "pubspec.yaml",
-      "size": 5676,
-      "sha256": "d46a0d89d4bf3e2a5a1f0c93b8dd5b6d490ef77be1535c183c84a70ecc3673dc"
+      "size": 5767,
+      "sha256": "134753b76af211dbdd6800e12fbd037c9e7251bb1f5104a26f9b59d104ce1ed7"
     },
     {
       "path": "schemas/roster-knowledge-entry.schema.json",
@@ -6133,8 +6133,8 @@
     },
     {
       "path": "test/pdf_roster_import_page_test.dart",
-      "size": 8472,
-      "sha256": "3c1d0f499375b37bf7086ba7dcd9d187a9ccbaab40fbbf8df717ec60c9cdb411"
+      "size": 10128,
+      "sha256": "00c4f18abc61d23d2f4d528b75f9f4900177cef16a11dec0281f7645befd70a2"
     },
     {
       "path": "test/pdf_roster_page_rasterizer_test.dart",
@@ -6723,8 +6723,8 @@
     },
     {
       "path": "test/xlsx_drawing_anchor_metadata_test.dart",
-      "size": 28177,
-      "sha256": "212454857d63a64289878e9d9513b438503611f6e65cd35a3c21379b512f1023"
+      "size": 29210,
+      "sha256": "04b8909660ed50ed95a5524c7c3fec265df509f36193384e81c95cb51ff7d0d4"
     },
     {
       "path": "test/xlsx_embedded_media_ocr_service_test.dart",

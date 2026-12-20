@@ -711,9 +711,9 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/data/excel_reader_service.dart` | 16795 | `2ab6227fae83b1e5deffd2ee135d40a4d6315ed746b795df8f7106854b11d0d1` |
 | `lib/features/excel_import/data/google_sheets_import_data_source.dart` | 4648 | `03c328d2537b60193c25937d954a49c00adc39395c64a5379dab8a621b6bd3cb` |
 | `lib/features/excel_import/data/pdf_roster_page_rasterizer.dart` | 3850 | `bce119d918363438b41702b45a8b0b74cc4a61058ee436c3eedef293c477295a` |
-| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 8172 | `ead35bbdc86f363638f3ea0fd9549bb397cada4fd7d2eb2eb59fee57653a585a` |
+| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 9867 | `2820b7c75030ea241ded5570c55962d34fb246b3b1dfee401dc3babc0a7302fe` |
 | `lib/features/excel_import/data/spreadsheet_ownership_verifier.dart` | 883 | `da7261193fac4bc1b8d6b555d27f75f684a02562d47efd9e6577731fa07fac0f` |
-| `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 87046 | `7f8dd6d8401ddb7493f8449a0095b8efeaf54f79fa3be2d86c8397f1cdc9b893` |
+| `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 87381 | `a902418a92fcfe44564b980376a8ed3aa43e5a190741c5fa099ec8ee5386fda9` |
 | `lib/features/excel_import/domain/column_mapping.dart` | 2759 | `60f6b1a490866acdbd980e6d60c7042ae57de3d2d73f71ea9fd2b083842fed9a` |
 | `lib/features/excel_import/domain/excel_cell.dart` | 772 | `092d85f3b54ca40021978e0d0d5be857850add6f3deace7a14fee81e50411f1a` |
 | `lib/features/excel_import/domain/excel_row.dart` | 283 | `c98f2f9c94dcd2e201173bffb204a91d55e3966a4e2b7b02f31cc50aec69aed6` |
@@ -735,7 +735,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/presentation/pages/cropped_image_roster_import_page.dart` | 25297 | `938c3f033b7011e36418a652ed21ce88035e217572008a5b9f896df17ea4f6d7` |
 | `lib/features/excel_import/presentation/pages/import_excel_page.dart` | 62293 | `a316aa8b549e26dbbcd65beff0b2871aa3b30237fc53755e3a7c2f6c73378da9` |
 | `lib/features/excel_import/presentation/pages/import_summary_page.dart` | 33722 | `115e3ac9e63b76f279e0b637f15a254a9a980fe747be56742d509f3778b28fc9` |
-| `lib/features/excel_import/presentation/pages/pdf_roster_import_page.dart` | 17640 | `e9216ac97e370ea53096e08c2d18e498cc762fb75351d52ad28eb3b46f270830` |
+| `lib/features/excel_import/presentation/pages/pdf_roster_import_page.dart` | 18427 | `cf6f0c4388f03b3a1f25727efda312dcec24c3ef5f9c424830cf40d50353c99c` |
 | `lib/features/excel_import/presentation/widgets/column_dropdown.dart` | 1163 | `5b0f1c5e908aa8f648534f1b1c7be266d9e7fb3e3a31e54a508ee0c8efaeebd1` |
 | `lib/features/excel_import/presentation/widgets/duplicate_warning_card.dart` | 938 | `a89801a1a28aa6e262077230dc3f7602032d864d57ffd4f95925d2c8e4f37413` |
 | `lib/features/excel_import/presentation/widgets/empty_import_view.dart` | 1326 | `38e043abdcc80faae14e3865eb1810852cd57c1aef369dc0c23f3969dfd2aa45` |
@@ -1082,7 +1082,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `packages/ios_vision_ocr/lib/ios_vision_ocr.dart` | 1429 | `9c23ab1b840ac03f4ddbaa5b37d4ff125f62651b47c046ab60c03928d0992f97` |
 | `packages/ios_vision_ocr/pubspec.yaml` | 316 | `6bbf90948ffca32b2e9f8de5d01bd3d1351e3f551c6e81b569de37adba53a166` |
 | `pubspec.lock` | 32749 | `4090423d944e6d2b6eb67a0fcdea86a48404520d1ac9da6fae7e87a6357b3ed7` |
-| `pubspec.yaml` | 5676 | `d46a0d89d4bf3e2a5a1f0c93b8dd5b6d490ef77be1535c183c84a70ecc3673dc` |
+| `pubspec.yaml` | 5767 | `134753b76af211dbdd6800e12fbd037c9e7251bb1f5104a26f9b59d104ce1ed7` |
 | `schemas/roster-knowledge-entry.schema.json` | 3636 | `88bbff8191f09a5d3074fb30f1538266d193e8f1595ba4871b4c18a0f84ed3ab` |
 | `scripts/ci/detect-change-scope.sh` | 943 | `04d1901549e8a1bfbbec30aad6ee48b2769305c4841422db85b430ad031c625c` |
 | `scripts/ci/run-flutter-pdfium-retry.sh` | 1208 | `b225ebcfc0d6c070fcdba835c5f83cd0ee1050167229a030f677d8cfe27048a3` |
@@ -1254,7 +1254,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/organization_membership_panel_test.dart` | 18942 | `95f975e97b539a168a60c70bdada4403dfe1838d27ff1b0f22b31bed810018df` |
 | `test/organization_roster_template_catalog_ui_test.dart` | 8690 | `3bc4a3a8d968ba1e728388cdf643357241096ccdc0013db67f5bc6cf3ee30907` |
 | `test/pdf_page_import_workflow_e2e_test.dart` | 18157 | `1b5e595bfd8a37364321b5034df476fcc70d0952bb391a070f354a9fd5f135eb` |
-| `test/pdf_roster_import_page_test.dart` | 8472 | `3c1d0f499375b37bf7086ba7dcd9d187a9ccbaab40fbbf8df717ec60c9cdb411` |
+| `test/pdf_roster_import_page_test.dart` | 10128 | `00c4f18abc61d23d2f4d528b75f9f4900177cef16a11dec0281f7645befd70a2` |
 | `test/pdf_roster_page_rasterizer_test.dart` | 3760 | `45bb177948726232f9b110e964372f319d92f76af0d9fe3add38cfe6889ee29f` |
 | `test/pdf_roster_text_layer_extractor_test.dart` | 539 | `b7142cde47df6a7295a21a4368f55ec2a3e8cbbe994788265723e4783c387cb8` |
 | `test/plugin_registry_test.dart` | 1487 | `02d16914879b047c97f0d1c0d9929cc4ae4a3551ab3fde79d6361b8ff0853f29` |
@@ -1372,7 +1372,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/web_push_subscription_client_test.dart` | 15544 | `9ad72809414a2c72be91fb51d02d4424e3184732ff578b9657f16130e7e9552f` |
 | `test/widget_test.dart` | 25615 | `ab4ac4478a8297c91561b7262c6ac728ae353f0402785fa4c6c545031ffb9248` |
 | `test/workspace_layout_breakpoints_test.dart` | 1591 | `6e59999c5e2b9784950681ac32aec5481ea7f635185074d087a6aeb03ca79042` |
-| `test/xlsx_drawing_anchor_metadata_test.dart` | 28177 | `212454857d63a64289878e9d9513b438503611f6e65cd35a3c21379b512f1023` |
+| `test/xlsx_drawing_anchor_metadata_test.dart` | 29210 | `04b8909660ed50ed95a5524c7c3fec265df509f36193384e81c95cb51ff7d0d4` |
 | `test/xlsx_embedded_media_ocr_service_test.dart` | 6280 | `bcde773ba11177da61c1ebcf45cd76fe526976d56485f6af061d854710b16263` |
 | `tool/schedule_cas_spike/README.md` | 3915 | `9d29a7bcdb953b51d7f3ec1afb4bd9be45db92f7250804eb94ada3a53d441fc9` |
 | `tool/schedule_cas_spike/lib/conditional_schedule_store.dart` | 7821 | `be5a88bfe322ae844d9212bf104ffdad623a34418757c8a27dfbd2a93c83aabe` |
