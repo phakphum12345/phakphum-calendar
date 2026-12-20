@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -197,23 +198,19 @@ void main() {
     },
   );
 
+
   testWidgets(
     'PDFium aligns text pixels for every rotation and offset CropBox',
     (tester) async {
       const mediaWidth = 400.0;
       const mediaHeight = 600.0;
-      const cropLeft = 40.0;
-      const cropBottom = 60.0;
-      const cropRight = 360.0;
-      const cropTop = 540.0;
+      const cropLeft = 40;
+      const cropBottom = 60;
+      const cropRight = 360;
+      const cropTop = 540;
       const cropWidth = cropRight - cropLeft;
       const cropHeight = cropTop - cropBottom;
-      final rotations = [
-        pdf.PdfPageRotation.none,
-        pdf.PdfPageRotation.rotate90,
-        pdf.PdfPageRotation.rotate180,
-        pdf.PdfPageRotation.rotate270,
-      ];
+      const rotations = [0, 90, 180, 270];
       final document = pw.Document();
       for (var pageIndex = 0; pageIndex < rotations.length; pageIndex++) {
         document.addPage(
@@ -234,22 +231,14 @@ void main() {
         );
       }
 
-      // Set page dictionary entries after widget layout so the fixture has a
-      // real non-default CropBox and Rotate entry, not just a landscape
-      // MediaBox with a matching aspect ratio.
-      for (var pageIndex = 0; pageIndex < rotations.length; pageIndex++) {
-        final page = document.document.pdfPageList.pages[pageIndex];
-        page
-          ..rotate = rotations[pageIndex]
-          ..params['CropBox'] = pdf.PdfArray([
-            pdf.PdfNum(cropLeft),
-            pdf.PdfNum(cropBottom),
-            pdf.PdfNum(cropRight),
-            pdf.PdfNum(cropTop),
-          ]);
-      }
-
-      final documentBytes = Uint8List.fromList(await document.save());
+      // Inject actual PDF page dictionary entries after widget layout. This
+      // creates a non-default offset CropBox and /Rotate metadata while
+      // preserving the original 400 × 600 point MediaBox.
+      final documentBytes = _withPageTransforms(
+        Uint8List.fromList(await document.save()),
+        rotations: rotations,
+        cropBox: const [cropLeft, cropBottom, cropRight, cropTop],
+      );
       const extractor = PdfrxPdfRosterTextLayerExtractor();
       const rasterizer = PdfRosterPageRasterizer();
       final result = await extractor.extract(
@@ -264,7 +253,8 @@ void main() {
       expect(result.pages, hasLength(rotations.length));
       expect(rasterPages, hasLength(rotations.length));
       for (var pageIndex = 0; pageIndex < rotations.length; pageIndex++) {
-        final isQuarterTurn = pageIndex.isOdd;
+        final isQuarterTurn = rotations[pageIndex] == 90 ||
+            rotations[pageIndex] == 270;
         final expectedWidth = isQuarterTurn ? cropHeight : cropWidth;
         final expectedHeight = isQuarterTurn ? cropWidth : cropHeight;
         final page = result.pages[pageIndex];
@@ -355,4 +345,41 @@ void main() {
     },
   );
 
+
+}
+
+Uint8List _withPageTransforms(
+  Uint8List source, {
+  required List<int> rotations,
+  required List<int> cropBox,
+}) {
+  if (cropBox.length != 4 ||
+      rotations.any((rotation) => ![0, 90, 180, 270].contains(rotation))) {
+    throw ArgumentError('A four-coordinate CropBox and right-angle rotations are required.');
+  }
+  final sourceText = latin1.decode(source);
+  final pagePattern = RegExp(
+    r'(\\d+\\s+\\d+\\s+obj\\b(?:(?!endobj)[\\s\\S])*?/Type\\s*/Page(?!s)\\b(?:(?!endobj)[\\s\\S])*)(>>\\s*endobj)',
+  );
+  final matches = pagePattern.allMatches(sourceText).toList();
+  if (matches.length != rotations.length) {
+    throw StateError(
+      'Expected ${rotations.length} generated PDF page objects, found ${matches.length}.',
+    );
+  }
+
+  var transformed = sourceText;
+  for (var index = matches.length - 1; index >= 0; index--) {
+    final match = matches[index];
+    final pageDictionary = match.group(1)!;
+    final dictionaryEnd = match.group(2)!;
+    final withoutExistingBoxes = pageDictionary
+        .replaceAll(RegExp(r'\\s*/CropBox\\s*\\[[^\\]]*\\]'), '')
+        .replaceAll(RegExp(r'\\s*/Rotate\\s+-?\\d+'), '');
+    final crop = cropBox.join(' ');
+    final replacement =
+        '$withoutExistingBoxes\\n/CropBox [$crop]\\n/Rotate ${rotations[index]}\\n$dictionaryEnd';
+    transformed = transformed.replaceRange(match.start, match.end, replacement);
+  }
+  return Uint8List.fromList(latin1.encode(transformed));
 }
