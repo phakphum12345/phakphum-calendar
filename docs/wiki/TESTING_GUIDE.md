@@ -1,3 +1,5 @@
+> **Scope:** concise Thai quick-reference. The root [TESTING.md](../../TESTING.md) owns the detailed engineering test policy and validation commands; this page supplements it with project-specific parser examples and merge checklist.
+
 # Testing Guide
 
 ## ชุดตรวจขั้นต่ำก่อน Merge

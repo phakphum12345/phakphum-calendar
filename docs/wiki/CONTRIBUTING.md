@@ -1,3 +1,5 @@
+> **Scope:** concise Thai contributor quick-start. The root [CONTRIBUTING.md](../../CONTRIBUTING.md) owns the full contributor workflow, setup, branch, security and review contract; this page is a short checklist, not a competing policy.
+
 # Contributing Guide
 
 ## Workflow
