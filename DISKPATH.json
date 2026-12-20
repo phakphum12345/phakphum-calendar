@@ -3983,8 +3983,8 @@
     },
     {
       "path": "lib/features/shift_parser/data/grid_roster_import_provenance_json_codec.dart",
-      "size": 37583,
-      "sha256": "f7bf9de4173ce48953fad637ccfe158b3f16c6647fdee68af007457efc502a02"
+      "size": 40623,
+      "sha256": "69a9193a2012fc384e83837a4940df35a61c175b8b1ee56f4eca4296330e1bc1"
     },
     {
       "path": "lib/features/shift_parser/domain/a1_notation.dart",
@@ -5093,8 +5093,8 @@
     },
     {
       "path": "test/grid_roster_import_provenance_json_codec_test.dart",
-      "size": 41381,
-      "sha256": "ed28e6a5ec5597f3a74fbab72552ee92384a4dd9e89608f8fbee9cad93c8133e"
+      "size": 42759,
+      "sha256": "eccfff6f5410fcd4ff670091f9eaacba9eca92899463477e85c6f3611b77cd54"
     },
     {
       "path": "test/grid_roster_import_workflow_test.dart",
