@@ -28,8 +28,8 @@
     },
     {
       "path": ".ai/memory/hospital_profile.md",
-      "size": 267,
-      "sha256": "194bd26c606c73cbe6a8f52009f673c652b55099adabb234e8ae5b22cbce0a86"
+      "size": 598,
+      "sha256": "56d32e812e881380d90d10d723a4777c7de4f88da6bbb47baccbe19661777af4"
     },
     {
       "path": ".ai/prompts/create_feature.md",
@@ -48,8 +48,8 @@
     },
     {
       "path": ".ai/templates/adr_template.md",
-      "size": 111,
-      "sha256": "2ee606c5472384af64c6f707516a13da58e28c9938ce7ffd392ff1f21f652955"
+      "size": 373,
+      "sha256": "6a2292bb4542a9db433a2680cc57749ec488c73bee31004fdf58409c1a297eb7"
     },
     {
       "path": ".codex/coding_rules.md",
@@ -263,8 +263,8 @@
     },
     {
       "path": "DOCUMENTATION_INDEX.md",
-      "size": 13255,
-      "sha256": "9260a033cdfc4b9fa33fbad3dcf6dbaf06c501b263f06f73a463bf709b473c0e"
+      "size": 13272,
+      "sha256": "0b09040f23d14922b3a4a6ea9f73c2ba19cea86c35b685de9872e6ce8e5548bd"
     },
     {
       "path": "IMPLEMENTATION_STATUS.md",
@@ -1949,7 +1949,7 @@
     {
       "path": "docs/adr/README.md",
       "size": 1971,
-      "sha256": "113434a84e0edacbf18f138333d01132769af3ee1781697715f771a1a7b8c262"
+      "sha256": "deb8eb75ec353b930018fa7b3b17cf227dfbdbbaec36207b866175781ea08fa4"
     },
     {
       "path": "docs/ai-assistant/AI_ASSISTANT_CAPABILITY_MATRIX.md",
@@ -2123,8 +2123,8 @@
     },
     {
       "path": "docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md",
-      "size": 77730,
-      "sha256": "33711c57595388c43467b088db15eb5761a5e67fda4c9d29bc06ce1a1023b2ee"
+      "size": 77942,
+      "sha256": "103248cc1ac2dc875c261bb3fa0759f7a236a590680fde9700d1b7c2ae0cefd4"
     },
     {
       "path": "docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md",

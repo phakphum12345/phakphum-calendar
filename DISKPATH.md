@@ -33,11 +33,11 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `.ai/memory/architecture.md` | 480 | `fe6fd98e14bfebfadbdd95a899abe88052983424f10f2f2e393541256ca46c56` |
 | `.ai/memory/business_rules.md` | 725 | `ee3ee713fe41a4ad40cd2e504dbdcd63de7dd36d1fa70646261ad461fda183d4` |
 | `.ai/memory/decisions.md` | 691 | `537540147e749cb77e795fc1aad26b7e3363b4dead5f34b67c69d2a75259199b` |
-| `.ai/memory/hospital_profile.md` | 267 | `194bd26c606c73cbe6a8f52009f673c652b55099adabb234e8ae5b22cbce0a86` |
+| `.ai/memory/hospital_profile.md` | 598 | `56d32e812e881380d90d10d723a4777c7de4f88da6bbb47baccbe19661777af4` |
 | `.ai/prompts/create_feature.md` | 568 | `ddbef05c705b424579c57f49ae1e195ade025712e9ab1acb2501d4233d184f3b` |
 | `.ai/prompts/fix_bug.md` | 525 | `63191bb3d1a37fb53b9475bbe13aaf5419fab3a4f7e1d885edb9fbdb5d484071` |
 | `.ai/prompts/review.md` | 535 | `4ac103bb6de38e57f4c89cd8413b3478c5b54aecc42336317de21ca592c73a6c` |
-| `.ai/templates/adr_template.md` | 111 | `2ee606c5472384af64c6f707516a13da58e28c9938ce7ffd392ff1f21f652955` |
+| `.ai/templates/adr_template.md` | 373 | `6a2292bb4542a9db433a2680cc57749ec488c73bee31004fdf58409c1a297eb7` |
 | `.codex/coding_rules.md` | 5418 | `35e1be147366f79c7e876d1368929eb60e74aba0ce95e65943fe7ce6f01916d6` |
 | `.codex/domain.md` | 4574 | `f4bd00da6c6abf776b092787631cb0d5232de53208676e2196a2a4480f6e01fc` |
 | `.codex/project.md` | 5327 | `41c1bbc8c7658edd5dde46c51d5b152f94195e219b3dfcc99a2e7bdfb5453c6e` |
@@ -80,7 +80,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `CODE_STYLE.md` | 3238 | `876174cecd8d0474f35335a34133d5415c36b676ecf1d146bcd144bd6dee0613` |
 | `CONTRIBUTING.md` | 3267 | `8a62c5ffd0ccca9c39e4b24a0db5e0d463ebb80634a492aa927038f19aa408a0` |
 | `DATA_MODEL.md` | 2166 | `7f9e546e0fa7eba9e03ce035e9b52af02831a04ad57a80269a65a64a4c28e129` |
-| `DOCUMENTATION_INDEX.md` | 13255 | `9260a033cdfc4b9fa33fbad3dcf6dbaf06c501b263f06f73a463bf709b473c0e` |
+| `DOCUMENTATION_INDEX.md` | 13272 | `0b09040f23d14922b3a4a6ea9f73c2ba19cea86c35b685de9872e6ce8e5548bd` |
 | `IMPLEMENTATION_STATUS.md` | 16581 | `c950aacc71f2974da678b660ce8cb79abe22439c33c7dfb88fb46241dbf4ff75` |
 | `LICENSE` | 11358 | `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30` |
 | `MASTER_PLAN.md` | 6493 | `8403a3a66dee5d698a0e4ae37713aa6b24b2cc3aeeef56d66fe984613069dad3` |
@@ -417,7 +417,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/adr/ADR-0016-shift-transactions.md` | 5412 | `7490c58ac0e78353c24460288641295c878bf8ff60f47a836eade8e860c27cd5` |
 | `docs/adr/CONDITIONAL_SCHEDULE_PERSISTENCE_AND_JOURNAL_DISCOVERY.md` | 19750 | `34a7c698e89e1acbd4a08a3de3e4be1276de62ca7af735bdd806e64e18f56b81` |
 | `docs/adr/ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md` | 6937 | `4cff1362ce533cae29b17760f680dee52f0765ccb4f794785413a8afd767f611` |
-| `docs/adr/README.md` | 1971 | `113434a84e0edacbf18f138333d01132769af3ee1781697715f771a1a7b8c262` |
+| `docs/adr/README.md` | 1971 | `deb8eb75ec353b930018fa7b3b17cf227dfbdbbaec36207b866175781ea08fa4` |
 | `docs/ai-assistant/AI_ASSISTANT_CAPABILITY_MATRIX.md` | 1064 | `48a7dbb503650e4a1c08bbb778ca284252e577be6cf2f03b606840452d26f34e` |
 | `docs/ai-assistant/AI_PRIVACY_AND_TOOL_GOVERNANCE.md` | 690 | `310d52b75ed406479b9e16878a93378089f597571013b4e1e029a408d0191d8d` |
 | `docs/ai-assistant/AI_PROVIDER_AND_BACKEND_CONTRACT.md` | 752 | `d6cac57c6891cce72fd8fa3aa08fc55bd7cecd1cc9c3c293aaf2bf0c2ac8d4a9` |
@@ -452,7 +452,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/governance/BRANCH_INVENTORY_2026-12-04.md` | 42975 | `b0d0c33b1361a32eb04fb55644136fdd6d04630332b38359c540eb03466a3590` |
 | `docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md` | 49034 | `17cf717793fffcb4b89821ca1c077218dcf538abc737a8989de264fbbc899b80` |
 | `docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-10.md` | 9053 | `244666e0878443174221a2598da8911d4eccec059d9fc1d977aa7abcf63c6cac` |
-| `docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md` | 77730 | `33711c57595388c43467b088db15eb5761a5e67fda4c9d29bc06ce1a1023b2ee` |
+| `docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md` | 77942 | `103248cc1ac2dc875c261bb3fa0759f7a236a590680fde9700d1b7c2ae0cefd4` |
 | `docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md` | 12089 | `a62dacbd2c7b707d397200814bda1e700be17ef7555d30d6860bfeb903256073` |
 | `docs/governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md` | 24065 | `1c0a7afe08483af919b01e04bec08d8fb0030854a91c30ac9e0bbb2c579a0f72` |
 | `docs/governance/DOCUMENT_CONTROL_AND_STATUS_POLICY.md` | 770 | `a4cae7f89564b7d1bf6956d1beea4f0225770cff73179aff728da3425662d411` |
