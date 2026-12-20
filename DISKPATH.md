@@ -897,7 +897,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_parser/application/google_sheets_grid_roster_adapter.dart` | 7088 | `33016918189441816b3936f4621377cfd96ae15cee5ec5574ec58dae67ae27eb` |
 | `lib/features/shift_parser/application/grid_roster_canonical_converter.dart` | 47591 | `2f173eb9179fd5caf7e81dbc61f2c32e6303c994edb6131f432a885199172009` |
 | `lib/features/shift_parser/application/grid_roster_employee_identity_resolver.dart` | 5436 | `b84f32fdd93e9de32174721e824cec0f8c14002ebc5a77392aaeb7f76c5cc3ca` |
-| `lib/features/shift_parser/application/grid_roster_import_workflow.dart` | 46390 | `cdb46cca6528f736cf6beed4d237b079def291c2ade692113646d3a1cf60b66` |
+| `lib/features/shift_parser/application/grid_roster_import_workflow.dart` | 46390 | `cdb46cca6528f736cf6beed4d237b079def291c2ade692113646d3a1cf60b66d` |
 | `lib/features/shift_parser/application/grid_roster_ocr_evidence_invalidator.dart` | 2802 | `5c9262a438a0ccabdfccd0e1a31030846ed9a6d8fa5ebf6bc27cc6cd396d88f2` |
 | `lib/features/shift_parser/application/grid_roster_review_session.dart` | 10211 | `2bcc2e061e5531aee5e4d1538161d7ba8f9577d9e65a73587a24c2a0d9f09ea8` |
 | `lib/features/shift_parser/application/grid_roster_workbook_scanner.dart` | 15581 | `c724e4d9bb53218ae2efeb3c849f4d1131a61680c7f090b01744799f1824b618` |
@@ -1085,7 +1085,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `packages/ios_vision_ocr/lib/ios_vision_ocr.dart` | 1429 | `9c23ab1b840ac03f4ddbaa5b37d4ff125f62651b47c046ab60c03928d0992f97` |
 | `packages/ios_vision_ocr/pubspec.yaml` | 316 | `6bbf90948ffca32b2e9f8de5d01bd3d1351e3f551c6e81b569de37adba53a166` |
 | `pubspec.lock` | 32752 | `388b720f40853dda80a85ed9f0768ff7432fbd496a67a81247e4e0dfbe1b3cc5` |
-| `pubspec.yaml` | 5778 | `a9d64c9b29f9084a261b40d912be77441f2c37fd8a973d321498c5e2` |
+| `pubspec.yaml` | 5778 | `a9d64c9b29f9084a261b40d912be77441e3b3d601f2c37fd8a973d321498c5e2` |
 | `schemas/roster-knowledge-entry.schema.json` | 3636 | `88bbff8191f09a5d3074fb30f1538266d193e8f1595ba4871b4c18a0f84ed3ab` |
 | `scripts/ci/detect-change-scope.sh` | 943 | `04d1901549e8a1bfbbec30aad6ee48b2769305c4841422db85b430ad031c625c` |
 | `scripts/ci/run-flutter-pdfium-retry.sh` | 1208 | `b225ebcfc0d6c070fcdba835c5f83cd0ee1050167229a030f677d8cfe27048a3` |
