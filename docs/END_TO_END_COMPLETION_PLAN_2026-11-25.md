@@ -1,9 +1,11 @@
+> **Historical planning snapshot — 2026-11-25/27.** This is an engineering plan and source baseline, not current PR/CI or release status. Use [Master Work Index](REMAINING_WORK_INDEX.md) and [Delivery Status](DELIVERY_STATUS.md) for current execution evidence.
+
 # Phakphum Calendar — End-to-End Completion Plan
 
 - Audit date: 2026-11-27
 - Repository: `phakphum12345/phakphum-calendar`
 - Main SHA: `68ef85361c2d08e2970160a36475592010d908f7`
-- Status: current engineering plan; not a release-readiness declaration
+- Status: historical engineering plan snapshot; not the current backlog or a release-readiness declaration
 
 
 ## Live execution checkpoint — 2026-11-27

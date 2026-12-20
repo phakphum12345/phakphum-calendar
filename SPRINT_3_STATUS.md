@@ -1,3 +1,5 @@
+> **Historical delivery snapshot — not live status.** This sprint report records a prior delivery increment. Its "Completed" entries do not establish current feature acceptance, installed-app behavior or production readiness. Use [Master Work Index](docs/REMAINING_WORK_INDEX.md) and [Delivery Status](docs/DELIVERY_STATUS.md) for current work and evidence.
+
 # Sprint 3 Status — Calendar Preview and Sync Foundation
 
 ## Completed

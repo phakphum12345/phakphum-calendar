@@ -1,3 +1,5 @@
+> **Historical synchronization plan — 2026-11-26.** This plan preserves target requirements and dependency reasoning; its baseline SHA and work status are not live. Current implementation/CI evidence is in [Master Work Index](REMAINING_WORK_INDEX.md) and [Delivery Status](DELIVERY_STATUS.md).
+
 # End-to-End Completion Plan — Roster, Calendar Sync and Data Integrity
 
 **Prepared:** 2026-11-26  

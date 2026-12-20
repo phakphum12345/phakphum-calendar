@@ -1,3 +1,5 @@
+> **Historical target roadmap — SCE 3.0.** This document records a planned delivery sequence, not the current public product name, live backlog or proof of completed capabilities. Current source architecture is in [docs/architecture](architecture/README.md); live work and evidence are in [Master Work Index](REMAINING_WORK_INDEX.md) and [Delivery Status](DELIVERY_STATUS.md).
+
 # SCE 3.0 Delivery Roadmap
 
 สถานะ: เอกสารแผนดำเนินงานบน repository; ยังไม่ถือว่า capability ใดเสร็จจนกว่าจะมี implementation, tests และหลักฐาน CI

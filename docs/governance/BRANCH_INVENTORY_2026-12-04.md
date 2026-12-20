@@ -1,3 +1,5 @@
+> **Historical branch inventory — 2026-12-04.** The branch count, refs and recommendations below are a dated snapshot and are not current. Re-query GitHub before acting on any branch. Current task/PR status is in [Master Work Index](../REMAINING_WORK_INDEX.md) and [Delivery Status](../DELIVERY_STATUS.md).
+
 # Branch Inventory and Reconciliation — 2026-12-04
 
 **Repository:** `phakphum12345/phakphum-calendar`  

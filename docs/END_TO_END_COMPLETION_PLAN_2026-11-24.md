@@ -1,6 +1,6 @@
 # Phakphum Calendar — End-to-End Completion Plan
 
-> Historical planning baseline from 2026-11-24. Current implementation and PR status is maintained in [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md) and [PR_DELIVERY_TRACKER_2026-11-25.md](PR_DELIVERY_TRACKER_2026-11-25.md). Do not treat the old SHA below as current.
+> **Historical planning baseline — 2026-11-24.** The SHA, PR list and implementation state below are not current. Use [Master Work Index](REMAINING_WORK_INDEX.md) and [Delivery Status](DELIVERY_STATUS.md) for live work and CI evidence; use [root Documentation Index](../DOCUMENTATION_INDEX.md) for canonical navigation.
 
 - Audit date: 2026-11-24
 - Repository: `phakphum12345/phakphum-calendar`

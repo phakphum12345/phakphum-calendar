@@ -1,3 +1,5 @@
+> **Historical source audit — 2026-11-24.** Static observations below apply to the recorded source ref and do not establish current implementation. Revalidate against current source/tests and use [Master Work Index](REMAINING_WORK_INDEX.md) and [Delivery Status](DELIVERY_STATUS.md) for live status.
+
 # Implementation Boundary Audit — 2026-11-24
 
 **Audit target:** `phakphum12345/phakphum-calendar`  

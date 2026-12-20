@@ -1,3 +1,5 @@
+> **Historical audit snapshot — 2026-11-23.** The SHA, issue/PR state, test inventory and completion findings below apply only to the recorded audit. For live work/CI use [Master Work Index](REMAINING_WORK_INDEX.md) and [Delivery Status](DELIVERY_STATUS.md); for navigation use [root Documentation Index](../DOCUMENTATION_INDEX.md).
+
 # End-to-End Completion Audit — 2026-11-23
 
 Repository: `phakphum12345/phakphum-calendar`  

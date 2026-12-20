@@ -1,3 +1,5 @@
+> **Historical repository audit — 2026-11-22.** The audited SHA, branch/PR inventory, tests and conclusions below are historical. Do not use them as current repository status. Use [Master Work Index](REMAINING_WORK_INDEX.md), [Delivery Status](DELIVERY_STATUS.md) and [root Documentation Index](../DOCUMENTATION_INDEX.md).
+
 # Repository Audit — 2026-11-22
 
 Repository: `phakphum12345/phakphum-calendar`

@@ -1,3 +1,5 @@
+> **Historical product/engineering planning baseline — 2026-11-24.** This document defines target capabilities and requirements, not current implementation status or a release certification. Validate current behavior against source, tests and the active acceptance issues; use [Master Work Index](REMAINING_WORK_INDEX.md) for live dependencies.
+
 # Universal Roster Intelligence Platform — Master Plan
 
 **Document status:** Planning baseline; not an implementation or release certification.  

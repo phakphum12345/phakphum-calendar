@@ -1,5 +1,7 @@
 # End-to-End Repository Audit
 
+> **Historical snapshot — 2026-11-22.** The SHA, PR list, CI results and implementation findings below describe only the recorded audit revision. Do not use them as current status. For current work and delivery evidence, see [Master Work Index](REMAINING_WORK_INDEX.md), [Delivery Status](DELIVERY_STATUS.md) and the root [Documentation Index](../DOCUMENTATION_INDEX.md).
+
 **Repository:** `phakphum12345/phakphum-calendar`  
 **Audit date:** 2026-11-22  
 **Audited main SHA:** `168559498de58a071ac43a81e410227f0f83ec4b`  

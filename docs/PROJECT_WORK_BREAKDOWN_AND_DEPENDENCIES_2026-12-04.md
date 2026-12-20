@@ -1,3 +1,5 @@
+> **Historical dependency-map snapshot — 2026-12-07.** The baseline SHA, PR #359 state, deployment evidence and configuration values below are not current. This document remains a dependency/architecture reference; live issue ownership, PR heads and delivery status are in [Master Work Index](REMAINING_WORK_INDEX.md) and [Delivery Status](DELIVERY_STATUS.md).
+
 # Project Work Breakdown and Dependency Map
 
 **Repository:** `phakphum12345/phakphum-calendar`  
