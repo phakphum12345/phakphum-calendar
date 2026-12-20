@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1378`
+- Tracked files: `1381`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -368,7 +368,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/RI-02_NATIVE_SOURCE_FIDELITY.md` | 4965 | `6460db1a5ff79d0c795f45d04951c9b1e7325b1394e0730a75dece306d95b544` |
 | `docs/RI-03_CONTEXT_SEMANTICS.md` | 5045 | `9a38c40ba14cb0d9cd2f95bad95942ec6d267fd5dbf849753d31ecb235050b49` |
 | `docs/RI-04_REVIEW_UX.md` | 4591 | `63aeb6d82efb135f6f84eaf749dacddcaccab1c0782e31ca586b5e711ee63602` |
-| `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 6854 | `4aa368876faa4974cf8acf61856c8031f5976c0c32e88fd569d0139913a249b9` |
+| `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 7290 | `058181d59f9f4295ba34c7274fbe8ab078427127d8531be7bfe09bacaec77a97` |
 | `docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md` | 39143 | `8322e9eb7a0e69ccd277e89c1e296822e9b22fb274fb9f7db3361cc83bd61785` |
 | `docs/ROSTER_DATE_FIRST_GENERATION.md` | 3528 | `a366ecaa9cb2be68c192b0aa0763648d29b16973a5ed56dcb289340a177e5c48` |
 | `docs/ROSTER_IMPORT_CONTEXT_INTELLIGENCE_SPEC.md` | 48510 | `9af4b70f7a28396e99d7003f29573cc07e1d76f9fe4800080c163c71d8d625f2` |
@@ -710,8 +710,11 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/application/xlsx_embedded_media_ocr_service.dart` | 2708 | `ff11ec2dad050564b9aa902b0c155ed16d19939f8ea4ae8d1f7e58d12638bb43` |
 | `lib/features/excel_import/data/excel_reader_service.dart` | 16795 | `2ab6227fae83b1e5deffd2ee135d40a4d6315ed746b795df8f7106854b11d0d1` |
 | `lib/features/excel_import/data/google_sheets_import_data_source.dart` | 4648 | `03c328d2537b60193c25937d954a49c00adc39395c64a5379dab8a621b6bd3cb` |
+| `lib/features/excel_import/data/pdf_roster_page_character_counter.dart` | 548 | `b5280165df5667444f93822e5ac1b3ebfdc3303d00da1f1afe8c13824058ef92` |
+| `lib/features/excel_import/data/pdf_roster_page_character_counter_native.dart` | 1264 | `c64195363caf6ca6c3550332fdb132d76141e8b3d6d3011d60319a229059df4a` |
+| `lib/features/excel_import/data/pdf_roster_page_character_counter_stub.dart` | 218 | `f6ba2a38483c34e0867c745e28abd668dcffdb7e1112b18ce9fc8ebfb3a04cf3` |
 | `lib/features/excel_import/data/pdf_roster_page_rasterizer.dart` | 5806 | `3395bf57f6a3e7decbe1aa159397dadabc0e43139e63a4ec4b2b993fc89566c0` |
-| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 9288 | `f0729413afb394b097b5590c8df686989c7ed29c6d94655b5736feac0c273f1a` |
+| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 10731 | `6a7c0145415e6d64828268e61b7d73ebf02720c616f63f9e949f3a435912122b` |
 | `lib/features/excel_import/data/spreadsheet_ownership_verifier.dart` | 883 | `da7261193fac4bc1b8d6b555d27f75f684a02562d47efd9e6577731fa07fac0f` |
 | `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 87381 | `a902418a92fcfe44564b980376a8ed3aa43e5a190741c5fa099ec8ee5386fda9` |
 | `lib/features/excel_import/domain/column_mapping.dart` | 2759 | `60f6b1a490866acdbd980e6d60c7042ae57de3d2d73f71ea9fd2b083842fed9a` |
@@ -1082,7 +1085,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `packages/ios_vision_ocr/lib/ios_vision_ocr.dart` | 1429 | `9c23ab1b840ac03f4ddbaa5b37d4ff125f62651b47c046ab60c03928d0992f97` |
 | `packages/ios_vision_ocr/pubspec.yaml` | 316 | `6bbf90948ffca32b2e9f8de5d01bd3d1351e3f551c6e81b569de37adba53a166` |
 | `pubspec.lock` | 32747 | `ec44cc4a3e0514e01f5741211bb33be7c719ebc3baaebcfa02a10d1613826e19` |
-| `pubspec.yaml` | 5766 | `765359be96861fed785f0032ec29f421fc624e7fc2751f7bf2e0b806523f023d` |
+| `pubspec.yaml` | 5778 | `a9d64c9b29f9084a261b40d912be77441e3b3d601f2c37fd8a973d321498c5e2` |
 | `schemas/roster-knowledge-entry.schema.json` | 3636 | `88bbff8191f09a5d3074fb30f1538266d193e8f1595ba4871b4c18a0f84ed3ab` |
 | `scripts/ci/detect-change-scope.sh` | 943 | `04d1901549e8a1bfbbec30aad6ee48b2769305c4841422db85b430ad031c625c` |
 | `scripts/ci/run-flutter-pdfium-retry.sh` | 1208 | `b225ebcfc0d6c070fcdba835c5f83cd0ee1050167229a030f677d8cfe27048a3` |
@@ -1256,7 +1259,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/pdf_page_import_workflow_e2e_test.dart` | 18157 | `1b5e595bfd8a37364321b5034df476fcc70d0952bb391a070f354a9fd5f135eb` |
 | `test/pdf_roster_import_page_test.dart` | 10128 | `00c4f18abc61d23d2f4d528b75f9f4900177cef16a11dec0281f7645befd70a2` |
 | `test/pdf_roster_page_rasterizer_test.dart` | 3760 | `45bb177948726232f9b110e964372f319d92f76af0d9fe3add38cfe6889ee29f` |
-| `test/pdf_roster_text_layer_extractor_test.dart` | 539 | `b7142cde47df6a7295a21a4368f55ec2a3e8cbbe994788265723e4783c387cb8` |
+| `test/pdf_roster_text_layer_extractor_test.dart` | 2439 | `4ebf78a54f073a0810a185d1b9289a69710b44e1e21d9a4b644e373d66a2189b` |
 | `test/plugin_registry_test.dart` | 1487 | `02d16914879b047c97f0d1c0d9929cc4ae4a3551ab3fde79d6361b8ff0853f29` |
 | `test/radiology_roster_structure_test.dart` | 4209 | `e526b10d9c6039756439032c4062739886780b735aeea99beff9e04119e1d843` |
 | `test/research_os_calendar_bridge_contract_test.dart` | 1320 | `5096b1ac7c532d9722e364a71a10caf9c3e0f00a2d8b2d3bea027a9dda88f284` |

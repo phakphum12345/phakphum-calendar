@@ -740,7 +740,7 @@ packages:
     source: hosted
     version: "0.2.5"
   pdfium_flutter:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: pdfium_flutter
       sha256: "0b115c0917aef9cf6bb9c4d47d0efc61d97f44844cd76287c921f997c26cf15d"

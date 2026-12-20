@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1378,
+  "file_count": 1381,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -1703,8 +1703,8 @@
     },
     {
       "path": "docs/RI-05_PDF_TEXT_LAYER_HYBRID.md",
-      "size": 6854,
-      "sha256": "4aa368876faa4974cf8acf61856c8031f5976c0c32e88fd569d0139913a249b9"
+      "size": 7290,
+      "sha256": "058181d59f9f4295ba34c7274fbe8ab078427127d8531be7bfe09bacaec77a97"
     },
     {
       "path": "docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md",
@@ -3412,14 +3412,29 @@
       "sha256": "03c328d2537b60193c25937d954a49c00adc39395c64a5379dab8a621b6bd3cb"
     },
     {
+      "path": "lib/features/excel_import/data/pdf_roster_page_character_counter.dart",
+      "size": 548,
+      "sha256": "b5280165df5667444f93822e5ac1b3ebfdc3303d00da1f1afe8c13824058ef92"
+    },
+    {
+      "path": "lib/features/excel_import/data/pdf_roster_page_character_counter_native.dart",
+      "size": 1264,
+      "sha256": "c64195363caf6ca6c3550332fdb132d76141e8b3d6d3011d60319a229059df4a"
+    },
+    {
+      "path": "lib/features/excel_import/data/pdf_roster_page_character_counter_stub.dart",
+      "size": 218,
+      "sha256": "f6ba2a38483c34e0867c745e28abd668dcffdb7e1112b18ce9fc8ebfb3a04cf3"
+    },
+    {
       "path": "lib/features/excel_import/data/pdf_roster_page_rasterizer.dart",
       "size": 5806,
       "sha256": "3395bf57f6a3e7decbe1aa159397dadabc0e43139e63a4ec4b2b993fc89566c0"
     },
     {
       "path": "lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart",
-      "size": 9288,
-      "sha256": "f0729413afb394b097b5590c8df686989c7ed29c6d94655b5736feac0c273f1a"
+      "size": 10731,
+      "sha256": "6a7c0145415e6d64828268e61b7d73ebf02720c616f63f9e949f3a435912122b"
     },
     {
       "path": "lib/features/excel_import/data/spreadsheet_ownership_verifier.dart",
@@ -5273,8 +5288,8 @@
     },
     {
       "path": "pubspec.yaml",
-      "size": 5766,
-      "sha256": "765359be96861fed785f0032ec29f421fc624e7fc2751f7bf2e0b806523f023d"
+      "size": 5778,
+      "sha256": "a9d64c9b29f9084a261b40d912be77441e3b3d601f2c37fd8a973d321498c5e2"
     },
     {
       "path": "schemas/roster-knowledge-entry.schema.json",
@@ -6143,8 +6158,8 @@
     },
     {
       "path": "test/pdf_roster_text_layer_extractor_test.dart",
-      "size": 539,
-      "sha256": "b7142cde47df6a7295a21a4368f55ec2a3e8cbbe994788265723e4783c387cb8"
+      "size": 2439,
+      "sha256": "4ebf78a54f073a0810a185d1b9289a69710b44e1e21d9a4b644e373d66a2189b"
     },
     {
       "path": "test/plugin_registry_test.dart",
