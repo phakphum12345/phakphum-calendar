@@ -67,7 +67,13 @@ class PdfRosterTextLayerPage {
     required double dpi,
     double tolerancePixels = 1.5,
   }) {
-    if (!hasUsableTextLayer ||
+    // Geometry compatibility is independent from text usability. A page
+    // can have a valid page box but no surviving text fragments; that case
+    // should use OCR without misleading the user about a page-size mismatch.
+    if (!widthPoints.isFinite ||
+        !heightPoints.isFinite ||
+        widthPoints <= 0 ||
+        heightPoints <= 0 ||
         rasterWidth <= 0 ||
         rasterHeight <= 0 ||
         !dpi.isFinite ||
