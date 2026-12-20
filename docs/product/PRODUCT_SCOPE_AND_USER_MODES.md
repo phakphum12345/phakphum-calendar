@@ -1,10 +1,28 @@
 # Product scope and operating modes
 
 - Status: canonical product-scope contract; capability status below is an evidence snapshot, not a release claim.
-- Reviewed: 2026-11-30
-- Repository baseline: `main` `66212a4c0ceeea14f7e2b64d2a2d5b2285b60ac8`
+- Reviewed: 2026-12-20
+- Repository baseline for this identity audit: `main` `885a750755c52f284d15427a8ace277149c0dc5e`
 - Product name used by the current repository README: **Phakphum Calendar** (also titled “Shift Tools — Phakphum Calendar”).
 - Audience: individuals managing personal rosters and organizations coordinating people, schedules, shift transactions and compensation.
+
+## 1.1 Verified naming and platform identity
+
+The names below serve different purposes and must not be treated as interchangeable identifiers:
+
+| Surface | Verified current value | Meaning / change boundary |
+|---|---|---|
+| Canonical public product name | **Phakphum Calendar** | Product name used by this scope contract and the README web-app link. |
+| Repository / README display title | **Shift Tools — Phakphum Calendar** | Descriptive application title; retain unless a separately approved branding change is made. |
+| Dart package | `phakphum_calendar` | Build/package identity; do not rename as a documentation cleanup. |
+| Android namespace and application ID | `com.phakphoum.phakphum_calendar` | Platform package identity; any change requires an explicit migration/release plan. |
+| iOS bundle identifier | `phakphum_calendar` | Platform bundle identity; any change requires an explicit migration/release plan. |
+| iOS display name | `Shift Tools` | Installed-app label, distinct from the canonical public product name. |
+| Web document title / Apple web-app title | `Shift Tools` | Web/browser display labels; distinct from package and OAuth identities. |
+| SCE / Nightingale | Historical/internal labels in older planning and design documents | Retain as historical context; do not present as alternate current public product names without a new product decision. |
+| Laravel `APP_NAME` | Environment-configured, with framework fallback in source | Not a stable product identifier; deployment environment may override it. |
+
+Evidence checked on the recorded baseline: `README.md`, `pubspec.yaml`, `android/app/build.gradle.kts`, `ios/Runner/Info.plist`, `web/index.html`, and `backend/config/app.php`. This audit did not change any package, bundle, web, OAuth or backend identifier. OAuth client IDs and provider-side branding are externally configured and are not inferred from these repository labels.
 
 ## 1. Product mission
 
