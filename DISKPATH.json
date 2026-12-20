@@ -1503,8 +1503,8 @@
     },
     {
       "path": "docs/DELIVERY_STATUS.md",
-      "size": 32079,
-      "sha256": "9abc0d2ed549f1328ee4fd410c9877735b145bab9e0e478e17ae36818230ca1b"
+      "size": 33547,
+      "sha256": "9300201c7d05da6ca362e3a90994ba3d77f14f75e7d32f9b8a44b35a8d51848a"
     },
     {
       "path": "docs/DOCUMENTATION_MASTER_INDEX.md",
@@ -1673,8 +1673,8 @@
     },
     {
       "path": "docs/REMAINING_WORK_INDEX.md",
-      "size": 141209,
-      "sha256": "ca9ead622316ae0d94b538ee3acae41582e76e936a8d3c941bda17a313b426bd"
+      "size": 145169,
+      "sha256": "a837a6f732bf0d13799a61ddf6764d435b61c84601cd16c27ec0aef90e753779"
     },
     {
       "path": "docs/REPOSITORY_AUDIT.md",
@@ -3428,8 +3428,8 @@
     },
     {
       "path": "lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart",
-      "size": 87096,
-      "sha256": "06af258f9295f51f4de883d34658f87cb4e673d521ce22db4d4c9654fb1690ff"
+      "size": 87046,
+      "sha256": "7f8dd6d8401ddb7493f8449a0095b8efeaf54f79fa3be2d86c8397f1cdc9b893"
     },
     {
       "path": "lib/features/excel_import/domain/column_mapping.dart",
@@ -5274,7 +5274,7 @@
     {
       "path": "pubspec.yaml",
       "size": 5676,
-      "sha256": "789eaae99e3a3d5f83b21e3e1c2c4392c71af276afc266961c7ba60971adc768"
+      "sha256": "d46a0d89d4bf3e2a5a1f0c93b8dd5b6d490ef77be1535c183c84a70ecc3673dc"
     },
     {
       "path": "schemas/roster-knowledge-entry.schema.json",
@@ -6723,8 +6723,8 @@
     },
     {
       "path": "test/xlsx_drawing_anchor_metadata_test.dart",
-      "size": 28187,
-      "sha256": "6941afe191974e0f2c65a7c9387bde927d866be7c1f2bcc1910884dec25a0bad"
+      "size": 28177,
+      "sha256": "212454857d63a64289878e9d9513b438503611f6e65cd35a3c21379b512f1023"
     },
     {
       "path": "test/xlsx_embedded_media_ocr_service_test.dart",

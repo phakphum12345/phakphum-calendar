@@ -328,7 +328,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/COMPLETION_STATUS.md` | 7973 | `6c1dfc111c43cfb276804e73a686a7feef075a5dd9de5013eaa904a73bb5da74` |
 | `docs/CONFIGURATION_CFG04_SHIFT_ROSTER_BACKEND.md` | 7996 | `171dc37bf54cc2610f174500d7500e2cdf2ceebec389ae02b9d3a816ae0b51e6` |
 | `docs/CONFIGURATION_CFG05_EMPLOYEE_DIRECTORY_BACKEND.md` | 3009 | `a8ac759bfbedd50b3f21569124916f493ffd0adfe16f6218e638c6353705965c` |
-| `docs/DELIVERY_STATUS.md` | 32079 | `9abc0d2ed549f1328ee4fd410c9877735b145bab9e0e478e17ae36818230ca1b` |
+| `docs/DELIVERY_STATUS.md` | 33547 | `9300201c7d05da6ca362e3a90994ba3d77f14f75e7d32f9b8a44b35a8d51848a` |
 | `docs/DOCUMENTATION_MASTER_INDEX.md` | 15851 | `0211d40d0d7897372f4cd97331be12e380db5948449c71719a36abb6b23357c1` |
 | `docs/DURABLE_HISTORY_AND_RESUME.md` | 2567 | `98effdb95297d808b1fc8ea0792c001ceaf05f95df0720b0a59c0a75c31dee2c` |
 | `docs/END_TO_END_ACCEPTANCE_MATRIX.md` | 10203 | `93bb28c4679ad0e7cec986cc80578c3f3c18e8391fd02ab2bca6feb97300f0b7` |
@@ -362,7 +362,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/PUBLIC_GOOGLE_AUTH_READINESS.md` | 6911 | `4c832e580468a0d2fdb8eda60ed0494921bbfcbe38f62c33d449bd6962ef7a33` |
 | `docs/README.md` | 2101 | `7d375f9bd47bb71592ddb2c8cc9557e7131e9da8382216ae8f73b77a893e6688` |
 | `docs/REAL_ROSTER_PROFILE.md` | 1316 | `29c63cc02f2a49550489c35649dd265ec9114a9518c4d600ce4dad5be1913e5d` |
-| `docs/REMAINING_WORK_INDEX.md` | 141209 | `ca9ead622316ae0d94b538ee3acae41582e76e936a8d3c941bda17a313b426bd` |
+| `docs/REMAINING_WORK_INDEX.md` | 145169 | `a837a6f732bf0d13799a61ddf6764d435b61c84601cd16c27ec0aef90e753779` |
 | `docs/REPOSITORY_AUDIT.md` | 8830 | `e16ea06fabfd80db5501948e9eb60e21161314c2b1b0fc036238a87bebc365b0` |
 | `docs/RESEARCH_OS_CALENDAR_BRIDGE.md` | 2165 | `f03b31b53ccfa8c3b643b1b1ca454ce0b405b22bbb2bcf272e4769b400c6b092` |
 | `docs/RI-02_NATIVE_SOURCE_FIDELITY.md` | 4965 | `6460db1a5ff79d0c795f45d04951c9b1e7325b1394e0730a75dece306d95b544` |
@@ -713,7 +713,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/data/pdf_roster_page_rasterizer.dart` | 3850 | `bce119d918363438b41702b45a8b0b74cc4a61058ee436c3eedef293c477295a` |
 | `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 8172 | `ead35bbdc86f363638f3ea0fd9549bb397cada4fd7d2eb2eb59fee57653a585a` |
 | `lib/features/excel_import/data/spreadsheet_ownership_verifier.dart` | 883 | `da7261193fac4bc1b8d6b555d27f75f684a02562d47efd9e6577731fa07fac0f` |
-| `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 87096 | `06af258f9295f51f4de883d34658f87cb4e673d521ce22db4d4c9654fb1690ff` |
+| `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 87046 | `7f8dd6d8401ddb7493f8449a0095b8efeaf54f79fa3be2d86c8397f1cdc9b893` |
 | `lib/features/excel_import/domain/column_mapping.dart` | 2759 | `60f6b1a490866acdbd980e6d60c7042ae57de3d2d73f71ea9fd2b083842fed9a` |
 | `lib/features/excel_import/domain/excel_cell.dart` | 772 | `092d85f3b54ca40021978e0d0d5be857850add6f3deace7a14fee81e50411f1a` |
 | `lib/features/excel_import/domain/excel_row.dart` | 283 | `c98f2f9c94dcd2e201173bffb204a91d55e3966a4e2b7b02f31cc50aec69aed6` |
@@ -1082,7 +1082,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `packages/ios_vision_ocr/lib/ios_vision_ocr.dart` | 1429 | `9c23ab1b840ac03f4ddbaa5b37d4ff125f62651b47c046ab60c03928d0992f97` |
 | `packages/ios_vision_ocr/pubspec.yaml` | 316 | `6bbf90948ffca32b2e9f8de5d01bd3d1351e3f551c6e81b569de37adba53a166` |
 | `pubspec.lock` | 32748 | `4b062aafdc94d1bf624bc41b96bd6d6309e5964387d648cd4bf05b54404bea93` |
-| `pubspec.yaml` | 5676 | `789eaae99e3a3d5f83b21e3e1c2c4392c71af276afc266961c7ba60971adc768` |
+| `pubspec.yaml` | 5676 | `d46a0d89d4bf3e2a5a1f0c93b8dd5b6d490ef77be1535c183c84a70ecc3673dc` |
 | `schemas/roster-knowledge-entry.schema.json` | 3636 | `88bbff8191f09a5d3074fb30f1538266d193e8f1595ba4871b4c18a0f84ed3ab` |
 | `scripts/ci/detect-change-scope.sh` | 943 | `04d1901549e8a1bfbbec30aad6ee48b2769305c4841422db85b430ad031c625c` |
 | `scripts/ci/run-flutter-pdfium-retry.sh` | 1208 | `b225ebcfc0d6c070fcdba835c5f83cd0ee1050167229a030f677d8cfe27048a3` |
@@ -1372,7 +1372,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/web_push_subscription_client_test.dart` | 15544 | `9ad72809414a2c72be91fb51d02d4424e3184732ff578b9657f16130e7e9552f` |
 | `test/widget_test.dart` | 25615 | `ab4ac4478a8297c91561b7262c6ac728ae353f0402785fa4c6c545031ffb9248` |
 | `test/workspace_layout_breakpoints_test.dart` | 1591 | `6e59999c5e2b9784950681ac32aec5481ea7f635185074d087a6aeb03ca79042` |
-| `test/xlsx_drawing_anchor_metadata_test.dart` | 28187 | `6941afe191974e0f2c65a7c9387bde927d866be7c1f2bcc1910884dec25a0bad` |
+| `test/xlsx_drawing_anchor_metadata_test.dart` | 28177 | `212454857d63a64289878e9d9513b438503611f6e65cd35a3c21379b512f1023` |
 | `test/xlsx_embedded_media_ocr_service_test.dart` | 6280 | `bcde773ba11177da61c1ebcf45cd76fe526976d56485f6af061d854710b16263` |
 | `tool/schedule_cas_spike/README.md` | 3915 | `9d29a7bcdb953b51d7f3ec1afb4bd9be45db92f7250804eb94ada3a53d441fc9` |
 | `tool/schedule_cas_spike/lib/conditional_schedule_store.dart` | 7821 | `be5a88bfe322ae844d9212bf104ffdad623a34418757c8a27dfbd2a93c83aabe` |
