@@ -148,13 +148,14 @@ class _PdfRosterImportPageState extends State<PdfRosterImportPage> {
 
       for (final page in pages) {
         final extracted = textLayer?.pageAt(page.pageIndex);
-        final geometryMatchesImage = extracted != null &&
-            extracted.widthPoints > 0 &&
-            extracted.heightPoints > 0 &&
-            (extracted.widthPoints / extracted.heightPoints -
-                        page.width / page.height)
-                    .abs() <=
-                0.02;
+        final geometryMatchesImage = extracted?.matchesRaster(
+          rasterWidth: page.width,
+          rasterHeight: page.height,
+          // PdfRosterPageRasterizer uses 144 DPI by default. Matching both
+          // physical dimensions rejects same-aspect-ratio pages rendered at
+          // a different scale or from a different page box.
+          dpi: 144,
+        ) ?? false;
         if (extracted != null &&
             extracted.hasUsableTextLayer &&
             geometryMatchesImage) {
