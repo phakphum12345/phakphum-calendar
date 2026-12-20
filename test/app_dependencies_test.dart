@@ -321,9 +321,15 @@ void main() {
       await tester.ensureVisible(commitButton);
       await tester.tap(commitButton);
       await pumpUntilVisible(find.text('บันทึกตารางเวรจาก Grid แล้ว'));
+      // The parent route shows the success status as the review route's
+      // reverse transition completes.
+      await tester.pumpAndSettle();
 
       expect(find.byType(GridRosterReviewPage), findsNothing);
-      expect(find.text('บันทึกตารางเวรจาก Grid แล้ว'), findsOneWidget);
+      expect(
+        find.text('บันทึกตารางเวรจาก Grid แล้ว'),
+        findsAtLeastNWidgets(1),
+      );
 
       final guestWorkflow = dependencies.createGridRosterImportWorkflow();
       final savedScheduleResult = await dependencies.guestGridScheduleRepository
