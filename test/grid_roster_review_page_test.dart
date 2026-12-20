@@ -1705,10 +1705,12 @@ void main() {
       }
 
       final confirmations = find.text('ยืนยัน Layout ของ Section นี้');
-      await tester.scrollUntilVisible(confirmations.at(0), 180, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(confirmations.at(0));
+      await tester.pumpAndSettle();
       await tester.tap(confirmations.at(0));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(confirmations.at(1), 180, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(confirmations.at(1));
+      await tester.pumpAndSettle();
       await tester.tap(confirmations.at(1));
       await tester.pumpAndSettle();
 
