@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:pdf/pdf.dart' as pdf;
 import 'package:pdf/widgets.dart' as pw;
+import 'package:phakphum_calendar/features/excel_import/data/pdf_roster_page_rasterizer.dart';
 import 'package:phakphum_calendar/features/excel_import/data/pdf_roster_text_layer_extractor.dart';
 
 void main() {
@@ -38,12 +39,30 @@ void main() {
         ),
       );
 
+      final documentBytes = Uint8List.fromList(await document.save());
       final result = await const PdfrxPdfRosterTextLayerExtractor().extract(
-        Uint8List.fromList(await document.save()),
+        documentBytes,
         sourceName: 'two-page-text-roster.pdf',
+      );
+      final rasterPages = await const PdfRosterPageRasterizer().rasterize(
+        documentBytes,
+        dpi: 72,
       );
 
       expect(result.pages, hasLength(2));
+      expect(rasterPages, hasLength(2));
+      for (var pageIndex = 0; pageIndex < result.pages.length; pageIndex++) {
+        expect(
+          rasterPages[pageIndex].width,
+          closeTo(result.pages[pageIndex].widthPoints, 1),
+          reason: 'Raster and text anchors must share PDFium page width.',
+        );
+        expect(
+          rasterPages[pageIndex].height,
+          closeTo(result.pages[pageIndex].heightPoints, 1),
+          reason: 'Raster and text anchors must share PDFium page height.',
+        );
+      }
       expect(result.pages.map((page) => page.pageIndex), [0, 1]);
       expect(result.pages[0].fullText, contains('TOP ANCHOR - Employee'));
       expect(result.pages[0].fullText, contains('BOTTOM ANCHOR - A Person'));
