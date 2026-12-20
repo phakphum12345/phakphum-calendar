@@ -32,9 +32,15 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  archive: ^3.6.1
-  excel: ^4.0.6
-  xml: ^6.6.1
+  # PDFium 2.4.8 resolves pdfium_dart 0.2.x (before its Dart 3.13
+  # minimum-SDK breaking release); keep this project's Dart 3.12.2 baseline.
+  # PDFium and Excel CE share Archive 4; keep Excel 5.x on the same compatible
+  # Archive/XML dependency line instead of mixing the legacy Excel package.
+  # PDFium native character preflight bounds Dart text and fragment geometry.
+  archive: 4.5.1
+  # Community-maintained Excel 5.x supports Archive 4 and XML 7 on Dart 3.12+.
+  excel_ce: ^5.0.1
+  xml: ^7.0.1
   # 11.0.2 does not compile its Kotlin Android implementation under AGP 9.
   # Keep this on the latest known-good release until the upstream fix lands.
   file_picker: 10.3.10
@@ -51,11 +57,13 @@ dependencies:
   http: ^1.6.0
   shared_preferences: ^2.5.5
   crypto: ^3.0.7
-  image: ^4.3.0
+  image: 4.11.1
   crop_your_image: ^2.0.1
   intl: ^0.20.2
-  pdf: ^3.11.3
   printing: ^5.14.2
+  pdf: ^3.11.3
+  pdfrx: 2.4.8
+  pdfium_flutter: 0.2.3
   url_launcher: 6.3.2
   image_picker: ^1.2.3
   ios_vision_ocr:

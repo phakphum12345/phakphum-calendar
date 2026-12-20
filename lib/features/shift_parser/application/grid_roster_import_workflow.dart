@@ -86,8 +86,11 @@ class GridRosterImportReviewContext {
 }
 
 
-/// OCR output for one rasterized PDF page. Page coordinates and observations
-/// are intentionally not merged with any other page.
+/// How text was obtained for one rasterized PDF page.
+enum PdfRosterPageExtractionMethod { pdfTextLayer, ocrFallback }
+
+/// Recognized text for one rasterized PDF page. Page coordinates and
+/// observations are intentionally not merged with any other page.
 class PdfRosterPageOcrInput {
   const PdfRosterPageOcrInput({
     required this.pageIndex,
@@ -96,6 +99,8 @@ class PdfRosterPageOcrInput {
     required this.pageFingerprint,
     required this.recognizedText,
     this.sourceObservations = const [],
+    this.extractionMethod = PdfRosterPageExtractionMethod.ocrFallback,
+    this.extractionWarning,
   });
 
   final int pageIndex;
@@ -104,6 +109,8 @@ class PdfRosterPageOcrInput {
   final String pageFingerprint;
   final String recognizedText;
   final List<RosterSourceObservation> sourceObservations;
+  final PdfRosterPageExtractionMethod extractionMethod;
+  final String? extractionWarning;
 }
 
 /// Coordinates the local XLSX scan → review → canonical conversion →
@@ -290,6 +297,15 @@ class GridRosterImportWorkflow {
     for (final page in orderedPages) {
       final pageTitle =
           '${recognizedTextSourceFileName.trim()} • Page ${page.pageIndex + 1}';
+      warnings.add(
+        page.extractionMethod == PdfRosterPageExtractionMethod.pdfTextLayer
+            ? 'หน้า ${page.pageIndex + 1}: อ่านข้อความและพิกัดจาก PDF text layer; กรุณาตรวจทานก่อนยืนยัน'
+            : 'หน้า ${page.pageIndex + 1}: ใช้ OCR fallback จากภาพ PDF; กรุณาตรวจทานก่อนยืนยัน',
+      );
+      if (page.extractionWarning != null &&
+          page.extractionWarning!.trim().isNotEmpty) {
+        warnings.add('หน้า ${page.pageIndex + 1}: ${page.extractionWarning}');
+      }
       final pageInput = const GridRosterOcrTextInputAdapter().toParserInput(
         recognizedText: page.recognizedText,
         sourceFileName: pageTitle,

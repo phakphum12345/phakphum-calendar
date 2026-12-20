@@ -5,7 +5,7 @@ import 'package:phakphum_calendar/features/excel_import/data/excel_reader_servic
 import 'package:phakphum_calendar/features/excel_import/application/roster_ocr_result.dart';
 import 'package:phakphum_calendar/features/excel_import/application/xlsx_embedded_media_ocr_service.dart';
 import 'package:phakphum_calendar/features/excel_import/domain/xlsx_embedded_media_asset.dart';
-import 'package:excel/excel.dart' as excel;
+import 'package:excel_ce/excel_ce.dart' as excel;
 import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/department.dart';
 import 'package:phakphum_calendar/domain/entities/employee.dart';

@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - chore/dependency-quality-baseline
-      - work/ri05-pdf-text-layer-current-main-2026-12-20
+      - work/ri05-pdf-text-layer-main-2026-12-20
 
 permissions:
   contents: write
@@ -33,7 +33,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ github.ref_name == 'work/ri05-pdf-text-layer-current-main-2026-12-20' && '3.44.4' || '3.47.2' }}
+          flutter-version: 3.47.2
           channel: stable
           cache: true
 
@@ -77,6 +77,22 @@ jobs:
             git restore --worktree -- .
           fi
 
+      - name: Regenerate manifests after restoring transient generated files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/diskpath/generate_diskpath.py
+          python3 tools/diskpath/generate_diskpath.py --check
+          python3 tools/diskpath/validate_diskpath.py
+          if ! git diff --quiet -- DISKPATH.json DISKPATH.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- DISKPATH.json DISKPATH.md
+            git commit -m "chore(diskpath): align manifests after dependency resolution"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+          git diff --check
+
       - name: Verify committed DISKPATH manifests
         run: |
           python3 tools/diskpath/generate_diskpath.py --check
@@ -86,3 +102,5 @@ jobs:
 # This workflow is limited to the dedicated dependency maintenance branch.
 
 # The refresh job fetches the latest branch head before writing generated files.
+# Canonical manifests are regenerated again after transient pub-get files are restored.
+# The refresh SDK is pinned to the same Flutter version used by platform CI.
