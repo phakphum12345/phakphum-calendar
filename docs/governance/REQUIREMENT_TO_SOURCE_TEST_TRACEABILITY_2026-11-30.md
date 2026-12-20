@@ -1,3 +1,12 @@
+> ## Live reconciliation checkpoint — 2026-12-20
+>
+> - Audited code baseline: `main@2a180fdcba957d58e95b34b90ed77d40387836c3` (PR #469 merge).
+> - This matrix's original rows and earlier dated addenda are historical baselines. Do not promote an old PASS/PARTIAL label without re-reading the current source, tests and exact-head workflow evidence.
+> - Live open acceptance tracks: #358, #417, #418, #419, #420, #421, #422, #423, #424, #425, #426, #427, #448, #457, #459, #460, #461. Master execution tracker: #358.
+> - PR #469 is merged and provides a bounded PDF text-layer geometry compatibility check; full rotation/CropBox/MediaBox anchor registration remains open in #459. PR #464 has attempted embedded-media anchor isolation fixes; latest exact-head CI has not yet surfaced, so RI-02/#448 remains open.
+> - Current Markdown/MDX path inventory is 247 files (188 under `docs/`, 59 elsewhere). This is not evidence that all document bodies have been reconciled.
+> - Requirement-level statuses must be revalidated against current source + regression tests + exact-head CI + review/merge + external acceptance. Keep installed-app, live-provider and production-deployment claims separate.
+
 > ## Current reconciliation addendum — 2026-12-07 (PR #356 baseline)
 >
 > - Exact repository baseline: `main@09dc3e9160978eed09b5cd9d615e4b90ea6eb325` (PR #356 merge).

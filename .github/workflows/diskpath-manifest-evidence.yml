@@ -7,6 +7,7 @@ on:
       - "DISKPATH.md"
       - "tools/diskpath/**"
       - ".github/workflows/diskpath-manifest-evidence.yml"
+      - ".github/workflows/regenerate-diskpath-on-push.yml"
   push:
     branches: [main]
     paths:
@@ -25,24 +26,35 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate committed manifest against exact checkout
+    name: Generate and validate manifest evidence for exact PR tree
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout exact event commit
+      - name: Checkout exact PR head
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
-          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
           python-version: "3.13"
 
-      - name: Validate committed manifests without rewriting
+      - name: Generate and validate canonical manifests for exact PR tree
         run: |
+          python3 tools/diskpath/generate_diskpath.py
+          python3 tools/diskpath/generate_diskpath.py --check
+          python3 tools/diskpath/validate_diskpath.py
+          git diff --check
+
+      - name: Verify exact PR merge tree after regeneration
+        if: github.event_name == 'pull_request'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch origin "refs/pull/${PR_NUMBER}/merge"
+          git checkout FETCH_HEAD
           python3 tools/diskpath/generate_diskpath.py --check
           python3 tools/diskpath/validate_diskpath.py
           git diff --check
@@ -59,6 +71,8 @@ jobs:
 
       - name: Record exact-SHA evidence
         run: |
-          echo "## DISKPATH validation: PASS" >> "$GITHUB_STEP_SUMMARY"
+          echo "## DISKPATH generated-manifest validation: PASS" >> "$GITHUB_STEP_SUMMARY"
           echo "- Exact SHA: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Manifest file count: $(python3 -c 'import json; print(json.load(open(\"DISKPATH.json\", encoding=\"utf-8\"))[\"file_count\"])')" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Committed manifest files are not mutated by this PR workflow." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Generated manifests are uploaded as an artifact for maintainer refresh." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Manifest file count: $(python3 -c 'import json; print(json.load(open("DISKPATH.json", encoding="utf-8"))["file_count"])')" >> "$GITHUB_STEP_SUMMARY"

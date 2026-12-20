@@ -10,19 +10,22 @@ This file is the central map of project documentation. Prefer updating an existi
 - [Domain rules and data-model reconciliation (2026-11-30)](docs/governance/DOMAIN_RULES_RECONCILIATION_2026-11-30.md) — compares legacy shift rules and data models against current roster, transaction and shift-pay implementation; records unresolved conflicts without guessing.
 
 
-## Live repository audit entry points — 2026-12-10
+## Live repository audit entry points — 2026-12-20
 
-- Current production baseline: `main@4a5e91574f7d389bba7ca42d4d08b66cbff00f61` (PR #357 merge).
-- The current repository tree contains 1,589 tracked paths; documentation counts in earlier snapshots are historical and must be refreshed before reuse.
-- [Master Work Index](docs/REMAINING_WORK_INDEX.md) is the live status and external-blocker register.
+- Current production baseline: `main@2a180fdcba957d58e95b34b90ed77d40387836c3` (PR #469 merge).
+- Current Markdown/MDX tree: 247 files (188 in `docs/`, 59 elsewhere). The path inventory is current; body-level authority and requirement traceability remain in progress.
+- [Master Work Index](docs/REMAINING_WORK_INDEX.md) is the live status, dependency and external-blocker register.
+- [Delivery status](docs/DELIVERY_STATUS.md) records exact-head CI and post-merge evidence separately from installation/provider/production acceptance.
+- [Markdown/MDX inventory and authority map](docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md) contains the historical 207/221/236 snapshots and the current 2026-12-20 tree delta; historical counts are not current.
+- [Requirement-to-source/test traceability](docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md) remains a historical baseline with a new live reconciliation checkpoint; row-by-row code/test/CI/acceptance revalidation is still open.
 - [Project Work Breakdown and Dependency Map](docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) is the canonical task/dependency registry.
-- [Branch and Pull Request Reference Inventory](docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-10.md) records all 358 PR records, 378 branch refs, 26 unlinked branch refs, repository Issues configuration and selected supersession checks.
-- [Historical Branch Reference Inventory (2026-12-06)](docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md) remains available as a dated snapshot, not current inventory.
-- [E2E completion protocol](docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md) defines evidence and closure gates.
-- [Roster parser reliability specification](docs/ROSTER_PARSER_RELIABILITY_SPEC.md)
-- [Roster Import & Context Intelligence Specification](docs/ROSTER_IMPORT_CONTEXT_INTELLIGENCE_SPEC.md) — context isolation, flexible region/layout discovery, context-local calendar/staff/shift rules, evidence, provenance, reconciliation and RCI-001–RCI-025 acceptance; see also [Grid import review workflow](docs/GRID_IMPORT_REVIEW_WORKFLOW.md) and [Roster capability matrix](docs/ROSTER_INTELLIGENCE_CAPABILITY_MATRIX.md).
+- [E2E completion protocol](docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md) defines continuous parallel implementation, root-cause CI recovery, external research escalation, exact-head merge gates and post-merge verification.
+- [Google Calendar API synchronization guide](https://developers.google.com/workspace/calendar/api/guides/sync) and [ETag conditional modification guide](https://developers.google.com/workspace/calendar/api/guides/version-resources) are primary references for sync-token persistence, deletion propagation and conditional writes.
+- Open workstreams: #358, #417–#427, #448, #457, #459–#461. Active PRs must be re-fetched before status claims; stale PRs #466/#468 are not merge candidates and #464 requires fresh exact-head validation.
+- [API security and authorization matrix](docs/domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md) has a live 2026-12-20 source addendum; the dated body remains historical until route-by-route acceptance is complete.
 
 Historical audit documents remain available; do not treat their old SHA, PR count, branch count, or CI results as current status.
+
 
 ## Project overview and status
 

@@ -128,8 +128,8 @@
     },
     {
       "path": ".github/workflows/diskpath-manifest-evidence.yml",
-      "size": 1849,
-      "sha256": "0a4c900340f8ba7a49e87336d88336461dee8403b4ea724b865f84c55521e317"
+      "size": 3140,
+      "sha256": "e84456b1bf1ee6af38b41cf0d90f7f257085045cc292b1c77125468093e7f145"
     },
     {
       "path": ".github/workflows/final-gate.yml",
@@ -263,8 +263,8 @@
     },
     {
       "path": "DOCUMENTATION_INDEX.md",
-      "size": 11773,
-      "sha256": "bfbfcb5e3602247348c399554cec91529883166e2921df606431dc2ebc9a3890"
+      "size": 12392,
+      "sha256": "a49610893b104f640039df4a2b0806efb8dd4531ef8a8e90cf357e802737d15f"
     },
     {
       "path": "IMPLEMENTATION_STATUS.md",
@@ -298,8 +298,8 @@
     },
     {
       "path": "README.md",
-      "size": 21948,
-      "sha256": "9f781381f6ddee8a57b9c31048e56ac2d4eee2e44bb13fbf8e707c94bc7f5972"
+      "size": 21971,
+      "sha256": "bbc1dd0d7d8d64e95622b90871fe2cba95decb3b00a63165c9fda381496b6766"
     },
     {
       "path": "REQUIREMENTS_TRACEABILITY.md",
@@ -573,8 +573,8 @@
     },
     {
       "path": "backend/app/Http/Controllers/Api/V1/ConfigurationDocumentController.php",
-      "size": 10466,
-      "sha256": "837ffa125548d5b0dbd640921cd5aa3d3fe85328ebb91d41e693d58f25353c18"
+      "size": 11496,
+      "sha256": "ae0bea7cc461b7df2740a8ab9365683b9e29919f350b403b6e857e53799aa372"
     },
     {
       "path": "backend/app/Http/Controllers/Api/V1/DocumentationBackupController.php",
@@ -1253,8 +1253,8 @@
     },
     {
       "path": "backend/tests/Feature/ConfigurationDocumentApiTest.php",
-      "size": 6201,
-      "sha256": "7a5062a7105d63324be926bffa9b9f212df6a876c4a1170dc9de10a4f26c4475"
+      "size": 9283,
+      "sha256": "ddfd27f844e0d0a750823d398ef75bcddb384001faa6e3a6f6992094de63c84a"
     },
     {
       "path": "backend/tests/Feature/DocumentationBackupApiTest.php",
@@ -1503,8 +1503,8 @@
     },
     {
       "path": "docs/DELIVERY_STATUS.md",
-      "size": 35262,
-      "sha256": "9850d3506a0394bcaf3b317450ffafab3c6dae6aafb5bab10d1f4f1076abea6c"
+      "size": 35451,
+      "sha256": "0257ec8ede8a4404ad4a1a256d916be6a71bd379c9eda49b7b5017b4e69165d2"
     },
     {
       "path": "docs/DOCUMENTATION_MASTER_INDEX.md",
@@ -1673,8 +1673,8 @@
     },
     {
       "path": "docs/REMAINING_WORK_INDEX.md",
-      "size": 147967,
-      "sha256": "6323b524f66f84a07690322cb792a85b9413cb47325da1c7e0f55605092ec14b"
+      "size": 150041,
+      "sha256": "71120262f21419f0520bd8bc03ee881501286f34d35322dd8ed7a0c9262b5694"
     },
     {
       "path": "docs/REPOSITORY_AUDIT.md",
@@ -2018,8 +2018,8 @@
     },
     {
       "path": "docs/domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md",
-      "size": 14332,
-      "sha256": "8e2ec13d5a37882f7b4168e0fefb4bb9b9cfca4b471de14c125ba6dfcc38b699"
+      "size": 17382,
+      "sha256": "41b6053503b3333dfa29fb19137b9e39ea54c8d62c0e6cbec92a7fe0f6d628d3"
     },
     {
       "path": "docs/domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md",
@@ -2118,8 +2118,8 @@
     },
     {
       "path": "docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md",
-      "size": 43320,
-      "sha256": "64acac98a0d88c19601e34d6bdf83b7e36740b0afd9c9079a229f1f868c055ab"
+      "size": 73481,
+      "sha256": "fd66a5fac6e5be1ced5b4e8d68d2c49d617e149516c3258f9ae38f3bb3308f52"
     },
     {
       "path": "docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md",
@@ -2148,8 +2148,8 @@
     },
     {
       "path": "docs/governance/REQUIREMENT_TO_SOURCE_TEST_TRACEABILITY_2026-11-30.md",
-      "size": 31517,
-      "sha256": "1433d49749966935fe28a7c60fdab3da46122eb40f35d32baec7239b0ae9a70f"
+      "size": 32709,
+      "sha256": "22683eb9db25fe68cbb686c50558b60048d93b6ab402c759b6847228624d899d"
     },
     {
       "path": "docs/identity/PUBLIC_AUTHENTICATION_AND_ACCOUNT_LIFECYCLE.md",
@@ -2388,8 +2388,8 @@
     },
     {
       "path": "integration_test/pdf_roster_text_layer_integration_test.dart",
-      "size": 6677,
-      "sha256": "0cdfebef2830a0a625b53e0e9888bfe4e19e4d4e8a8f59f5aa5699bcd6740fff"
+      "size": 7358,
+      "sha256": "576c490a84b5aaec0dabaf0800caec5ed05b80e93ae76ff9f7ecb475e9a30956"
     },
     {
       "path": "ios/.gitignore",
@@ -2643,8 +2643,8 @@
     },
     {
       "path": "lib/core/di/app_dependencies.dart",
-      "size": 46684,
-      "sha256": "e005151c3f638ebf91582d307f9610863be2380a77fa31be016b66449b0a8377"
+      "size": 47055,
+      "sha256": "f45cab05cfe25a8aa5c116abef620b9782b920db1667abfa4bfcce15d02215d4"
     },
     {
       "path": "lib/core/google/account_bound_google_client_factory.dart",
@@ -3433,8 +3433,8 @@
     },
     {
       "path": "lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart",
-      "size": 10731,
-      "sha256": "6a7c0145415e6d64828268e61b7d73ebf02720c616f63f9e949f3a435912122b"
+      "size": 12042,
+      "sha256": "80e0179d2de6b1d195c897656c105b3c4025d5ca149023d8ce641c4a78730527"
     },
     {
       "path": "lib/features/excel_import/data/spreadsheet_ownership_verifier.dart",
@@ -3553,8 +3553,8 @@
     },
     {
       "path": "lib/features/excel_import/presentation/pages/pdf_roster_import_page.dart",
-      "size": 18427,
-      "sha256": "cf6f0c4388f03b3a1f25727efda312dcec24c3ef5f9c424830cf40d50353c99c"
+      "size": 18511,
+      "sha256": "ca38312a32ef7de78c433d9713528c0687a033107c2c63179bc60b1bd66fa2b9"
     },
     {
       "path": "lib/features/excel_import/presentation/widgets/column_dropdown.dart",
@@ -3998,8 +3998,8 @@
     },
     {
       "path": "lib/features/schedule/data/shared_preferences_schedule_repository.dart",
-      "size": 21512,
-      "sha256": "440baef7ea302566bcbfee6b7e862ea7177da554415e9cddef4ae43ee6fbd581"
+      "size": 21683,
+      "sha256": "381a3fc9723f424f61ede32a07071e855706cd7461e712092381e229b9d511da"
     },
     {
       "path": "lib/features/schedule/domain/department.dart",
@@ -4603,8 +4603,8 @@
     },
     {
       "path": "lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart",
-      "size": 182886,
-      "sha256": "9e454765b0adc0bcbb11090d8bd35b6862e1e27b411fb4a0fdf47bc2cbf7a56f"
+      "size": 183280,
+      "sha256": "d46520178f6763d9616f97449209d24d09dbd050664b40ce4485b4b94ec20629"
     },
     {
       "path": "lib/features/shift_parser/presentation/widgets/roster_image_cell_bounds_editor.dart",
@@ -5418,8 +5418,8 @@
     },
     {
       "path": "test/app_dependencies_test.dart",
-      "size": 14613,
-      "sha256": "a3eae71f3b4c9a829642e5e20882b043885d5802955be174d29654bc62564503"
+      "size": 30740,
+      "sha256": "f74df77839f1b4c571b62591fdadf95b98c1db5fb1e6233943194a809a74cf95"
     },
     {
       "path": "test/app_edition_test.dart",
