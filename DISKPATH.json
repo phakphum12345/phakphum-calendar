@@ -138,8 +138,8 @@
     },
     {
       "path": ".github/workflows/flutter-lockfile-refresh.yml",
-      "size": 3811,
-      "sha256": "2ab74d2eba414adb11a43476ec59aeccfc66a956b9e0c264910535cf9b3841c6"
+      "size": 3888,
+      "sha256": "2c8151f8a69ae6a2cb9564bc4cd6fbfddb6daf453bfd2251a30243cd1ba03461"
     },
     {
       "path": ".github/workflows/generate-diskpath-md.yml",
@@ -1703,8 +1703,8 @@
     },
     {
       "path": "docs/RI-05_PDF_TEXT_LAYER_HYBRID.md",
-      "size": 7455,
-      "sha256": "4d8d39e3f3d6546774b3e9e748003efdc47c46c7bb481ea7131065002ee32b6d"
+      "size": 7670,
+      "sha256": "9d1c90ef8b275046ca0c0d6d2eaecf0635a09d5c73863b322ce5ccc4914a12d7"
     },
     {
       "path": "docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md",
