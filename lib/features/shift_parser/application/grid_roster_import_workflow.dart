@@ -606,7 +606,9 @@ class GridRosterImportWorkflow {
       );
     } on Object catch (error, stackTrace) {
       return ValidationFailure(
-        'Grid review could not be converted into a canonical Schedule.',
+        error is GridRosterCanonicalConversionException
+            ? error.message
+            : 'Grid review could not be converted into a canonical Schedule.',
         cause: error,
         stackTrace: stackTrace,
       );
