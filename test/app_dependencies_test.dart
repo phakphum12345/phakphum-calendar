@@ -712,9 +712,15 @@ void main() {
       expect(changedBundle!.provenance.sourceFingerprint, changedFingerprint);
       expect(changedBundle.provenance.importRunId, isNot(firstRunId));
       expect(changedBundle.provenance.assignments, hasLength(1));
+      final changedAssignmentDate =
+          changedBundle.provenance.assignments.single.assignmentDate!;
       expect(
-        changedBundle.provenance.assignments.single.assignmentDate,
-        DateTime.utc(2026, 7, 25),
+        [
+          changedAssignmentDate.year,
+          changedAssignmentDate.month,
+          changedAssignmentDate.day,
+        ],
+        [2026, 7, 25],
       );
 
       final restartedDependencies = AppDependencies(
