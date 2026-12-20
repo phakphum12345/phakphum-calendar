@@ -671,6 +671,17 @@ void main() {
       assignments: const [],
       diagnostics: const [],
       embeddedMediaEvidence: [evidence],
+      ocrLayoutReview: GridRosterOcrLayoutReview(
+        sourceFingerprint: 'sha256:workbook',
+        coordinateSpace: coordinateSpace,
+        sourceAssetId: evidence.sourceIdentityFor(evidence.sources.single),
+        orientation: GridRosterOcrLayoutOrientation.datesAcrossColumns,
+        dateHeaderIndex: 0,
+        employeeHeaderIndex: 0,
+        reviewerId: 'reviewer',
+        reviewedAtUtc: DateTime.utc(2026, 12, 19),
+        sourceObservationIds: const ['media-ocr-0001'],
+      ),
       sourceObservations: [
         RosterSourceObservation(
           id: 'media-ocr-0001',
@@ -699,6 +710,11 @@ void main() {
           return observation;
         }).toList(growable: false);
     legacyProvenance['sourceObservations'] = legacyObservations;
+    final legacyLayout = Map<String, dynamic>.from(
+      legacyProvenance['ocrLayoutReview'] as Map,
+    );
+    legacyLayout.remove('sourceAssetId');
+    legacyProvenance['ocrLayoutReview'] = legacyLayout;
     legacyEnvelope['provenance'] = legacyProvenance;
     final decoded = codec.decode(jsonEncode(legacyEnvelope));
     final restored = decoded.embeddedMediaEvidence.single;
@@ -717,6 +733,7 @@ void main() {
     expect(restored.sources.single.toColumnIndex, 16);
     expect(restored.ocrObservationIds, ['media-ocr-0001']);
     expect(decoded.sourceObservations.single.sourceAssetId, evidence.sourceIdentityFor(evidence.sources.single));
+    expect(decoded.ocrLayoutReview!.sourceAssetId, evidence.sourceIdentityFor(evidence.sources.single));
     expect(restored.coordinateSpace, coordinateSpace);
     expect(decoded.sourceObservations.single.text, '[redacted]');
     expect(decoded.sourceObservations.single.textRedacted, isTrue);
