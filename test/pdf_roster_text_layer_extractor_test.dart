@@ -26,7 +26,7 @@ void main() {
     );
 
     expect(counter.calls, 1);
-    expect(result.pageAt(0)?.failure, contains('character limit'));
+    expect(result.pageAt(0)?.failure, contains('preflight limit'));
     expect(result.pageAt(0)?.fragments, isEmpty);
   });
 
