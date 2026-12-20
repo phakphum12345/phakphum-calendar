@@ -615,6 +615,140 @@ void main() {
     expect(isolated.assignments.single.shiftRule.code, isNull);
   });
 
+  test('isolates identical labels across confirmed regions on the same worksheet', () {
+    final base = _report().sections.single;
+    final secondEmployee = _employee.copyWith(
+      id: 'employee-2',
+      employeeCode: '002',
+    );
+    const dayTemplate = ShiftTemplate(
+      id: 'region-a-day',
+      code: 'GEN',
+      name: 'GEN Day',
+      shortName: 'GEN-D',
+      startTime: Duration(hours: 8),
+      endTime: Duration(hours: 16),
+      color: 0xff0000ff,
+      workingHours: 8,
+    );
+    const nightTemplate = ShiftTemplate(
+      id: 'region-b-night',
+      code: 'GEN',
+      name: 'GEN Night',
+      shortName: 'GEN-N',
+      startTime: Duration(hours: 20),
+      endTime: Duration(hours: 8),
+      color: 0xff0000ff,
+      workingHours: 12,
+    );
+    MonthlyRosterSection section({
+      required String regionId,
+      required int startColumn,
+      required String sourceCell,
+      required Employee employee,
+    }) => MonthlyRosterSection(
+      title: 'GEN November 2026',
+      headerRowIndex: base.headerRowIndex,
+      startDate: DateTime(2026, 11, 1),
+      endDate: DateTime(2026, 11, 30),
+      dateColumns: base.dateColumns,
+      rosterRows: base.rosterRows,
+      sourceSpreadsheetId: 'book-1',
+      sourceSheetId: 7,
+      sourceSheetTitle: 'Sheet A',
+      sourceRegionId: regionId,
+      sourceRegionStartRow: 0,
+      sourceRegionEndRow: 4,
+      sourceRegionStartColumn: startColumn,
+      sourceRegionEndColumn: startColumn + 4,
+      assignments: [
+        MonthlyRosterAssignment(
+          sectionTitle: 'GEN November 2026',
+          rowLabel: 'GEN',
+          rowIndex: 3,
+          workerName: employee.fullName,
+          date: DateTime(2026, 11, 1),
+          sourceCell: sourceCell,
+          sheetId: 7,
+          sheetTitle: 'Sheet A',
+        ),
+      ],
+    );
+
+    final regionA = section(
+      regionId: 'sheet-7:r0-4:c0-4',
+      startColumn: 0,
+      sourceCell: 'B4',
+      employee: _employee,
+    );
+    final regionB = section(
+      regionId: 'sheet-7:r0-4:c6-10',
+      startColumn: 6,
+      sourceCell: 'H4',
+      employee: secondEmployee,
+    );
+    final regionAContextId = GridRosterSectionContext.idFor(regionA);
+    final regionBContextId = GridRosterSectionContext.idFor(regionB);
+    final session = builder.build(
+      report: MonthlyRosterParseReport(
+        sections: [regionA, regionB],
+        warnings: const [],
+      ),
+      employees: [_employee, secondEmployee],
+      shiftTemplates: const [dayTemplate, nightTemplate],
+      sourceFingerprint: 'sha256:same-sheet-two-regions',
+      targetScheduleId: 'schedule-two-regions',
+      targetScheduleRevision: 'revision-two-regions',
+      sectionContexts: {
+        regionAContextId: GridRosterSectionContext.forSection(
+          section: regionA,
+          sourceRevisionFingerprint: 'sha256:same-sheet-two-regions',
+          employeeIds: const {'employee-1'},
+          shiftTemplates: const [dayTemplate],
+          calendarSystem: GridRosterCalendarSystem.gregorian,
+          timeZone: 'Asia/Bangkok',
+        ),
+        regionBContextId: GridRosterSectionContext.forSection(
+          section: regionB,
+          sourceRevisionFingerprint: 'sha256:same-sheet-two-regions',
+          employeeIds: const {'employee-2'},
+          shiftTemplates: const [nightTemplate],
+          calendarSystem: GridRosterCalendarSystem.thaiBuddhist,
+          timeZone: 'Asia/Bangkok',
+        ),
+      },
+    );
+
+    expect(session.sections, hasLength(2));
+    expect(regionAContextId, isNot(regionBContextId));
+    expect(
+      GridRosterSectionContext.sourceRegionIdentityFor(regionA),
+      isNot(GridRosterSectionContext.sourceRegionIdentityFor(regionB)),
+    );
+    expect(
+      session.sections[0].assignments.single.identity.candidates
+          .map((candidate) => candidate.employee.id),
+      ['employee-1'],
+    );
+    expect(
+      session.sections[1].assignments.single.identity.candidates
+          .map((candidate) => candidate.employee.id),
+      ['employee-2'],
+    );
+    expect(
+      session.sections[0].assignments.single.shiftRule.templateId,
+      'region-a-day',
+    );
+    expect(
+      session.sections[1].assignments.single.shiftRule.templateId,
+      'region-b-night',
+    );
+    expect(session.sections[0].context?.calendarSystem,
+      GridRosterCalendarSystem.gregorian);
+    expect(session.sections[1].context?.calendarSystem,
+      GridRosterCalendarSystem.thaiBuddhist);
+  });
+
   test('rejects missing source or target revision evidence', () {
     expect(
       () => builder.build(

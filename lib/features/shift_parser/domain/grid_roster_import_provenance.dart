@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'roster_source_location.dart';
 import '../../excel_import/domain/xlsx_embedded_media_asset.dart';
 
@@ -581,6 +583,25 @@ class GridRosterImportProvenance {
         throw ArgumentError(
           'Section context snapshot must match the import source fingerprint.',
         );
+      }
+      if (context != null) {
+        final expectedRegionIdentity = jsonEncode([
+          section.sourceSpreadsheetId,
+          section.sourceSheetId,
+          section.sourceSheetTitle,
+          section.sourcePageIndex,
+          section.sourcePageFingerprint,
+          section.sourceRegionId,
+          section.sourceRegionStartRow,
+          section.sourceRegionEndRow,
+          section.sourceRegionStartColumn,
+          section.sourceRegionEndColumn,
+        ]);
+        if (context.sourceRegionIdentity != expectedRegionIdentity) {
+          throw ArgumentError(
+            'Section context snapshot must match the exact source sheet, page and region.',
+          );
+        }
       }
       if (context != null &&
           section.startDate != null &&

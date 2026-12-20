@@ -908,11 +908,17 @@ class GridRosterCanonicalConverter {
         .whereType<String>()
         .where((id) => id.isNotEmpty)
         .toSet();
-    if (spreadsheetIds.length > 1) {
+    final declaredId = section.sourceSpreadsheetId?.trim();
+    if (spreadsheetIds.length > 1 ||
+        (declaredId != null &&
+            declaredId.isNotEmpty &&
+            spreadsheetIds.isNotEmpty &&
+            spreadsheetIds.single != declaredId)) {
       throw ArgumentError(
-        'A source section cannot contain assignments from multiple spreadsheets.',
+        'A source section cannot contain conflicting spreadsheet identities.',
       );
     }
+    if (declaredId != null && declaredId.isNotEmpty) return declaredId;
     return spreadsheetIds.isEmpty ? null : spreadsheetIds.single;
   }
 

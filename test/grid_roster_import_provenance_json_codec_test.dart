@@ -105,7 +105,7 @@ void main() {
           contextSnapshot: GridRosterProvenanceSectionContext(
             contextId: 'section-context-1',
             sourceRevisionFingerprint: 'sha256:source',
-            sourceRegionIdentity: 'sheet-10:r0-2:c0-7',
+            sourceRegionIdentity: '[null,null,null,null,null,"sheet-10:r0-2:c0-7",0,2,0,7]',
             dateScopeStart: DateTime.utc(2026, 11, 16),
             dateScopeEnd: DateTime.utc(2026, 12, 15),
             employeeIds: const ['employee-42', 'employee-43'],
@@ -218,7 +218,10 @@ void main() {
     final context = decoded.sections.single.contextSnapshot!;
     expect(context.contextId, 'section-context-1');
     expect(context.sourceRevisionFingerprint, 'sha256:source');
-    expect(context.sourceRegionIdentity, 'sheet-10:r0-2:c0-7');
+    expect(
+      context.sourceRegionIdentity,
+      '[null,null,null,null,null,"sheet-10:r0-2:c0-7",0,2,0,7]',
+    );
     expect(context.dateScopeStart, DateTime.utc(2026, 11, 16));
     expect(context.dateScopeEnd, DateTime.utc(2026, 12, 15));
     expect(context.employeeIds, ['employee-42', 'employee-43']);
@@ -472,14 +475,6 @@ void main() {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     final provenance = json['provenance']! as Map<String, Object?>;
     provenance.remove('sourceRevisionId');
-    provenance.remove('regionCandidates');
-    final sections = provenance['sections']! as List<Object?>;
-    final section = sections.single! as Map<String, Object?>;
-    section.remove('sourceRegionId');
-    section.remove('sourceRegionStartRow');
-    section.remove('sourceRegionEndRow');
-    section.remove('sourceRegionStartColumn');
-    section.remove('sourceRegionEndColumn');
     provenance.remove('imageProvenance');
     provenance.remove('sourceObservations');
     final assignments = provenance['assignments']! as List<Object?>;
@@ -488,7 +483,7 @@ void main() {
     final decoded = codec.decode(jsonEncode(json));
 
     expect(decoded.sourceRevisionId, isNull);
-    expect(decoded.regionCandidates, isEmpty);
+    expect(decoded.regionCandidates, hasLength(1));
     expect(decoded.imageProvenance, isNull);
     expect(decoded.sourceObservations, isEmpty);
     expect(decoded.ocrLayoutReview, isNull);
@@ -496,6 +491,27 @@ void main() {
     expect(decoded.assignments.first.sourceLocationKind, isNull);
     expect(decoded.assignments.first.ocrCellMapping, isNull);
   });
+
+  test(
+    'fails closed when an isolated legacy section has no source-region identity',
+    () {
+      final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+      final provenance = json['provenance']! as Map<String, Object?>;
+      provenance.remove('regionCandidates');
+      final sections = provenance['sections']! as List<Object?>;
+      final section = sections.single! as Map<String, Object?>;
+      section.remove('sourceRegionId');
+      section.remove('sourceRegionStartRow');
+      section.remove('sourceRegionEndRow');
+      section.remove('sourceRegionStartColumn');
+      section.remove('sourceRegionEndColumn');
+
+      expect(
+        () => codec.decode(jsonEncode(json)),
+        throwsFormatException,
+      );
+    },
+  );
 
   test('rejects accepted section bounds that do not match a source candidate', () {
     final original = fixture();
