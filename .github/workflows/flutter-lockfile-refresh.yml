@@ -77,6 +77,22 @@ jobs:
             git restore --worktree -- .
           fi
 
+      - name: Regenerate manifests after restoring transient generated files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/diskpath/generate_diskpath.py
+          python3 tools/diskpath/generate_diskpath.py --check
+          python3 tools/diskpath/validate_diskpath.py
+          if ! git diff --quiet -- DISKPATH.json DISKPATH.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- DISKPATH.json DISKPATH.md
+            git commit -m "chore(diskpath): align manifests after dependency resolution"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+          git diff --check
+
       - name: Verify committed DISKPATH manifests
         run: |
           python3 tools/diskpath/generate_diskpath.py --check
