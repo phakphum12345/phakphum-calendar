@@ -19,7 +19,7 @@ The parser must treat each detected section as an independent parsing unit while
 5. Duplicate, missing, out-of-order or impossible dates create findings; they do not cause silent column shifts.
 6. A blocking date anomaly blocks only the affected section when section boundaries are reliable.
 7. If section boundaries are ambiguous, block the affected region or whole import rather than risk assigning data to the wrong section.
-8. A valid section may proceed through preview even when another independent section is blocked.
+8. A valid section may proceed through preview and conversion when another independent section is blocked, provided every blocked-section assignment is explicitly excluded by the reviewer. A blocked section can never be included.
 9. Every inferred date, person or shift carries its evidence and resolution state.
 10. No parser auto-correction may rewrite the source workbook.
 
@@ -97,6 +97,17 @@ For each section:
 - use weekday headers only as independent corroborating evidence.
 
 A global or dynamic-programming resolver may be evaluated if the current monotonic cursor algorithm cannot represent valid layouts. Any replacement must be compared against existing tests and must never optimize by silently changing source-column identity.
+
+## 5.1 Mixed-section conversion boundary
+
+The parser and review pipeline are section-scoped, not workbook-global. A malformed X-OPD section retains its own blocking date anomalies and assignments for diagnosis; an independent valid PORTABLE section remains eligible for review. The canonical converter must reject inclusion of any assignment from a blocked section, but it may convert explicitly reviewed assignments from valid sibling sections when all blocked-section assignments have explicit exclude decisions.
+
+Regression evidence:
+- `test/monthly_roster_section_parser_test.dart`: `blocks malformed X-OPD dates without blocking a valid section` proves the PORTABLE section retains all 30 date columns while X-OPD reports duplicate/missing/unresolved dates and retains original source cells.
+- `test/grid_roster_canonical_converter_test.dart`: mixed valid/blocked sibling acceptance verifies valid assignment inclusion, blocked assignment exclusion, two-section provenance and a `SECTION_BLOCKED` diagnostic.
+- `test/grid_roster_canonical_converter_test.dart`: `blocked section can only be explicitly excluded` verifies fail-closed behavior for a blocked assignment.
+
+This does not mean every source layout is supported or every import can partially commit. Ambiguous section boundaries still block the affected region/import, and the user must explicitly review the valid section and exclude the blocked one.
 
 ## 6. X-OPD malformed-header behavior
 

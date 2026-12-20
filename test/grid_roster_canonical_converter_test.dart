@@ -5,6 +5,7 @@ import 'package:phakphum_calendar/domain/entities/schedule.dart';
 import 'package:phakphum_calendar/domain/entities/shift_template.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_canonical_converter.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/grid_roster_review_session.dart';
+import 'package:phakphum_calendar/features/shift_parser/application/monthly_roster_section_safety.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 import 'package:phakphum_calendar/features/shift_parser/data/grid_roster_import_provenance_json_codec.dart';
@@ -1090,6 +1091,112 @@ void main() {
         createdAtUtc: createdAt,
       ),
       throwsA(isA<GridRosterCanonicalConversionException>()),
+    );
+  });
+
+  test('valid section converts when malformed sibling is explicitly excluded', () {
+    final validSection = MonthlyRosterSection(
+      title: 'PORTABLE November–December 2026',
+      headerRowIndex: 1,
+      startDate: DateTime(2026, 11, 16),
+      endDate: DateTime(2026, 12, 15),
+      assignments: [
+        MonthlyRosterAssignment(
+          sectionTitle: 'PORTABLE November–December 2026',
+          rowLabel: 'GEN',
+          rowIndex: 2,
+          workerName: 'Somchai Example',
+          date: DateTime(2026, 11, 16),
+          sourceCell: 'B3',
+        ),
+      ],
+    );
+    final blockedSection = MonthlyRosterSection(
+      title: 'X-OPD November 2026',
+      headerRowIndex: 5,
+      startDate: DateTime(2026, 11, 1),
+      endDate: DateTime(2026, 11, 30),
+      dateAnomalies: const [
+        MonthlyRosterDateAnomaly(
+          code: 'duplicate_day',
+          message: 'Duplicate day 30; missing days remain unresolved.',
+          columnIndex: 18,
+          displayedDay: 30,
+        ),
+      ],
+      assignments: [
+        MonthlyRosterAssignment(
+          sectionTitle: 'X-OPD November 2026',
+          rowLabel: 'GEN',
+          rowIndex: 6,
+          workerName: 'Somchai Example',
+          date: DateTime(2026, 11, 1),
+          sourceCell: 'B7',
+        ),
+      ],
+    );
+    final session = builder.build(
+      report: MonthlyRosterParseReport(
+        sections: [validSection, blockedSection],
+        warnings: const [],
+        sourceFingerprint: 'sha256:mixed-valid-and-blocked',
+      ),
+      employees: [_employee],
+      shiftTemplates: const [_genTemplate],
+      sourceFingerprint: 'sha256:mixed-valid-and-blocked',
+      targetScheduleId: 'schedule-1',
+      targetScheduleRevision: 'revision-1',
+    );
+    final validReview = session.sections.singleWhere(
+      (item) => item.assessment.section.title.startsWith('PORTABLE'),
+    );
+    final blockedReview = session.sections.singleWhere(
+      (item) => item.assessment.section.title.startsWith('X-OPD'),
+    );
+    expect(validReview.assessment.readiness, MonthlyRosterSectionReadiness.ready);
+    expect(validReview.assignments.single.sectionBlocked, isFalse);
+    expect(blockedReview.assessment.readiness, MonthlyRosterSectionReadiness.blockedDate);
+    expect(blockedReview.assignments.single.sectionBlocked, isTrue);
+
+    final validSourceId = GridRosterCanonicalConverter.assignmentId(
+      session.sourceFingerprint,
+      validReview.assignments.single.source,
+    );
+    final blockedSourceId = GridRosterCanonicalConverter.assignmentId(
+      session.sourceFingerprint,
+      blockedReview.assignments.single.source,
+    );
+    final result = converter.convert(
+      session: session,
+      targetSchedule: Schedule(id: 'schedule-1', name: 'November 2026'),
+      employees: [_employee],
+      shiftTemplates: const [_genTemplate],
+      decisions: {
+        validSourceId: GridRosterAssignmentDecision(
+          include: true,
+          employeeId: _employee.id,
+          shiftTemplateId: _genTemplate.id,
+          reviewerId: 'reviewer-1',
+          reviewedAtUtc: createdAt,
+        ),
+        blockedSourceId: GridRosterAssignmentDecision(
+          include: false,
+          reviewerId: 'reviewer-1',
+          reviewedAtUtc: createdAt,
+        ),
+      },
+      importRunId: 'run-mixed-sections',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: createdAt,
+    );
+
+    expect(result.includedAssignmentCount, 1);
+    expect(result.excludedAssignmentCount, 1);
+    expect(result.schedule.months, hasLength(1));
+    expect(result.preparedProvenance.sections, hasLength(2));
+    expect(
+      result.preparedProvenance.diagnostics.map((item) => item.code),
+      contains('SECTION_BLOCKED'),
     );
   });
 
