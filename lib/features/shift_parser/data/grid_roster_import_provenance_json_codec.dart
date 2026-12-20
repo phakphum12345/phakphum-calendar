@@ -455,7 +455,8 @@ class GridRosterImportProvenanceJsonCodec {
       );
     }).toList(growable: false);
 
-    return GridRosterImportProvenance(
+    try {
+      return GridRosterImportProvenance(
       importRunId: _string(json, 'importRunId', r'$.provenance.importRunId'),
       sourceFingerprint: _string(json, 'sourceFingerprint', r'$.provenance.sourceFingerprint'),
       parserVersion: _string(json, 'parserVersion', r'$.provenance.parserVersion'),
@@ -506,7 +507,12 @@ class GridRosterImportProvenanceJsonCodec {
       diagnostics: diagnostics,
       sourceObservations: sourceObservations,
       embeddedMediaEvidence: embeddedMediaEvidence,
-    );
+      );
+    } on ArgumentError catch (error) {
+      throw GridRosterProvenanceCodecException(
+        'Invalid Grid provenance: ${error.message}',
+      );
+    }
   }
 }
 
