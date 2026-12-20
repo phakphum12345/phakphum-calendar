@@ -192,7 +192,8 @@ void main() {
         expect(
           target,
           findsOneWidget,
-          reason: 'Expected the asynchronous Grid import flow to reach $target.',
+          reason: 'Expected the asynchronous Grid import flow to reach $target. '
+            'SnackBars=${tester.widgetList<SnackBar>(find.byType(SnackBar)).map((snackBar) => (snackBar.content as Text).data).join(' | ')}',
         );
       }
 
