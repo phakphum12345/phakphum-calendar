@@ -63,6 +63,24 @@ void main() {
           closeTo(result.pages[pageIndex].heightPoints, 1),
           reason: 'Raster and text anchors must share PDFium page height.',
         );
+        expect(
+          result.pages[pageIndex].matchesRaster(
+            rasterWidth: rasterPages[pageIndex].width,
+            rasterHeight: rasterPages[pageIndex].height,
+            dpi: 72,
+          ),
+          isTrue,
+          reason: 'Both physical page dimensions must match the rendered page.',
+        );
+        expect(
+          result.pages[pageIndex].matchesRaster(
+            rasterWidth: rasterPages[pageIndex].width + 120,
+            rasterHeight: rasterPages[pageIndex].height + 120,
+            dpi: 72,
+          ),
+          isFalse,
+          reason: 'A same-aspect-ratio raster at a different scale must fail closed.',
+        );
       }
       expect(result.pages.map((page) => page.pageIndex), [0, 1]);
       expect(result.pages[0].fullText, contains('TOP ANCHOR - Employee'));
