@@ -3998,8 +3998,8 @@
     },
     {
       "path": "lib/features/shift_parser/domain/grid_roster_import_provenance.dart",
-      "size": 44234,
-      "sha256": "dc5f06190f920f57ad33fae2a34bcf1d00a42f7065cbb85a28966bc90f6a3d78"
+      "size": 44345,
+      "sha256": "b14a76745a2edb5dd89521649fb99bcce390d017150999ff18c9c6cf765de50a"
     },
     {
       "path": "lib/features/shift_parser/domain/monthly_roster_section.dart",
@@ -4078,8 +4078,8 @@
     },
     {
       "path": "lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart",
-      "size": 188290,
-      "sha256": "e94e83a8dc3a86f8e685baacb0ecee1dda0903bde09e5ddd4caa1ba467220fa1"
+      "size": 189609,
+      "sha256": "e6515d7bac76bcaaf4b74d7c76328c7f619f9fbf1d3daf82b3c1a70d8626ea40"
     },
     {
       "path": "lib/features/shift_pay/application/shift_pay_work_confirmation_evidence_mapper.dart",
@@ -5113,8 +5113,8 @@
     },
     {
       "path": "test/grid_roster_review_page_test.dart",
-      "size": 103541,
-      "sha256": "b0275fde16917482533c3740a9a75fb98ef8c340c74e0405b5a4acea4c3ccfd3"
+      "size": 104061,
+      "sha256": "222afcecfef21c9a4e4f65d7616eaef19b273790992ca1497f1e43e359285d1d"
     },
     {
       "path": "test/grid_roster_review_session_test.dart",
