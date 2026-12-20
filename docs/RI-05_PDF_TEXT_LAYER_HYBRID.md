@@ -132,3 +132,4 @@ The RI-05 branch was synchronized with current `main` via maintenance PR #463 so
 - The legacy ZIP data-descriptor regression fixture writes the local-header flag and descriptor explicitly; it no longer depends on a particular `archive` encoder version emitting bit 3 by default.
 - The redundant `dart:typed_data` import was removed from the PDF extractor test because Flutter services already exports the used typed-data symbols.
 - These are test-harness and fixture corrections only; the character/fragment limits, archive validation and runtime assertions remain enabled.
+- The Linux full-quality runner does not bundle the PDFium native module. Native character/fragment preflight tests are therefore skipped only on that runner; Windows still executes them, and a page-level test verifies that document-wide PDFium initialization failure falls back to OCR without blocking import.
