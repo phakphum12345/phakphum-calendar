@@ -1259,7 +1259,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/pdf_page_import_workflow_e2e_test.dart` | 18157 | `1b5e595bfd8a37364321b5034df476fcc70d0952bb391a070f354a9fd5f135eb` |
 | `test/pdf_roster_import_page_test.dart` | 10128 | `00c4f18abc61d23d2f4d528b75f9f4900177cef16a11dec0281f7645befd70a2` |
 | `test/pdf_roster_page_rasterizer_test.dart` | 3760 | `45bb177948726232f9b110e964372f319d92f76af0d9fe3add38cfe6889ee29f` |
-| `test/pdf_roster_text_layer_extractor_test.dart` | 3032 | `8094e38dabba14bba9cfbfd0f525400f77edb2db8c9b8e826ed1a6834366293b` |
+| `test/pdf_roster_text_layer_extractor_test.dart` | 3006 | `f28b664868513214c5efa5a583054dcf49812897dfb9dd08e96e180e83bfab91` |
 | `test/plugin_registry_test.dart` | 1487 | `02d16914879b047c97f0d1c0d9929cc4ae4a3551ab3fde79d6361b8ff0853f29` |
 | `test/radiology_roster_structure_test.dart` | 4209 | `e526b10d9c6039756439032c4062739886780b735aeea99beff9e04119e1d843` |
 | `test/research_os_calendar_bridge_contract_test.dart` | 1320 | `5096b1ac7c532d9722e364a71a10caf9c3e0f00a2d8b2d3bea027a9dda88f284` |
