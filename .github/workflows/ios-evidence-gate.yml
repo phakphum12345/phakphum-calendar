@@ -45,7 +45,7 @@ jobs:
             for retry in 1 2 3 4 5; do
               if response="$(gh api -H 'Accept: application/vnd.github+json' "$endpoint" 2>/dev/null)" &&
                  jq -e 'type == "object"' >/dev/null 2>&1 <<<"$response"; then
-                printf '%s\\n' "$response"
+                printf '%s' "$response"
                 return 0
               fi
               echo "GitHub API transient failure for $endpoint (retry $retry/5)." >&2
