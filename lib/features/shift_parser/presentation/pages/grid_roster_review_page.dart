@@ -3713,7 +3713,10 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       });
       if (!hasIncluded) continue;
       final availableObservations = _sourceObservationsForSection(section);
-      if (availableObservations.isEmpty) continue;
+      final hasPageImageSource =
+          _reviewContext.session.imageProvenance != null ||
+          section.sourcePageIndex != null;
+      if (availableObservations.isEmpty && !hasPageImageSource) continue;
       final ids = _ocrObservationIdsBySection[sectionId] ?? const <String>[];
       final evidence = availableObservations
           .where((item) => ids.contains(item.id))
