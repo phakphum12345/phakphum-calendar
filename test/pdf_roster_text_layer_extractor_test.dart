@@ -30,6 +30,30 @@ void main() {
     expect(result.pageAt(0)?.fragments, isEmpty);
   });
 
+  test('preflights the worst-case fragment budget before structured extraction', () async {
+    final pdf = pw.Document()
+      ..addPage(
+        pw.Page(
+          build: (context) => pw.Text('small fixture'),
+        ),
+      );
+    final counter = _FixedCharacterCounter(6);
+    final extractor = PdfrxPdfRosterTextLayerExtractor(
+      maxCharactersPerPage: 100,
+      maxFragmentsPerPage: 5,
+      characterCounter: counter,
+    );
+
+    final result = await extractor.extract(
+      Uint8List.fromList(await pdf.save()),
+      sourceName: 'fragment-budget.pdf',
+    );
+
+    expect(counter.calls, 1);
+    expect(result.pageAt(0)?.failure, contains('fragment preflight limit'));
+    expect(result.pageAt(0)?.fragments, isEmpty);
+  });
+
   test('enforces document byte limit before initializing PDFium', () async {
     const extractor = PdfrxPdfRosterTextLayerExtractor(
       maxDocumentBytes: 4,
