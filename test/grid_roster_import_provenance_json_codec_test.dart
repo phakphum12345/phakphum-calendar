@@ -586,6 +586,7 @@ void main() {
           ),
           confidence: 96,
           coordinateSpace: coordinateSpace,
+          sourceAssetId: evidence.sourceIdentityFor(evidence.sources.single),
         ),
       ],
     );
@@ -607,6 +608,7 @@ void main() {
     expect(restored.sources.single.fromRowIndex, 4);
     expect(restored.sources.single.toColumnIndex, 16);
     expect(restored.ocrObservationIds, ['media-ocr-0001']);
+    expect(decoded.sourceObservations.single.sourceAssetId, evidence.sourceIdentityFor(evidence.sources.single));
     expect(restored.coordinateSpace, coordinateSpace);
     expect(decoded.sourceObservations.single.text, '[redacted]');
     expect(decoded.sourceObservations.single.textRedacted, isTrue);
