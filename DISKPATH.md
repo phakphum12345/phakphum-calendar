@@ -1190,7 +1190,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/grid_roster_bundle_journal_test.dart` | 16778 | `b4178a3aca30d586b92a8ac3c5523a993479fe00802a2e1ee10c05960c7b3e1b` |
 | `test/grid_roster_canonical_converter_test.dart` | 56412 | `d76e89109ee5829146c50b91a505b4ba5a508bae9dbb9d6aa115811fe0e6addc` |
 | `test/grid_roster_employee_identity_resolver_test.dart` | 7556 | `8ae42ba585d447fcf14aa004f9f4083dd89c46538002ffef44b01a04e88be6e3` |
-| `test/grid_roster_import_provenance_json_codec_test.dart` | 42759 | `eccfff6f5410fcd4ff670091f9eaacba9eca92899463477e85c6f3611b77cd54` |
+| `test/grid_roster_import_provenance_json_codec_test.dart` | 42788 | `c38096dff3444a0b99331066fe813b6f79a6e5fc8e498919f5f66cd5c6050466` |
 | `test/grid_roster_import_workflow_test.dart` | 70437 | `328df887b3b91a5f143871eee6267b75aa7cf08d5481c45fa5e083ba06baf89f` |
 | `test/grid_roster_merged_cell_provenance_test.dart` | 2588 | `53c8821ca3f1263e6c146b94d2508b3c78f3aea8514263ba3f3bba7a1701d4e9` |
 | `test/grid_roster_ocr_cell_mapping_journal_test.dart` | 10593 | `bc19da67c43b8b31a3521afd620b1cba26806436220b1d6dfa24a4d3c94efe57` |
