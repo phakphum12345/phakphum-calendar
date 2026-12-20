@@ -2927,6 +2927,48 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     );
   }
 
+  String? _selectedEmbeddedMediaSourceIdForSection(
+    MonthlyRosterSection section,
+  ) {
+    final session = _reviewContext.session;
+    final sectionId = GridRosterCanonicalConverter.sectionIdFor(
+      session.sourceFingerprint,
+      section,
+    );
+    final choices = [
+      for (final asset in session.embeddedMediaAssets)
+        for (final source in asset.sources)
+          if (section.sourceSheetTitle != null &&
+              source.worksheetName == section.sourceSheetTitle)
+            asset.sourceIdentityFor(source),
+    ];
+    final requested = _selectedEmbeddedMediaSourceBySection[sectionId];
+    if (requested != null && choices.contains(requested)) return requested;
+    return choices.length == 1 ? choices.single : null;
+  }
+
+  List<RosterSourceObservation> _sourceObservationsForSection(
+    MonthlyRosterSection section,
+  ) {
+    final session = _reviewContext.session;
+    if (session.embeddedMediaAssets.isNotEmpty &&
+        section.sourcePageIndex == null) {
+      final sourceAssetId =
+          _selectedEmbeddedMediaSourceIdForSection(section);
+      if (sourceAssetId == null) return const [];
+      return session.sourceObservations
+          .where((item) => item.sourceAssetId == sourceAssetId)
+          .toList(growable: false);
+    }
+    return session.sourceObservations
+        .where(
+          (item) =>
+              item.pageIndex == section.sourcePageIndex &&
+              item.sourceAssetId == null,
+        )
+        .toList(growable: false);
+  }
+
   Widget _buildSectionOcrLayoutControls(MonthlyRosterSection section) {
     final session = _reviewContext.session;
     final pageIndex = section.sourcePageIndex;
@@ -2948,43 +2990,24 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     ];
     final hasEmbeddedWorkbookMedia =
         session.embeddedMediaAssets.isNotEmpty && pageIndex == null;
-    final requestedMediaSourceId = _selectedEmbeddedMediaSourceBySection[id];
-    final selectedMediaSourceId = requestedMediaSourceId != null &&
-            mediaSourceChoices.any(
-              (choice) => choice.sourceId == requestedMediaSourceId,
-            )
-        ? requestedMediaSourceId
-        : mediaSourceChoices.length == 1
-            ? mediaSourceChoices.single.sourceId
-            : null;
+    final selectedMediaSourceId =
+        _selectedEmbeddedMediaSourceIdForSection(section);
     final selectedMediaChoices = mediaSourceChoices
         .where((choice) => choice.sourceId == selectedMediaSourceId)
         .toList(growable: false);
     final selectedMediaSource =
         selectedMediaChoices.isEmpty ? null : selectedMediaChoices.single;
-    final sourceImageBytes = selectedMediaSource?.asset.firstFramePngBytes ??
-        selectedMediaSource?.asset.bytes ??
-        widget.sourceImageBytes ??
-        pdfPage?.pngBytes;
-    final sourceImageWidth = selectedMediaSource?.asset.width ??
-        session.imageProvenance?.croppedWidth ??
-        pdfPage?.width;
-    final sourceImageHeight = selectedMediaSource?.asset.height ??
-        session.imageProvenance?.croppedHeight ??
-        pdfPage?.height;
-    final sectionObservations = hasEmbeddedWorkbookMedia
-        ? selectedMediaSourceId == null
-            ? const <RosterSourceObservation>[]
-            : session.sourceObservations
-                .where((item) => item.sourceAssetId == selectedMediaSourceId)
-                .toList(growable: false)
-        : session.sourceObservations
-            .where(
-              (item) =>
-                  item.pageIndex == section.sourcePageIndex &&
-                  item.sourceAssetId == null,
-            )
-            .toList(growable: false);
+    final sourceImageBytes = hasEmbeddedWorkbookMedia
+        ? selectedMediaSource?.asset.firstFramePngBytes ??
+            selectedMediaSource?.asset.bytes
+        : widget.sourceImageBytes ?? pdfPage?.pngBytes;
+    final sourceImageWidth = hasEmbeddedWorkbookMedia
+        ? selectedMediaSource?.asset.width
+        : session.imageProvenance?.croppedWidth ?? pdfPage?.width;
+    final sourceImageHeight = hasEmbeddedWorkbookMedia
+        ? selectedMediaSource?.asset.height
+        : session.imageProvenance?.croppedHeight ?? pdfPage?.height;
+    final sectionObservations = _sourceObservationsForSection(section);
     final selected = _ocrObservationIdsBySection[id] ?? const <String>[];
     final evidence = sectionObservations
         .where((item) => selected.contains(item.id))
