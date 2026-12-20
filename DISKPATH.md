@@ -1187,7 +1187,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/google_sheets_grid_roster_adapter_test.dart` | 7296 | `4b3fd1b805a6411d9da7630ef9219c8d05b563476d075a63bae5ffa618e1b59f` |
 | `test/google_sheets_import_data_source_test.dart` | 9255 | `92034f1852cc24b119145efe005af8b0eaf0718b6dd771937e303580579e26e6` |
 | `test/google_sheets_import_widgets_test.dart` | 1811 | `4329dc80f095d87aea760c56fea196710f5a11bcd06753d434e567c9001a7319` |
-| `test/grid_roster_bundle_journal_test.dart` | 16778 | `b4178a3aca30d586b92a8ac3c5523a993479fe00802a2e1ee10c05960c7b3e1b` |
+| `test/grid_roster_bundle_journal_test.dart` | 16848 | `63bdd84563fa9e09e731c6349bf09a7b4a1cd6b1233354b59bb576a7f8ec7c1e` |
 | `test/grid_roster_canonical_converter_test.dart` | 56412 | `d76e89109ee5829146c50b91a505b4ba5a508bae9dbb9d6aa115811fe0e6addc` |
 | `test/grid_roster_employee_identity_resolver_test.dart` | 7556 | `8ae42ba585d447fcf14aa004f9f4083dd89c46538002ffef44b01a04e88be6e3` |
 | `test/grid_roster_import_provenance_json_codec_test.dart` | 42788 | `c38096dff3444a0b99331066fe813b6f79a6e5fc8e498919f5f66cd5c6050466` |
@@ -1199,7 +1199,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/grid_roster_ocr_text_input_adapter_test.dart` | 3777 | `57e53c8deac8da2021b5e809d9dfffe8a313ab1a78d296fb413861b8561db1f9` |
 | `test/grid_roster_python_evidence_adapter_test.dart` | 3283 | `b1ec0d200e1329e08cabb2b0c23cfe855045c359fccdf2d078e1f5b7f2d1b978` |
 | `test/grid_roster_recovery_assessment_test.dart` | 10126 | `dbac2fa2d0e6e24943db04b85eec4bd1503d464ff8b733989d24e11e1c2822b9` |
-| `test/grid_roster_review_page_test.dart` | 104061 | `222afcecfef21c9a4e4f65d7616eaef19b273790992ca1497f1e43e359285d1d` |
+| `test/grid_roster_review_page_test.dart` | 104027 | `6ea2fb2c3815b413b41610d4c5abd084780ac469d4971cb9afaf858db2094186` |
 | `test/grid_roster_review_session_test.dart` | 22883 | `b68a5851d976b642f71892cab37ce125313b516c08ffab7b01dd21bbafd80f0c` |
 | `test/grid_roster_workbook_scanner_test.dart` | 46506 | `a4ba8625ea27876868fd5f109ce1eeda67bf777dac2d50442b33b227943a52c8` |
 | `test/guest_grid_roster_preparation_service_test.dart` | 6485 | `314d04c11c2ef73da3bec3b3e58a134324e60913efe67f2e92dd2669e79c9267` |
