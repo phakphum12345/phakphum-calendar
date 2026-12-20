@@ -505,7 +505,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/workforce/SHIFT_PAY_CALCULATION_HISTORY.md` | 3526 | `99df2c1a28a3fb9e58709ce415dfdeab81d384911dec358aef2e9dc6e17f2b59` |
 | `docs/workforce/SHIFT_PAY_LIFECYCLE.md` | 10102 | `ac477af1328f4815ef5a1f42eb02c2f2a491b6f3b30d40b225700721c24ef12c` |
 | `integration_test/README.md` | 994 | `e8bf04ceb203d38d429b1879e33c7928d9e7e54886a443c02cede0acd5349b8f` |
-| `integration_test/pdf_roster_text_layer_integration_test.dart` | 6677 | `0cdfebef2830a0a625b53e0e9888bfe4e19e4d4e8a8f59f5aa5699bcd6740fff` |
+| `integration_test/pdf_roster_text_layer_integration_test.dart` | 7358 | `576c490a84b5aaec0dabaf0800caec5ed05b80e93ae76ff9f7ecb475e9a30956` |
 | `ios/.gitignore` | 569 | `37380775aeb2499662b7aca80f4ac4c95ae827c3ba2bfa179aa3e9af4812c623` |
 | `ios/Flutter/AppFrameworkInfo.plist` | 720 | `da12038f9b2688a8a26160fea2609fa8fcb11421448c109f09c0f573efe7698d` |
 | `ios/Flutter/Debug.xcconfig` | 30 | `a82d7765b37116ee4821d2cd1d65942febf8032353757ffb0826eabde785b4a6` |
@@ -714,7 +714,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/data/pdf_roster_page_character_counter_native.dart` | 1264 | `c64195363caf6ca6c3550332fdb132d76141e8b3d6d3011d60319a229059df4a` |
 | `lib/features/excel_import/data/pdf_roster_page_character_counter_stub.dart` | 218 | `f6ba2a38483c34e0867c745e28abd668dcffdb7e1112b18ce9fc8ebfb3a04cf3` |
 | `lib/features/excel_import/data/pdf_roster_page_rasterizer.dart` | 5806 | `3395bf57f6a3e7decbe1aa159397dadabc0e43139e63a4ec4b2b993fc89566c0` |
-| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 10731 | `6a7c0145415e6d64828268e61b7d73ebf02720c616f63f9e949f3a435912122b` |
+| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 12042 | `80e0179d2de6b1d195c897656c105b3c4025d5ca149023d8ce641c4a78730527` |
 | `lib/features/excel_import/data/spreadsheet_ownership_verifier.dart` | 883 | `da7261193fac4bc1b8d6b555d27f75f684a02562d47efd9e6577731fa07fac0f` |
 | `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 87381 | `a902418a92fcfe44564b980376a8ed3aa43e5a190741c5fa099ec8ee5386fda9` |
 | `lib/features/excel_import/domain/column_mapping.dart` | 2759 | `60f6b1a490866acdbd980e6d60c7042ae57de3d2d73f71ea9fd2b083842fed9a` |
@@ -738,7 +738,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/presentation/pages/cropped_image_roster_import_page.dart` | 25297 | `938c3f033b7011e36418a652ed21ce88035e217572008a5b9f896df17ea4f6d7` |
 | `lib/features/excel_import/presentation/pages/import_excel_page.dart` | 62293 | `a316aa8b549e26dbbcd65beff0b2871aa3b30237fc53755e3a7c2f6c73378da9` |
 | `lib/features/excel_import/presentation/pages/import_summary_page.dart` | 33722 | `115e3ac9e63b76f279e0b637f15a254a9a980fe747be56742d509f3778b28fc9` |
-| `lib/features/excel_import/presentation/pages/pdf_roster_import_page.dart` | 18427 | `cf6f0c4388f03b3a1f25727efda312dcec24c3ef5f9c424830cf40d50353c99c` |
+| `lib/features/excel_import/presentation/pages/pdf_roster_import_page.dart` | 18511 | `ca38312a32ef7de78c433d9713528c0687a033107c2c63179bc60b1bd66fa2b9` |
 | `lib/features/excel_import/presentation/widgets/column_dropdown.dart` | 1163 | `5b0f1c5e908aa8f648534f1b1c7be266d9e7fb3e3a31e54a508ee0c8efaeebd1` |
 | `lib/features/excel_import/presentation/widgets/duplicate_warning_card.dart` | 938 | `a89801a1a28aa6e262077230dc3f7602032d864d57ffd4f95925d2c8e4f37413` |
 | `lib/features/excel_import/presentation/widgets/empty_import_view.dart` | 1326 | `38e043abdcc80faae14e3865eb1810852cd57c1aef369dc0c23f3969dfd2aa45` |
@@ -1111,7 +1111,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/app_controller_runtime_gate_test.dart` | 5144 | `86e966c070173e5db162f0557688f7f5500d46ba4e557208be49fe21828f8218` |
 | `test/app_controller_schedule_context_race_test.dart` | 16259 | `12e4324dbd34e5f0f87d48ff57e4a4a6ce4818a190fe587f738eb1998f0033b6` |
 | `test/app_controller_shift_transaction_projection_test.dart` | 4243 | `aac9ca2c9bbb65d6054237aad9e83fee2c6ff99b615458d1dde686b3a19fc3ab` |
-| `test/app_dependencies_test.dart` | 14613 | `a3eae71f3b4c9a829642e5e20882b043885d5802955be174d29654bc62564503` |
+| `test/app_dependencies_test.dart` | 30740 | `f74df77839f1b4c571b62591fdadf95b98c1db5fb1e6233943194a809a74cf95` |
 | `test/app_edition_test.dart` | 722 | `62761aa843e001483ca7466764e0f6ba4efb1ae9ea1eaac7f9a28b72e0140878` |
 | `test/app_shell_navigation_test.dart` | 2088 | `20031245264c9e1e7094bc1f89c12bd11700dd9b672eabd237e12a1be7dd0aaa` |
 | `test/app_shell_navigation_view_test.dart` | 2250 | `462136f6fd08aa7c38309a2d274e6c6c867129ec42e21df2af65cf68a11dadc6` |
