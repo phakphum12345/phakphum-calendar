@@ -3,6 +3,7 @@ name: DISKPATH Maintainer Refresh
 on:
   push:
     branches:
+      - main
       - fix/diskpath-manifest-refresh
       - fix/diskpath-manifest-refresh-v2
 
