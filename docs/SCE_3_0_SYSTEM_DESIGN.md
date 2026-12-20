@@ -1,4 +1,6 @@
-# Shift Calendar Engine 3.0
+# Shift Calendar Engine 3.0 — Historical Product/System Design
+
+> **Status boundary (2026-12-20):** this is a product/system concept and target design, not the current source architecture or an implementation-status report. Public product identity is governed by `docs/product/PRODUCT_SCOPE_AND_USER_MODES.md`; current source boundaries are governed by `docs/architecture/`. Preserve the useful workflows and requirements here, but validate each capability against current source, tests and live acceptance before describing it as implemented.
 
 เอกสารสถาปัตยกรรมผลิตภัณฑ์และโครงสร้างหน้าจอฉบับใช้งาน
 
