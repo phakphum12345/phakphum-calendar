@@ -873,7 +873,7 @@ class GridRosterImportProvenance {
           mapping.dateCellBounds != null ||
           mapping.employeeCellBounds != null ||
           mapping.shiftCellBounds != null;
-      if (assignment.sourcePageIndex != null &&
+      if ((assignment.sourcePageIndex != null || mapping.sourceAssetId != null) &&
           (mapping.dateCellBounds == null ||
               mapping.employeeCellBounds == null ||
               mapping.shiftCellBounds == null)) {
@@ -882,7 +882,7 @@ class GridRosterImportProvenance {
         );
       }
       final shiftCellBounds = mapping.shiftCellBounds;
-      if (shiftCellBounds != null) {
+      if (shiftCellBounds != null && mapping.sourceAssetId == null) {
         final originalImageBounds =
             imageProvenance?.hasOriginalImageTransform == true
                 ? imageProvenance!.mapCroppedBoundsToOriginalImage(
@@ -922,7 +922,8 @@ class GridRosterImportProvenance {
           );
         }
       }
-      if (imageProvenance == null &&
+      if (mapping.sourceAssetId == null &&
+          imageProvenance == null &&
           hasSemanticCellBounds &&
           assignment.sourceLocationKind !=
               RosterSourceLocationKind.pdfTextGeometry) {
