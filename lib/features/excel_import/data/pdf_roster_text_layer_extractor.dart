@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:pdfrx/pdfrx.dart';
@@ -72,10 +73,15 @@ class PdfRosterTextLayerExtraction {
   }
 }
 
+class PdfRosterTextLayerCancelledException implements Exception {
+  const PdfRosterTextLayerCancelledException();
+}
+
 abstract interface class PdfRosterTextLayerExtractor {
   Future<PdfRosterTextLayerExtraction> extract(
     Uint8List document, {
     required String sourceName,
+    Future<void>? cancellationSignal,
   });
 }
 
@@ -119,6 +125,7 @@ class PdfrxPdfRosterTextLayerExtractor
   Future<PdfRosterTextLayerExtraction> extract(
     Uint8List documentBytes, {
     required String sourceName,
+    Future<void>? cancellationSignal,
   }) async {
     if (documentBytes.isEmpty ||
         documentBytes.length > maxDocumentBytes ||
@@ -137,16 +144,42 @@ class PdfrxPdfRosterTextLayerExtractor
     final warnings = <String>[];
     var totalCharacters = 0;
     var totalFragments = 0;
+    var documentDisposed = false;
+
+    Future<void> disposeDocument() async {
+      if (documentDisposed) return;
+      documentDisposed = true;
+      await document.dispose();
+    }
+
+    Future<T> awaitOrCancel<T>(Future<T> operation) {
+      final signal = cancellationSignal;
+      if (signal == null) return operation;
+      return Future<T>.any([
+        operation,
+        signal.then((_) async {
+          await disposeDocument();
+          throw const PdfRosterTextLayerCancelledException();
+        }),
+      ]);
+    }
 
     try {
+      if (cancellationSignal != null) {
+        // Also handles cancellation that occurred while the PDF document
+        // was opening, before the first page operation could start.
+        await awaitOrCancel(Future<void>.value());
+      }
       if (document.pages.length > maxPages) {
         throw StateError('PDF exceeds the $maxPages-page text extraction limit.');
       }
 
       for (var pageIndex = 0; pageIndex < document.pages.length; pageIndex++) {
         try {
-          final page = await document.pages[pageIndex].ensureLoaded();
-          final pageText = await page.loadStructuredText();
+          final page = await awaitOrCancel(
+            document.pages[pageIndex].ensureLoaded(),
+          );
+          final pageText = await awaitOrCancel(page.loadStructuredText());
           final fullText = pageText.fullText;
           if (fullText.length > maxCharactersPerPage) {
             throw StateError(
@@ -230,6 +263,8 @@ class PdfrxPdfRosterTextLayerExtractor
               fragments: List.unmodifiable(fragments),
             ),
           );
+        } on PdfRosterTextLayerCancelledException {
+          rethrow;
         } on Object catch (error) {
           pages.add(
             PdfRosterTextLayerPage(
@@ -247,7 +282,7 @@ class PdfrxPdfRosterTextLayerExtractor
         }
       }
     } finally {
-      document.dispose();
+      await disposeDocument();
     }
 
     return PdfRosterTextLayerExtraction(pages: pages, warnings: warnings);
