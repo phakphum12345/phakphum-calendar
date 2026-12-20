@@ -1703,8 +1703,8 @@
     },
     {
       "path": "docs/RI-05_PDF_TEXT_LAYER_HYBRID.md",
-      "size": 5195,
-      "sha256": "7c06a717c19f14c80006da9e71a4168c5592521df0bbfaab213a74fbe130561c"
+      "size": 6598,
+      "sha256": "123b57697c22a502a08735aa670d782cd1188c0b0050f3f6bae7b3ad10e8febd"
     },
     {
       "path": "docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md",
@@ -2388,8 +2388,8 @@
     },
     {
       "path": "integration_test/pdf_roster_text_layer_integration_test.dart",
-      "size": 4653,
-      "sha256": "4eac5d29c1916270fc99144f33bcdd9fbee87893ec17e02e342b3371ad277c9c"
+      "size": 6677,
+      "sha256": "27e3808e96ab428fb7cc53b3d51125f837aaa8e9d5a340b19aaa358de1e737a8"
     },
     {
       "path": "ios/.gitignore",
@@ -3413,8 +3413,8 @@
     },
     {
       "path": "lib/features/excel_import/data/pdf_roster_page_rasterizer.dart",
-      "size": 3850,
-      "sha256": "bce119d918363438b41702b45a8b0b74cc4a61058ee436c3eedef293c477295a"
+      "size": 5858,
+      "sha256": "093797e4e33f72a9256a946fc5eb9889aacce127396366f95ab6664f61f2a4db"
     },
     {
       "path": "lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart",
@@ -5268,13 +5268,13 @@
     },
     {
       "path": "pubspec.lock",
-      "size": 32749,
-      "sha256": "4090423d944e6d2b6eb67a0fcdea86a48404520d1ac9da6fae7e87a6357b3ed7"
+      "size": 32747,
+      "sha256": "ec44cc4a3e0514e01f5741211bb33be7c719ebc3baaebcfa02a10d1613826e19"
     },
     {
       "path": "pubspec.yaml",
-      "size": 5767,
-      "sha256": "134753b76af211dbdd6800e12fbd037c9e7251bb1f5104a26f9b59d104ce1ed7"
+      "size": 5766,
+      "sha256": "765359be96861fed785f0032ec29f421fc624e7fc2751f7bf2e0b806523f023d"
     },
     {
       "path": "schemas/roster-knowledge-entry.schema.json",
