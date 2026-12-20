@@ -269,12 +269,14 @@ class RosterSourceObservation {
     required this.bounds,
     this.confidence,
     this.pageIndex,
+    this.sourceAssetId,
     this.coordinateSpace = 'cropped_image_normalized_top_left',
     this.textRedacted = false,
   }) {
     if (id.trim().isEmpty ||
         (!textRedacted && text.trim().isEmpty) ||
         coordinateSpace.trim().isEmpty ||
+        (sourceAssetId != null && sourceAssetId!.trim().isEmpty) ||
         (pageIndex != null && pageIndex! < 0)) {
       throw ArgumentError('OCR observation identity, text and coordinate space must not be empty.');
     }
@@ -290,6 +292,8 @@ class RosterSourceObservation {
   final double? confidence;
   /// Zero-based PDF page index; null for single-image/non-PDF sources.
   final int? pageIndex;
+  /// Stable worksheet/drawing-anchor occurrence identity for embedded XLSX OCR.
+  final String? sourceAssetId;
   final String coordinateSpace;
   /// True when durable provenance intentionally omits OCR text for privacy.
   final bool textRedacted;

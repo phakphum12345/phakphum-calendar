@@ -25,14 +25,16 @@ class XlsxEmbeddedMediaOcrService {
       asset.firstFramePngBytes ?? asset.bytes,
     );
     final observations = <RosterSourceObservation>[
-      for (var index = 0; index < result.observations.length; index++)
-        RosterSourceObservation(
-          id: 'xlsx-${asset.workbookFingerprint.replaceFirst('sha256:', '')}-${asset.sha256.replaceFirst('sha256:', '')}-${sha256.convert(utf8.encode(asset.mediaPartName))}-ocr-${(index + 1).toString().padLeft(4, '0')}',
-          text: result.observations[index].text,
-          bounds: result.observations[index].bounds,
-          confidence: result.observations[index].confidence,
-          coordinateSpace: 'xlsx_embedded_image_normalized_top_left',
-        ),
+      for (final source in asset.sources)
+        for (var index = 0; index < result.observations.length; index++)
+          RosterSourceObservation(
+            id: 'xlsx-${asset.workbookFingerprint.replaceFirst('sha256:', '')}-${asset.sha256.replaceFirst('sha256:', '')}-${sha256.convert(utf8.encode(asset.mediaPartName))}-${asset.sourceIdentityFor(source)}-ocr-${(index + 1).toString().padLeft(4, '0')}',
+            text: result.observations[index].text,
+            bounds: result.observations[index].bounds,
+            confidence: result.observations[index].confidence,
+            coordinateSpace: 'xlsx_embedded_image_normalized_top_left',
+            sourceAssetId: asset.sourceIdentityFor(source),
+          ),
     ];
     return XlsxEmbeddedMediaOcrEvidence(
       asset: asset,

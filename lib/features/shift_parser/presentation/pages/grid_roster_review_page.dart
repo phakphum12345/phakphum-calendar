@@ -126,6 +126,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   final Map<String, bool> _confirmOcrLayoutBySection = {};
   final Map<String, GridRosterOcrLayoutOrientation> _ocrOrientationBySection = {};
   final Map<String, List<String>> _ocrObservationIdsBySection = {};
+  final Map<String, String> _selectedEmbeddedMediaSourceBySection = {};
   final Map<String, List<int>> _dateHeaderIndicesBySection = {};
   final Map<String, List<int>> _employeeHeaderIndicesBySection = {};
   final Map<String, String> _selectedOcrGeometryAssignmentBySection = {};
@@ -243,12 +244,21 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
   @override
   Widget build(BuildContext context) {
     final session = _reviewContext.session;
-    final observationsByPage = <int?, List<RosterSourceObservation>>{};
-    for (final observation in session.sourceObservations) {
-      observationsByPage.putIfAbsent(observation.pageIndex, () => []).add(observation);
+    final observationsBySource = <String, List<RosterSourceObservation>>{};
+    final pageLayoutCandidateLabels = <String, String>{};
+    for (final asset in session.embeddedMediaAssets) {
+      for (final source in asset.sources) {
+        pageLayoutCandidateLabels[asset.sourceIdentityFor(source)] =
+            '${source.worksheetName} • ${asset.mediaPartName} • ${source.relationshipId}';
+      }
     }
-    final pageLayoutCandidates = <int?, RosterOcrLayoutCandidate?>{
-      for (final entry in observationsByPage.entries)
+    for (final observation in session.sourceObservations) {
+      final sourceScope =
+          observation.sourceAssetId ?? 'page:${observation.pageIndex ?? 'none'}';
+      observationsBySource.putIfAbsent(sourceScope, () => []).add(observation);
+    }
+    final pageLayoutCandidates = <String, RosterOcrLayoutCandidate?>{
+      for (final entry in observationsBySource.entries)
         entry.key: entry.value.length < 2
             ? null
             : RosterOcrLayoutCandidate.buildFromSourceObservations(entry.value),
@@ -759,7 +769,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                         title: const Text('หลักฐานตำแหน่งจาก OCR'),
                         subtitle: Text(
                           pageLayoutCandidates.length > 1
-                              ? '${pageLayoutCandidates.length} หน้า • แยกพิกัดและตรวจ Layout ต่อหน้า • ไม่รวม geometry ข้ามหน้า'
+                              ? '${pageLayoutCandidates.length} แหล่งภาพ/หน้า • แยกพิกัด OCR ตามต้นฉบับ • ไม่รวม geometry ข้ามแหล่ง'
                               : '${session.sourceObservations.length} word/line observations • '
                                   '${ocrLayoutCandidate?.rows.length ?? 0} แถว / '
                                   '${ocrLayoutCandidate?.columns.length ?? 0} แนวจัดวาง • '
@@ -771,9 +781,9 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                               Padding(
                                 padding: const EdgeInsets.all(12),
                                 child: Text(
-                                  entry.key == null
-                                      ? 'Image: ${entry.value?.rows.length ?? 0} แถว / ${entry.value?.columns.length ?? 0} แนว'
-                                      : 'PDF หน้า ${entry.key! + 1}: ${entry.value?.rows.length ?? 0} แถว / ${entry.value?.columns.length ?? 0} แนว',
+                                  '${pageLayoutCandidateLabels[entry.key] ?? (entry.key.startsWith('page:') ? 'PDF/ภาพ ${entry.key.substring(5)}' : 'ภาพ/Anchor')}'
+                                  ': ${entry.value?.rows.length ?? 0} แถว / '
+                                  '${entry.value?.columns.length ?? 0} แนว',
                                 ),
                               ),
                           if (ocrLayoutCandidate != null)
@@ -2925,20 +2935,87 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
     );
   }
 
+  String? _selectedEmbeddedMediaSourceIdForSection(
+    MonthlyRosterSection section,
+  ) {
+    final session = _reviewContext.session;
+    final sectionId = GridRosterCanonicalConverter.sectionIdFor(
+      session.sourceFingerprint,
+      section,
+    );
+    final choices = [
+      for (final asset in session.embeddedMediaAssets)
+        for (final source in asset.sources)
+          if (section.sourceSheetTitle != null &&
+              source.worksheetName == section.sourceSheetTitle)
+            asset.sourceIdentityFor(source),
+    ];
+    final requested = _selectedEmbeddedMediaSourceBySection[sectionId];
+    if (requested != null && choices.contains(requested)) return requested;
+    return choices.length == 1 ? choices.single : null;
+  }
+
+  List<RosterSourceObservation> _sourceObservationsForSection(
+    MonthlyRosterSection section,
+  ) {
+    final session = _reviewContext.session;
+    if (session.embeddedMediaAssets.isNotEmpty &&
+        section.sourcePageIndex == null) {
+      final sourceAssetId =
+          _selectedEmbeddedMediaSourceIdForSection(section);
+      if (sourceAssetId == null) return const [];
+      return session.sourceObservations
+          .where((item) => item.sourceAssetId == sourceAssetId)
+          .toList(growable: false);
+    }
+    return session.sourceObservations
+        .where(
+          (item) =>
+              item.pageIndex == section.sourcePageIndex &&
+              item.sourceAssetId == null,
+        )
+        .toList(growable: false);
+  }
+
   Widget _buildSectionOcrLayoutControls(MonthlyRosterSection section) {
     final session = _reviewContext.session;
     final pageIndex = section.sourcePageIndex;
     final pdfPage = pageIndex == null ? null : widget.pdfPageImages[pageIndex];
-    final sourceImageBytes = widget.sourceImageBytes ?? pdfPage?.pngBytes;
-    final sourceImageWidth = session.imageProvenance?.croppedWidth ?? pdfPage?.width;
-    final sourceImageHeight = session.imageProvenance?.croppedHeight ?? pdfPage?.height;
     final id = GridRosterCanonicalConverter.sectionIdFor(
       session.sourceFingerprint,
       section,
     );
-    final sectionObservations = session.sourceObservations
-        .where((item) => item.pageIndex == section.sourcePageIndex)
+    final mediaSourceChoices = [
+      for (final asset in session.embeddedMediaAssets)
+        for (final source in asset.sources)
+          if (section.sourceSheetTitle != null &&
+              source.worksheetName == section.sourceSheetTitle)
+            (
+              asset: asset,
+              source: source,
+              sourceId: asset.sourceIdentityFor(source),
+            ),
+    ];
+    final hasEmbeddedWorkbookMedia =
+        session.embeddedMediaAssets.isNotEmpty && pageIndex == null;
+    final selectedMediaSourceId =
+        _selectedEmbeddedMediaSourceIdForSection(section);
+    final selectedMediaChoices = mediaSourceChoices
+        .where((choice) => choice.sourceId == selectedMediaSourceId)
         .toList(growable: false);
+    final selectedMediaSource =
+        selectedMediaChoices.isEmpty ? null : selectedMediaChoices.single;
+    final sourceImageBytes = hasEmbeddedWorkbookMedia
+        ? selectedMediaSource?.asset.firstFramePngBytes ??
+            selectedMediaSource?.asset.bytes
+        : widget.sourceImageBytes ?? pdfPage?.pngBytes;
+    final sourceImageWidth = hasEmbeddedWorkbookMedia
+        ? selectedMediaSource?.asset.width
+        : session.imageProvenance?.croppedWidth ?? pdfPage?.width;
+    final sourceImageHeight = hasEmbeddedWorkbookMedia
+        ? selectedMediaSource?.asset.height
+        : session.imageProvenance?.croppedHeight ?? pdfPage?.height;
+    final sectionObservations = _sourceObservationsForSection(section);
     final selected = _ocrObservationIdsBySection[id] ?? const <String>[];
     final evidence = sectionObservations
         .where((item) => selected.contains(item.id))
@@ -3046,6 +3123,60 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             Text('Section ID: $id', style: Theme.of(context).textTheme.bodySmall),
+            if (hasEmbeddedWorkbookMedia && mediaSourceChoices.length > 1)
+              DropdownButtonFormField<String>(
+                initialValue: selectedMediaSourceId,
+                decoration: const InputDecoration(
+                  labelText: 'เลือกภาพ/Anchor ต้นฉบับของ Worksheet นี้',
+                  helperText: 'แต่ละภาพมีพิกัด OCR แยกกัน ห้ามนำ Observation ข้ามภาพมารวมกัน',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (final choice in mediaSourceChoices)
+                    DropdownMenuItem(
+                      value: choice.sourceId,
+                      child: Text(
+                        '${choice.asset.mediaPartName} • ${choice.source.relationshipId} • ${choice.source.anchorType}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: _saving
+                    ? null
+                    : (value) => setState(() {
+                          if (value == null) {
+                            _selectedEmbeddedMediaSourceBySection.remove(id);
+                          } else {
+                            _selectedEmbeddedMediaSourceBySection[id] = value;
+                          }
+                          _ocrObservationIdsBySection.remove(id);
+                          _confirmOcrLayoutBySection[id] = false;
+                          _dateHeaderIndicesBySection.remove(id);
+                          _employeeHeaderIndicesBySection.remove(id);
+                          _clearOcrCellMappingsForSection(section);
+                        }),
+              ),
+            if (hasEmbeddedWorkbookMedia && mediaSourceChoices.isEmpty)
+              const Text(
+                'ไม่พบ Anchor ของภาพที่ผูกกับ Worksheet นี้อย่างชัดเจน จึงไม่เปิดใช้ OCR จากภาพอื่นแทน',
+              ),
+            if (selectedMediaSource != null) ...[
+              Text(
+                'ภาพต้นฉบับ: ${selectedMediaSource.asset.mediaPartName} • '
+                '${selectedMediaSource.source.relationshipId} • '
+                '${selectedMediaSource.source.anchorType}',
+              ),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 240),
+                child: Image.memory(
+                  selectedMediaSource.asset.firstFramePngBytes ??
+                      selectedMediaSource.asset.bytes,
+                  fit: BoxFit.contain,
+                  semanticLabel: 'Selected embedded workbook image for roster review',
+                ),
+              ),
+            ],
             if (pdfPage != null) ...[
               Text('PDF หน้า ${pdfPage.pageIndex + 1} • ${pdfPage.width}×${pdfPage.height} • ${pdfPage.pageFingerprint}'),
               const SizedBox(height: 8),
@@ -3581,15 +3712,15 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 sectionReview.contextConfigured);
       });
       if (!hasIncluded) continue;
+      final availableObservations = _sourceObservationsForSection(section);
+      final hasPageImageSource =
+          _reviewContext.session.imageProvenance != null ||
+          section.sourcePageIndex != null;
+      if (availableObservations.isEmpty && !hasPageImageSource) continue;
       final ids = _ocrObservationIdsBySection[sectionId] ?? const <String>[];
-      final evidence = _reviewContext.session.sourceObservations.where((item) => ids.contains(item.id)).toList();
-      final hasImageSource = _reviewContext.session.imageProvenance != null;
-      if (!hasImageSource && ids.isEmpty && evidence.isEmpty) {
-        // Native XLSX/CSV-style imports have no OCR coordinate system to
-        // review. Do not block their canonical Schedule commit on image-only
-        // layout confirmation; image/PDF evidence remains strictly gated.
-        continue;
-      }
+      final evidence = availableObservations
+          .where((item) => ids.contains(item.id))
+          .toList(growable: false);
       final candidate = evidence.length < 2 ? null : RosterOcrLayoutCandidate.buildFromSourceObservations(evidence);
       final orientation = _ocrOrientationBySection[sectionId] ?? GridRosterOcrLayoutOrientation.datesAcrossColumns;
       if (!(_confirmOcrLayoutBySection[sectionId] ?? false) || candidate == null || !candidate.hasTwoDimensionalEvidence) {
@@ -3629,6 +3760,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       sectionOcrLayoutReviews[sectionId] = GridRosterOcrLayoutReview(
         sourceFingerprint: _reviewContext.session.sourceFingerprint,
         coordinateSpace: spaces.single,
+        sourceAssetId: evidence.first.sourceAssetId,
         orientation: orientation,
         dateHeaderIndex: dateHeaderIndices.first,
         employeeHeaderIndex: employeeHeaderIndices.first,
@@ -3681,10 +3813,19 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       }
       if (include) {
         includedCount++;
-        final assignmentHasOcrObservations =
-            _reviewContext.session.sourceObservations.any(
-          (item) => item.pageIndex == review.source.sourceLocation?.pageIndex,
+        final assignmentSectionReview =
+            _reviewContext.session.sections.firstWhere(
+          (sectionReview) => sectionReview.assignments.any(
+            (item) => GridRosterCanonicalConverter.assignmentId(
+              _reviewContext.session.sourceFingerprint,
+              item.source,
+            ) == sourceId,
+          ),
         );
+        final assignmentHasOcrObservations =
+            _sourceObservationsForSection(
+              assignmentSectionReview.assessment.section,
+            ).isNotEmpty;
         if (_reviewContext.session.imageProvenance != null ||
             assignmentHasOcrObservations) {
           final dateIds = _ocrDateObservationsByAssignment[sourceId] ?? const <String>[];
@@ -3705,6 +3846,14 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 'หลักฐาน OCR ของรายการ ${review.source.sourceCell} ไม่อยู่ในต้นฉบับชุดปัจจุบัน');
             return;
           }
+          final selectedAssetIds = selected
+              .map((id) => observations[id]!.sourceAssetId)
+              .toSet();
+          if (selectedAssetIds.length != 1) {
+            setState(() => _error =
+                'หลักฐาน OCR ของรายการ ${review.source.sourceCell} ต้องมาจากภาพ/Anchor ต้นฉบับเดียวกัน');
+            return;
+          }
           final selectedPageIndexes = selected
               .map((id) => observations[id]!.pageIndex)
               .toSet();
@@ -3723,7 +3872,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           final cellBounds = _ocrCellBoundsByAssignment[sourceId] ?? const <String, RosterSourceBounds>{};
           final requiresSemanticCellBounds =
               _reviewContext.session.imageProvenance != null ||
-              review.source.sourceLocation?.pageIndex != null;
+              review.source.sourceLocation?.pageIndex != null ||
+              selectedAssetIds.single != null;
           if (requiresSemanticCellBounds &&
               (cellBounds['date'] == null ||
                   cellBounds['employee'] == null ||
@@ -3744,6 +3894,7 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
             sourceAssignmentId: sourceId,
             sourceFingerprint: _reviewContext.session.sourceFingerprint,
             coordinateSpace: coordinateSpaces.single,
+            sourceAssetId: selectedAssetIds.single,
             dateObservationIds: dateIds,
             employeeObservationIds: employeeIds,
             shiftObservationIds: shiftIds,
