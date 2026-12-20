@@ -123,4 +123,4 @@ Do not infer installed-app, live-provider or production acceptance from CI.
 
 ## 2026-12-20 dependency refresh checkpoint
 
-The first lockfile refresh used Flutter 3.44.4 and passed locally, but cross-platform CI on Flutter 3.47.2 exposed five SDK-derived dependency differences under `--enforce-lockfile`. The refresh workflow is now pinned to Flutter 3.47.2 to match all build/test workflows; lockfile and DISKPATH regeneration are rerunning. `archive 4.5.1` remains pinned for the ZIP data-descriptor fix.
+The first lockfile refresh used Flutter 3.44.4 and passed locally, but cross-platform CI on Flutter 3.47.2 exposed five SDK-derived dependency differences under `--enforce-lockfile`. The refresh workflow is now pinned to Flutter 3.47.2 to match all build/test workflows. The corrected refresh completed successfully: enforced lockfile resolution passed, then DISKPATH was regenerated after transient generated files were restored and both manifests validated. `pdfium_flutter 0.2.3` is declared directly for native character preflight; `archive 4.5.1` remains pinned for the ZIP data-descriptor fix.
