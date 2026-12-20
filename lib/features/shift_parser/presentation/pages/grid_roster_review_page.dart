@@ -3583,6 +3583,13 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       if (!hasIncluded) continue;
       final ids = _ocrObservationIdsBySection[sectionId] ?? const <String>[];
       final evidence = _reviewContext.session.sourceObservations.where((item) => ids.contains(item.id)).toList();
+      final hasImageSource = _reviewContext.session.imageProvenance != null;
+      if (!hasImageSource && ids.isEmpty && evidence.isEmpty) {
+        // Native XLSX/CSV-style imports have no OCR coordinate system to
+        // review. Do not block their canonical Schedule commit on image-only
+        // layout confirmation; image/PDF evidence remains strictly gated.
+        continue;
+      }
       final candidate = evidence.length < 2 ? null : RosterOcrLayoutCandidate.buildFromSourceObservations(evidence);
       final orientation = _ocrOrientationBySection[sectionId] ?? GridRosterOcrLayoutOrientation.datesAcrossColumns;
       if (!(_confirmOcrLayoutBySection[sectionId] ?? false) || candidate == null || !candidate.hasTwoDimensionalEvidence) {
