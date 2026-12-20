@@ -1,6 +1,6 @@
 # Documentation library and Markdown import specification
 
-- Status: the initial document API, safe Markdown preview, audit history, managed folder tree and integrity-checked backup/restore flows are implemented in PRs #257–#261. Offline conflict resolution, staged restore preview, chunked large-scope backup, scheduled cloud backup and full disaster recovery remain unimplemented or unaccepted.
+- Status: the initial document API, safe Markdown preview, audit history, managed folder tree and integrity-checked backup/restore flows are implemented in PRs #257–#261. Staged restore preview is implemented in the current follow-up slice; offline conflict resolution, chunked large-scope backup, scheduled cloud backup and full disaster recovery remain unimplemented or unaccepted.
 - Reviewed: 2026-12-01.
 - Scope: browse a documentation tree, create/edit Markdown documents and import an existing `.md` file without silently overwriting another version.
 - Related: [product scope](PRODUCT_SCOPE_AND_USER_MODES.md), [user journeys](USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md), [API error/request correlation](../protocols/API_ERROR_AND_REQUEST_CORRELATION_CONTRACT_2026-11-30.md), [security/tenant isolation](../domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md), [backup/restore](../domain/BACKUP_RESTORE_RECOVERY_MATRIX_2026-11-30.md).
@@ -116,7 +116,7 @@ All writes require request correlation and an idempotency key scoped to the auth
 - Never store Google access/refresh tokens in document content or audit metadata.
 - Do not include private Markdown bodies in routine logs or analytics.
 - Export and backup must preserve document IDs, folder relationships, revision history, checksums and scope ownership.
-- Restore must stage, validate ownership and schema, show a preview, and avoid overwriting newer documents.
+- Restore must validate ownership and schema in a no-write preview, show planned insert/skip counts, then revalidate atomically on apply and avoid overwriting newer documents.
 - Define retention and deletion behavior for soft-deleted documents, immutable revisions and audit events before production.
 
 ## 10. Acceptance tests
@@ -130,7 +130,7 @@ All writes require request correlation and an idempotency key scoped to the auth
 - Offline draft survives app restart; stale sync preserves both versions.
 - Folder move cannot create cycles or cross scope.
 - Revision restore creates a new immutable revision; previous history remains.
-- Backup/restore preserves document/folder/revision relationships and does not cross tenant boundaries.
+- Backup/restore preserves document/folder/revision relationships and does not cross tenant boundaries. Preview performs no writes, reports planned insert/skip counts, and detects conflicts before apply.
 - Search never leaks inaccessible titles/snippets.
 - Tests cover Android, iOS, Web and Windows navigation/rendering behavior.
 

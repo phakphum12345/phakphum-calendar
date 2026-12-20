@@ -347,6 +347,56 @@ void main() {
       client.close();
     });
 
+    test('previews a documentation backup before sending the restore request', () async {
+      late http.Request captured;
+      final manifest = <String, dynamic>{
+        'format': 'phakphum.documentation.backup',
+        'schema_version': 1,
+        'payload_sha256': List.filled(64, 'b').join(),
+      };
+      final backup = <String, dynamic>{
+        'manifest': manifest,
+        'payload': {
+          'folders': [],
+          'documents': [],
+          'revisions': [],
+          'document_audit_events': [],
+          'folder_audit_events': [],
+        },
+      };
+      final client = DocumentationApiClient(
+        baseUrl: 'https://calendar.example.test',
+        idTokenProvider: () async => 'google-token',
+        httpClient: MockClient((request) async {
+          captured = request;
+          return http.Response(jsonEncode({
+            'data': {
+              'status': 'preview',
+              'payload_sha256': List.filled(64, 'b').join(),
+              'counts': {
+                'inserted': {'documents': 2},
+                'skipped': {'documents': 1},
+              },
+            },
+          }), 200);
+        }),
+      );
+
+      final preview = await client.previewBackup(backup: backup);
+
+      expect(captured.method, 'POST');
+      expect(captured.url.path, '/api/v1/documentation/backup/preview');
+      final body = jsonDecode(captured.body) as Map<String, dynamic>;
+      expect(body['manifest'], backup['manifest']);
+      expect(body['payload'], backup['payload']);
+      expect(body['idempotency_key'], isNotEmpty);
+      expect(preview['status'], 'preview');
+      expect(preview['payload_sha256'], manifest['payload_sha256']);
+      expect(preview['counts']['inserted']['documents'], 2);
+      expect(preview['counts']['skipped']['documents'], 1);
+      client.close();
+    });
+
     test('preserves request ID on an ambiguous transport failure without retrying', () async {
       var requestCount = 0;
       String? sentRequestId;

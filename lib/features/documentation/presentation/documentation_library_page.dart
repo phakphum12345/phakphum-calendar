@@ -269,20 +269,42 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
         _message('ไฟล์นี้ไม่ใช่ข้อมูลสำรองเอกสารของ Phakphum Calendar');
         return;
       }
-      final counts = manifest['counts'] is Map
-          ? (manifest['counts'] as Map).entries.map((entry) => '${entry.key}: ${entry.value}').join('\n')
-          : 'ไม่พบจำนวนรายการ';
+
+      // The server validates ownership, schema, checksums, encryption and
+      // current-record conflicts before the user is asked to apply anything.
+      final preview = await widget.apiClient.previewBackup(backup: backup);
+      if (preview['status'] != 'preview') {
+        throw const FormatException('เซิร์ฟเวอร์ไม่ได้ส่งผลตรวจสอบข้อมูลสำรอง');
+      }
+      if (preview['payload_sha256'] != manifest['payload_sha256']) {
+        throw const FormatException('ผลตรวจสอบไม่ตรงกับไฟล์ข้อมูลสำรองที่เลือก');
+      }
+      final previewCounts = preview['counts'];
+      final inserted = previewCounts is Map ? previewCounts['inserted'] : null;
+      final skipped = previewCounts is Map ? previewCounts['skipped'] : null;
+      String describeCounts(Object? value) {
+        if (value is! Map || value.isEmpty) return 'ไม่มีรายการ';
+        return value.entries
+            .map((entry) => '${entry.key}: ${entry.value}')
+            .join('\n');
+      }
+
       if (!mounted) return;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('ยืนยันการกู้คืนข้อมูลเอกสาร'),
+          title: const Text('ตรวจสอบข้อมูลสำรองก่อนกู้คืน'),
           content: Text(
-            'ข้อมูลในไฟล์:\n$counts\n\nระบบจะเพิ่มเฉพาะรายการที่ยังไม่มี และจะไม่เขียนทับรายการที่แตกต่างกัน หากพบ Conflict จะยกเลิกทั้งชุด\n\nต้องใช้ Application Encryption Key เดิมเพื่อถอดรหัส Revision',
+            'รายการที่จะเพิ่ม:\n${describeCounts(inserted)}\n\n'
+            'รายการเดิมที่ตรงกันและจะข้าม:\n${describeCounts(skipped)}\n\n'
+            'ระบบตรวจสอบ scope, checksum, encryption และความขัดแย้งแล้ว '
+            'จะไม่เขียนทับรายการที่แตกต่างกัน หากข้อมูลเปลี่ยนหลังการตรวจสอบ '
+            'ระบบจะตรวจซ้ำและยกเลิกการกู้คืนเมื่อพบ Conflict\n\n'
+            'ต้องใช้ Application Encryption Key เดิมเพื่อถอดรหัส Revision',
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('ยกเลิก')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('ตรวจสอบและกู้คืน')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('ยืนยันและกู้คืน')),
           ],
         ),
       );
@@ -294,7 +316,7 @@ class _DocumentationLibraryPageState extends State<DocumentationLibraryPage> {
     } on DocumentationApiException catch (e) {
       _message(e.message);
     } on FormatException catch (e) {
-      _message('ไฟล์ JSON ไม่ถูกต้อง: $e');
+      _message('ไฟล์ข้อมูลสำรองไม่ถูกต้อง: $e');
     } on Object catch (e) {
       _message('กู้คืนข้อมูลสำรองไม่สำเร็จ: $e');
     } finally {

@@ -307,6 +307,26 @@ class DocumentationApiClient {
     return _mapData(response);
   }
 
+  Future<Map<String, dynamic>> previewBackup({
+    required Map<String, dynamic> backup,
+  }) async {
+    final manifest = backup['manifest'];
+    final payload = backup['payload'];
+    if (manifest is! Map || payload is! Map) {
+      throw const FormatException('Invalid documentation backup file.');
+    }
+    final response = await _request(
+      'POST',
+      'documentation/backup/preview',
+      body: {
+        'manifest': manifest,
+        'payload': payload,
+        'idempotency_key': _newKey(),
+      },
+    );
+    return _mapData(response);
+  }
+
   Future<Map<String, dynamic>> restoreBackup({
     required Map<String, dynamic> backup,
   }) async {

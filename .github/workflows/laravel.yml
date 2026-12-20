@@ -5,6 +5,8 @@ on:
   pull_request:
     paths:
       - "backend/**"
+      - "lib/features/documentation/**"
+      - "test/features/documentation_*.dart"
       - ".github/workflows/laravel.yml"
   push:
     branches:
@@ -12,6 +14,8 @@ on:
       - "work/**"
     paths:
       - "backend/**"
+      - "lib/features/documentation/**"
+      - "test/features/documentation_*.dart"
       - ".github/workflows/laravel.yml"
 
 permissions:
