@@ -137,11 +137,17 @@ class GridRosterSectionContext {
         .whereType<String>()
         .where((id) => id.isNotEmpty)
         .toSet();
-    if (ids.length > 1) {
+    final declaredId = section.sourceSpreadsheetId?.trim();
+    if (ids.length > 1 ||
+        (declaredId != null &&
+            declaredId.isNotEmpty &&
+            ids.isNotEmpty &&
+            ids.single != declaredId)) {
       throw ArgumentError(
-        'A source section cannot contain multiple spreadsheet identities.',
+        'A source section cannot contain conflicting spreadsheet identities.',
       );
     }
+    if (declaredId != null && declaredId.isNotEmpty) return declaredId;
     return ids.isEmpty ? null : ids.single;
   }
 
