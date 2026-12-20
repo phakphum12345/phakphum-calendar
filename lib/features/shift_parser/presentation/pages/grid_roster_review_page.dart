@@ -3704,8 +3704,12 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
                 sectionReview.contextConfigured);
       });
       if (!hasIncluded) continue;
+      final availableObservations = _sourceObservationsForSection(section);
+      if (availableObservations.isEmpty) continue;
       final ids = _ocrObservationIdsBySection[sectionId] ?? const <String>[];
-      final evidence = _reviewContext.session.sourceObservations.where((item) => ids.contains(item.id)).toList();
+      final evidence = availableObservations
+          .where((item) => ids.contains(item.id))
+          .toList(growable: false);
       final candidate = evidence.length < 2 ? null : RosterOcrLayoutCandidate.buildFromSourceObservations(evidence);
       final orientation = _ocrOrientationBySection[sectionId] ?? GridRosterOcrLayoutOrientation.datesAcrossColumns;
       if (!(_confirmOcrLayoutBySection[sectionId] ?? false) || candidate == null || !candidate.hasTwoDimensionalEvidence) {
@@ -3798,10 +3802,19 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
       }
       if (include) {
         includedCount++;
-        final assignmentHasOcrObservations =
-            _reviewContext.session.sourceObservations.any(
-          (item) => item.pageIndex == review.source.sourceLocation?.pageIndex,
+        final assignmentSectionReview =
+            _reviewContext.session.sections.firstWhere(
+          (sectionReview) => sectionReview.assignments.any(
+            (item) => GridRosterCanonicalConverter.assignmentId(
+              _reviewContext.session.sourceFingerprint,
+              item.source,
+            ) == sourceId,
+          ),
         );
+        final assignmentHasOcrObservations =
+            _sourceObservationsForSection(
+              assignmentSectionReview.assessment.section,
+            ).isNotEmpty;
         if (_reviewContext.session.imageProvenance != null ||
             assignmentHasOcrObservations) {
           final dateIds = _ocrDateObservationsByAssignment[sourceId] ?? const <String>[];
@@ -3848,7 +3861,8 @@ class _GridRosterReviewPageState extends State<GridRosterReviewPage> {
           final cellBounds = _ocrCellBoundsByAssignment[sourceId] ?? const <String, RosterSourceBounds>{};
           final requiresSemanticCellBounds =
               _reviewContext.session.imageProvenance != null ||
-              review.source.sourceLocation?.pageIndex != null;
+              review.source.sourceLocation?.pageIndex != null ||
+              selectedAssetIds.single != null;
           if (requiresSemanticCellBounds &&
               (cellBounds['date'] == null ||
                   cellBounds['employee'] == null ||
