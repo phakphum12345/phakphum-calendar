@@ -1,3 +1,5 @@
+> **Agent guidance precedence:** this prompt library is advisory only. Follow [AI and agent guidance precedence](../docs/governance/AI_AND_AGENT_GUIDANCE_PRECEDENCE.md); approved requirements, security rules, accepted ADRs, current source/tests and live evidence take precedence.
+
 # Reusable Shift Tools Prompts
 
 Replace bracketed values before using a prompt. Preserve the repository's current

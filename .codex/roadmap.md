@@ -1,3 +1,5 @@
+> **Agent guidance precedence:** this roadmap is advisory and sprint statuses are historical. Follow [AI and agent guidance precedence](../docs/governance/AI_AND_AGENT_GUIDANCE_PRECEDENCE.md); use the live Master Work Index and Delivery Status for current work and evidence.
+
 # Shift Tools Roadmap
 
 > **Roster workflow delivery track:** the focused import/review/preview/Calendar-confirmation implementation is tracked in [Roster Configuration & Intelligent Sync Roadmap](../docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md), with evidence in [Roster Traceability Matrix](../docs/flexible-workforce/TRACEABILITY_MATRIX.md). PRs #97–#108 include merged slices through 2026-11-18. This sub-track does not mean the broader Shift Tools Sprints or enterprise workforce roadmap are complete.
