@@ -110,6 +110,11 @@ void main() {
   testWidgets(
     'signed-out file import opens guest-local Grid intake without Google sign-in',
     (tester) async {
+      expect(
+        SharedPreferencesAsyncPlatform.instance,
+        isA<InMemorySharedPreferencesAsync>(),
+        reason: 'Guest import must use isolated async preferences in the test harness.',
+      );
       final auth = _FakeGoogleAuthService();
       final guestStorage = _MemoryScheduleKeyValueStore();
       final dependencies = AppDependencies(
