@@ -42,17 +42,16 @@ The extractor defaults to:
 - maximum text characters: 500,000 per page and 5,000,000 per document;
 - maximum fragments: 20,000 per page and 100,000 per document.
 
-A text-only preflight now checks per-page and aggregate character limits before
-`loadStructuredText` allocates fragment and character-geometry collections.
-The underlying PDFium text-only call still materializes a page text string
-before Dart can inspect its length; the current `pdfrx 2.4.8` public API does
-not expose a bounded character-count primitive. Therefore hostile compressed
-PDF text allocation is reduced but not yet proven strictly bounded at the
-native allocation boundary. A malformed or oversized page remains a
-page-scoped failure for OCR fallback. The rasterizer's pixel/dimension limits
-remain in force. These are application guardrails, not a claim that all hostile
-PDF structures are safe or that native PDFium memory use has been fully
-measured.
+Character and fragment limits are currently checked after
+`loadStructuredText` returns, so they bound retained application results but do
+not prevent PDFium from allocating a very large text/geometry result first.
+The pinned `pdfrx 2.4.8` public API does not expose a verified bounded native
+character-count primitive; this remains an explicit security/performance
+blocker and must not be described as pre-allocation protection. A malformed or
+oversized page remains a page-scoped failure for OCR fallback. The rasterizer's
+pixel/dimension limits remain in force. These are application guardrails, not
+a claim that all hostile PDF structures are safe or that native PDFium memory
+use has been fully measured.
 
 When the import page is dismissed, it signals cancellation to the extractor;
 the extractor disposes its native PDF document and the page stops before
@@ -108,8 +107,8 @@ This implementation does **not** complete RI-05. Before acceptance, require:
   text anchors align against the shared PDFium raster; no cross-page coordinate
   borrowing;
 - a lower-level bounded PDFium character-count API or equivalent before native
-  text allocation, plus representative performance/memory measurements for
-  long and large documents;
+  text/geometry allocation, plus representative performance/memory
+  measurements for long and large documents;
 - installed Web/iOS OCR fallback verification and platform-specific native
   PDFium acceptance where supported;
 - end-to-end reviewer confirmation, canonical Schedule commit, journal/read-back
