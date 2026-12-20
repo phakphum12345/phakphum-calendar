@@ -218,7 +218,10 @@ void main() {
     final context = decoded.sections.single.contextSnapshot!;
     expect(context.contextId, 'section-context-1');
     expect(context.sourceRevisionFingerprint, 'sha256:source');
-    expect(context.sourceRegionIdentity, 'sheet-10:r0-2:c0-7');
+    expect(
+      context.sourceRegionIdentity,
+      '[null,null,null,null,null,"sheet-10:r0-2:c0-7",0,2,0,7]',
+    );
     expect(context.dateScopeStart, DateTime.utc(2026, 11, 16));
     expect(context.dateScopeEnd, DateTime.utc(2026, 12, 15));
     expect(context.employeeIds, ['employee-42', 'employee-43']);
