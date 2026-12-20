@@ -573,8 +573,8 @@
     },
     {
       "path": "backend/app/Http/Controllers/Api/V1/ConfigurationDocumentController.php",
-      "size": 10466,
-      "sha256": "837ffa125548d5b0dbd640921cd5aa3d3fe85328ebb91d41e693d58f25353c18"
+      "size": 11496,
+      "sha256": "ae0bea7cc461b7df2740a8ab9365683b9e29919f350b403b6e857e53799aa372"
     },
     {
       "path": "backend/app/Http/Controllers/Api/V1/DocumentationBackupController.php",
@@ -1253,8 +1253,8 @@
     },
     {
       "path": "backend/tests/Feature/ConfigurationDocumentApiTest.php",
-      "size": 6201,
-      "sha256": "7a5062a7105d63324be926bffa9b9f212df6a876c4a1170dc9de10a4f26c4475"
+      "size": 9283,
+      "sha256": "ddfd27f844e0d0a750823d398ef75bcddb384001faa6e3a6f6992094de63c84a"
     },
     {
       "path": "backend/tests/Feature/DocumentationBackupApiTest.php",
@@ -2388,8 +2388,8 @@
     },
     {
       "path": "integration_test/pdf_roster_text_layer_integration_test.dart",
-      "size": 6677,
-      "sha256": "0cdfebef2830a0a625b53e0e9888bfe4e19e4d4e8a8f59f5aa5699bcd6740fff"
+      "size": 7358,
+      "sha256": "576c490a84b5aaec0dabaf0800caec5ed05b80e93ae76ff9f7ecb475e9a30956"
     },
     {
       "path": "ios/.gitignore",
@@ -2643,8 +2643,8 @@
     },
     {
       "path": "lib/core/di/app_dependencies.dart",
-      "size": 46684,
-      "sha256": "e005151c3f638ebf91582d307f9610863be2380a77fa31be016b66449b0a8377"
+      "size": 47055,
+      "sha256": "f45cab05cfe25a8aa5c116abef620b9782b920db1667abfa4bfcce15d02215d4"
     },
     {
       "path": "lib/core/google/account_bound_google_client_factory.dart",
@@ -3433,8 +3433,8 @@
     },
     {
       "path": "lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart",
-      "size": 10731,
-      "sha256": "6a7c0145415e6d64828268e61b7d73ebf02720c616f63f9e949f3a435912122b"
+      "size": 12042,
+      "sha256": "80e0179d2de6b1d195c897656c105b3c4025d5ca149023d8ce641c4a78730527"
     },
     {
       "path": "lib/features/excel_import/data/spreadsheet_ownership_verifier.dart",
@@ -3553,8 +3553,8 @@
     },
     {
       "path": "lib/features/excel_import/presentation/pages/pdf_roster_import_page.dart",
-      "size": 18427,
-      "sha256": "cf6f0c4388f03b3a1f25727efda312dcec24c3ef5f9c424830cf40d50353c99c"
+      "size": 18511,
+      "sha256": "ca38312a32ef7de78c433d9713528c0687a033107c2c63179bc60b1bd66fa2b9"
     },
     {
       "path": "lib/features/excel_import/presentation/widgets/column_dropdown.dart",
@@ -3998,8 +3998,8 @@
     },
     {
       "path": "lib/features/schedule/data/shared_preferences_schedule_repository.dart",
-      "size": 21512,
-      "sha256": "440baef7ea302566bcbfee6b7e862ea7177da554415e9cddef4ae43ee6fbd581"
+      "size": 21683,
+      "sha256": "381a3fc9723f424f61ede32a07071e855706cd7461e712092381e229b9d511da"
     },
     {
       "path": "lib/features/schedule/domain/department.dart",
@@ -4603,8 +4603,8 @@
     },
     {
       "path": "lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart",
-      "size": 182886,
-      "sha256": "9e454765b0adc0bcbb11090d8bd35b6862e1e27b411fb4a0fdf47bc2cbf7a56f"
+      "size": 183280,
+      "sha256": "d46520178f6763d9616f97449209d24d09dbd050664b40ce4485b4b94ec20629"
     },
     {
       "path": "lib/features/shift_parser/presentation/widgets/roster_image_cell_bounds_editor.dart",
@@ -5418,8 +5418,8 @@
     },
     {
       "path": "test/app_dependencies_test.dart",
-      "size": 14613,
-      "sha256": "a3eae71f3b4c9a829642e5e20882b043885d5802955be174d29654bc62564503"
+      "size": 30740,
+      "sha256": "f74df77839f1b4c571b62591fdadf95b98c1db5fb1e6233943194a809a74cf95"
     },
     {
       "path": "test/app_edition_test.dart",
@@ -6918,4 +6918,3 @@
     }
   ]
 }
-
