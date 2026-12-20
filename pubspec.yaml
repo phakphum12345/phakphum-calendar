@@ -63,6 +63,7 @@ dependencies:
   printing: ^5.14.2
   pdf: ^3.11.3
   pdfrx: 2.4.8
+  pdfium_flutter: 0.2.3
   url_launcher: 6.3.2
   image_picker: ^1.2.3
   ios_vision_ocr:
