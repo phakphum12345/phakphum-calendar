@@ -441,9 +441,14 @@ void main() {
       );
       expect(auth.isSignedIn, isFalse);
 
-      await tester.binding.handlePopRoute();
+      // Pop the route through the Navigator that owns the import page.
+      // Platform pop dispatch can require a back affordance that this Material
+      // route does not expose in the test environment.
+      final importRouteContext = tester.element(find.byType(ImportExcelPage));
+      Navigator.of(importRouteContext).pop();
       await tester.pumpAndSettle();
 
+      expect(find.byType(ImportExcelPage), findsNothing);
       expect(auth.isSignedIn, isFalse);
       expect(tester.takeException(), isNull);
     },
