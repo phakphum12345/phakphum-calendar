@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../shift_parser/domain/roster_source_location.dart';
+import 'pdf_roster_page_character_counter.dart';
 
 /// A text fragment returned by the PDF text layer with geometry in the same
 /// top-left normalized coordinate space as the rendered page preview.
@@ -100,6 +101,7 @@ class PdfrxPdfRosterTextLayerExtractor
     this.maxTotalCharacters = 5000000,
     this.maxFragmentsPerPage = 20000,
     this.maxTotalFragments = 100000,
+    this.characterCounter = const PdfRosterPageCharacterCounter(),
   });
 
   final int maxDocumentBytes;
@@ -108,6 +110,7 @@ class PdfrxPdfRosterTextLayerExtractor
   final int maxTotalCharacters;
   final int maxFragmentsPerPage;
   final int maxTotalFragments;
+  final PdfRosterPageCharacterCounter characterCounter;
 
   static Future<void>? _initialization;
 
@@ -143,6 +146,7 @@ class PdfrxPdfRosterTextLayerExtractor
     final pages = <PdfRosterTextLayerPage>[];
     final warnings = <String>[];
     var totalCharacters = 0;
+    var totalPreflightCharacters = 0;
     var totalFragments = 0;
     var documentDisposed = false;
 
@@ -180,17 +184,31 @@ class PdfrxPdfRosterTextLayerExtractor
             document.pages[pageIndex].ensureLoaded(),
           );
 
-          final pageText = await awaitOrCancel(page.loadStructuredText());
-          final fullText = pageText.fullText;
-          if (fullText.length > maxCharactersPerPage) {
+          final nativeCharacterCount = await awaitOrCancel(
+            characterCounter.countCharacters(document, pageIndex),
+          );
+          if (nativeCharacterCount > maxCharactersPerPage) {
             throw StateError(
               'PDF page ${pageIndex + 1} exceeds the text character limit.',
             );
           }
-          totalCharacters += fullText.length;
-          if (totalCharacters > maxTotalCharacters) {
+          if (nativeCharacterCount >
+              maxTotalCharacters - totalPreflightCharacters) {
             throw StateError('PDF exceeds the total text character limit.');
           }
+          totalPreflightCharacters += nativeCharacterCount;
+
+          // The native PDFium count is checked before this call can allocate
+          // Dart strings, fragments and per-character geometry.
+          final pageText = await awaitOrCancel(page.loadStructuredText());
+          final fullText = pageText.fullText;
+          if (fullText.length > maxCharactersPerPage ||
+              fullText.length > maxTotalCharacters - totalCharacters) {
+            throw StateError(
+              'PDF structured text exceeds the configured character limits.',
+            );
+          }
+          totalCharacters += fullText.length;
           if (pageText.fragments.length > maxFragmentsPerPage) {
             throw StateError(
               'PDF page ${pageIndex + 1} exceeds the text fragment limit.',
