@@ -55,7 +55,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `.github/workflows/diskpath-maintainer-refresh.yml` | 1747 | `8446f33e87dccb54fd3f1ca34bd64ea2e8eae2aa76294b101c7abf49ce0e332f` |
 | `.github/workflows/diskpath-manifest-evidence.yml` | 1849 | `0a4c900340f8ba7a49e87336d88336461dee8403b4ea724b865f84c55521e317` |
 | `.github/workflows/final-gate.yml` | 20648 | `a6a35fdec9a7f79a98be6d79cf809539604e0711de3145662efd657f01447657` |
-| `.github/workflows/flutter-lockfile-refresh.yml` | 3811 | `2ab74d2eba414adb11a43476ec59aeccfc66a956b9e0c264910535cf9b3841c6` |
+| `.github/workflows/flutter-lockfile-refresh.yml` | 3888 | `2c8151f8a69ae6a2cb9564bc4cd6fbfddb6daf453bfd2251a30243cd1ba03461` |
 | `.github/workflows/generate-diskpath-md.yml` | 1274 | `be0882feacd3c13314b538938cb6c7f3f0215bf01a705e405fde29921280d1a8` |
 | `.github/workflows/ios-evidence-gate.yml` | 4292 | `582e2a652a2cf36d63fd8bd275cb939e64fd534d6e7c970497aa372268d0275f` |
 | `.github/workflows/ios.yml` | 8290 | `2946cf7f80c881053cd0666051f12131ff016a0d286b42d96305733b46a30d57` |
@@ -368,7 +368,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/RI-02_NATIVE_SOURCE_FIDELITY.md` | 4965 | `6460db1a5ff79d0c795f45d04951c9b1e7325b1394e0730a75dece306d95b544` |
 | `docs/RI-03_CONTEXT_SEMANTICS.md` | 5045 | `9a38c40ba14cb0d9cd2f95bad95942ec6d267fd5dbf849753d31ecb235050b49` |
 | `docs/RI-04_REVIEW_UX.md` | 4591 | `63aeb6d82efb135f6f84eaf749dacddcaccab1c0782e31ca586b5e711ee63602` |
-| `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 7455 | `4d8d39e3f3d6546774b3e9e748003efdc47c46c7bb481ea7131065002ee32b6d` |
+| `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 7670 | `9d1c90ef8b275046ca0c0d6d2eaecf0635a09d5c73863b322ce5ccc4914a12d7` |
 | `docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md` | 39143 | `8322e9eb7a0e69ccd277e89c1e296822e9b22fb274fb9f7db3361cc83bd61785` |
 | `docs/ROSTER_DATE_FIRST_GENERATION.md` | 3528 | `a366ecaa9cb2be68c192b0aa0763648d29b16973a5ed56dcb289340a177e5c48` |
 | `docs/ROSTER_IMPORT_CONTEXT_INTELLIGENCE_SPEC.md` | 48510 | `9af4b70f7a28396e99d7003f29573cc07e1d76f9fe4800080c163c71d8d625f2` |
