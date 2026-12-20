@@ -60,6 +60,21 @@ jobs:
           set -euo pipefail
           export EXPECTED_SHA EXPECTED_BRANCH
 
+          gh_api_retry() {
+            local endpoint="$1"
+            local response=""
+            for retry in 1 2 3 4 5; do
+              if response="$(gh api -H 'Accept: application/vnd.github+json' "$endpoint" 2>/dev/null)" &&
+                 jq -e 'type == "object"' >/dev/null 2>&1 <<<"$response"; then
+                printf '%s\\n' "$response"
+                return 0
+              fi
+              echo "GitHub API transient failure for $endpoint (retry $retry/5)." >&2
+              sleep "$((retry * 2))"
+            done
+            return 1
+          }
+
           required_workflows=(
             "Auto Detect CI:ci-auto-detect.yml"
             "Windows:windows.yml"
@@ -70,30 +85,22 @@ jobs:
 
           get_run_state() {
             local workflow="$1"
-            gh api \
-              -H 'Accept: application/vnd.github+json' \
-              "/repos/${REPOSITORY}/actions/workflows/${workflow}/runs?head_sha=${EXPECTED_SHA}&per_page=100" \
-              --jq '
-                ([.workflow_runs[]
-                  | select(.event == "pull_request")
-                  | select(.head_sha == env.EXPECTED_SHA)
-                  | select(.head_branch == env.EXPECTED_BRANCH)]
-                 | sort_by(.run_number, .run_attempt)) as $runs
-                | ($runs | last // {}) as $latest
-                # A cancelled rerun for the same immutable SHA is not evidence
-                # of a code failure when an earlier exact-SHA run succeeded.
-                | (if $latest.status == "completed" and $latest.conclusion == "cancelled" then
-                     ($runs
-                      | map(select(.status == "completed" and .conclusion == "success"))
-                      | last // $latest)
-                   else $latest end)
-                | [(.status // "missing"), (.conclusion // ""), (.html_url // "")]
-                | @tsv
-              ' 2>/dev/null
-          }
+            local payload
+            payload="$(gh_api_retry "/repos/${REPOSITORY}/actions/workflows/${workflow}/runs?head_sha=${EXPECTED_SHA}&per_page=100")" || return 1
+            jq -r '          }
 
           for attempt in $(seq 1 180); do
-            current_sha="$(gh api "/repos/${REPOSITORY}/pulls/${PR_NUMBER}" --jq '.head.sha')"
+            pr_payload="$(gh_api_retry "/repos/${REPOSITORY}/pulls/${PR_NUMBER}")" || {
+              echo "GitHub API temporarily unavailable; retrying core evidence collection."
+              sleep 30
+              continue
+            }
+            current_sha="$(jq -r '.head.sha // empty' <<<"$pr_payload")"
+            if [[ -z "$current_sha" ]]; then
+              echo "GitHub API response omitted PR head SHA; retrying."
+              sleep 30
+              continue
+            fi
             if [[ "$current_sha" != "$EXPECTED_SHA" ]]; then
               echo "SUPERSEDED: PR head moved from $EXPECTED_SHA to $current_sha."
               echo "A new Pull Request Gate run must evaluate the updated head."
