@@ -1,5 +1,7 @@
 # Module Catalog and Ownership Map
 
+> **Historical inventory notice (2026-12-20):** this catalog's directory inventory is based on `main@c847d70b98c2693a11c1063e989c55f2ab825d04` (2026-11-24), not the current tree. It is useful as a migration/audit checklist only. Current system boundaries and rules are in `docs/architecture/`; inspect current imports, dependency composition and tests before assigning ownership.
+
 **Inventory date:** 2026-11-24  
 **Repository baseline for inventory:** `main@c847d70b98c2693a11c1063e989c55f2ab825d04`  
 **Status:** Directory-level inventory from the repository tree. It is not a claim that every module is complete, active in production, or independently deployable.
