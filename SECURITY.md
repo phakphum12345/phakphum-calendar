@@ -1,3 +1,5 @@
+> **Scope:** this root document owns repository vulnerability disclosure, supported-version reporting and contributor-facing security policy. Detailed application privacy/security controls and tenant/API authorization contracts are maintained in [Security and Privacy](docs/wiki/SECURITY_AND_PRIVACY.md), [API authorization matrix](docs/domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md) and the backend route/middleware source. Vulnerability disclosure instructions are not a substitute for runtime security controls.
+
 # Shift Tools Security Policy
 
 ## Reporting vulnerabilities

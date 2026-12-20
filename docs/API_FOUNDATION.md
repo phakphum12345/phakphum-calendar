@@ -1,3 +1,5 @@
+> **Scope:** this document covers the Google Drive/Sheets/Calendar provider adapter foundation only. It is not the general Laravel API contract or route reference; see [API and Integration Contracts](API_AND_INTEGRATION_CONTRACTS.md) and [Backend API Documentation](../backend/API_DOCUMENTATION.md).
+
 # Google API Foundation
 
 ## Implemented contracts

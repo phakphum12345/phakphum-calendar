@@ -1,3 +1,5 @@
+> **Authority boundary:** this is the route-level Laravel API reference. `backend/routes/api.php`, request validators, middleware, controllers, services, migrations and feature tests remain authoritative when endpoint details differ. Cross-system requirements and compatibility principles are owned by [API and Integration Contracts](../docs/API_AND_INTEGRATION_CONTRACTS.md).
+
 # Backend API Documentation
 
 **API version:** `/api/v1`  

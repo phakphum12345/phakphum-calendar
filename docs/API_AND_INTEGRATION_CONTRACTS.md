@@ -1,3 +1,5 @@
+> **Authority boundary:** this document owns cross-system API/integration principles, compatibility, authorization and idempotency contracts. Actual Laravel endpoint inventory, request/response fields and validation are documented in [Backend API Documentation](../backend/API_DOCUMENTATION.md) and enforced by routes/controllers/tests. Google Drive/Sheets/Calendar provider setup is a separate adapter-specific concern; see [Google API Foundation](API_FOUNDATION.md).
+
 # API and Integration Contracts
 
 **Status:** Architecture contract and audit checklist; current endpoints are documented in [Backend API Documentation](../backend/API_DOCUMENTATION.md).  

@@ -1,3 +1,5 @@
+> **Scope:** this is the application security/privacy guidance owner. The root [SECURITY.md](../../SECURITY.md) governs vulnerability disclosure and repository security reporting; it does not replace these application controls. API/tenant enforcement evidence is in the domain authorization matrix and backend middleware/routes.
+
 # Security and Privacy
 
 ## ข้อมูลที่ห้ามเก็บใน Repository
