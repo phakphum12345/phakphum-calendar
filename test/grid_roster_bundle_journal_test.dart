@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/domain/entities/schedule.dart';
 import 'package:phakphum_calendar/features/schedule/data/shared_preferences_schedule_repository.dart';
@@ -108,7 +110,9 @@ void main() {
     final context = GridRosterProvenanceSectionContext(
       contextId: 'context-section-1',
       sourceRevisionFingerprint: sourceFingerprint,
-      sourceRegionIdentity: 'sheet-1:region-0',
+      sourceRegionIdentity: jsonEncode([
+        'book-1', 1, 'Sheet A', null, null, 'region-0', 0, 10, 0, 5,
+      ]),
       dateScopeStart: DateTime.utc(2026, 11, 1),
       dateScopeEnd: DateTime.utc(2026, 11, 30),
       employeeIds: const ['employee-1'],
@@ -124,6 +128,14 @@ void main() {
       startDate: DateTime.utc(2026, 11, 1),
       endDate: DateTime.utc(2026, 11, 30),
       reasonCodes: const [],
+      sourceSpreadsheetId: 'book-1',
+      sourceSheetId: 1,
+      sourceSheetTitle: 'Sheet A',
+      sourceRegionId: 'region-0',
+      sourceRegionStartRow: 0,
+      sourceRegionEndRow: 10,
+      sourceRegionStartColumn: 0,
+      sourceRegionEndColumn: 5,
       contextSnapshot: context,
     );
     final assignment = GridRosterAssignmentProvenance(
@@ -165,12 +177,59 @@ void main() {
     expect(recovered!.provenance.contextIsolationEnabled, isTrue);
     final recoveredContext = recovered.provenance.sections.single.contextSnapshot!;
     expect(recoveredContext.sourceRevisionFingerprint, sourceFingerprint);
-    expect(recoveredContext.sourceRegionIdentity, 'sheet-1:region-0');
+    expect(
+      recoveredContext.sourceRegionIdentity,
+      jsonEncode(['book-1', 1, 'Sheet A', null, null, 'region-0', 0, 10, 0, 5]),
+    );
     expect(recoveredContext.dateScopeStart, DateTime.utc(2026, 11, 1));
     expect(recoveredContext.dateScopeEnd, DateTime.utc(2026, 11, 30));
     expect(recoveredContext.employeeIds, ['employee-1']);
     expect(recoveredContext.shiftTemplateIds, ['template-day']);
     expect(recovered.provenance.assignments.single.canonicalEmployeeId, 'employee-1');
+  });
+
+  test('rejects a persisted section context from a neighboring source region', () {
+    const runId = 'mismatched-region';
+    final section = GridRosterProvenanceSection(
+      sectionId: 'section-region-a',
+      title: 'Region A',
+      readinessCode: 'ready',
+      startDate: DateTime.utc(2026, 11, 1),
+      endDate: DateTime.utc(2026, 11, 30),
+      reasonCodes: const [],
+      sourceSpreadsheetId: 'book-1',
+      sourceSheetId: 7,
+      sourceSheetTitle: 'Sheet A',
+      sourceRegionId: 'region-a',
+      sourceRegionStartRow: 0,
+      sourceRegionEndRow: 4,
+      sourceRegionStartColumn: 0,
+      sourceRegionEndColumn: 4,
+      contextSnapshot: GridRosterProvenanceSectionContext(
+        contextId: 'context-region-b',
+        sourceRevisionFingerprint: 'sha256:source-$runId',
+        sourceRegionIdentity: jsonEncode([
+          'book-1', 7, 'Sheet A', null, null, 'region-b', 0, 4, 6, 10,
+        ]),
+        dateScopeStart: DateTime.utc(2026, 11, 1),
+        dateScopeEnd: DateTime.utc(2026, 11, 30),
+        employeeIds: const ['employee-1'],
+        shiftTemplateIds: const ['template-day'],
+        calendarSystem: 'gregorian',
+        timeZone: 'Asia/Bangkok',
+        shiftRuleFingerprint: 'sha256:rules-region-b',
+      ),
+    );
+
+    expect(
+      () => _provenance(
+        runId: runId,
+        lifecycle: GridRosterImportLifecycle.prepared,
+        sections: [section],
+        contextIsolationEnabled: true,
+      ),
+      throwsArgumentError,
+    );
   });
 
   test('commits and recovers discovered region candidate evidence', () async {
