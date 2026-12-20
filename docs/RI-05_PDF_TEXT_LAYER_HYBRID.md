@@ -42,14 +42,18 @@ The extractor defaults to:
 - maximum text characters: 500,000 per page and 5,000,000 per document;
 - maximum fragments: 20,000 per page and 100,000 per document.
 
-Character and fragment limits are currently checked after
-`loadStructuredText` returns, so they bound retained application results but do
-not prevent PDFium from allocating a very large text/geometry result first.
-The pinned `pdfrx 2.4.8` public API does not expose a verified bounded native
-character-count primitive; this remains an explicit security/performance
-blocker and must not be described as pre-allocation protection. A malformed or
-oversized page remains a page-scoped failure for OCR fallback. The rasterizer's
-pixel/dimension limits remain in force. These are application guardrails, not
+A native PDFium character-count preflight now runs before `loadStructuredText`
+creates Dart strings, fragments and per-character geometry. It opens a native
+PDFium text-page handle, calls `FPDFText_CountChars`, and releases both text and
+page handles before structured extraction. Pages exceeding per-page or
+aggregate character limits fail before the large Dart geometry graph is
+created. Web has no FFI surface for `pdfium_flutter`, so it deliberately uses
+the existing image OCR fallback rather than attempting unbounded text-layer
+extraction. PDFium's own `FPDFText_LoadPage` still prepares its native character
+index before the count is returned; this is not a guarantee that hostile native
+PDFium allocations are fully bounded. A malformed or oversized page remains
+a page-scoped failure for OCR fallback. The rasterizer's pixel/dimension
+limits remain in force. These are application guardrails, not
 a claim that all hostile PDF structures are safe or that native PDFium memory
 use has been fully measured.
 
@@ -106,9 +110,8 @@ This implementation does **not** complete RI-05. Before acceptance, require:
 - source-derived rotated and non-zero-CropBox fixtures proving every page's
   text anchors align against the shared PDFium raster; no cross-page coordinate
   borrowing;
-- a lower-level bounded PDFium character-count API or equivalent before native
-  text/geometry allocation, plus representative performance/memory
-  measurements for long and large documents;
+- representative peak-memory/time measurements for long and large documents,
+  including worst-case native `FPDFText_LoadPage` allocation behavior;
 - installed Web/iOS OCR fallback verification and platform-specific native
   PDFium acceptance where supported;
 - end-to-end reviewer confirmation, canonical Schedule commit, journal/read-back
