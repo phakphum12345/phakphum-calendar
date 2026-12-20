@@ -187,14 +187,25 @@ class PdfrxPdfRosterTextLayerExtractor
           final nativeCharacterCount = await awaitOrCancel(
             characterCounter.countCharacters(document, pageIndex),
           );
-          if (nativeCharacterCount > maxCharactersPerPage) {
+          // A fragment must contain at least one character. Applying the
+          // lower fragment budget as a character preflight also bounds the
+          // worst case of one Dart fragment per native character.
+          final pagePreflightLimit = maxCharactersPerPage < maxFragmentsPerPage
+              ? maxCharactersPerPage
+              : maxFragmentsPerPage;
+          final totalPreflightLimit = maxTotalCharacters < maxTotalFragments
+              ? maxTotalCharacters
+              : maxTotalFragments;
+          if (nativeCharacterCount > pagePreflightLimit) {
             throw StateError(
-              'PDF page ${pageIndex + 1} exceeds the text character limit.',
+              'PDF page ${pageIndex + 1} exceeds the configured text/fragment preflight limit.',
             );
           }
           if (nativeCharacterCount >
-              maxTotalCharacters - totalPreflightCharacters) {
-            throw StateError('PDF exceeds the total text character limit.');
+              totalPreflightLimit - totalPreflightCharacters) {
+            throw StateError(
+              'PDF exceeds the total text/fragment preflight limit.',
+            );
           }
           totalPreflightCharacters += nativeCharacterCount;
 
