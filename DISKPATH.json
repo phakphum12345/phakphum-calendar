@@ -138,8 +138,8 @@
     },
     {
       "path": ".github/workflows/flutter-lockfile-refresh.yml",
-      "size": 3809,
-      "sha256": "f9a678cb706e572144c10af6489aa932a6bf4712302640dd63b128f01c12984d"
+      "size": 3897,
+      "sha256": "0a69bc525c79e865d22cb4897fd02e4b461606fe8c9854b43828d6504002a9cb"
     },
     {
       "path": ".github/workflows/generate-diskpath-md.yml",
