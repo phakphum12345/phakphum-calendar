@@ -218,6 +218,70 @@ void main() {
     );
     expect(result!.sourceFingerprint, startsWith('sha256:'));
   });
+
+  testWidgets(
+    'falls back to OCR when document-level PDF text extraction is unavailable',
+    (tester) async {
+      var ocrCalls = 0;
+      final rasterizer = _FixedPdfPageRasterizer([
+        RosterPdfPageImage(
+          pageIndex: 0,
+          width: 1,
+          height: 1,
+          pngBytes: Uint8List(0),
+          sourceFingerprint: 'sha256:pdfium-unavailable',
+          pageFingerprint: 'sha256:pdfium-unavailable-page-0',
+        ),
+      ]);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PdfRosterImportPage(
+            rasterizer: rasterizer,
+            textLayerExtractor: _FailingPdfRosterTextLayerExtractor(),
+            filePicker: () async => ImportFile(
+              name: 'fallback.pdf',
+              bytes: Uint8List.fromList([37, 80, 68, 70]),
+            ),
+            ocrRecognizer: (_) async {
+              ocrCalls++;
+              return RosterOcrResult(
+                text: 'Fallback roster from OCR',
+                observations: const [],
+              );
+            },
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('เลือกไฟล์ PDF'));
+      await tester.pumpAndSettle();
+
+      expect(ocrCalls, 1);
+      expect(rasterizer.calls, 1);
+      expect(
+        tester.widgetList<TextField>(find.byType(TextField)).single.controller?.text,
+        'Fallback roster from OCR',
+      );
+      expect(
+        find.textContaining('PDF text layer ใช้งานไม่ได้ จึงใช้ OCR จากภาพแทน'),
+        findsOneWidget,
+      );
+    },
+  );
+
+}
+
+
+class _FailingPdfRosterTextLayerExtractor
+    implements PdfRosterTextLayerExtractor {
+  @override
+  Future<PdfRosterTextLayerExtraction> extract(
+    Uint8List document, {
+    required String sourceName,
+    Future<void>? cancellationSignal,
+  }) async {
+    throw StateError('PDFium native module unavailable');
+  }
 }
 
 class _FakePdfRosterTextLayerExtractor
