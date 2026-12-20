@@ -2388,8 +2388,8 @@
     },
     {
       "path": "integration_test/pdf_roster_text_layer_integration_test.dart",
-      "size": 7358,
-      "sha256": "576c490a84b5aaec0dabaf0800caec5ed05b80e93ae76ff9f7ecb475e9a30956"
+      "size": 12876,
+      "sha256": "f85b81ab95126ff2d1e65de98801794867c5b223bd6d4b5d85218a61bb4fce9a"
     },
     {
       "path": "ios/.gitignore",
