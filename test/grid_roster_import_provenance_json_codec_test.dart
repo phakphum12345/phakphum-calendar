@@ -483,7 +483,7 @@ void main() {
     final decoded = codec.decode(jsonEncode(json));
 
     expect(decoded.sourceRevisionId, isNull);
-    expect(decoded.regionCandidates, isEmpty);
+    expect(decoded.regionCandidates, hasLength(1));
     expect(decoded.imageProvenance, isNull);
     expect(decoded.sourceObservations, isEmpty);
     expect(decoded.ocrLayoutReview, isNull);
