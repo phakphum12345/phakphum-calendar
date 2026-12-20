@@ -201,6 +201,7 @@ class _FakePdfRosterTextLayerExtractor
   Future<PdfRosterTextLayerExtraction> extract(
     Uint8List document, {
     required String sourceName,
+    Future<void>? cancellationSignal,
   }) async {
     calls++;
     return result;
