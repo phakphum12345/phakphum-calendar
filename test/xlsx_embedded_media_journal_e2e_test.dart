@@ -232,9 +232,21 @@ void main() {
     );
     final recoveredMapping = recovered.provenance.assignments.single.ocrCellMapping!;
     expect(recoveredMapping.sourceAssetId, asset.sourceIdentityFor(asset.sources.single));
-    expect(recoveredMapping.dateCellBounds, ocr.observations[0].bounds);
-    expect(recoveredMapping.employeeCellBounds, ocr.observations[1].bounds);
-    expect(recoveredMapping.shiftCellBounds, ocr.observations[2].bounds);
+    expect(
+      [recoveredMapping.dateCellBounds!.left, recoveredMapping.dateCellBounds!.top,
+        recoveredMapping.dateCellBounds!.right, recoveredMapping.dateCellBounds!.bottom],
+      [0.05, 0.05, 0.25, 0.15],
+    );
+    expect(
+      [recoveredMapping.employeeCellBounds!.left, recoveredMapping.employeeCellBounds!.top,
+        recoveredMapping.employeeCellBounds!.right, recoveredMapping.employeeCellBounds!.bottom],
+      [0.3, 0.2, 0.55, 0.3],
+    );
+    expect(
+      [recoveredMapping.shiftCellBounds!.left, recoveredMapping.shiftCellBounds!.top,
+        recoveredMapping.shiftCellBounds!.right, recoveredMapping.shiftCellBounds!.bottom],
+      [0.6, 0.2, 0.85, 0.3],
+    );
     expect(recoveredMapping.reviewerId, 'reviewer-1');
     expect(recovered.provenance.lifecycle, GridRosterImportLifecycle.committed);
   });
