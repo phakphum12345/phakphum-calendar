@@ -133,3 +133,11 @@ The RI-05 branch was synchronized with current `main` via maintenance PR #463 so
 - The redundant `dart:typed_data` import was removed from the PDF extractor test because Flutter services already exports the used typed-data symbols.
 - These are test-harness and fixture corrections only; the character/fragment limits, archive validation and runtime assertions remain enabled.
 - The Linux full-quality runner does not bundle the PDFium native module. Native character/fragment preflight tests are therefore skipped only on that runner; Windows still executes them, and a page-level test verifies that document-wide PDFium initialization failure falls back to OCR without blocking import.
+
+## Current rotation and CropBox verification addendum — 2026-12-20
+
+The integration fixture now exercises one generated PDF with four page dictionaries carrying /Rotate values 0°, 90°, 180° and 270°. Each page has a 400 × 600 point MediaBox and an offset 320 × 480 point CropBox `[40, 60, 360, 540]`.
+
+Acceptance assertions compare all four page dimensions and the actual dark-pixel bounding rectangle in the PDFium raster against the union of normalized PDFium text-fragment bounds. This verifies position and orientation, not only aspect ratio or scale. The fixture uses the low-level page rotation and page dictionary APIs exposed by the pinned `pdf 3.14.0` package; see the [PdfPage API](https://pub.dev/documentation/pdf/3.14.0/pdf/PdfPage-class.html) and [PdfPageRotation values](https://pub.dev/documentation/pdf/3.14.0/pdf/PdfPageRotation.html).
+
+This is a bounded regression fixture, not proof of every production PDF producer's inherited page boxes or malformed-box behavior. Issue #459 remains open until exact-head CI passes and representative original PDFs, inherited page boxes, rotation/crop transforms, cancellation/disposal and installed-app acceptance are verified.
