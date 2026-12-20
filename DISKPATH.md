@@ -843,7 +843,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_parser/domain/shift_parser.dart` | 345 | `e3afb0184be4e32a0d1579da3de2f433308a22643f70b60e04eef9596453fca6` |
 | `lib/features/shift_parser/domain/shift_parser_input.dart` | 445 | `43407a491b9989f452cdc1ee10299bcc259ff87099886746f687e7928bc18896` |
 | `lib/features/shift_parser/domain/thai_roster_period_parser.dart` | 8715 | `b52d42b831f4f3f3b6abb8cd9bf2c7278e3db26dcc67ada4497cb1bf7031e688` |
-| `lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart` | 189609 | `e6515d7bac76bcaaf4b74d7c76328c7f619f9fbf1d3daf82b3c1a70d8626ea40` |
+| `lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart` | 189948 | `af1a3218b2f03ebec390e7abdbaa53289724b49865ccae401c73193a64d0e6ff` |
 | `lib/features/shift_pay/application/shift_pay_work_confirmation_evidence_mapper.dart` | 2992 | `cd2b1b039f06b0893b265a817f2da79314203ac894fd9f01323261a8375cb01b` |
 | `lib/features/shift_pay/infrastructure/shift_pay_statement_export_service.dart` | 10072 | `ad7de32b1b19cfc801d1a756e9f01464c16554270a4ece6084ed6473f563f1a7` |
 | `lib/features/shift_pay/presentation/widgets/shift_pay_calculation_history_card.dart` | 9606 | `85ffbe0d6cb41e2fdc3a4419e48ee5fde369fb964fa67059078501922d9df5d7` |
