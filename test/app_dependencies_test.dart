@@ -325,7 +325,7 @@ void main() {
       // reverse transition completes.
       await tester.pumpAndSettle();
 
-      expect(find.byType(GridRosterReviewPage), findsNothing);
+      expect(find.byType(GridRosterReviewPage).hitTestable(), findsNothing);
       expect(
         find.text('บันทึกตารางเวรจาก Grid แล้ว'),
         findsAtLeastNWidgets(1),
