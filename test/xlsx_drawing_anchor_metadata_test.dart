@@ -411,28 +411,14 @@ void main() {
   test('preflight accepts the OOXML data descriptor flag exception', () {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
-    final bytes = Uint8List.fromList(
-      ZipEncoder().encode(archive),
-    );
-    final entryOffset = _centralDirectoryEntryOffset(bytes, 'xl/workbook.xml');
-    final data = ByteData.sublistView(bytes);
-    final localHeaderOffset = data.getUint32(entryOffset + 42, Endian.little);
-    const dataDescriptorFlag = 0x0008;
-
-    expect(
-      data.getUint16(localHeaderOffset + 6, Endian.little) &
-          dataDescriptorFlag,
-      isNonZero,
-      reason: 'Archive 4.5.1 must emit a local data descriptor for the regression fixture.',
+    final encoded = Uint8List.fromList(ZipEncoder().encode(archive));
+    final bytes = _withDataDescriptorFlagMismatch(
+      encoded,
+      'xl/workbook.xml',
     );
 
-    // Reproduce archive 4.4.0: local bit 3 is set but central bit 3 is clear.
-    data.setUint16(
-      entryOffset + 8,
-      data.getUint16(entryOffset + 8, Endian.little) & ~dataDescriptorFlag,
-      Endian.little,
-    );
-
+    // Ensure the synthetic descriptor fixture remains a decodable ZIP.
+    expect(ZipDecoder().decodeBytes(bytes).files, hasLength(1));
     expect(() => reader.validateArchiveContainer(bytes), returnsNormally);
   });
 
@@ -623,24 +609,95 @@ Map<String, String> _workbookEntries(String drawingXml) => {
   'xl/drawings/drawing1.xml': drawingXml,
 };
 
-int _centralDirectoryEntryOffset(Uint8List bytes, String wantedName) {
+Uint8List _withDataDescriptorFlagMismatch(
+  Uint8List original,
+  String wantedName,
+) {
+  final originalData = ByteData.sublistView(original);
+  final entryOffset = _centralDirectoryEntryOffset(original, wantedName);
+  final endRecordOffset = _endOfCentralDirectoryOffset(original);
+  final centralDirectoryOffset =
+      originalData.getUint32(endRecordOffset + 16, Endian.little);
+  final localHeaderOffset =
+      originalData.getUint32(entryOffset + 42, Endian.little);
+  final localNameLength =
+      originalData.getUint16(localHeaderOffset + 26, Endian.little);
+  final localExtraLength =
+      originalData.getUint16(localHeaderOffset + 28, Endian.little);
+  final dataOffset = localHeaderOffset + 30 + localNameLength + localExtraLength;
+  final crc32 = originalData.getUint32(entryOffset + 16, Endian.little);
+  final compressedSize =
+      originalData.getUint32(entryOffset + 20, Endian.little);
+  final uncompressedSize =
+      originalData.getUint32(entryOffset + 24, Endian.little);
+  if (dataOffset + compressedSize != centralDirectoryOffset) {
+    throw StateError('The one-entry test ZIP has unexpected trailing data.');
+  }
+
+  const descriptorLength = 16;
+  final descriptor = ByteData(descriptorLength)
+    ..setUint32(0, 0x08074b50, Endian.little)
+    ..setUint32(4, crc32, Endian.little)
+    ..setUint32(8, compressedSize, Endian.little)
+    ..setUint32(12, uncompressedSize, Endian.little);
+  final bytes = Uint8List(original.length + descriptorLength);
+  bytes.setRange(0, centralDirectoryOffset, original);
+  bytes.setRange(
+    centralDirectoryOffset,
+    centralDirectoryOffset + descriptorLength,
+    descriptor.buffer.asUint8List(),
+  );
+  bytes.setRange(
+    centralDirectoryOffset + descriptorLength,
+    bytes.length,
+    original,
+    centralDirectoryOffset,
+  );
+
+  final data = ByteData.sublistView(bytes);
+  const dataDescriptorFlag = 0x0008;
+  final localFlags = data.getUint16(localHeaderOffset + 6, Endian.little);
+  data.setUint16(
+    localHeaderOffset + 6,
+    localFlags | dataDescriptorFlag,
+    Endian.little,
+  );
+  data.setUint32(localHeaderOffset + 14, 0, Endian.little);
+  data.setUint32(localHeaderOffset + 18, 0, Endian.little);
+  data.setUint32(localHeaderOffset + 22, 0, Endian.little);
+
+  final updatedEndRecordOffset = endRecordOffset + descriptorLength;
+  data.setUint32(
+    updatedEndRecordOffset + 16,
+    centralDirectoryOffset + descriptorLength,
+    Endian.little,
+  );
+  final updatedEntryOffset = _centralDirectoryEntryOffset(bytes, wantedName);
+  final centralFlags = data.getUint16(updatedEntryOffset + 8, Endian.little);
+  data.setUint16(
+    updatedEntryOffset + 8,
+    centralFlags & ~dataDescriptorFlag,
+    Endian.little,
+  );
+  return bytes;
+}
+
+int _endOfCentralDirectoryOffset(Uint8List bytes) {
   final data = ByteData.sublistView(bytes);
   final searchStart = bytes.length > 22 + 0xffff
       ? bytes.length - 22 - 0xffff
       : 0;
-  var endRecordOffset = -1;
   for (var offset = bytes.length - 22; offset >= searchStart; offset--) {
     if (data.getUint32(offset, Endian.little) != 0x06054b50) continue;
     final commentLength = data.getUint16(offset + 20, Endian.little);
-    if (offset + 22 + commentLength == bytes.length) {
-      endRecordOffset = offset;
-      break;
-    }
+    if (offset + 22 + commentLength == bytes.length) return offset;
   }
-  if (endRecordOffset < 0) {
-    throw StateError('Test ZIP has no end-of-central-directory record.');
-  }
+  throw StateError('Test ZIP has no end-of-central-directory record.');
+}
 
+int _centralDirectoryEntryOffset(Uint8List bytes, String wantedName) {
+  final data = ByteData.sublistView(bytes);
+  final endRecordOffset = _endOfCentralDirectoryOffset(bytes);
   var cursor = data.getUint32(endRecordOffset + 16, Endian.little);
   final entryCount = data.getUint16(endRecordOffset + 10, Endian.little);
   for (var index = 0; index < entryCount; index++) {
