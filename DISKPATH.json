@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1189,
+  "file_count": 1194,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -1552,6 +1552,11 @@
       "sha256": "f03b31b53ccfa8c3b643b1b1ca454ce0b405b22bbb2bcf272e4769b400c6b092"
     },
     {
+      "path": "docs/RI-02_NATIVE_SOURCE_FIDELITY.md",
+      "size": 6529,
+      "sha256": "dfa9c579a7b065842f21ab85c71db36a393912315b072425aac954058dc5907b"
+    },
+    {
       "path": "docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md",
       "size": 39143,
       "sha256": "8322e9eb7a0e69ccd277e89c1e296822e9b22fb274fb9f7db3361cc83bd61785"
@@ -3037,6 +3042,11 @@
       "sha256": "336fd6e9bab1701227d11d295cdfb20b756eeff47b8b3d1c882bf7fba18cbf08"
     },
     {
+      "path": "lib/features/excel_import/application/xlsx_embedded_media_ocr_service.dart",
+      "size": 2861,
+      "sha256": "1a8c55227bbdadf9ecb93c8f78b4184a6e21b6dffed24abbd72aaff4832d60d4"
+    },
+    {
       "path": "lib/features/excel_import/data/excel_reader_service.dart",
       "size": 9471,
       "sha256": "9fa7e85ae635d0833b66b083c0d0ec262ff46a6fc64a4ef407e78a23aec331fb"
@@ -3120,6 +3130,11 @@
       "path": "lib/features/excel_import/domain/worksheet_info.dart",
       "size": 206,
       "sha256": "43b49d2db76e5e2c2eaed638b127c112c729fa06f965a4d72681d2af4386e237"
+    },
+    {
+      "path": "lib/features/excel_import/domain/xlsx_embedded_media_asset.dart",
+      "size": 6468,
+      "sha256": "b28fab979ea6f05441e0642ef8cd5cb8549dd6045a9ee3ca9181b2ac769e449f"
     },
     {
       "path": "lib/features/excel_import/presentation/controllers/column_mapping_controller.dart",
@@ -3968,8 +3983,8 @@
     },
     {
       "path": "lib/features/shift_parser/data/grid_roster_import_provenance_json_codec.dart",
-      "size": 10149,
-      "sha256": "78a67077356c48d38d05bd063eb71f4467b930ee8fcd8fb2766c464976d9c32b"
+      "size": 37583,
+      "sha256": "f7bf9de4173ce48953fad637ccfe158b3f16c6647fdee68af007457efc502a02"
     },
     {
       "path": "lib/features/shift_parser/domain/a1_notation.dart",
@@ -3983,8 +3998,8 @@
     },
     {
       "path": "lib/features/shift_parser/domain/grid_roster_import_provenance.dart",
-      "size": 8263,
-      "sha256": "a31ef041055aa3595aac7ccf6afe3e63518a9f771352063fef8f0d8b336c2bb5"
+      "size": 44234,
+      "sha256": "dc5f06190f920f57ad33fae2a34bcf1d00a42f7065cbb85a28966bc90f6a3d78"
     },
     {
       "path": "lib/features/shift_parser/domain/monthly_roster_section.dart",
@@ -4027,6 +4042,11 @@
       "sha256": "71907b2d4e5c0285a7b07183601d5939227973adde0df3bf67f03b6683503359"
     },
     {
+      "path": "lib/features/shift_parser/domain/roster_source_location.dart",
+      "size": 9390,
+      "sha256": "e16b0807645a8afd58c7d1ae6c58318093138dcd6bba0114106968d8ff6f3599"
+    },
+    {
       "path": "lib/features/shift_parser/domain/roster_sync_period_filter.dart",
       "size": 1216,
       "sha256": "f07880f2e0949171bf41f75a4d3bc066e2b34f52404b13f39611d0e6b8ee1555"
@@ -4058,8 +4078,8 @@
     },
     {
       "path": "lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart",
-      "size": 36675,
-      "sha256": "96f9e4facf116a21195edcad60b1934a40e94a40f43166d62ca8f453236568fc"
+      "size": 188290,
+      "sha256": "e94e83a8dc3a86f8e685baacb0ecee1dda0903bde09e5ddd4caa1ba467220fa1"
     },
     {
       "path": "lib/features/shift_pay/application/shift_pay_work_confirmation_evidence_mapper.dart",
@@ -5073,8 +5093,8 @@
     },
     {
       "path": "test/grid_roster_import_provenance_json_codec_test.dart",
-      "size": 8111,
-      "sha256": "9e7e0db8ea2e333d091b6371d3e2f1a0df43313e60103078fe34d868f899b04e"
+      "size": 41381,
+      "sha256": "ed28e6a5ec5597f3a74fbab72552ee92384a4dd9e89608f8fbee9cad93c8133e"
     },
     {
       "path": "test/grid_roster_import_workflow_test.dart",
@@ -5093,8 +5113,8 @@
     },
     {
       "path": "test/grid_roster_review_page_test.dart",
-      "size": 24770,
-      "sha256": "b43de8eb27b4de7f063790cf1deaeeaca4e2e8975db79b00a0870d31135ef875"
+      "size": 103541,
+      "sha256": "b0275fde16917482533c3740a9a75fb98ef8c340c74e0405b5a4acea4c3ccfd3"
     },
     {
       "path": "test/grid_roster_review_session_test.dart",
@@ -5785,6 +5805,11 @@
       "path": "test/widget_test.dart",
       "size": 24784,
       "sha256": "08c94d88621230f5296709715a6a5c4e2a62b14dc13eca85eabd90c3c52e2e22"
+    },
+    {
+      "path": "test/xlsx_embedded_media_ocr_service_test.dart",
+      "size": 8269,
+      "sha256": "a5495cb231299b07f9ac4cc966e371a67fd811bcb0bd9b68fda69988cee56d2b"
     },
     {
       "path": "tool/schedule_cas_spike/README.md",
