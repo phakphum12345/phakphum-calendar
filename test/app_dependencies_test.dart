@@ -272,19 +272,28 @@ void main() {
         matching: find.byType(CheckboxListTile),
       );
       expect(includeAssignment, findsOneWidget);
-      final reviewScrollable = find
-          .ancestor(
-            of: includeAssignment,
-            matching: find.byType(Scrollable),
-          )
-          .first;
+      final reviewList = find.byKey(
+        const ValueKey('grid-roster-review-list'),
+      );
+      expect(reviewList, findsOneWidget);
+      final reviewScrollable = find.descendant(
+        of: reviewList,
+        matching: find.byType(Scrollable),
+      );
+      expect(reviewScrollable, findsOneWidget);
       await tester.scrollUntilVisible(
         includeAssignment,
-        240,
+        160,
         scrollable: reviewScrollable,
       );
       await tester.pumpAndSettle();
       await tester.ensureVisible(includeAssignment);
+      await tester.pumpAndSettle();
+      expect(
+        includeAssignment.hitTestable(),
+        findsOneWidget,
+        reason: 'The Schedule inclusion checkbox must be inside the visible review list before tapping.',
+      );
       await tester.tap(includeAssignment);
       await tester.pumpAndSettle();
 
