@@ -180,28 +180,17 @@ class PdfrxPdfRosterTextLayerExtractor
             document.pages[pageIndex].ensureLoaded(),
           );
 
-          // Inspect text without retaining per-character geometry first. This
-          // rejects oversized pages before loadStructuredText allocates the
-          // much larger fragment/rectangle graph.
-          final preflightText = await awaitOrCancel(page.loadSearchText());
-          final preflightLength = preflightText?.length ?? 0;
-          if (preflightLength > maxCharactersPerPage) {
+          final pageText = await awaitOrCancel(page.loadStructuredText());
+          final fullText = pageText.fullText;
+          if (fullText.length > maxCharactersPerPage) {
             throw StateError(
               'PDF page ${pageIndex + 1} exceeds the text character limit.',
             );
           }
-          if (preflightLength > maxTotalCharacters - totalCharacters) {
+          totalCharacters += fullText.length;
+          if (totalCharacters > maxTotalCharacters) {
             throw StateError('PDF exceeds the total text character limit.');
           }
-
-          final pageText = await awaitOrCancel(page.loadStructuredText());
-          final fullText = pageText.fullText;
-          if (fullText != (preflightText ?? '')) {
-            throw StateError(
-              'PDF page ${pageIndex + 1} changed between bounded text preflight and geometry extraction.',
-            );
-          }
-          totalCharacters += fullText.length;
           if (pageText.fragments.length > maxFragmentsPerPage) {
             throw StateError(
               'PDF page ${pageIndex + 1} exceeds the text fragment limit.',
