@@ -688,8 +688,19 @@ void main() {
       ],
     );
 
-    final encoded = codec.encode(original);
-    final decoded = codec.decode(encoded);
+    final legacyEnvelope = jsonDecode(codec.encode(original)) as Map<String, dynamic>;
+    final legacyProvenance = Map<String, dynamic>.from(
+      legacyEnvelope['provenance'] as Map,
+    );
+    final legacyObservations =
+        (legacyProvenance['sourceObservations'] as List).map((entry) {
+          final observation = Map<String, dynamic>.from(entry as Map);
+          observation.remove('sourceAssetId');
+          return observation;
+        }).toList(growable: false);
+    legacyProvenance['sourceObservations'] = legacyObservations;
+    legacyEnvelope['provenance'] = legacyProvenance;
+    final decoded = codec.decode(jsonEncode(legacyEnvelope));
     final restored = decoded.embeddedMediaEvidence.single;
 
     expect(restored.workbookFingerprint, 'sha256:workbook');
