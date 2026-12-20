@@ -155,7 +155,7 @@ class PdfrxPdfRosterTextLayerExtractor
     Future<T> awaitOrCancel<T>(Future<T> operation) {
       final signal = cancellationSignal;
       if (signal == null) return operation;
-      return Future<T>.any([
+      return Future.any<T>([
         operation,
         signal.then((_) async {
           await disposeDocument();
