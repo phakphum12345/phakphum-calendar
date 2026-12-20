@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-> Index review baseline: `main` `3240563be8faabc72ae04ed7a9c1c46b67b46c03` (2026-12-20). ADR status is not equivalent to implementation or production acceptance.
+> Index review baseline: `main` `61cd0df448203e004bc33e9edd651f0a1eb991c6` (2026-12-21). ADR status is not equivalent to implementation or production acceptance.
 
 Canonical ADR identifiers are unique and stable. Historical duplicate paths are
 kept as short compatibility notices that link to their canonical records.
