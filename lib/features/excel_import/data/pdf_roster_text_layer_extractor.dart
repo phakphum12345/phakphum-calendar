@@ -54,6 +54,33 @@ class PdfRosterTextLayerPage {
       heightPoints.isFinite &&
       widthPoints > 0 &&
       heightPoints > 0;
+
+  /// Checks the physical page dimensions against a raster generated at [dpi].
+  ///
+  /// Comparing only aspect ratios can accept a raster from a different page
+  /// box or scale. The PDFium raster backend rounds the requested pixel size,
+  /// so a small pixel tolerance is allowed while independent X/Y scale must
+  /// still agree with the extracted page dimensions.
+  bool matchesRaster({
+    required int rasterWidth,
+    required int rasterHeight,
+    required double dpi,
+    double tolerancePixels = 1.5,
+  }) {
+    if (!hasUsableTextLayer ||
+        rasterWidth <= 0 ||
+        rasterHeight <= 0 ||
+        !dpi.isFinite ||
+        dpi <= 0 ||
+        !tolerancePixels.isFinite ||
+        tolerancePixels < 0) {
+      return false;
+    }
+    final expectedWidth = widthPoints * dpi / 72;
+    final expectedHeight = heightPoints * dpi / 72;
+    return (expectedWidth - rasterWidth).abs() <= tolerancePixels &&
+        (expectedHeight - rasterHeight).abs() <= tolerancePixels;
+  }
 }
 
 class PdfRosterTextLayerExtraction {
