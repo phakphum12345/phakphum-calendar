@@ -138,6 +138,16 @@ void main() {
       sourceRegionEndColumn: 5,
       contextSnapshot: context,
     );
+    final regionCandidate = GridRosterProvenanceRegionCandidate(
+      regionId: 'region-0',
+      sheetId: 1,
+      sheetTitle: 'Sheet A',
+      startRow: 0,
+      endRow: 10,
+      startColumn: 0,
+      endColumn: 5,
+      evidence: const ['reviewer_confirmed_region'],
+    );
     final assignment = GridRosterAssignmentProvenance(
       sourceAssignmentId: 'section-1:A1',
       sectionId: 'section-1',
@@ -154,6 +164,7 @@ void main() {
       lifecycle: GridRosterImportLifecycle.prepared,
       sections: [section],
       assignments: [assignment],
+      regionCandidates: [regionCandidate],
       contextIsolationEnabled: true,
     );
     final committed = _provenance(
@@ -161,6 +172,7 @@ void main() {
       lifecycle: GridRosterImportLifecycle.committed,
       sections: [section],
       assignments: [assignment],
+      regionCandidates: [regionCandidate],
       contextIsolationEnabled: true,
     );
 
@@ -226,6 +238,18 @@ void main() {
         runId: runId,
         lifecycle: GridRosterImportLifecycle.prepared,
         sections: [section],
+        regionCandidates: [
+          GridRosterProvenanceRegionCandidate(
+            regionId: 'region-a',
+            sheetId: 7,
+            sheetTitle: 'Sheet A',
+            startRow: 0,
+            endRow: 4,
+            startColumn: 0,
+            endColumn: 4,
+            evidence: const ['reviewer_confirmed_region'],
+          ),
+        ],
         contextIsolationEnabled: true,
       ),
       throwsArgumentError,
