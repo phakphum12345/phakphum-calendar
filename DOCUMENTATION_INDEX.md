@@ -12,7 +12,7 @@ This file is the central map of project documentation. Prefer updating an existi
 
 ## Live repository audit entry points — 2026-12-20
 
-- Current verified main baseline at this checkpoint: `main@885a750755c52f284d15427a8ace277149c0dc5e` (PR #472 merge plus canonical DISKPATH refresh). Refresh this SHA after each subsequent merge.
+- Current verified main baseline at this checkpoint: `main@3240563be8faabc72ae04ed7a9c1c46b67b46c03` (PR #471/#473 and documentation PRs #480/#482 merged; canonical DISKPATH refresh completed). Refresh this SHA after each subsequent merge.
 - Current Markdown/MDX tree: 247 files (188 in `docs/`, 59 elsewhere). The path inventory is current; body-level authority and requirement traceability remain in progress.
 - [Master Work Index](docs/REMAINING_WORK_INDEX.md) is the live status, dependency and external-blocker register.
 - [Delivery status](docs/DELIVERY_STATUS.md) records exact-head CI and post-merge evidence separately from installation/provider/production acceptance.
@@ -21,10 +21,10 @@ This file is the central map of project documentation. Prefer updating an existi
 - [Project Work Breakdown and Dependency Map](docs/PROJECT_WORK_BREAKDOWN_AND_DEPENDENCIES_2026-12-04.md) is the canonical task/dependency registry.
 - [E2E completion protocol](docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md) defines continuous parallel implementation, root-cause CI recovery, external research escalation, exact-head merge gates and post-merge verification.
 - [Google Calendar API synchronization guide](https://developers.google.com/workspace/calendar/api/guides/sync) and [ETag conditional modification guide](https://developers.google.com/workspace/calendar/api/guides/version-resources) are primary references for sync-token persistence, deletion propagation and conditional writes.
-- Open workstreams: #358, #417–#427, #448, #457, #459–#461 and #475 (DOC-02). Documentation PRs #474 and #476–#479 are active reconciliation slices; re-fetch exact heads and checks before status claims.
+- Open workstreams: #358, #417–#427, #448, #457, #459–#461 and #475 (DOC-02). Merged documentation slices: #476–#480 and #482. Merged code slices: #471 and #473. Active documentation PRs: #474, #481, #483; section-isolation acceptance regression: #484. Re-fetch exact heads and checks before status claims.
 - [API security and authorization matrix](docs/domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md) has a live 2026-12-20 source addendum; the dated body remains historical until route-by-route acceptance is complete.
 
-Historical audit documents remain available; do not treat their old SHA, PR count, branch count, or CI results as current status.
+Historical audit documents remain available; do not treat their old SHA, PR count, branch count, or CI results as current status. The 2026-07-24 Project Audit and 2026-11-22 End-to-End Repository Audit are historical snapshots; their banners point to live work and delivery indexes.
 
 
 ## Project overview and status
@@ -35,7 +35,7 @@ Historical audit documents remain available; do not treat their old SHA, PR coun
 - [README](README.md) — user installation, setup and usage.
 - [Roadmap](ROADMAP.md) — package-level engineering scope and acceptance criteria; not the live backlog or current status.
 - [Implementation status](IMPLEMENTATION_STATUS.md) — historical audit snapshot dated 2026-11-25; not current repository status.
-- [Requirements traceability](REQUIREMENTS_TRACEABILITY.md) — requirement-to-code/test evidence map.
+- [Requirements traceability](REQUIREMENTS_TRACEABILITY.md) — historical snapshot dated 2026-11-27; current requirement/source/test reconciliation is in the governance traceability matrix with a live addendum.
 - [Delivery status and merge policy](docs/DELIVERY_STATUS.md) — delivery gates and evidence policy.
 - [Integration status](docs/INTEGRATION_STATUS.md) — integration progress.
 - [Historical project audit](docs/PROJECT_AUDIT.md) — audit snapshot dated 2026-07-24; not current status.

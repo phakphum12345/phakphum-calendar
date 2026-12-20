@@ -1,6 +1,25 @@
+## Current live checkpoint — 2026-12-20 22:00 ICT
+
+- Documentation governance: DOC-01 path enumeration/provisional purpose classification is complete (247 files); DOC-02 content authority/conflict resolution is now tracked in #475. The 10 conflict-register entries require evidence-based review. ADR identifier collisions 0012/0013 are already remediated in source; inbound-link verification and stale authority-map correction remain.
+
+- Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
+- Verified main HEAD: `3240563be8faabc72ae04ed7a9c1c46b67b46c03` (PR #471/#473, #480 and #482 merged; canonical DISKPATH refresh completed after the code merges).
+- PR #470 is merged and its post-merge manifest refresh, DISKPATH validation, Final Gate and Dependency Security workflows succeeded on the prior merged tree; PR #472 is now merged as `81478d60366ca8dd65211d2e7f897272cfdeea04`. Its exact-head checks passed across PDFium integration, Windows/Linux/Web/Android/iOS/macOS, runtime, format, DISKPATH, Auto Detect, security and Pull Request Gate. The canonical manifest refresh produced the current main SHA above.
+- PR #471 (RI-02 embedded XLSX media OCR isolation) is merged at `c5d2e408192e9401f737eef676c75c25f012f3b7`; its exact-head CI passed 13/13 before merge; do not count previous-head results as current-head PASS.
+- PR #473 (Documentation Library staged restore preview) is merged at `5071810c6be4baca38e37fd1e1ce7d541100623f`; its exact-head CI passed 14/14 before merge; Do not count previous-head results as current-head PASS.
+- PR #471 and #473 have no unresolved review threads or submitted reviews at the latest inspection; both now report mergeable=true after rebasing onto the latest main. Merge only after every required exact-head check is terminal success and post-merge verification is recorded.
+- Documentation PRs #476 (DOC-C01), #477 (DOC-C03), #478 (DOC-C02) and #479 (DOC-C04) are merged after all exact-head checks passed. Merged: #480 DOC-C05 traceability refresh and #482 DOC-C08 historical audit navigation. Active: #474 live index/authority (checks restarted on current main); #481 DOC-C07 policy/API owners (4 success, 1 active); #483 DOC-C09 AI/Codex precedence (3 success, 1 active); #484 DOC-C10 mixed-section acceptance regression (5 success, 8 active). No active PR is merged until its exact-head checks succeed.
+- Open acceptance issue inventory (18): #358 master E2E; #417 RI-02 native source fidelity; #418 RI-03 context semantics; #419 RI-04 review UX; #420 RI-05/06 PDF/OCR semantics; #421 RI-07/CFG template governance; #422 Schedule persistence/offline/sync/backup; #423 Google Calendar OAuth/sync; #424 shift lifecycle/pay; #425 Laravel API/security/tenancy; #426 notifications/AI/UX; #427 install/release/deployment; #448 embedded XLSX media acceptance; #457 guest auth-transition/repeat-import durability; #459 PDF rotation/CropBox geometry; #460 multi-entity workspace backup; #461 Documentation Library offline conflict and disaster recovery; #475 DOC-02 documentation authority/conflict resolution. DOC-01 path enumeration and provisional purpose classification are complete; content-level verification remains partial. These are separate acceptance tracks; closing one implementation slice does not close its parent acceptance issue.
+- Documentation inventory: 247 Markdown/MDX files (188 under `docs/`, 59 elsewhere) in the verified main tree at this checkpoint. This is a path count only; content authority, freshness and code/test alignment require separate classification.
+- Status discipline: IMPLEMENTED, TESTED, exact-head CI PASS, REVIEWED, MERGED, INSTALLED-APP TESTED, LIVE-PROVIDER ACCEPTED and PRODUCTION-DEPLOYED ACCEPTED are distinct. Queued, in-progress, skipped, stale, missing or prior-head checks are not PASS.
+- External acceptance remains separate: owner-supplied original roster files through installed apps, live Google Calendar OAuth read/write/read-back, deployed Laravel HTTPS/database/tenant operation, actual device notification receipt, signed clean-device installation, production deployment SHA and disaster-recovery drills require owner-controlled evidence.
+- Next dependency order: complete exact-head #471 then continue RI-02/#448 and RI-03/#418 + RI-04/#419/#457; keep RI-05/#420/#459 acceptance distinct from the merged generated fixture; progress CFG/#421 before expanding #460 workspace restore; then #422/#423/#424/#425/#426/#427 and #461 DR. Parallelize only work that does not share mutable contracts/files or scarce CI runners.
+
+> Historical checkpoints below are retained for audit only and must not override this live checkpoint.
+
 # Delivery Status
 
-## Current live checkpoint — 2026-12-20 08:10 ICT
+## Historical checkpoint — 2026-12-20 08:10 ICT (superseded by the live checkpoint above)
 
 - Verified production `main` HEAD: `2a180fdcba957d58e95b34b90ed77d40387836c3` (PR #469 merge).
 - PR #469 merged after all returned exact-head checks, including quality, Windows/Linux full suite, platform builds, Runtime, Dependency Security/OSV, format, Pull Request Gate and manifest regeneration, succeeded. No review submissions or unresolved review threads were present; mergeability was true. Post-merge runs on `2a180fdcba957d58e95b34b90ed77d40387836c3` were queued at the last poll and must be verified separately.
@@ -12,7 +31,7 @@
 
 > Earlier dated checkpoints below are historical snapshots. They do not override the live checkpoint above.
 
-## Current live checkpoint — 2026-12-20 (reconciled against exact GitHub heads)
+## Historical checkpoint — 2026-12-20 (reconciled against earlier GitHub heads; superseded)
 
 - Verified production main HEAD: a8c251568290c183034c7c1a794517ac6d876818 (PR #453 merge).
 - Merged and verified on main: #451 (d95f149432b60c7289b6899eca0f70ea645ad08d), #449 (b92ab5b560084744cbeb32390e77e4e3695e7d14), #452 (348a0eedee8c1d0bea708eaedea3abc866d9e15f) and #453 (a8c251568290c183034c7c1a794517ac6d876818).
@@ -30,7 +49,7 @@
 > Earlier dated delivery checkpoints below are historical. Use this verified checkpoint and the Master Work Index for current status.
 
 
-## Current live checkpoint — 2026-12-19
+## Historical checkpoint — 2026-12-19 (superseded)
 
 - Verified `main` HEAD: `8ed377d73ccb8355251712b11db19dae1194b85b` (PR #440 squash merge). This replaces all earlier main-SHA references in historical snapshots below.
 - Current open PR inventory: #415 (PDF text-layer/OCR hybrid; old base SHA `7a44a9d...`, no current check-runs reported and mergeability not yet clean), #443 (this documentation reconciliation), #444 (RI-02 drawing image media-part provenance), #445 (local workspace Schedule backup/restore), #446 (clean RI-03 organization department identity + responsive review replacement), and #447 (personal shift-template revision history/restore). PRs #434–#436 and original stacked #441/#442 are closed/superseded; #435 was not merged and its clean replacement is #446.
