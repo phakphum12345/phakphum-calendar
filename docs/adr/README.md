@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-> Index review baseline: `main` `919a370c6242eeda6ac71bb83a610709a459b3c4` (2026-12-06; PR #342 merged). This index was checked against the current ADR paths and canonical-ID compatibility notices. ADR status is not equivalent to implementation or production acceptance.
+> Index review baseline: `main` `3240563be8faabc72ae04ed7a9c1c46b67b46c03` (2026-12-20). ADR status is not equivalent to implementation or production acceptance.
 
 Canonical ADR identifiers are unique and stable. Historical duplicate paths are
 kept as short compatibility notices that link to their canonical records.
@@ -25,6 +25,8 @@ kept as short compatibility notices that link to their canonical records.
 | 0016 | [Shift transaction lifecycle and approval boundaries](ADR-0016-shift-transactions.md) — Accepted; implementation foundations merged |
 
 ## Historical path compatibility
+
+The compatibility paths below are retained for old links only. They are not separate ADRs and must not be cited as ADR-0012/0013 decisions; use the canonical ADR-0015/0016 identifiers.
 
 - [Former ADR-0012 timeline path](ADR-0012-timeline-persistence-and-drive-backup.md)
   now points to canonical ADR-0015.

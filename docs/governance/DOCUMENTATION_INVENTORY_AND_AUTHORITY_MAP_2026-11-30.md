@@ -1,3 +1,16 @@
+## Current authority and reconciliation checkpoint — 2026-12-20
+
+- DOC-01 path enumeration and provisional purpose classification are complete for the audited 247-file tree; content-level reconciliation remains partial.
+- DOC-02 is tracked in Issue #475: review all 10 conflict-register entries, validate canonical ownership, and verify inbound links to canonical ADR-0015 and ADR-0016; the former duplicate paths are compatibility notices and historical filenames remain unchanged.
+
+- The verified repository main tree contains 247 Markdown/MDX files (188 in `docs/`, 59 outside `docs/`). The inventory is structural, not a claim that every file has been reviewed.
+- Authority order for behavior and status: current implementation + current tests + exact-head workflow evidence + accepted provider/deployment evidence; product/API/domain specifications define intended contracts; work indexes and delivery summaries are navigational snapshots and must be refreshed after each merge. Historical checkpoint prose is not live status.
+- Master tracker: #358. Active acceptance map: #417–#427 plus follow-ups #448, #457, #459, #460 and #461. Track code implementation, CI, review/merge, installed-app acceptance and live/production acceptance separately.
+- Merged this checkpoint: PR #472 (PDF rotation/CropBox generated integration fixture) at `81478d60366ca8dd65211d2e7f897272cfdeea04`; main manifest refresh at `885a750755c52f284d15427a8ace277149c0dc5e`.
+- In flight: PR #471 exact head `3097acc804f48f663e1c4890e8235bb16ca8bb85` and PR #473 exact head `64c34be7ecc5957dc92cd0a86d065031a2a0ebb0`; both are current-main rebases and require fresh exact-head CI before merge.
+- Documentation Library contract remains Markdown-only and tenant-scoped. PR #473 adds a no-write server restore preview with explicit apply separation; offline draft synchronization, three-way conflicts, chunked/resumable large backup, scheduled cloud backup approval and a successful DR drill remain open under #461.
+- No status in this inventory should imply that a live provider, installed app, production deployment or owner-controlled restore drill has been accepted merely because repository CI passed.
+
 # Documentation inventory and authority map — 2026-11-30
 
 **Repository:** `phakphum12345/phakphum-calendar`  
@@ -283,16 +296,16 @@
 
 | ID | Conflict/risk | Resolution | Evidence still required |
 |---|---|---|---|
-| DOC-C01 | Root `MASTER_PLAN`, `ROADMAP`, dated execution roadmap and sprint/version statuses overlap. | Product intent → product scope; execution sequence → dated master execution roadmap; actual state → refreshed implementation status. Preserve dated snapshots as history. | Reconcile plan items against current source, PRs and tests. |
-| DOC-C02 | Root `ARCHITECTURE`, `SDD`, wiki architecture and SCE 3.0 design repeat architecture. | Architecture directory owns current system boundaries; root/wiki become summaries or historical migration records. | Inspect imports, DI composition, feature folders and accepted ADRs. |
-| DOC-C03 | Product labels Shift Tools, SCE, Nightingale and Phakphum Calendar vary. | Product scope defines public name/acronym/codename and legacy names. Do not silently rename package IDs, OAuth IDs or API fields. | Check app metadata, OAuth branding, backend and UI. |
-| DOC-C04 | `BUSINESS_RULES` states mappings while `DATA_MODEL` calls fields proposed. | Domain docs own intended policy; source, serialization, migrations and tests prove implementation. Unverified shift mappings remain unconfirmed. | Verify every category/time/color/relationship rule. |
-| DOC-C05 | Implementation/traceability snapshots have different dates and SHAs. | Status is current only for exact audited main SHA; old copies are explicitly historical. | Refresh against source, tests and exact-head CI. |
-| DOC-C06 | ADR identifiers 0012 and 0013 are duplicated across subjects. | Unique stable keys ADR-0012A/B and ADR-0013A/B are assigned in the registry below; historical filenames remain unchanged. | Migrate ambiguous inbound references to unique keys and verify code references. |
-| DOC-C07 | Security/testing/contribution/API docs overlap at root and nested paths. | Nested domain docs own technical detail; root docs summarize/link. Disclosure policy stays distinct from security controls. | Compare unique requirements before consolidating. |
-| DOC-C08 | Historical audits and delivery trackers remain indexed beside live docs. | Label historical and link to canonical current status. | Review all index links and banners. |
-| DOC-C09 | AI/Codex memory and prompt instructions may conflict with governed requirements. | Agent notes are advisory and subordinate to requirements, source/tests, security and explicit user intent. | Add precedence statement and inspect prompts. |
-| DOC-C10 | Parser section failure may be misunderstood as a global roster lock. | Preserve blank X-OPD column provenance and coordinates; isolate malformed section; continue valid PORTABLE/other sections; never infer dates or shift columns. | Verify original workbook and mixed-section regression tests. |
+| DOC-C01 | Root `MASTER_PLAN`, `ROADMAP`, dated execution roadmap and sprint/version statuses overlap. | PR #476 is merged: product identity/scope → `docs/product/PRODUCT_SCOPE_AND_USER_MODES.md`; foundational principles → `MASTER_PLAN.md`; package acceptance → `ROADMAP.md`; live work → `docs/REMAINING_WORK_INDEX.md`; delivery evidence → `docs/DELIVERY_STATUS.md`. Dated execution/sprint snapshots remain historical. | Validate remaining root sprint/version status files and all index links before marking the topic fully closed. |
+| DOC-C02 | Root `ARCHITECTURE`, `SDD`, wiki architecture and SCE 3.0 design repeat architecture. | PR #478 is merged: `docs/architecture/` owns current source-boundary guidance; root/SDD/wiki preserve summary detail; SCE 3.0 design/map and module catalog are dated target/migration snapshots. Current source shows a large shared shell/composition root and active legacy paths. | Generate symbol/import/call-site graph; compare runtime registrations and test ownership before claiming full module isolation. |
+| DOC-C03 | Product labels Shift Tools, SCE, Nightingale and Phakphum Calendar vary. | PR #477 is merged: Phakphum Calendar is canonical public product name; Shift Tools remains current README/installed/web display branding; SCE/Nightingale are historical/internal labels. Package/bundle identifiers are recorded as separate stable identities. | Review OAuth provider branding and remaining user-facing surfaces; no provider-side value is inferred or renamed by this documentation pass. |
+| DOC-C04 | `BUSINESS_RULES` states mappings while `DATA_MODEL` calls fields proposed. | PR #479 is merged: both documents distinguish profile-specific examples and the legacy ShiftRecord sketch from the current Schedule/ShiftAssignment/ShiftType model; the bundled registry is a non-universal seed with confirmation-required lookup states. | Trace each category/time/color/relationship rule through user configuration, persistence, migrations and source-specific fixtures; no universal mappings are authorized. |
+| DOC-C05 | Implementation/traceability snapshots have different dates and SHAs. | PR #480 is merged: the governance traceability matrix keeps dated rows and adds an exact-main live checkpoint; `REMAINING_WORK_INDEX.md` and `DELIVERY_STATUS.md` are the live work/delivery owners; root `IMPLEMENTATION_STATUS.md` and `REQUIREMENTS_TRACEABILITY.md` are historical snapshots. | Revalidate each requirement row against current source, tests, exact-head CI, review/merge and external acceptance; do not promote historical labels. |
+| DOC-C06 | ADR identifiers 0012 and 0013 were duplicated across subjects. | Source remediation is present: ADR-0012 and ADR-0013 remain canonical for their original decisions; former duplicate paths are compatibility notices linking to canonical ADR-0015 and ADR-0016. The map/registry correction is in this PR. | Verify all inbound references to the former paths and confirm no active navigation uses ambiguous numeric labels; preserve compatibility files. |
+| DOC-C07 | Security/testing/contribution/API docs overlap at root and nested paths. | In progress in PR #481: root SECURITY owns vulnerability disclosure; application security/privacy and backend authorization own technical controls; root TESTING/CONTRIBUTING own detailed engineering policy; wiki pages are quick references; cross-system API contracts are distinct from Laravel route docs and Google adapter foundation. | Verify remaining unique requirements and every link before marking ownership closed. |
+| DOC-C08 | Historical audits and delivery trackers remain indexed beside live docs. | PR #482 is merged: historical banners now cover 28 sprint/version/audit/plan/index documents; root and nested index roles are clarified. | Continue checking dated audit/plan banners and inbound links across the remaining index. |
+| DOC-C09 | AI/Codex memory and prompt instructions may conflict with governed requirements. | In progress in PR #483: canonical precedence doc makes agent memory/prompts advisory; stale business-rule and product-name hints corrected; root project rules link the hierarchy. | Verify every agent note has a correct relative link and no remaining prompt conflicts with canonical contracts. |
+| DOC-C10 | Parser section failure may be misunderstood as a global roster lock. | In progress in PR #484: mixed valid PORTABLE + malformed X-OPD converter regression requires valid inclusion and explicit blocked-section exclusion, preserving both sections and diagnostics. Existing parser test proves X-OPD anomalies do not block PORTABLE date columns. | Verify original workbook and exact-head test CI; retain fail-closed behavior when section boundaries are ambiguous. |
 
 ## 5. Non-negotiable cross-document invariants
 
@@ -351,14 +364,14 @@ The following status labels were read from the ADR files on the audited `main` s
 | ADR-0009 | `ADR-0009-managed-calendar-events.md` | Accepted | Accepted managed-event identity contract. |
 | ADR-0010 | `ADR-0010-sync-reliability.md` | Accepted | Accepted per-operation retry/history model. |
 | ADR-0011 | `ADR-0011-durable-history-storage.md` | Accepted | Accepted bounded SharedPreferences sync-state decision; do not reinterpret as approval for all schedule persistence. |
-| ADR-0012A | `ADR-0012-text-first-roster-comparison.md` | Accepted | Accepted text-first comparison; preserve color as metadata, not relationship authority. |
-| ADR-0012B | `ADR-0012-timeline-persistence-and-drive-backup.md` | Proposed; implementation and migration gates required | Separate proposal; no production migration/storage change is authorized by this ADR. |
-| ADR-0013A | `ADR-0013-block-on-unknown-shift-time.md` | Accepted | Unknown time blocks unsafe Calendar candidate creation. |
-| ADR-0013B | `ADR-0013-shift-transactions.md` | Accepted for domain foundation; persistence and server integration pending | Domain lifecycle accepted; does not claim complete persistence/server integration. |
+| ADR-0012 | `ADR-0012-text-first-roster-comparison.md` | Accepted | Accepted text-first comparison; preserve color as metadata, not relationship authority. |
+| ADR-0015 | `ADR-0012-timeline-persistence-and-drive-backup.md` | Proposed; implementation and migration gates required | Separate proposal; no production migration/storage change is authorized by this ADR. |
+| ADR-0013 | `ADR-0013-block-on-unknown-shift-time.md` | Accepted | Unknown time blocks unsafe Calendar candidate creation. |
+| ADR-0016 | `ADR-0013-shift-transactions.md` | Accepted for domain foundation; persistence and server integration pending | Domain lifecycle accepted; does not claim complete persistence/server integration. |
 | ADR-0014 | `ADR-0014-multi-source-multi-period-review.md` | Accepted | Accepted multi-source/multi-period review scope. |
 | ADR-CSPJ-001 | `CONDITIONAL_SCHEDULE_PERSISTENCE_AND_JOURNAL_DISCOVERY.md` | Proposed; not accepted for production implementation | Capability/prototype work only; no database package or storage engine selected. |
 
-The registry keys above are unique stable references. Historical filenames and their original numeric labels remain unchanged; references to the duplicate numeric labels must use ADR-0012A/ADR-0012B or ADR-0013A/ADR-0013B.
+The registry keys above are unique stable references. Historical filenames and their original numeric labels remain unchanged; the former duplicate paths are compatibility notices that link to canonical ADR-0015 and ADR-0016; do not introduce A/B identifiers.
 
 ### ADR governance defects to fix
 
