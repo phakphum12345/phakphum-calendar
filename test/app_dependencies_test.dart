@@ -441,7 +441,7 @@ void main() {
       );
       expect(auth.isSignedIn, isFalse);
 
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
       expect(auth.isSignedIn, isFalse);
