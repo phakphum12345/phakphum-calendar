@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1382,
+  "file_count": 1384,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -4537,6 +4537,11 @@
       "sha256": "295442e6de4d0327a4be3c566357ec927a39a9fa1c48302583449c99af5c8c64"
     },
     {
+      "path": "lib/features/shift_parser/domain/roster_ocr_cell_bounds_validator.dart",
+      "size": 862,
+      "sha256": "65d2bbd31b13020ac996ce1fd9126e2b5f9600bb55a42f2a3ffa9dcde3499b80"
+    },
+    {
       "path": "lib/features/shift_parser/domain/roster_parse_report.dart",
       "size": 358,
       "sha256": "71907b2d4e5c0285a7b07183601d5939227973adde0df3bf67f03b6683503359"
@@ -4608,8 +4613,8 @@
     },
     {
       "path": "lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart",
-      "size": 190107,
-      "sha256": "6d8d31b2f637228d15289416352e554ebd3245840c7d83497c911af96335d030"
+      "size": 191296,
+      "sha256": "957cc7507c1e6cc97db1ac031081578e92f4922e85128f7ccaa72a489ff6442e"
     },
     {
       "path": "lib/features/shift_parser/presentation/widgets/roster_image_cell_bounds_editor.dart",
@@ -6235,6 +6240,11 @@
       "path": "test/roster_name_entry_test.dart",
       "size": 1534,
       "sha256": "15dc0da8acc3b28d6d8b81fc11cc4281ad068678c64f0754dcabd87136ee77c6"
+    },
+    {
+      "path": "test/roster_ocr_cell_bounds_validator_test.dart",
+      "size": 1881,
+      "sha256": "f1dac15f7d97a7ca08fc08a1f9a0ae79d5fd1d77f2ea75aae681f794b83ae0dc"
     },
     {
       "path": "test/roster_ocr_layout_candidate_test.dart",

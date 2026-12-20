@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1382`
+- Tracked files: `1384`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -935,6 +935,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_parser/domain/roster_crop_geometry.dart` | 4067 | `3bc94dfebc8d86932e9224786f571c1206cc9d69eabcf1743d3c1c9183b12b0b` |
 | `lib/features/shift_parser/domain/roster_grid_axis_mapping.dart` | 1642 | `ab35c6c6a81a37fadc08616686010d25cf7f9d54e766d4720e0bef714e9cd491` |
 | `lib/features/shift_parser/domain/roster_layout_profile.dart` | 1319 | `295442e6de4d0327a4be3c566357ec927a39a9fa1c48302583449c99af5c8c64` |
+| `lib/features/shift_parser/domain/roster_ocr_cell_bounds_validator.dart` | 862 | `65d2bbd31b13020ac996ce1fd9126e2b5f9600bb55a42f2a3ffa9dcde3499b80` |
 | `lib/features/shift_parser/domain/roster_parse_report.dart` | 358 | `71907b2d4e5c0285a7b07183601d5939227973adde0df3bf67f03b6683503359` |
 | `lib/features/shift_parser/domain/roster_region_candidate.dart` | 1456 | `e3b3b8680976184eb80a3f0c7733b44d24522271c15614f21dcb3b11e7de8794` |
 | `lib/features/shift_parser/domain/roster_source_location.dart` | 9390 | `e16b0807645a8afd58c7d1ae6c58318093138dcd6bba0114106968d8ff6f3599` |
@@ -949,7 +950,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_parser/domain/thai_roster_period_parser.dart` | 9995 | `c7b02a4b0a33fd30f6e59c79165fd229949e74bea3b5ddf154b016824b90c423` |
 | `lib/features/shift_parser/infrastructure/backend_roster_template_catalog_repository.dart` | 20298 | `5ea70122df54a08dab494b305e7101592ba0ae8874095a0d4b93d9506231c4fb` |
 | `lib/features/shift_parser/infrastructure/shared_preferences_roster_template_catalog_repository.dart` | 3200 | `07a556c5359b68681b2cfbfb090f57efe12729a4e3c088ed4ec30438e48d8243` |
-| `lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart` | 190107 | `6d8d31b2f637228d15289416352e554ebd3245840c7d83497c911af96335d030` |
+| `lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart` | 191296 | `957cc7507c1e6cc97db1ac031081578e92f4922e85128f7ccaa72a489ff6442e` |
 | `lib/features/shift_parser/presentation/widgets/roster_image_cell_bounds_editor.dart` | 5697 | `1c3974b78789a3930cd14622ef36d5ab55f3ee3bf3fed3a4c592c6e9e88e2e97` |
 | `lib/features/shift_pay/application/shift_pay_work_confirmation_evidence_mapper.dart` | 2992 | `cd2b1b039f06b0893b265a817f2da79314203ac894fd9f01323261a8375cb01b` |
 | `lib/features/shift_pay/infrastructure/shift_pay_backend_configuration.dart` | 704 | `6cd93904c44a9cd3f05df12378d5e03111cbbf7c811d926fda4992df86823dc5` |
@@ -1275,6 +1276,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/roster_import_calendar_preview_e2e_test.dart` | 8570 | `6cfb22e99567053ccdc75f4c4aa6a073ac8b2ef3b075dce6542e56580475bdc2` |
 | `test/roster_import_target_resolver_test.dart` | 2924 | `a5176b991407b84002bbb340057ebb5e44dcd665af959d93ecc5ebe4fd72d453` |
 | `test/roster_name_entry_test.dart` | 1534 | `15dc0da8acc3b28d6d8b81fc11cc4281ad068678c64f0754dcabd87136ee77c6` |
+| `test/roster_ocr_cell_bounds_validator_test.dart` | 1881 | `f1dac15f7d97a7ca08fc08a1f9a0ae79d5fd1d77f2ea75aae681f794b83ae0dc` |
 | `test/roster_ocr_layout_candidate_test.dart` | 9963 | `e2bbbb80de699a6ae6ec2f190caaff341968d39007784fbe53e3ba4f02b0e40d` |
 | `test/roster_ocr_result_test.dart` | 6945 | `ce36bb307135d124012a3ba72c68d87c7ad9f156173a96efaac4b1766e7bb0bf` |
 | `test/roster_period_heading_after_date_row_test.dart` | 4366 | `84b42c48361dfcbcdaa732f95f24f175a7e0de675cf299e1c16896f3cd02bbab` |
