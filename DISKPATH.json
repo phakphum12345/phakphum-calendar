@@ -1703,8 +1703,8 @@
     },
     {
       "path": "docs/RI-05_PDF_TEXT_LAYER_HYBRID.md",
-      "size": 8678,
-      "sha256": "84d36000c68d42c9f3f941359e3e4daf72b9a4d5b8ab2545ba7d89ad1cab3ff7"
+      "size": 8989,
+      "sha256": "f54eef1fd95eb0304658a3e8019e75568644324fe97487c5d1f39878bc095bbc"
     },
     {
       "path": "docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md",
@@ -6148,8 +6148,8 @@
     },
     {
       "path": "test/pdf_roster_import_page_test.dart",
-      "size": 10128,
-      "sha256": "00c4f18abc61d23d2f4d528b75f9f4900177cef16a11dec0281f7645befd70a2"
+      "size": 12033,
+      "sha256": "56f62070a7f7162948ca226db8559d97c49592bc992fe3ffb868cd7a1db4cbe8"
     },
     {
       "path": "test/pdf_roster_page_rasterizer_test.dart",
@@ -6158,8 +6158,8 @@
     },
     {
       "path": "test/pdf_roster_text_layer_extractor_test.dart",
-      "size": 3006,
-      "sha256": "f28b664868513214c5efa5a583054dcf49812897dfb9dd08e96e180e83bfab91"
+      "size": 3282,
+      "sha256": "2cd6993ac0bb6603d8c5f4d49d3db0b53ef4161806c3e8c2b49f6a68d2334d34"
     },
     {
       "path": "test/plugin_registry_test.dart",
