@@ -1703,8 +1703,8 @@
     },
     {
       "path": "docs/RI-05_PDF_TEXT_LAYER_HYBRID.md",
-      "size": 10182,
-      "sha256": "7fc81c1fb711f76aaf4f49a3be3c6150e142e153e2da742486112bbe60ed2385"
+      "size": 10232,
+      "sha256": "a90c1b693180b6129de3b5a7d0264fbc6cc8bc6c88dbfe140c1c8b6636adc282"
     },
     {
       "path": "docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md",
@@ -2388,8 +2388,8 @@
     },
     {
       "path": "integration_test/pdf_roster_text_layer_integration_test.dart",
-      "size": 12876,
-      "sha256": "f85b81ab95126ff2d1e65de98801794867c5b223bd6d4b5d85218a61bb4fce9a"
+      "size": 13979,
+      "sha256": "ef3c2a581792a5db701d1c3885ccbc27763ef92b6e13bdec21b6b2a536beb2e1"
     },
     {
       "path": "ios/.gitignore",
