@@ -1,5 +1,8 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
+import 'package:pdfrx/pdfrx.dart';
+
 import 'package:crypto/crypto.dart';
 import 'package:printing/printing.dart';
 
@@ -39,11 +42,73 @@ class PrintingPdfRosterRasterBackend implements PdfRosterRasterBackend {
       Printing.raster(document, dpi: dpi);
 }
 
+/// Rasterizes with the same PDFium engine and page geometry used by the
+/// text-layer extractor. This keeps CropBox/rotation transforms consistent
+/// between the image reviewed by the user and the PDF text anchors.
+class PdfrxPdfRosterRasterBackend implements PdfRosterRasterBackend {
+  const PdfrxPdfRosterRasterBackend();
+
+  static Future<void>? _initialization;
+
+  Future<void> _ensureInitialized() async {
+    final initialization = _initialization ??= pdfrxFlutterInitialize();
+    try {
+      await initialization;
+    } on Object {
+      _initialization = null;
+      rethrow;
+    }
+  }
+
+  @override
+  Stream<PdfRaster> raster(
+    Uint8List documentBytes, {
+    required double dpi,
+  }) async* {
+    await _ensureInitialized();
+    final document = await PdfDocument.openData(
+      documentBytes,
+      sourceName: 'pdf-roster-raster.pdf',
+    );
+    try {
+      for (final pageReference in document.pages) {
+        final page = await pageReference.ensureLoaded();
+        final image = await page.render(
+          fullWidth: page.width * dpi / 72,
+          fullHeight: page.height * dpi / 72,
+          backgroundColor: 0xffffffff,
+        );
+        if (image == null) {
+          throw StateError(
+            'PDFium could not rasterize page ${page.pageNumber}.',
+          );
+        }
+        try {
+          final rgbaPixels = Uint8List.fromList(image.pixels);
+          // PDFium native returns BGRA; the Web backend already returns RGBA.
+          if (!kIsWeb) {
+            for (var offset = 0; offset < rgbaPixels.length; offset += 4) {
+              final blue = rgbaPixels[offset];
+              rgbaPixels[offset] = rgbaPixels[offset + 2];
+              rgbaPixels[offset + 2] = blue;
+            }
+          }
+          yield PdfRaster(image.width, image.height, rgbaPixels);
+        } finally {
+          image.dispose();
+        }
+      }
+    } finally {
+      await document.dispose();
+    }
+  }
+}
+
 /// Converts PDF pages to independent image units without concatenating OCR
 /// text or sharing page-local coordinates between pages.
 class PdfRosterPageRasterizer {
   const PdfRosterPageRasterizer({
-    this.backend = const PrintingPdfRosterRasterBackend(),
+    this.backend = const PdfrxPdfRosterRasterBackend(),
     this.maxDocumentBytes = 20 * 1024 * 1024,
     this.maxPages = 40,
     this.maxPagePixels = 24 * 1000 * 1000,
