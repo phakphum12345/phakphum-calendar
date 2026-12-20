@@ -4573,8 +4573,8 @@
     },
     {
       "path": "lib/features/shift_parser/presentation/pages/grid_roster_review_page.dart",
-      "size": 189948,
-      "sha256": "af1a3218b2f03ebec390e7abdbaa53289724b49865ccae401c73193a64d0e6ff"
+      "size": 190107,
+      "sha256": "6d8d31b2f637228d15289416352e554ebd3245840c7d83497c911af96335d030"
     },
     {
       "path": "lib/features/shift_parser/presentation/widgets/roster_image_cell_bounds_editor.dart",
