@@ -158,8 +158,8 @@
     },
     {
       "path": ".github/workflows/laravel.yml",
-      "size": 3562,
-      "sha256": "cc4b86c14cc60fdf5ac784fd6f2230808fa67634f83eccfab2a7509b64eea140"
+      "size": 3732,
+      "sha256": "a2f4956915e1729af126f84f32399bebe535309591734b8f4287b9d8abffd878"
     },
     {
       "path": ".github/workflows/linux.yml",
@@ -578,8 +578,8 @@
     },
     {
       "path": "backend/app/Http/Controllers/Api/V1/DocumentationBackupController.php",
-      "size": 35916,
-      "sha256": "9c65175df5ec3d97ee263aaccecab230fe52d63976274187ddd772cd2a6ee1cf"
+      "size": 37349,
+      "sha256": "7b98543652c125aa39fcbe5a3f065ac25d103121638ee86de6ed705adc6c2443"
     },
     {
       "path": "backend/app/Http/Controllers/Api/V1/DocumentationController.php",
@@ -1168,8 +1168,8 @@
     },
     {
       "path": "backend/routes/api.php",
-      "size": 23764,
-      "sha256": "dd80884903a5086480aec9251aa32f123578058ba68f57c62968c6d4d3275224"
+      "size": 23914,
+      "sha256": "b18441e7430227abb20a17bc2786aecc5f56d81ee56c4eb4b322fac0e65f4ac4"
     },
     {
       "path": "backend/routes/console.php",
@@ -1258,8 +1258,8 @@
     },
     {
       "path": "backend/tests/Feature/DocumentationBackupApiTest.php",
-      "size": 13102,
-      "sha256": "6fd2cf91e54aa704f464060f39ef9b9419772b1b86ee39405ad5170ecfa7aeba"
+      "size": 16355,
+      "sha256": "5d76e1768f3cf9f88a201011c07ad707f9dcaad03a027f0039a452edb98bd114"
     },
     {
       "path": "backend/tests/Feature/DocumentationFolderApiTest.php",
@@ -1978,8 +1978,8 @@
     },
     {
       "path": "docs/api/DOCUMENTATION_LIBRARY_API_V1.md",
-      "size": 7674,
-      "sha256": "50cdc0e0261b7f078d2f18f59c4049267dcf157203b4c72d545442adb0708e62"
+      "size": 8476,
+      "sha256": "234bb9ef51115db06629044063f9fcb259af7de726b65626904286b4c320c7d8"
     },
     {
       "path": "docs/architecture/MODULE_BOUNDARIES_AND_DEPENDENCY_RULES.md",
@@ -2198,8 +2198,8 @@
     },
     {
       "path": "docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md",
-      "size": 10720,
-      "sha256": "8f7f550043874e8c05ee0217205eb5aefaa2b74146238fb63575e4bc33154faa"
+      "size": 10934,
+      "sha256": "e0aed81c9444e4502c5894804dba1a524569554c719a864783c63a396d1801a3"
     },
     {
       "path": "docs/product/PRODUCT_SCOPE_AND_USER_MODES.md",
@@ -3268,13 +3268,13 @@
     },
     {
       "path": "lib/features/documentation/infrastructure/documentation_api_client.dart",
-      "size": 13951,
-      "sha256": "5c79889f84ba0c4a7b3da1c48d374f7d52957997c53933628405e9f842300be6"
+      "size": 14510,
+      "sha256": "97785aec1dbda5497799150743b063eb70394efa2b080093db673ceb8ec4cfd4"
     },
     {
       "path": "lib/features/documentation/presentation/documentation_library_page.dart",
-      "size": 34446,
-      "sha256": "de0324bda361e5adbd646c2d58919fbd443890b28778ef85286daeb8c234a3c9"
+      "size": 35777,
+      "sha256": "90af879acd6ef7502883070e67ed01227de9b097f76a28b2cc963d4d1e85650f"
     },
     {
       "path": "lib/features/documentation/presentation/safe_markdown_renderer.dart",
@@ -5638,8 +5638,8 @@
     },
     {
       "path": "test/features/documentation_api_client_test.dart",
-      "size": 14431,
-      "sha256": "98ed0aa8c1823dadbb9748aaa32e93b1ce801027d5cdf21c4c6cd0d7d9f35483"
+      "size": 16254,
+      "sha256": "d7fd34080d5f1d9d1c50f1089968ca1cb1c4bd64cfe9aa9d8a3ee877afab76f9"
     },
     {
       "path": "test/features/documentation_library_page_test.dart",

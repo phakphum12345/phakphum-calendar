@@ -59,7 +59,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `.github/workflows/generate-diskpath-md.yml` | 1274 | `be0882feacd3c13314b538938cb6c7f3f0215bf01a705e405fde29921280d1a8` |
 | `.github/workflows/ios-evidence-gate.yml` | 5361 | `f4cac560bb1c7b0fd1383f569ffbf3ff000bef0d395fae560366db049973019a` |
 | `.github/workflows/ios.yml` | 8290 | `2946cf7f80c881053cd0666051f12131ff016a0d286b42d96305733b46a30d57` |
-| `.github/workflows/laravel.yml` | 3562 | `cc4b86c14cc60fdf5ac784fd6f2230808fa67634f83eccfab2a7509b64eea140` |
+| `.github/workflows/laravel.yml` | 3732 | `a2f4956915e1729af126f84f32399bebe535309591734b8f4287b9d8abffd878` |
 | `.github/workflows/linux.yml` | 5911 | `4145db562a1722f8ada42df40d57f5c2c50a2dd766f14e784b210f5c56c46237` |
 | `.github/workflows/macos.yml` | 9324 | `ba5e1cb7161bc7b7c29e99544fb37d05e84dbe624015ba4b5fa14e6e043b56e7` |
 | `.github/workflows/project-e2e-tracker.yml` | 10824 | `f830ff67f5d359dbd09da838d3c0373814af3d9a1fb46de56e6e673b1f54f27c` |
@@ -143,7 +143,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/app/Http/Controllers/Api/V1/CalendarSyncCoordinationController.php` | 22861 | `34838052e2fefc0fd34f9ddd316e05ad95d984455d5d770ea70a03fd417b96f4` |
 | `backend/app/Http/Controllers/Api/V1/ClientErrorController.php` | 1007 | `dc81034a41491b29dd73348b51064d6c18a44bcaea3b164f149024e4c56c3a94` |
 | `backend/app/Http/Controllers/Api/V1/ConfigurationDocumentController.php` | 11496 | `ae0bea7cc461b7df2740a8ab9365683b9e29919f350b403b6e857e53799aa372` |
-| `backend/app/Http/Controllers/Api/V1/DocumentationBackupController.php` | 35916 | `9c65175df5ec3d97ee263aaccecab230fe52d63976274187ddd772cd2a6ee1cf` |
+| `backend/app/Http/Controllers/Api/V1/DocumentationBackupController.php` | 37349 | `7b98543652c125aa39fcbe5a3f065ac25d103121638ee86de6ed705adc6c2443` |
 | `backend/app/Http/Controllers/Api/V1/DocumentationController.php` | 29071 | `afe24e87d568d30ac2528cb3d00216e3ab6b496cdfd2e7b254f1443120400dad` |
 | `backend/app/Http/Controllers/Api/V1/DocumentationFolderController.php` | 27123 | `605d411d39dbc52b40818766ce3d52a13b146757c29a2827770a02b9090c50aa` |
 | `backend/app/Http/Controllers/Api/V1/GoogleAccountController.php` | 458 | `8e3102a8e8c6f45f93c558ff2919187f128599f80b1aa22869f75138afafa902` |
@@ -261,7 +261,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/resources/css/app.css` | 339 | `02db84e827e06d8349293e9797eb8d81465e109e91976775964c4bf873b6fab5` |
 | `backend/resources/js/app.js` | 3 | `101ead936a2281d53dcc064b7e2a2ab0d53b92ef3ef7b34b668673007895c860` |
 | `backend/resources/views/welcome.blade.php` | 349 | `a616a5feb437bba9ec40d33f9eb2e7179a78ddd021fea1a0fc25bac5c9e1d34f` |
-| `backend/routes/api.php` | 23764 | `dd80884903a5086480aec9251aa32f123578058ba68f57c62968c6d4d3275224` |
+| `backend/routes/api.php` | 23914 | `b18441e7430227abb20a17bc2786aecc5f56d81ee56c4eb4b322fac0e65f4ac4` |
 | `backend/routes/console.php` | 354 | `b5e1762919759e264b430038644d0ad592affb118d491b66c95678847aeba5fe` |
 | `backend/routes/web.php` | 108 | `248c7eeeb43bb61ee4fb6603e52b44843c64f72a841d671bcd41871aab23f970` |
 | `backend/storage/app/.gitignore` | 33 | `993b9e3709d7b5189da331725d1169d79e561a509db2490b722b525073d2d976` |
@@ -279,7 +279,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/tests/Feature/CalendarSyncCoordinationApiTest.php` | 14689 | `3884b4d3a47f5ab8dc44265fa344e72160a2d0a1ba48186cbb7a3747a830ff71` |
 | `backend/tests/Feature/ClientErrorApiTest.php` | 10492 | `c92d8faa7e6f36cf9251e43294c91c34bc28d77aaf8a893331d49a13d4c34322` |
 | `backend/tests/Feature/ConfigurationDocumentApiTest.php` | 9283 | `ddfd27f844e0d0a750823d398ef75bcddb384001faa6e3a6f6992094de63c84a` |
-| `backend/tests/Feature/DocumentationBackupApiTest.php` | 13102 | `6fd2cf91e54aa704f464060f39ef9b9419772b1b86ee39405ad5170ecfa7aeba` |
+| `backend/tests/Feature/DocumentationBackupApiTest.php` | 16355 | `5d76e1768f3cf9f88a201011c07ad707f9dcaad03a027f0039a452edb98bd114` |
 | `backend/tests/Feature/DocumentationFolderApiTest.php` | 12066 | `1e981bb613346a34d127b17c318797c3bb41cb0337c8d97b2110aeb1c1aed68e` |
 | `backend/tests/Feature/DocumentationLibraryApiTest.php` | 10166 | `0ee2b8b72e772c34afc488822fbc1f7516130b0e0ee475331bbae22506caab1d` |
 | `backend/tests/Feature/GoogleAuthenticationTest.php` | 3683 | `c520bafd413a5186e6e601eb35cf6167790a3995c87922614294be54f5a25c9f` |
@@ -423,7 +423,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/ai-assistant/AI_PROVIDER_AND_BACKEND_CONTRACT.md` | 752 | `d6cac57c6891cce72fd8fa3aa08fc55bd7cecd1cc9c3c293aaf2bf0c2ac8d4a9` |
 | `docs/ai-assistant/AI_RESEARCH_AND_REPORTS.md` | 615 | `350d7f1613dfa001051f8ce3f8a5059a7ee7ee3194f2ea419234270e49c74fac` |
 | `docs/ai-assistant/README.md` | 386 | `674449bd992f818a6ff91452c00f561be1a33b1bfb90472d423f1d5753894e2a` |
-| `docs/api/DOCUMENTATION_LIBRARY_API_V1.md` | 7674 | `50cdc0e0261b7f078d2f18f59c4049267dcf157203b4c72d545442adb0708e62` |
+| `docs/api/DOCUMENTATION_LIBRARY_API_V1.md` | 8476 | `234bb9ef51115db06629044063f9fcb259af7de726b65626904286b4c320c7d8` |
 | `docs/architecture/MODULE_BOUNDARIES_AND_DEPENDENCY_RULES.md` | 3879 | `91bf60ba5f37750e6a1068968a4cdb44f852f28f93a84bb28f31a6266eb7d0b0` |
 | `docs/architecture/README.md` | 362 | `edc84389268ca90ef9b1c03445f6e95603975b5192b3d38ea7a7a7b3b21ab14b` |
 | `docs/architecture/RUNTIME_AND_DEPLOYMENT_TOPOLOGY.md` | 6675 | `5356894f17d5afd9bb7afdad9ba61415d6aa232a2644f3587820dc783dfd1580` |
@@ -467,7 +467,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/platform/README.md` | 191 | `cdb7af1d8cd3f98e96c0e7b77163c2163f866795def425a0d6978b2d8614adab` |
 | `docs/product/ADAPTIVE_FULL_SCREEN_WORKSPACE_ACCEPTANCE_MATRIX.md` | 7061 | `e322265bad8ba8d72202aeb8d4d4288ee5148734aa065cbe54a1ea449b5002cd` |
 | `docs/product/ADAPTIVE_FULL_SCREEN_WORKSPACE_SPEC.md` | 10118 | `791c369696cb31086ac9e2aa431b459404dd38276f1c2ea46bb44e28a5d03425` |
-| `docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md` | 10720 | `8f7f550043874e8c05ee0217205eb5aefaa2b74146238fb63575e4bc33154faa` |
+| `docs/product/DOCUMENTATION_LIBRARY_AND_MARKDOWN_IMPORT_SPEC.md` | 10934 | `e0aed81c9444e4502c5894804dba1a524569554c719a864783c63a396d1801a3` |
 | `docs/product/PRODUCT_SCOPE_AND_USER_MODES.md` | 25709 | `1e81d3eefe0706d3aae59af3eba94af8c91e7239583fd6c56687ed0ccf0848e1` |
 | `docs/product/README.md` | 1602 | `9d7270ae1a5ca286cb79fbe048b4781d6fa83624e02019eb71c3fb5ac5e20bf7` |
 | `docs/product/USER_JOURNEYS_AND_CAPABILITY_BOUNDARIES.md` | 17325 | `b6c7ea7a406168103255de2a923b8348d6ef8e762f006c17c7583b5788ab60d0` |
@@ -681,8 +681,8 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/diff_engine/application/calendar_diff_engine.dart` | 2426 | `2f47c9162fd2acdf1b08e202f840dd6d585ed3539fbf4c2b00fd46d71ab9966a` |
 | `lib/features/diff_engine/domain/calendar_diff.dart` | 486 | `2ee9322408daab088779abd8d585674e121ee7eb829066407c621e419b8273a4` |
 | `lib/features/diff_engine/domain/calendar_event_candidate.dart` | 689 | `5d7d341fd64d5caa6fa890a802cb7faab42ca1afc9a8c5a3f8ec43d5688dd8e9` |
-| `lib/features/documentation/infrastructure/documentation_api_client.dart` | 13951 | `5c79889f84ba0c4a7b3da1c48d374f7d52957997c53933628405e9f842300be6` |
-| `lib/features/documentation/presentation/documentation_library_page.dart` | 34446 | `de0324bda361e5adbd646c2d58919fbd443890b28778ef85286daeb8c234a3c9` |
+| `lib/features/documentation/infrastructure/documentation_api_client.dart` | 14510 | `97785aec1dbda5497799150743b063eb70394efa2b080093db673ceb8ec4cfd4` |
+| `lib/features/documentation/presentation/documentation_library_page.dart` | 35777 | `90af879acd6ef7502883070e67ed01227de9b097f76a28b2cc963d4d1e85650f` |
 | `lib/features/documentation/presentation/safe_markdown_renderer.dart` | 4929 | `f7193a1609ede89e396ebcda7e86683c5e8196c2e02ab068f9e19a0dc1f437ce` |
 | `lib/features/edition/domain/app_edition.dart` | 1542 | `be9f589c2c708d340638ba703d02c6cb187da31e45e929b51fcab6e479784d55` |
 | `lib/features/employees/README.md` | 1477 | `9bde50d94912b3f6307bd539c50d3b1384ffcd3f79afef697b4042cf7d726694` |
@@ -1155,7 +1155,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/features/configuration_document_api_client_test.dart` | 7686 | `bf8dbb812f4794865f398abc78838122d1cddd3031c493472a0ffef6164a992b` |
 | `test/features/configuration_document_sync_policy_test.dart` | 6094 | `47d5a59a5e18af8285450f689a627204c1388822e6d69339d5303466307f85ce` |
 | `test/features/dashboard/application/dashboard_summary_service_test.dart` | 4456 | `f79b38159dba6a8de918f0b970497bf42512f2115b3535cf604c769ed43ba112` |
-| `test/features/documentation_api_client_test.dart` | 14431 | `98ed0aa8c1823dadbb9748aaa32e93b1ce801027d5cdf21c4c6cd0d7d9f35483` |
+| `test/features/documentation_api_client_test.dart` | 16254 | `d7fd34080d5f1d9d1c50f1089968ca1cb1c4bd64cfe9aa9d8a3ee877afab76f9` |
 | `test/features/documentation_library_page_test.dart` | 9607 | `9445728c1eafa9c489c6c35249a3990490bbf72346c47f810731979566c03692` |
 | `test/features/employees/application/employee_directory_scope_service_test.dart` | 13740 | `f1cc404056e6a1ce22e92c89a67fd4208db5b05519a55ca45bda06fefb490bbf` |
 | `test/features/employees/infrastructure/employee_json_codec_test.dart` | 1728 | `44bf8307f0c9cf636a2081badf132c0a02139e53e364820e0ad8da0b2708f0f3` |
