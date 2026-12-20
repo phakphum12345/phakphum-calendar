@@ -115,3 +115,7 @@ This implementation does **not** complete RI-05. Before acceptance, require:
   and recovery verification without automatically assigning OCR text.
 
 Do not infer installed-app, live-provider or production acceptance from CI.
+
+## 2026-12-20 dependency refresh checkpoint
+
+The pinned Flutter 3.44.4 lockfile refresh completed with `archive 4.5.1`. The workflow passed `flutter pub get --enforce-lockfile` and regenerated/validated both DISKPATH manifests. Exact-head PR validation is being rerun after the generated manifest commit.
