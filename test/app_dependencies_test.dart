@@ -568,27 +568,15 @@ void main() {
               widget is TextField &&
               widget.decoration?.labelText == 'รหัสหรือชื่อผู้ตรวจสอบ',
         );
+        await tester.ensureVisible(reviewerField);
         await tester.enterText(reviewerField, 'guest-repeat-e2e');
         final includeAssignment = find.ancestor(
           of: find.text('นำรายการนี้เข้า Schedule'),
           matching: find.byType(CheckboxListTile),
         );
-        final reviewList = find.byKey(
-          const ValueKey('grid-roster-review-list'),
-        );
-        final reviewScrollable = find.descendant(
-          of: reviewList,
-          matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is Scrollable &&
-                widget.axisDirection == AxisDirection.down,
-          ),
-        );
-        await tester.scrollUntilVisible(
-          includeAssignment,
-          160,
-          scrollable: reviewScrollable,
-        );
+        // The assignment card is lazily positioned near the bottom of the
+        // review list. Ensure it is inside the actual viewport before tap.
+        await tester.ensureVisible(includeAssignment);
         await tester.pumpAndSettle();
         expect(
           tester.widget<CheckboxListTile>(includeAssignment).value,
