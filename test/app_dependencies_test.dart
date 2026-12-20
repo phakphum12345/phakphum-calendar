@@ -278,7 +278,11 @@ void main() {
       expect(reviewList, findsOneWidget);
       final reviewScrollable = find.descendant(
         of: reviewList,
-        matching: find.byType(Scrollable),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        ),
       );
       expect(reviewScrollable, findsOneWidget);
       await tester.scrollUntilVisible(
