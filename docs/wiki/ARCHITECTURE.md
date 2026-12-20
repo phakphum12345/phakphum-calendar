@@ -1,49 +1,70 @@
-# Architecture Guide
-
 > **Summary / navigation:** the current architecture authority is [System context and bounded contexts](../architecture/SYSTEM_CONTEXT_AND_BOUNDED_CONTEXTS.md) and [Module boundaries and dependency rules](../architecture/MODULE_BOUNDARIES_AND_DEPENDENCY_RULES.md). This wiki page remains a concise data-flow overview; source code and tests establish actual behavior.
+
+# Architecture Guide
 
 ## เป้าหมาย
 
-Phakphum Calendar นำเข้าตารางเวร ตรวจสอบความถูกต้อง ให้ผู้ใช้ทบทวนและยืนยันผลก่อนบันทึกหรือซิงก์ โดยรองรับหลายรูปแบบแหล่งข้อมูลและหลายรูปแบบการทำงาน
+Shift Tools เป็นระบบนำเข้าตารางเวร ตรวจสอบความถูกต้อง จำลองผลลัพธ์ และซิงก์ปฏิทินอย่างปลอดภัย โดยออกแบบให้รองรับหลายโรงพยาบาล หลายรูปแบบชีต และหลายแพลตฟอร์มในอนาคต
 
 ## Data Flow
 
 ```text
-Source files / Google Drive / Google Sheets
+Google Drive / Google Sheets
         ↓
-Source adapters and provenance
+Snapshot Normalizer
         ↓
-Roster parsing and context analysis
+Thai Roster Period Parser + Hospital Roster Parser
         ↓
-Relationship / rule evaluation
+Relationship / Rule Engine
         ↓
-Review, diagnostics and explicit confirmation
+Simulation + Conflict Detection
         ↓
-Canonical Schedule and revision history
+User Preview and Confirmation
         ↓
-Calendar sync plan and authorized provider gateway
+Calendar Sync Plan
+        ↓
+Google Calendar Gateway
+        ↓
+History / Resume / Audit
 ```
 
 ## Feature boundaries
 
-- Roster ingestion and parsing
-- Schedule, persistence and templates
-- Workforce, employees and shift pay
-- Shift transactions
-- Calendar synchronization and history
-- Identity, organization and tenancy
-- Documentation, notifications and optional AI assistance
+```text
+lib/features/
+├── authentication/
+├── google_drive/
+├── google_sheets/
+├── shift_parser/
+├── relationship_engine/
+├── rule_engine/          # เป้าหมาย Sprint ถัดไป
+├── diff_engine/
+├── simulation/
+├── calendar_engine/
+├── history/
+└── workflow/
+```
 
-These are logical feature areas, not proof of separate deployable services. See the canonical architecture documents for current source entry points and migration limits.
+แต่ละ Feature ควรแบ่งเป็น:
+
+- `domain/` — โมเดล กฎ และ interface ที่ไม่ขึ้นกับ Flutter
+- `application/` — use case และ orchestration
+- `infrastructure/` — Google APIs, local storage และ codecs
+- `presentation/` — widgets, screens และ controllers ที่ผูกกับ UI
 
 ## Dependency rule
 
-Presentation → Application → Domain; infrastructure implements domain contracts. Existing shared services and shell code remain active until callers and tests demonstrate safe migration.
+```text
+presentation → application → domain
+infrastructure → domain
+```
+
+`domain` ต้องไม่ import Flutter, Google API, SharedPreferences หรือ UI framework
 
 ## Reliability rules
 
-- Preserve source provenance and user-confirmed settings.
-- Do not guess ambiguous dates, people, shifts or transaction states.
-- Preview and explicitly confirm external writes.
-- Enforce tenant authorization on the server.
-- Treat CI, installed-app, live-provider and production evidence as separate acceptance levels.
+- การเขียน Calendar ต้องมาจาก Sync Plan ที่ผ่าน Preview แล้ว
+- ทุก Event ที่แอปสร้างต้องมี stable sync ID
+- การเขียนหลายรายการต้องบันทึกผลรายรายการและรองรับ resume
+- Parser ต้องคืน warning เมื่อข้อมูลไม่สมบูรณ์ แทนการ silently เดา
+- Unknown shift time ต้อง block การซิงก์จนผู้ใช้แก้ไขหรือยืนยัน
