@@ -175,7 +175,7 @@ void main() {
         Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]),
       ),
     );
-    final bytes = ZipEncoder().encode(archive)!;
+    final bytes = ZipEncoder().encode(archive);
 
     final result = reader.read(bytes);
     final anchor = result.worksheets['Roster']!.drawingAnchors.single;
@@ -318,7 +318,7 @@ void main() {
     archive.addFile(
       ArchiveFile('xl/media/roster.png', imageBytes.length, imageBytes),
     );
-    final bytes = ZipEncoder().encode(archive)!;
+    final bytes = ZipEncoder().encode(archive);
 
     final result = reader.read(bytes);
 
@@ -383,7 +383,7 @@ void main() {
       ),
     );
 
-    final result = reader.read(ZipEncoder().encode(archive)!);
+    final result = reader.read(ZipEncoder().encode(archive));
 
     expect(result.embeddedMediaAssets, isEmpty);
     expect(result.warnings.join(' '), contains('dimension'));
@@ -393,7 +393,7 @@ void main() {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'))
       ..addFile(ArchiveFile.string('xl/media/link', 'symbolic-link target'));
-    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
     final entryOffset = _centralDirectoryEntryOffset(bytes, 'xl/media/link');
     final data = ByteData.sublistView(bytes);
 
@@ -411,7 +411,7 @@ void main() {
   test('preflight rejects ZIP entries that exceed the expansion budget', () {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
-    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
     final entryOffset = _centralDirectoryEntryOffset(bytes, 'xl/workbook.xml');
     final data = ByteData.sublistView(bytes);
     final localHeaderOffset = data.getUint32(entryOffset + 42, Endian.little);
@@ -438,7 +438,7 @@ void main() {
   test('preflight rejects ZIP64 entry sizes until extended bounds are supported', () {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
-    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
     final entryOffset = _centralDirectoryEntryOffset(bytes, 'xl/workbook.xml');
     final data = ByteData.sublistView(bytes);
     data.setUint32(entryOffset + 24, 0xffffffff, Endian.little);
@@ -452,7 +452,7 @@ void main() {
   test('preflight rejects Zip64 sentinels in local file headers', () {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
-    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
     final centralEntry = _centralDirectoryEntryOffset(
       bytes,
       'xl/workbook.xml',
@@ -479,7 +479,7 @@ void main() {
   test('preflight rejects a local file header signature mismatch', () {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
-    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
     final centralEntry = _centralDirectoryEntryOffset(
       bytes,
       'xl/workbook.xml',
@@ -500,7 +500,7 @@ void main() {
   test('preflight rejects mismatched local and central file names', () {
     final archive = Archive()
       ..addFile(ArchiveFile.string('xl/workbook.xml', '<workbook/>'));
-    final bytes = Uint8List.fromList(ZipEncoder().encode(archive)!);
+    final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
     final centralEntry = _centralDirectoryEntryOffset(
       bytes,
       'xl/workbook.xml',
@@ -554,7 +554,7 @@ void main() {
       ArchiveFile('xl/media/roster.gif', animatedGif.length, animatedGif),
     );
 
-    final result = reader.read(ZipEncoder().encode(archive)!);
+    final result = reader.read(ZipEncoder().encode(archive));
 
     expect(result.embeddedMediaAssets, hasLength(1));
     final asset = result.embeddedMediaAssets.single;
