@@ -34,7 +34,7 @@ class ConfigurationDocumentController
 
     public function personalRevisions(Request $request, string $configKey): JsonResponse
     {
-        return $this->showRevisions('personal', (string) $request->user()->id, $configKey);
+        return $this->showRevisions($request, 'personal', (string) $request->user()->id, $configKey);
     }
 
     public function showOrganization(Request $request, string $organizationId, string $configKey): JsonResponse
@@ -66,7 +66,7 @@ class ConfigurationDocumentController
         return DB::transaction(function () use ($request, $organizationId, $configKey): JsonResponse {
             $this->lockOrganizationMembership($request, $organizationId, false, false);
 
-            return $this->showRevisions('organization', $organizationId, $configKey);
+            return $this->showRevisions($request, 'organization', $organizationId, $configKey);
         });
     }
 
@@ -94,8 +94,17 @@ class ConfigurationDocumentController
         return response()->json(['data' => $this->documentData($document)]);
     }
 
-    private function showRevisions(string $scopeType, string $scopeId, string $configKey): JsonResponse
-    {
+    private function showRevisions(
+        Request $request,
+        string $scopeType,
+        string $scopeId,
+        string $configKey,
+    ): JsonResponse {
+        $validated = $request->validate([
+            'before_version' => ['sometimes', 'integer', 'min:1'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
         $document = DB::table('configuration_documents')
             ->where('scope_type', $scopeType)
             ->where('scope_id', $scopeId)
@@ -103,27 +112,47 @@ class ConfigurationDocumentController
             ->first();
 
         if ($document === null) {
-            return response()->json(['data' => []]);
+            return response()->json([
+                'data' => [],
+                'meta' => ['has_more' => false, 'next_before_version' => null],
+            ]);
         }
 
-        $revisions = DB::table('configuration_document_revisions')
+        $limit = (int) ($validated['limit'] ?? 100);
+        $query = DB::table('configuration_document_revisions')
             ->where('document_id', $document->id)
-            ->orderByDesc('version')
-            ->limit(100)
-            ->get();
+            ->orderByDesc('version');
+        if (isset($validated['before_version'])) {
+            $query->where('version', '<', (int) $validated['before_version']);
+        }
 
-        return response()->json(['data' => $revisions->map(fn (object $revision): array => [
-            'version' => (int) $revision->version,
-            'schema_version' => (int) $revision->schema_version,
-            'payload' => json_decode($revision->payload, true, 512, JSON_THROW_ON_ERROR),
-            'previous_payload' => $revision->previous_payload === null
-                ? null
-                : json_decode($revision->previous_payload, true, 512, JSON_THROW_ON_ERROR),
-            'effective_from' => $revision->effective_from,
-            'effective_to' => $revision->effective_to,
-            'actor_user_id' => (string) $revision->actor_user_id,
-            'created_at' => $revision->created_at,
-        ])->all()]);
+        $revisions = $query->limit($limit + 1)->get();
+        $hasMore = $revisions->count() > $limit;
+        if ($hasMore) {
+            $revisions->pop();
+        }
+        $nextBeforeVersion = $hasMore && $revisions->isNotEmpty()
+            ? (int) $revisions->last()->version
+            : null;
+
+        return response()->json([
+            'data' => $revisions->map(fn (object $revision): array => [
+                'version' => (int) $revision->version,
+                'schema_version' => (int) $revision->schema_version,
+                'payload' => json_decode($revision->payload, true, 512, JSON_THROW_ON_ERROR),
+                'previous_payload' => $revision->previous_payload === null
+                    ? null
+                    : json_decode($revision->previous_payload, true, 512, JSON_THROW_ON_ERROR),
+                'effective_from' => $revision->effective_from,
+                'effective_to' => $revision->effective_to,
+                'actor_user_id' => (string) $revision->actor_user_id,
+                'created_at' => $revision->created_at,
+            ])->all(),
+            'meta' => [
+                'has_more' => $hasMore,
+                'next_before_version' => $nextBeforeVersion,
+            ],
+        ]);
     }
 
     private function writeDocument(
