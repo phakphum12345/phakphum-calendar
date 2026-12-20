@@ -1,5 +1,16 @@
 # Delivery Status
 
+## Current live checkpoint — 2026-12-20 08:30 ICT
+
+- Verified production main HEAD: `712e970d17ff3e47ced018cc2aabb95522788f5b` (PR #455 merge).
+- Open implementation PR heads: #450 `4f1fb42727571dc08e6174a082812846251e3267`; #456 `b0617a38f2b7117b3e087272599b2ac4cff9df4b`; #458 `1aae89b174197b7fee19ad934a57bad059878b46`. #450 fresh CI is queued; #456 format/security/Linux/Web passed while platform/runtime/gate checks are still active or queued; #458 format/Linux/Web passed while other checks are active or queued. None is approved to merge.
+- Documentation reconciliation PR #462 is open; its current exact head before this status refresh was `27b4c51be269add1dd5269cc4eae681c4ea4d643`, with Dependency Security, Auto Detect CI and Cross-platform Runtime queued.
+- Open issues: #358 master; #417–#427 workstreams; #448, #457, #459, #460 and #461. #461 tracks Documentation Library offline conflicts, staged restore, chunked/resumable backup and disaster recovery, separate from #460 local personal-workspace archive.
+- Do not open placeholder PRs. Every issue must be decomposed into code/test/documentation slices with explicit dependency, acceptance and source evidence. Open each PR only after a concrete branch diff exists; run tests and exact-head CI; merge only after required checks and review are resolved.
+- Product acceptance is not implied by code or CI: original-source imports through installed apps, authorized Google Calendar provider read/write, deployed Laravel/database/tenant checks, actual push delivery, signed clean-device install, deployed-SHA verification and owner-controlled restore drills remain separate acceptance gates.
+
+> Earlier checkpoints below are historical snapshots.
+
 ## Current live checkpoint — 2026-12-20 (reconciled against exact GitHub heads)
 
 - Verified production main HEAD: a8c251568290c183034c7c1a794517ac6d876818 (PR #453 merge).

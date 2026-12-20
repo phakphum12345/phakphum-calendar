@@ -22,6 +22,7 @@ void main() {
       targetScheduleId: 'schedule-1',
       targetScheduleRevision: 'revision-7',
       lifecycle: lifecycle,
+      contextIsolationEnabled: true,
       acceptedScheduleFingerprint:
           lifecycle == GridRosterImportLifecycle.committed ? 'sha256:accepted' : null,
       sourceRevisionId: sourceRevisionId,
@@ -100,6 +101,21 @@ void main() {
           sourceRegionStartColumn: 0,
           sourceRegionEndColumn: 7,
           reasonCodes: const [],
+          contextSnapshot: GridRosterProvenanceSectionContext(
+            contextId: 'section-context-1',
+            sourceRevisionFingerprint: 'sha256:source',
+            sourceRegionIdentity: 'sheet-10:r0-2:c0-7',
+            dateScopeStart: DateTime.utc(2026, 11, 16),
+            dateScopeEnd: DateTime.utc(2026, 12, 15),
+            employeeIds: const ['employee-42', 'employee-43'],
+            shiftTemplateIds: const ['template-day'],
+            calendarSystem: 'gregorian',
+            timeZone: 'Asia/Bangkok',
+            shiftRuleFingerprint: 'sha256:shift-rules',
+            calendarId: 'calendar-1',
+            departmentId: 'department-1',
+            usesOrganizationDepartmentIds: true,
+          ),
         ),
       ],
       assignments: [
@@ -197,6 +213,21 @@ void main() {
     expect(decoded.sections.single.sourceRegionEndRow, 2);
     expect(decoded.sections.single.sourceRegionStartColumn, 0);
     expect(decoded.sections.single.sourceRegionEndColumn, 7);
+    expect(decoded.contextIsolationEnabled, isTrue);
+    final context = decoded.sections.single.contextSnapshot!;
+    expect(context.contextId, 'section-context-1');
+    expect(context.sourceRevisionFingerprint, 'sha256:source');
+    expect(context.sourceRegionIdentity, 'sheet-10:r0-2:c0-7');
+    expect(context.dateScopeStart, DateTime.utc(2026, 11, 16));
+    expect(context.dateScopeEnd, DateTime.utc(2026, 12, 15));
+    expect(context.employeeIds, ['employee-42', 'employee-43']);
+    expect(context.shiftTemplateIds, ['template-day']);
+    expect(context.calendarSystem, 'gregorian');
+    expect(context.timeZone, 'Asia/Bangkok');
+    expect(context.shiftRuleFingerprint, 'sha256:shift-rules');
+    expect(context.calendarId, 'calendar-1');
+    expect(context.departmentId, 'department-1');
+    expect(context.usesOrganizationDepartmentIds, isTrue);
     expect(decoded.regionCandidates, hasLength(1));
     expect(decoded.regionCandidates.single.regionId, 'sheet-10:r0-2:c0-7');
     expect(decoded.regionCandidates.single.blankColumnGaps, [3]);
@@ -684,6 +715,89 @@ void main() {
     expect(decoded.ocrLayoutReview!.employeeHeaderIndices, [0]);
   });
 
+  test('decodes legacy schema-one envelopes without context snapshots', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    provenance.remove('contextIsolationEnabled');
+    final sections = provenance['sections']! as List<Object?>;
+    (sections.single! as Map<String, Object?>).remove('contextSnapshot');
+
+    final decoded = codec.decode(jsonEncode(json));
+
+    expect(decoded.contextIsolationEnabled, isFalse);
+    expect(decoded.sections.single.contextSnapshot, isNull);
+  });
+
+  test('fails closed when isolated included assignments lose their context', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final sections = provenance['sections']! as List<Object?>;
+    (sections.single! as Map<String, Object?>).remove('contextSnapshot');
+
+    expect(() => codec.decode(jsonEncode(json)), throwsA(isA<GridRosterProvenanceCodecException>()));
+  });
+
+  test('fails closed when isolated included assignments lose their date', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final assignments = provenance['assignments']! as List<Object?>;
+    for (final assignment in assignments) {
+      (assignment! as Map<String, Object?>).remove('assignmentDate');
+    }
+
+    expect(
+      () => codec.decode(jsonEncode(json)),
+      throwsA(isA<GridRosterProvenanceCodecException>()),
+    );
+  });
+
+  test('rejects an included employee outside the persisted context allow-list', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final sections = provenance['sections']! as List<Object?>;
+    final section = sections.single! as Map<String, Object?>;
+    final context = section['contextSnapshot']! as Map<String, Object?>;
+    context['employeeIds'] = ['employee-other'];
+
+    expect(() => codec.decode(jsonEncode(json)), throwsA(isA<GridRosterProvenanceCodecException>()));
+  });
+
+  test('rejects a shift template outside the persisted context allow-list', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final sections = provenance['sections']! as List<Object?>;
+    final section = sections.single! as Map<String, Object?>;
+    final context = section['contextSnapshot']! as Map<String, Object?>;
+    context['shiftTemplateIds'] = <String>[];
+
+    expect(() => codec.decode(jsonEncode(json)), throwsA(isA<GridRosterProvenanceCodecException>()));
+  });
+
+  test('rejects a context snapshot bound to another source revision', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final sections = provenance['sections']! as List<Object?>;
+    final section = sections.single! as Map<String, Object?>;
+    final context = section['contextSnapshot']! as Map<String, Object?>;
+    context['sourceRevisionFingerprint'] = 'sha256:stale-source';
+
+    expect(() => codec.decode(jsonEncode(json)), throwsA(isA<GridRosterProvenanceCodecException>()));
+  });
+
+  test('rejects a context scope that excludes an included assignment date', () {
+    final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
+    final provenance = json['provenance']! as Map<String, Object?>;
+    final sections = provenance['sections']! as List<Object?>;
+    final section = sections.single! as Map<String, Object?>;
+    final context = section['contextSnapshot']! as Map<String, Object?>;
+    context['dateScopeEnd'] = '2026-11-15';
+
+    expect(
+      () => codec.decode(jsonEncode(json)),
+      throwsA(isA<GridRosterProvenanceCodecException>()),
+    );
+  });
+
   test('continues decoding legacy image assignments without OCR cell mappings', () {
     final json = jsonDecode(codec.encode(fixture())) as Map<String, Object?>;
     final provenance = json['provenance']! as Map<String, Object?>;
@@ -733,7 +847,7 @@ void main() {
 
     expect(
       () => codec.decode(jsonEncode(json)),
-      throwsArgumentError,
+      throwsA(isA<GridRosterProvenanceCodecException>()),
     );
   });
 
