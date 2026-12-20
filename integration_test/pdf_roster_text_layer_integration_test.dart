@@ -355,16 +355,18 @@ Uint8List _withPageTransforms(
 }) {
   if (cropBox.length != 4 ||
       rotations.any((rotation) => ![0, 90, 180, 270].contains(rotation))) {
-    throw ArgumentError('A four-coordinate CropBox and right-angle rotations are required.');
+    throw ArgumentError(
+      'A four-coordinate CropBox and right-angle rotations are required.',
+    );
   }
   final sourceText = latin1.decode(source);
   final pagePattern = RegExp(
-    r'(\\d+\\s+\\d+\\s+obj\\b(?:(?!endobj)[\\s\\S])*?/Type\\s*/Page(?!s)\\b(?:(?!endobj)[\\s\\S])*)(>>\\s*endobj)',
+    r'(\d+\s+\d+\s+obj\b(?:(?!endobj)[\s\S])*?/Type\s*/Page(?!s)\b(?:(?!endobj)[\s\S])*)(>>\s*endobj)',
   );
   final matches = pagePattern.allMatches(sourceText).toList();
   if (matches.length != rotations.length) {
     throw StateError(
-      'Expected ${rotations.length} generated PDF page objects, found ${matches.length}.',
+      'Expected ${rotations.length} generated PDF page objects, found ${rotations.length}.',
     );
   }
 
@@ -374,11 +376,11 @@ Uint8List _withPageTransforms(
     final pageDictionary = match.group(1)!;
     final dictionaryEnd = match.group(2)!;
     final withoutExistingBoxes = pageDictionary
-        .replaceAll(RegExp(r'\\s*/CropBox\\s*\\[[^\\]]*\\]'), '')
-        .replaceAll(RegExp(r'\\s*/Rotate\\s+-?\\d+'), '');
+        .replaceAll(RegExp(r'\s*/CropBox\s*\[[^\]]*\]'), '')
+        .replaceAll(RegExp(r'\s*/Rotate\s+-?\d+'), '');
     final crop = cropBox.join(' ');
     final replacement =
-        '$withoutExistingBoxes\\n/CropBox [$crop]\\n/Rotate ${rotations[index]}\\n$dictionaryEnd';
+        '$withoutExistingBoxes\n/CropBox [$crop]\n/Rotate ${rotations[index]}\n$dictionaryEnd';
     transformed = transformed.replaceRange(match.start, match.end, replacement);
   }
   return Uint8List.fromList(latin1.encode(transformed));
