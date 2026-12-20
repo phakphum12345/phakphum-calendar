@@ -366,7 +366,7 @@ Uint8List _withPageTransforms(
   final matches = pagePattern.allMatches(sourceText).toList();
   if (matches.length != rotations.length) {
     throw StateError(
-      'Expected ${rotations.length} generated PDF page objects, found ${rotations.length}.',
+      'Expected ${rotations.length} generated PDF page objects, found ${matches.length}.',
     );
   }
 
