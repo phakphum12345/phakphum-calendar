@@ -38,22 +38,47 @@ jobs:
         run: |
           set -euo pipefail
           export EXPECTED_SHA PR_NUMBER
+
+          gh_api_retry() {
+            local endpoint="$1"
+            local response=""
+            for retry in 1 2 3 4 5; do
+              if response="$(gh api -H 'Accept: application/vnd.github+json' "$endpoint" 2>/dev/null)" &&
+                 jq -e 'type == "object"' >/dev/null 2>&1 <<<"$response"; then
+                printf '%s\\n' "$response"
+                return 0
+              fi
+              echo "GitHub API transient failure for $endpoint (retry $retry/5)." >&2
+              sleep "$((retry * 2))"
+            done
+            return 1
+          }
           report_status="SKIPPED"
           report_reason="No matching iOS run became available within 30 minutes."
           report_url=""
 
           for attempt in $(seq 1 60); do
-            current_sha="$(gh api "/repos/${REPOSITORY}/pulls/${PR_NUMBER}" --jq '.head.sha')"
+            pr_payload="$(gh_api_retry "/repos/${REPOSITORY}/pulls/${PR_NUMBER}")" || {
+              echo "GitHub API temporarily unavailable; retrying iOS observation."
+              if [[ "$attempt" -lt 60 ]]; then sleep 30; fi
+              continue
+            }
+            current_sha="$(jq -r '.head.sha // empty' <<<"$pr_payload")"
+            if [[ -z "$current_sha" ]]; then
+              echo "GitHub API response omitted PR head SHA; retrying."
+              if [[ "$attempt" -lt 60 ]]; then sleep 30; fi
+              continue
+            fi
             if [[ "$current_sha" != "$EXPECTED_SHA" ]]; then
               report_status="SKIPPED"
               report_reason="Superseded: PR head moved to ${current_sha}; the new SHA has its own advisory run."
               break
             fi
 
-            state="$(gh api \
-              -H 'Accept: application/vnd.github+json' \
-              "/repos/${REPOSITORY}/actions/workflows/ios.yml/runs?head_sha=${EXPECTED_SHA}&per_page=100" \
-              --jq '
+            runs_payload="$(gh_api_retry "/repos/${REPOSITORY}/actions/workflows/ios.yml/runs?head_sha=${EXPECTED_SHA}&per_page=100" || true)"
+            state=""
+            if [[ -n "$runs_payload" ]]; then
+              state="$(jq -r '
                 [.workflow_runs[]
                  | select(.event == "pull_request")
                  | select(.head_sha == env.EXPECTED_SHA)
@@ -62,7 +87,8 @@ jobs:
                 | last // {}
                 | [(.status // "missing"), (.conclusion // ""), (.html_url // "")]
                 | @tsv
-              ' 2>/dev/null || true)"
+              ' <<<"$runs_payload")"
+            fi
 
             if [[ -z "$state" ]]; then
               status="missing"; conclusion=""; url=""
