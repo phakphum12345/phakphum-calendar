@@ -574,8 +574,21 @@ void main() {
           of: find.text('นำรายการนี้เข้า Schedule'),
           matching: find.byType(CheckboxListTile),
         );
-        // The assignment card is lazily positioned near the bottom of the
-        // review list. Ensure it is inside the actual viewport before tap.
+        final reviewList = find.byKey(
+          const ValueKey('grid-roster-review-list'),
+        );
+        final reviewScrollable = find.descendant(
+          of: reviewList,
+          matching: find.byType(Scrollable),
+        );
+        // Scroll the owning review ListView, not an ancestor route scrollable.
+        // ensureVisible alone can leave a lazily laid-out child outside the
+        // 600 px test viewport on Windows.
+        await tester.scrollUntilVisible(
+          includeAssignment,
+          240,
+          scrollable: reviewScrollable,
+        );
         await tester.ensureVisible(includeAssignment);
         await tester.pumpAndSettle();
         expect(
