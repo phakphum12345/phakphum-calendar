@@ -3413,8 +3413,8 @@
     },
     {
       "path": "lib/features/excel_import/data/pdf_roster_page_rasterizer.dart",
-      "size": 5858,
-      "sha256": "093797e4e33f72a9256a946fc5eb9889aacce127396366f95ab6664f61f2a4db"
+      "size": 5806,
+      "sha256": "3395bf57f6a3e7decbe1aa159397dadabc0e43139e63a4ec4b2b993fc89566c0"
     },
     {
       "path": "lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart",
