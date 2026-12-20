@@ -22,6 +22,7 @@ This file is the central map of project documentation. Prefer updating an existi
 - [E2E completion protocol](docs/engineering/PROJECT_COMPLETION_PROTOCOL_E2E_ONEPASS.md) defines continuous parallel implementation, root-cause CI recovery, external research escalation, exact-head merge gates and post-merge verification.
 - [Google Calendar API synchronization guide](https://developers.google.com/workspace/calendar/api/guides/sync) and [ETag conditional modification guide](https://developers.google.com/workspace/calendar/api/guides/version-resources) are primary references for sync-token persistence, deletion propagation and conditional writes.
 - Open workstreams: #358, #417–#427, #448, #457, #459–#461. Active PRs must be re-fetched before status claims; stale PRs #466/#468 are not merge candidates and #464 requires fresh exact-head validation.
+- [API security and authorization matrix](docs/domain/API_SECURITY_AND_AUTHORIZATION_MATRIX_2026-11-30.md) has a live 2026-12-20 source addendum; the dated body remains historical until route-by-route acceptance is complete.
 
 Historical audit documents remain available; do not treat their old SHA, PR count, branch count, or CI results as current status.
 
