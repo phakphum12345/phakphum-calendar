@@ -174,7 +174,7 @@ void main() {
       expect(result.pages, hasLength(1));
       expect(result.pages.single.hasUsableTextLayer, isFalse);
       expect(result.pages.single.fragments, isEmpty);
-      expect(result.pages.single.failure, contains('character limit'));
+      expect(result.pages.single.failure, contains('preflight limit'));
       expect(result.warnings, hasLength(1));
     },
   );
