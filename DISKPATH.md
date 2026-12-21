@@ -898,7 +898,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_parser/application/google_sheets_grid_roster_adapter.dart` | 7088 | `33016918189441816b3936f4621377cfd96ae15cee5ec5574ec58dae67ae27eb` |
 | `lib/features/shift_parser/application/grid_roster_canonical_converter.dart` | 47880 | `7365250e44b95b64d2b2fa314ed54f81074eb4a63e911464628f04ec6c591f34` |
 | `lib/features/shift_parser/application/grid_roster_employee_identity_resolver.dart` | 5436 | `b84f32fdd93e9de32174721e824cec0f8c14002ebc5a77392aaeb7f76c5cc3ca` |
-| `lib/features/shift_parser/application/grid_roster_import_workflow.dart` | 46390 | `cdb46cca6528f736cf6beed4d237b079def291c2ade692113646d3a1cf60b66d` |
+| `lib/features/shift_parser/application/grid_roster_import_workflow.dart` | 46480 | `1e7c1eb47cd568e554d2cbb8ca8c7d386f25deefbf5a0a9e1ae1107ef2941099` |
 | `lib/features/shift_parser/application/grid_roster_ocr_evidence_invalidator.dart` | 2802 | `5c9262a438a0ccabdfccd0e1a31030846ed9a6d8fa5ebf6bc27cc6cd396d88f2` |
 | `lib/features/shift_parser/application/grid_roster_review_session.dart` | 10211 | `2bcc2e061e5531aee5e4d1538161d7ba8f9577d9e65a73587a24c2a0d9f09ea8` |
 | `lib/features/shift_parser/application/grid_roster_workbook_scanner.dart` | 15581 | `c724e4d9bb53218ae2efeb3c849f4d1131a61680c7f090b01744799f1824b618` |
@@ -1113,7 +1113,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/app_controller_runtime_gate_test.dart` | 5144 | `86e966c070173e5db162f0557688f7f5500d46ba4e557208be49fe21828f8218` |
 | `test/app_controller_schedule_context_race_test.dart` | 16259 | `12e4324dbd34e5f0f87d48ff57e4a4a6ce4818a190fe587f738eb1998f0033b6` |
 | `test/app_controller_shift_transaction_projection_test.dart` | 4243 | `aac9ca2c9bbb65d6054237aad9e83fee2c6ff99b615458d1dde686b3a19fc3ab` |
-| `test/app_dependencies_test.dart` | 30740 | `f74df77839f1b4c571b62591fdadf95b98c1db5fb1e6233943194a809a74cf95` |
+| `test/app_dependencies_test.dart` | 44086 | `7f2a5d100c263d20bec2e18f4a1f2ea3a8ec0f34dd0f8e0e0d9ad56569d1921b` |
 | `test/app_edition_test.dart` | 722 | `62761aa843e001483ca7466764e0f6ba4efb1ae9ea1eaac7f9a28b72e0140878` |
 | `test/app_shell_navigation_test.dart` | 2088 | `20031245264c9e1e7094bc1f89c12bd11700dd9b672eabd237e12a1be7dd0aaa` |
 | `test/app_shell_navigation_view_test.dart` | 2250 | `462136f6fd08aa7c38309a2d274e6c6c867129ec42e21df2af65cf68a11dadc6` |

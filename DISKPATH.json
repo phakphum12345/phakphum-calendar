@@ -4353,8 +4353,8 @@
     },
     {
       "path": "lib/features/shift_parser/application/grid_roster_import_workflow.dart",
-      "size": 46390,
-      "sha256": "cdb46cca6528f736cf6beed4d237b079def291c2ade692113646d3a1cf60b66d"
+      "size": 46480,
+      "sha256": "1e7c1eb47cd568e554d2cbb8ca8c7d386f25deefbf5a0a9e1ae1107ef2941099"
     },
     {
       "path": "lib/features/shift_parser/application/grid_roster_ocr_evidence_invalidator.dart",
@@ -5428,8 +5428,8 @@
     },
     {
       "path": "test/app_dependencies_test.dart",
-      "size": 30740,
-      "sha256": "f74df77839f1b4c571b62591fdadf95b98c1db5fb1e6233943194a809a74cf95"
+      "size": 44086,
+      "sha256": "7f2a5d100c263d20bec2e18f4a1f2ea3a8ec0f34dd0f8e0e0d9ad56569d1921b"
     },
     {
       "path": "test/app_edition_test.dart",
