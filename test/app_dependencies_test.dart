@@ -591,6 +591,30 @@ void main() {
         );
         await tester.ensureVisible(includeAssignment);
         await tester.pumpAndSettle();
+        // Keep scrolling the owning list until the entire tile is inside the
+        // test viewport. ensureVisible can leave a tall row below the viewport
+        // after the reviewer field has changed focus on smaller test surfaces.
+        for (var attempt = 0;
+            attempt < 8 && includeAssignment.hitTestable().evaluate().isEmpty;
+            attempt++) {
+          final position = tester
+              .state<ScrollableState>(reviewScrollable.first)
+              .position;
+          final nextOffset = (position.pixels + 160).clamp(
+            position.minScrollExtent,
+            position.maxScrollExtent,
+          );
+          if (nextOffset == position.pixels) {
+            break;
+          }
+          position.jumpTo(nextOffset);
+          await tester.pumpAndSettle();
+        }
+        expect(
+          includeAssignment.hitTestable(),
+          findsOneWidget,
+          reason: 'The changed-revision approval checkbox must be visible before tapping.',
+        );
         expect(
           tester.widget<CheckboxListTile>(includeAssignment).value,
           isFalse,
