@@ -117,7 +117,7 @@ class GridRosterSectionContext {
   /// Stable identity for the exact workbook sheet/page/accepted source region.
   static String sourceRegionIdentityFor(MonthlyRosterSection section) =>
       jsonEncode([
-        section.sourceSpreadsheetId,
+        _sourceSpreadsheetIdForSection(section),
         section.sourceSheetId,
         section.sourceSheetTitle,
         section.sourcePageIndex,
@@ -128,6 +128,28 @@ class GridRosterSectionContext {
         section.sourceRegionStartColumn,
         section.sourceRegionEndColumn,
       ]);
+
+  static String? _sourceSpreadsheetIdForSection(
+    MonthlyRosterSection section,
+  ) {
+    final ids = section.assignments
+        .map((assignment) => assignment.spreadsheetId?.trim())
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    final declaredId = section.sourceSpreadsheetId?.trim();
+    if (ids.length > 1 ||
+        (declaredId != null &&
+            declaredId.isNotEmpty &&
+            ids.isNotEmpty &&
+            ids.single != declaredId)) {
+      throw ArgumentError(
+        'A source section cannot contain conflicting spreadsheet identities.',
+      );
+    }
+    if (declaredId != null && declaredId.isNotEmpty) return declaredId;
+    return ids.isEmpty ? null : ids.single;
+  }
 
   /// Resolves a safe section date range and rejects assignments outside it.
   ///

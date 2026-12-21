@@ -7,7 +7,7 @@ Resolve dates, people, departments, shift labels and region ownership without al
 Each candidate and each source observation must carry an explicit context envelope:
 - source fingerprint and revision;
 - sheet/page and original source coordinates;
-- region/section identifier and parent/child region relation;
+- region/section identifier and parent/child region relation; the persisted `sourceRegionIdentity` must exactly match the owning section's source spreadsheet, sheet, page fingerprint, region ID and source bounds, and provenance rejects a context copied from a neighboring region;
 - department/unit/team context and its evidence source;
 - schedule period, date axis, calendar system and locale;
 - employee/person label plus identity-resolution state;
@@ -29,6 +29,7 @@ Context inheritance is explicit and bounded. A date header may apply to cells in
 - **AC-03.1 Context completeness:** every candidate has a source locator and region/context identifier, or is explicitly marked unresolved.
 - **AC-03.2 Scoped inheritance:** date/person/department/shift context only propagates through validated structural relations inside its declared scope.
 - **AC-03.3 Cross-region isolation:** identical labels and nearby cells in adjacent departments, sheets, pages or tables cannot be paired without a verified relation.
+- **AC-03.3a Persisted context binding:** a section context snapshot cannot be reused by another region on the same worksheet; exact source-region identity is checked when provenance is constructed and recovered.
 - **AC-03.4 Date semantics:** Buddhist/Gregorian, partial-year, cross-year, locale and date-order interpretation retain raw token, evidence and selected calendar.
 - **AC-03.5 Person semantics:** display labels, employee identity, aliases and duplicate names remain distinct; unresolved identity is never auto-merged.
 - **AC-03.6 Shift semantics:** raw label, normalized label and configured shift rule are separately stored; unsupported shifts are retained as unconvertible rather than dropped.

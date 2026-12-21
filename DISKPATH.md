@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1384`
+- Tracked files: `1385`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -33,11 +33,11 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `.ai/memory/architecture.md` | 480 | `fe6fd98e14bfebfadbdd95a899abe88052983424f10f2f2e393541256ca46c56` |
 | `.ai/memory/business_rules.md` | 725 | `ee3ee713fe41a4ad40cd2e504dbdcd63de7dd36d1fa70646261ad461fda183d4` |
 | `.ai/memory/decisions.md` | 691 | `537540147e749cb77e795fc1aad26b7e3363b4dead5f34b67c69d2a75259199b` |
-| `.ai/memory/hospital_profile.md` | 267 | `194bd26c606c73cbe6a8f52009f673c652b55099adabb234e8ae5b22cbce0a86` |
+| `.ai/memory/hospital_profile.md` | 598 | `56d32e812e881380d90d10d723a4777c7de4f88da6bbb47baccbe19661777af4` |
 | `.ai/prompts/create_feature.md` | 568 | `ddbef05c705b424579c57f49ae1e195ade025712e9ab1acb2501d4233d184f3b` |
 | `.ai/prompts/fix_bug.md` | 525 | `63191bb3d1a37fb53b9475bbe13aaf5419fab3a4f7e1d885edb9fbdb5d484071` |
 | `.ai/prompts/review.md` | 535 | `4ac103bb6de38e57f4c89cd8413b3478c5b54aecc42336317de21ca592c73a6c` |
-| `.ai/templates/adr_template.md` | 111 | `2ee606c5472384af64c6f707516a13da58e28c9938ce7ffd392ff1f21f652955` |
+| `.ai/templates/adr_template.md` | 373 | `6a2292bb4542a9db433a2680cc57749ec488c73bee31004fdf58409c1a297eb7` |
 | `.codex/coding_rules.md` | 5418 | `35e1be147366f79c7e876d1368929eb60e74aba0ce95e65943fe7ce6f01916d6` |
 | `.codex/domain.md` | 4574 | `f4bd00da6c6abf776b092787631cb0d5232de53208676e2196a2a4480f6e01fc` |
 | `.codex/project.md` | 5327 | `41c1bbc8c7658edd5dde46c51d5b152f94195e219b3dfcc99a2e7bdfb5453c6e` |
@@ -80,7 +80,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `CODE_STYLE.md` | 3238 | `876174cecd8d0474f35335a34133d5415c36b676ecf1d146bcd144bd6dee0613` |
 | `CONTRIBUTING.md` | 3267 | `8a62c5ffd0ccca9c39e4b24a0db5e0d463ebb80634a492aa927038f19aa408a0` |
 | `DATA_MODEL.md` | 2166 | `7f9e546e0fa7eba9e03ce035e9b52af02831a04ad57a80269a65a64a4c28e129` |
-| `DOCUMENTATION_INDEX.md` | 13255 | `9260a033cdfc4b9fa33fbad3dcf6dbaf06c501b263f06f73a463bf709b473c0e` |
+| `DOCUMENTATION_INDEX.md` | 13272 | `0b09040f23d14922b3a4a6ea9f73c2ba19cea86c35b685de9872e6ce8e5548bd` |
 | `IMPLEMENTATION_STATUS.md` | 16581 | `c950aacc71f2974da678b660ce8cb79abe22439c33c7dfb88fb46241dbf4ff75` |
 | `LICENSE` | 11358 | `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30` |
 | `MASTER_PLAN.md` | 6493 | `8403a3a66dee5d698a0e4ae37713aa6b24b2cc3aeeef56d66fe984613069dad3` |
@@ -366,7 +366,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/REPOSITORY_AUDIT.md` | 9156 | `4ab9be2438998a101227bbf035abf5e49707d963a26af1d468947dcf8c0947fe` |
 | `docs/RESEARCH_OS_CALENDAR_BRIDGE.md` | 2165 | `f03b31b53ccfa8c3b643b1b1ca454ce0b405b22bbb2bcf272e4769b400c6b092` |
 | `docs/RI-02_NATIVE_SOURCE_FIDELITY.md` | 6529 | `dfa9c579a7b065842f21ab85c71db36a393912315b072425aac954058dc5907b` |
-| `docs/RI-03_CONTEXT_SEMANTICS.md` | 5045 | `9a38c40ba14cb0d9cd2f95bad95942ec6d267fd5dbf849753d31ecb235050b49` |
+| `docs/RI-03_CONTEXT_SEMANTICS.md` | 5476 | `4a7514ded932797cf05036b343d95aedf20325c3aa7258cd8b12720ba01b0f0f` |
 | `docs/RI-04_REVIEW_UX.md` | 4591 | `63aeb6d82efb135f6f84eaf749dacddcaccab1c0782e31ca586b5e711ee63602` |
 | `docs/RI-05_PDF_TEXT_LAYER_HYBRID.md` | 10232 | `a082c86e8be3835d14194e5d099ec783a574da000ee4af35b35517af691280ce` |
 | `docs/ROSTER_CONFIGURATION_AND_SYNC_ROADMAP.md` | 39143 | `8322e9eb7a0e69ccd277e89c1e296822e9b22fb274fb9f7db3361cc83bd61785` |
@@ -417,7 +417,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/adr/ADR-0016-shift-transactions.md` | 5412 | `7490c58ac0e78353c24460288641295c878bf8ff60f47a836eade8e860c27cd5` |
 | `docs/adr/CONDITIONAL_SCHEDULE_PERSISTENCE_AND_JOURNAL_DISCOVERY.md` | 19750 | `34a7c698e89e1acbd4a08a3de3e4be1276de62ca7af735bdd806e64e18f56b81` |
 | `docs/adr/ORGANIZATION_SCHEDULE_SHARING_AND_MIGRATION.md` | 6937 | `4cff1362ce533cae29b17760f680dee52f0765ccb4f794785413a8afd767f611` |
-| `docs/adr/README.md` | 1971 | `113434a84e0edacbf18f138333d01132769af3ee1781697715f771a1a7b8c262` |
+| `docs/adr/README.md` | 1971 | `deb8eb75ec353b930018fa7b3b17cf227dfbdbbaec36207b866175781ea08fa4` |
 | `docs/ai-assistant/AI_ASSISTANT_CAPABILITY_MATRIX.md` | 1064 | `48a7dbb503650e4a1c08bbb778ca284252e577be6cf2f03b606840452d26f34e` |
 | `docs/ai-assistant/AI_PRIVACY_AND_TOOL_GOVERNANCE.md` | 690 | `310d52b75ed406479b9e16878a93378089f597571013b4e1e029a408d0191d8d` |
 | `docs/ai-assistant/AI_PROVIDER_AND_BACKEND_CONTRACT.md` | 752 | `d6cac57c6891cce72fd8fa3aa08fc55bd7cecd1cc9c3c293aaf2bf0c2ac8d4a9` |
@@ -452,7 +452,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/governance/BRANCH_INVENTORY_2026-12-04.md` | 42975 | `b0d0c33b1361a32eb04fb55644136fdd6d04630332b38359c540eb03466a3590` |
 | `docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-06.md` | 49034 | `17cf717793fffcb4b89821ca1c077218dcf538abc737a8989de264fbbc899b80` |
 | `docs/governance/BRANCH_REFERENCE_INVENTORY_2026-12-10.md` | 9053 | `244666e0878443174221a2598da8911d4eccec059d9fc1d977aa7abcf63c6cac` |
-| `docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md` | 77730 | `33711c57595388c43467b088db15eb5761a5e67fda4c9d29bc06ce1a1023b2ee` |
+| `docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md` | 77942 | `103248cc1ac2dc875c261bb3fa0759f7a236a590680fde9700d1b7c2ae0cefd4` |
 | `docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md` | 12089 | `a62dacbd2c7b707d397200814bda1e700be17ef7555d30d6860bfeb903256073` |
 | `docs/governance/DOCUMENTATION_RECONCILIATION_REGISTER_2026-12-02.md` | 24065 | `1c0a7afe08483af919b01e04bec08d8fb0030854a91c30ac9e0bbb2c579a0f72` |
 | `docs/governance/DOCUMENT_CONTROL_AND_STATUS_POLICY.md` | 770 | `a4cae7f89564b7d1bf6956d1beea4f0225770cff73179aff728da3425662d411` |
@@ -896,7 +896,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_exchange/presentation/pages/shift_exchange_page.dart` | 31743 | `a00e17307be2b265732a359bf0617c181177d66f50c20c47876c123d33e40ccf` |
 | `lib/features/shift_exchange/presentation/widgets/shift_transaction_history_panel.dart` | 25637 | `76232beace16f4876810582a7c7d1183e400f9c1494058ebee1aaec104c1cb46` |
 | `lib/features/shift_parser/application/google_sheets_grid_roster_adapter.dart` | 7088 | `33016918189441816b3936f4621377cfd96ae15cee5ec5574ec58dae67ae27eb` |
-| `lib/features/shift_parser/application/grid_roster_canonical_converter.dart` | 47591 | `2f173eb9179fd5caf7e81dbc61f2c32e6303c994edb6131f432a885199172009` |
+| `lib/features/shift_parser/application/grid_roster_canonical_converter.dart` | 47880 | `7365250e44b95b64d2b2fa314ed54f81074eb4a63e911464628f04ec6c591f34` |
 | `lib/features/shift_parser/application/grid_roster_employee_identity_resolver.dart` | 5436 | `b84f32fdd93e9de32174721e824cec0f8c14002ebc5a77392aaeb7f76c5cc3ca` |
 | `lib/features/shift_parser/application/grid_roster_import_workflow.dart` | 46390 | `cdb46cca6528f736cf6beed4d237b079def291c2ade692113646d3a1cf60b66d` |
 | `lib/features/shift_parser/application/grid_roster_ocr_evidence_invalidator.dart` | 2802 | `5c9262a438a0ccabdfccd0e1a31030846ed9a6d8fa5ebf6bc27cc6cd396d88f2` |
@@ -925,8 +925,8 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_parser/data/roster_analysis_api_client.dart` | 8603 | `3c17e6b941bded2a6f0dd3f7fa16397c1c6ecd9088092955683a81e41bf633e3` |
 | `lib/features/shift_parser/domain/a1_notation.dart` | 631 | `264700bc1ec9e89932ad9f17dca3811b15595dd8c392f3cd44a5efa8b29d4746` |
 | `lib/features/shift_parser/domain/color_mapping.dart` | 958 | `a2ffc6aac1ba4aee64a1afefebf659328ab4bb579b3459f02330b7e4a0321f36` |
-| `lib/features/shift_parser/domain/grid_roster_import_provenance.dart` | 44345 | `b14a76745a2edb5dd89521649fb99bcce390d017150999ff18c9c6cf765de50a` |
-| `lib/features/shift_parser/domain/grid_roster_section_context.dart` | 8838 | `0e0f3e834f7076642f6910ed9749968034861365d9e7414d800afa74a0568402` |
+| `lib/features/shift_parser/domain/grid_roster_import_provenance.dart` | 45066 | `0c290bb57e274e988af61c6c52498a49c96482cb66508f570edc78a28ff520e5` |
+| `lib/features/shift_parser/domain/grid_roster_section_context.dart` | 9590 | `8fa4914be8a95ae6e4fba61a6f25025683ede339408caae761424de08a7cf5d0` |
 | `lib/features/shift_parser/domain/monthly_roster_section.dart` | 14840 | `287e608530b742a6773ab939060befaf0c5b558dae923b6ba3eba05a0f69a4c5` |
 | `lib/features/shift_parser/domain/monthly_roster_template.dart` | 4314 | `45b758bd5712c2c3d1e18d3098b898817768b8c2faa29c9ea25b86ab7c438edf` |
 | `lib/features/shift_parser/domain/normalized_cell.dart` | 716 | `1c9e186aed471cc9d2dbbe939e7f100bc872aad202c9b1bd869b58e018ddac5d` |
@@ -1195,10 +1195,10 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/google_sheets_grid_roster_adapter_test.dart` | 7296 | `4b3fd1b805a6411d9da7630ef9219c8d05b563476d075a63bae5ffa618e1b59f` |
 | `test/google_sheets_import_data_source_test.dart` | 9255 | `92034f1852cc24b119145efe005af8b0eaf0718b6dd771937e303580579e26e6` |
 | `test/google_sheets_import_widgets_test.dart` | 1811 | `4329dc80f095d87aea760c56fea196710f5a11bcd06753d434e567c9001a7319` |
-| `test/grid_roster_bundle_journal_test.dart` | 16848 | `14f0df6515aa49e816cf834ef1d55c15aa65f5619fe5ae64c321224869e490d9` |
+| `test/grid_roster_bundle_journal_test.dart` | 19481 | `d202a8d970f160e9bba0084a7796c1d25621bf32194dfbfaede8c88961fd9aac` |
 | `test/grid_roster_canonical_converter_test.dart` | 60249 | `a25528b7504054e64c02b691c46159ca21972ae903253457ad087d12ac047535` |
 | `test/grid_roster_employee_identity_resolver_test.dart` | 7556 | `8ae42ba585d447fcf14aa004f9f4083dd89c46538002ffef44b01a04e88be6e3` |
-| `test/grid_roster_import_provenance_json_codec_test.dart` | 42788 | `c38096dff3444a0b99331066fe813b6f79a6e5fc8e498919f5f66cd5c6050466` |
+| `test/grid_roster_import_provenance_json_codec_test.dart` | 43265 | `4474b1b8080f88ac06f5df30e58fac5ab030b2e6f071a9d571d675503219671c` |
 | `test/grid_roster_import_workflow_test.dart` | 70443 | `a48087e02b3da79d3b9cc483c773e2ef31c39c1f6b665519da0c2aad000d8cba` |
 | `test/grid_roster_merged_cell_provenance_test.dart` | 2594 | `8f764b8f0847f872405e8c0f04fe18025741c88e2fb94033a61625e00eb2f71f` |
 | `test/grid_roster_ocr_cell_mapping_journal_test.dart` | 10593 | `bc19da67c43b8b31a3521afd620b1cba26806436220b1d6dfa24a4d3c94efe57` |
@@ -1208,8 +1208,8 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/grid_roster_python_evidence_adapter_test.dart` | 3283 | `b1ec0d200e1329e08cabb2b0c23cfe855045c359fccdf2d078e1f5b7f2d1b978` |
 | `test/grid_roster_recovery_assessment_test.dart` | 10126 | `dbac2fa2d0e6e24943db04b85eec4bd1503d464ff8b733989d24e11e1c2822b9` |
 | `test/grid_roster_review_page_test.dart` | 103465 | `e7d2d3b9281bdc650f252ca009b7ca9a8afae92a08300b73ac794fb41acdf00a` |
-| `test/grid_roster_review_session_test.dart` | 22883 | `b68a5851d976b642f71892cab37ce125313b516c08ffab7b01dd21bbafd80f0c` |
-| `test/grid_roster_workbook_scanner_test.dart` | 46512 | `02833c04b58e354ccaac50c81e1b8211557e0eb01af228485e20aa80d1825131` |
+| `test/grid_roster_review_session_test.dart` | 27324 | `c52e9ca6887d03ce093029a3e029f684cea94595bf562a368829413da50afb5a` |
+| `test/grid_roster_workbook_scanner_test.dart` | 58103 | `55f4db5da229157a6636fdb064a993857ee4ac8ed8441727574aa412154d324b` |
 | `test/guest_grid_roster_preparation_service_test.dart` | 6485 | `314d04c11c2ef73da3bec3b3e58a134324e60913efe67f2e92dd2669e79c9267` |
 | `test/hospital_roster_date_first_e2e_test.dart` | 7039 | `b75f5b17947638a295426d9127b30ed066ada61ac94dce5a5ce120c5e19bff3b` |
 | `test/hybrid_roster_ai_analyzer_test.dart` | 3945 | `eecebfa1228c97439fee3f15dc27bf92ade9c5916af79b24b166156e38895fcd` |
@@ -1379,6 +1379,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/widget_test.dart` | 25615 | `ab4ac4478a8297c91561b7262c6ac728ae353f0402785fa4c6c545031ffb9248` |
 | `test/workspace_layout_breakpoints_test.dart` | 1591 | `6e59999c5e2b9784950681ac32aec5481ea7f635185074d087a6aeb03ca79042` |
 | `test/xlsx_drawing_anchor_metadata_test.dart` | 31519 | `f3a1d58ee5479acafa6d8255e980df8adb52cfced343465f21fc9e19253e34b3` |
+| `test/xlsx_embedded_media_journal_e2e_test.dart` | 11761 | `f7ec619989b8e8be8c3b113ce368dd956e80eead05efee8a20777e8da1225cc4` |
 | `test/xlsx_embedded_media_ocr_service_test.dart` | 8269 | `a5495cb231299b07f9ac4cc966e371a67fd811bcb0bd9b68fda69988cee56d2b` |
 | `tool/schedule_cas_spike/README.md` | 3915 | `9d29a7bcdb953b51d7f3ec1afb4bd9be45db92f7250804eb94ada3a53d441fc9` |
 | `tool/schedule_cas_spike/lib/conditional_schedule_store.dart` | 7821 | `be5a88bfe322ae844d9212bf104ffdad623a34418757c8a27dfbd2a93c83aabe` |

@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1384,
+  "file_count": 1385,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -28,8 +28,8 @@
     },
     {
       "path": ".ai/memory/hospital_profile.md",
-      "size": 267,
-      "sha256": "194bd26c606c73cbe6a8f52009f673c652b55099adabb234e8ae5b22cbce0a86"
+      "size": 598,
+      "sha256": "56d32e812e881380d90d10d723a4777c7de4f88da6bbb47baccbe19661777af4"
     },
     {
       "path": ".ai/prompts/create_feature.md",
@@ -48,8 +48,8 @@
     },
     {
       "path": ".ai/templates/adr_template.md",
-      "size": 111,
-      "sha256": "2ee606c5472384af64c6f707516a13da58e28c9938ce7ffd392ff1f21f652955"
+      "size": 373,
+      "sha256": "6a2292bb4542a9db433a2680cc57749ec488c73bee31004fdf58409c1a297eb7"
     },
     {
       "path": ".codex/coding_rules.md",
@@ -263,8 +263,8 @@
     },
     {
       "path": "DOCUMENTATION_INDEX.md",
-      "size": 13255,
-      "sha256": "9260a033cdfc4b9fa33fbad3dcf6dbaf06c501b263f06f73a463bf709b473c0e"
+      "size": 13272,
+      "sha256": "0b09040f23d14922b3a4a6ea9f73c2ba19cea86c35b685de9872e6ce8e5548bd"
     },
     {
       "path": "IMPLEMENTATION_STATUS.md",
@@ -1693,8 +1693,8 @@
     },
     {
       "path": "docs/RI-03_CONTEXT_SEMANTICS.md",
-      "size": 5045,
-      "sha256": "9a38c40ba14cb0d9cd2f95bad95942ec6d267fd5dbf849753d31ecb235050b49"
+      "size": 5476,
+      "sha256": "4a7514ded932797cf05036b343d95aedf20325c3aa7258cd8b12720ba01b0f0f"
     },
     {
       "path": "docs/RI-04_REVIEW_UX.md",
@@ -1949,7 +1949,7 @@
     {
       "path": "docs/adr/README.md",
       "size": 1971,
-      "sha256": "113434a84e0edacbf18f138333d01132769af3ee1781697715f771a1a7b8c262"
+      "sha256": "deb8eb75ec353b930018fa7b3b17cf227dfbdbbaec36207b866175781ea08fa4"
     },
     {
       "path": "docs/ai-assistant/AI_ASSISTANT_CAPABILITY_MATRIX.md",
@@ -2123,8 +2123,8 @@
     },
     {
       "path": "docs/governance/DOCUMENTATION_INVENTORY_AND_AUTHORITY_MAP_2026-11-30.md",
-      "size": 77730,
-      "sha256": "33711c57595388c43467b088db15eb5761a5e67fda4c9d29bc06ce1a1023b2ee"
+      "size": 77942,
+      "sha256": "103248cc1ac2dc875c261bb3fa0759f7a236a590680fde9700d1b7c2ae0cefd4"
     },
     {
       "path": "docs/governance/DOCUMENTATION_RECONCILIATION_BASELINE_2026-11-30.md",
@@ -4343,8 +4343,8 @@
     },
     {
       "path": "lib/features/shift_parser/application/grid_roster_canonical_converter.dart",
-      "size": 47591,
-      "sha256": "2f173eb9179fd5caf7e81dbc61f2c32e6303c994edb6131f432a885199172009"
+      "size": 47880,
+      "sha256": "7365250e44b95b64d2b2fa314ed54f81074eb4a63e911464628f04ec6c591f34"
     },
     {
       "path": "lib/features/shift_parser/application/grid_roster_employee_identity_resolver.dart",
@@ -4488,13 +4488,13 @@
     },
     {
       "path": "lib/features/shift_parser/domain/grid_roster_import_provenance.dart",
-      "size": 44345,
-      "sha256": "b14a76745a2edb5dd89521649fb99bcce390d017150999ff18c9c6cf765de50a"
+      "size": 45066,
+      "sha256": "0c290bb57e274e988af61c6c52498a49c96482cb66508f570edc78a28ff520e5"
     },
     {
       "path": "lib/features/shift_parser/domain/grid_roster_section_context.dart",
-      "size": 8838,
-      "sha256": "0e0f3e834f7076642f6910ed9749968034861365d9e7414d800afa74a0568402"
+      "size": 9590,
+      "sha256": "8fa4914be8a95ae6e4fba61a6f25025683ede339408caae761424de08a7cf5d0"
     },
     {
       "path": "lib/features/shift_parser/domain/monthly_roster_section.dart",
@@ -5838,8 +5838,8 @@
     },
     {
       "path": "test/grid_roster_bundle_journal_test.dart",
-      "size": 16848,
-      "sha256": "14f0df6515aa49e816cf834ef1d55c15aa65f5619fe5ae64c321224869e490d9"
+      "size": 19481,
+      "sha256": "d202a8d970f160e9bba0084a7796c1d25621bf32194dfbfaede8c88961fd9aac"
     },
     {
       "path": "test/grid_roster_canonical_converter_test.dart",
@@ -5853,8 +5853,8 @@
     },
     {
       "path": "test/grid_roster_import_provenance_json_codec_test.dart",
-      "size": 42788,
-      "sha256": "c38096dff3444a0b99331066fe813b6f79a6e5fc8e498919f5f66cd5c6050466"
+      "size": 43265,
+      "sha256": "4474b1b8080f88ac06f5df30e58fac5ab030b2e6f071a9d571d675503219671c"
     },
     {
       "path": "test/grid_roster_import_workflow_test.dart",
@@ -5903,13 +5903,13 @@
     },
     {
       "path": "test/grid_roster_review_session_test.dart",
-      "size": 22883,
-      "sha256": "b68a5851d976b642f71892cab37ce125313b516c08ffab7b01dd21bbafd80f0c"
+      "size": 27324,
+      "sha256": "c52e9ca6887d03ce093029a3e029f684cea94595bf562a368829413da50afb5a"
     },
     {
       "path": "test/grid_roster_workbook_scanner_test.dart",
-      "size": 46512,
-      "sha256": "02833c04b58e354ccaac50c81e1b8211557e0eb01af228485e20aa80d1825131"
+      "size": 58103,
+      "sha256": "55f4db5da229157a6636fdb064a993857ee4ac8ed8441727574aa412154d324b"
     },
     {
       "path": "test/guest_grid_roster_preparation_service_test.dart",
@@ -6755,6 +6755,11 @@
       "path": "test/xlsx_drawing_anchor_metadata_test.dart",
       "size": 31519,
       "sha256": "f3a1d58ee5479acafa6d8255e980df8adb52cfced343465f21fc9e19253e34b3"
+    },
+    {
+      "path": "test/xlsx_embedded_media_journal_e2e_test.dart",
+      "size": 11761,
+      "sha256": "f7ec619989b8e8be8c3b113ce368dd956e80eead05efee8a20777e8da1225cc4"
     },
     {
       "path": "test/xlsx_embedded_media_ocr_service_test.dart",
