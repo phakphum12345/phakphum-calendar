@@ -295,7 +295,7 @@ void main() {
       await tester.scrollUntilVisible(
         includeAssignment,
         160,
-        scrollable: reviewScrollable,
+        scrollable: reviewScrollable.first,
       );
       await tester.pumpAndSettle();
       await tester.ensureVisible(includeAssignment);
