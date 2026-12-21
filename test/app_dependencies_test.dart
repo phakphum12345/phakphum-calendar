@@ -295,7 +295,7 @@ void main() {
       await tester.scrollUntilVisible(
         includeAssignment,
         160,
-        scrollable: reviewScrollable,
+        scrollable: reviewScrollable.first,
       );
       await tester.pumpAndSettle();
       await tester.ensureVisible(includeAssignment);
@@ -455,6 +455,332 @@ void main() {
 
       expect(find.byType(ImportExcelPage), findsNothing);
       expect(auth.isSignedIn, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'guest repeat import rejects unchanged duplicates and re-reviews changed source revisions',
+    (tester) async {
+      expect(
+        SharedPreferencesAsyncPlatform.instance,
+        isA<InMemorySharedPreferencesAsync>(),
+      );
+      final auth = _FakeGoogleAuthService();
+      final guestStorage = _MemoryScheduleKeyValueStore();
+      final unchangedSource = _guestWorkbookFile();
+      final changedSource = _guestWorkbookFile(assignedDay: 25);
+      final pickedFiles = <ImportFile>[
+        unchangedSource,
+        unchangedSource,
+        changedSource,
+      ];
+      final dependencies = AppDependencies(
+        googleAuthService: auth,
+        legacySettingsService: _FakeSettingsService(),
+        excelReaderService: ExcelReaderService(
+          filePicker: () async => pickedFiles.removeAt(0),
+        ),
+        guestGridScheduleStore: guestStorage,
+      );
+
+      await tester.pumpWidget(ShiftToolsApp(dependencies: dependencies));
+      await tester.pumpAndSettle();
+
+      Future<void> pumpUntilVisible(Finder target) async {
+        for (var attempt = 0;
+            attempt < 240 && target.evaluate().isEmpty;
+            attempt++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        final snackBars = tester
+            .widgetList<SnackBar>(find.byType(SnackBar))
+            .map((item) => (item.content as Text).data)
+            .join(' | ');
+        expect(
+          target,
+          findsAtLeastNWidgets(1),
+          reason: 'Expected guest import flow to reach $target. SnackBars=$snackBars',
+        );
+      }
+
+      Future<GridRosterReviewPage> openGuestReview() async {
+        final appContext = tester.element(find.byType(AppShell));
+        unawaited(
+          Navigator.of(appContext).pushNamed(ImportExcelPage.routeName),
+        );
+        await tester.pumpAndSettle();
+
+        final chooseExcelButton = find.text('เลือกไฟล์ Excel');
+        await tester.scrollUntilVisible(
+          chooseExcelButton,
+          240,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(chooseExcelButton);
+        await tester.pumpAndSettle();
+        await pumpUntilVisible(find.text('roster.xlsx'));
+
+        final rosterWorksheet = find.text('Roster');
+        final rosterWorksheetTile = find.ancestor(
+          of: rosterWorksheet,
+          matching: find.byType(ListTile),
+        );
+        await tester.ensureVisible(rosterWorksheetTile);
+        await tester.tap(rosterWorksheetTile);
+        await tester.pumpAndSettle();
+
+        final gridAnalysisButton =
+            find.text('วิเคราะห์ตารางแบบ Grid ทุก Worksheet');
+        await tester.scrollUntilVisible(
+          gridAnalysisButton,
+          240,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(gridAnalysisButton);
+        // Grid analysis keeps an indeterminate progress animation active while
+        // the workbook is scanned; poll for the next state instead of waiting
+        // for every frame to settle.
+        await tester.pump();
+        await pumpUntilVisible(find.text('ประเภทตารางจากไฟล์ในอุปกรณ์'));
+        expect(auth.isSignedIn, isFalse);
+        await tester.tap(find.text('ตารางส่วนตัว'));
+        await pumpUntilVisible(find.byType(GridRosterReviewPage));
+        return tester.widget<GridRosterReviewPage>(
+          find.byType(GridRosterReviewPage),
+        );
+      }
+
+      Future<String> confirmOneAssignment(
+        GridRosterReviewPage reviewPage,
+      ) async {
+        expect(reviewPage.contextSnapshot.session.assignments, hasLength(1));
+        expect(reviewPage.defaultEmployeeId, isNotNull);
+        final source =
+            reviewPage.contextSnapshot.session.assignments.single.source;
+        final sourceAssignmentId = GridRosterCanonicalConverter.assignmentId(
+          reviewPage.contextSnapshot.session.sourceFingerprint,
+          source,
+        );
+
+        final reviewerField = find.byWidgetPredicate(
+          (widget) =>
+              widget is TextField &&
+              widget.decoration?.labelText == 'รหัสหรือชื่อผู้ตรวจสอบ',
+        );
+        await tester.ensureVisible(reviewerField);
+        await tester.enterText(reviewerField, 'guest-repeat-e2e');
+        final includeAssignment = find.ancestor(
+          of: find.text('นำรายการนี้เข้า Schedule'),
+          matching: find.byType(CheckboxListTile),
+        );
+        final reviewList = find.byKey(
+          const ValueKey('grid-roster-review-list'),
+        );
+        final reviewScrollable = find.descendant(
+          of: reviewList,
+          matching: find.byType(Scrollable),
+        );
+        // Scroll the owning review ListView, not an ancestor route scrollable.
+        // ensureVisible alone can leave a lazily laid-out child outside the
+        // 600 px test viewport on Windows.
+        await tester.scrollUntilVisible(
+          includeAssignment,
+          240,
+          scrollable: reviewScrollable.first,
+        );
+        await tester.ensureVisible(includeAssignment);
+        await tester.pumpAndSettle();
+        // Keep scrolling the owning list until the entire tile is inside the
+        // test viewport. ensureVisible can leave a tall row below the viewport
+        // after the reviewer field has changed focus on smaller test surfaces.
+        for (var attempt = 0;
+            attempt < 8 && includeAssignment.hitTestable().evaluate().isEmpty;
+            attempt++) {
+          final position = tester
+              .state<ScrollableState>(reviewScrollable.first)
+              .position;
+          final nextOffset = (position.pixels + 160).clamp(
+            position.minScrollExtent,
+            position.maxScrollExtent,
+          );
+          if (nextOffset == position.pixels) {
+            break;
+          }
+          position.jumpTo(nextOffset);
+          await tester.pumpAndSettle();
+        }
+        expect(
+          includeAssignment.hitTestable(),
+          findsOneWidget,
+          reason: 'The changed-revision approval checkbox must be visible before tapping.',
+        );
+        expect(
+          tester.widget<CheckboxListTile>(includeAssignment).value,
+          isFalse,
+          reason: 'A new source revision must not inherit the prior approval.',
+        );
+        await tester.tap(includeAssignment);
+        await tester.pumpAndSettle();
+
+        final startTimeField = find.byKey(
+          ValueKey('shift-start-$sourceAssignmentId'),
+        );
+        final endTimeField = find.byKey(
+          ValueKey('shift-end-$sourceAssignmentId'),
+        );
+        await tester.ensureVisible(startTimeField);
+        await tester.enterText(startTimeField, '08:00');
+        await tester.ensureVisible(endTimeField);
+        await tester.enterText(endTimeField, '16:00');
+        return sourceAssignmentId;
+      }
+
+      Future<void> closeImportRoute() async {
+        final routeContext = tester.element(find.byType(ImportExcelPage));
+        Navigator.of(routeContext).pop();
+        await tester.pumpAndSettle();
+      }
+
+      final firstReview = await openGuestReview();
+      final firstFingerprint =
+          firstReview.contextSnapshot.session.sourceFingerprint;
+      await confirmOneAssignment(firstReview);
+      await tester.ensureVisible(find.text('ยืนยันรายการที่เลือกและบันทึก'));
+      await tester.tap(find.text('ยืนยันรายการที่เลือกและบันทึก'));
+      await pumpUntilVisible(find.text('บันทึกตารางเวรจาก Grid แล้ว'));
+      await tester.pumpAndSettle();
+
+      final firstWorkflow = dependencies.createGridRosterImportWorkflow();
+      final firstBundle = await firstWorkflow.journal.recover('imported');
+      expect(firstBundle, isNotNull);
+      final firstRunId = firstBundle!.provenance.importRunId;
+      expect(firstBundle.provenance.sourceFingerprint, firstFingerprint);
+      expect(
+        firstBundle.schedule.months
+            .expand((month) => month.days)
+            .expand((day) => day.assignments),
+        hasLength(1),
+      );
+      await closeImportRoute();
+
+      // The exact same immutable file bytes are selected again after the
+      // route is recreated. A repeated approval must produce an explicit
+      // collision, never a duplicate canonical assignment.
+      final secondReview = await openGuestReview();
+      expect(
+        secondReview.contextSnapshot.session.sourceFingerprint,
+        firstFingerprint,
+      );
+      await confirmOneAssignment(secondReview);
+      await tester.ensureVisible(find.text('ยืนยันรายการที่เลือกและบันทึก'));
+      await tester.tap(find.text('ยืนยันรายการที่เลือกและบันทึก'));
+      await pumpUntilVisible(find.textContaining('Assignment collision on'));
+      expect(find.byType(GridRosterReviewPage), findsOneWidget);
+      final unchangedScheduleResult = await dependencies
+          .guestGridScheduleRepository
+          .findById('imported');
+      final unchangedSchedule = unchangedScheduleResult.fold(
+        onSuccess: (value) => value,
+        onFailure: (_) => null,
+      );
+      expect(unchangedSchedule, isNotNull);
+      expect(
+        unchangedSchedule!.months
+            .expand((month) => month.days)
+            .expand((day) => day.assignments),
+        hasLength(1),
+      );
+      final unchangedBundle = await firstWorkflow.journal.recover('imported');
+      expect(unchangedBundle, isNotNull);
+      expect(unchangedBundle!.provenance.importRunId, firstRunId);
+      expect(
+        unchangedBundle.provenance.sourceFingerprint,
+        firstFingerprint,
+      );
+
+      final failedReviewContext = tester.element(
+        find.byType(GridRosterReviewPage),
+      );
+      Navigator.of(failedReviewContext).pop();
+      await tester.pumpAndSettle();
+      await closeImportRoute();
+
+      // A changed source fingerprint creates a fresh review. Its assignment
+      // remains unchecked until the reviewer explicitly approves it again.
+      final changedReview = await openGuestReview();
+      final changedFingerprint =
+          changedReview.contextSnapshot.session.sourceFingerprint;
+      expect(changedFingerprint, isNot(firstFingerprint));
+      await confirmOneAssignment(changedReview);
+      await tester.ensureVisible(find.text('ยืนยันรายการที่เลือกและบันทึก'));
+      await tester.tap(find.text('ยืนยันรายการที่เลือกและบันทึก'));
+      await pumpUntilVisible(find.text('บันทึกตารางเวรจาก Grid แล้ว'));
+      await tester.pumpAndSettle();
+
+      final changedScheduleResult = await dependencies
+          .guestGridScheduleRepository
+          .findById('imported');
+      final changedSchedule = changedScheduleResult.fold(
+        onSuccess: (value) => value,
+        onFailure: (_) => null,
+      );
+      expect(changedSchedule, isNotNull);
+      expect(
+        changedSchedule!.months
+            .expand((month) => month.days)
+            .expand((day) => day.assignments),
+        hasLength(2),
+      );
+      final changedBundle = await dependencies
+          .createGridRosterImportWorkflow()
+          .journal
+          .recover('imported');
+      expect(changedBundle, isNotNull);
+      expect(changedBundle!.provenance.sourceFingerprint, changedFingerprint);
+      expect(changedBundle.provenance.importRunId, isNot(firstRunId));
+      expect(changedBundle.provenance.assignments, hasLength(1));
+      final changedAssignmentDate =
+          changedBundle.provenance.assignments.single.assignmentDate!;
+      expect(
+        [
+          changedAssignmentDate.year,
+          changedAssignmentDate.month,
+          changedAssignmentDate.day,
+        ],
+        [2026, 7, 25],
+      );
+
+      final restartedDependencies = AppDependencies(
+        googleAuthService: auth,
+        legacySettingsService: _FakeSettingsService(),
+        guestGridScheduleStore: guestStorage,
+      );
+      final restartedScheduleResult = await restartedDependencies
+          .guestGridScheduleRepository
+          .findById('imported');
+      final restartedSchedule = restartedScheduleResult.fold(
+        onSuccess: (value) => value,
+        onFailure: (_) => null,
+      );
+      expect(restartedSchedule, isNotNull);
+      expect(
+        restartedSchedule!.months
+            .expand((month) => month.days)
+            .expand((day) => day.assignments),
+        hasLength(2),
+      );
+      final restartedBundle = await restartedDependencies
+          .createGridRosterImportWorkflow()
+          .journal
+          .recover('imported');
+      expect(restartedBundle, isNotNull);
+      expect(
+        restartedBundle!.provenance.sourceFingerprint,
+        changedFingerprint,
+      );
+      expect(auth.isSignedIn, isFalse);
+      await closeImportRoute();
       expect(tester.takeException(), isNull);
     },
   );
@@ -764,7 +1090,7 @@ class _FakeSettingsService extends SettingsService {
 
 class _FakeExcelReaderService extends ExcelReaderService {}
 
-ImportFile _guestWorkbookFile() {
+ImportFile _guestWorkbookFile({int assignedDay = 24}) {
   final workbook = Excel.createExcel();
   workbook.rename('Sheet1', 'Roster');
   final roster = workbook['Roster'];
@@ -779,7 +1105,7 @@ ImportFile _guestWorkbookFile() {
     ..appendRow([
       TextCellValue('เวรเช้า'),
       for (var day = 1; day <= 31; day++)
-        TextCellValue(day == 24 ? 'Anan' : ''),
+        TextCellValue(day == assignedDay ? 'Anan' : ''),
     ]);
 
   return ImportFile(
