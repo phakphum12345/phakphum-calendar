@@ -27,6 +27,7 @@ This document describes the current routes. Request validation and service autho
   - `web_push`: `configured` or `not_configured`.
   - `background_queue`: `configured`, `inline` (sync driver), or `disabled` (null driver).
 - Capability values indicate configuration presence only. They do not prove provider reachability, queue-worker liveness, successful push delivery, analyzer availability, or production deployment health.
+- `google_identity: configured` means at least one non-empty allowed Google client ID is present; it does not verify the OAuth consent screen, token-verifier reachability, or acceptance of a real account.
 - Optional capabilities do not make core Schedule/configuration APIs unavailable when unconfigured.
 - The response never includes Google client IDs, analyzer URLs/tokens, VAPID keys, or other credentials.
 
