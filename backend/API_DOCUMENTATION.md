@@ -16,6 +16,20 @@ This document describes the current routes. Request validation and service autho
 - The middleware resolves or updates the account by verified Google subject and rejects conflicting email identities.
 
 
+
+## Health and integration readiness
+
+- `GET /api/v1/health` is a liveness endpoint. It does not verify database or provider readiness.
+- `GET /api/v1/ready` checks the database and returns `status: ready` only when the database probe succeeds.
+- The readiness response includes a non-secret `capabilities` map:
+  - `google_identity`: `configured` or `not_configured`.
+  - `roster_analysis`: `configured` or `not_configured`.
+  - `web_push`: `configured` or `not_configured`.
+  - `background_queue`: `configured`, `inline` (sync driver), or `disabled` (null driver).
+- Capability values indicate configuration presence only. They do not prove provider reachability, queue-worker liveness, successful push delivery, analyzer availability, or production deployment health.
+- Optional capabilities do not make core Schedule/configuration APIs unavailable when unconfigured.
+- The response never includes Google client IDs, analyzer URLs/tokens, VAPID keys, or other credentials.
+
 ## Request correlation
 
 - Clients may send `X-Request-ID` using 8–128 ASCII letters, digits, dots, underscores or hyphens.
