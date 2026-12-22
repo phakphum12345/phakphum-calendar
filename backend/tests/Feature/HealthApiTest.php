@@ -6,6 +6,7 @@ use Tests\TestCase;
 
 class HealthApiTest extends TestCase
 {
+
     public function test_liveness_returns_service_status_and_request_id(): void
     {
         $response = $this->withHeader('X-Request-ID', 'test-request-123')
@@ -109,4 +110,5 @@ class HealthApiTest extends TestCase
             ->assertJsonPath('capabilities.google_identity', 'not_configured')
             ->assertJsonPath('capabilities.background_queue', 'disabled');
     }
+
 }
