@@ -48,6 +48,21 @@ Existing password-based user records are not silently linked to Google accounts
 by matching email. An account collision returns `409 account_link_required`
 and requires an explicit account-linking workflow.
 
+
+## Optional integration services
+
+- `ROSTER_ANALYZER_URL` and `ROSTER_ANALYZER_INTERNAL_TOKEN` configure the private Python service used for server-side workbook evidence extraction and image OCR. The internal token belongs only in the Laravel environment; never pass it to Flutter.
+- `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY`, and `WEB_PUSH_VAPID_SUBJECT` configure browser push delivery. Keep the private key in the backend secret store.
+- `QUEUE_CONNECTION=database` uses Laravel's database queue. Production must run a supervised queue worker (for example, `php artisan queue:work --tries=3`) for queued notification delivery; a configured queue driver does not prove a worker is running.
+- Set `FRONTEND_ALLOWED_ORIGINS` to the exact HTTPS frontend origins. The default includes the repository's GitHub Pages origin and loopback development origins.
+- Use MySQL or another supported managed database in production. SQLite is intended for local development and test setup.
+
+## Readiness and deployment verification
+
+`GET /api/v1/health` is process liveness. `GET /api/v1/ready` verifies the database and reports a non-secret `capabilities` map for Google identity, roster analysis, Web Push, and queue configuration. Optional capabilities do not make core Schedule/configuration APIs unavailable when absent.
+
+Capability values report configuration presence only; they do not prove that Google certificates or the analyzer are reachable, a queue worker is alive, a browser received a push, or the backend is production-ready. The GitHub Pages deployment workflow verifies health/readiness, unauthenticated rejection of protected routes, and CORS for each configured API origin. When no API origin is configured, it intentionally publishes the labelled local-only edition and reports backend verification as skipped.
+
 ## API
 
 Unauthenticated operational endpoints:
@@ -55,7 +70,7 @@ Unauthenticated operational endpoints:
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | Process liveness |
-| `GET` | `/api/v1/ready` | Database readiness |
+| `GET` | `/api/v1/ready` | Database readiness and non-secret integration configuration |
 | `POST` | `/api/v1/diagnostics/client-errors` | Rate-limited, validated client error report |
 | `POST` | `/api/v1/roster-analysis/workbooks` | Authenticated XLSX/XLSM evidence extraction through the private Python service |
 | `POST` | `/api/v1/roster-analysis/images` | Authenticated Thai/English OCR through the private Python service |
