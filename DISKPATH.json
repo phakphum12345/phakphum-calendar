@@ -1313,8 +1313,8 @@
     },
     {
       "path": "backend/tests/Feature/OrganizationDepartmentApiTest.php",
-      "size": 11013,
-      "sha256": "a0d363393658e1247225988d735d4f9f00f204f8df641a5efc0cbaaf5c62098d"
+      "size": 14097,
+      "sha256": "9dc7ea6ef5839c8f38a6b822e8608f8b76b8a8cb5395280fafc32ad5a7a98ba8"
     },
     {
       "path": "backend/tests/Feature/OrganizationJoinRequestApiTest.php",
