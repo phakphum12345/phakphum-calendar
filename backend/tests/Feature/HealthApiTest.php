@@ -90,6 +90,7 @@ class HealthApiTest extends TestCase
             ->assertJsonPath('capabilities.web_push', 'not_configured')
             ->assertJsonPath('capabilities.background_queue', 'inline');
     }
+
     public function test_readiness_treats_blank_google_client_ids_and_a_null_queue_as_unconfigured(): void
     {
         config([
