@@ -1,6 +1,6 @@
 # Flutter ↔ Laravel Backend Integration Matrix
 
-> Audit baseline: main at 99437fbd15274390304928d66c43b28d10980821 (2026-12-22).
+> Audit baseline: main at `d00cffcbe76ba9af9703c33c744fe5fb636676d1` (2026-12-22; PR #492 merged).
 > This matrix separates source-level wiring, automated test evidence, and owner-controlled production acceptance. A repository class or passing CI is not proof that a deployed backend is configured or that a real provider operation succeeded.
 
 ## Status definitions
@@ -32,7 +32,7 @@
 | Roster analysis / AI | RosterAnalysisApiClient is supplied only to authenticated Grid workflow. | /roster-analysis/workbooks and /roster-analysis/images are protected endpoints. | Conditional; not part of local-only file workflow. | Verify production analyzer URL/token, request bounds, data retention, prompt-injection isolation, cancellation and semantic equivalence against human-reviewed source evidence. |
 | Reports / PDF exports | Monthly report and shift-pay export services are local Flutter services. | No corresponding backend export path is established by this audit. | Local. | Decide whether server-side export is a product requirement; do not move exports server-side without explicit privacy and data-ownership requirements. |
 | Database / persistence | Flutter backend adapters require a configured API origin; local SharedPreferences repositories remain fallback for several domains. | Laravel migrations and CI cover SQLite and MySQL 8.4 compatibility. | Automated database compatibility exists; production DB is not verified. | Owner must provide production DB engine/version, TLS/network, credentials/secret manager, migration/rollback evidence, backups, monitoring and concurrency acceptance. |
-| Operational readiness | No full client-side readiness dashboard is established by this audit. | Existing /health and /ready endpoints; PR #492 adds optional configuration-presence capabilities (Google identity, analyzer, Web Push, queue). | Core endpoint exists; PR #492 is open and not merged at audit time. | Configuration presence does not prove provider reachability, worker liveness, push delivery or production deployment health. Merge only after exact-head CI passes. |
+| Operational readiness | No full client-side readiness dashboard is established by this audit. | `/health` and `/ready` expose database readiness plus non-secret configuration-presence capabilities for Google identity, analyzer, Web Push and queue (PR #492 merged). | Backend endpoint and deployment verification are wired; no client dashboard or live-provider readiness proof. | Configuration presence does not prove provider reachability, worker liveness, push delivery or production deployment health. Verify post-merge workflows and owner-controlled deployment separately. |
 
 ## Cross-cutting integration requirements
 
@@ -46,8 +46,8 @@
 
 ## Dependency-ordered next work
 
-1. Complete PR #492 exact-head CI and merge only after all required checks succeed; verify post-merge main workflows.
-2. Complete #425 route-by-route tenancy/IDOR/revocation and production database evidence. Do not enable clinic/unit/department catalog scopes before this gate.
+1. Verify PR #492 merge commit `d00cffcbe76ba9af9703c33c744fe5fb636676d1` on main and complete its post-merge push workflows; its five exact-head PR workflows all succeeded before merge.
+2. Complete #425 route-by-route tenant IDOR, membership/role revocation and concurrent mutation acceptance. Existing feature tests cover substantial paths; add only missing cross-resource and race regressions. Do not enable clinic/unit/department catalog scopes before this gate.
 3. Complete #422/#460 common workspace snapshot contract, per-record ownership/revision/CAS and restore preview.
 4. Add explicit-consent authenticated persistence for local Grid import; preserve guest/local isolation and Journal provenance.
 5. Finish #424 Shift Pay and transaction evidence acceptance; then live Calendar and Web Push provider acceptance.
@@ -63,3 +63,11 @@
 - VAPID public/private keys, subject, queue worker/scheduler and a real registered browser/device.
 - Permissioned/de-identified original roster files and real installed-app acceptance.
 - Signed release artifacts and clean-device installation/update/rollback evidence.
+
+
+## Verified readiness merge — 2026-12-22
+
+- PR #492 merged successfully as `d00cffcbe76ba9af9703c33c744fe5fb636676d1` after all five exact-head workflows succeeded: Dependency Security, Laravel Backend CI, Auto Detect CI, Cross-platform Runtime and Xcode retry helper. No unresolved review threads were reported.
+- The merge commit triggered five post-merge push workflows (Cross-platform Runtime, DISKPATH Maintainer Refresh, Laravel Backend CI, Auto Detect CI and Dependency Security). They were queued at the first post-merge poll; treat them as pending until terminal results are read.
+- The new `/api/v1/ready` capability map reports configuration presence only. It is not evidence of analyzer reachability, live Google OAuth, a running queue worker, push receipt or production readiness.
+- Current remaining API/security acceptance is tracked by #425; do not treat PR #492 as completion of Flutter-to-Laravel feature integration.
