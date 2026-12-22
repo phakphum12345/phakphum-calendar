@@ -350,14 +350,163 @@ void main() {
   );
 
 
+  testWidgets(
+    'PDFium keeps page-specific MediaBox and CropBox geometry across mixed sizes',
+    (tester) async {
+      const mediaBoxes = [
+        [400.0, 600.0],
+        [500.0, 700.0],
+        [700.0, 400.0],
+      ];
+      const cropBoxes = [
+        [20, 30, 380, 570],
+        [30, 40, 470, 660],
+        [10, 20, 690, 380],
+      ];
+      const rotations = [0, 90, 270];
+      final document = pw.Document();
+      for (var pageIndex = 0; pageIndex < mediaBoxes.length; pageIndex++) {
+        final media = mediaBoxes[pageIndex];
+        document.addPage(
+          pw.Page(
+            pageFormat: pdf.PdfPageFormat(
+              media[0],
+              media[1],
+              marginAll: 0,
+            ),
+            build: (_) => pw.Align(
+              alignment: pw.Alignment.topLeft,
+              child: pw.Padding(
+                padding: const pw.EdgeInsets.only(left: 80, top: 80),
+                child: pw.Text('PAGE-SIZE-$pageIndex'),
+              ),
+            ),
+          ),
+        );
+      }
+
+      final source = Uint8List.fromList(await document.save());
+      final documentBytes = _withPageTransforms(
+        source,
+        rotations: rotations,
+        cropBox: cropBoxes.first,
+        pageCropBoxes: cropBoxes,
+      );
+      const extractor = PdfrxPdfRosterTextLayerExtractor();
+      const rasterizer = PdfRosterPageRasterizer();
+      final result = await extractor.extract(
+        documentBytes,
+        sourceName: 'mixed-mediabox-cropbox-roster.pdf',
+      );
+      final rasterPages = await rasterizer.rasterize(
+        documentBytes,
+        dpi: 72,
+      );
+
+      expect(result.pages, hasLength(mediaBoxes.length));
+      expect(rasterPages, hasLength(mediaBoxes.length));
+      for (var pageIndex = 0; pageIndex < mediaBoxes.length; pageIndex++) {
+        final crop = cropBoxes[pageIndex];
+        final quarterTurn = rotations[pageIndex] == 90 ||
+            rotations[pageIndex] == 270;
+        final cropWidth = crop[2] - crop[0];
+        final cropHeight = crop[3] - crop[1];
+        final expectedWidth = quarterTurn ? cropHeight : cropWidth;
+        final expectedHeight = quarterTurn ? cropWidth : cropHeight;
+        final page = result.pages[pageIndex];
+        final raster = rasterPages[pageIndex];
+
+        expect(page.pageIndex, pageIndex);
+        expect(page.fullText, contains('PAGE-SIZE-$pageIndex'));
+        expect(page.widthPoints, closeTo(expectedWidth, 1));
+        expect(page.heightPoints, closeTo(expectedHeight, 1));
+        expect(raster.width, closeTo(expectedWidth, 1));
+        expect(raster.height, closeTo(expectedHeight, 1));
+        expect(
+          page.matchesRaster(
+            rasterWidth: raster.width,
+            rasterHeight: raster.height,
+            dpi: 72,
+          ),
+          isTrue,
+          reason: 'Each page must use its own MediaBox, CropBox and rotation.',
+        );
+        expect(page.fragments, isNotEmpty);
+
+        final image = img.decodePng(raster.pngBytes)!;
+        var pixelLeft = image.width;
+        var pixelTop = image.height;
+        var pixelRight = -1;
+        var pixelBottom = -1;
+        for (var y = 0; y < image.height; y++) {
+          for (var x = 0; x < image.width; x++) {
+            final pixel = image.getPixel(x, y);
+            if (pixel.r < 160 && pixel.g < 160 && pixel.b < 160) {
+              if (x < pixelLeft) pixelLeft = x;
+              if (y < pixelTop) pixelTop = y;
+              if (x > pixelRight) pixelRight = x;
+              if (y > pixelBottom) pixelBottom = y;
+            }
+          }
+        }
+        expect(pixelRight, greaterThanOrEqualTo(pixelLeft));
+        expect(pixelBottom, greaterThanOrEqualTo(pixelTop));
+
+        var textLeft = 1.0;
+        var textTop = 1.0;
+        var textRight = 0.0;
+        var textBottom = 0.0;
+        for (final fragment in page.fragments) {
+          if (fragment.bounds.left < textLeft) {
+            textLeft = fragment.bounds.left;
+          }
+          if (fragment.bounds.top < textTop) {
+            textTop = fragment.bounds.top;
+          }
+          if (fragment.bounds.right > textRight) {
+            textRight = fragment.bounds.right;
+          }
+          if (fragment.bounds.bottom > textBottom) {
+            textBottom = fragment.bounds.bottom;
+          }
+        }
+        expect(
+          pixelLeft / image.width,
+          closeTo(textLeft, 0.06),
+          reason: 'Page $pageIndex left text anchor must match its raster.',
+        );
+        expect(
+          pixelTop / image.height,
+          closeTo(textTop, 0.06),
+          reason: 'Page $pageIndex top text anchor must match its raster.',
+        );
+        expect(
+          (pixelRight + 1) / image.width,
+          closeTo(textRight, 0.06),
+          reason: 'Page $pageIndex right text anchor must match its raster.',
+        );
+        expect(
+          (pixelBottom + 1) / image.height,
+          closeTo(textBottom, 0.06),
+          reason: 'Page $pageIndex bottom text anchor must match its raster.',
+        );
+      }
+    },
+  );
+
+
 }
 
 Uint8List _withPageTransforms(
   Uint8List source, {
   required List<int> rotations,
   required List<int> cropBox,
+  List<List<int>>? pageCropBoxes,
 }) {
   if (cropBox.length != 4 ||
+      (pageCropBoxes != null &&
+          (pageCropBoxes.length != rotations.length ||
+              pageCropBoxes.any((box) => box.length != 4))) ||
       rotations.any((rotation) => ![0, 90, 180, 270].contains(rotation))) {
     throw ArgumentError(
       'A four-coordinate CropBox and right-angle rotations are required.',
@@ -382,7 +531,7 @@ Uint8List _withPageTransforms(
     final withoutExistingBoxes = pageDictionary
         .replaceAll(RegExp(r'\s*/CropBox\s*\[[^\]]*\]'), '')
         .replaceAll(RegExp(r'\s*/Rotate\s+-?\d+'), '');
-    final crop = cropBox.join(' ');
+    final crop = (pageCropBoxes?[index] ?? cropBox).join(' ');
     final replacement =
         '$withoutExistingBoxes\n/CropBox [$crop]\n/Rotate ${rotations[index]}\n$dictionaryEnd';
     transformed = transformed.replaceRange(match.start, match.end, replacement);
