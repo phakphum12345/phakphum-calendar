@@ -90,4 +90,22 @@ class HealthApiTest extends TestCase
             ->assertJsonPath('capabilities.web_push', 'not_configured')
             ->assertJsonPath('capabilities.background_queue', 'inline');
     }
+    public function test_readiness_treats_blank_google_client_ids_and_a_null_queue_as_unconfigured(): void
+    {
+        config([
+            'services.google.allowed_client_ids' => [' ', ''],
+            'services.roster_analyzer.url' => null,
+            'services.roster_analyzer.token' => null,
+            'services.web_push.vapid_public_key' => null,
+            'services.web_push.vapid_private_key' => null,
+            'services.web_push.vapid_subject' => null,
+            'queue.default' => 'null',
+        ]);
+
+        $this->getJson('/api/v1/ready')
+            ->assertOk()
+            ->assertJsonPath('status', 'ready')
+            ->assertJsonPath('capabilities.google_identity', 'not_configured')
+            ->assertJsonPath('capabilities.background_queue', 'disabled');
+    }
 }
