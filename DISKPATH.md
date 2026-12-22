@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1386`
+- Tracked files: `1387`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -44,7 +44,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `.codex/prompts.md` | 3785 | `7766ac1e42fc185c532667907bebba61c59089ac1f6e8f7e9bcae0c942d98197` |
 | `.codex/roadmap.md` | 4035 | `c95674a44d534a6c8fd3d4b5742c0380b41863b729d5901b096f9b89a8360627` |
 | `.github/dependabot.yml` | 756 | `c8ebb606d90cbdbd170d4476c685a980606584b587c6f393fa8b425275637de4` |
-| `.github/scripts/verify-laravel-backend.sh` | 4570 | `3bd4862a6d72a18d39c685dc2ee7330e854e84bc83bfa8b06c8f36cfd971c04e` |
+| `.github/scripts/verify-laravel-backend.sh` | 6505 | `71a5b4e12fac7ed828a6e970c96b273aee0d18870776b534d17b842fb456763d` |
 | `.github/workflows/README.md` | 11587 | `eddadbb1b58298c31e6ce380289bef3583d138370a2f844ac8983f4ee5adeb3d` |
 | `.github/workflows/android.yml` | 7390 | `5e1de8648f24031685aba0d426d5c74bb5d430c7a43e283cd596d5fba47d3c77` |
 | `.github/workflows/ci-auto-detect.yml` | 7358 | `913a1cdf45e96893658feef2105c1ce8afb228eca278d5203ad1a6dcf7607fb6` |
@@ -132,11 +132,11 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/.gitattributes` | 186 | `a40eb27ee0b545ca5b5542daaf99fec51f84f23b3766a6353864ef2a115bc51c` |
 | `backend/.gitignore` | 341 | `3ee1060a695b64e763d8a438ac1fe87494ff00d92680c3f63ca56bc103ed4142` |
 | `backend/.npmrc` | 31 | `e968d1d336604e9986ea31306a4d9e1442f4312fca262f444384baf928d6560e` |
-| `backend/API_DOCUMENTATION.md` | 23967 | `dcfceff88f454705da0f764271665dcf80169801908747bdf73b070b3c6ddaba` |
+| `backend/API_DOCUMENTATION.md` | 25149 | `979b44533c8dae4aa573e231fe9a33e88e691b3e06314eef8496eafa62421543` |
 | `backend/BACKEND_EVOLUTION_BLUEPRINT.md` | 13419 | `519ecf16f94aab5dab704f706d33f85fced10e50dde637e899b2a30f67ef205a` |
 | `backend/DATABASE_SCHEMA.md` | 11997 | `c868fbc9bcec966b5151003939de42512d5e6336128b6dd031723ec91f02ced3` |
 | `backend/PRODUCTION_DEPLOYMENT.md` | 15068 | `f43b6844da5f8806cab6221af1cf5beef326500b3fc8fc532a4b7fcdc0ade9d7` |
-| `backend/README.md` | 10040 | `a4e594ff74409b57249728e9b3903dd2043d271b205318f45683606d383ecf07` |
+| `backend/README.md` | 11919 | `62d16858ca4c642b5e8ef89858acfd464f5f91a0c095447aac43266b46dac47b` |
 | `backend/app/Console/Commands/DeliverNotificationOutbox.php` | 633 | `d83e166b5e9eaf64f3fff6818079c8685b46fef79cef81683c715432e7dd773e` |
 | `backend/app/Console/Commands/GenerateWebPushVapidKeys.php` | 1603 | `21e166d4df5415a1c7b77d2650c7369e20ee8b852cd9b2f35427fcf34f0c1375` |
 | `backend/app/Contracts/GoogleIdentityTokenVerifier.php` | 177 | `c759ca57017ef2484d4e715026137ab3396fa635b518ba43dd1ad552a774a25f` |
@@ -147,7 +147,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/app/Http/Controllers/Api/V1/DocumentationController.php` | 29071 | `afe24e87d568d30ac2528cb3d00216e3ab6b496cdfd2e7b254f1443120400dad` |
 | `backend/app/Http/Controllers/Api/V1/DocumentationFolderController.php` | 27123 | `605d411d39dbc52b40818766ce3d52a13b146757c29a2827770a02b9090c50aa` |
 | `backend/app/Http/Controllers/Api/V1/GoogleAccountController.php` | 458 | `8e3102a8e8c6f45f93c558ff2919187f128599f80b1aa22869f75138afafa902` |
-| `backend/app/Http/Controllers/Api/V1/HealthController.php` | 1088 | `6fdb6f7f29232f719a6eb74c0cb88d808d0af6e2cf4d558fc796cdd4df0743e2` |
+| `backend/app/Http/Controllers/Api/V1/HealthController.php` | 3155 | `0a1cd28bbf4d4715fbdd627b1df9c1a23ebbaf20ff0cf4a63b7fed548d885785` |
 | `backend/app/Http/Controllers/Api/V1/NotificationDeliveryController.php` | 4136 | `1d288e5bb50655bbfc5451689e8a2569bd251e7882d9ca371c551692b808139c` |
 | `backend/app/Http/Controllers/Api/V1/NotificationPreferencesController.php` | 1384 | `445b0e045b2fe6d621a441e50ef06888a5c2fdd2c1295587ed547b659522a1f9` |
 | `backend/app/Http/Controllers/Api/V1/OrganizationController.php` | 39139 | `f420177939d19d8fba1aada0d5e463c6fb820efeb26aeca69f0b39f56be5aceb` |
@@ -276,6 +276,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/storage/logs/.gitignore` | 14 | `240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d` |
 | `backend/tests/Fakes/FakeGoogleIdentityTokenVerifier.php` | 639 | `b92a0e0b7adfe2bbcce6a9e2abeac0559e01e402fbd037ac1a54d35f706430a6` |
 | `backend/tests/Feature/ApiCorsTest.php` | 1849 | `83bb4d11a8f1f79c2d93f16d4440396773d35e9a21cf50718ba231503273667b` |
+| `backend/tests/Feature/BackendCapabilityReadinessApiTest.php` | 3060 | `9c3ecee56409f79eda9e43ea7e47d90d93fca8dcb65c3c88c1a5fed3c45d6623` |
 | `backend/tests/Feature/CalendarSyncCoordinationApiTest.php` | 14689 | `3884b4d3a47f5ab8dc44265fa344e72160a2d0a1ba48186cbb7a3747a830ff71` |
 | `backend/tests/Feature/ClientErrorApiTest.php` | 10492 | `c92d8faa7e6f36cf9251e43294c91c34bc28d77aaf8a893331d49a13d4c34322` |
 | `backend/tests/Feature/ConfigurationDocumentApiTest.php` | 9283 | `ddfd27f844e0d0a750823d398ef75bcddb384001faa6e3a6f6992094de63c84a` |

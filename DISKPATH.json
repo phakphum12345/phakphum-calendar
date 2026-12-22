@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1386,
+  "file_count": 1387,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -83,8 +83,8 @@
     },
     {
       "path": ".github/scripts/verify-laravel-backend.sh",
-      "size": 4570,
-      "sha256": "3bd4862a6d72a18d39c685dc2ee7330e854e84bc83bfa8b06c8f36cfd971c04e"
+      "size": 6505,
+      "sha256": "71a5b4e12fac7ed828a6e970c96b273aee0d18870776b534d17b842fb456763d"
     },
     {
       "path": ".github/workflows/README.md",
@@ -523,8 +523,8 @@
     },
     {
       "path": "backend/API_DOCUMENTATION.md",
-      "size": 23967,
-      "sha256": "dcfceff88f454705da0f764271665dcf80169801908747bdf73b070b3c6ddaba"
+      "size": 25149,
+      "sha256": "979b44533c8dae4aa573e231fe9a33e88e691b3e06314eef8496eafa62421543"
     },
     {
       "path": "backend/BACKEND_EVOLUTION_BLUEPRINT.md",
@@ -543,8 +543,8 @@
     },
     {
       "path": "backend/README.md",
-      "size": 10040,
-      "sha256": "a4e594ff74409b57249728e9b3903dd2043d271b205318f45683606d383ecf07"
+      "size": 11919,
+      "sha256": "62d16858ca4c642b5e8ef89858acfd464f5f91a0c095447aac43266b46dac47b"
     },
     {
       "path": "backend/app/Console/Commands/DeliverNotificationOutbox.php",
@@ -598,8 +598,8 @@
     },
     {
       "path": "backend/app/Http/Controllers/Api/V1/HealthController.php",
-      "size": 1088,
-      "sha256": "6fdb6f7f29232f719a6eb74c0cb88d808d0af6e2cf4d558fc796cdd4df0743e2"
+      "size": 3155,
+      "sha256": "0a1cd28bbf4d4715fbdd627b1df9c1a23ebbaf20ff0cf4a63b7fed548d885785"
     },
     {
       "path": "backend/app/Http/Controllers/Api/V1/NotificationDeliveryController.php",
@@ -1240,6 +1240,11 @@
       "path": "backend/tests/Feature/ApiCorsTest.php",
       "size": 1849,
       "sha256": "83bb4d11a8f1f79c2d93f16d4440396773d35e9a21cf50718ba231503273667b"
+    },
+    {
+      "path": "backend/tests/Feature/BackendCapabilityReadinessApiTest.php",
+      "size": 3060,
+      "sha256": "9c3ecee56409f79eda9e43ea7e47d90d93fca8dcb65c3c88c1a5fed3c45d6623"
     },
     {
       "path": "backend/tests/Feature/CalendarSyncCoordinationApiTest.php",
