@@ -53,6 +53,10 @@ class HealthController extends Controller
     private function capabilityConfiguration(): array
     {
         $googleClientIds = config('services.google.allowed_client_ids', []);
+        $googleIdentityConfigured = is_array($googleClientIds) && count(array_filter(
+            $googleClientIds,
+            static fn (mixed $clientId): bool => is_string($clientId) && trim($clientId) !== '',
+        )) > 0;
         $analyzerUrl = trim((string) config('services.roster_analyzer.url', ''));
         $analyzerToken = trim((string) config('services.roster_analyzer.token', ''));
         $vapidPublicKey = trim((string) config('services.web_push.vapid_public_key', ''));
@@ -61,7 +65,7 @@ class HealthController extends Controller
         $queueDriver = (string) config('queue.default', 'sync');
 
         return [
-            'google_identity' => is_array($googleClientIds) && $googleClientIds !== []
+            'google_identity' => $googleIdentityConfigured
                 ? 'configured'
                 : 'not_configured',
             'roster_analysis' => $analyzerUrl !== '' && $analyzerToken !== ''
