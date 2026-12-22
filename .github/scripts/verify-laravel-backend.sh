@@ -29,6 +29,52 @@ for configured_origin in "$SHIFT_PAY_ORIGIN" "$ORGANIZATION_ORIGIN"; do
       "$API_BASE_URL/api/v1/$endpoint" -o "/tmp/laravel-$endpoint.json"
   done
 
+  readiness_file="/tmp/laravel-ready.json"
+  mapfile -t capability_values < <(python3 - "$readiness_file" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as readiness_file:
+    payload = json.load(readiness_file)
+
+capabilities = payload.get("capabilities")
+keys = ("google_identity", "roster_analysis", "web_push", "background_queue")
+for key in keys:
+    print(str(capabilities.get(key, "unknown")) if isinstance(capabilities, dict) else "unknown")
+PY
+)
+  google_identity="${capability_values[0]:-unknown}"
+  roster_analysis="${capability_values[1]:-unknown}"
+  web_push="${capability_values[2]:-unknown}"
+  background_queue="${capability_values[3]:-unknown}"
+
+  if [[ "$google_identity" == "unknown" ]]; then
+    echo "::warning::Backend readiness does not expose integration capabilities yet; Google identity configuration is not verified."
+  elif [[ "$google_identity" != "configured" ]]; then
+    echo "::error::Configured Laravel backend does not report Google identity verification as configured."
+    exit 1
+  fi
+
+  {
+    echo "### Laravel integration configuration: $API_BASE_URL"
+    echo "| Capability | Configuration |"
+    echo "|---|---|"
+    echo "| Google identity | $google_identity |"
+    echo "| Roster analysis | $roster_analysis |"
+    echo "| Web Push | $web_push |"
+    echo "| Background queue | $background_queue |"
+  } >> "$GITHUB_STEP_SUMMARY"
+
+  if [[ "$roster_analysis" != "configured" ]]; then
+    echo "::warning::Roster analysis is not fully configured; server-side workbook analysis is unavailable."
+  fi
+  if [[ "$web_push" != "configured" ]]; then
+    echo "::warning::Web Push is not fully configured; browser push delivery is unavailable."
+  fi
+  if [[ "$background_queue" == "inline" || "$background_queue" == "disabled" || "$background_queue" == "unknown" ]]; then
+    echo "::warning::Background queue processing is not verified as configured ($background_queue)."
+  fi
+
   for protected_route in /api/v1/shift-pay/profile /api/v1/organizations; do
     should_check=false
     if [[ "$protected_route" == "/api/v1/shift-pay/profile" && "$API_BASE_URL" == "$SHIFT_PAY_ORIGIN" ]]; then
