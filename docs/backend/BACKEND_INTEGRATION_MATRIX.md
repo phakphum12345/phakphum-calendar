@@ -1,6 +1,6 @@
 # Flutter ↔ Laravel Backend Integration Matrix
 
-> Audit baseline: main at `d00cffcbe76ba9af9703c33c744fe5fb636676d1` (2026-12-22; PR #492 merged).
+> Audit baseline: main at `0548457b675ad8d0bb77bc10b05981b2cd1df017` (2026-12-22; PR #492 merged, followed by DISKPATH manifest refresh).
 > This matrix separates source-level wiring, automated test evidence, and owner-controlled production acceptance. A repository class or passing CI is not proof that a deployed backend is configured or that a real provider operation succeeded.
 
 ## Status definitions
@@ -68,6 +68,6 @@
 ## Verified readiness merge — 2026-12-22
 
 - PR #492 merged successfully as `d00cffcbe76ba9af9703c33c744fe5fb636676d1` after all five exact-head workflows succeeded: Dependency Security, Laravel Backend CI, Auto Detect CI, Cross-platform Runtime and Xcode retry helper. No unresolved review threads were reported.
-- The merge commit triggered five post-merge push workflows (Cross-platform Runtime, DISKPATH Maintainer Refresh, Laravel Backend CI, Auto Detect CI and Dependency Security). They were queued at the first post-merge poll; treat them as pending until terminal results are read.
+- The merge commit triggered five post-merge push workflows. DISKPATH Maintainer Refresh, Laravel Backend CI and Dependency Security completed successfully. Cross-platform Runtime and Auto Detect CI were still in progress at the latest poll; treat them as pending until terminal results are read. The subsequent main HEAD is `0548457b675ad8d0bb77bc10b05981b2cd1df017` after the DISKPATH manifest refresh.
 - The new `/api/v1/ready` capability map reports configuration presence only. It is not evidence of analyzer reachability, live Google OAuth, a running queue worker, push receipt or production readiness.
 - Current remaining API/security acceptance is tracked by #425; do not treat PR #492 as completion of Flutter-to-Laravel feature integration.
