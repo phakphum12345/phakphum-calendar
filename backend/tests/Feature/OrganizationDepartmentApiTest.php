@@ -267,6 +267,83 @@ class OrganizationDepartmentApiTest extends TestCase
         $this->assertDatabaseCount('organization_departments', 0);
     }
 
+    public function test_revoked_admin_cannot_create_update_or_assign_organization_departments(): void
+    {
+        foreach (['owner-token', 'member-token', 'admin-token'] as $token) {
+            $this->getJson('/api/v1/me', $this->auth($token))->assertOk();
+        }
+
+        $organization = $this->postJson('/api/v1/organizations', [
+            'name' => 'Department Revocation',
+            'slug' => 'department-revocation',
+            'employee_id' => 'EMP-OWNER',
+        ], $this->auth('owner-token'))->assertCreated()->json('data');
+        $organizationId = $organization['id'];
+
+        $this->postJson("/api/v1/organizations/{$organizationId}/members", [
+            'email' => 'member@example.com',
+            'employee_id' => 'EMP-MEMBER',
+            'role' => 'staff',
+        ], $this->auth('owner-token'))->assertCreated();
+        $this->postJson("/api/v1/organizations/{$organizationId}/members", [
+            'email' => 'admin@example.com',
+            'employee_id' => 'EMP-ADMIN',
+            'role' => 'admin',
+        ], $this->auth('owner-token'))->assertCreated();
+
+        $memberId = (string) DB::table('users')
+            ->where('email', 'member@example.com')
+            ->value('id');
+        $adminId = (string) DB::table('users')
+            ->where('email', 'admin@example.com')
+            ->value('id');
+
+        $department = $this->postJson(
+            "/api/v1/organizations/{$organizationId}/departments",
+            ['code' => 'RAD', 'name' => 'Radiology'],
+            $this->auth('owner-token'),
+        )->assertCreated()->json('data');
+
+        $this->deleteJson(
+            "/api/v1/organizations/{$organizationId}/members/{$adminId}",
+            [],
+            $this->auth('owner-token'),
+        )->assertOk()->assertJsonPath('data.status', 'inactive');
+
+        $this->postJson(
+            "/api/v1/organizations/{$organizationId}/departments",
+            ['code' => 'ER', 'name' => 'Emergency'],
+            $this->auth('admin-token'),
+        )->assertForbidden();
+
+        $this->patchJson(
+            "/api/v1/organizations/{$organizationId}/departments/{$department['id']}",
+            ['name' => 'Renamed Radiology', 'is_active' => false],
+            $this->auth('admin-token'),
+        )->assertForbidden();
+
+        $this->putJson(
+            "/api/v1/organizations/{$organizationId}/members/{$memberId}/department",
+            ['department_id' => $department['id']],
+            $this->auth('admin-token'),
+        )->assertForbidden();
+
+        $this->assertDatabaseCount('organization_departments', 1);
+        $this->assertDatabaseHas('organization_departments', [
+            'id' => $department['id'],
+            'organization_id' => $organizationId,
+            'code' => 'RAD',
+            'name' => 'Radiology',
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('organization_memberships', [
+            'organization_id' => $organizationId,
+            'user_id' => $memberId,
+            'department_id' => null,
+            'status' => 'active',
+        ]);
+    }
+
     private function auth(string $token): array
     {
         return ['Authorization' => 'Bearer '.$token];
