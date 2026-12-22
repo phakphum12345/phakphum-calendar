@@ -58,5 +58,18 @@ class BackendCapabilityReadinessApiTest extends TestCase
         $this->getJson('/api/v1/ready')
             ->assertOk()
             ->assertJsonPath('capabilities.background_queue', 'disabled');
+
+        config([
+            'services.roster_analyzer.url' => 'http://roster-analyzer:8080',
+            'services.roster_analyzer.token' => ' ',
+            'queue.default' => 'failover',
+        ]);
+
+        $partial = $this->getJson('/api/v1/ready');
+
+        $partial
+            ->assertOk()
+            ->assertJsonPath('capabilities.roster_analysis', 'not_configured')
+            ->assertJsonPath('capabilities.background_queue', 'configured');
     }
 }
