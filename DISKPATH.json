@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1385,
+  "file_count": 1386,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -2000,6 +2000,11 @@
       "path": "docs/architecture/SYSTEM_CONTEXT_AND_BOUNDED_CONTEXTS.md",
       "size": 4462,
       "sha256": "dd88f6d7c49fe16ab8f193a4b126c79a92491595df1ab32ebca21aab9710e8b7"
+    },
+    {
+      "path": "docs/backend/BACKEND_INTEGRATION_MATRIX.md",
+      "size": 12398,
+      "sha256": "14dc1de16557e907e1bdc4d612b859022202c34f39d7e235649ed3367150cc8d"
     },
     {
       "path": "docs/ci/SELF_HOSTED_WINDOWS_RUNNER.md",

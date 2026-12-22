@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1385`
+- Tracked files: `1386`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -428,6 +428,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/architecture/README.md` | 362 | `edc84389268ca90ef9b1c03445f6e95603975b5192b3d38ea7a7a7b3b21ab14b` |
 | `docs/architecture/RUNTIME_AND_DEPLOYMENT_TOPOLOGY.md` | 6675 | `5356894f17d5afd9bb7afdad9ba61415d6aa232a2644f3587820dc783dfd1580` |
 | `docs/architecture/SYSTEM_CONTEXT_AND_BOUNDED_CONTEXTS.md` | 4462 | `dd88f6d7c49fe16ab8f193a4b126c79a92491595df1ab32ebca21aab9710e8b7` |
+| `docs/backend/BACKEND_INTEGRATION_MATRIX.md` | 12398 | `14dc1de16557e907e1bdc4d612b859022202c34f39d7e235649ed3367150cc8d` |
 | `docs/ci/SELF_HOSTED_WINDOWS_RUNNER.md` | 3532 | `2b660bec432720b722ab01e337d5fadca3763d5de531222367f99b278f6a923e` |
 | `docs/data/DATA_MODEL_AND_MIGRATION_POLICY.md` | 586 | `be6e2c2139069e1755326b0940ed0ea5c2245a0629f9ef7d4195bd3e023eedbf` |
 | `docs/data/README.md` | 201 | `9089fdb2a420f5d0b385236ca406ebe18def36b8b6e974ab10bb50f071d399d2` |
