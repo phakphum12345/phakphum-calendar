@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1387,
+  "file_count": 1388,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -5675,6 +5675,11 @@
       "path": "test/features/employees/infrastructure/employee_json_codec_test.dart",
       "size": 1728,
       "sha256": "44bf8307f0c9cf636a2081badf132c0a02139e53e364820e0ad8da0b2708f0f3"
+    },
+    {
+      "path": "test/features/http_organization_admin_gateway_test.dart",
+      "size": 3065,
+      "sha256": "be045f428bd8e9b797ae7c36e7733a69d0bca604a979002d90753025b7115047"
     },
     {
       "path": "test/features/safe_markdown_renderer_test.dart",

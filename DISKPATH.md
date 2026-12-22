@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1387`
+- Tracked files: `1388`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -1163,6 +1163,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/features/documentation_library_page_test.dart` | 9607 | `9445728c1eafa9c489c6c35249a3990490bbf72346c47f810731979566c03692` |
 | `test/features/employees/application/employee_directory_scope_service_test.dart` | 13740 | `f1cc404056e6a1ce22e92c89a67fd4208db5b05519a55ca45bda06fefb490bbf` |
 | `test/features/employees/infrastructure/employee_json_codec_test.dart` | 1728 | `44bf8307f0c9cf636a2081badf132c0a02139e53e364820e0ad8da0b2708f0f3` |
+| `test/features/http_organization_admin_gateway_test.dart` | 3065 | `be045f428bd8e9b797ae7c36e7733a69d0bca604a979002d90753025b7115047` |
 | `test/features/safe_markdown_renderer_test.dart` | 2065 | `7b68b22f4de08bac6649b53153c19218f15256a4919b44d336d337c3a0d0a368` |
 | `test/features/scoped_organization_employee_key_value_store_test.dart` | 1787 | `f4711beec19fef8f140eb8edaacdeb796105dae7d82e3adf08f335e08f533d96` |
 | `test/features/shared_preferences_configuration_sync_metadata_store_test.dart` | 4203 | `559cb81066d0a5e676c349087f547bfb5af4837c47bce3145fa3a251a08fcc02` |
