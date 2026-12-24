@@ -1062,11 +1062,19 @@ GEN คลินิคพิเศษ ประจำเดือน กรก�
     expect(beforeNewReview, isNotNull);
     expect(beforeNewReview!.provenance.importRunId, 'revision-run-one');
     expect(beforeNewReview.provenance.sourceFingerprint, 'sha256:revision-one');
+    // Explicitly exclude the unchanged source assignment in this revision.
+    // The converter preserves existing canonical assignments and rejects
+    // duplicate included assignments rather than silently replacing them.
+    final secondDecision = GridRosterAssignmentDecision(
+      include: false,
+      reviewerId: 'reviewer',
+      reviewedAtUtc: createdAt,
+    );
     final secondConversion = workflow.convert(
       context: secondContext,
       employees: [_employee],
       shiftTemplates: const [_genTemplate],
-      decisions: {newDecisionId: decision},
+      decisions: {newDecisionId: secondDecision},
       importRunId: 'revision-run-two',
       parserVersion: 'grid-parser/1',
       createdAtUtc: createdAt,
