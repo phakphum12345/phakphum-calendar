@@ -363,7 +363,7 @@ class _RevisionPdfTextExtractor implements PdfRosterTextLayerExtractor {
           text: 'revision $revision',
           start: 0,
           end: 10,
-          bounds: const RosterSourceBounds(
+          bounds: RosterSourceBounds(
             left: 0.1, top: 0.1, right: 0.8, bottom: 0.2,
           ),
         )],
