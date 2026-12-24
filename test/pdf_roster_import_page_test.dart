@@ -269,8 +269,109 @@ void main() {
     },
   );
 
+
+  testWidgets('replacing a PDF discards old text geometry and returns only new revision evidence', (tester) async {
+    var revision = 0;
+    final rasterizer = _RevisionPdfPageRasterizer();
+    final navigatorKey = GlobalKey<NavigatorState>();
+    PdfRosterImportCapture? capture;
+
+    await tester.pumpWidget(MaterialApp(
+      navigatorKey: navigatorKey,
+      home: Builder(builder: (context) => TextButton(
+        onPressed: () async {
+          capture = await Navigator.of(context).push<PdfRosterImportCapture>(
+            MaterialPageRoute(builder: (_) => PdfRosterImportPage(
+              rasterizer: rasterizer,
+              textLayerExtractor: _RevisionPdfTextExtractor(),
+              filePicker: () async {
+                revision++;
+                return ImportFile(
+                  name: 'roster.pdf',
+                  bytes: Uint8List.fromList([revision]),
+                );
+              },
+            )),
+          );
+        },
+        child: const Text('open revision test'),
+      )),
+    ));
+    await tester.tap(find.text('open revision test'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('เลือกไฟล์ PDF'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'revision 1');
+    expect(find.textContaining('วิธีอ่าน: PDF text layer'), findsOneWidget);
+
+    await tester.tap(find.text('เลือกไฟล์ PDF'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'revision 2');
+    expect(find.textContaining('วิธีอ่าน: PDF text layer'), findsOneWidget);
+
+    await tester.tap(find.text('ส่งทุกหน้าเข้าตรวจสอบ Grid'));
+    await tester.pumpAndSettle();
+    expect(capture, isNotNull);
+    expect(capture!.sourceFingerprint, 'sha256:source-2');
+    expect(capture!.pageImages.single.pageFingerprint, 'sha256:page-2');
+    expect(capture!.pages.single.recognizedText, 'revision 2');
+    expect(capture!.pages.single.sourceObservations.single.id, 'revision-2');
+    expect(capture!.pages.single.sourceObservations.single.text, 'revision 2');
+    expect(capture!.pages.single.sourceObservations.single.pageIndex, 0);
+    expect(capture!.pages.single.extractionMethod,
+        PdfRosterPageExtractionMethod.pdfTextLayer);
+  });
+
 }
 
+
+class _RevisionPdfPageRasterizer extends PdfRosterPageRasterizer {
+  @override
+  Future<List<RosterPdfPageImage>> rasterize(
+    Uint8List document, {double dpi = 144}
+  ) async {
+    final revision = document.single;
+    return [RosterPdfPageImage(
+      pageIndex: 0,
+      width: 1,
+      height: 1,
+      pngBytes: Uint8List(0),
+      sourceFingerprint: 'sha256:source-$revision',
+      pageFingerprint: 'sha256:page-$revision',
+    )];
+  }
+}
+
+class _RevisionPdfTextExtractor implements PdfRosterTextLayerExtractor {
+  @override
+  Future<PdfRosterTextLayerExtraction> extract(
+    Uint8List document, {
+    required String sourceName,
+    Future<void>? cancellationSignal,
+  }) async {
+    final revision = document.single;
+    return PdfRosterTextLayerExtraction(
+      pages: [PdfRosterTextLayerPage(
+        pageIndex: 0,
+        widthPoints: 1,
+        heightPoints: 1,
+        fullText: 'revision $revision',
+        fragments: [PdfRosterTextFragment(
+          id: 'revision-$revision',
+          text: 'revision $revision',
+          start: 0,
+          end: 10,
+          bounds: const RosterSourceBounds(
+            left: 0.1, top: 0.1, right: 0.8, bottom: 0.2,
+          ),
+        )],
+      )],
+      warnings: const [],
+    );
+  }
+}
 
 class _FailingPdfRosterTextLayerExtractor
     implements PdfRosterTextLayerExtractor {
