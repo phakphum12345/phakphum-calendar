@@ -556,6 +556,82 @@ void main() {
     },
   );
 
+
+  testWidgets(
+    'PDFium keeps text pages usable around a scanned page without text',
+    (tester) async {
+      final document = pw.Document();
+      for (var pageIndex = 0; pageIndex < 3; pageIndex++) {
+        document.addPage(
+          pw.Page(
+            pageFormat: const pdf.PdfPageFormat(400, 600, marginAll: 0),
+            build: (_) => pageIndex == 1
+                ? pw.Center(
+                    child: pw.Container(
+                      width: 200,
+                      height: 120,
+                      color: pdf.PdfColors.grey700,
+                    ),
+                  )
+                : pw.Center(child: pw.Text('TEXT PAGE $pageIndex')),
+          ),
+        );
+      }
+      final bytes = Uint8List.fromList(await document.save());
+      const extractor = PdfrxPdfRosterTextLayerExtractor();
+      const rasterizer = PdfRosterPageRasterizer();
+      final result = await extractor.extract(
+        bytes,
+        sourceName: 'mixed-scanned-text-roster.pdf',
+      );
+      final rasterPages = await rasterizer.rasterize(bytes, dpi: 72);
+      expect(result.pages, hasLength(3));
+      expect(rasterPages, hasLength(3));
+      for (var pageIndex = 0; pageIndex < 3; pageIndex++) {
+        final page = result.pages[pageIndex];
+        expect(page.pageIndex, pageIndex);
+        expect(
+          page.matchesRaster(
+            rasterWidth: rasterPages[pageIndex].width,
+            rasterHeight: rasterPages[pageIndex].height,
+            dpi: 72,
+          ),
+          isTrue,
+          reason: 'Page $pageIndex geometry must stay page-local.',
+        );
+      }
+      expect(result.pages[0].hasUsableTextLayer, isTrue);
+      expect(result.pages[0].fullText, contains('TEXT PAGE 0'));
+      expect(result.pages[1].hasUsableTextLayer, isFalse);
+      expect(result.pages[1].fragments, isEmpty);
+      expect(result.pages[2].hasUsableTextLayer, isTrue);
+      expect(result.pages[2].fullText, contains('TEXT PAGE 2'));
+    },
+  );
+
+  testWidgets(
+    'PDFium extraction honours an already-cancelled signal',
+    (tester) async {
+      final document = pw.Document();
+      document.addPage(
+        pw.Page(
+          pageFormat: const pdf.PdfPageFormat(400, 600, marginAll: 0),
+          build: (_) => pw.Center(child: pw.Text('CANCEL ME')),
+        ),
+      );
+      final bytes = Uint8List.fromList(await document.save());
+      const extractor = PdfrxPdfRosterTextLayerExtractor();
+      await expectLater(
+        extractor.extract(
+          bytes,
+          sourceName: 'cancelled-roster.pdf',
+          cancellationSignal: Future<void>.value(),
+        ),
+        throwsA(isA<PdfRosterTextLayerCancelledException>()),
+      );
+    },
+  );
+
 }
 
 Uint8List _withPageTransforms(
