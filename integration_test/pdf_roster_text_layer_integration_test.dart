@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -494,6 +495,66 @@ void main() {
     },
   );
 
+
+
+  testWidgets(
+    'PDFium extracts Thai text-layer fragments with raster-aligned bounds',
+    (tester) async {
+      final fontFile = [
+        r'C:\Windows\Fonts\leelawad.ttf',
+        r'C:\Windows\Fonts\tahoma.ttf',
+      ].map(File.new).where((f) => f.existsSync()).firstOrNull;
+      if (fontFile == null) {
+        markTestSkipped('No Thai system font available on this platform.');
+        return;
+      }
+      final fontBytes = await fontFile.readAsBytes();
+      final thaiFont = pw.Font.ttf(ByteData.view(fontBytes.buffer));
+      const thaiText = 'ตารางเวร';
+      final document = pw.Document();
+      document.addPage(
+        pw.Page(
+          pageFormat: const pdf.PdfPageFormat(400, 600, marginAll: 0),
+          build: (_) => pw.Align(
+            alignment: pw.Alignment.topLeft,
+            child: pw.Padding(
+              padding: const pw.EdgeInsets.only(left: 60, top: 80),
+              child: pw.Text(
+                thaiText,
+                style: pw.TextStyle(font: thaiFont, fontSize: 28),
+              ),
+            ),
+          ),
+        ),
+      );
+      final bytes = Uint8List.fromList(await document.save());
+      const extractor = PdfrxPdfRosterTextLayerExtractor();
+      const rasterizer = PdfRosterPageRasterizer();
+      final result = await extractor.extract(
+        bytes,
+        sourceName: 'thai-text-layer-roster.pdf',
+      );
+      final rasterPages = await rasterizer.rasterize(bytes, dpi: 72);
+      expect(result.pages, hasLength(1));
+      final page = result.pages.single;
+      expect(page.fragments, isNotEmpty);
+      expect(page.fullText.replaceAll(' ', ''), contains(thaiText));
+      for (final fragment in page.fragments) {
+        expect(fragment.bounds.left, inInclusiveRange(0, 1));
+        expect(fragment.bounds.top, inInclusiveRange(0, 1));
+        expect(fragment.bounds.right, inInclusiveRange(0, 1));
+        expect(fragment.bounds.bottom, inInclusiveRange(0, 1));
+      }
+      expect(
+        page.matchesRaster(
+          rasterWidth: rasterPages.single.width,
+          rasterHeight: rasterPages.single.height,
+          dpi: 72,
+        ),
+        isTrue,
+      );
+    },
+  );
 
 }
 
