@@ -1031,6 +1031,66 @@ GEN คลินิคพิเศษ ประจำเดือน กรก�
       secondContext.revisionDiff!.changes.single.canOfferPriorDecision,
       isFalse,
     );
+    final oldDecisionId = GridRosterCanonicalConverter.assignmentId(
+      firstContext.session.sourceFingerprint,
+      firstContext.session.assignments.single.source,
+    );
+    final newDecisionId = GridRosterCanonicalConverter.assignmentId(
+      secondContext.session.sourceFingerprint,
+      secondContext.session.assignments.single.source,
+    );
+    expect(newDecisionId, isNot(oldDecisionId));
+    final decision = GridRosterAssignmentDecision(
+      include: true,
+      employeeId: _employee.id,
+      shiftTemplateId: _genTemplate.id,
+      reviewerId: 'reviewer',
+      reviewedAtUtc: createdAt,
+    );
+    final staleConversion = workflow.convert(
+      context: secondContext,
+      employees: [_employee],
+      shiftTemplates: const [_genTemplate],
+      decisions: {oldDecisionId: decision},
+      importRunId: 'revision-run-two',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: createdAt,
+    );
+    expect(staleConversion, isA<ValidationFailure<GridRosterCanonicalConversionResult>>());
+    final journal = GridRosterBundleJournal(store: store);
+    final beforeNewReview = await journal.recover('revision-schedule');
+    expect(beforeNewReview, isNotNull);
+    expect(beforeNewReview!.provenance.importRunId, 'revision-run-one');
+    expect(beforeNewReview.provenance.sourceFingerprint, 'sha256:revision-one');
+    // Explicitly exclude the unchanged source assignment in this revision.
+    // The converter preserves existing canonical assignments and rejects
+    // duplicate included assignments rather than silently replacing them.
+    final secondDecision = GridRosterAssignmentDecision(
+      include: false,
+      reviewerId: 'reviewer',
+      reviewedAtUtc: createdAt,
+    );
+    final secondConversion = workflow.convert(
+      context: secondContext,
+      employees: [_employee],
+      shiftTemplates: const [_genTemplate],
+      decisions: {newDecisionId: secondDecision},
+      importRunId: 'revision-run-two',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: createdAt,
+    );
+    expect(secondConversion, isA<Success<GridRosterCanonicalConversionResult>>());
+    final secondCommit = await workflow.commit(
+      context: secondContext,
+      conversion:
+          (secondConversion as Success<GridRosterCanonicalConversionResult>).value,
+    );
+    expect(secondCommit, isA<Success<Schedule>>());
+    final afterNewReview = await journal.recover('revision-schedule');
+    expect(afterNewReview, isNotNull);
+    expect(afterNewReview!.provenance.importRunId, 'revision-run-two');
+    expect(afterNewReview.provenance.sourceFingerprint, 'sha256:revision-two');
+
   });
 
   test('commit verifies the exact persisted Schedule before reporting success', () async {
