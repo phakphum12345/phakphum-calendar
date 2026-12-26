@@ -632,6 +632,42 @@ void main() {
     },
   );
 
+
+  testWidgets(
+    'PDFium extracts a long document within a bounded time',
+    (tester) async {
+      const pageCount = 40;
+      final document = pw.Document();
+      for (var pageIndex = 0; pageIndex < pageCount; pageIndex++) {
+        document.addPage(
+          pw.Page(
+            pageFormat: const pdf.PdfPageFormat(400, 600, marginAll: 0),
+            build: (_) => pw.Center(child: pw.Text('LONG PAGE $pageIndex')),
+          ),
+        );
+      }
+      final bytes = Uint8List.fromList(await document.save());
+      const extractor = PdfrxPdfRosterTextLayerExtractor();
+      final stopwatch = Stopwatch()..start();
+      final result = await extractor.extract(
+        bytes,
+        sourceName: 'long-roster.pdf',
+      );
+      stopwatch.stop();
+      // ignore: avoid_print
+      print(
+        'long-document extraction: $pageCount pages, '
+        '${bytes.length} bytes, ${stopwatch.elapsedMilliseconds} ms',
+      );
+      expect(result.pages, hasLength(pageCount));
+      expect(
+        result.pages.every((page) => page.hasUsableTextLayer),
+        isTrue,
+      );
+      expect(stopwatch.elapsed, lessThan(const Duration(seconds: 60)));
+    },
+  );
+
 }
 
 Uint8List _withPageTransforms(
