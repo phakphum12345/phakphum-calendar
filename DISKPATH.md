@@ -1202,7 +1202,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/grid_roster_canonical_converter_test.dart` | 60249 | `a25528b7504054e64c02b691c46159ca21972ae903253457ad087d12ac047535` |
 | `test/grid_roster_employee_identity_resolver_test.dart` | 7556 | `8ae42ba585d447fcf14aa004f9f4083dd89c46538002ffef44b01a04e88be6e3` |
 | `test/grid_roster_import_provenance_json_codec_test.dart` | 43265 | `4474b1b8080f88ac06f5df30e58fac5ab030b2e6f071a9d571d675503219671c` |
-| `test/grid_roster_import_workflow_test.dart` | 70443 | `a48087e02b3da79d3b9cc483c773e2ef31c39c1f6b665519da0c2aad000d8cba` |
+| `test/grid_roster_import_workflow_test.dart` | 73059 | `ef6f6b2b5e44766f29d292ed22d35c97ad35c6ff9857814fb0eb8cc757bfb30f` |
 | `test/grid_roster_merged_cell_provenance_test.dart` | 2594 | `8f764b8f0847f872405e8c0f04fe18025741c88e2fb94033a61625e00eb2f71f` |
 | `test/grid_roster_ocr_cell_mapping_journal_test.dart` | 10593 | `bc19da67c43b8b31a3521afd620b1cba26806436220b1d6dfa24a4d3c94efe57` |
 | `test/grid_roster_ocr_cell_mapping_test.dart` | 4047 | `9e8933bf46cd1a20c3d80bccf30742ce2f51ce407778a2807f1fcacc2b062746` |
@@ -1262,7 +1262,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/organization_membership_panel_test.dart` | 18942 | `95f975e97b539a168a60c70bdada4403dfe1838d27ff1b0f22b31bed810018df` |
 | `test/organization_roster_template_catalog_ui_test.dart` | 8690 | `3bc4a3a8d968ba1e728388cdf643357241096ccdc0013db67f5bc6cf3ee30907` |
 | `test/pdf_page_import_workflow_e2e_test.dart` | 18157 | `1b5e595bfd8a37364321b5034df476fcc70d0952bb391a070f354a9fd5f135eb` |
-| `test/pdf_roster_import_page_test.dart` | 12033 | `56f62070a7f7162948ca226db8559d97c49592bc992fe3ffb868cd7a1db4cbe8` |
+| `test/pdf_roster_import_page_test.dart` | 15698 | `76bd3313e774fb04f09e5fdfc30860fa284131adb5a5c1a99d7e92eb29de60e5` |
 | `test/pdf_roster_page_rasterizer_test.dart` | 3760 | `45bb177948726232f9b110e964372f319d92f76af0d9fe3add38cfe6889ee29f` |
 | `test/pdf_roster_text_layer_extractor_test.dart` | 3282 | `2cd6993ac0bb6603d8c5f4d49d3db0b53ef4161806c3e8c2b49f6a68d2334d34` |
 | `test/plugin_registry_test.dart` | 1487 | `02d16914879b047c97f0d1c0d9929cc4ae4a3551ab3fde79d6361b8ff0853f29` |
