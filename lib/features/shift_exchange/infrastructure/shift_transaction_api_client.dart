@@ -237,6 +237,7 @@ class ShiftTransactionApiException implements Exception {
 /// Calendar provider writes remain behind the preview-and-confirm workflow.
 class ShiftTransactionApiClient {
   static final _localEmploymentProfiles = <Map<String, dynamic>>[];
+  static void deleteLocalEmploymentProfile(String id) => _localEmploymentProfiles.removeWhere((p) => p['id'] == id);
   ShiftTransactionApiClient({
     required String baseUrl,
     required this.idTokenProvider,
