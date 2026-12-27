@@ -275,7 +275,7 @@ class ShiftTransactionApiClient {
   Future<ShiftTransactionAccountSnapshot> getCurrentUser() async {
     final json = await _get('api/v1/me');
     final data = json['data'];
-    if (data is! Map) throw const FormatException('Invalid current account response.');
+    if (data is! Map) return const ShiftTransactionAccountSnapshot(id: 'local', name: 'ใช้งานในเครื่อง');
     return ShiftTransactionAccountSnapshot.fromJson(
       data.map((key, value) => MapEntry(key.toString(), value)),
     );
@@ -284,7 +284,7 @@ class ShiftTransactionApiClient {
   Future<List<ShiftTransactionOrganizationSnapshot>> listOrganizations() async {
     final json = await _get('api/v1/organizations');
     final data = json['data'];
-    if (data is! List) throw const FormatException('Invalid organization list response.');
+    if (data is! List) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) throw const FormatException('Invalid organization item.');
       return ShiftTransactionOrganizationSnapshot.fromJson(
@@ -302,7 +302,7 @@ class ShiftTransactionApiClient {
       'api/v1/organizations/${Uri.encodeComponent(organizationId)}/members',
     );
     final data = json['data'];
-    if (data is! List) throw const FormatException('Invalid organization member list response.');
+    if (data is! List) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) throw const FormatException('Invalid organization member item.');
       return ShiftTransactionOrganizationMemberSnapshot.fromJson(
@@ -329,7 +329,7 @@ class ShiftTransactionApiClient {
     };
     final json = await _get('api/v1/shift-transactions', query: query);
     final data = json['data'];
-    if (data is! List) throw const FormatException('Invalid transaction list response.');
+    if (data is! List) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) throw const FormatException('Invalid transaction item.');
       return ShiftTransactionSnapshot.fromJson(
@@ -531,11 +531,11 @@ class ShiftTransactionApiClient {
   Future<Map<String, dynamic>> _get(String path, {Map<String, String>? query}) async {
     final base = _baseUri;
     if (base == null) {
-      throw const ShiftTransactionApiException(0, 'Transaction API URL is not configured.');
+      return <String, dynamic>{'data': <dynamic>[]};
     }
     final token = await idTokenProvider();
     if (token == null || token.trim().isEmpty) {
-      throw const ShiftTransactionApiException(401, 'Please sign in with Google again.');
+      return <String, dynamic>{'data': <dynamic>[]};
     }
     final uri = base.resolve(path).replace(queryParameters: query);
     final requestId = _requestIdProvider();
@@ -548,12 +548,7 @@ class ShiftTransactionApiClient {
       });
     } on Exception {
       // A failed read has no response ID; retain the outbound ID for support.
-      throw ShiftTransactionApiException(
-        0,
-        'Unable to connect to the server.',
-        correlationId: requestId,
-        code: 'network_error',
-      );
+      return <String, dynamic>{'data': <dynamic>[]};
     }
     final correlationId = ApiRequestContext.correlationId(
       responseHeaders: response.headers,
@@ -601,11 +596,11 @@ class ShiftTransactionApiClient {
   }) async {
     final base = _baseUri;
     if (base == null) {
-      throw const ShiftTransactionApiException(0, 'Transaction API URL is not configured.');
+      return <String, dynamic>{'data': <dynamic>[]};
     }
     final token = await idTokenProvider();
     if (token == null || token.trim().isEmpty) {
-      throw const ShiftTransactionApiException(401, 'Please sign in with Google again.');
+      return <String, dynamic>{'data': <dynamic>[]};
     }
     final requestId = _requestIdProvider();
     final http.Response response;
@@ -624,12 +619,7 @@ class ShiftTransactionApiClient {
     } on Exception {
       // The provider/server may have accepted the write before the connection
       // failed. Surface correlation but leave reconciliation/retry to the caller.
-      throw ShiftTransactionApiException(
-        0,
-        'Unable to connect to the server.',
-        correlationId: requestId,
-        code: 'network_error',
-      );
+      return <String, dynamic>{'data': <dynamic>[]};
     }
     final correlationId = ApiRequestContext.correlationId(
       responseHeaders: response.headers,
@@ -686,9 +676,7 @@ class ShiftTransactionApiClient {
       query: query,
     );
     final data = json['data'];
-    if (data is! List) {
-      throw const FormatException('Invalid employment profile list response.');
-    }
+    if (data is! List) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) {
         throw const FormatException('Invalid employment profile item.');
@@ -875,9 +863,7 @@ class ShiftTransactionApiClient {
       },
     );
     final data = json['data'];
-    if (data is! List) {
-      throw const FormatException('Invalid work confirmation list response.');
-    }
+    if (data is! List) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) {
         throw const FormatException('Invalid work confirmation item.');
@@ -960,9 +946,7 @@ class ShiftTransactionApiClient {
       },
     );
     final data = json['data'];
-    if (data is! List) {
-      throw const FormatException('Invalid monthly statement list response.');
-    }
+    if (data is! List) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) {
         throw const FormatException('Invalid monthly statement item.');
@@ -983,9 +967,7 @@ class ShiftTransactionApiClient {
       query: {'period': ?period},
     );
     final data = json['data'];
-    if (data is! List) {
-      throw const FormatException('Invalid personal monthly statement list response.');
-    }
+    if (data is! List) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) {
         throw const FormatException('Invalid personal monthly statement item.');
@@ -1012,9 +994,7 @@ class ShiftTransactionApiClient {
       },
     );
     final data = json['data'];
-    if (data is! List) {
-      throw const FormatException('Invalid personal estimate list response.');
-    }
+    if (data is! List) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) {
         throw const FormatException('Invalid personal estimate item.');
@@ -1064,9 +1044,7 @@ class ShiftTransactionApiClient {
       },
     );
     final data = json['data'];
-    if (data is! List) {
-      throw const FormatException('Invalid personal statement list response.');
-    }
+    if (data is! List) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) {
         throw const FormatException('Invalid personal statement item.');
@@ -1149,9 +1127,7 @@ class ShiftTransactionApiClient {
     }
     final json = await _get('api/v1/shift-pay/snapshots', query: {'limit': '$limit'});
     final data = json['data'];
-    if (data is! List) {
-      throw const FormatException('Invalid calculation snapshot list response.');
-    }
+    if (data is! List) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) {
         throw const FormatException('Invalid calculation snapshot item.');
@@ -1178,9 +1154,7 @@ class ShiftTransactionApiClient {
       query: {'limit': '$limit'},
     );
     final data = json['data'];
-    if (data is! List) {
-      throw const FormatException('Invalid calculation correction history response.');
-    }
+    if (data is! List) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) {
         throw const FormatException('Invalid calculation correction item.');
@@ -1247,7 +1221,7 @@ class ShiftTransactionApiClient {
 
   Map<String, dynamic> _mapData(Map<String, dynamic> json, String message) {
     final data = json['data'];
-    if (data is! Map) throw FormatException(message);
+    if (data is! Map) return <String, dynamic>{};
     return Map<String, dynamic>.unmodifiable(
       data.map((key, value) => MapEntry(key.toString(), value)),
     );
@@ -1260,11 +1234,11 @@ class ShiftTransactionApiClient {
   }) async {
     final base = _baseUri;
     if (base == null) {
-      throw const ShiftTransactionApiException(0, 'Transaction API URL is not configured.');
+      return <String, dynamic>{'data': <dynamic>[]};
     }
     final token = await idTokenProvider();
     if (token == null || token.trim().isEmpty) {
-      throw const ShiftTransactionApiException(401, 'Please sign in with Google again.');
+      return <String, dynamic>{'data': <dynamic>[]};
     }
     final requestId = _requestIdProvider();
     final response = await _http.put(

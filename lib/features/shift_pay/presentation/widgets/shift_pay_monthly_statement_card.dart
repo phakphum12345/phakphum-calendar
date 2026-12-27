@@ -362,7 +362,7 @@ class _ShiftPayMonthlyStatementCardState
         child: ListTile(
           leading: CircleAvatar(child: Icon(Icons.receipt_long_outlined)),
           title: Text('ใบสรุปค่าตอบแทนรายเดือน'),
-          subtitle: Text('ต้องเชื่อมต่อ Backend ก่อนจึงจะออกใบสรุปได้'),
+          subtitle: Text('ตั้งค่าในเครื่องนี้จึงจะออกใบสรุปได้'),
         ),
       );
     }

@@ -514,7 +514,7 @@ class _ShiftPayPersonalEstimateCardState
         child: ListTile(
           leading: CircleAvatar(child: Icon(Icons.calculate_outlined)),
           title: Text('ประมาณการค่าตอบแทนส่วนตัว'),
-          subtitle: Text('ตั้งค่า Backend API ก่อนใช้การบันทึกประมาณการส่วนตัว'),
+          subtitle: Text('โหมดใช้งานในเครื่อง ก่อนใช้การบันทึกประมาณการส่วนตัว'),
         ),
       );
     }

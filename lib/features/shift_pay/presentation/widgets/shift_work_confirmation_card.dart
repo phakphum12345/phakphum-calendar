@@ -357,7 +357,7 @@ class _ShiftWorkConfirmationCardState extends State<ShiftWorkConfirmationCard> {
         child: ListTile(
           leading: CircleAvatar(child: Icon(Icons.fact_check_outlined)),
           title: Text('ยืนยันการปฏิบัติงาน'),
-          subtitle: Text('ต้องเชื่อมต่อ Backend ก่อนจึงจะยืนยันและอนุมัติเวรได้'),
+          subtitle: Text('ตั้งค่าในเครื่องนี้จึงจะยืนยันและอนุมัติเวรได้'),
         ),
       );
     }

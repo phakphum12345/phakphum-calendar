@@ -29,7 +29,7 @@ void main() {
     );
 
     expect(find.text('ใบสรุปค่าตอบแทนรายเดือน'), findsOneWidget);
-    expect(find.text('ต้องเชื่อมต่อ Backend ก่อนจึงจะออกใบสรุปได้'), findsOneWidget);
+    expect(find.text('ตั้งค่าในเครื่องนี้จึงจะออกใบสรุปได้'), findsOneWidget);
     api.close();
   });
 

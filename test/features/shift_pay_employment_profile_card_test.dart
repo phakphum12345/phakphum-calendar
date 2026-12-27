@@ -29,7 +29,7 @@ void main() {
 
     expect(find.text('เงื่อนไขการจ้างและเงินเวร'), findsOneWidget);
     expect(
-      find.text('ต้องเชื่อมต่อ Backend ก่อนจึงจะจัดเก็บข้อมูลค่าตอบแทนได้'),
+      find.text('ตั้งค่าในเครื่องนี้จึงจะจัดเก็บข้อมูลค่าตอบแทนได้'),
       findsOneWidget,
     );
     api.close();

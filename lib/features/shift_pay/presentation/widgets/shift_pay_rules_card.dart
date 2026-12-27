@@ -634,7 +634,7 @@ class _ShiftPayRulesCardState extends State<ShiftPayRulesCard> {
         child: ListTile(
           leading: CircleAvatar(child: Icon(Icons.rule_folder_outlined)),
           title: Text('กฎเงินเวรตามประเภทเวร'),
-          subtitle: Text('ต้องเชื่อมต่อ Backend ก่อนจึงจะตั้งค่ากฎได้'),
+          subtitle: Text('ตั้งค่าในเครื่องนี้จึงจะตั้งค่ากฎได้'),
         ),
       );
     }

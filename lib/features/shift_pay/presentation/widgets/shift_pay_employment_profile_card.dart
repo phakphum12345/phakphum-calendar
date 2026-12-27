@@ -306,7 +306,7 @@ class _ShiftPayEmploymentProfileCardState
           leading: const CircleAvatar(child: Icon(Icons.payments_outlined)),
           title: const Text('เงื่อนไขการจ้างและเงินเวร'),
           subtitle: const Text(
-            'ต้องเชื่อมต่อ Backend ก่อนจึงจะจัดเก็บข้อมูลค่าตอบแทนได้',
+            'ตั้งค่าในเครื่องนี้จึงจะจัดเก็บข้อมูลค่าตอบแทนได้',
           ),
         ),
       );

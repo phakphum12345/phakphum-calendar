@@ -40,7 +40,7 @@ class _ShiftPayCalculationHistoryCardState
         child: ListTile(
           leading: CircleAvatar(child: Icon(Icons.history)),
           title: Text('ประวัติการคำนวณและการแก้ไข'),
-          subtitle: Text('เชื่อมต่อ Backend เพื่อดูประวัติ Snapshot'),
+          subtitle: Text('ดูประวัติในเครื่องนี้ Snapshot'),
         ),
       );
     }

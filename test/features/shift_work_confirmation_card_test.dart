@@ -47,7 +47,7 @@ void main() {
     );
 
     expect(find.text('ยืนยันการปฏิบัติงาน'), findsOneWidget);
-    expect(find.text('ต้องเชื่อมต่อ Backend ก่อนจึงจะยืนยันและอนุมัติเวรได้'), findsOneWidget);
+    expect(find.text('ตั้งค่าในเครื่องนี้จึงจะยืนยันและอนุมัติเวรได้'), findsOneWidget);
     expect(tokenRequests, 0);
     client.close();
   });

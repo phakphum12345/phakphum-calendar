@@ -147,7 +147,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('เชื่อมต่อ Backend เพื่อดูประวัติ Snapshot'), findsOneWidget);
+    expect(find.text('ดูประวัติในเครื่องนี้ Snapshot'), findsOneWidget);
     expect(tokenRequests, 0);
     client.close();
   });
