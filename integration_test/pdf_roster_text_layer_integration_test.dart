@@ -648,6 +648,7 @@ void main() {
       }
       final bytes = Uint8List.fromList(await document.save());
       const extractor = PdfrxPdfRosterTextLayerExtractor();
+      final rssBefore = ProcessInfo.currentRss;
       final stopwatch = Stopwatch()..start();
       final result = await extractor.extract(
         bytes,
@@ -657,7 +658,9 @@ void main() {
       // ignore: avoid_print
       print(
         'long-document extraction: $pageCount pages, '
-        '${bytes.length} bytes, ${stopwatch.elapsedMilliseconds} ms',
+        '${bytes.length} bytes, ${stopwatch.elapsedMilliseconds} ms, '
+        'rssBefore=$rssBefore, currentRss=${ProcessInfo.currentRss}, '
+        'maxRss=${ProcessInfo.maxRss}',
       );
       expect(result.pages, hasLength(pageCount));
       expect(
@@ -665,6 +668,13 @@ void main() {
         isTrue,
       );
       expect(stopwatch.elapsed, lessThan(const Duration(seconds: 60)));
+      // Representative peak-memory bound: extraction of 40 pages must not
+      // grow resident memory by more than 512 MiB over the pre-run baseline.
+      expect(
+        ProcessInfo.maxRss - rssBefore,
+        lessThan(512 * 1024 * 1024),
+        reason: 'maxRss=${ProcessInfo.maxRss} rssBefore=$rssBefore',
+      );
     },
   );
 
