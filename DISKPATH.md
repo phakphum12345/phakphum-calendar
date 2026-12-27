@@ -508,7 +508,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/workforce/SHIFT_PAY_CALCULATION_HISTORY.md` | 3526 | `99df2c1a28a3fb9e58709ce415dfdeab81d384911dec358aef2e9dc6e17f2b59` |
 | `docs/workforce/SHIFT_PAY_LIFECYCLE.md` | 10102 | `ac477af1328f4815ef5a1f42eb02c2f2a491b6f3b30d40b225700721c24ef12c` |
 | `integration_test/README.md` | 994 | `e8bf04ceb203d38d429b1879e33c7928d9e7e54886a443c02cede0acd5349b8f` |
-| `integration_test/pdf_roster_text_layer_integration_test.dart` | 21677 | `d090ebadd7d425a7efb62d9dd854eec4950a8644e2348a9ffde5665dba8e171f` |
+| `integration_test/pdf_roster_text_layer_integration_test.dart` | 25534 | `d4883ae95ad38402f17d1b0a354c73979d2df29417bfb3034cf4c876314ef369` |
 | `ios/.gitignore` | 569 | `37380775aeb2499662b7aca80f4ac4c95ae827c3ba2bfa179aa3e9af4812c623` |
 | `ios/Flutter/AppFrameworkInfo.plist` | 720 | `da12038f9b2688a8a26160fea2609fa8fcb11421448c109f09c0f573efe7698d` |
 | `ios/Flutter/Debug.xcconfig` | 30 | `a82d7765b37116ee4821d2cd1d65942febf8032353757ffb0826eabde785b4a6` |
@@ -717,7 +717,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/excel_import/data/pdf_roster_page_character_counter_native.dart` | 1264 | `c64195363caf6ca6c3550332fdb132d76141e8b3d6d3011d60319a229059df4a` |
 | `lib/features/excel_import/data/pdf_roster_page_character_counter_stub.dart` | 218 | `f6ba2a38483c34e0867c745e28abd668dcffdb7e1112b18ce9fc8ebfb3a04cf3` |
 | `lib/features/excel_import/data/pdf_roster_page_rasterizer.dart` | 5806 | `3395bf57f6a3e7decbe1aa159397dadabc0e43139e63a4ec4b2b993fc89566c0` |
-| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 12042 | `80e0179d2de6b1d195c897656c105b3c4025d5ca149023d8ce641c4a78730527` |
+| `lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart` | 12254 | `60283179b6756bb4615ebe248715f26dbd3e5289f53b4c2ba97188fe6a88b2c3` |
 | `lib/features/excel_import/data/spreadsheet_ownership_verifier.dart` | 883 | `da7261193fac4bc1b8d6b555d27f75f684a02562d47efd9e6577731fa07fac0f` |
 | `lib/features/excel_import/data/xlsx_workbook_metadata_reader.dart` | 87381 | `a902418a92fcfe44564b980376a8ed3aa43e5a190741c5fa099ec8ee5386fda9` |
 | `lib/features/excel_import/domain/column_mapping.dart` | 2759 | `60f6b1a490866acdbd980e6d60c7042ae57de3d2d73f71ea9fd2b083842fed9a` |

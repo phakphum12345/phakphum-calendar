@@ -2403,8 +2403,8 @@
     },
     {
       "path": "integration_test/pdf_roster_text_layer_integration_test.dart",
-      "size": 21677,
-      "sha256": "d090ebadd7d425a7efb62d9dd854eec4950a8644e2348a9ffde5665dba8e171f"
+      "size": 25534,
+      "sha256": "d4883ae95ad38402f17d1b0a354c73979d2df29417bfb3034cf4c876314ef369"
     },
     {
       "path": "ios/.gitignore",
@@ -3448,8 +3448,8 @@
     },
     {
       "path": "lib/features/excel_import/data/pdf_roster_text_layer_extractor.dart",
-      "size": 12042,
-      "sha256": "80e0179d2de6b1d195c897656c105b3c4025d5ca149023d8ce641c4a78730527"
+      "size": 12254,
+      "sha256": "60283179b6756bb4615ebe248715f26dbd3e5289f53b4c2ba97188fe6a88b2c3"
     },
     {
       "path": "lib/features/excel_import/data/spreadsheet_ownership_verifier.dart",
