@@ -284,7 +284,7 @@ class ShiftTransactionApiClient {
   Future<List<ShiftTransactionOrganizationSnapshot>> listOrganizations() async {
     final json = await _get('api/v1/organizations');
     final data = json['data'];
-    if (data is! List) return const [];
+    if (data is! List || data.isEmpty) return const [ShiftTransactionOrganizationSnapshot(id: 'local', name: 'หน่วยงานในเครื่อง', slug: 'local', employeeId: 'local', role: 'owner')];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) throw const FormatException('Invalid organization item.');
       return ShiftTransactionOrganizationSnapshot.fromJson(
@@ -677,6 +677,7 @@ class ShiftTransactionApiClient {
     );
     final data = json['data'];
     if (data is! List) return const [];
+    if (data.isEmpty) return const [<String, dynamic>{'id': 'local-profile', 'profile_id': 'local-profile', 'employee_id': 'local', 'organization_id': 'local', 'employment_type': 'full_time', 'compensation_basis': 'monthly', 'base_amount': 0, 'base_rate': 0, 'currency_code': 'THB', 'decimal_places': 2, 'effective_from': '2026-01-01', 'status': 'active', 'version': 1}];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) {
         throw const FormatException('Invalid employment profile item.');
