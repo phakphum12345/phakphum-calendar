@@ -1,5 +1,14 @@
 ## Current live checkpoint — 2026-12-20 22:00 ICT
 
+## Current live checkpoint - 2026-12-27 ICT
+
+- Verified main HEAD before this docs refresh: `4411f0b7891146865ec73885768436e184f200b8`.
+- Merged since the 2026-12-20 checkpoint: #488 DOC-C09 agent guidance links; #500 RI-06 PDF replacement test; #501 Thai PDF text-layer geometry; #502 mixed scanned/text PDF, pre-cancelled extraction and 40-page bounded time; #503 picker cancellation/retry and authenticated-vs-guest namespace isolation; #504 peak RSS evidence for long-document PDF extraction; #505 review-page keyboard traversal. Each merged only after exact-head checks passed.
+- Audit evidence recorded 2026-12-27 on #448 (embedded XLSX media), #418 (context/region isolation), #457 (auth-transition/repeat-import), #419 (keyboard/semantics/responsive) and #459 (PDF geometry/memory). Remaining items on those issues are representative-source, installed-app, live-provider or parent sign-off acceptance, not missing unit/widget coverage.
+- DOC-C06 inbound-reference scan 2026-12-27: 249 tracked Markdown/MDX files scanned; no ADR-0012A/ADR-0013A references; canonical ADR-0012/0013 and ADR-0015/0016 plus both compatibility notices intact; bare historical ADR-0012/0013 mentions in CHANGELOG/SPRINT status files refer to the canonical subjects. Root index and governance README relative links: no broken targets found.
+- Open acceptance issue inventory remains 18: #358, #417-#427, #448, #457, #459, #460, #461, #475. Closing an implementation slice does not close its parent acceptance issue.
+
+
 - Repository: `phakphum12345/phakphum-calendar`; production branch: `main`.
 - Verified main HEAD: `3240563be8faabc72ae04ed7a9c1c46b67b46c03` (PR #471/#473, #480 and #482 merged; canonical DISKPATH refresh completed after the code merges).
 - PR #470 is merged and its post-merge manifest refresh, DISKPATH validation, Final Gate and Dependency Security workflows succeeded on the prior merged tree; PR #472 is now merged as `81478d60366ca8dd65211d2e7f897272cfdeea04`. Its exact-head checks passed across PDFium integration, Windows/Linux/Web/Android/iOS/macOS, runtime, format, DISKPATH, Auto Detect, security and Pull Request Gate. The canonical manifest refresh produced the current main SHA above.
