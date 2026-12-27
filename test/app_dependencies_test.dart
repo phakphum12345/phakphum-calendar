@@ -785,6 +785,36 @@ void main() {
     },
   );
 
+  test('authenticated workflow cannot write the guest namespace', () {
+    final accountRepository = _FakeScheduleRepository();
+    final dependencies = AppDependencies(
+      googleAuthService: _FakeGoogleAuthService(),
+      legacySettingsService: _FakeSettingsService(),
+      scheduleRepository: accountRepository,
+      guestGridScheduleStore: _MemoryScheduleKeyValueStore(),
+    );
+
+    final local = dependencies.createGridRosterImportWorkflow();
+    final authenticated =
+        dependencies.createAuthenticatedGridRosterImportWorkflow();
+
+    expect(local.localOnly, isTrue);
+    expect(
+      local.scheduleRepository,
+      same(dependencies.guestGridScheduleRepository),
+    );
+    expect(local.remoteJournalGateway, isNull);
+    expect(local.sourceAnalysisClient, isNull);
+    expect(local.templateCatalogService, isNull);
+
+    expect(authenticated.localOnly, isFalse);
+    expect(authenticated.scheduleRepository, same(accountRepository));
+    expect(
+      authenticated.scheduleRepository,
+      isNot(same(dependencies.guestGridScheduleRepository)),
+    );
+  });
+
   test('composition root accepts feature dependency replacements', () {
     final reader = _FakeExcelReaderService();
     const importEngine = ImportEngine();
