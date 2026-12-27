@@ -517,6 +517,15 @@ class _ShiftPayEmploymentProfileCardState
                         setState(() => _frequency = value!),
                   ),
                   const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _payNameController,
+                    decoration: const InputDecoration(
+                      labelText: 'ชื่อเงินเวร (เช่น เวรเช้า เวรบ่าย เวรดึก OT)',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) => (value == null || value.trim().isEmpty) ? 'กรุณาระบุชื่อเงินเวร' : null,
+                  ),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
