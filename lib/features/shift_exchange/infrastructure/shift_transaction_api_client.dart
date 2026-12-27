@@ -236,6 +236,7 @@ class ShiftTransactionApiException implements Exception {
 ///
 /// Calendar provider writes remain behind the preview-and-confirm workflow.
 class ShiftTransactionApiClient {
+  static final _localEmploymentProfiles = <Map<String, dynamic>>[];
   ShiftTransactionApiClient({
     required String baseUrl,
     required this.idTokenProvider,
@@ -677,7 +678,7 @@ class ShiftTransactionApiClient {
     );
     final data = json['data'];
     if (data is! List) return const [];
-    if (data.isEmpty) return const [<String, dynamic>{'id': 'local-profile', 'profile_id': 'local-profile', 'employee_id': 'local', 'organization_id': 'local', 'employment_type': 'full_time', 'compensation_basis': 'monthly', 'base_amount': 0, 'base_rate': 0, 'currency_code': 'THB', 'decimal_places': 2, 'effective_from': '2026-01-01', 'status': 'active', 'version': 1}];
+    if (data.isEmpty) return <Map<String, dynamic>>[..._localEmploymentProfiles, <String, dynamic>{'id': 'local-profile', 'profile_id': 'local-profile', 'employee_id': 'local', 'organization_id': 'local', 'employment_type': 'full_time', 'compensation_basis': 'monthly', 'base_amount': 0, 'base_rate': 0, 'currency_code': 'THB', 'decimal_places': 2, 'effective_from': '2026-01-01', 'status': 'active', 'version': 1}];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) {
         throw const FormatException('Invalid employment profile item.');
@@ -723,6 +724,7 @@ class ShiftTransactionApiClient {
     required String paymentFrequency,
     required String currencyCode,
     required String baseAmount,
+    String? payName,
     required String effectiveFrom,
     String? effectiveTo,
     required String idempotencyKey,
@@ -733,6 +735,25 @@ class ShiftTransactionApiClient {
         'idempotencyKey',
         'Must contain 1–128 characters.',
       );
+    }
+    if (_baseUri == null) {
+      final profile = <String, dynamic>{
+        'id': 'local-${_localEmploymentProfiles.length + 1}',
+        'pay_name': (payName == null || payName.trim().isEmpty) ? 'เงินเวร' : payName.trim(),
+        'employee_id': employeeId,
+        'organization_id': organizationId ?? 'local',
+        'employment_type': employmentTerm,
+        'compensation_basis': compensationBasis,
+        'shift_pay_rule_classification': shiftPayRuleClassification ?? (compensationBasis == 'monthly_salary' ? 'salaried' : 'dailyPaid'),
+        'payment_frequency': paymentFrequency,
+        'currency_code': currencyCode,
+        'base_amount': baseAmount,
+        'effective_from': effectiveFrom,
+        'status': 'active',
+        'version': 1,
+      };
+      _localEmploymentProfiles.insert(0, profile);
+      return Map<String, dynamic>.unmodifiable(profile);
     }
     final json = await _post(
       'api/v1/shift-pay/employment-profiles',

@@ -36,6 +36,7 @@ class _ShiftPayEmploymentProfileCardState
   final _formKey = GlobalKey<FormState>();
   final _employeeIdController = TextEditingController();
   final _amountController = TextEditingController();
+  final _payNameController = TextEditingController();
   String? _selectedEmployeeId;
   bool _organizationScope = false;
   String? _organizationId;
@@ -106,6 +107,7 @@ class _ShiftPayEmploymentProfileCardState
   void dispose() {
     _employeeIdController.dispose();
     _amountController.dispose();
+    _payNameController.dispose();
     super.dispose();
   }
 
@@ -249,6 +251,7 @@ class _ShiftPayEmploymentProfileCardState
         _ruleClassification,
         _frequency,
         _currency,
+        _payNameController.text.trim(),
         _amountController.text.trim(),
         effectiveFrom,
       ].map((value) => '${value.toString().length}:$value').join();
@@ -268,6 +271,7 @@ class _ShiftPayEmploymentProfileCardState
         paymentFrequency: _frequency,
         currencyCode: _currency,
         baseAmount: _amountController.text.trim(),
+        payName: _payNameController.text.trim(),
         effectiveFrom: effectiveFrom,
         idempotencyKey: _pendingIdempotencyKey!,
       );
@@ -276,6 +280,7 @@ class _ShiftPayEmploymentProfileCardState
       await _loadProfiles();
       if (!mounted) return;
       _amountController.clear();
+      _payNameController.clear();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('บันทึกเงื่อนไขค่าตอบแทนแล้ว')),
       );
@@ -619,7 +624,7 @@ class _ShiftPayEmploymentProfileCardState
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.history),
                   title: Text(
-                    '${profile['employee_id']} • '
+                    '${profile['pay_name'] ?? 'เงินเวร'} • ${profile['employee_id']} • '
                     '${_bases[profile['compensation_basis']] ?? profile['compensation_basis']}',
                   ),
                   subtitle: Text(
