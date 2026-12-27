@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:http/http.dart' as http;
 
@@ -237,7 +238,25 @@ class ShiftTransactionApiException implements Exception {
 /// Calendar provider writes remain behind the preview-and-confirm workflow.
 class ShiftTransactionApiClient {
   static final _localEmploymentProfiles = <Map<String, dynamic>>[];
-  static void deleteLocalEmploymentProfile(String id) => _localEmploymentProfiles.removeWhere((p) => p['id'] == id);
+  static Future<void> deleteLocalEmploymentProfile(String id) async { _localEmploymentProfiles.removeWhere((p) => p['id'] == id); await _persistLocalEmploymentProfiles(); }
+  static bool _localEmploymentProfilesLoaded = false;
+  static Future<void> _loadLocalEmploymentProfiles() async {
+    if (_localEmploymentProfilesLoaded) return;
+    _localEmploymentProfilesLoaded = true;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('shift_pay_employment_profiles_v1');
+    if (raw == null || raw.isEmpty) return;
+    final decoded = jsonDecode(raw);
+    if (decoded is List) {
+      _localEmploymentProfiles
+        ..clear()
+        ..addAll(decoded.whereType<Map>().map((e) => e.map((k, v) => MapEntry(k.toString(), v))));
+    }
+  }
+  static Future<void> _persistLocalEmploymentProfiles() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('shift_pay_employment_profiles_v1', jsonEncode(_localEmploymentProfiles));
+  }
   ShiftTransactionApiClient({
     required String baseUrl,
     required this.idTokenProvider,
@@ -679,7 +698,7 @@ class ShiftTransactionApiClient {
     );
     final data = json['data'];
     if (data is! List) return const [];
-    if (data.isEmpty) return <Map<String, dynamic>>[..._localEmploymentProfiles, <String, dynamic>{'id': 'local-profile', 'profile_id': 'local-profile', 'employee_id': 'local', 'organization_id': 'local', 'employment_type': 'full_time', 'compensation_basis': 'monthly', 'base_amount': 0, 'base_rate': 0, 'currency_code': 'THB', 'decimal_places': 2, 'effective_from': '2026-01-01', 'status': 'active', 'version': 1}];
+    if (data.isEmpty) { await _loadLocalEmploymentProfiles(); return List<Map<String, dynamic>>.unmodifiable(_localEmploymentProfiles); }
     return List.unmodifiable(data.map((item) {
       if (item is! Map) {
         throw const FormatException('Invalid employment profile item.');
@@ -754,6 +773,7 @@ class ShiftTransactionApiClient {
         'version': 1,
       };
       _localEmploymentProfiles.insert(0, profile);
+      await _persistLocalEmploymentProfiles();
       return Map<String, dynamic>.unmodifiable(profile);
     }
     final json = await _post(

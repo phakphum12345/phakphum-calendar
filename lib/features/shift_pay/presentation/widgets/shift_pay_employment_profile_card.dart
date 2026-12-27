@@ -650,7 +650,7 @@ class _ShiftPayEmploymentProfileCardState
                           tooltip: 'ลบรายการนี้',
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () async {
-                            ShiftTransactionApiClient.deleteLocalEmploymentProfile(profile['id'].toString());
+                            await ShiftTransactionApiClient.deleteLocalEmploymentProfile(profile['id'].toString());
                             await _loadProfiles();
                           },
                         ),
