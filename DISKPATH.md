@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1389`
+- Tracked files: `1391`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -826,6 +826,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/schedule/data/canonical_schedule_backup_service.dart` | 12392 | `ce6f964e0f171f9ff5ccec91bb1f9d13c361298a9994608333c9caf291b036fd` |
 | `lib/features/schedule/data/imported_schedule_adapter.dart` | 5394 | `f515069c39ca72e74457ed0bc229e243931b4cb609029c806d5168dfd5ecb12a` |
 | `lib/features/schedule/data/legacy_schedule_adapter.dart` | 8265 | `f1c343dd886d9d5ece481b3ac483e95ed744dc299b40e9a2738140064a02d501` |
+| `lib/features/schedule/data/personal_workspace_backup_codec.dart` | 7285 | `c6f3afb0ac39acadfcac494da3cfc929574adae6d325f0cc525dc6f82d163651` |
 | `lib/features/schedule/data/schedule_json_codec.dart` | 14377 | `eecf91c899a2cbc3970a4ba8653646ef473f0bd8990840ba021bf1a859969f09` |
 | `lib/features/schedule/data/schedule_service.dart` | 7509 | `eab96a2538bc3f5d0ad27ca243df7a64f999fd0bb3592f6273102f91f5e830e6` |
 | `lib/features/schedule/data/schedule_workspace_backup_artifact.dart` | 11855 | `14355d82ad587af579cf1464ebcb074daa0caac4f722671466c30acad0104044` |
@@ -1266,6 +1267,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/pdf_roster_import_page_test.dart` | 15698 | `76bd3313e774fb04f09e5fdfc30860fa284131adb5a5c1a99d7e92eb29de60e5` |
 | `test/pdf_roster_page_rasterizer_test.dart` | 3760 | `45bb177948726232f9b110e964372f319d92f76af0d9fe3add38cfe6889ee29f` |
 | `test/pdf_roster_text_layer_extractor_test.dart` | 3282 | `2cd6993ac0bb6603d8c5f4d49d3db0b53ef4161806c3e8c2b49f6a68d2334d34` |
+| `test/personal_workspace_backup_codec_test.dart` | 3425 | `dc32cf070dd47f55065d87adb2a14a7f24fe552fc353ab8adfe98a661d6c927b` |
 | `test/plugin_registry_test.dart` | 1487 | `02d16914879b047c97f0d1c0d9929cc4ae4a3551ab3fde79d6361b8ff0853f29` |
 | `test/radiology_roster_structure_test.dart` | 4209 | `e526b10d9c6039756439032c4062739886780b735aeea99beff9e04119e1d843` |
 | `test/research_os_calendar_bridge_contract_test.dart` | 1320 | `5096b1ac7c532d9722e364a71a10caf9c3e0f00a2d8b2d3bea027a9dda88f284` |
