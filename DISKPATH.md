@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1388`
+- Tracked files: `1389`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -1115,7 +1115,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/app_controller_runtime_gate_test.dart` | 5144 | `86e966c070173e5db162f0557688f7f5500d46ba4e557208be49fe21828f8218` |
 | `test/app_controller_schedule_context_race_test.dart` | 16259 | `12e4324dbd34e5f0f87d48ff57e4a4a6ce4818a190fe587f738eb1998f0033b6` |
 | `test/app_controller_shift_transaction_projection_test.dart` | 4243 | `aac9ca2c9bbb65d6054237aad9e83fee2c6ff99b615458d1dde686b3a19fc3ab` |
-| `test/app_dependencies_test.dart` | 44086 | `7f2a5d100c263d20bec2e18f4a1f2ea3a8ec0f34dd0f8e0e0d9ad56569d1921b` |
+| `test/app_dependencies_test.dart` | 45168 | `de13a395cd33398d541b966ade1448ffac6d2e4a536b6fc95ece1dc341211624` |
 | `test/app_edition_test.dart` | 722 | `62761aa843e001483ca7466764e0f6ba4efb1ae9ea1eaac7f9a28b72e0140878` |
 | `test/app_shell_navigation_test.dart` | 2088 | `20031245264c9e1e7094bc1f89c12bd11700dd9b672eabd237e12a1be7dd0aaa` |
 | `test/app_shell_navigation_view_test.dart` | 2250 | `462136f6fd08aa7c38309a2d274e6c6c867129ec42e21df2af65cf68a11dadc6` |
@@ -1147,6 +1147,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/employee_match_resolver_test.dart` | 6681 | `640e2384238ed53505e5260e7fe3e91c4a57cc476f5a01f324b8c9f1c76fa51f` |
 | `test/employee_repository_test.dart` | 6341 | `61e28ad8f3af77195a19a1f425e4056532e1b6f24a6f2de3e1ead06c00f69400` |
 | `test/empty_roster_sync_diagnostic_test.dart` | 1932 | `fc039ac95dcc56811b4eeb4c4128b0962fe88a68865c88964ff24c497b74bcea` |
+| `test/excel_import_controller_picker_test.dart` | 2281 | `43bd698522383379696fe272fb49c6866e59bf39f998cf305d50b6e7aa69acb4` |
 | `test/excel_import_controller_test.dart` | 6604 | `4c5a51d797846ed989bbe5d3f5dee3dbf426db77dfbdae905356257f406c2d36` |
 | `test/excel_preview_table_test.dart` | 2584 | `784f34f60f3d54d29b645128ed9f6c5ba8c9fa6c870f5f532a0c0137c91b9b82` |
 | `test/excel_reader_service_test.dart` | 44844 | `6f113d6675fd9db459eaa5a6604a8eb7484a04508f8c15d512dbb15e800b71f0` |

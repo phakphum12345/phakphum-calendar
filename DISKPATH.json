@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1388,
+  "file_count": 1389,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -5438,8 +5438,8 @@
     },
     {
       "path": "test/app_dependencies_test.dart",
-      "size": 44086,
-      "sha256": "7f2a5d100c263d20bec2e18f4a1f2ea3a8ec0f34dd0f8e0e0d9ad56569d1921b"
+      "size": 45168,
+      "sha256": "de13a395cd33398d541b966ade1448ffac6d2e4a536b6fc95ece1dc341211624"
     },
     {
       "path": "test/app_edition_test.dart",
@@ -5595,6 +5595,11 @@
       "path": "test/empty_roster_sync_diagnostic_test.dart",
       "size": 1932,
       "sha256": "fc039ac95dcc56811b4eeb4c4128b0962fe88a68865c88964ff24c497b74bcea"
+    },
+    {
+      "path": "test/excel_import_controller_picker_test.dart",
+      "size": 2281,
+      "sha256": "43bd698522383379696fe272fb49c6866e59bf39f998cf305d50b6e7aa69acb4"
     },
     {
       "path": "test/excel_import_controller_test.dart",
