@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/core/result/result.dart';
 import 'package:phakphum_calendar/domain/entities/department.dart';
@@ -167,6 +168,77 @@ void main() {
       } finally {
         semantics.dispose();
       }
+    },
+  );
+
+  testWidgets(
+    'review page is reachable by keyboard traversal',
+    (tester) async {
+      const sourceFingerprint = 'sha256:ri04-keyboard';
+      final report = MonthlyRosterParseReport(
+        sections: [
+          MonthlyRosterSection(
+            title: 'Keyboard roster',
+            headerRowIndex: 0,
+            assignments: const [],
+            dateColumns: const [],
+            rosterRows: const [],
+          ),
+        ],
+        warnings: const [],
+        sourceSheetCount: 1,
+        sourceFingerprint: sourceFingerprint,
+      );
+      final session = const GridRosterReviewSessionBuilder().build(
+        report: report,
+        employees: const [],
+        shiftTemplates: const [],
+        sourceFingerprint: sourceFingerprint,
+        targetScheduleId: 'schedule-ri04-keyboard',
+        targetScheduleRevision: 'absent:schedule-ri04-keyboard',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GridRosterReviewPage(
+            workflow: GridRosterImportWorkflow(
+              scheduleRepository: _UnusedScheduleRepository(),
+              journal: GridRosterBundleJournal(store: _MemoryStore()),
+            ),
+            sourceLabel: 'Keyboard roster',
+            contextSnapshot: GridRosterImportReviewContext(
+              session: session,
+              targetSchedule: Schedule(
+                id: 'schedule-ri04-keyboard',
+                name: 'Keyboard roster',
+              ),
+              targetExisted: false,
+            ),
+            employees: const [],
+            shiftTemplates: const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final focusedNodes = <FocusNode>{};
+      var reachedTextField = false;
+      for (var i = 0; i < 40; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final node = FocusManager.instance.primaryFocus;
+        if (node == null) continue;
+        focusedNodes.add(node);
+        final context = node.context;
+        if (context != null &&
+            context.findAncestorWidgetOfExactType<EditableText>() != null) {
+          reachedTextField = true;
+        }
+      }
+      expect(focusedNodes.length, greaterThan(2),
+          reason: 'Tab must move through multiple review controls');
+      expect(reachedTextField, isTrue,
+          reason: 'Reviewer identity field must be keyboard reachable');
+      expect(tester.takeException(), isNull);
     },
   );
 
