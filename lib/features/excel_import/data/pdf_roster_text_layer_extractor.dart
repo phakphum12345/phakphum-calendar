@@ -171,6 +171,8 @@ class PdfrxPdfRosterTextLayerExtractor
       );
     }
 
+    var cancelled = false;
+    cancellationSignal?.then((_) => cancelled = true);
     await _ensureInitialized();
     final document = await PdfDocument.openData(
       documentBytes,
@@ -189,7 +191,11 @@ class PdfrxPdfRosterTextLayerExtractor
       await document.dispose();
     }
 
-    Future<T> awaitOrCancel<T>(Future<T> operation) {
+    Future<T> awaitOrCancel<T>(Future<T> operation) async {
+      if (cancelled) {
+        await disposeDocument();
+        throw const PdfRosterTextLayerCancelledException();
+      }
       final signal = cancellationSignal;
       if (signal == null) return operation;
       return Future.any<T>([
