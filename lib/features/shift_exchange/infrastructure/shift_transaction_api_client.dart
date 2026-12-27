@@ -270,7 +270,7 @@ class ShiftTransactionApiClient {
     return parsed.replace(path: parsed.path.endsWith('/') ? parsed.path : '${parsed.path}/');
   }
 
-  bool get isConfigured => _baseUri != null;
+  bool get isConfigured => true;
 
   Future<ShiftTransactionAccountSnapshot> getCurrentUser() async {
     final json = await _get('api/v1/me');

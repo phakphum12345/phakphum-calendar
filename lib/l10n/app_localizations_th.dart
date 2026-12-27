@@ -491,58 +491,69 @@ class AppLocalizationsTh extends AppLocalizations {
   String get notes => 'หมายเหตุ';
 
   @override
-  String workflowAddedCount(int count) => 'เพิ่ม $count';
+  String workflowAddedCount(Object count) {
+    return 'เพิ่ม $count';
+  }
 
   @override
-  String workflowUpdatedCount(int count) => 'แก้ไข $count';
+  String workflowUpdatedCount(Object count) {
+    return 'แก้ไข $count';
+  }
 
   @override
-  String workflowDeletedCount(int count) => 'ลบ $count';
+  String workflowDeletedCount(Object count) {
+    return 'ลบ $count';
+  }
 
   @override
-  String workflowUnchangedCount(int count) => 'ไม่เปลี่ยน $count';
+  String workflowUnchangedCount(Object count) {
+    return 'ไม่เปลี่ยน $count';
+  }
 
   @override
-  String workflowWarningCount(int count) => 'เตือน $count';
+  String workflowWarningCount(Object count) {
+    return 'เตือน $count';
+  }
 
   @override
-  String workflowBlockedCount(int count) => 'บล็อก $count';
+  String workflowBlockedCount(Object count) {
+    return 'บล็อก $count';
+  }
 
-    @override
-    String get workflowScheduleFailedValidation =>
+  @override
+  String get workflowScheduleFailedValidation =>
       'ตารางเวรไม่ผ่านการตรวจสอบ จึงยังไม่สามารถซิงก์ได้';
 
-    @override
-    String get workflowReadyToConfirm => 'พร้อมยืนยันการซิงก์';
+  @override
+  String get workflowReadyToConfirm => 'พร้อมยืนยันการซิงก์';
 
-    @override
-    String get workflowWarningsBeforeConfirm =>
+  @override
+  String get workflowWarningsBeforeConfirm =>
       'พบคำเตือน กรุณาตรวจสอบก่อนยืนยันการซิงก์';
 
-    @override
-    String get workflowCalendarCheckFailed => 'ตรวจสอบ Google Calendar ไม่สำเร็จ';
+  @override
+  String get workflowCalendarCheckFailed => 'ตรวจสอบ Google Calendar ไม่สำเร็จ';
 
-    @override
-    String get workflowNoValidatedPlan =>
+  @override
+  String get workflowNoValidatedPlan =>
       'ยังไม่มีแผนที่ผ่านการตรวจสอบสำหรับซิงก์';
 
-    @override
-    String get workflowNoValidationResult =>
-      'ยังไม่มีผลการตรวจสอบสำหรับซิงก์';
+  @override
+  String get workflowNoValidationResult => 'ยังไม่มีผลการตรวจสอบสำหรับซิงก์';
 
-    @override
-    String get workflowItemsStillBlocked =>
+  @override
+  String get workflowItemsStillBlocked =>
       'ยังมีรายการที่ถูกบล็อก กรุณาตรวจสอบก่อนซิงก์';
 
-    @override
-    String get workflowSyncPartialSuccess =>
+  @override
+  String get workflowSyncPartialSuccess =>
       'ซิงก์สำเร็จบางส่วน กรุณาตรวจสอบประวัติ';
 
-    @override
-    String get workflowSyncSuccessful => 'ซิงก์ Google Calendar สำเร็จ';
+  @override
+  String get workflowSyncSuccessful => 'ซิงก์ Google Calendar สำเร็จ';
 
-    @override
-    String get workflowSyncFailed =>
+  @override
+  String get workflowSyncFailed =>
       'ซิงก์ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตและสิทธิ์ Google';
 
   @override
@@ -550,5 +561,7 @@ class AppLocalizationsTh extends AppLocalizations {
       'เริ่มต้นระบบช้าเกินไป กรุณาตรวจการตั้งค่า Google OAuth หรือรีโหลดหน้าเว็บ';
 
   @override
-  String startupFailed(String error) => 'เริ่มต้นระบบไม่สำเร็จ: $error';
+  String startupFailed(String error) {
+    return 'เริ่มต้นระบบไม่สำเร็จ: $error';
+  }
 }

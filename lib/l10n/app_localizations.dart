@@ -479,13 +479,13 @@ abstract class AppLocalizations {
   /// No description provided for @ownedGoogleSheetsOnly.
   ///
   /// In en, this message translates to:
-  /// **'Only spreadsheets owned by the signed-in Google account are shown.'**
+  /// **'Only Google Sheets the signed-in account can access are shown.'**
   String get ownedGoogleSheetsOnly;
 
   /// No description provided for @noOwnedGoogleSheets.
   ///
   /// In en, this message translates to:
-  /// **'No Google Sheets owned by this account were found.'**
+  /// **'No accessible Google Sheets were found for this account.'**
   String get noOwnedGoogleSheets;
 
   /// No description provided for @columnMapping.
@@ -1028,40 +1028,112 @@ abstract class AppLocalizations {
   /// **'Notes'**
   String get notes;
 
-  String workflowAddedCount(int count);
+  /// No description provided for @workflowAddedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {count}'**
+  String workflowAddedCount(Object count);
 
-  String workflowUpdatedCount(int count);
+  /// No description provided for @workflowUpdatedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {count}'**
+  String workflowUpdatedCount(Object count);
 
-  String workflowDeletedCount(int count);
+  /// No description provided for @workflowDeletedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {count}'**
+  String workflowDeletedCount(Object count);
 
-  String workflowUnchangedCount(int count);
+  /// No description provided for @workflowUnchangedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unchanged {count}'**
+  String workflowUnchangedCount(Object count);
 
-  String workflowWarningCount(int count);
+  /// No description provided for @workflowWarningCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings {count}'**
+  String workflowWarningCount(Object count);
 
-  String workflowBlockedCount(int count);
+  /// No description provided for @workflowBlockedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked {count}'**
+  String workflowBlockedCount(Object count);
 
+  /// No description provided for @workflowScheduleFailedValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule failed validation, cannot sync'**
   String get workflowScheduleFailedValidation;
 
+  /// No description provided for @workflowReadyToConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to confirm sync'**
   String get workflowReadyToConfirm;
 
+  /// No description provided for @workflowWarningsBeforeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings found, please review before confirming sync'**
   String get workflowWarningsBeforeConfirm;
 
+  /// No description provided for @workflowCalendarCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Calendar check failed'**
   String get workflowCalendarCheckFailed;
 
+  /// No description provided for @workflowNoValidatedPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'No validated plan available for sync'**
   String get workflowNoValidatedPlan;
 
+  /// No description provided for @workflowNoValidationResult.
+  ///
+  /// In en, this message translates to:
+  /// **'No validation result available for sync'**
   String get workflowNoValidationResult;
 
+  /// No description provided for @workflowItemsStillBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Items still blocked, please review before sync'**
   String get workflowItemsStillBlocked;
 
+  /// No description provided for @workflowSyncPartialSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial sync success, please check history'**
   String get workflowSyncPartialSuccess;
 
+  /// No description provided for @workflowSyncSuccessful.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Calendar sync successful'**
   String get workflowSyncSuccessful;
 
+  /// No description provided for @workflowSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed, check internet and Google permissions'**
   String get workflowSyncFailed;
 
+  /// No description provided for @startupTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Startup took too long. Check Google OAuth settings or reload the page.'**
   String get startupTimeout;
 
+  /// No description provided for @startupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Startup failed: {error}'**
   String startupFailed(String error);
 }
 
