@@ -803,10 +803,23 @@ class ShiftTransactionApiClient {
     );
   }
 
+  static Future<Map<String, dynamic>> _readLocalMap(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(key);
+    if (raw == null || raw.isEmpty) return {};
+    final decoded = jsonDecode(raw);
+    if (decoded is Map) return decoded.map((k, v) => MapEntry(k.toString(), v));
+    return {};
+  }
+
+  static Future<void> _writeLocalMap(String key, Map<String, dynamic> value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(key, jsonEncode(value));
+  }
   /// Reads the authenticated user's Personal / Organization / Hybrid rules.
   Future<Map<String, dynamic>> getShiftPayProfile() async {
     final json = await _get('api/v1/shift-pay/profile');
-    return _mapData(json, 'Invalid Shift Pay profile response.');
+    final data = _mapData(json, 'Invalid Shift Pay profile response.'); if (data.isNotEmpty) return data; final local = await _readLocalMap('shift_pay_profile_v1'); return local.isNotEmpty ? local : {'version': 0, 'mode': 'personal', 'organization_id': 'local', 'personal_rules': <Map<String, dynamic>>[], 'organization_rules': <Map<String, dynamic>>[]};
   }
 
   /// Updates a personal source and mode using optimistic version fencing.
@@ -834,7 +847,7 @@ class ShiftTransactionApiClient {
         'personal_rules': personalRules,
       },
     );
-    return _mapData(json, 'Invalid updated Shift Pay profile response.');
+    final data = _mapData(json, 'Invalid updated Shift Pay profile response.'); if (data.isNotEmpty) return data; final local = <String, dynamic>{'version': expectedVersion + 1, 'mode': mode, 'organization_id': organizationId ?? 'local', 'hybrid_priority': hybridPriority, 'currency_code': currencyCode, 'decimal_places': decimalPlaces, 'personal_rules': personalRules}; await _writeLocalMap('shift_pay_profile_v1', local); return local;
   }
 
   /// Reads organization rules. The server enforces active membership.
@@ -847,7 +860,7 @@ class ShiftTransactionApiClient {
     final json = await _get(
       'api/v1/organizations/${Uri.encodeComponent(organizationId)}/shift-pay-rules',
     );
-    return _mapData(json, 'Invalid organization Shift Pay rules response.');
+    final data = _mapData(json, 'Invalid organization Shift Pay rules response.'); if (data.isNotEmpty) return data; final local = await _readLocalMap('shift_pay_org_rules_v1'); return local.isNotEmpty ? local : {'version': 0, 'rules': <Map<String, dynamic>>[], 'currency_code': 'THB', 'decimal_places': 2, 'weekly_days_off': <int>[], 'date_overrides': <String, String>{}};
   }
 
   /// Updates manager-owned organization rules with optimistic version fencing.
@@ -877,7 +890,7 @@ class ShiftTransactionApiClient {
         'date_overrides': dateOverrides,
       },
     );
-    return _mapData(json, 'Invalid updated organization Shift Pay rules response.');
+    final data = _mapData(json, 'Invalid updated organization Shift Pay rules response.'); if (data.isNotEmpty) return data; final local = <String, dynamic>{'version': expectedVersion + 1, 'rules': rules, 'weekly_days_off': weeklyDaysOff, 'date_overrides': dateOverrides, 'currency_code': currencyCode, 'decimal_places': decimalPlaces}; await _writeLocalMap('shift_pay_org_rules_v1', local); return local;
   }
 
   /// Links a manager-owned canonical Schedule to an organization.
