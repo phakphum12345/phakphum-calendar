@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1389,
+  "file_count": 1391,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -3992,6 +3992,11 @@
       "sha256": "f1c343dd886d9d5ece481b3ac483e95ed744dc299b40e9a2738140064a02d501"
     },
     {
+      "path": "lib/features/schedule/data/personal_workspace_backup_codec.dart",
+      "size": 7285,
+      "sha256": "c6f3afb0ac39acadfcac494da3cfc929574adae6d325f0cc525dc6f82d163651"
+    },
+    {
       "path": "lib/features/schedule/data/schedule_json_codec.dart",
       "size": 14377,
       "sha256": "eecf91c899a2cbc3970a4ba8653646ef473f0bd8990840ba021bf1a859969f09"
@@ -6190,6 +6195,11 @@
       "path": "test/pdf_roster_text_layer_extractor_test.dart",
       "size": 3282,
       "sha256": "2cd6993ac0bb6603d8c5f4d49d3db0b53ef4161806c3e8c2b49f6a68d2334d34"
+    },
+    {
+      "path": "test/personal_workspace_backup_codec_test.dart",
+      "size": 3425,
+      "sha256": "dc32cf070dd47f55065d87adb2a14a7f24fe552fc353ab8adfe98a661d6c927b"
     },
     {
       "path": "test/plugin_registry_test.dart",
