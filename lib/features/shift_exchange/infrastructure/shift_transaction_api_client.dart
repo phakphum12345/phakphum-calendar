@@ -237,26 +237,6 @@ class ShiftTransactionApiException implements Exception {
 ///
 /// Calendar provider writes remain behind the preview-and-confirm workflow.
 class ShiftTransactionApiClient {
-  static final _localEmploymentProfiles = <Map<String, dynamic>>[];
-  static Future<void> deleteLocalEmploymentProfile(String id) async { _localEmploymentProfiles.removeWhere((p) => p['id'] == id); await _persistLocalEmploymentProfiles(); }
-  static bool _localEmploymentProfilesLoaded = false;
-  static Future<void> _loadLocalEmploymentProfiles() async {
-    if (_localEmploymentProfilesLoaded) return;
-    _localEmploymentProfilesLoaded = true;
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('shift_pay_employment_profiles_v1');
-    if (raw == null || raw.isEmpty) return;
-    final decoded = jsonDecode(raw);
-    if (decoded is List) {
-      _localEmploymentProfiles
-        ..clear()
-        ..addAll(decoded.whereType<Map>().map((e) => e.map((k, v) => MapEntry(k.toString(), v))));
-    }
-  }
-  static Future<void> _persistLocalEmploymentProfiles() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('shift_pay_employment_profiles_v1', jsonEncode(_localEmploymentProfiles));
-  }
   ShiftTransactionApiClient({
     required String baseUrl,
     required this.idTokenProvider,
@@ -788,30 +768,14 @@ class ShiftTransactionApiClient {
         'Must contain 1–128 characters.',
       );
     }
-    if (_baseUri == null) {
-      final profile = <String, dynamic>{
-        'id': 'local-${_localEmploymentProfiles.length + 1}',
-        'pay_name': (payName == null || payName.trim().isEmpty) ? 'เงินเวร' : payName.trim(),
-        'employee_id': employeeId,
-        'organization_id': organizationId ?? 'local',
-        'employment_type': employmentTerm,
-        'compensation_basis': compensationBasis,
-        'shift_pay_rule_classification': shiftPayRuleClassification ?? (compensationBasis == 'monthly_salary' ? 'salaried' : 'dailyPaid'),
-        'payment_frequency': paymentFrequency,
-        'currency_code': currencyCode,
-        'base_amount': baseAmount,
-        'effective_from': effectiveFrom,
-        'status': 'active',
-        'version': 1,
-      };
-      _localEmploymentProfiles.insert(0, profile);
-      await _persistLocalEmploymentProfiles();
-      return Map<String, dynamic>.unmodifiable(profile);
-    }
+    final normalizedPayName = payName?.trim();
     final json = await _post(
       'api/v1/shift-pay/employment-profiles',
       body: {
         'organization_id': ?organizationId,
+        'pay_name': ?(normalizedPayName == null || normalizedPayName.isEmpty
+            ? null
+            : normalizedPayName),
         'employee_id': employeeId,
         'employment_relationship': employmentRelationship,
         'employment_term': employmentTerm,
