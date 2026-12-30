@@ -405,7 +405,7 @@ void main() {
     client.close();
   });
 
-  test('rejects a malformed current account response instead of inventing a local account', () async {
+  test('rejects malformed current account responses', () async {
     final client = ShiftTransactionApiClient(
       baseUrl: 'https://calendar.example.test',
       idTokenProvider: () async => 'google-id-token',
