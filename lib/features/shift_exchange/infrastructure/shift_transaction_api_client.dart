@@ -279,7 +279,7 @@ class ShiftTransactionApiClient {
     }
     final json = await _get('api/v1/me');
     final data = json['data'];
-    if (data is! Map) return const ShiftTransactionAccountSnapshot(id: 'local', name: 'ใช้งานในเครื่อง');
+    if (data is! Map) throw const FormatException('Invalid current user response.');
     return ShiftTransactionAccountSnapshot.fromJson(
       data.map((key, value) => MapEntry(key.toString(), value)),
     );
@@ -291,7 +291,8 @@ class ShiftTransactionApiClient {
     }
     final json = await _get('api/v1/organizations');
     final data = json['data'];
-    if (data is! List || data.isEmpty) return const [ShiftTransactionOrganizationSnapshot(id: 'local', name: 'หน่วยงานในเครื่อง', slug: 'local', employeeId: 'local', role: 'owner')];
+    if (data is! List) throw const FormatException('Invalid organization list response.');
+    if (data.isEmpty) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) throw const FormatException('Invalid organization item.');
       return ShiftTransactionOrganizationSnapshot.fromJson(
