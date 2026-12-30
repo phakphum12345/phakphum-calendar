@@ -98,11 +98,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(requests, hasLength(2));
-    expect(requests.single.method, 'GET');
-    expect(requests.single.url.path, '/api/v1/shift-pay/employment-profiles');
+    expect(requests.every((request) => request.method == 'GET'), isTrue);
     expect(
-      requests.single.headers['Authorization'],
-      'Bearer google-id-token',
+      requests.every(
+        (request) =>
+            request.url.path == '/api/v1/shift-pay/employment-profiles',
+      ),
+      isTrue,
+    );
+    expect(
+      requests.every(
+        (request) =>
+            request.headers['Authorization'] == 'Bearer google-id-token',
+      ),
+      isTrue,
     );
     expect(find.text('เงื่อนไขการจ้างและเงินเวร'), findsOneWidget);
     expect(find.text('ประวัติเงื่อนไขค่าตอบแทน'), findsOneWidget);
