@@ -392,6 +392,32 @@ void main() {
     client.close();
   });
 
+  test('returns no organizations when the server scope is empty', () async {
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient(
+        (request) async => http.Response(jsonEncode({'data': []}), 200),
+      ),
+    );
+
+    expect(await client.listOrganizations(), isEmpty);
+    client.close();
+  });
+
+  test('rejects a malformed current account response instead of inventing a local account', () async {
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient(
+        (request) async => http.Response(jsonEncode({'data': []}), 200),
+      ),
+    );
+
+    await expectLater(client.getCurrentUser(), throwsFormatException);
+    client.close();
+  });
+
   test('rejects an empty organization ID before making a request', () async {
     var requestCount = 0;
     final client = ShiftTransactionApiClient(
