@@ -465,7 +465,10 @@ void main() {
     await tester.scrollUntilVisible(
       monthlySheetCard,
       240,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.ancestor(
+        of: monthlySheetCard,
+        matching: find.byType(Scrollable),
+      ).first,
     );
     expect(monthlySheetCard, findsOneWidget);
     expect(find.textContaining('Passkey'), findsNothing);
