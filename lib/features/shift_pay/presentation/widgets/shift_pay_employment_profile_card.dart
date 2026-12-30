@@ -303,6 +303,18 @@ class _ShiftPayEmploymentProfileCardState
       '${date.day.toString().padLeft(2, '0')}/'
       '${date.month.toString().padLeft(2, '0')}/${date.year}';
 
+  String _profileTitle(Map<String, dynamic> profile) {
+    final payName = profile['pay_name']?.toString().trim() ?? '';
+    final employeeId = profile['employee_id']?.toString() ?? '';
+    final basis = _bases[profile['compensation_basis']] ??
+        profile['compensation_basis']?.toString() ??
+        '';
+    final details = [employeeId, basis]
+        .where((value) => value.isNotEmpty)
+        .join(' • ');
+    return payName.isEmpty ? details : '$payName • $details';
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!widget.apiClient.isConfigured) {
@@ -632,10 +644,7 @@ class _ShiftPayEmploymentProfileCardState
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.history),
-                  title: Text(
-                    '${profile['pay_name'] ?? 'เงินเวร'} • ${profile['employee_id']} • '
-                    '${_bases[profile['compensation_basis']] ?? profile['compensation_basis']}',
-                  ),
+                  title: Text(_profileTitle(profile)),
                   subtitle: Text(
                     '${profile['base_amount']} ${profile['currency_code']}'
                     ' • ${_ruleClassifications[profile['shift_pay_rule_classification']] ?? profile['shift_pay_rule_classification']}'
