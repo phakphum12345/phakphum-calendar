@@ -81,6 +81,11 @@ void main() {
       }),
     );
 
+    final loadedProfiles = await api.listEmploymentProfiles();
+    expect(loadedProfiles, hasLength(2));
+    expect(loadedProfiles.first['pay_name'], 'เวรดึก');
+    expect(loadedProfiles.first['employee_id'], 'EMP-1');
+
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -92,7 +97,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(requests, hasLength(1));
+    expect(requests, hasLength(2));
     expect(requests.single.method, 'GET');
     expect(requests.single.url.path, '/api/v1/shift-pay/employment-profiles');
     expect(
@@ -101,7 +106,20 @@ void main() {
     );
     expect(find.text('เงื่อนไขการจ้างและเงินเวร'), findsOneWidget);
     expect(find.text('ประวัติเงื่อนไขค่าตอบแทน'), findsOneWidget);
-    expect(find.text('เวรดึก • EMP-1 • รายเวร'), findsOneWidget);
+    final renderedHistory = tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byType(ShiftPayEmploymentProfileCard),
+            matching: find.byType(Text),
+          ),
+        )
+        .map((widget) => widget.data ?? widget.textSpan?.toPlainText() ?? '')
+        .toList();
+    expect(
+      find.text('เวรดึก • EMP-1 • รายเวร'),
+      findsOneWidget,
+      reason: 'Rendered employment profile text: $renderedHistory',
+    );
     expect(find.text('EMP-2 • รายเวร'), findsOneWidget);
     expect(find.textContaining('เงินเวร •'), findsNothing);
     expect(find.textContaining('1500.0000 THB'), findsOneWidget);
