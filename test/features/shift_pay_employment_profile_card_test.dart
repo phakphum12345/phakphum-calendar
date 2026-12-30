@@ -205,6 +205,7 @@ void main() {
     expect(post.headers['Authorization'], 'Bearer google-id-token');
     expect(payload['organization_id'], 'org-1');
     expect(payload['employee_id'], 'E001');
+    expect(payload['pay_name'], 'เวรดึก');
     expect(payload['base_amount'], '1200');
     expect(requests.where((request) =>
         request.url.path == '/api/v1/organizations/org-1/members'), isNotEmpty);
@@ -274,6 +275,7 @@ void main() {
     expect(post.headers['Authorization'], 'Bearer google-id-token');
     expect(post.headers['Idempotency-Key'], startsWith('employment-profile-'));
     expect(payload['employee_id'], 'EMP-77');
+    expect(payload['pay_name'], 'เวรดึก');
     expect(payload['compensation_basis'], 'per_shift');
     expect(payload['shift_pay_rule_classification'], 'dailyPaid');
     expect(payload['payment_frequency'], 'monthly');
