@@ -724,6 +724,45 @@ void main() {
     client.close();
   });
 
+  test('does not create an employment profile when the shared API is unconfigured', () async {
+    var tokenRequests = 0;
+    var requestCount = 0;
+    final client = ShiftTransactionApiClient(
+      baseUrl: '',
+      idTokenProvider: () async {
+        tokenRequests++;
+        return 'google-id-token';
+      },
+      httpClient: MockClient((request) async {
+        requestCount++;
+        return http.Response('{}', 200);
+      }),
+    );
+
+    await expectLater(
+      client.createEmploymentProfile(
+        employeeId: 'EMP-2',
+        employmentRelationship: 'employee',
+        employmentTerm: 'permanent',
+        compensationBasis: 'per_shift',
+        paymentFrequency: 'monthly',
+        currencyCode: 'THB',
+        baseAmount: '900',
+        payName: 'เวรดึก',
+        effectiveFrom: '2026-11-29',
+        idempotencyKey: 'employment-profile-local-blocked',
+      ),
+      throwsA(
+        isA<ShiftTransactionApiException>()
+            .having((error) => error.statusCode, 'statusCode', 503)
+            .having((error) => error.code, 'code', 'backend_not_configured'),
+      ),
+    );
+    expect(tokenRequests, 0);
+    expect(requestCount, 0);
+    client.close();
+  });
+
   test('resolves the effective employment profile for an employee and date', () async {
     Uri? requestedUri;
     final client = ShiftTransactionApiClient(
