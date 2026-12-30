@@ -392,6 +392,32 @@ void main() {
     client.close();
   });
 
+  test('returns no organizations when the server scope is empty', () async {
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient(
+        (request) async => http.Response(jsonEncode({'data': []}), 200),
+      ),
+    );
+
+    expect(await client.listOrganizations(), isEmpty);
+    client.close();
+  });
+
+  test('rejects malformed current account responses', () async {
+    final client = ShiftTransactionApiClient(
+      baseUrl: 'https://calendar.example.test',
+      idTokenProvider: () async => 'google-id-token',
+      httpClient: MockClient(
+        (request) async => http.Response(jsonEncode({'data': []}), 200),
+      ),
+    );
+
+    await expectLater(client.getCurrentUser(), throwsFormatException);
+    client.close();
+  });
+
   test('rejects an empty organization ID before making a request', () async {
     var requestCount = 0;
     final client = ShiftTransactionApiClient(
@@ -699,6 +725,7 @@ void main() {
       paymentFrequency: 'per_milestone',
       currencyCode: 'THB',
       baseAmount: '250.00',
+      payName: 'เวรดึก',
       effectiveFrom: '2026-11-29',
       idempotencyKey: 'employment-profile-test-001',
     );
@@ -709,6 +736,7 @@ void main() {
     expect(captured!.headers['Idempotency-Key'], 'employment-profile-test-001');
     expect(jsonDecode(captured!.body), {
       'employee_id': 'EMP-2',
+      'pay_name': 'เวรดึก',
       'employment_relationship': 'independent_contractor',
       'employment_term': 'project',
       'compensation_basis': 'per_task',
@@ -719,6 +747,45 @@ void main() {
       'effective_from': '2026-11-29',
     });
     expect(result['version'], 2);
+    client.close();
+  });
+
+  test('does not create a profile when API is unconfigured', () async {
+    var tokenRequests = 0;
+    var requestCount = 0;
+    final client = ShiftTransactionApiClient(
+      baseUrl: '',
+      idTokenProvider: () async {
+        tokenRequests++;
+        return 'google-id-token';
+      },
+      httpClient: MockClient((request) async {
+        requestCount++;
+        return http.Response('{}', 200);
+      }),
+    );
+
+    await expectLater(
+      client.createEmploymentProfile(
+        employeeId: 'EMP-2',
+        employmentRelationship: 'employee',
+        employmentTerm: 'permanent',
+        compensationBasis: 'per_shift',
+        paymentFrequency: 'monthly',
+        currencyCode: 'THB',
+        baseAmount: '900',
+        payName: 'เวรดึก',
+        effectiveFrom: '2026-11-29',
+        idempotencyKey: 'employment-profile-local-blocked',
+      ),
+      throwsA(
+        isA<ShiftTransactionApiException>()
+            .having((error) => error.statusCode, 'statusCode', 503)
+            .having((error) => error.code, 'code', 'backend_not_configured'),
+      ),
+    );
+    expect(tokenRequests, 0);
+    expect(requestCount, 0);
     client.close();
   });
 

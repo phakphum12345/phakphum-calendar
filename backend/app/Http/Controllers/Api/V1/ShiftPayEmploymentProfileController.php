@@ -115,6 +115,7 @@ class ShiftPayEmploymentProfileController
         $validated = $request->validate([
             'organization_id' => ['nullable', 'uuid', 'exists:organizations,id'],
             'employee_id' => ['required', 'string', 'max:128'],
+            'pay_name' => ['nullable', 'string', 'max:128', 'regex:/\\S/'],
             'employment_relationship' => ['required', 'string', 'min:1', 'max:64', 'regex:/\S/'],
             'employment_term' => ['required', 'string', 'min:1', 'max:64', 'regex:/\S/'],
             'compensation_basis' => ['required', Rule::in(self::COMPENSATION_BASES)],
@@ -238,6 +239,7 @@ class ShiftPayEmploymentProfileController
                     'owner_user_id' => $organizationId === null ? $actorId : null,
                     'organization_id' => $organizationId,
                     'employee_id' => $validated['employee_id'],
+                    'pay_name' => isset($validated['pay_name']) ? trim($validated['pay_name']) : null,
                     'scope_key' => $scopeKey,
                     'employment_relationship' => trim($validated['employment_relationship']),
                     'employment_term' => trim($validated['employment_term']),
@@ -348,6 +350,7 @@ class ShiftPayEmploymentProfileController
             'id' => $profile->id,
             'organization_id' => $profile->organization_id,
             'employee_id' => $profile->employee_id,
+            'pay_name' => $profile->pay_name ?? null,
             'employment_relationship' => $profile->employment_relationship,
             'employment_term' => $profile->employment_term,
             'compensation_basis' => $profile->compensation_basis,

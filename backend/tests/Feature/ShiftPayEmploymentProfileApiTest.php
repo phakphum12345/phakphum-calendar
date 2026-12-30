@@ -34,6 +34,7 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
         ])->assertCreated()
             ->assertJsonPath('data.employment_relationship', 'independent_contractor')
             ->assertJsonPath('data.compensation_basis', 'per_shift')
+            ->assertJsonPath('data.pay_name', 'เวรดึก')
             ->assertJsonPath('data.shift_pay_rule_classification', 'dailyPaid')
             ->assertJsonPath('data.payment_frequency', 'monthly')
             ->assertJsonPath('data.version', 1);
@@ -42,6 +43,12 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
         $this->postJson('/api/v1/shift-pay/employment-profiles', $payload, $this->auth('owner-token') + [
             'Idempotency-Key' => 'personal-terms-001',
         ])->assertOk()->assertJsonPath('data.id', $profileId);
+
+        $renamed = $payload;
+        $renamed['pay_name'] = 'เวรเช้า';
+        $this->postJson('/api/v1/shift-pay/employment-profiles', $renamed, $this->auth('owner-token') + [
+            'Idempotency-Key' => 'personal-terms-001',
+        ])->assertConflict();
 
         $changed = $payload;
         $changed['base_amount'] = 950;
@@ -56,6 +63,7 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
         $this->getJson('/api/v1/shift-pay/employment-profiles?employee_id=EMP-OWNER', $this->auth('owner-token'))
             ->assertOk()->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.id', $next->json('data.id'));
+        $this->assertSame('เวรดึก', $this->getJson('/api/v1/shift-pay/employment-profiles?employee_id=EMP-OWNER', $this->auth('owner-token'))->json('data.0.pay_name'));
         $this->getJson('/api/v1/shift-pay/employment-profiles/'.$profileId, $this->auth('outsider-token'))
             ->assertNotFound();
 
@@ -64,7 +72,8 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
             $this->auth('owner-token'),
         )->assertOk()
             ->assertJsonPath('data.id', $next->json('data.id'))
-            ->assertJsonPath('data.version', 2);
+            ->assertJsonPath('data.version', 2)
+            ->assertJsonPath('data.pay_name', 'เวรดึก');
         $this->getJson(
             '/api/v1/shift-pay/employment-profiles/effective?employee_id=EMP-OWNER&date=2026-10-31',
             $this->auth('owner-token'),
@@ -96,7 +105,9 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
         $payload['employee_id'] = 'EMP-MEMBER';
         $created = $this->postJson('/api/v1/shift-pay/employment-profiles', $payload, $this->auth('owner-token') + [
             'Idempotency-Key' => 'organization-terms-001',
-        ])->assertCreated()->assertJsonPath('data.organization_id', $organization['id']);
+        ])->assertCreated()
+            ->assertJsonPath('data.organization_id', $organization['id'])
+            ->assertJsonPath('data.pay_name', 'เวรดึก');
 
         $this->postJson('/api/v1/shift-pay/employment-profiles', $payload, $this->auth('member-token') + [
             'Idempotency-Key' => 'staff-cannot-write-001',
@@ -269,6 +280,7 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
     {
         return [
             'employee_id' => 'EMP-OWNER',
+            'pay_name' => 'เวรดึก',
             'employment_relationship' => 'independent_contractor',
             'employment_term' => 'project',
             'compensation_basis' => 'per_shift',

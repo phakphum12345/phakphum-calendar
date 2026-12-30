@@ -38,18 +38,18 @@ void main() {
   testWidgets('loads and displays server-owned compensation profile history', (
     tester,
   ) async {
+    final requests = <http.Request>[];
     final api = ShiftTransactionApiClient(
       baseUrl: 'https://calendar.example.test',
       idTokenProvider: () async => 'google-id-token',
       httpClient: MockClient((request) async {
-        expect(request.method, 'GET');
-        expect(request.url.path, '/api/v1/shift-pay/employment-profiles');
-        expect(request.headers['Authorization'], 'Bearer google-id-token');
+        requests.add(request);
         return http.Response(
           jsonEncode({
             'data': [
               {
                 'id': 'profile-1',
+                'pay_name': 'เวรดึก',
                 'employee_id': 'EMP-1',
                 'employment_relationship': 'employee',
                 'employment_term': 'permanent',
@@ -61,12 +61,33 @@ void main() {
                 'effective_from': '2026-11-01',
                 'version': 1,
               },
+              {
+                'id': 'profile-2',
+                'employee_id': 'EMP-2',
+                'employment_relationship': 'employee',
+                'employment_term': 'permanent',
+                'compensation_basis': 'per_shift',
+                'shift_pay_rule_classification': 'dailyPaid',
+                'payment_frequency': 'monthly',
+                'currency_code': 'THB',
+                'base_amount': '900.0000',
+                'effective_from': '2026-11-02',
+                'version': 1,
+              },
             ],
           }),
           200,
+          headers: const {
+            'content-type': 'application/json; charset=utf-8',
+          },
         );
       }),
     );
+
+    final loadedProfiles = await api.listEmploymentProfiles();
+    expect(loadedProfiles, hasLength(2));
+    expect(loadedProfiles.first['pay_name'], 'เวรดึก');
+    expect(loadedProfiles.first['employee_id'], 'EMP-1');
 
     await tester.pumpWidget(
       MaterialApp(
@@ -79,9 +100,40 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(requests, hasLength(2));
+    expect(requests.every((request) => request.method == 'GET'), isTrue);
+    expect(
+      requests.every(
+        (request) =>
+            request.url.path == '/api/v1/shift-pay/employment-profiles',
+      ),
+      isTrue,
+    );
+    expect(
+      requests.every(
+        (request) =>
+            request.headers['Authorization'] == 'Bearer google-id-token',
+      ),
+      isTrue,
+    );
     expect(find.text('เงื่อนไขการจ้างและเงินเวร'), findsOneWidget);
     expect(find.text('ประวัติเงื่อนไขค่าตอบแทน'), findsOneWidget);
-    expect(find.text('EMP-1 • รายเวร'), findsOneWidget);
+    final renderedHistory = tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byType(ShiftPayEmploymentProfileCard),
+            matching: find.byType(Text),
+          ),
+        )
+        .map((widget) => widget.data ?? widget.textSpan?.toPlainText() ?? '')
+        .toList();
+    expect(
+      find.text('เวรดึก • EMP-1 • รายเวร'),
+      findsOneWidget,
+      reason: 'Rendered employment profile text: $renderedHistory',
+    );
+    expect(find.text('EMP-2 • รายเวร'), findsOneWidget);
+    expect(find.textContaining('เงินเวร •'), findsNothing);
     expect(find.textContaining('1500.0000 THB'), findsOneWidget);
     api.close();
   });
@@ -166,7 +218,8 @@ void main() {
 
     expect(find.text('Radiology'), findsOneWidget);
     expect(find.textContaining('Anan • E001'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).first, '1200');
+    await tester.enterText(find.byType(TextFormField).at(0), 'เวรดึก');
+    await tester.enterText(find.byType(TextFormField).at(1), '1200');
     final saveButton = find.text('บันทึกเงื่อนไขการจ้าง');
     await tester.scrollUntilVisible(
       saveButton,
@@ -182,6 +235,7 @@ void main() {
     expect(post.headers['Authorization'], 'Bearer google-id-token');
     expect(payload['organization_id'], 'org-1');
     expect(payload['employee_id'], 'E001');
+    expect(payload['pay_name'], 'เวรดึก');
     expect(payload['base_amount'], '1200');
     expect(requests.where((request) =>
         request.url.path == '/api/v1/organizations/org-1/members'), isNotEmpty);
@@ -234,7 +288,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField).at(0), 'EMP-77');
-    await tester.enterText(find.byType(TextFormField).at(1), '900');
+    await tester.enterText(find.byType(TextFormField).at(1), 'เวรดึก');
+    await tester.enterText(find.byType(TextFormField).at(2), '900');
     final saveButton = find.text('บันทึกเงื่อนไขการจ้าง');
     await tester.scrollUntilVisible(
       saveButton,
@@ -250,6 +305,7 @@ void main() {
     expect(post.headers['Authorization'], 'Bearer google-id-token');
     expect(post.headers['Idempotency-Key'], startsWith('employment-profile-'));
     expect(payload['employee_id'], 'EMP-77');
+    expect(payload['pay_name'], 'เวรดึก');
     expect(payload['compensation_basis'], 'per_shift');
     expect(payload['shift_pay_rule_classification'], 'dailyPaid');
     expect(payload['payment_frequency'], 'monthly');

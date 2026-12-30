@@ -237,26 +237,6 @@ class ShiftTransactionApiException implements Exception {
 ///
 /// Calendar provider writes remain behind the preview-and-confirm workflow.
 class ShiftTransactionApiClient {
-  static final _localEmploymentProfiles = <Map<String, dynamic>>[];
-  static Future<void> deleteLocalEmploymentProfile(String id) async { _localEmploymentProfiles.removeWhere((p) => p['id'] == id); await _persistLocalEmploymentProfiles(); }
-  static bool _localEmploymentProfilesLoaded = false;
-  static Future<void> _loadLocalEmploymentProfiles() async {
-    if (_localEmploymentProfilesLoaded) return;
-    _localEmploymentProfilesLoaded = true;
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('shift_pay_employment_profiles_v1');
-    if (raw == null || raw.isEmpty) return;
-    final decoded = jsonDecode(raw);
-    if (decoded is List) {
-      _localEmploymentProfiles
-        ..clear()
-        ..addAll(decoded.whereType<Map>().map((e) => e.map((k, v) => MapEntry(k.toString(), v))));
-    }
-  }
-  static Future<void> _persistLocalEmploymentProfiles() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('shift_pay_employment_profiles_v1', jsonEncode(_localEmploymentProfiles));
-  }
   ShiftTransactionApiClient({
     required String baseUrl,
     required this.idTokenProvider,
@@ -291,21 +271,28 @@ class ShiftTransactionApiClient {
     return parsed.replace(path: parsed.path.endsWith('/') ? parsed.path : '${parsed.path}/');
   }
 
-  bool get isConfigured => true;
+  bool get isConfigured => _baseUri != null;
 
   Future<ShiftTransactionAccountSnapshot> getCurrentUser() async {
+    if (!isConfigured) {
+      return const ShiftTransactionAccountSnapshot(id: 'local', name: 'ใช้งานในเครื่อง');
+    }
     final json = await _get('api/v1/me');
     final data = json['data'];
-    if (data is! Map) return const ShiftTransactionAccountSnapshot(id: 'local', name: 'ใช้งานในเครื่อง');
+    if (data is! Map) throw const FormatException('Invalid current user response.');
     return ShiftTransactionAccountSnapshot.fromJson(
       data.map((key, value) => MapEntry(key.toString(), value)),
     );
   }
 
   Future<List<ShiftTransactionOrganizationSnapshot>> listOrganizations() async {
+    if (!isConfigured) {
+      return const [ShiftTransactionOrganizationSnapshot(id: 'local', name: 'หน่วยงานในเครื่อง', slug: 'local', employeeId: 'local', role: 'owner')];
+    }
     final json = await _get('api/v1/organizations');
     final data = json['data'];
-    if (data is! List || data.isEmpty) return const [ShiftTransactionOrganizationSnapshot(id: 'local', name: 'หน่วยงานในเครื่อง', slug: 'local', employeeId: 'local', role: 'owner')];
+    if (data is! List) throw const FormatException('Invalid organization list response.');
+    if (data.isEmpty) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) throw const FormatException('Invalid organization item.');
       return ShiftTransactionOrganizationSnapshot.fromJson(
@@ -552,11 +539,19 @@ class ShiftTransactionApiClient {
   Future<Map<String, dynamic>> _get(String path, {Map<String, String>? query}) async {
     final base = _baseUri;
     if (base == null) {
-      return <String, dynamic>{'data': <dynamic>[]};
+      throw const ShiftTransactionApiException(
+        503,
+        'The shared API backend is not configured.',
+        code: 'backend_not_configured',
+      );
     }
     final token = await idTokenProvider();
     if (token == null || token.trim().isEmpty) {
-      return <String, dynamic>{'data': <dynamic>[]};
+      throw const ShiftTransactionApiException(
+        401,
+        'A valid Google ID token is required.',
+        code: 'unauthenticated',
+      );
     }
     final uri = base.resolve(path).replace(queryParameters: query);
     final requestId = _requestIdProvider();
@@ -568,8 +563,13 @@ class ShiftTransactionApiClient {
         'X-Request-ID': requestId,
       });
     } on Exception {
-      // A failed read has no response ID; retain the outbound ID for support.
-      return <String, dynamic>{'data': <dynamic>[]};
+      // Do not turn a failed read into an empty successful result.
+      throw ShiftTransactionApiException(
+        0,
+        'The request could not reach the shared API backend.',
+        correlationId: requestId,
+        code: 'network_error',
+      );
     }
     final correlationId = ApiRequestContext.correlationId(
       responseHeaders: response.headers,
@@ -617,11 +617,19 @@ class ShiftTransactionApiClient {
   }) async {
     final base = _baseUri;
     if (base == null) {
-      return <String, dynamic>{'data': <dynamic>[]};
+      throw const ShiftTransactionApiException(
+        503,
+        'The shared API backend is not configured.',
+        code: 'backend_not_configured',
+      );
     }
     final token = await idTokenProvider();
     if (token == null || token.trim().isEmpty) {
-      return <String, dynamic>{'data': <dynamic>[]};
+      throw const ShiftTransactionApiException(
+        401,
+        'A valid Google ID token is required.',
+        code: 'unauthenticated',
+      );
     }
     final requestId = _requestIdProvider();
     final http.Response response;
@@ -638,9 +646,14 @@ class ShiftTransactionApiClient {
         body: jsonEncode(body),
       );
     } on Exception {
-      // The provider/server may have accepted the write before the connection
-      // failed. Surface correlation but leave reconciliation/retry to the caller.
-      return <String, dynamic>{'data': <dynamic>[]};
+      // The server may have accepted this write before the connection failed.
+      // Surface the correlation ID and never retry an ambiguous mutation here.
+      throw ShiftTransactionApiException(
+        0,
+        'The request outcome could not be confirmed by the shared API backend.',
+        correlationId: requestId,
+        code: 'network_error',
+      );
     }
     final correlationId = ApiRequestContext.correlationId(
       responseHeaders: response.headers,
@@ -698,7 +711,7 @@ class ShiftTransactionApiClient {
     );
     final data = json['data'];
     if (data is! List) return const [];
-    if (data.isEmpty) { await _loadLocalEmploymentProfiles(); return List<Map<String, dynamic>>.unmodifiable(_localEmploymentProfiles); }
+    if (data.isEmpty) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) {
         throw const FormatException('Invalid employment profile item.');
@@ -756,30 +769,14 @@ class ShiftTransactionApiClient {
         'Must contain 1–128 characters.',
       );
     }
-    if (_baseUri == null) {
-      final profile = <String, dynamic>{
-        'id': 'local-${_localEmploymentProfiles.length + 1}',
-        'pay_name': (payName == null || payName.trim().isEmpty) ? 'เงินเวร' : payName.trim(),
-        'employee_id': employeeId,
-        'organization_id': organizationId ?? 'local',
-        'employment_type': employmentTerm,
-        'compensation_basis': compensationBasis,
-        'shift_pay_rule_classification': shiftPayRuleClassification ?? (compensationBasis == 'monthly_salary' ? 'salaried' : 'dailyPaid'),
-        'payment_frequency': paymentFrequency,
-        'currency_code': currencyCode,
-        'base_amount': baseAmount,
-        'effective_from': effectiveFrom,
-        'status': 'active',
-        'version': 1,
-      };
-      _localEmploymentProfiles.insert(0, profile);
-      await _persistLocalEmploymentProfiles();
-      return Map<String, dynamic>.unmodifiable(profile);
-    }
+    final normalizedPayName = payName?.trim();
     final json = await _post(
       'api/v1/shift-pay/employment-profiles',
       body: {
         'organization_id': ?organizationId,
+        'pay_name': ?(normalizedPayName == null || normalizedPayName.isEmpty
+            ? null
+            : normalizedPayName),
         'employee_id': employeeId,
         'employment_relationship': employmentRelationship,
         'employment_term': employmentTerm,
