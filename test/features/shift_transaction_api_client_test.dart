@@ -722,7 +722,7 @@ void main() {
     client.close();
   });
 
-  test('does not create an employment profile when the shared API is unconfigured', () async {
+  test('does not create a profile when API is unconfigured', () async {
     var tokenRequests = 0;
     var requestCount = 0;
     final client = ShiftTransactionApiClient(
