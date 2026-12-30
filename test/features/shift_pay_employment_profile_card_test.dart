@@ -50,6 +50,7 @@ void main() {
             'data': [
               {
                 'id': 'profile-1',
+                'pay_name': 'เวรดึก',
                 'employee_id': 'EMP-1',
                 'employment_relationship': 'employee',
                 'employment_term': 'permanent',
@@ -59,6 +60,19 @@ void main() {
                 'currency_code': 'THB',
                 'base_amount': '1500.0000',
                 'effective_from': '2026-11-01',
+                'version': 1,
+              },
+              {
+                'id': 'profile-2',
+                'employee_id': 'EMP-2',
+                'employment_relationship': 'employee',
+                'employment_term': 'permanent',
+                'compensation_basis': 'per_shift',
+                'shift_pay_rule_classification': 'dailyPaid',
+                'payment_frequency': 'monthly',
+                'currency_code': 'THB',
+                'base_amount': '900.0000',
+                'effective_from': '2026-11-02',
                 'version': 1,
               },
             ],
@@ -81,7 +95,9 @@ void main() {
 
     expect(find.text('เงื่อนไขการจ้างและเงินเวร'), findsOneWidget);
     expect(find.text('ประวัติเงื่อนไขค่าตอบแทน'), findsOneWidget);
-    expect(find.text('EMP-1 • รายเวร'), findsOneWidget);
+    expect(find.text('เวรดึก • EMP-1 • รายเวร'), findsOneWidget);
+    expect(find.text('EMP-2 • รายเวร'), findsOneWidget);
+    expect(find.textContaining('เงินเวร •'), findsNothing);
     expect(find.textContaining('1500.0000 THB'), findsOneWidget);
     api.close();
   });
