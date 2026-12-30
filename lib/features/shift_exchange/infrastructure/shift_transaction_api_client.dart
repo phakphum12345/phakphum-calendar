@@ -730,7 +730,7 @@ class ShiftTransactionApiClient {
     );
     final data = json['data'];
     if (data is! List) return const [];
-    if (data.isEmpty) { await _loadLocalEmploymentProfiles(); return List<Map<String, dynamic>>.unmodifiable(_localEmploymentProfiles); }
+    if (data.isEmpty) return const [];
     return List.unmodifiable(data.map((item) {
       if (item is! Map) {
         throw const FormatException('Invalid employment profile item.');
