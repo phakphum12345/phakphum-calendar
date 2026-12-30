@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/utils/calendar_month_label.dart';
+
 class MonthSelector extends StatelessWidget {
   const MonthSelector({
     super.key,
@@ -14,27 +16,13 @@ class MonthSelector extends StatelessWidget {
 
   String get monthLabel {
     final month = selectedMonth;
-
     if (month == null) {
       return 'ยังไม่ได้เลือกเดือน';
     }
 
-    const monthNames = <String>[
-      'มกราคม',
-      'กุมภาพันธ์',
-      'มีนาคม',
-      'เมษายน',
-      'พฤษภาคม',
-      'มิถุนายน',
-      'กรกฎาคม',
-      'สิงหาคม',
-      'กันยายน',
-      'ตุลาคม',
-      'พฤศจิกายน',
-      'ธันวาคม',
-    ];
-
-    return '${monthNames[month.month - 1]} ${month.year + 543}';
+    // This selector has historically displayed Thai month names and BE years
+    // regardless of the app's current UI locale. Preserve that contract.
+    return formatCalendarMonth(month, const Locale('th'));
   }
 
   @override
