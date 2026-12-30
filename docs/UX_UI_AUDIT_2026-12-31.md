@@ -46,3 +46,18 @@
 ## Explicit non-claims
 
 No claim is made that this audit proves installed-app behavior, live Google OAuth, production API readiness, actual device accessibility, or production release acceptance. No source-code behavior was changed by this audit document.
+
+
+## Existing automated UI-test evidence inspected
+
+| Test file | Coverage observed | Remaining boundary |
+|---|---|---|
+| `test/app_shell_navigation_test.dart` | Personal/organization destination lists, primary/secondary index mapping and invalid tabs. | Does not prove discoverability with actual content, permissions or real viewport breakpoints. |
+| `test/app_shell_navigation_view_test.dart` | Horizontal tab selection and vertical rail rendering. | Does not exercise drag reorder/resize persistence, narrow-width overflow, keyboard traversal or screen-reader semantics end-to-end. |
+| `test/import_excel_page_test.dart` | Workbook selection, worksheet selection, preview, column mapping, summary, explicit confirmation and repository persistence. | Does not alone prove the production signed-out route, every source format, second-import durability and full journal read-back. |
+| `test/pdf_roster_import_page_test.dart` | Input size guard, cancellation, page-scoped text-layer extraction and OCR fallback. | Real representative PDFs and installed-platform geometry acceptance remain separate. |
+| `test/features/shift_pay_employment_profile_card_test.dart` | Unconfigured backend state, server-owned profile history and manager-scoped flows. | Production role/tenant enforcement and real backend operation remain separate. |
+| `test/features/shift_pay_monthly_statement_card_test.dart` | Unconfigured state and manager statement issuance/read-back/correction paths. | Real payroll evidence, authorization and production statement acceptance remain separate. |
+| `test/v2/calendar_sync_screen_test.dart` | Account/calendar/month summary, disabled actions, progress and surfaced sync errors. | Provider-side read-back and live OAuth acceptance must be proven by integration/live-provider evidence. |
+
+These tests are evidence that relevant UI workflows already exist. Their presence is not a claim that every parent acceptance criterion is complete.
