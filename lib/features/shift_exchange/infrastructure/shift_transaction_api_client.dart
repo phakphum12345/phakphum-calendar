@@ -768,7 +768,6 @@ class ShiftTransactionApiClient {
         'Must contain 1–128 characters.',
       );
     }
-    final normalizedPayName = payName?.trim();
     final json = await _post(
       'api/v1/shift-pay/employment-profiles',
       body: {
