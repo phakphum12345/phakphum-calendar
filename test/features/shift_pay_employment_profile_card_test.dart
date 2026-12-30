@@ -38,13 +38,12 @@ void main() {
   testWidgets('loads and displays server-owned compensation profile history', (
     tester,
   ) async {
+    final requests = <http.Request>[];
     final api = ShiftTransactionApiClient(
       baseUrl: 'https://calendar.example.test',
       idTokenProvider: () async => 'google-id-token',
       httpClient: MockClient((request) async {
-        expect(request.method, 'GET');
-        expect(request.url.path, '/api/v1/shift-pay/employment-profiles');
-        expect(request.headers['Authorization'], 'Bearer google-id-token');
+        requests.add(request);
         return http.Response(
           jsonEncode({
             'data': [
@@ -93,6 +92,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(requests, hasLength(1));
+    expect(requests.single.method, 'GET');
+    expect(requests.single.url.path, '/api/v1/shift-pay/employment-profiles');
+    expect(
+      requests.single.headers['Authorization'],
+      'Bearer google-id-token',
+    );
     expect(find.text('เงื่อนไขการจ้างและเงินเวร'), findsOneWidget);
     expect(find.text('ประวัติเงื่อนไขค่าตอบแทน'), findsOneWidget);
     expect(find.text('เวรดึก • EMP-1 • รายเวร'), findsOneWidget);
