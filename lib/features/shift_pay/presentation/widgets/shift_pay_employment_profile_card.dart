@@ -653,16 +653,6 @@ class _ShiftPayEmploymentProfileCardState
                     ' • v${profile['version']}',
                   ),
                   isThreeLine: true,
-                  trailing: profile['id'] == 'local-profile'
-                      ? null
-                      : IconButton(
-                          tooltip: 'ลบรายการนี้',
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () async {
-                            await ShiftTransactionApiClient.deleteLocalEmploymentProfile(profile['id'].toString());
-                            await _loadProfiles();
-                          },
-                        ),
                 ),
           ],
         ),
