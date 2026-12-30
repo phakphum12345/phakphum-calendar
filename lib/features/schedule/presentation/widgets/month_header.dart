@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../../../../core/utils/calendar_month_label.dart';
 import '../../../../l10n/l10n.dart';
 
 class MonthHeader extends StatelessWidget {
@@ -26,9 +26,7 @@ class MonthHeader extends StatelessWidget {
         ),
         Expanded(
           child: Text(
-            DateFormat.yMMMM(
-              Localizations.localeOf(context).toLanguageTag(),
-            ).format(month),
+            formatCalendarMonth(month, Localizations.localeOf(context)),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleLarge,
           ),
