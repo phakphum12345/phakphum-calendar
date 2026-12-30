@@ -33,7 +33,6 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
             'Idempotency-Key' => 'personal-terms-001',
         ])->assertCreated()
             ->assertJsonPath('data.employment_relationship', 'independent_contractor')
-            ->assertJsonPath('data.pay_name', 'เวรดึก')
             ->assertJsonPath('data.compensation_basis', 'per_shift')
             ->assertJsonPath('data.shift_pay_rule_classification', 'dailyPaid')
             ->assertJsonPath('data.payment_frequency', 'monthly')
@@ -270,7 +269,6 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
     {
         return [
             'employee_id' => 'EMP-OWNER',
-            'pay_name' => 'เวรดึก',
             'employment_relationship' => 'independent_contractor',
             'employment_term' => 'project',
             'compensation_basis' => 'per_shift',
