@@ -699,6 +699,7 @@ void main() {
       paymentFrequency: 'per_milestone',
       currencyCode: 'THB',
       baseAmount: '250.00',
+      payName: 'เวรดึก',
       effectiveFrom: '2026-11-29',
       idempotencyKey: 'employment-profile-test-001',
     );
@@ -709,6 +710,7 @@ void main() {
     expect(captured!.headers['Idempotency-Key'], 'employment-profile-test-001');
     expect(jsonDecode(captured!.body), {
       'employee_id': 'EMP-2',
+      'pay_name': 'เวรดึก',
       'employment_relationship': 'independent_contractor',
       'employment_term': 'project',
       'compensation_basis': 'per_task',
