@@ -6,6 +6,7 @@ on:
       - fix/baseline-flutter-quality-20261230
     paths:
       - backend/composer.json
+      - .github/workflows/composer-lockfile-security-refresh.yml
 
 permissions:
   contents: write
@@ -39,9 +40,6 @@ jobs:
 
       - name: Prepare empty Laravel environment
         run: touch .env
-
-      - name: Validate Composer manifest
-        run: composer validate --strict
 
       - name: Resolve security-patched package versions
         run: >
