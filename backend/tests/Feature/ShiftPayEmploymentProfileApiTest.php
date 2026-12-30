@@ -72,7 +72,7 @@ class ShiftPayEmploymentProfileApiTest extends TestCase
             $this->auth('owner-token'),
         )->assertOk()
             ->assertJsonPath('data.id', $next->json('data.id'))
-            ->assertJsonPath('data.version', 2);
+            ->assertJsonPath('data.version', 2)
             ->assertJsonPath('data.pay_name', 'เวรดึก');
         $this->getJson(
             '/api/v1/shift-pay/employment-profiles/effective?employee_id=EMP-OWNER&date=2026-10-31',
