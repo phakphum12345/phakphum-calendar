@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1391,
+  "file_count": 1394,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -643,8 +643,8 @@
     },
     {
       "path": "backend/app/Http/Controllers/Api/V1/ShiftPayEmploymentProfileController.php",
-      "size": 15968,
-      "sha256": "e8e3ca18d099f291c0c775f3c4c56673cbb22042295394000d8addd7a272a60a"
+      "size": 16201,
+      "sha256": "6560651228a6b48fbadd91dc452ad1283b01ea2dfa7fd09937b2a149347ff784"
     },
     {
       "path": "backend/app/Http/Controllers/Api/V1/ShiftPayMonthlyStatementController.php",
@@ -818,13 +818,13 @@
     },
     {
       "path": "backend/composer.json",
-      "size": 3639,
-      "sha256": "18078870d86dfbab117bb5600afb8920b20023a41eae98240aa59a6244abc7e1"
+      "size": 3817,
+      "sha256": "e9065f07b2b0f669630e2e65726b64312bc14e0c6cdd8764b3a1dc3a2882c0d2"
     },
     {
       "path": "backend/composer.lock",
-      "size": 316916,
-      "sha256": "a32584a6065de18d90549f55a51c73711656ce60beae2dd8de6d569dc2183ef1"
+      "size": 316985,
+      "sha256": "96d0d26082e8dff16b872625e575395542d6397634ab968ac2d945db50154d35"
     },
     {
       "path": "backend/config/app.php",
@@ -1117,6 +1117,11 @@
       "sha256": "13b818197215adf3ebc552ec750a2a0c4929a58983ddf4eb5c213ddc10529f1a"
     },
     {
+      "path": "backend/database/migrations/2026_12_31_000001_add_pay_name_to_employee_compensation_profiles.php",
+      "size": 573,
+      "sha256": "f0431b4716b6a9fc3daffdb8d2cd55809a84f36d6896c99094becea78510bcdf"
+    },
+    {
       "path": "backend/database/seeders/DatabaseSeeder.php",
       "size": 482,
       "sha256": "cf8e4b6e48360218bb5534f66419c955288f78338eb8a3dba9d8ac3394ec3dbc"
@@ -1348,8 +1353,8 @@
     },
     {
       "path": "backend/tests/Feature/ShiftPayEmploymentProfileApiTest.php",
-      "size": 13355,
-      "sha256": "c054392b38a1864e280e7041f4fdcc1fea34613b385e97c20c1334a93abf7e32"
+      "size": 14078,
+      "sha256": "14697f958e418b26b035f8e31657a439bce4568a0eca54c161484204de0c11d1"
     },
     {
       "path": "backend/tests/Feature/ShiftPayMonthlyStatementApiTest.php",
@@ -2707,6 +2712,11 @@
       "sha256": "52eeca42074846edd071f7211d06d803bff27740e3cabe5d06b87dfeef665ca2"
     },
     {
+      "path": "lib/core/utils/calendar_month_label.dart",
+      "size": 921,
+      "sha256": "a636f687ffbe91e1df50fab9618bb7bcbaf15b5e325c1bd4f299325412f39b84"
+    },
+    {
       "path": "lib/core/utils/excel_column_name.dart",
       "size": 924,
       "sha256": "b237ee9054143ec46fed624ab85cefe306aa992388545e1dfec7dbedafee8130"
@@ -3213,8 +3223,8 @@
     },
     {
       "path": "lib/features/calendar_sync/presentation/widgets/month_selector.dart",
-      "size": 2140,
-      "sha256": "be03e0c460649d6c79d989db9e90058f74bccdb9748fd8588cc793b4e8a07c0e"
+      "size": 1926,
+      "sha256": "54d3f8daf8b023d431f97b36b97527eb68e223fe426ae463ae727eb8ac664260"
     },
     {
       "path": "lib/features/calendar_sync/presentation/widgets/shift_summary_card.dart",
@@ -4103,8 +4113,8 @@
     },
     {
       "path": "lib/features/schedule/presentation/widgets/month_header.dart",
-      "size": 1073,
-      "sha256": "ff84beb8d415f9daf1cf89a293933eabaad043c04297be12eeec532bdee21bed"
+      "size": 1050,
+      "sha256": "f916e770ce1e4267c83a68cf9ff5fbeaa5776448280fb5e9fb2d6632fd755458"
     },
     {
       "path": "lib/features/schedule/presentation/widgets/roster_display_preferences.dart",
@@ -4333,8 +4343,8 @@
     },
     {
       "path": "lib/features/shift_exchange/infrastructure/shift_transaction_api_client.dart",
-      "size": 47847,
-      "sha256": "bc67f88e1cb6013cd39fc24389930f6deccab6fc3fca6527dc72a608edeb53b2"
+      "size": 46853,
+      "sha256": "b1d28b89f6f338788ad8a2ff35f5764613f9318708d3dae2635190ce00045e49"
     },
     {
       "path": "lib/features/shift_exchange/presentation/controllers/shift_exchange_controller.dart",
@@ -4663,8 +4673,8 @@
     },
     {
       "path": "lib/features/shift_pay/presentation/widgets/shift_pay_employment_profile_card.dart",
-      "size": 28045,
-      "sha256": "4612df30e41d0a511e06879c6d947f44d1ed491b2a7340833fe2ac99a0607155"
+      "size": 27796,
+      "sha256": "21f37fd1d6035379ca20b98adad60f40d7b6f5ac004eb41a5c4e31d021234ede"
     },
     {
       "path": "lib/features/shift_pay/presentation/widgets/shift_pay_monthly_statement_card.dart",
@@ -5507,6 +5517,11 @@
       "sha256": "115a14fa6a89d199be6976147ece58ed88a0ac7f978dab534005d04188b27477"
     },
     {
+      "path": "test/calendar_month_label_test.dart",
+      "size": 1338,
+      "sha256": "a9e5799a7c3db51462e4d2bf332a7756300719809a944c16c0978da9ae6494fe"
+    },
+    {
       "path": "test/calendar_relationship_description_test.dart",
       "size": 4060,
       "sha256": "5d6ed0c6ad0d3c0f8e0049f837de305171b650663ef35e63bf782ba7c344872c"
@@ -5728,8 +5743,8 @@
     },
     {
       "path": "test/features/shift_pay_employment_profile_card_test.dart",
-      "size": 9505,
-      "sha256": "107f6f939cdbbb586351e917d9f3a7642035ce9e4b47d904ba26c5217465acb1"
+      "size": 11575,
+      "sha256": "78c0f2c65efc5146295ff3be1b393f1e6270891f7937b287d5e9648a309547cb"
     },
     {
       "path": "test/features/shift_pay_monthly_statement_card_test.dart",
@@ -5753,8 +5768,8 @@
     },
     {
       "path": "test/features/shift_transaction_api_client_test.dart",
-      "size": 46554,
-      "sha256": "7f0060aed7e891352323e259e13cef0ef1b714d2e74986efd59d53613f31f225"
+      "size": 48667,
+      "sha256": "06ee2dde4c58d2a0f1eb1df6b025d1fd839f29a2ce77f0bfffc8ace002932a3f"
     },
     {
       "path": "test/features/shift_transaction_composer_test.dart",
@@ -6773,8 +6788,8 @@
     },
     {
       "path": "test/widget_test.dart",
-      "size": 25615,
-      "sha256": "ab4ac4478a8297c91561b7262c6ac728ae353f0402785fa4c6c545031ffb9248"
+      "size": 25824,
+      "sha256": "16450ddd2262b6bf15f558905554591c618a652b7f30d7488d279e78c9a8f897"
     },
     {
       "path": "test/workspace_layout_breakpoints_test.dart",

@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1391`
+- Tracked files: `1394`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -156,7 +156,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/app/Http/Controllers/Api/V1/ScheduleController.php` | 12418 | `6e9ad17f88031d61dd08089a4c158458943fcee8b2defd7f14c15b3541e13c13` |
 | `backend/app/Http/Controllers/Api/V1/ScheduleImportJournalController.php` | 13865 | `5d96905914143f455d573bd2d29e28487d4d85c00e4aa4c5b5e65bb879997c36` |
 | `backend/app/Http/Controllers/Api/V1/ShiftPayCalculationController.php` | 24377 | `723ea39eac83b102219e183bd33c51ebbe2b6b8dc6892b0640dc38cf1eccce5d` |
-| `backend/app/Http/Controllers/Api/V1/ShiftPayEmploymentProfileController.php` | 15968 | `e8e3ca18d099f291c0c775f3c4c56673cbb22042295394000d8addd7a272a60a` |
+| `backend/app/Http/Controllers/Api/V1/ShiftPayEmploymentProfileController.php` | 16201 | `6560651228a6b48fbadd91dc452ad1283b01ea2dfa7fd09937b2a149347ff784` |
 | `backend/app/Http/Controllers/Api/V1/ShiftPayMonthlyStatementController.php` | 74851 | `d2a67f345502b84a75095ddd21331ec23e9e9be85d6e9c98097f9a7a53b05afa` |
 | `backend/app/Http/Controllers/Api/V1/ShiftPayPersonalEstimateController.php` | 17094 | `f0f0d067fe706ef3ee76b95851f8a135bcb502206c1751a44dc1c03bdd1650a0` |
 | `backend/app/Http/Controllers/Api/V1/ShiftPayPersonalStatementController.php` | 17537 | `68ff49b3169f0ad3e9ea124ef078eecbebf382d04917027b709b6c742afc11be` |
@@ -191,8 +191,8 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/bootstrap/app.php` | 1582 | `aace565a05c8f086424d818dc5762e34014017ef29767358b8c4d6e6d2f0a5b0` |
 | `backend/bootstrap/cache/.gitignore` | 14 | `240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d` |
 | `backend/bootstrap/providers.php` | 89 | `f720e185207a343d4c19fc99dbb317a4187efbcd7d38a303a695bbdd77ffb943` |
-| `backend/composer.json` | 3639 | `18078870d86dfbab117bb5600afb8920b20023a41eae98240aa59a6244abc7e1` |
-| `backend/composer.lock` | 316916 | `a32584a6065de18d90549f55a51c73711656ce60beae2dd8de6d569dc2183ef1` |
+| `backend/composer.json` | 3817 | `e9065f07b2b0f669630e2e65726b64312bc14e0c6cdd8764b3a1dc3a2882c0d2` |
+| `backend/composer.lock` | 316985 | `96d0d26082e8dff16b872625e575395542d6397634ab968ac2d945db50154d35` |
 | `backend/config/app.php` | 4272 | `78dcd36b226fd7b24057cb95f567cb6e96561c2406653892d8aef6dcea8461e4` |
 | `backend/config/auth.php` | 4040 | `c7e204e9785c9f596d66fb884b493f658f2327f157646bdb4088efd6b3a7773f` |
 | `backend/config/cache.php` | 4369 | `ee4ad2bba1edfcff52e9599f37371f2370d0b167cc226ce72d46cdf6edf2dc55` |
@@ -251,6 +251,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/database/migrations/2026_12_07_000001_create_notification_preferences_table.php` | 709 | `1da176e540e687631f61ded0cb66bc04048ac42dfbf0cbea49e5ddb3d3ead3a1` |
 | `backend/database/migrations/2026_12_14_000001_create_configuration_documents.php` | 2624 | `d56580010192c54e0adc090353922bc656316f277a5b5e05a72e36a39790e12f` |
 | `backend/database/migrations/2026_12_19_000001_create_organization_departments.php` | 3522 | `13b818197215adf3ebc552ec750a2a0c4929a58983ddf4eb5c213ddc10529f1a` |
+| `backend/database/migrations/2026_12_31_000001_add_pay_name_to_employee_compensation_profiles.php` | 573 | `f0431b4716b6a9fc3daffdb8d2cd55809a84f36d6896c99094becea78510bcdf` |
 | `backend/database/seeders/DatabaseSeeder.php` | 482 | `cf8e4b6e48360218bb5534f66419c955288f78338eb8a3dba9d8ac3394ec3dbc` |
 | `backend/package.json` | 384 | `10a54d6736b26384ac68636e11f958360e6d18fb9c41e91e05707a918ad58622` |
 | `backend/phpunit.xml` | 1412 | `c274d270bd6fe19670dc4f1267023c15287431ce16edae22b35d46f9cbc84051` |
@@ -297,7 +298,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/tests/Feature/ScheduleApiTest.php` | 20284 | `c733641d73e175da8eab36efddbfdb5293808820798123778a0ca76909415c9a` |
 | `backend/tests/Feature/ScheduleImportJournalDiscoveryTest.php` | 3394 | `d7a47fe934f0b60175ead44341cc0f44056607baf468bd4e54fdf84c1ca01b04` |
 | `backend/tests/Feature/ShiftPayCalculationSnapshotApiTest.php` | 36258 | `5812f6b86c4554f6d6b93ff2e8a9267b452aa56c739a5179d511af28bdab9e38` |
-| `backend/tests/Feature/ShiftPayEmploymentProfileApiTest.php` | 13355 | `c054392b38a1864e280e7041f4fdcc1fea34613b385e97c20c1334a93abf7e32` |
+| `backend/tests/Feature/ShiftPayEmploymentProfileApiTest.php` | 14078 | `14697f958e418b26b035f8e31657a439bce4568a0eca54c161484204de0c11d1` |
 | `backend/tests/Feature/ShiftPayMonthlyStatementApiTest.php` | 12411 | `f4a6460ee90c2ef050f60b828dfc3f54c35a4f958855bf6ec2d92bc277f27180` |
 | `backend/tests/Feature/ShiftPayPersonalEstimateApiTest.php` | 10321 | `192015a36ccfd9b31f09b58d7b1aa22db7edbd41e31585ecf5b9cd54182c1ab0` |
 | `backend/tests/Feature/ShiftPayPersonalStatementApiTest.php` | 12502 | `923766bc0c410e073bcffe6275baee1fec92ab0e3699ddbb7ff7f1671e2ea424` |
@@ -569,6 +570,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/core/startup/app_startup_coordinator.dart` | 1590 | `29e9c8183aeff1f4a8272a6100b27ed3bf28873aeb877eaaf62f7a6ee457fdd2` |
 | `lib/core/state/controller_state.dart` | 129 | `5a94164417092065fca30d4ed4b1bd7c529a23af4004c1aca8ca1bb0311e469b` |
 | `lib/core/utils/calendar_event_matcher.dart` | 2690 | `52eeca42074846edd071f7211d06d803bff27740e3cabe5d06b87dfeef665ca2` |
+| `lib/core/utils/calendar_month_label.dart` | 921 | `a636f687ffbe91e1df50fab9618bb7bcbaf15b5e325c1bd4f299325412f39b84` |
 | `lib/core/utils/excel_column_name.dart` | 924 | `b237ee9054143ec46fed624ab85cefe306aa992388545e1dfec7dbedafee8130` |
 | `lib/core/validation/rule_evaluator.dart` | 1626 | `0af80cc5a90fbcc777dde47d985e37c5a4e0b45945a74baf2e4273e65fae04f9` |
 | `lib/domain/entities/department.dart` | 427 | `7e378449d8d66018e4c1d1406ab5671261d168af5d09d7719b585899c5bcdcf9` |
@@ -670,7 +672,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/calendar_sync/presentation/widgets/calendar_sync_error_card.dart` | 941 | `8ce2bf474396e3c779b0eb7b402927130a9cccddb7b1f0b0741df5c564fb2c32` |
 | `lib/features/calendar_sync/presentation/widgets/calendar_sync_progress_card.dart` | 1796 | `d8899e83a47c09a546a6ebbafe0a6652d5dad114394b10fc7b9db09e19ea2fa3` |
 | `lib/features/calendar_sync/presentation/widgets/calendar_sync_result_card.dart` | 4529 | `b94d7949e1b13e19cbde417ef79b1894d7f12edf27a19a7314f9d324cce476a7` |
-| `lib/features/calendar_sync/presentation/widgets/month_selector.dart` | 2140 | `be03e0c460649d6c79d989db9e90058f74bccdb9748fd8588cc793b4e8a07c0e` |
+| `lib/features/calendar_sync/presentation/widgets/month_selector.dart` | 1926 | `54d3f8daf8b023d431f97b36b97527eb68e223fe426ae463ae727eb8ac664260` |
 | `lib/features/calendar_sync/presentation/widgets/shift_summary_card.dart` | 899 | `1ba747893172cdc958ff81f8d3fb5171883c7d630ef0f3c5891705752e43998b` |
 | `lib/features/calendar_sync/presentation/widgets/sync_action_buttons.dart` | 1913 | `5788e88e300adfc5785d88b04acd5a0efb21c37466b6b0da1f0155b9c8299af2` |
 | `lib/features/configuration/domain/configuration_sync_metadata.dart` | 4310 | `9d4e4d29abc6b74058bb8c7d0a48c3e2a1cc398d22b93244e981a8ee85e49c26` |
@@ -848,7 +850,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/schedule/presentation/pages/weekly_schedule_page.dart` | 1867 | `1e7b1b517855db6ca95ce1b7a92ec4a183ece7af53e2ed759d337a27b5bc3e60` |
 | `lib/features/schedule/presentation/widgets/employee_chip.dart` | 549 | `bd987ff1479e80101e2c9dbe436258bb61394c8e685d12eac90a5a9baa2997b6` |
 | `lib/features/schedule/presentation/widgets/legend.dart` | 918 | `6ee503a20e313944e52d1c0631e59befcdc5b2967d60baa00cec01836280393b` |
-| `lib/features/schedule/presentation/widgets/month_header.dart` | 1073 | `ff84beb8d415f9daf1cf89a293933eabaad043c04297be12eeec532bdee21bed` |
+| `lib/features/schedule/presentation/widgets/month_header.dart` | 1050 | `f916e770ce1e4267c83a68cf9ff5fbeaa5776448280fb5e9fb2d6632fd755458` |
 | `lib/features/schedule/presentation/widgets/roster_display_preferences.dart` | 5292 | `cc16420883a0a3fbbba8d4ee3effb27925d5a957ad52a0a095267262ff2186ee` |
 | `lib/features/schedule/presentation/widgets/roster_display_settings_dialog.dart` | 2642 | `5ee289b14b3da715c25d40182554929b5ea6e01007c082c9dedc7a8dbadb15a3` |
 | `lib/features/schedule/presentation/widgets/schedule_cell.dart` | 6724 | `125f2323662cc67ac32765bb97c695ebf26613c7ca8fe818f060dac6fdbb33e7` |
@@ -894,7 +896,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_exchange/domain/shift_exchange_request.dart` | 2689 | `ae22bf595ce28b1f312005be5435fe576473ede04303f72f3771e06c907a990a` |
 | `lib/features/shift_exchange/domain/shift_transaction.dart` | 15977 | `2381fa63a599f5ab9e68f2618bd67b61fcd725163000d1c425db4c3becefc75b` |
 | `lib/features/shift_exchange/domain/shift_transaction_types.dart` | 2475 | `0a3fd95c96aefde45f60d84db87b204b8e7f9bd934053013269e1f2dde417126` |
-| `lib/features/shift_exchange/infrastructure/shift_transaction_api_client.dart` | 47847 | `bc67f88e1cb6013cd39fc24389930f6deccab6fc3fca6527dc72a608edeb53b2` |
+| `lib/features/shift_exchange/infrastructure/shift_transaction_api_client.dart` | 46853 | `b1d28b89f6f338788ad8a2ff35f5764613f9318708d3dae2635190ce00045e49` |
 | `lib/features/shift_exchange/presentation/controllers/shift_exchange_controller.dart` | 1393 | `0c53e696383ba7e668e2b0317f98c49995b5d0003e6feda007f92577116c2b66` |
 | `lib/features/shift_exchange/presentation/pages/shift_exchange_page.dart` | 31743 | `a00e17307be2b265732a359bf0617c181177d66f50c20c47876c123d33e40ccf` |
 | `lib/features/shift_exchange/presentation/widgets/shift_transaction_history_panel.dart` | 25637 | `76232beace16f4876810582a7c7d1183e400f9c1494058ebee1aaec104c1cb46` |
@@ -960,7 +962,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_pay/infrastructure/shift_pay_statement_export_service.dart` | 10072 | `ad7de32b1b19cfc801d1a756e9f01464c16554270a4ece6084ed6473f563f1a7` |
 | `lib/features/shift_pay/presentation/widgets/shift_pay_calculation_history_card.dart` | 9591 | `6aa20e55ed4484ca2fb10b8839450f8dc082e1c58b9f2b54c037ad73b4068826` |
 | `lib/features/shift_pay/presentation/widgets/shift_pay_employee_statement_card.dart` | 14129 | `f6d3cc6267de0ce5c754c5eb7983514f6c1fef38bb09098cc1db51d483f0f655` |
-| `lib/features/shift_pay/presentation/widgets/shift_pay_employment_profile_card.dart` | 28045 | `4612df30e41d0a511e06879c6d947f44d1ed491b2a7340833fe2ac99a0607155` |
+| `lib/features/shift_pay/presentation/widgets/shift_pay_employment_profile_card.dart` | 27796 | `21f37fd1d6035379ca20b98adad60f40d7b6f5ac004eb41a5c4e31d021234ede` |
 | `lib/features/shift_pay/presentation/widgets/shift_pay_monthly_statement_card.dart` | 22545 | `71fc66f2fd6828a3848e4cb335a494f1db175756921c8fe2f0ce6cacc2bc1abe` |
 | `lib/features/shift_pay/presentation/widgets/shift_pay_personal_estimate_card.dart` | 36756 | `9aa44380deaf45dbc6dceffa7838c77dc0b11149cb2ea5d87e2542fc32bf5c02` |
 | `lib/features/shift_pay/presentation/widgets/shift_pay_rules_card.dart` | 40622 | `36d7eec7156df8e695ddc19ae221990a111fb686df942b60cb8ef8ae75c6ab75` |
@@ -1129,6 +1131,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/calendar_color_service_test.dart` | 942 | `c8d6238ab098971cddaacda11b0cb00f6cf6df57f967878106e9191df985f78c` |
 | `test/calendar_event_matcher_test.dart` | 3007 | `8b2104f19c9e308504a7a71d822ebf203ba9b4006f043a5379cf8472d6c6f642` |
 | `test/calendar_foundation_test.dart` | 3787 | `115a14fa6a89d199be6976147ece58ed88a0ac7f978dab534005d04188b27477` |
+| `test/calendar_month_label_test.dart` | 1338 | `a9e5799a7c3db51462e4d2bf332a7756300719809a944c16c0978da9ae6494fe` |
 | `test/calendar_relationship_description_test.dart` | 4060 | `5d6ed0c6ad0d3c0f8e0049f837de305171b650663ef35e63bf782ba7c344872c` |
 | `test/calendar_service_managed_event_test.dart` | 11698 | `309674e74acdd5e1854959dfe0f4e9b0f0702f49f25a720bd2b129904d3a9129` |
 | `test/calendar_sync_coordination_executor_test.dart` | 28516 | `a31dbbf70a2442c4a65467c2b594af42617e52a264173106314648c1ada3928e` |
@@ -1173,12 +1176,12 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/features/shift_pay_backend_configuration_test.dart` | 1462 | `d051c73e94a63131450f55bc29ef2c96496cc65d9c7c4e0d16a08f9c5d2c609a` |
 | `test/features/shift_pay_calculation_history_card_test.dart` | 5233 | `02d46624704b2cfa05ae0c7db10f5036366271e1096f301ea3a843b79516b015` |
 | `test/features/shift_pay_employee_statement_card_test.dart` | 2211 | `c3d4d0a290884fbdfb3c40e75dfa8ec2afb8419420c08a1d5afcaf1acd2b71f1` |
-| `test/features/shift_pay_employment_profile_card_test.dart` | 9505 | `107f6f939cdbbb586351e917d9f3a7642035ce9e4b47d904ba26c5217465acb1` |
+| `test/features/shift_pay_employment_profile_card_test.dart` | 11575 | `78c0f2c65efc5146295ff3be1b393f1e6270891f7937b287d5e9648a309547cb` |
 | `test/features/shift_pay_monthly_statement_card_test.dart` | 6997 | `c2b27bc9999511aa7d3e69237f9a8031cc59a06cc63317d80237208a4102ce9b` |
 | `test/features/shift_pay_personal_estimate_card_test.dart` | 10203 | `ba08f90887dfd47bb7489b3c07de205916cad2a20624ae68b55e89d40fc29a46` |
 | `test/features/shift_pay_rules_card_test.dart` | 11181 | `ea87857667969b8b279a99d98aa2c0663732954af175822d99cda81eccb8ffbe` |
 | `test/features/shift_pay_statement_export_service_test.dart` | 5279 | `e2ae7f39879112e384c8c43f42b9ad6846d211543cb9635cef19789923a8eb34` |
-| `test/features/shift_transaction_api_client_test.dart` | 46554 | `7f0060aed7e891352323e259e13cef0ef1b714d2e74986efd59d53613f31f225` |
+| `test/features/shift_transaction_api_client_test.dart` | 48667 | `06ee2dde4c58d2a0f1eb1df6b025d1fd839f29a2ce77f0bfffc8ace002932a3f` |
 | `test/features/shift_transaction_composer_test.dart` | 11981 | `7260ef9dc19292bcd2666a21380e64a8385be3dac2d8933b9dbee73768232ad1` |
 | `test/features/shift_transaction_history_panel_test.dart` | 17015 | `914539ed51c0e7d21f5d98e92a21ac826031a15b378871c88bf358b05d41809c` |
 | `test/features/shift_transaction_request_correlation_test.dart` | 3377 | `9bcf75cc0a956e6834075638355e28a5ce2e2cdfa52b8b0aaef1e91ac83607be` |
@@ -1382,7 +1385,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/v2/shift_exchange_request_test.dart` | 927 | `9187f583afc132ba5b4150ae721afeffbd378317f595360e91d3b2ae1986cafa` |
 | `test/v2/simulation_engine_test.dart` | 3350 | `afd78813d7fd952a7a609886a5e92dbecea1699a218f9969c265409a4f29a16c` |
 | `test/web_push_subscription_client_test.dart` | 15544 | `9ad72809414a2c72be91fb51d02d4424e3184732ff578b9657f16130e7e9552f` |
-| `test/widget_test.dart` | 25615 | `ab4ac4478a8297c91561b7262c6ac728ae353f0402785fa4c6c545031ffb9248` |
+| `test/widget_test.dart` | 25824 | `16450ddd2262b6bf15f558905554591c618a652b7f30d7488d279e78c9a8f897` |
 | `test/workspace_layout_breakpoints_test.dart` | 1591 | `6e59999c5e2b9784950681ac32aec5481ea7f635185074d087a6aeb03ca79042` |
 | `test/xlsx_drawing_anchor_metadata_test.dart` | 31519 | `f3a1d58ee5479acafa6d8255e980df8adb52cfced343465f21fc9e19253e34b3` |
 | `test/xlsx_embedded_media_journal_e2e_test.dart` | 11761 | `f7ec619989b8e8be8c3b113ce368dd956e80eead05efee8a20777e8da1225cc4` |
