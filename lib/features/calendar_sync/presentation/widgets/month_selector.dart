@@ -14,10 +14,15 @@ class MonthSelector extends StatelessWidget {
   final bool enabled;
   final VoidCallback? onTap;
 
-  String monthLabel(BuildContext context) {
+  String get monthLabel {
     final month = selectedMonth;
-    if (month == null) return 'ยังไม่ได้เลือกเดือน';
-    return formatCalendarMonth(month, Localizations.localeOf(context));
+    if (month == null) {
+      return 'ยังไม่ได้เลือกเดือน';
+    }
+
+    // This selector has historically displayed Thai month names and BE years
+    // regardless of the app's current UI locale. Preserve that contract.
+    return formatCalendarMonth(month, const Locale('th'));
   }
 
   @override
@@ -42,7 +47,7 @@ class MonthSelector extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      monthLabel(context),
+                      monthLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
