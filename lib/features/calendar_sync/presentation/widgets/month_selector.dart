@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/utils/calendar_month_label.dart';
+
 class MonthSelector extends StatelessWidget {
   const MonthSelector({
     super.key,
@@ -12,29 +14,10 @@ class MonthSelector extends StatelessWidget {
   final bool enabled;
   final VoidCallback? onTap;
 
-  String get monthLabel {
+  String monthLabel(BuildContext context) {
     final month = selectedMonth;
-
-    if (month == null) {
-      return 'ยังไม่ได้เลือกเดือน';
-    }
-
-    const monthNames = <String>[
-      'มกราคม',
-      'กุมภาพันธ์',
-      'มีนาคม',
-      'เมษายน',
-      'พฤษภาคม',
-      'มิถุนายน',
-      'กรกฎาคม',
-      'สิงหาคม',
-      'กันยายน',
-      'ตุลาคม',
-      'พฤศจิกายน',
-      'ธันวาคม',
-    ];
-
-    return '${monthNames[month.month - 1]} ${month.year + 543}';
+    if (month == null) return 'ยังไม่ได้เลือกเดือน';
+    return formatCalendarMonth(month, Localizations.localeOf(context));
   }
 
   @override
@@ -59,7 +42,7 @@ class MonthSelector extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      monthLabel,
+                      monthLabel(context),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
