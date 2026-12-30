@@ -166,7 +166,8 @@ void main() {
 
     expect(find.text('Radiology'), findsOneWidget);
     expect(find.textContaining('Anan • E001'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).first, '1200');
+    await tester.enterText(find.byType(TextFormField).at(0), 'เวรดึก');
+    await tester.enterText(find.byType(TextFormField).at(1), '1200');
     final saveButton = find.text('บันทึกเงื่อนไขการจ้าง');
     await tester.scrollUntilVisible(
       saveButton,
@@ -234,7 +235,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField).at(0), 'EMP-77');
-    await tester.enterText(find.byType(TextFormField).at(1), '900');
+    await tester.enterText(find.byType(TextFormField).at(1), 'เวรดึก');
+    await tester.enterText(find.byType(TextFormField).at(2), '900');
     final saveButton = find.text('บันทึกเงื่อนไขการจ้าง');
     await tester.scrollUntilVisible(
       saveButton,
