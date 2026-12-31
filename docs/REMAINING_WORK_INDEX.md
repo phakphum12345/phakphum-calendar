@@ -1,3 +1,14 @@
+## Current live checkpoint — 2026-12-31 (UX/UI audit started)
+
+- Verified `main` HEAD: `0d12cc57fe16fca6489b0c82d59b23e92122b19a` (post-merge tree after PR #509 and subsequent canonical manifest refresh).
+- PR #509 is merged at `19e1429f4af3cdd67ba90061af31eb46d30e6da3`; its merge SHA is not the current `main` HEAD. Preserve that distinction.
+- Live open Issue inventory returned by GitHub API: 18 issues — #358, #417–#427, #448, #457, #459–#461 and #475. These remain acceptance tracks; implementation and CI evidence do not automatically close parent acceptance.
+- Phase 1 source-level UX/UI audit has started. Existing UI is present for the app shell/navigation, monthly schedule, Excel/PDF/image import, Grid review, Shift Exchange, Shift Pay cards and controlled Google Calendar Sync.
+- Initial audit note: `docs/UX_UI_AUDIT_2026-12-31.md`. It records source evidence and follow-up checks; it is not installed-app or production acceptance.
+- Shift Pay profile/rules/work-confirmation/statement cards and Google Account Sync are composed in the settings/workspace content rather than exposed as standalone `AppShellDestination` entries. Validate discoverability and role journeys before adding navigation or duplicating pages.
+- Next: complete destination-to-task mapping, trace import/review/confirm/read-back, Shift Pay personal/manager states and Google Sync preview/commit/read-back; inspect the exact existing tests before implementation. Update the audit with viewport screenshots only after running the app.
+- Production/live acceptance still requires owner-controlled backend HTTPS origins and credentials, authorized Google OAuth accounts, real device/browser testing and signed release evidence. None are inferred from CI.
+
 ## Current live checkpoint — 2026-12-20 22:00 ICT
 
 ## Current live checkpoint - 2026-12-27 ICT
