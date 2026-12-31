@@ -170,6 +170,100 @@ void main() {
     },
   );
 
+  test(
+    'AppController imports and syncs the full 16 December–15 January period',
+    () async {
+      final scheduleRepository = InMemoryConditionalScheduleRepository();
+      final dependencies = AppDependencies(
+        syncHistoryRepository: InMemorySyncHistoryRepository(),
+        failedSyncRepository: _MemoryFailedSyncRepository(),
+        scheduleRepository: scheduleRepository,
+      );
+      final gateway = _MemoryCalendarSyncGateway();
+      final controller = AppController.demo(
+        auth: dependencies.googleAuthService,
+        settingsService: dependencies.legacySettingsService,
+        sheetsService: dependencies.legacySheetsService,
+        parser: dependencies.shiftParser,
+        alertService: dependencies.shiftAlertService,
+        calendarService: dependencies.legacyCalendarService,
+        archiveService: dependencies.driveArchiveService,
+        ownershipService: dependencies.driveOwnershipService,
+        localFileService: _FixtureLocalRosterSource(
+          LocalRosterDocument(
+            extension: 'xlsx',
+            snapshots: [_decemberJanuarySnapshot()],
+          ),
+        ),
+        scheduleRepository: dependencies.scheduleRepository,
+        shiftTemplateRepository: dependencies.shiftTemplateRepository,
+        legacyScheduleAdapter: dependencies.legacyScheduleAdapter,
+        calendarWorkflowControllerFactory: () async =>
+            dependencies.createShiftCalendarWorkflowController(gateway),
+      );
+      scheduleRepository.seed(controller.canonicalSchedule);
+      addTearDown(controller.dispose);
+
+      const december = RosterPeriod(year: 2026, month: 12);
+      const january = RosterPeriod(year: 2027, month: 1);
+      await controller.updateSettings(
+        AppSettings.defaults().copyWith(
+          targetName: 'นาย ทดสอบ',
+          periods: const [december, january],
+        ),
+      );
+
+      await controller.importLocalRosterFile();
+      await controller.flushSchedulePersistence();
+
+      expect(controller.loadedRosterShiftCount, 31);
+      expect(controller.filteredRosterShiftCount, 31);
+      expect(controller.monthlyRoster.assignments, hasLength(31));
+      expect(controller.shifts, hasLength(31));
+      expect(controller.shifts.first.start, DateTime(2026, 12, 16, 8));
+      expect(controller.shifts.last.start, DateTime(2027, 1, 15, 8));
+      expect(controller.syncRangeStart, DateTime(2026, 12, 1));
+      expect(controller.syncRangeEnd, DateTime(2027, 1, 31));
+
+      expect(controller.pendingAlertCount, 0);
+      await controller.prepareCalendarSync();
+      await controller.syncCalendar(userConfirmed: true);
+
+      expect(gateway.insertAttempts, 31);
+      expect(gateway.events, hasLength(31));
+      expect(
+        gateway.events.where((event) => event.start.year == 2026 &&
+            event.start.month == 12),
+        hasLength(16),
+      );
+      expect(
+        gateway.events.where((event) => event.start.year == 2027 &&
+            event.start.month == 1),
+        hasLength(15),
+      );
+
+      await controller.updateSettings(
+        controller.settings.copyWith(periods: const [december]),
+      );
+      await controller.flushSchedulePersistence();
+      expect(controller.loadedRosterShiftCount, 31);
+      expect(controller.filteredRosterShiftCount, 16);
+      expect(controller.monthlyRoster.assignments, hasLength(16));
+      expect(controller.shifts.first.start, DateTime(2026, 12, 16, 8));
+      expect(controller.shifts.last.start, DateTime(2026, 12, 31, 8));
+
+      await controller.updateSettings(
+        controller.settings.copyWith(periods: const [january]),
+      );
+      await controller.flushSchedulePersistence();
+      expect(controller.loadedRosterShiftCount, 31);
+      expect(controller.filteredRosterShiftCount, 15);
+      expect(controller.monthlyRoster.assignments, hasLength(15));
+      expect(controller.shifts.first.start, DateTime(2027, 1, 1, 8));
+      expect(controller.shifts.last.start, DateTime(2027, 1, 15, 8));
+    },
+  );
+
   test('signed-out production backend stores a personal import locally using guest templates', () async {
     final backend = BackendScheduleRepository(
       baseUrl: 'http://127.0.0.1',
@@ -919,6 +1013,21 @@ Future<SharedPreferencesShiftTemplateRepository> _seedShiftTemplate({
   );
   expect(result, isA<Success<ShiftTemplate>>());
   return repository;
+}
+
+SheetSnapshot _decemberJanuarySnapshot() {
+  return SheetSnapshot(
+    title: 'ตารางเวร ธันวาคม 2569 - มกราคม 2570',
+    rows: [
+      ['เวรหลัก 16 ธันวาคม 2569 - 31 ธันวาคม 2569'],
+      ['วันที่', ...List<int>.generate(16, (index) => index + 16)],
+      ['ER', ...List<String>.filled(16, 'นาย ทดสอบ')],
+      [],
+      ['เวรหลัก 1 มกราคม 2570 - 15 มกราคม 2570'],
+      ['วันที่', ...List<int>.generate(15, (index) => index + 1)],
+      ['ER', ...List<String>.filled(15, 'นาย ทดสอบ')],
+    ],
+  );
 }
 
 SheetSnapshot _novemberDecemberSnapshot() {
