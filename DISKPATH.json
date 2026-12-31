@@ -4418,8 +4418,8 @@
     },
     {
       "path": "lib/features/shift_parser/application/monthly_roster_section_parser.dart",
-      "size": 68857,
-      "sha256": "b65844813e062e14613f568c1ce47c3659044bac56dc549c149d5012965dbc32"
+      "size": 69513,
+      "sha256": "f5089f77651a707d0faf1ffb45c83ed758e310dec6919cb601fbffd1af1d2cb0"
     },
     {
       "path": "lib/features/shift_parser/application/monthly_roster_section_safety.dart",
@@ -6108,8 +6108,8 @@
     },
     {
       "path": "test/monthly_roster_shift_rule_resolution_test.dart",
-      "size": 3134,
-      "sha256": "1a944ae3cddc669b9d84d068913e49859b6210d7571ebb67b90e985e55b7f607"
+      "size": 4438,
+      "sha256": "b83032b524a3b4ba0f80111cdaac6b7266f81fe63ea2de1b307a06b5327ba425"
     },
     {
       "path": "test/monthly_roster_shift_template_adapter_test.dart",

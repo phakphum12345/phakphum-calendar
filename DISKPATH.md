@@ -911,7 +911,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `lib/features/shift_parser/application/hospital_roster_parser.dart` | 9480 | `0738573d9a22b61172ca621c67da077a9abacda5913910b5b628a3ad8f70c605` |
 | `lib/features/shift_parser/application/image_roster_grid_parser.dart` | 21342 | `98c0ae1cb048c42db22b727e4353c18b37fb022a136db9540d894e8e347144bf` |
 | `lib/features/shift_parser/application/monthly_roster_conversion_diagnostics.dart` | 3426 | `407c9420579b7c55b4555a91fb5bff9499069590e8a4e2032e3b8f0f5c38130a` |
-| `lib/features/shift_parser/application/monthly_roster_section_parser.dart` | 68857 | `b65844813e062e14613f568c1ce47c3659044bac56dc549c149d5012965dbc32` |
+| `lib/features/shift_parser/application/monthly_roster_section_parser.dart` | 69513 | `f5089f77651a707d0faf1ffb45c83ed758e310dec6919cb601fbffd1af1d2cb0` |
 | `lib/features/shift_parser/application/monthly_roster_section_safety.dart` | 3570 | `0f19417c4fda969f902c7aec80ce8b424c1cd6f75e7c69788cdd641a1d0277cf` |
 | `lib/features/shift_parser/application/monthly_roster_workbook_scanner.dart` | 3711 | `1d5aa33c216066b49ccaa3956a5f219bba7210dc3d0e4e1e6e22cf5b5249c944` |
 | `lib/features/shift_parser/application/roster_analysis_workbook_adapter.dart` | 7495 | `9c1aa2059b29da12c6d76014b2bdfe64304a2d497c34500b619681ab3ef45b15` |
@@ -1249,7 +1249,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/monthly_roster_section_parser_test.dart` | 74325 | `4fa508328fd7859a5a0b2bba883d17d8796cc2068f87ecce590940e35cca5157` |
 | `test/monthly_roster_section_safety_test.dart` | 4102 | `4e483c7c73515975d60e3b02724b337da27ff9335a3417863ec53f6e097f110c` |
 | `test/monthly_roster_shift_code_registry_test.dart` | 2772 | `a144eddc3b224d7a34b081e9477c765c5ea3e4008448af7ca649a2a1aae5e69c` |
-| `test/monthly_roster_shift_rule_resolution_test.dart` | 3134 | `1a944ae3cddc669b9d84d068913e49859b6210d7571ebb67b90e985e55b7f607` |
+| `test/monthly_roster_shift_rule_resolution_test.dart` | 4438 | `b83032b524a3b4ba0f80111cdaac6b7266f81fe63ea2de1b307a06b5327ba425` |
 | `test/monthly_roster_shift_template_adapter_test.dart` | 10029 | `e81acfa6e30be2ebfab3fa5e1268c2e452b5d604b1d00fd1c0643dc604c1d977` |
 | `test/monthly_roster_template_test.dart` | 2146 | `43491b9121bd0031c97ed10e8772bec1337d74a39e312e788e9138ba59123076` |
 | `test/monthly_roster_toolbar_preferences_test.dart` | 769 | `d2bdab90213169fdeed8318f39d55e3173efe9f7960b3d7069be9b42f48cbcc4` |
