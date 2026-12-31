@@ -1114,7 +1114,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/admin_access_config_test.dart` | 1524 | `49f26ea088215c2f7c82d3ebd38099e6d8d5653ca1a4773b2ca9902e5435c0d2` |
 | `test/admin_dashboard_service_test.dart` | 962 | `63bd741c39abc644abaadbffd3f095ef49f8afcb854e1a44585acae6a6f4994b` |
 | `test/ai_support_chat_page_test.dart` | 4173 | `0cd9861013055264ce4dd32a86035b3cc96efdfcbacf4d2b18f81c270bd82283` |
-| `test/app_controller_november_december_roster_e2e_test.dart` | 35773 | `ab02a399ca9d609f31fe46f169b1498442d8cd3312ee7267367509826cb9e7ce` |
+| `test/app_controller_november_december_roster_e2e_test.dart` | 40448 | `b56fae6ccabc5de61faa1b50a6a06a25f40ffa24ad587a9aa246faacd9ab3cc9` |
 | `test/app_controller_runtime_gate_test.dart` | 5144 | `86e966c070173e5db162f0557688f7f5500d46ba4e557208be49fe21828f8218` |
 | `test/app_controller_schedule_context_race_test.dart` | 16259 | `12e4324dbd34e5f0f87d48ff57e4a4a6ce4818a190fe587f738eb1998f0033b6` |
 | `test/app_controller_shift_transaction_projection_test.dart` | 4243 | `aac9ca2c9bbb65d6054237aad9e83fee2c6ff99b615458d1dde686b3a19fc3ab` |

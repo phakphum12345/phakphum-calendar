@@ -5433,8 +5433,8 @@
     },
     {
       "path": "test/app_controller_november_december_roster_e2e_test.dart",
-      "size": 35773,
-      "sha256": "ab02a399ca9d609f31fe46f169b1498442d8cd3312ee7267367509826cb9e7ce"
+      "size": 40448,
+      "sha256": "b56fae6ccabc5de61faa1b50a6a06a25f40ffa24ad587a9aa246faacd9ab3cc9"
     },
     {
       "path": "test/app_controller_runtime_gate_test.dart",
