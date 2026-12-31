@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1394`
+- Tracked files: `1395`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -330,7 +330,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/COMPLETION_STATUS.md` | 7973 | `6c1dfc111c43cfb276804e73a686a7feef075a5dd9de5013eaa904a73bb5da74` |
 | `docs/CONFIGURATION_CFG04_SHIFT_ROSTER_BACKEND.md` | 7996 | `171dc37bf54cc2610f174500d7500e2cdf2ceebec389ae02b9d3a816ae0b51e6` |
 | `docs/CONFIGURATION_CFG05_EMPLOYEE_DIRECTORY_BACKEND.md` | 3009 | `a8ac759bfbedd50b3f21569124916f493ffd0adfe16f6218e638c6353705965c` |
-| `docs/DELIVERY_STATUS.md` | 45339 | `8338891f001d4476c4d79025d9f98a418393571ffc1172688e3ecc13a30cd236` |
+| `docs/DELIVERY_STATUS.md` | 47087 | `cf5bef9e4bf10104fc2d76912b805d375c01048ecd60cf4fb36bef240adef021` |
 | `docs/DOCUMENTATION_MASTER_INDEX.md` | 16373 | `58d9c5135b9be4504f7c2bceb1a2b1d871fd7a8b9fe80bb279cb7d3241dd204c` |
 | `docs/DURABLE_HISTORY_AND_RESUME.md` | 2567 | `98effdb95297d808b1fc8ea0792c001ceaf05f95df0720b0a59c0a75c31dee2c` |
 | `docs/END_TO_END_ACCEPTANCE_MATRIX.md` | 10203 | `93bb28c4679ad0e7cec986cc80578c3f3c18e8391fd02ab2bca6feb97300f0b7` |
@@ -364,7 +364,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/PUBLIC_GOOGLE_AUTH_READINESS.md` | 6911 | `4c832e580468a0d2fdb8eda60ed0494921bbfcbe38f62c33d449bd6962ef7a33` |
 | `docs/README.md` | 2101 | `7d375f9bd47bb71592ddb2c8cc9557e7131e9da8382216ae8f73b77a893e6688` |
 | `docs/REAL_ROSTER_PROFILE.md` | 1316 | `29c63cc02f2a49550489c35649dd265ec9114a9518c4d600ce4dad5be1913e5d` |
-| `docs/REMAINING_WORK_INDEX.md` | 156197 | `a1f114768d1f8958ba59d1b28f84cfdffb9d9b28211b1fc10ed81480e252ccc8` |
+| `docs/REMAINING_WORK_INDEX.md` | 157945 | `014c37609c33192432aa98736a4277f166fc19458de51fec407dad8e402b0455` |
 | `docs/REPOSITORY_AUDIT.md` | 9156 | `4ab9be2438998a101227bbf035abf5e49707d963a26af1d468947dcf8c0947fe` |
 | `docs/RESEARCH_OS_CALENDAR_BRIDGE.md` | 2165 | `f03b31b53ccfa8c3b643b1b1ca454ce0b405b22bbb2bcf272e4769b400c6b092` |
 | `docs/RI-02_NATIVE_SOURCE_FIDELITY.md` | 6529 | `dfa9c579a7b065842f21ab85c71db36a393912315b072425aac954058dc5907b` |
@@ -398,6 +398,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/UNIVERSAL_GENERATOR_SPEC.md` | 9200 | `9e6e37b15269dea08d1433b9b80df8c6e5454ee25012ad9ec7dfeead3c084fc3` |
 | `docs/UNIVERSAL_ROSTER_INTELLIGENCE_MASTER_PLAN.md` | 15362 | `0ffb34ecb4805ed771f1edaea551a70997ee7f9939e3508885ab99cd0f92b78c` |
 | `docs/USER_CONFIGURABLE_PLATFORM_SPEC.md` | 16540 | `2f7df659ed25bf797cf11d21348dc48e9221281a61bffd6ccca26baefefcf678` |
+| `docs/UX_UI_AUDIT_2026-12-31.md` | 6756 | `1641db775c9f2f84273504b4ab8693bd553ddce337bc0503847b9557ffba57a3` |
 | `docs/WEB_PUSH_NOTIFICATIONS.md` | 4349 | `d3e25e4640a55e3566a8c07bb6f40cca68efb7b63c757370b9759dce6278ec1e` |
 | `docs/adr/ADR-0001-project-structure.md` | 561 | `c308f72d365dcc18de908148f5ff335dd00cc822a8e3f0f4f298917a9297ce9f` |
 | `docs/adr/ADR-0002-state-management.md` | 408 | `1923c9e6e55047a54a8de57637a869e46e8e38cc9ec55c0a4b26e4c5db2d83fd` |
