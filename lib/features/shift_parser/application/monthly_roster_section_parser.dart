@@ -1679,17 +1679,10 @@ class MonthlyRosterShiftAdapter {
     }
 
     final templates = shiftTemplates.toList(growable: false);
-    final matchingTemplates = templates.where((template) {
-      if (!template.active) return false;
-      return [
-        template.code,
-        template.name,
-        template.shortName,
-      ].any(
-        (alias) =>
-            alias.trim().isNotEmpty && _compact(alias) == normalizedLabel,
-      );
-    }).toList(growable: false);
+    final matchingTemplates = _matchingTemplatesForLabel(
+      normalizedLabel,
+      templates,
+    );
 
     if (matchingTemplates.length > 1) {
       return const MonthlyRosterShiftRuleResolution(
@@ -1730,14 +1723,10 @@ class MonthlyRosterShiftAdapter {
     required Iterable<ShiftTemplate> shiftTemplates,
   }) {
     final normalizedLabel = _compact(label);
-    final matchingTemplates = shiftTemplates.where((template) {
-      if (!template.active) return false;
-      return [
-        template.code,
-        template.name,
-        template.shortName,
-      ].any((alias) => alias.trim().isNotEmpty && _compact(alias) == normalizedLabel);
-    }).toList(growable: false);
+    final matchingTemplates = _matchingTemplatesForLabel(
+      normalizedLabel,
+      shiftTemplates,
+    );
 
     // A configured template is authoritative. Never choose arbitrarily when
     // two active templates share an alias (for example, across departments).
@@ -1758,6 +1747,33 @@ class MonthlyRosterShiftAdapter {
     // A configured, context-scoped ShiftTemplate supplies time semantics;
     // otherwise the exact source label remains unresolved for reviewer mapping.
     return null;
+  }
+
+  /// Resolves complete source labels and explicitly delimited components.
+  ///
+  /// Many roster cells combine a shift label with a second code or annotation,
+  /// for example "P4 เข้า · AD8". Matching is deliberately limited to exact
+  /// normalized components; it never guesses from substrings or a global code
+  /// dictionary. If components point to different templates, the result is
+  /// ambiguous and must remain in review.
+  List<ShiftTemplate> _matchingTemplatesForLabel(
+    String normalizedLabel,
+    Iterable<ShiftTemplate> templates,
+  ) {
+    final candidates = <String>{
+      normalizedLabel,
+      ...normalizedLabel
+          .split(RegExp(r'[·•|/,;\n\r]+'))
+          .map(_compact)
+          .where((candidate) => candidate.isNotEmpty),
+    };
+    return templates.where((template) {
+      if (!template.active) return false;
+      final aliases = [template.code, template.name, template.shortName]
+          .map(_compact)
+          .where((alias) => alias.isNotEmpty);
+      return aliases.any(candidates.contains);
+    }).toList(growable: false);
   }
 
   String _compact(String value) =>

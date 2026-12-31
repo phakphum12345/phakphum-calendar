@@ -47,6 +47,44 @@ void main() {
     }
   });
 
+  test('resolves an exact template alias inside a compound source label', () {
+    final result = adapter.resolveRuleForLabel(
+      'P4 เข้า · AD8',
+      shiftTemplates: [
+        _template(id: 'ad8', code: 'AD8', name: 'AD8',),
+      ],
+    );
+
+    expect(result.status, MonthlyRosterShiftRuleStatus.configuredTemplate);
+    expect(result.templateId, 'ad8');
+    expect(result.code, 'AD8');
+    expect(result.startTime, const Duration(hours: 20));
+    expect(result.endTime, const Duration(hours: 8));
+  });
+
+  test('does not guess when compound label components map to different templates', () {
+    final result = adapter.resolveRuleForLabel(
+      'P4 เข้า · AD8',
+      shiftTemplates: [
+        _template(id: 'p4', code: 'P4 เข้า', name: 'P4 เข้า'),
+        _template(id: 'ad8', code: 'AD8'),
+      ],
+    );
+
+    expect(result.status, MonthlyRosterShiftRuleStatus.ambiguousTemplate);
+    expect(result.templateId, isNull);
+    expect(result.canCommit, isFalse);
+  });
+
+  test('matches compound labels only by exact components, not substrings', () {
+    final result = adapter.resolveRuleForLabel(
+      'NOTAD8',
+      shiftTemplates: [_template(id: 'ad8', code: 'AD8')],
+    );
+
+    expect(result.status, MonthlyRosterShiftRuleStatus.unsupportedLabel);
+  });
+
   test('keeps unsupported labels visible', () {
     final result = adapter.resolveRuleForLabel('เวรพิเศษที่ไม่รู้จัก');
 
