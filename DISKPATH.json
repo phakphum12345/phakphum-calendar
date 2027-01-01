@@ -9,7 +9,7 @@
     "DISKPATH.json",
     "DISKPATH.md"
   ],
-  "file_count": 1395,
+  "file_count": 1396,
   "files": [
     {
       "path": ".ai/memory/architecture.md",
@@ -1860,6 +1860,11 @@
       "path": "docs/WEB_PUSH_NOTIFICATIONS.md",
       "size": 4349,
       "sha256": "d3e25e4640a55e3566a8c07bb6f40cca68efb7b63c757370b9759dce6278ec1e"
+    },
+    {
+      "path": "docs/WORKSPACE_BACKUP_INVENTORY_2027-01-01.md",
+      "size": 5523,
+      "sha256": "dfd54d4af6c4cafd73215f2bbc2898780b21ef3166825e99a75a3b2f2e33c223"
     },
     {
       "path": "docs/adr/ADR-0001-project-structure.md",

@@ -23,7 +23,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 ## Scope
 
 - Manifest scope: `git-tracked-regular-files`
-- Tracked files: `1395`
+- Tracked files: `1396`
 - Excluded paths: `DISKPATH.json`, `DISKPATH.md`
 
 ## Repository Paths
@@ -400,6 +400,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/USER_CONFIGURABLE_PLATFORM_SPEC.md` | 16540 | `2f7df659ed25bf797cf11d21348dc48e9221281a61bffd6ccca26baefefcf678` |
 | `docs/UX_UI_AUDIT_2026-12-31.md` | 7896 | `ae5b882e0a3052ed9928efaa24d8a374fcdc93891bd4f2f0deae81786879c3c1` |
 | `docs/WEB_PUSH_NOTIFICATIONS.md` | 4349 | `d3e25e4640a55e3566a8c07bb6f40cca68efb7b63c757370b9759dce6278ec1e` |
+| `docs/WORKSPACE_BACKUP_INVENTORY_2027-01-01.md` | 5523 | `dfd54d4af6c4cafd73215f2bbc2898780b21ef3166825e99a75a3b2f2e33c223` |
 | `docs/adr/ADR-0001-project-structure.md` | 561 | `c308f72d365dcc18de908148f5ff335dd00cc822a8e3f0f4f298917a9297ce9f` |
 | `docs/adr/ADR-0002-state-management.md` | 408 | `1923c9e6e55047a54a8de57637a869e46e8e38cc9ec55c0a4b26e4c5db2d83fd` |
 | `docs/adr/ADR-0003-local-storage.md` | 425 | `2adfd55c31e03c78a7a85ae731acd0ff0a95aca8241e97710b1d739368093d00` |
