@@ -1,6 +1,6 @@
 ## Live closeout checkpoint — 2027-01-01 (supersedes stale 2026-12-31 snapshot)
 
-- Verified `main` after PR #518 merge and canonical DISKPATH maintainer refresh: `37125db68aec046c2b7c86f0196012d57fa2516c` (PR #518 merge commit `211a602a51c3936cd3c1db85505c8b5c6af4b2dd`).
+- Verified `main` baseline before this documentation update: `37125db68aec046c2b7c86f0196012d57fa2516c`. PR #519 merged as `7310e41458e2f1174a7ba0b4ea891add9cfd20ff`; this was the main SHA at the start of this checkpoint correction.
 - Live GitHub inventory: 19 open issues; one open PR (#517).
 - PR #517 exact head `91d1faa7b571b8520c3c5f2c73a07124ed39eb1a`: all returned pull_request workflows are terminal success, including Pull Request Gate, Dart/Flutter Quality, Windows/Linux runtime, Windows/Linux/Web/Android/macOS/iOS builds, Dependency Security and Dart Format. PR remains Draft and unmerged pending original unredacted owner-workbook acceptance.
 - The redacted Library fixture is not the original owner workbook. It supports the test's local section-period assertions only; it cannot establish original-source correctness. Preserve source anomalies and require reviewer-confirmed mapping before canonical writes.
