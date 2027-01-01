@@ -89,6 +89,7 @@ void main() {
       targetScheduleId: 'schedule-1',
       targetScheduleRevision: 'v1:prior',
       lifecycle: GridRosterImportLifecycle.committed,
+      acceptedScheduleFingerprint: 'sha256:accepted-schedule',
       sections: [section],
       assignments: [priorAssignment],
       diagnostics: const [],
