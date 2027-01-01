@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:phakphum_calendar/features/shift_parser/application/roster_revision_diff_service.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/monthly_roster_section.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
+import 'package:phakphum_calendar/features/shift_parser/domain/grid_roster_import_provenance.dart';
 import 'package:phakphum_calendar/features/shift_parser/domain/roster_source_location.dart';
 
 void main() {
@@ -15,6 +16,7 @@ void main() {
     int? sheetId = 7,
     String sheetTitle = 'December 2569',
     String? spreadsheetId = 'book-1',
+    String? spreadsheetId = 'book-1',
     int? pageIndex,
   }) {
     return MonthlyRosterAssignment(
@@ -24,6 +26,7 @@ void main() {
       workerName: worker,
       date: date ?? DateTime(2026, 12, 1),
       sourceCell: sourceCell,
+      spreadsheetId: spreadsheetId,
       spreadsheetId: spreadsheetId,
       sheetId: sheetId,
       sheetTitle: sheetTitle,
@@ -78,6 +81,99 @@ void main() {
       shiftTemplateId: 'template-prior',
       shiftRuleKind: GridRosterShiftRuleKind.configuredTemplate,
       reviewDecision: decision,
+      reviewerId: 'reviewer-prior',
+      reviewedAtUtc: DateTime.utc(2026, 12, 1, 10),
+    );
+    return GridRosterImportProvenance(
+      importRunId: 'prior-run',
+      sourceFingerprint: 'sha256:prior-source',
+      parserVersion: 'grid-parser/1',
+      createdAtUtc: DateTime.utc(2026, 12, 1, 11),
+      targetScheduleId: 'schedule-1',
+      targetScheduleRevision: 'v1:prior',
+      lifecycle: GridRosterImportLifecycle.committed,
+      sections: [section],
+      assignments: [priorAssignment],
+      diagnostics: const [],
+    );
+  }
+
+  test('changed source revision date never carries a prior reviewer decision', () {
+    final previous = previousProvenance();
+    final current = report(
+      [assignment(date: DateTime(2026, 12, 2), worker: 'New source value')],
+      fingerprint: 'sha256:revised-source',
+    );
+
+    final diff = service.compareWithProvenance(
+      previous: previous,
+      current: current,
+    );
+
+    expect(diff.previousImportRunId, 'prior-run');
+    expect(diff.previousSourceFingerprint, 'sha256:prior-source');
+    expect(diff.currentSourceFingerprint, 'sha256:revised-source');
+    expect(diff.changedCount, 1);
+    expect(diff.changes.single.kind, RosterRevisionChangeKind.changed);
+    expect(diff.changes.single.changedFields, ['date']);
+    expect(diff.changes.single.canOfferPriorDecision, isFalse);
+    expect(diff.canCommit, isFalse);
+    expect(
+      diff.changes.single.previousAssignments.single.reviewDecision,
+      GridRosterReviewDecision.include,
+    );
+  });
+
+  test('same source coordinate in a new revision requires semantic reconfirmation', () {
+    final previous = previousProvenance();
+    final current = report(
+      [assignment(worker: 'Different employee text', shift: 'NIGHT')],
+      fingerprint: 'sha256:revised-source',
+    );
+
+    final diff = service.compareWithProvenance(
+      previous: previous,
+      current: current,
+    );
+
+    expect(diff.matchedNeedsReviewCount, 1);
+    expect(
+      diff.changes.single.kind,
+      RosterRevisionChangeKind.matchedNeedsReview,
+    );
+    expect(
+      diff.changes.single.changedFields,
+      ['employee_and_shift_semantics_require_reconfirmation'],
+    );
+    expect(diff.changes.single.canOfferPriorDecision, isFalse);
+    expect(diff.canCommit, isFalse);
+    expect(
+      diff.changes.single.previousAssignments.single.reviewerId,
+      'reviewer-prior',
+    );
+  });
+
+  GridRosterImportProvenance previousProvenance({
+    DateTime? assignmentDate,
+  }) {
+    final section = GridRosterProvenanceSection(
+      sectionId: 'section-1',
+      title: 'US Clinic',
+      readinessCode: 'ready',
+      reasonCodes: const [],
+      sourceSpreadsheetId: 'book-1',
+      sourceSheetId: 7,
+      sourceSheetTitle: 'December 2569',
+    );
+    final priorAssignment = GridRosterAssignmentProvenance(
+      sourceAssignmentId: 'prior-assignment-1',
+      sectionId: 'section-1',
+      sourceCellReference: 'B3',
+      assignmentDate: assignmentDate ?? DateTime.utc(2026, 12, 1),
+      canonicalEmployeeId: 'employee-prior',
+      shiftTemplateId: 'template-prior',
+      shiftRuleKind: GridRosterShiftRuleKind.configuredTemplate,
+      reviewDecision: GridRosterReviewDecision.include,
       reviewerId: 'reviewer-prior',
       reviewedAtUtc: DateTime.utc(2026, 12, 1, 10),
     );
