@@ -183,14 +183,23 @@ void main() {
       // validate every matching record rather than assuming one record per label.
       expect(decemberJanuarySections, hasLength(5));
       for (final section in decemberJanuarySections) {
+        // The MRI block includes a separately dated first-half December
+        // section (1–15 December); the remaining blocks use the worksheet's
+        // 16 December–15 January period. Respect each explicit heading.
+        final isFirstHalfDecember = section.title.contains('1ธันวาคม 2569') ||
+            section.title.contains('1 ธันวาคม 2569');
         expect(
           section.startDate,
-          DateTime(2026, 12, 16),
+          isFirstHalfDecember
+              ? DateTime(2026, 12, 1)
+              : DateTime(2026, 12, 16),
           reason: section.title,
         );
         expect(
           section.endDate,
-          DateTime(2027, 1, 15),
+          isFirstHalfDecember
+              ? DateTime(2026, 12, 15)
+              : DateTime(2027, 1, 15),
           reason: section.title,
         );
       }
