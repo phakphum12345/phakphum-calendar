@@ -280,7 +280,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/tests/Feature/BackendCapabilityReadinessApiTest.php` | 3060 | `9c3ecee56409f79eda9e43ea7e47d90d93fca8dcb65c3c88c1a5fed3c45d6623` |
 | `backend/tests/Feature/CalendarSyncCoordinationApiTest.php` | 14689 | `3884b4d3a47f5ab8dc44265fa344e72160a2d0a1ba48186cbb7a3747a830ff71` |
 | `backend/tests/Feature/ClientErrorApiTest.php` | 10492 | `c92d8faa7e6f36cf9251e43294c91c34bc28d77aaf8a893331d49a13d4c34322` |
-| `backend/tests/Feature/ConfigurationDocumentApiTest.php` | 9283 | `ddfd27f844e0d0a750823d398ef75bcddb384001faa6e3a6f6992094de63c84a` |
+| `backend/tests/Feature/ConfigurationDocumentApiTest.php` | 11204 | `3e461212a65b77d296e19fb67a0ea9549aeaad706ae721ba300b1c5452d35520` |
 | `backend/tests/Feature/DocumentationBackupApiTest.php` | 16355 | `5d76e1768f3cf9f88a201011c07ad707f9dcaad03a027f0039a452edb98bd114` |
 | `backend/tests/Feature/DocumentationFolderApiTest.php` | 12066 | `1e981bb613346a34d127b17c318797c3bb41cb0337c8d97b2110aeb1c1aed68e` |
 | `backend/tests/Feature/DocumentationLibraryApiTest.php` | 10166 | `0ee2b8b72e772c34afc488822fbc1f7516130b0e0ee475331bbae22506caab1d` |

@@ -1263,8 +1263,8 @@
     },
     {
       "path": "backend/tests/Feature/ConfigurationDocumentApiTest.php",
-      "size": 9283,
-      "sha256": "ddfd27f844e0d0a750823d398ef75bcddb384001faa6e3a6f6992094de63c84a"
+      "size": 11204,
+      "sha256": "3e461212a65b77d296e19fb67a0ea9549aeaad706ae721ba300b1c5452d35520"
     },
     {
       "path": "backend/tests/Feature/DocumentationBackupApiTest.php",
