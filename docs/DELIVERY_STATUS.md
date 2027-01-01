@@ -1,3 +1,14 @@
+## Live closeout checkpoint — 2027-01-01 (supersedes stale 2026-12-31 snapshot)
+
+- Verified `main` ref SHA: `0247481ea4c3f8cee1c11d56b647ec4a962cbabe`.
+- Live GitHub inventory: 19 open issues; one open PR (#517).
+- PR #517 exact head `91d1faa7b571b8520c3c5f2c73a07124ed39eb1a`: all returned pull_request workflows are terminal success, including Pull Request Gate, Dart/Flutter Quality, Windows/Linux runtime, Windows/Linux/Web/Android/macOS/iOS builds, Dependency Security and Dart Format. PR remains Draft and unmerged pending original unredacted owner-workbook acceptance.
+- The redacted Library fixture is not the original owner workbook. It supports the test's local section-period assertions only; it cannot establish original-source correctness. Preserve source anomalies and require reviewer-confirmed mapping before canonical writes.
+- Existing UI audit at `docs/UX_UI_AUDIT_2026-12-31.md` is source-level only and was recorded against stale main SHA `0d12cc57...`; revalidate its conclusions against current main before claiming current-source status.
+- Distinguish IMPLEMENTED, TESTED, exact-head CI PASS, REVIEWED, MERGED, INSTALLED-APP TESTED, LIVE-PROVIDER ACCEPTED and PRODUCTION-DEPLOYED ACCEPTED. Do not close parent acceptance issues based on implementation or CI alone.
+- Owner-controlled blockers remain: original roster workbook; authorized Google account/OAuth consent and live provider validation; production backend origin/credentials and database/tenant evidence; real-device notification receipt; signed release/install proof; deployed SHA; restore drill.
+- No PR merge or issue closure is claimed by this documentation checkpoint.
+
 ## Current live checkpoint — 2026-12-31 (UX/UI audit started)
 
 - Verified `main` HEAD: `0d12cc57fe16fca6489b0c82d59b23e92122b19a` (post-merge tree after PR #509 and subsequent canonical manifest refresh).
