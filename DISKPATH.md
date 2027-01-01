@@ -286,7 +286,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `backend/tests/Feature/DocumentationLibraryApiTest.php` | 10166 | `0ee2b8b72e772c34afc488822fbc1f7516130b0e0ee475331bbae22506caab1d` |
 | `backend/tests/Feature/GoogleAuthenticationTest.php` | 3683 | `c520bafd413a5186e6e601eb35cf6167790a3995c87922614294be54f5a25c9f` |
 | `backend/tests/Feature/HealthApiTest.php` | 1283 | `ccf8a0fb3528cbd9436bae423bebb120ffe94ec8b3f5aecbb5b8459d4187844c` |
-| `backend/tests/Feature/NotificationDeliveryApiTest.php` | 5591 | `35204d3aab4644eb863dca3ce7d323d9927d0614e54413c1a6ef908a9bada95e` |
+| `backend/tests/Feature/NotificationDeliveryApiTest.php` | 7714 | `47586f81fee63bcef9eb08de9e16f69dc2aad7b35ca143a2dbc52e20158f7a36` |
 | `backend/tests/Feature/NotificationOutboxServiceTest.php` | 5453 | `fcb6f6f2e9eb43ebe361e4f34e01d70e5ceaa829674d4cde5994737d06004544` |
 | `backend/tests/Feature/NotificationOutboxWorkerTest.php` | 12459 | `16d67d91783b546a26e005a56bf3a0585d3956886a6f457a7f9c9cb03dee0f44` |
 | `backend/tests/Feature/NotificationPreferencesApiTest.php` | 3159 | `c4e20b70de85d1cfbaaa9b94288978325d3938ffe59841254b9b2449988a0d9c` |
