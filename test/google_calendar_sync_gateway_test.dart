@@ -602,82 +602,96 @@ void main() {
     },
   );
 
-  test('conditional update refuses a provider event whose sync identity changed after preview', () async {
-    var putRequests = 0;
-    final client = MockClient((request) async {
-      if (request.method == 'GET') {
-        return http.Response(jsonEncode({
-          'id': 'managed-identity-drift',
-          'etag': 'etag-v1',
-          'summary': 'Old title',
-          'start': {'dateTime': '2026-11-26T01:00:00Z'},
-          'end': {'dateTime': '2026-11-26T09:00:00Z'},
-          'extendedProperties': {
-            'private': {'sceSyncId': 'different-sync-id'},
-          },
-        }), 200, headers: {'content-type': 'application/json'});
-      }
-      if (request.method == 'PUT') putRequests++;
-      return http.Response('', 500);
-    });
-    final gateway = GoogleCalendarSyncGateway(client);
+  test(
+    'conditional update refuses a provider event whose sync identity changed after preview',
+    () async {
+      var putRequests = 0;
+      final client = MockClient((request) async {
+        if (request.method == 'GET') {
+          return http.Response(
+            jsonEncode({
+              'id': 'managed-identity-drift',
+              'etag': 'etag-v1',
+              'summary': 'Old title',
+              'start': {'dateTime': '2026-11-26T01:00:00Z'},
+              'end': {'dateTime': '2026-11-26T09:00:00Z'},
+              'extendedProperties': {
+                'private': {'sceSyncId': 'different-sync-id'},
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.method == 'PUT') putRequests++;
+        return http.Response('', 500);
+      });
+      final gateway = GoogleCalendarSyncGateway(client);
 
-    await expectLater(
-      gateway.updateConditionally(
-        eventId: 'managed-identity-drift',
-        expectedEtag: 'etag-v1',
-        expectedSyncId: 'sync-from-preview',
-        command: CalendarSyncCommand(
-          syncId: 'sync-from-preview',
-          title: 'New title',
-          start: DateTime(2026, 11, 26, 8),
-          end: DateTime(2026, 11, 26, 16),
+      await expectLater(
+        gateway.updateConditionally(
+          eventId: 'managed-identity-drift',
+          expectedEtag: 'etag-v1',
+          expectedSyncId: 'sync-from-preview',
+          command: CalendarSyncCommand(
+            syncId: 'sync-from-preview',
+            title: 'New title',
+            start: DateTime(2026, 11, 26, 8),
+            end: DateTime(2026, 11, 26, 16),
+          ),
         ),
-      ),
-      throwsA(
-        isA<StateError>().having(
-          (error) => error.message,
-          'message',
-          contains('no longer the provider event shown in the preview'),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('no longer the provider event shown in the preview'),
+          ),
         ),
-      ),
-    );
-    expect(putRequests, 0);
-  });
+      );
+      expect(putRequests, 0);
+    },
+  );
 
-  test('conditional delete refuses a provider event whose sync identity changed after preview', () async {
-    var deleteRequests = 0;
-    final client = MockClient((request) async {
-      if (request.method == 'GET') {
-        return http.Response(jsonEncode({
-          'id': 'managed-delete-identity-drift',
-          'etag': 'etag-v1',
-          'extendedProperties': {
-            'private': {'sceSyncId': 'different-sync-id'},
-          },
-        }), 200, headers: {'content-type': 'application/json'});
-      }
-      if (request.method == 'DELETE') deleteRequests++;
-      return http.Response('', 500);
-    });
-    final gateway = GoogleCalendarSyncGateway(client);
+  test(
+    'conditional delete refuses a provider event whose sync identity changed after preview',
+    () async {
+      var deleteRequests = 0;
+      final client = MockClient((request) async {
+        if (request.method == 'GET') {
+          return http.Response(
+            jsonEncode({
+              'id': 'managed-delete-identity-drift',
+              'etag': 'etag-v1',
+              'extendedProperties': {
+                'private': {'sceSyncId': 'different-sync-id'},
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.method == 'DELETE') deleteRequests++;
+        return http.Response('', 500);
+      });
+      final gateway = GoogleCalendarSyncGateway(client);
 
-    await expectLater(
-      gateway.deleteConditionally(
-        eventId: 'managed-delete-identity-drift',
-        calendarId: 'primary',
-        expectedEtag: 'etag-v1',
-        expectedSyncId: 'sync-from-preview',
-      ),
-      throwsA(
-        isA<StateError>().having(
-          (error) => error.message,
-          'message',
-          contains('provider identity changed after preview'),
+      await expectLater(
+        gateway.deleteConditionally(
+          eventId: 'managed-delete-identity-drift',
+          calendarId: 'primary',
+          expectedEtag: 'etag-v1',
+          expectedSyncId: 'sync-from-preview',
         ),
-      ),
-    );
-    expect(deleteRequests, 0);
-  });
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('provider identity changed after preview'),
+          ),
+        ),
+      );
+      expect(deleteRequests, 0);
+    },
+  );
 
 }
