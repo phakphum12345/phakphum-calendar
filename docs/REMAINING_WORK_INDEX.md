@@ -1,3 +1,13 @@
+## Live closeout checkpoint — 2027-01-01 (supersedes stale 2026-12-31 snapshot)
+
+- Verified production branch `main` directly from GitHub ref: `0247481ea4c3f8cee1c11d56b647ec4a962cbabe`. This is the base SHA of the active PR #517; do not use the stale `0d12cc57...` SHA still present in older checkpoint text below.
+- Live GitHub inventory on 2027-01-01: 19 open issues and one open PR (#517). The issue set includes #358, #516, #448, #459, #423, #419, #427, #425, #460, #475, #457, #418, #417, #420, #422, #461, #421, #426 and #424.
+- PR #517 head `91d1faa7b571b8520c3c5f2c73a07124ed39eb1a` is Draft, open and mergeable. Exact-head pull_request workflows are terminal success: Pull Request Gate, Dart/Flutter Quality, Cross-platform Runtime (Windows CMD/PowerShell and Linux POSIX), Windows, Linux, Flutter Web, Android, macOS, iOS, Dependency Security and Dart Format. This is CI evidence for the test-only change, not original-source acceptance.
+- PR #517 remains intentionally unmerged pending owner acceptance of the original unredacted roster workbook. The available redacted fixture supports section-local assertions but cannot establish that the original owner's B56 US Clinic heading is correct or incorrect. Preserve the missing-date and I59/I60/I61 coordinate anomalies; do not infer or shift assignments.
+- Current UI source audit is `docs/UX_UI_AUDIT_2026-12-31.md`, but its recorded baseline `0d12cc57...` is stale relative to current main. Treat its findings as a source-level inventory only until revalidated against `0247481...`; it is not installed-app acceptance.
+- Remaining external acceptance is still separate from CI: authorized live Google OAuth/provider read-write-read-back; original roster source through installed app; production Laravel HTTPS/database/tenant and recovery; actual device notifications; signed clean-device install; production deployment SHA; and owner-controlled restore drills.
+- No merge or issue closure is inferred from this checkpoint. Continue with dependency-aware source/test audits and update this section with new exact SHAs and terminal evidence.
+
 ## Current live checkpoint — 2026-12-31 (UX/UI audit started)
 
 - Verified `main` HEAD: `0d12cc57fe16fca6489b0c82d59b23e92122b19a` (post-merge tree after PR #509 and subsequent canonical manifest refresh).
