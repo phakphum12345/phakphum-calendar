@@ -146,8 +146,17 @@ class ScheduleController extends ChangeNotifier implements ControllerState {
   );
 
   List<ShiftAssignment> assignmentsFor(ScheduleDay day) {
+    final seen = <String>{};
     return day.assignments
         .where((assignment) {
+          final key = [
+            assignment.employee.displayName.trim().toLowerCase(),
+            assignment.shift.code.trim().toLowerCase(),
+            assignment.shift.name.trim().toLowerCase(),
+            assignment.shift.startTime.inMinutes,
+            assignment.shift.endTime.inMinutes,
+          ].join('|');
+          if (!seen.add(key)) return false;
           return _matchesStaffName(assignment.employee) &&
               _matchesPosition(assignment.employee) &&
               (_employeeId == null || assignment.employee.id == _employeeId) &&
@@ -225,7 +234,8 @@ class ScheduleController extends ChangeNotifier implements ControllerState {
     final Result<Schedule> result;
     if (scheduleRepositoryForCas is ConditionalScheduleWriter &&
         scheduleRepositoryForCas is ScheduleRevisionSource) {
-      final conditionalWriter = scheduleRepositoryForCas as ConditionalScheduleWriter;
+      final conditionalWriter =
+          scheduleRepositoryForCas as ConditionalScheduleWriter;
       final revisionSource = scheduleRepositoryForCas as ScheduleRevisionSource;
       var expectedRevision = _expectedRevision;
       if (expectedRevision == null || expectedRevision.trim().isEmpty) {
@@ -348,7 +358,9 @@ class ScheduleController extends ChangeNotifier implements ControllerState {
         } else {
           final source = scheduleRepository;
           _expectedRevision = source is ScheduleRevisionSource
-              ? (source as ScheduleRevisionSource).revisionForAbsentSchedule(scheduleId)
+              ? (source as ScheduleRevisionSource).revisionForAbsentSchedule(
+                  scheduleId,
+                )
               : null;
           _service.replaceSchedule(
             Schedule(

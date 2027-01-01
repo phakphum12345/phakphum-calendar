@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 
 import 'package:excel_ce/excel_ce.dart';
@@ -111,9 +112,10 @@ class LocalRosterFileService
   }
 
   List<SheetSnapshot> _readExcel(Uint8List bytes) {
-    final workbook = Excel.decodeBytes(bytes);
-    return [
-      for (final entry in workbook.tables.entries)
+    try {
+      final workbook = Excel.decodeBytes(bytes);
+      return [
+        for (final entry in workbook.tables.entries)
           SheetSnapshot(
             title: entry.key,
             rows: [
@@ -125,11 +127,18 @@ class LocalRosterFileService
                 [for (final cell in row) _backgroundColor(cell)],
             ],
           ),
-    ];
+      ];
+    } catch (_) {
+      // excel_ce crashes on some real-world cells; read the xlsx zip/XML
+      // directly so general users can still import their roster files.
+      return _readExcelFallback(bytes);
+    }
   }
 
   SheetSnapshot _readDelimited(Uint8List bytes, {required String extension}) {
-    final text = utf8.decode(bytes, allowMalformed: true).replaceFirst('\uFEFF', '');
+    final text = utf8
+        .decode(bytes, allowMalformed: true)
+        .replaceFirst('\uFEFF', '');
     final delimiter = extension == 'tsv'
         ? '\t'
         : extension == 'csv'
@@ -201,5 +210,227 @@ class LocalRosterFileService
     final color = cell?.cellStyle?.backgroundColor;
     if (color == null || color.colorHex == 'none') return null;
     return 0xFF000000 | (color.colorInt & 0xFFFFFF);
+  }
+
+  List<SheetSnapshot> _readExcelFallback(Uint8List bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final files = <String, String>{};
+    for (final f in archive.files) {
+      if (f.isFile) {
+        files[f.name] = utf8.decode(
+          f.content as List<int>,
+          allowMalformed: true,
+        );
+      }
+    }
+    String unesc(String s) => s
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&apos;', "'")
+        .replaceAllMapped(
+          RegExp(r'&#x([0-9a-fA-F]+);'),
+          (m) => String.fromCharCode(int.parse(m.group(1)!, radix: 16)),
+        )
+        .replaceAllMapped(
+          RegExp(r'&#(\d+);'),
+          (m) => String.fromCharCode(int.parse(m.group(1)!)),
+        )
+        .replaceAll('&amp;', '&');
+    String attr(String attrs, String name) {
+      final m = RegExp(name + r'="([^"]*)"').firstMatch(attrs);
+      return m == null ? '' : unesc(m.group(1)!);
+    }
+
+    String texts(String xml) => RegExp(
+      r'<t[^>]*>(.*?)</t>',
+      dotAll: true,
+    ).allMatches(xml).map((m) => unesc(m.group(1)!)).join();
+
+    final shared = <String>[];
+    final ssXml = files['xl/sharedStrings.xml'];
+    if (ssXml != null) {
+      for (final m in RegExp(
+        r'<si>(.*?)</si>',
+        dotAll: true,
+      ).allMatches(ssXml)) {
+        shared.add(texts(m.group(1)!));
+      }
+    }
+
+    // Styles: date detection + fill colors.
+    final dateStyles = <int>{};
+    final fillColors = <int?>[];
+    final stylesXml = files['xl/styles.xml'] ?? '';
+    final customFmt = <int, String>{};
+    for (final m in RegExp(
+      r'<numFmt[^>]*numFmtId="(\d+)"[^>]*formatCode="([^"]*)"',
+    ).allMatches(stylesXml)) {
+      customFmt[int.parse(m.group(1)!)] = unesc(m.group(2)!).toLowerCase();
+    }
+    bool isDateFmt(int id) {
+      if ({
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        45,
+        46,
+        47,
+        50,
+        57,
+      }.contains(id))
+        return true;
+      final f = customFmt[id];
+      if (f == null) return false;
+      final cleaned = f
+          .replaceAll(RegExp(r'"[^"]*"'), '')
+          .replaceAll(RegExp(r'\[[^\]]*\]'), '');
+      return RegExp(r'[ymdh]').hasMatch(cleaned) &&
+          cleaned.contains(RegExp(r'[/\-:]'));
+    }
+
+    final fillsBlock =
+        RegExp(
+          r'<fills[^>]*>(.*?)</fills>',
+          dotAll: true,
+        ).firstMatch(stylesXml)?.group(1) ??
+        '';
+    for (final m in RegExp(
+      r'<fill>(.*?)</fill>',
+      dotAll: true,
+    ).allMatches(fillsBlock)) {
+      final rgb = RegExp(
+        r'<fgColor[^>]*rgb="([0-9A-Fa-f]{6,8})"',
+      ).firstMatch(m.group(1)!)?.group(1);
+      fillColors.add(
+        rgb == null
+            ? null
+            : 0xFF000000 | (int.parse(rgb, radix: 16) & 0xFFFFFF),
+      );
+    }
+    final xfFill = <int>[];
+    final xfsBlock =
+        RegExp(
+          r'<cellXfs[^>]*>(.*?)</cellXfs>',
+          dotAll: true,
+        ).firstMatch(stylesXml)?.group(1) ??
+        '';
+    var xfIndex = 0;
+    for (final m in RegExp(r'<xf\b([^>]*?)(/>|>)').allMatches(xfsBlock)) {
+      final a = m.group(1)!;
+      final fmtId = int.tryParse(attr(a, 'numFmtId')) ?? 0;
+      if (isDateFmt(fmtId)) dateStyles.add(xfIndex);
+      xfFill.add(int.tryParse(attr(a, 'fillId')) ?? 0);
+      xfIndex++;
+    }
+
+    final rels = <String, String>{};
+    final relsXml = files['xl/_rels/workbook.xml.rels'] ?? '';
+    for (final m in RegExp(r'<Relationship\b([^>]*?)/?>').allMatches(relsXml)) {
+      final a = m.group(1)!;
+      var target = attr(a, 'Target');
+      if (target.startsWith('/')) target = target.substring(1);
+      if (!target.startsWith('xl/')) target = 'xl/$target';
+      rels[attr(a, 'Id')] = target;
+    }
+
+    final wbXml = files['xl/workbook.xml'] ?? '';
+    final snapshots = <SheetSnapshot>[];
+    for (final m in RegExp(r'<sheet\b([^>]*?)/?>').allMatches(wbXml)) {
+      final a = m.group(1)!;
+      final title = attr(a, 'name');
+      final rid = attr(a, 'r:id');
+      final path = rels[rid];
+      final sheetXml = path == null ? null : files[path];
+      if (sheetXml == null) continue;
+      final rows = <List<Object?>>[];
+      final colors = <List<int?>>[];
+      void ensure(int r, int c) {
+        while (rows.length <= r) {
+          rows.add(<Object?>[]);
+          colors.add(<int?>[]);
+        }
+        while (rows[r].length <= c) {
+          rows[r].add(null);
+          colors[r].add(null);
+        }
+      }
+
+      for (final cm in RegExp(
+        r'<c\b([^>]*?)(/>|>(.*?)</c>)',
+        dotAll: true,
+      ).allMatches(sheetXml)) {
+        final ca = cm.group(1)!;
+        final inner = cm.group(3) ?? '';
+        final ref = attr(ca, 'r');
+        final refM = RegExp(r'^([A-Z]+)(\d+)$').firstMatch(ref);
+        if (refM == null) continue;
+        var col = 0;
+        for (final ch in refM.group(1)!.codeUnits) {
+          col = col * 26 + (ch - 64);
+        }
+        col -= 1;
+        final rowIdx = int.parse(refM.group(2)!) - 1;
+        ensure(rowIdx, col);
+        final type = attr(ca, 't');
+        final styleIdx = int.tryParse(attr(ca, 's'));
+        if (styleIdx != null && styleIdx < xfFill.length) {
+          final fid = xfFill[styleIdx];
+          if (fid < fillColors.length) colors[rowIdx][col] = fillColors[fid];
+        }
+        final v = RegExp(
+          r'<v>(.*?)</v>',
+          dotAll: true,
+        ).firstMatch(inner)?.group(1);
+        Object? value;
+        if (type == 's' && v != null) {
+          final i = int.tryParse(v.trim());
+          value = (i != null && i >= 0 && i < shared.length) ? shared[i] : null;
+        } else if (type == 'inlineStr') {
+          value = texts(inner);
+        } else if (type == 'str') {
+          value = v == null ? null : unesc(v);
+        } else if (type == 'b') {
+          value = v?.trim() == '1';
+        } else if (type == 'e') {
+          value = null;
+        } else if (v != null && v.trim().isNotEmpty) {
+          final n = num.tryParse(v.trim());
+          if (n != null && styleIdx != null && dateStyles.contains(styleIdx)) {
+            value = DateTime(1899, 12, 30).add(
+              Duration(milliseconds: (n * Duration.millisecondsPerDay).round()),
+            );
+          } else {
+            value = n ?? unesc(v);
+          }
+        }
+        rows[rowIdx][col] = value;
+      }
+      snapshots.add(
+        SheetSnapshot(title: title, rows: rows, backgroundColors: colors),
+      );
+    }
+    if (snapshots.isEmpty) {
+      throw const FormatException(
+        'อ่านไฟล์ Excel ไม่ได้ กรุณาบันทึกเป็น .xlsx ใหม่แล้วลองอีกครั้ง',
+      );
+    }
+    return snapshots;
   }
 }

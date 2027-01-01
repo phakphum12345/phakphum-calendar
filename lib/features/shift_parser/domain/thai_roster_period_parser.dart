@@ -56,10 +56,7 @@ class ThaiRosterPeriodParser {
     );
     if (compactSameMonth != null) return compactSameMonth;
 
-    final explicitRange = _tryParseExplicitDateRange(
-      normalized,
-      source: text,
-    );
+    final explicitRange = _tryParseExplicitDateRange(normalized, source: text);
     if (explicitRange != null) return explicitRange;
 
     final tokens = _dateTokens(normalized);
@@ -141,8 +138,7 @@ class ThaiRosterPeriodParser {
       final start = tokens[index];
       final end = tokens[index + 1];
       final between = text.substring(start.end, end.start);
-      if (RegExp(r'(?:-|ถึง|\bto\b)', caseSensitive: false)
-          .hasMatch(between)) {
+      if (RegExp(r'(?:-|ถึง|\bto\b)', caseSensitive: false).hasMatch(between)) {
         ranges.add((start, end));
       }
     }
@@ -279,7 +275,20 @@ class ThaiRosterPeriodParser {
   int? _tryResolveMonth(String value) {
     final original = value.trim();
     final normalized = original.replaceAll('.', '');
-    return _months[original] ?? _months[normalized];
+    final exact = _months[original] ?? _months[normalized];
+    if (exact != null) return exact;
+    // Headings sometimes carry a stray trailing character after the month
+    // name, e.g. "ธันวาคมก". Accept the longest month name that prefixes
+    // the token instead of discarding the whole explicit range.
+    final keys = _months.keys.toList()
+      ..sort((left, right) => right.length.compareTo(left.length));
+    for (final key in keys) {
+      if (original.startsWith(key) ||
+          normalized.startsWith(key.replaceAll('.', ''))) {
+        return _months[key];
+      }
+    }
+    return null;
   }
 
   (int, int) _resolveYears({

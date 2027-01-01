@@ -41,7 +41,6 @@ import '../features/shift_pay/presentation/widgets/shift_pay_rules_card.dart';
 import '../features/shift_exchange/application/shift_transaction_calendar_sync_preview.dart';
 import '../features/shift_parser/domain/monthly_roster_section.dart';
 import '../features/shift_parser/domain/roster_grid_axis_mapping.dart';
-import '../features/shift_parser/domain/monthly_roster_template.dart';
 import '../features/shift_templates/application/shift_template_controller.dart';
 import '../features/shift_templates/presentation/shift_templates_page.dart';
 import '../features/history/application/sync_history_controller.dart';
@@ -72,8 +71,9 @@ import 'first_login_setup_dialog.dart';
 import 'google_sign_in_button.dart';
 import 'local_only_mode_banner.dart';
 
-const _organizationApiBaseUrl =
-    String.fromEnvironment('ORGANIZATION_API_BASE_URL');
+const _organizationApiBaseUrl = String.fromEnvironment(
+  'ORGANIZATION_API_BASE_URL',
+);
 const _shiftPayApiBaseUrl = String.fromEnvironment('SHIFT_PAY_API_BASE_URL');
 
 enum _UtilityPage {
@@ -138,8 +138,7 @@ class _AppShellState extends State<AppShell> {
   late final ShiftTransactionApiClient _shiftTransactionApiClient =
       ShiftTransactionApiClient(
         baseUrl: const String.fromEnvironment('ORGANIZATION_API_BASE_URL'),
-        idTokenProvider: () async =>
-            widget.controller.auth.account?.authentication.idToken,
+        idTokenProvider: () async => widget.controller.auth.idToken,
       );
   late final ShiftTransactionApiClient _shiftPayApiClient =
       ShiftTransactionApiClient(
@@ -147,25 +146,23 @@ class _AppShellState extends State<AppShell> {
           shiftPayApiBaseUrl: _shiftPayApiBaseUrl,
           organizationApiBaseUrl: _organizationApiBaseUrl,
         ),
-        idTokenProvider: () async =>
-            widget.controller.auth.account?.authentication.idToken,
+        idTokenProvider: () async => widget.controller.auth.idToken,
       );
   late final DocumentationApiClient _documentationApiClient =
       DocumentationApiClient(
         baseUrl: const String.fromEnvironment('ORGANIZATION_API_BASE_URL'),
-        idTokenProvider: () async =>
-            widget.controller.auth.account?.authentication.idToken,
+        idTokenProvider: () async => widget.controller.auth.idToken,
       );
   late final WebPushSubscriptionClient _webPushSubscriptionClient =
       WebPushSubscriptionClient(
         baseUrl: const String.fromEnvironment('ORGANIZATION_API_BASE_URL'),
-        idTokenProvider: () async =>
-            widget.controller.auth.account?.authentication.idToken,
+        idTokenProvider: () async => widget.controller.auth.idToken,
       );
   bool _setupDialogOpen = false;
   String? _setupDialogShownForEmail;
-  late final GridRosterImportWorkflow? _gridRosterRecoveryWorkflow =
-      widget.gridRosterImportWorkflowFactory?.call();
+  late final GridRosterImportWorkflow? _gridRosterRecoveryWorkflow = widget
+      .gridRosterImportWorkflowFactory
+      ?.call();
   bool _gridRecoveryDiscoveryStarted = false;
   bool _gridRecoveryLoading = false;
   List<String> _gridRecoveryScheduleIds = [];
@@ -272,11 +269,24 @@ class _AppShellState extends State<AppShell> {
   Future<void> _showFirstLoginSetupDialog(String email) async {
     if (_setupDialogOpen || !mounted) return;
     _setupDialogOpen = true;
-    try { await showDialog<void>(context: context, barrierDismissible: false, builder: (_) => FirstLoginSetupDialog(controller: widget.controller, edition: edition ?? AppEdition.personal)); }
-    finally { _setupDialogOpen = false; if (mounted && !widget.controller.settings.setupComplete) _setupDialogShownForEmail = null; }
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => FirstLoginSetupDialog(
+          controller: widget.controller,
+          edition: edition ?? AppEdition.personal,
+        ),
+      );
+    } finally {
+      _setupDialogOpen = false;
+      if (mounted && !widget.controller.settings.setupComplete)
+        _setupDialogShownForEmail = null;
+    }
   }
 
-  Future<void> _openSetupFromSettings() => _showFirstLoginSetupDialog(widget.controller.auth.account?.email ?? '');
+  Future<void> _openSetupFromSettings() =>
+      _showFirstLoginSetupDialog(widget.controller.auth.account?.email ?? '');
 
   Future<void> _loadNavigationLayout() async {
     try {
@@ -288,9 +298,7 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
-  Future<void> _saveNavigationLayout(
-    NavigationLayoutPreferences value,
-  ) async {
+  Future<void> _saveNavigationLayout(NavigationLayoutPreferences value) async {
     if (!mounted) return;
     setState(() => _navigationLayout = value);
     try {
@@ -305,8 +313,7 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _loadEdition() async {
     final loaded = await editionRepository.load();
-    widget.controller.shiftTimelineEnabled =
-        loaded == AppEdition.organization;
+    widget.controller.shiftTimelineEnabled = loaded == AppEdition.organization;
     if (mounted) {
       setState(() {
         edition = loaded;
@@ -340,14 +347,14 @@ class _AppShellState extends State<AppShell> {
         final remoteIds = await workflow.discoverRemoteRecoveryScheduleIds();
         if (!mounted) return;
         setState(() {
-          _gridRecoveryScheduleIds = {...localIds, ...remoteIds}.toList()..sort();
+          _gridRecoveryScheduleIds = {...localIds, ...remoteIds}.toList()
+            ..sort();
           _gridRecoveryError = null;
         });
       } on Object catch (error) {
         if (!mounted) return;
         setState(() {
-          _gridRecoveryError =
-              'ตรวจสอบ journal จาก backend ไม่สำเร็จ: $error';
+          _gridRecoveryError = 'ตรวจสอบ journal จาก backend ไม่สำเร็จ: $error';
         });
       }
     } on Object catch (error) {
@@ -470,8 +477,10 @@ class _AppShellState extends State<AppShell> {
       ),
     );
     if (!assessment.canRecover &&
-        (assessment.disposition == GridRosterRecoveryDisposition.noCommittedBundle ||
-            assessment.disposition == GridRosterRecoveryDisposition.alreadyApplied)) {
+        (assessment.disposition ==
+                GridRosterRecoveryDisposition.noCommittedBundle ||
+            assessment.disposition ==
+                GridRosterRecoveryDisposition.alreadyApplied)) {
       if (mounted) {
         setState(() {
           _gridRecoveryScheduleIds.remove(scheduleId);
@@ -500,8 +509,7 @@ class _AppShellState extends State<AppShell> {
   Future<void> _selectEdition(AppEdition value) async {
     await editionRepository.save(value);
     widget.controller.clearShiftTransactions();
-    widget.controller.shiftTimelineEnabled =
-        value == AppEdition.organization;
+    widget.controller.shiftTimelineEnabled = value == AppEdition.organization;
     if (mounted) {
       setState(() {
         edition = value;
@@ -529,8 +537,9 @@ class _AppShellState extends State<AppShell> {
       }
       return LayoutBuilder(
         builder: (context, constraints) {
-          final compactAppBar =
-              WorkspaceLayoutBreakpoints.useCompactAppBar(constraints.maxWidth);
+          final compactAppBar = WorkspaceLayoutBreakpoints.useCompactAppBar(
+            constraints.maxWidth,
+          );
           final effectiveNavigationLayout =
               WorkspaceLayoutBreakpoints.useHorizontalNavigation(
                 constraints.maxWidth,
@@ -603,8 +612,7 @@ class _AppShellState extends State<AppShell> {
                 apiBaseUrl: const String.fromEnvironment(
                   'ORGANIZATION_API_BASE_URL',
                 ),
-                idToken: () async =>
-                    controller.auth.account?.authentication.idToken,
+                idToken: () async => controller.auth.idToken,
               ),
             DocumentationLibraryPage(
               apiClient: _documentationApiClient,
@@ -626,10 +634,11 @@ class _AppShellState extends State<AppShell> {
             canonicalPages.length == navigation.destinations.length,
             'Navigation destinations and page routes must stay aligned.',
           );
-          final pagesByDestination = Map<AppShellDestination, Widget>.fromIterables(
-            navigation.destinations,
-            canonicalPages,
-          );
+          final pagesByDestination =
+              Map<AppShellDestination, Widget>.fromIterables(
+                navigation.destinations,
+                canonicalPages,
+              );
           final pages = [
             for (final destination in orderedDestinations)
               KeyedSubtree(
@@ -688,14 +697,14 @@ class _AppShellState extends State<AppShell> {
                   _navigationLayout.copyWith(
                     sidebarCollapsed:
                         effectiveNavigationLayout.orientation ==
-                                NavigationLayoutOrientation.vertical
-                            ? !_navigationLayout.sidebarCollapsed
-                            : _navigationLayout.sidebarCollapsed,
+                            NavigationLayoutOrientation.vertical
+                        ? !_navigationLayout.sidebarCollapsed
+                        : _navigationLayout.sidebarCollapsed,
                     navigationCollapsed:
                         effectiveNavigationLayout.orientation ==
-                                NavigationLayoutOrientation.horizontal
-                            ? !_navigationLayout.navigationCollapsed
-                            : _navigationLayout.navigationCollapsed,
+                            NavigationLayoutOrientation.horizontal
+                        ? !_navigationLayout.navigationCollapsed
+                        : _navigationLayout.navigationCollapsed,
                   ),
                 ),
               );
@@ -714,7 +723,8 @@ class _AppShellState extends State<AppShell> {
             },
           );
           final mainContent =
-              effectiveNavigationLayout.orientation == NavigationLayoutOrientation.horizontal
+              effectiveNavigationLayout.orientation ==
+                  NavigationLayoutOrientation.horizontal
               ? Column(
                   children: [
                     navigationView,
@@ -872,8 +882,17 @@ class _AppShellState extends State<AppShell> {
                     ],
                   )
                 else ...[
-                  IconButton(tooltip: 'AI Support', icon: const Icon(Icons.support_agent_outlined), onPressed: _openAiSupport),
-                  IconButton(tooltip: 'Timeline ย้อนหลัง', icon: const Icon(Icons.history_toggle_off_outlined), onPressed: () => unawaited(_openUtilityPage(_UtilityPage.history))),
+                  IconButton(
+                    tooltip: 'AI Support',
+                    icon: const Icon(Icons.support_agent_outlined),
+                    onPressed: _openAiSupport,
+                  ),
+                  IconButton(
+                    tooltip: 'Timeline ย้อนหลัง',
+                    icon: const Icon(Icons.history_toggle_off_outlined),
+                    onPressed: () =>
+                        unawaited(_openUtilityPage(_UtilityPage.history)),
+                  ),
                   IconButton(
                     key: const Key('locale-switch'),
                     tooltip: context.l10n.switchLanguage,
@@ -888,35 +907,35 @@ class _AppShellState extends State<AppShell> {
                     tooltip: context.l10n.more,
                     onSelected: (page) => unawaited(_openUtilityPage(page)),
                     itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: _UtilityPage.notifications,
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Badge(
-                          isLabelVisible: controller.pendingAlertCount > 0,
-                          label: Text('${controller.pendingAlertCount}'),
-                          child: const Icon(Icons.notifications_outlined),
+                      PopupMenuItem(
+                        value: _UtilityPage.notifications,
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Badge(
+                            isLabelVisible: controller.pendingAlertCount > 0,
+                            label: Text('${controller.pendingAlertCount}'),
+                            child: const Icon(Icons.notifications_outlined),
+                          ),
+                          title: Text(context.l10n.notifications),
                         ),
-                        title: Text(context.l10n.notifications),
                       ),
-                    ),
-                    PopupMenuItem(
-                      value: _UtilityPage.history,
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.history_outlined),
-                        title: Text(context.l10n.history),
+                      PopupMenuItem(
+                        value: _UtilityPage.history,
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.history_outlined),
+                          title: Text(context.l10n.history),
+                        ),
                       ),
-                    ),
-                    PopupMenuItem(
-                      value: _UtilityPage.tools,
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.apps_outlined),
-                        title: Text(context.l10n.tools),
+                      PopupMenuItem(
+                        value: _UtilityPage.tools,
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.apps_outlined),
+                          title: Text(context.l10n.tools),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
                   ),
                   if (controller.auth.account != null)
                     Padding(
@@ -965,7 +984,11 @@ class _AppShellState extends State<AppShell> {
                         onPressed: _gridRecoveryLoading
                             ? null
                             : () => unawaited(_discoverGridRecovery()),
-                        child: Text(_gridRecoveryLoading ? 'กำลังตรวจสอบ...' : 'ตรวจอีกครั้ง'),
+                        child: Text(
+                          _gridRecoveryLoading
+                              ? 'กำลังตรวจสอบ...'
+                              : 'ตรวจอีกครั้ง',
+                        ),
                       ),
                       if (_gridRecoveryScheduleIds.isNotEmpty)
                         TextButton(
@@ -1063,9 +1086,7 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Future<void> _restoreRosterRevision(
-    RosterRevisionDocument revision,
-  ) async {
+  Future<void> _restoreRosterRevision(RosterRevisionDocument revision) async {
     if (_historyRestoreBusy) return;
     final gridWorkflow = _gridRosterRecoveryWorkflow;
     if (gridWorkflow == null) {
@@ -1091,17 +1112,17 @@ class _AppShellState extends State<AppShell> {
       await employeeController.load();
       if (!mounted) return;
       if (employeeController.error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(employeeController.error!)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(employeeController.error!)));
         return;
       }
       await templateController.load();
       if (!mounted) return;
       if (templateController.error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(templateController.error!)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(templateController.error!)));
         return;
       }
 
@@ -1114,9 +1135,9 @@ class _AppShellState extends State<AppShell> {
         final scopeResult = await scopeService.loadSnapshot(activeOnly: true);
         if (!mounted) return;
         if (scopeResult case Failure<EmployeeDirectoryScopeSnapshot>()) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(scopeResult.message)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(scopeResult.message)));
           return;
         }
         final snapshot =
@@ -1139,9 +1160,9 @@ class _AppShellState extends State<AppShell> {
       );
       if (!mounted) return;
       if (prepared case Failure<GridRosterImportReviewContext>()) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(prepared.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(prepared.message)));
         return;
       }
       final reviewContext =
@@ -1158,10 +1179,10 @@ class _AppShellState extends State<AppShell> {
             validateEmployeeScopeSelection: scopeService == null
                 ? null
                 : (snapshot, selectedEmployeeIds) =>
-                    scopeService.validateReviewSelection(
-                      snapshot: snapshot,
-                      selectedEmployeeIds: selectedEmployeeIds,
-                    ),
+                      scopeService.validateReviewSelection(
+                        snapshot: snapshot,
+                        selectedEmployeeIds: selectedEmployeeIds,
+                      ),
           ),
         ),
       );
@@ -1243,7 +1264,11 @@ class _AppShellState extends State<AppShell> {
       if (inspected case Failure<GridRosterRecoveryAssessment>()) {
         final failure = inspected;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('ตรวจสอบข้อมูลกู้คืนก่อนแก้ไขไม่สำเร็จ: ${failure.message}')),
+          SnackBar(
+            content: Text(
+              'ตรวจสอบข้อมูลกู้คืนก่อนแก้ไขไม่สำเร็จ: ${failure.message}',
+            ),
+          ),
         );
         return;
       }
@@ -1258,7 +1283,9 @@ class _AppShellState extends State<AppShell> {
         if (rechecked case Failure<GridRosterRecoveryAssessment>()) {
           final failure = rechecked;
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('ยังตรวจสอบสถานะกู้คืนไม่ได้: ${failure.message}')),
+            SnackBar(
+              content: Text('ยังตรวจสอบสถานะกู้คืนไม่ได้: ${failure.message}'),
+            ),
           );
           return;
         }
@@ -1268,7 +1295,9 @@ class _AppShellState extends State<AppShell> {
             latest.disposition == GridRosterRecoveryDisposition.conflict) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('ยังแก้ไข Schedule นี้ไม่ได้จนกว่าจะจัดการรายการกู้คืนที่ค้างอยู่'),
+              content: Text(
+                'ยังแก้ไข Schedule นี้ไม่ได้จนกว่าจะจัดการรายการกู้คืนที่ค้างอยู่',
+              ),
             ),
           );
           return;
@@ -1281,10 +1310,8 @@ class _AppShellState extends State<AppShell> {
         builder: (context) => _OwnedScheduleEditorRoute(
           schedule: schedule,
           controllerFactory: widget.scheduleControllerFactory,
-          onCommitted: (updated) => widget.controller.adoptCanonicalSchedule(
-            updated,
-            persist: false,
-          ),
+          onCommitted: (updated) =>
+              widget.controller.adoptCanonicalSchedule(updated, persist: false),
         ),
       ),
     );
@@ -1443,7 +1470,9 @@ class _AppShellState extends State<AppShell> {
     final controller = widget.controller;
     ShiftTransactionCalendarSyncPreview preview;
     try {
-      preview = await controller.previewShiftTransactionCalendarSync(transaction);
+      preview = await controller.previewShiftTransactionCalendarSync(
+        transaction,
+      );
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1478,23 +1507,19 @@ class _AppShellState extends State<AppShell> {
                   ),
                 const Divider(),
                 Text('เพิ่ม ${preview.insertCount} รายการ'),
-                for (final title in preview.insertTitles)
-                  Text('  + $title'),
+                for (final title in preview.insertTitles) Text('  + $title'),
                 Text('แก้ไข ${preview.updateCount} รายการ'),
-                for (final title in preview.updateTitles)
-                  Text('  ↻ $title'),
+                for (final title in preview.updateTitles) Text('  ↻ $title'),
                 Text('ลบ ${preview.deleteCount} รายการ'),
                 if (preview.deleteTitles.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   const Text('รายการที่จะลบจาก Calendar:'),
-                  for (final title in preview.deleteTitles)
-                    Text('• $title'),
+                  for (final title in preview.deleteTitles) Text('• $title'),
                 ],
                 if (preview.warnings.isNotEmpty) ...[
                   const Divider(),
                   const Text('คำเตือนที่ควรตรวจสอบ:'),
-                  for (final warning in preview.warnings)
-                    Text('• $warning'),
+                  for (final warning in preview.warnings) Text('• $warning'),
                 ],
               ],
             ),
@@ -1524,7 +1549,9 @@ class _AppShellState extends State<AppShell> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('ซิงก์ Calendar และบันทึก Event ID สำเร็จ')),
+          const SnackBar(
+            content: Text('ซิงก์ Calendar และบันทึก Event ID สำเร็จ'),
+          ),
         );
       }
     } catch (error) {
@@ -1630,11 +1657,12 @@ class _AppShellState extends State<AppShell> {
       await _perform(() => widget.controller.signIn());
       return;
     }
-    final message = auth.oauthUnavailableMessage ?? 'Google OAuth ยังไม่พร้อมใช้งาน';
+    final message =
+        auth.oauthUnavailableMessage ?? 'Google OAuth ยังไม่พร้อมใช้งาน';
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _createFutureSheet(String template, String newTitle) async {
@@ -1771,11 +1799,7 @@ class _PinnedToolsBar extends StatelessWidget {
                           tooltip: 'เปิด ${tool.name}',
                           avatar: CircleAvatar(
                             backgroundColor: tool.color.withValues(alpha: 0.14),
-                            child: Icon(
-                              tool.icon,
-                              size: 18,
-                              color: tool.color,
-                            ),
+                            child: Icon(tool.icon, size: 18, color: tool.color),
                           ),
                           label: Text(tool.name),
                           onPressed: () => unawaited(openTool(tool)),
@@ -1786,9 +1810,7 @@ class _PinnedToolsBar extends StatelessWidget {
           IconButton(
             tooltip: collapsed ? 'ขยายแถบเครื่องมือ' : 'พับแถบเครื่องมือ',
             onPressed: onToggleCollapsed,
-            icon: Icon(
-              collapsed ? Icons.unfold_more : Icons.unfold_less,
-            ),
+            icon: Icon(collapsed ? Icons.unfold_more : Icons.unfold_less),
           ),
           IconButton(
             onPressed: manageTools,
@@ -1801,6 +1823,7 @@ class _PinnedToolsBar extends StatelessWidget {
     ),
   );
 }
+
 class _ToolsPage extends StatefulWidget {
   const _ToolsPage({
     required this.controller,
@@ -2119,8 +2142,12 @@ class _DashboardPageState extends State<_DashboardPage> {
       ..writeln('ขอให้ช่วยวิเคราะห์ปัญหาการนำเข้าตารางเวร')
       ..writeln('ปัญหาที่พบ: $selectedIssue')
       ..writeln('จำนวนเวรที่แสดงหลังอ่าน: ${controller.shifts.length}')
-      ..writeln('จำนวนส่วนตารางรายเดือนที่ตรวจพบ: ${controller.monthlyRoster.sections.length}')
-      ..writeln('จำนวนรายการในรายงานรายเดือน: ${controller.monthlyRoster.assignments.length}')
+      ..writeln(
+        'จำนวนส่วนตารางรายเดือนที่ตรวจพบ: ${controller.monthlyRoster.sections.length}',
+      )
+      ..writeln(
+        'จำนวนรายการในรายงานรายเดือน: ${controller.monthlyRoster.assignments.length}',
+      )
       ..writeln('คำเตือนจากตัวอ่านตาราง:');
     if (controller.monthlyRoster.warnings.isEmpty) {
       report.writeln('- ไม่มีคำเตือนจากตัวอ่านรายเดือน');
@@ -2131,7 +2158,9 @@ class _DashboardPageState extends State<_DashboardPage> {
     }
     report
       ..writeln()
-      ..writeln('ช่วยเสนอขั้นตอนตรวจสอบที่เจาะจง และแยกข้อเท็จจริงออกจากข้อสันนิษฐาน')
+      ..writeln(
+        'ช่วยเสนอขั้นตอนตรวจสอบที่เจาะจง และแยกข้อเท็จจริงออกจากข้อสันนิษฐาน',
+      )
       ..writeln('ห้ามเดาข้อมูลเวรหรือสร้างชื่อ/วัน/กะขึ้นเอง')
       ..writeln('หากข้อมูลไม่พอ ให้ระบุว่าต้องตรวจแถวหรือคอลัมน์ใด')
       ..writeln('ห้ามแก้ไข Google Sheets หรือ Google Calendar โดยอัตโนมัติ');
@@ -2176,12 +2205,18 @@ class _DashboardPageState extends State<_DashboardPage> {
                     },
                   ),
                   const SizedBox(height: 14),
-                  Text('ข้อมูลสรุปที่จะนำไปวิเคราะห์',
-                      style: Theme.of(dialogContext).textTheme.titleSmall),
+                  Text(
+                    'ข้อมูลสรุปที่จะนำไปวิเคราะห์',
+                    style: Theme.of(dialogContext).textTheme.titleSmall,
+                  ),
                   const SizedBox(height: 6),
                   Text('เวรที่แสดง: ${controller.shifts.length}'),
-                  Text('ส่วนตาราง: ${controller.monthlyRoster.sections.length}'),
-                  Text('รายการรายเดือน: ${controller.monthlyRoster.assignments.length}'),
+                  Text(
+                    'ส่วนตาราง: ${controller.monthlyRoster.sections.length}',
+                  ),
+                  Text(
+                    'รายการรายเดือน: ${controller.monthlyRoster.assignments.length}',
+                  ),
                   Text('คำเตือน: ${controller.monthlyRoster.warnings.length}'),
                   const SizedBox(height: 8),
                   const Text(
@@ -2307,9 +2342,8 @@ class _DashboardPageState extends State<_DashboardPage> {
               child: const Text('ยกเลิก'),
             ),
             FilledButton(
-              onPressed: () => Navigator.of(
-                dialogContext,
-              ).pop(urlController.text.trim()),
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(urlController.text.trim()),
               child: const Text('เลือกแหล่งข้อมูล'),
             ),
           ],
@@ -2597,7 +2631,8 @@ class _DashboardPageState extends State<_DashboardPage> {
                           ),
                           OutlinedButton.icon(
                             key: const Key('clearRosterSourceSelectionButton'),
-                            onPressed: controller.hasRosterSource && !controller.busy
+                            onPressed:
+                                controller.hasRosterSource && !controller.busy
                                 ? () => widget.perform(
                                     controller.clearRosterSourceSelection,
                                   )
@@ -2616,7 +2651,9 @@ class _DashboardPageState extends State<_DashboardPage> {
                             label: const Text('นำเข้าตารางเวรจากไฟล์'),
                           ),
                           OutlinedButton.icon(
-                            key: const Key('import-personal-roster-without-login'),
+                            key: const Key(
+                              'import-personal-roster-without-login',
+                            ),
                             onPressed: controller.busy
                                 ? null
                                 : () => widget.perform(() async {
@@ -2825,16 +2862,15 @@ class _DashboardPageState extends State<_DashboardPage> {
                         runSpacing: 10,
                         children: [
                           FilledButton.icon(
-                            onPressed:
-                                controller.auth.isSignedIn && !controller.busy
+                            onPressed: !controller.busy
                                 ? () => widget.perform(() async {
                                     await _saveSettings();
-                                    if (!controller.hasSelectedSourceSheet) {
-                                      throw StateError(
-                                        'กรุณาเลือก Google Sheets ก่อนอ่านตารางเวร',
-                                      );
+                                    if (controller.auth.isSignedIn &&
+                                        controller.hasSelectedSourceSheet) {
+                                      await controller.loadRoster();
+                                    } else {
+                                      await controller.importLocalRosterFile();
                                     }
-                                    await controller.loadRoster();
                                   })
                                 : null,
                             icon: const Icon(Icons.refresh),
@@ -2902,9 +2938,9 @@ class _DashboardPageState extends State<_DashboardPage> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
@@ -2913,9 +2949,11 @@ class _DashboardPageState extends State<_DashboardPage> {
                                   controller.settings.effectivePeriods.isEmpty
                                   ? 'ยังไม่ได้เลือกเดือน'
                                   : controller.settings.effectivePeriods
-                                      .map((period) =>
-                                          '${period.month}/${period.year + 543}')
-                                      .join(', '),
+                                        .map(
+                                          (period) =>
+                                              '${period.month}/${period.year + 543}',
+                                        )
+                                        .join(', '),
                               parsedShiftCount:
                                   controller.loadedRosterShiftCount,
                               filteredShiftCount:
@@ -3105,10 +3143,9 @@ class _GoogleSheetPickerDialog extends StatefulWidget {
 
 class _GoogleSheetPickerDialogState extends State<_GoogleSheetPickerDialog> {
   final TextEditingController _searchController = TextEditingController();
-  late final MultiSheetPickerSelection _selection =
-      MultiSheetPickerSelection(
-        alreadyAddedIds: widget.alreadyAddedSpreadsheetIds,
-      );
+  late final MultiSheetPickerSelection _selection = MultiSheetPickerSelection(
+    alreadyAddedIds: widget.alreadyAddedSpreadsheetIds,
+  );
   String _query = '';
 
   List<RecentOwnedSheet> get _filteredFiles {
@@ -3241,7 +3278,6 @@ class _GoogleSheetPickerDialogState extends State<_GoogleSheetPickerDialog> {
     );
   }
 }
-
 
 class _GoogleSheetPickerResult {
   const _GoogleSheetPickerResult({
@@ -3403,10 +3439,7 @@ class _SceDashboardHero extends StatelessWidget {
 }
 
 class _GoogleAccountCard extends StatelessWidget {
-  const _GoogleAccountCard({
-    required this.controller,
-    required this.perform,
-  });
+  const _GoogleAccountCard({required this.controller, required this.perform});
 
   final AppController controller;
   final Future<void> Function(Future<void> Function()) perform;
@@ -3440,7 +3473,8 @@ class _GoogleAccountCard extends StatelessWidget {
                           ),
                           if (!controller.auth.oauthConfigured &&
                               !controller.auth.canConfigureWebOAuth &&
-                              controller.auth.oauthUnavailableMessage != null) ...[
+                              controller.auth.oauthUnavailableMessage !=
+                                  null) ...[
                             const SizedBox(height: 4),
                             Text(controller.auth.oauthUnavailableMessage!),
                           ],
@@ -3973,8 +4007,6 @@ class _MonthlyRosterPage extends StatefulWidget {
 
 class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
   final search = TextEditingController();
-  final templateRepository = MonthlyRosterTemplateRepository();
-  List<MonthlyRosterTemplate> templates = const [];
   String? selectedSection;
   DateTime? filterStart;
   DateTime? filterEnd;
@@ -3986,7 +4018,6 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
   @override
   void initState() {
     super.initState();
-    unawaited(_loadTemplates());
     unawaited(_loadToolbarPreference());
   }
 
@@ -3995,8 +4026,7 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
       final saved = await toolbarPreferencesStore.load();
       if (!mounted) return;
       setState(() {
-        _toolbarExpanded =
-            saved ?? MediaQuery.sizeOf(context).width >= 760;
+        _toolbarExpanded = saved ?? MediaQuery.sizeOf(context).width >= 760;
         _toolbarPreferenceLoaded = true;
       });
     } on Object {
@@ -4022,11 +4052,6 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
   void dispose() {
     search.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadTemplates() async {
-    final loaded = await templateRepository.load();
-    if (mounted) setState(() => templates = loaded);
   }
 
   Future<void> _importGoogleSheet() async {
@@ -4105,64 +4130,6 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
     );
   }
 
-  Future<void> _editTemplate([MonthlyRosterTemplate? current]) async {
-    final value = await showDialog<MonthlyRosterTemplate>(
-      context: context,
-      builder: (context) => _MonthlyRosterTemplateDialog(template: current),
-    );
-    if (value == null) return;
-    final updated = [...templates];
-    final index = updated.indexWhere((item) => item.id == value.id);
-    if (index < 0) {
-      updated.add(value);
-    } else {
-      updated[index] = value;
-    }
-    await templateRepository.saveAll(updated);
-    if (mounted) setState(() => templates = List.unmodifiable(updated));
-  }
-
-  Future<void> _deleteTemplate(MonthlyRosterTemplate template) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('ลบเทมเพลตรายเดือน?'),
-        content: Text('ลบ “${template.title}” จากเครื่องนี้'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('ยกเลิก'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('ลบ'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    final updated = templates
-        .where((item) => item.id != template.id)
-        .toList(growable: false);
-    await templateRepository.saveAll(updated);
-    if (mounted) setState(() => templates = updated);
-  }
-
-  MonthlyRosterSection _templateSection(MonthlyRosterTemplate template) =>
-      MonthlyRosterSection(
-        title: template.title,
-        headerRowIndex: 0,
-        assignments: const [],
-        rowLabels: template.rowLabels,
-        startDate:
-            filterStart != null && template.startDate.isBefore(filterStart!)
-            ? filterStart
-            : template.startDate,
-        endDate: filterEnd != null && template.endDate.isAfter(filterEnd!)
-            ? filterEnd
-            : template.endDate,
-      );
-
   Future<void> _pickFilterDate({required bool startDate}) async {
     final now = DateTime.now();
     final current = startDate ? filterStart : filterEnd;
@@ -4203,29 +4170,7 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
           ? null
           : _includesFilterDate,
     );
-    final query = search.text.trim().toLowerCase();
-    final visibleTemplates = templates
-        .where((template) {
-          if (selectedSection != null && selectedSection != template.title) {
-            return false;
-          }
-          if (filterStart != null && template.endDate.isBefore(filterStart!)) {
-            return false;
-          }
-          if (filterEnd != null && template.startDate.isAfter(filterEnd!)) {
-            return false;
-          }
-          return query.isEmpty ||
-              template.title.toLowerCase().contains(query) ||
-              template.rowLabels.any(
-                (row) => row.toLowerCase().contains(query),
-              );
-        })
-        .toList(growable: false);
-    final sections = [
-      ...visibleTemplates.map(_templateSection),
-      ...filteredReport.sections,
-    ];
+    final sections = filteredReport.sections;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -4255,19 +4200,12 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
                         const SizedBox(height: 4),
                         Text(
                           report.sections.isEmpty
-                              ? 'นำเข้าตารางหรือสร้างเทมเพลตรายเดือนแบบว่าง'
+                              ? 'นำเข้าตารางเวรจากไฟล์ของผู้ใช้'
                               : '${report.sections.length} บล็อก • '
                                     '${report.assignments.length} ช่องปฏิบัติงาน',
                         ),
                       ],
                     ),
-                  ),
-                  IconButton.filled(
-                    onPressed: widget.controller.busy
-                        ? null
-                        : () => _editTemplate(),
-                    icon: const Icon(Icons.add),
-                    tooltip: 'สร้างเทมเพลตรายเดือน',
                   ),
                 ],
               ),
@@ -4284,144 +4222,150 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.icon(
-                    onPressed:
-                        widget.controller.auth.isSignedIn &&
-                            !widget.controller.busy
-                        ? () => widget.perform(_importGoogleSheet)
-                        : null,
-                    icon: const Icon(Icons.table_chart_outlined),
-                    label: const Text('Google Sheets'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: widget.controller.busy
-                        ? null
-                        : () => widget.perform(
-                            widget.controller.importLocalMonthlyRosterFile,
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton.icon(
+                            onPressed:
+                                widget.controller.auth.isSignedIn &&
+                                    !widget.controller.busy
+                                ? () => widget.perform(_importGoogleSheet)
+                                : null,
+                            icon: const Icon(Icons.table_chart_outlined),
+                            label: const Text('Google Sheets'),
                           ),
-                    icon: const Icon(Icons.upload_file_outlined),
-                    label: const Text('Excel / CSV / ไฟล์'),
-                  ),
-                  OutlinedButton.icon(
-                    key: const Key('import-monthly-personal-roster-without-login'),
-                    onPressed: widget.controller.busy
-                        ? null
-                        : () => widget.perform(
-                            () => widget.controller.importLocalMonthlyRosterFile(
-                              personalRoster: true,
+                          OutlinedButton.icon(
+                            onPressed: widget.controller.busy
+                                ? null
+                                : () => widget.perform(
+                                    widget
+                                        .controller
+                                        .importLocalMonthlyRosterFile,
+                                  ),
+                            icon: const Icon(Icons.upload_file_outlined),
+                            label: const Text('Excel / CSV / ไฟล์'),
+                          ),
+                          OutlinedButton.icon(
+                            key: const Key(
+                              'import-monthly-personal-roster-without-login',
+                            ),
+                            onPressed: widget.controller.busy
+                                ? null
+                                : () => widget.perform(
+                                    () => widget.controller
+                                        .importLocalMonthlyRosterFile(
+                                          personalRoster: true,
+                                        ),
+                                  ),
+                            icon: const Icon(Icons.person_outline),
+                            label: const Text('ตารางส่วนตัว'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: widget.controller.busy
+                                ? null
+                                : () => widget.perform(
+                                    () => _importPhoto(ImageSource.camera),
+                                  ),
+                            icon: const Icon(Icons.camera_alt_outlined),
+                            label: const Text('เปิดกล้อง'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: widget.controller.busy
+                                ? null
+                                : () => widget.perform(
+                                    () => _importPhoto(ImageSource.gallery),
+                                  ),
+                            icon: const Icon(Icons.image_outlined),
+                            label: const Text('เลือกรูป'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed:
+                                widget.controller.busy ||
+                                    !widget.controller.hasRosterSource
+                                ? null
+                                : () => widget.perform(
+                                    widget.controller.loadMonthlyRoster,
+                                  ),
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('อ่านใหม่'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: search,
+                        onChanged: (_) => setState(() {}),
+                        decoration: const InputDecoration(
+                          labelText: 'ค้นหาบล็อก สถานที่ หรือชื่อผู้ปฏิบัติงาน',
+                          prefixIcon: Icon(Icons.search),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => _pickFilterDate(startDate: true),
+                            icon: const Icon(Icons.date_range_outlined),
+                            label: Text(
+                              filterStart == null
+                                  ? 'วันเริ่ม'
+                                  : 'เริ่ม ${_thaiDate(filterStart!)}',
                             ),
                           ),
-                    icon: const Icon(Icons.person_outline),
-                    label: const Text('ตารางส่วนตัว'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: widget.controller.busy
-                        ? null
-                        : () => widget.perform(
-                            () => _importPhoto(ImageSource.camera),
+                          OutlinedButton.icon(
+                            onPressed: () => _pickFilterDate(startDate: false),
+                            icon: const Icon(Icons.event_available_outlined),
+                            label: Text(
+                              filterEnd == null
+                                  ? 'วันสิ้นสุด'
+                                  : 'สิ้นสุด ${_thaiDate(filterEnd!)}',
+                            ),
                           ),
-                    icon: const Icon(Icons.camera_alt_outlined),
-                    label: const Text('เปิดกล้อง'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: widget.controller.busy
-                        ? null
-                        : () => widget.perform(
-                            () => _importPhoto(ImageSource.gallery),
-                          ),
-                    icon: const Icon(Icons.image_outlined),
-                    label: const Text('เลือกรูป'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed:
-                        widget.controller.busy ||
-                            !widget.controller.hasRosterSource
-                        ? null
-                        : () => widget.perform(
-                            widget.controller.loadMonthlyRoster,
-                          ),
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('อ่านใหม่'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: search,
-                onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  labelText: 'ค้นหาบล็อก สถานที่ หรือชื่อผู้ปฏิบัติงาน',
-                  prefixIcon: Icon(Icons.search),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () => _pickFilterDate(startDate: true),
-                    icon: const Icon(Icons.date_range_outlined),
-                    label: Text(
-                      filterStart == null
-                          ? 'วันเริ่ม'
-                          : 'เริ่ม ${_thaiDate(filterStart!)}',
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _pickFilterDate(startDate: false),
-                    icon: const Icon(Icons.event_available_outlined),
-                    label: Text(
-                      filterEnd == null
-                          ? 'วันสิ้นสุด'
-                          : 'สิ้นสุด ${_thaiDate(filterEnd!)}',
-                    ),
-                  ),
-                  if (filterStart != null || filterEnd != null)
-                    IconButton(
-                      onPressed: () => setState(() {
-                        filterStart = null;
-                        filterEnd = null;
-                      }),
-                      icon: const Icon(Icons.filter_alt_off_outlined),
-                      tooltip: 'ล้างช่วงวันที่',
-                    ),
-                ],
-              ),
-              if (report.sections.isNotEmpty || templates.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      ChoiceChip(
-                        label: const Text('ทั้งหมด'),
-                        selected: selectedSection == null,
-                        onSelected: (_) =>
-                            setState(() => selectedSection = null),
+                          if (filterStart != null || filterEnd != null)
+                            IconButton(
+                              onPressed: () => setState(() {
+                                filterStart = null;
+                                filterEnd = null;
+                              }),
+                              icon: const Icon(Icons.filter_alt_off_outlined),
+                              tooltip: 'ล้างช่วงวันที่',
+                            ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      for (final title in <String>{
-                        ...templates.map((template) => template.title),
-                        ...report.sections.map((section) => section.title),
-                      }) ...[
-                        ChoiceChip(
-                          label: Text(_compactSectionTitle(title)),
-                          selected: selectedSection == title,
-                          onSelected: (_) =>
-                              setState(() => selectedSection = title),
+                      if (report.sections.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              ChoiceChip(
+                                label: const Text('ทั้งหมด'),
+                                selected: selectedSection == null,
+                                onSelected: (_) =>
+                                    setState(() => selectedSection = null),
+                              ),
+                              const SizedBox(width: 8),
+                              for (final title in <String>{
+                                ...report.sections.map(
+                                  (section) => section.title,
+                                ),
+                              }) ...[
+                                ChoiceChip(
+                                  label: Text(_compactSectionTitle(title)),
+                                  selected: selectedSection == title,
+                                  onSelected: (_) =>
+                                      setState(() => selectedSection = title),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                            ],
+                          ),
                         ),
-                        const SizedBox(width: 8),
                       ],
-                    ],
-                  ),
-                ),
-              ],
                     ],
                   ),
                 ],
@@ -4431,7 +4375,7 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
         ),
         const Divider(height: 1),
         Expanded(
-          child: report.sections.isEmpty && templates.isEmpty
+          child: report.sections.isEmpty
               ? _MonthlyRosterEmptyState(controller: widget.controller)
               : sections.isEmpty
               ? const _EmptyState(
@@ -4442,275 +4386,16 @@ class _MonthlyRosterPageState extends State<_MonthlyRosterPage> {
               : ListView.separated(
                   padding: EdgeInsets.all(compactToolbar ? 8 : 20),
                   itemCount: sections.length,
-                  separatorBuilder: (_, _) => SizedBox(height: compactToolbar ? 8 : 16),
+                  separatorBuilder: (_, _) =>
+                      SizedBox(height: compactToolbar ? 8 : 16),
                   itemBuilder: (context, index) {
                     final section = sections[index];
-                    final template = index < visibleTemplates.length
-                        ? visibleTemplates[index]
-                        : null;
-                    return _MonthlyRosterSectionCard(
-                      section: section,
-                      onEdit: template == null
-                          ? null
-                          : () => _editTemplate(template),
-                      onDelete: template == null
-                          ? null
-                          : () => _deleteTemplate(template),
-                    );
+                    return _MonthlyRosterSectionCard(section: section);
                   },
                 ),
         ),
       ],
     );
-  }
-}
-
-class _MonthlyRosterTemplateDialog extends StatefulWidget {
-  const _MonthlyRosterTemplateDialog({this.template});
-
-  final MonthlyRosterTemplate? template;
-
-  @override
-  State<_MonthlyRosterTemplateDialog> createState() =>
-      _MonthlyRosterTemplateDialogState();
-}
-
-class _MonthlyRosterTemplateDialogState
-    extends State<_MonthlyRosterTemplateDialog> {
-  late final title = TextEditingController(text: widget.template?.title ?? '');
-  late final List<_ShiftGroupDraft> groups;
-  late DateTime start =
-      widget.template?.startDate ??
-      DateTime(DateTime.now().year, DateTime.now().month);
-  late DateTime end =
-      widget.template?.endDate ??
-      DateTime(DateTime.now().year, DateTime.now().month + 1, 0);
-
-  @override
-  void initState() {
-    super.initState();
-    groups = widget.template == null
-        ? [_ShiftGroupDraft.empty(1)]
-        : widget.template!.groups
-              .map(_ShiftGroupDraft.fromGroup)
-              .toList(growable: true);
-  }
-
-  @override
-  void dispose() {
-    title.dispose();
-    for (final group in groups) {
-      group.dispose();
-    }
-    super.dispose();
-  }
-
-  void _addGroup() {
-    setState(() => groups.add(_ShiftGroupDraft.empty(groups.length + 1)));
-  }
-
-  void _removeGroup(int index) {
-    if (groups.length == 1) return;
-    final removed = groups.removeAt(index);
-    removed.dispose();
-    setState(() {});
-  }
-
-  Future<void> _pickDate({required bool startDate}) async {
-    final current = startDate ? start : end;
-    final selected = await showDatePicker(
-      context: context,
-      initialDate: current,
-      firstDate: DateTime(current.year - 5),
-      lastDate: DateTime(current.year + 10, 12, 31),
-    );
-    if (selected == null) return;
-    setState(() {
-      if (startDate) {
-        start = selected;
-        if (end.isBefore(start)) end = start;
-      } else {
-        end = selected;
-      }
-    });
-  }
-
-  void _submit() {
-    final name = title.text.trim();
-    final shiftGroups = groups.map((group) => group.value).toList();
-    if (name.isEmpty ||
-        shiftGroups.any(
-          (group) => group.title.isEmpty || group.rowLabels.isEmpty,
-        )) {
-      return;
-    }
-    Navigator.pop(
-      context,
-      MonthlyRosterTemplate(
-        id:
-            widget.template?.id ??
-            'monthly-${DateTime.now().microsecondsSinceEpoch}',
-        title: name,
-        startDate: start,
-        endDate: end,
-        groups: shiftGroups,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(
-      widget.template == null ? 'สร้างเทมเพลตรายเดือน' : 'แก้ไขเทมเพลตรายเดือน',
-    ),
-    content: SizedBox(
-      width: 560,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: title,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: 'ชื่อเทมเพลต'),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'กลุ่มเวร',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                IconButton.filledTonal(
-                  onPressed: _addGroup,
-                  icon: const Icon(Icons.add),
-                  tooltip: 'เพิ่มกลุ่มเวร',
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            for (var index = 0; index < groups.length; index++) ...[
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: groups[index].title,
-                            decoration: InputDecoration(
-                              labelText: 'ชื่อกลุ่มเวร ${index + 1}',
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: groups.length == 1
-                              ? null
-                              : () => _removeGroup(index),
-                          icon: const Icon(Icons.delete_outline),
-                          tooltip: 'ลบกลุ่มเวร',
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: groups[index].rows,
-                      minLines: 3,
-                      maxLines: 6,
-                      decoration: const InputDecoration(
-                        labelText: 'แถวเวรหรือสถานที่',
-                        hintText: 'หนึ่งแถวต่อหนึ่งบรรทัด',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => _pickDate(startDate: true),
-                  icon: const Icon(Icons.first_page),
-                  label: Text('เริ่ม ${_thaiDate(start)}'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => _pickDate(startDate: false),
-                  icon: const Icon(Icons.last_page),
-                  label: Text('สิ้นสุด ${_thaiDate(end)}'),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('ยกเลิก'),
-      ),
-      FilledButton.icon(
-        onPressed: _submit,
-        icon: const Icon(Icons.save_outlined),
-        label: const Text('บันทึก'),
-      ),
-    ],
-  );
-}
-
-class _ShiftGroupDraft {
-  _ShiftGroupDraft({
-    required this.id,
-    required String title,
-    required List<String> rowLabels,
-  }) : title = TextEditingController(text: title),
-       rows = TextEditingController(text: rowLabels.join('\n'));
-
-  factory _ShiftGroupDraft.empty(int number) => _ShiftGroupDraft(
-    id: 'group-${DateTime.now().microsecondsSinceEpoch}-$number',
-    title: 'กลุ่มเวร $number',
-    rowLabels: const [],
-  );
-
-  factory _ShiftGroupDraft.fromGroup(MonthlyRosterShiftGroup group) =>
-      _ShiftGroupDraft(
-        id: group.id,
-        title: group.title,
-        rowLabels: group.rowLabels,
-      );
-
-  final String id;
-  final TextEditingController title;
-  final TextEditingController rows;
-
-  MonthlyRosterShiftGroup get value => MonthlyRosterShiftGroup(
-    id: id,
-    title: title.text.trim(),
-    rowLabels: List.unmodifiable(
-      rows.text
-          .split(RegExp(r'[\r\n,]+'))
-          .map((row) => row.trim())
-          .where((row) => row.isNotEmpty)
-          .toSet(),
-    ),
-  );
-
-  void dispose() {
-    title.dispose();
-    rows.dispose();
   }
 }
 
@@ -4732,26 +4417,21 @@ class _MonthlyRosterEmptyState extends StatelessWidget {
 }
 
 class _MonthlyRosterSectionCard extends StatelessWidget {
-  const _MonthlyRosterSectionCard({
-    required this.section,
-    this.onEdit,
-    this.onDelete,
-  });
+  const _MonthlyRosterSectionCard({required this.section});
 
   final MonthlyRosterSection section;
-  final VoidCallback? onEdit;
-  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
     final isVertical =
         section.orientation == RosterGridOrientation.datesDownRows;
-    final dates = (section.dateColumns.isNotEmpty
-            ? section.dateColumns.map((item) => item.date)
-            : section.assignments.map((item) => item.date))
-        .toSet()
-        .toList()
-      ..sort();
+    final dates =
+        (section.dateColumns.isNotEmpty
+                ? section.dateColumns.map((item) => item.date)
+                : section.assignments.map((item) => item.date))
+            .toSet()
+            .toList()
+          ..sort();
     final rowIndexes =
         section.assignments.map((item) => item.rowIndex).toSet().toList()
           ..sort();
@@ -4767,6 +4447,18 @@ class _MonthlyRosterSectionCard extends StatelessWidget {
       for (final assignment in section.assignments)
         (assignment.rowIndex, assignment.date): assignment,
     };
+    final seenRowSignatures = <String>{};
+    rowIndexes.removeWhere((rowIndex) {
+      final hasAssignment = dates.any(
+        (date) => byPosition[(rowIndex, date)] != null,
+      );
+      if (!hasAssignment) return true;
+      final signature = StringBuffer(rowLabels[rowIndex] ?? '');
+      for (final date in dates) {
+        signature.write('|${byPosition[(rowIndex, date)]?.workerName ?? ''}');
+      }
+      return !seenRowSignatures.add(signature.toString());
+    });
     final byVerticalPosition = <(DateTime, int), MonthlyRosterAssignment>{
       for (final assignment in section.assignments)
         if (assignment.columnIndex != null)
@@ -4796,25 +4488,15 @@ class _MonthlyRosterSectionCard extends StatelessWidget {
                       Text(
                         isVertical
                             ? '${dates.length} วัน • '
-                                '${section.rosterRows.length} คอลัมน์เวร • '
-                                '${section.assignments.length} ช่อง'
+                                  '${section.rosterRows.length} คอลัมน์เวร • '
+                                  '${section.assignments.length} ช่อง'
                             : '${rowIndexes.length} แถว • '
-                                '${section.assignments.length} ช่อง',
+                                  '${section.assignments.length} ช่อง',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
                   ),
                 ),
-                if (onEdit != null || onDelete != null)
-                  PopupMenuButton<String>(
-                    tooltip: 'จัดการเทมเพลต',
-                    onSelected: (value) =>
-                        value == 'edit' ? onEdit?.call() : onDelete?.call(),
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(value: 'edit', child: Text('แก้ไข')),
-                      PopupMenuItem(value: 'delete', child: Text('ลบ')),
-                    ],
-                  ),
               ],
             ),
             const SizedBox(height: 14),
@@ -4823,7 +4505,7 @@ class _MonthlyRosterSectionCard extends StatelessWidget {
                 section.rosterRows.isEmpty)
               const Text('บล็อกนี้ยังไม่มีรายชื่อผู้ปฏิบัติงาน')
             else
-              Scrollbar(
+              SizedBox(
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: DataTable(
@@ -4835,9 +4517,7 @@ class _MonthlyRosterSectionCard extends StatelessWidget {
                         ? [
                             const DataColumn(label: Text('วันที่')),
                             for (final rosterColumn in section.rosterRows)
-                              DataColumn(
-                                label: Text(rosterColumn.label),
-                              ),
+                              DataColumn(label: Text(rosterColumn.label)),
                           ]
                         : [
                             const DataColumn(label: Text('เวร / สถานที่')),
@@ -4855,16 +4535,16 @@ class _MonthlyRosterSectionCard extends StatelessWidget {
                               DataRow(
                                 cells: [
                                   DataCell(
-                                    Text(
-                                      '${date.day} ${_shortWeekday(date)}',
-                                    ),
+                                    Text('${date.day} ${_shortWeekday(date)}'),
                                   ),
                                   for (final rosterColumn in section.rosterRows)
                                     DataCell(
                                       _MonthlyRosterCell(
-                                        assignment: byVerticalPosition[
-                                          (date, rosterColumn.columnIndex ?? -1)
-                                        ],
+                                        assignment:
+                                            byVerticalPosition[(
+                                              date,
+                                              rosterColumn.columnIndex ?? -1,
+                                            )],
                                       ),
                                     ),
                                 ],
@@ -4891,7 +4571,8 @@ class _MonthlyRosterSectionCard extends StatelessWidget {
                                   for (final date in dates)
                                     DataCell(
                                       _MonthlyRosterCell(
-                                        assignment: byPosition[(rowIndex, date)],
+                                        assignment:
+                                            byPosition[(rowIndex, date)],
                                       ),
                                     ),
                                 ],
@@ -4983,6 +4664,164 @@ class _MonthlyRosterCell extends StatelessWidget {
   }
 }
 
+class _UnconvertedAssignmentsCard extends StatefulWidget {
+  const _UnconvertedAssignmentsCard({
+    required this.controller,
+    required this.perform,
+  });
+
+  final AppController controller;
+  final Future<void> Function(Future<void> Function()) perform;
+
+  @override
+  State<_UnconvertedAssignmentsCard> createState() =>
+      _UnconvertedAssignmentsCardState();
+}
+
+class _UnconvertedAssignmentsCardState
+    extends State<_UnconvertedAssignmentsCard> {
+  final Set<String> selected = {};
+
+  Future<void> _edit(MonthlyRosterAssignment assignment) async {
+    final date = assignment.date;
+    final draft = Shift(
+      code: assignment.rowLabel,
+      rowLabel: assignment.rowLabel,
+      assignedName: assignment.workerName,
+      start: DateTime(date.year, date.month, date.day, 8),
+      end: DateTime(date.year, date.month, date.day, 16),
+      sheetTitle: assignment.sheetTitle ?? assignment.sectionTitle,
+      cell: assignment.sourceCell,
+      category: ShiftCategory.own,
+    );
+    final result = await showDialog<_ShiftSettingsResult>(
+      context: context,
+      builder: (context) => _ShiftSettingsDialog(shift: draft),
+    );
+    if (result == null) return;
+    await widget.perform(
+      () => widget.controller.convertUnconvertedAssignment(
+        assignment,
+        title: result.title,
+        start: result.start,
+        end: result.end,
+        category: result.category,
+        colorCommand: result.colorCommand,
+      ),
+    );
+    if (mounted) {
+      setState(() => selected.remove(assignment.sourceIdentityKey));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final report = widget.controller.monthlyRosterConversion;
+    final colors = Theme.of(context).colorScheme;
+    final visible = report.unconvertedAssignments.take(20).toList();
+    selected.removeWhere(
+      (key) => !report.unconvertedAssignments.any(
+        (item) => item.sourceIdentityKey == key,
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: Card(
+        color: colors.errorContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'พบรายการเวรที่อ่านได้แต่ยังแปลงไม่ได้ ${report.unconvertedCount} รายการ',
+                style: TextStyle(
+                  color: colors.onErrorContainer,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'เลือกรายการแล้วลบออก หรือกดแก้ไขเพื่อกำหนดเวลาแล้วบันทึกเป็นเวรจริง',
+                style: TextStyle(color: colors.onErrorContainer),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => setState(
+                      () => selected.addAll(
+                        visible.map((item) => item.sourceIdentityKey),
+                      ),
+                    ),
+                    icon: const Icon(Icons.select_all),
+                    label: const Text('เลือกที่แสดง'),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: selected.isEmpty
+                        ? null
+                        : () => widget.perform(() async {
+                            widget.controller.dismissUnconvertedAssignments({
+                              ...selected,
+                            });
+                            if (mounted) setState(selected.clear);
+                          }),
+                    icon: const Icon(Icons.delete_outline),
+                    label: Text('ลบที่เลือก (${selected.length})'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              for (final assignment in visible)
+                Row(
+                  children: [
+                    Checkbox(
+                      value: selected.contains(assignment.sourceIdentityKey),
+                      onChanged: (value) => setState(() {
+                        if (value == true) {
+                          selected.add(assignment.sourceIdentityKey);
+                        } else {
+                          selected.remove(assignment.sourceIdentityKey);
+                        }
+                      }),
+                    ),
+                    Expanded(
+                      child: Text(
+                        '${assignment.date.day}/${assignment.date.month}/${assignment.date.year + 543} · '
+                        '${assignment.workerName} · ${assignment.rowLabel} · ${assignment.sourceCell}',
+                        style: TextStyle(color: colors.onErrorContainer),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'แก้ไขและบันทึกเป็นเวร',
+                      onPressed: () => unawaited(_edit(assignment)),
+                      icon: const Icon(Icons.edit_outlined),
+                    ),
+                    IconButton(
+                      tooltip: 'ลบรายการนี้',
+                      onPressed: () => widget.perform(() async {
+                        widget.controller.dismissUnconvertedAssignments({
+                          assignment.sourceIdentityKey,
+                        });
+                      }),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ],
+                ),
+              if (report.unconvertedCount > visible.length)
+                Text(
+                  'และอีก ${report.unconvertedCount - visible.length} รายการ',
+                  style: TextStyle(color: colors.onErrorContainer),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PreviewPage extends StatelessWidget {
   const _PreviewPage({
     required this.controller,
@@ -5012,46 +4851,12 @@ class _PreviewPage extends StatelessWidget {
   }
 
   Widget _unconvertedAssignmentsWarning(BuildContext context) {
-    final report = controller.monthlyRosterConversion;
-    if (!report.hasUnconvertedAssignments) return const SizedBox.shrink();
-    final colors = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: Card(
-        color: colors.errorContainer,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'พบรายการเวรที่อ่านได้แต่ยังแปลงไม่ได้ ${report.unconvertedCount} รายการ',
-                style: TextStyle(
-                  color: colors.onErrorContainer,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'รายการเหล่านี้จะไม่ถูกส่งไปซิงก์ จนกว่าจะกำหนดกติกาเวรให้ถูกต้อง',
-                style: TextStyle(color: colors.onErrorContainer),
-              ),
-              const SizedBox(height: 8),
-              for (final assignment in report.unconvertedAssignments.take(8))
-                Text(
-                  '${assignment.date.day}/${assignment.date.month}/${assignment.date.year + 543} · '
-                  '${assignment.workerName} · ${assignment.rowLabel} · ${assignment.sourceCell}',
-                  style: TextStyle(color: colors.onErrorContainer),
-                ),
-              if (report.unconvertedCount > 8)
-                Text(
-                  'และอีก ${report.unconvertedCount - 8} รายการ',
-                  style: TextStyle(color: colors.onErrorContainer),
-                ),
-            ],
-          ),
-        ),
-      ),
+    if (!controller.monthlyRosterConversion.hasUnconvertedAssignments) {
+      return const SizedBox.shrink();
+    }
+    return _UnconvertedAssignmentsCard(
+      controller: controller,
+      perform: perform,
     );
   }
 
@@ -5059,21 +4864,23 @@ class _PreviewPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final visibleShifts = controller.effectiveShifts;
     if (visibleShifts.isEmpty) {
-      return Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _unconvertedAssignmentsWarning(context),
-          const _EmptyState(
-            icon: Icons.event_note_outlined,
-            title: 'ยังไม่มีรายการตัวอย่าง',
-            message: 'ไปหน้าแรกแล้วกด “รีเฟรช/อ่านใหม่ตอนนี้”',
-          ),
-          FilledButton.icon(
-            onPressed: openRosterEditor,
-            icon: const Icon(Icons.edit_calendar_outlined),
-            label: Text(context.l10n.manualRosterEditor),
-          ),
-        ],
+      return SingleChildScrollView(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _unconvertedAssignmentsWarning(context),
+            const _EmptyState(
+              icon: Icons.event_note_outlined,
+              title: 'ยังไม่มีรายการตัวอย่าง',
+              message: 'ไปหน้าแรกแล้วกด “รีเฟรช/อ่านใหม่ตอนนี้”',
+            ),
+            FilledButton.icon(
+              onPressed: openRosterEditor,
+              icon: const Icon(Icons.edit_calendar_outlined),
+              label: Text(context.l10n.manualRosterEditor),
+            ),
+          ],
+        ),
       );
     }
     return Column(
@@ -5093,7 +4900,8 @@ class _PreviewPage extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
-                  for (final warning in controller.shiftTransactionProjectionWarnings)
+                  for (final warning
+                      in controller.shiftTransactionProjectionWarnings)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text('• $warning'),
@@ -5752,7 +5560,10 @@ class _WebPushSettingsCardState extends State<_WebPushSettingsCard> {
               ),
             if (_status != null) ...[
               const SizedBox(height: 8),
-              Text(_status!, style: TextStyle(color: theme.colorScheme.primary)),
+              Text(
+                _status!,
+                style: TextStyle(color: theme.colorScheme.primary),
+              ),
             ],
             if (_error != null) ...[
               const SizedBox(height: 8),
@@ -5762,14 +5573,15 @@ class _WebPushSettingsCardState extends State<_WebPushSettingsCard> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: _busy ||
-                      _loading ||
-                      !supported ||
-                      (_subscribed
-                          ? !widget.client.isApiConfigured
-                          : !configured || permission == 'denied')
-                  ? null
-                  : _toggleSubscription,
+                onPressed:
+                    _busy ||
+                        _loading ||
+                        !supported ||
+                        (_subscribed
+                            ? !widget.client.isApiConfigured
+                            : !configured || permission == 'denied')
+                    ? null
+                    : _toggleSubscription,
                 icon: _busy || _loading
                     ? const SizedBox(
                         width: 16,
@@ -6035,8 +5847,7 @@ class _AuditPage extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
-                if (controller.timelineLoading)
-                  const LinearProgressIndicator(),
+                if (controller.timelineLoading) const LinearProgressIndicator(),
                 if (revisions.isEmpty)
                   Card(
                     child: ListTile(
@@ -6069,8 +5880,7 @@ class _AuditPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                if (controller.timelineWarning != null &&
-                    revisions.isNotEmpty)
+                if (controller.timelineWarning != null && revisions.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
@@ -6341,7 +6151,17 @@ class _SettingsPage extends StatelessWidget {
       ),
     ),
     children: [
-      Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.tune_outlined)), title: const Text('ตั้งค่าหน่วยงานและเวร'), subtitle: Text('${controller.settings.organizationName.isEmpty ? 'ยังไม่ได้ตั้งค่า' : controller.settings.organizationName} • ${controller.settings.officerName}'), trailing: const Icon(Icons.edit_outlined), onTap: openSetup)),
+      Card(
+        child: ListTile(
+          leading: const CircleAvatar(child: Icon(Icons.tune_outlined)),
+          title: const Text('ตั้งค่าหน่วยงานและเวร'),
+          subtitle: Text(
+            '${controller.settings.organizationName.isEmpty ? 'ยังไม่ได้ตั้งค่า' : controller.settings.organizationName} • ${controller.settings.officerName}',
+          ),
+          trailing: const Icon(Icons.edit_outlined),
+          onTap: openSetup,
+        ),
+      ),
       const SizedBox(height: 12),
       ShiftPayEmploymentProfileCard(
         apiClient: shiftPayApiClient,
@@ -6392,7 +6212,8 @@ class _SettingsPage extends StatelessWidget {
                   employeeLabel: day.assignments[index].employee.displayName,
                   date: day.date,
                   shiftTypeId: day.assignments[index].shift.id,
-                  shiftLabel: '${day.assignments[index].shift.code} • ${day.assignments[index].shift.name}',
+                  shiftLabel:
+                      '${day.assignments[index].shift.code} • ${day.assignments[index].shift.name}',
                   location: day.assignments[index].location,
                 ),
         ],

@@ -26,7 +26,8 @@ import '../core/google/google_scopes.dart';
 import '../features/schedule/data/legacy_schedule_adapter.dart';
 import '../features/schedule/data/backend_schedule_repository.dart';
 import '../features/schedule/data/shared_preferences_schedule_repository.dart';
-import '../features/shift_templates/application/shift_template_controller.dart' show defaultShiftTemplates;
+import '../features/shift_templates/application/shift_template_controller.dart'
+    show defaultShiftTemplates;
 import '../features/shift_templates/infrastructure/backend_shift_template_repository.dart';
 import '../features/shift_templates/infrastructure/shared_preferences_shift_template_repository.dart';
 import '../features/schedule/data/schedule_json_codec.dart';
@@ -272,7 +273,9 @@ class AppController extends ChangeNotifier implements ControllerState {
   void updateShiftTransactions(List<ShiftTransactionSnapshot> transactions) {
     final pending = _pendingShiftTransactionCalendarSync;
     if (pending != null) {
-      final latest = transactions.where((item) => item.id == pending.transactionId);
+      final latest = transactions.where(
+        (item) => item.id == pending.transactionId,
+      );
       if (latest.length != 1 ||
           latest.single.version != pending.transactionVersion) {
         cancelShiftTransactionCalendarSyncPreview();
@@ -288,6 +291,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     _shiftTransactions = const [];
     notifyListeners();
   }
+
   List<ShiftAlert> alerts = [];
   List<CalendarBusyPeriod> calendarPeriods = [];
   Set<String> _duplicateCalendarEventIds = {};
@@ -365,13 +369,20 @@ class AppController extends ChangeNotifier implements ControllerState {
   bool get identityContextLoading => _scheduleContextLoading;
 
   @override
-  bool get success => initialized && !busy && !_scheduleContextLoading && _scheduleContextReady && error == null;
+  bool get success =>
+      initialized &&
+      !busy &&
+      !_scheduleContextLoading &&
+      _scheduleContextReady &&
+      error == null;
 
   @override
   String? get message => error ?? status;
 
-  int get includedCount => effectiveShifts.where((shift) => !shift.excluded).length;
-  int get existingCount => effectiveShifts.where(_matchesCurrentCalendar).length;
+  int get includedCount =>
+      effectiveShifts.where((shift) => !shift.excluded).length;
+  int get existingCount =>
+      effectiveShifts.where(_matchesCurrentCalendar).length;
   int get duplicateCalendarEventCount => _duplicateCalendarEventIds.length;
   int get newCount => effectiveShifts
       .where((shift) => !shift.excluded && !_matchesCurrentCalendar(shift))
@@ -496,7 +507,8 @@ class AppController extends ChangeNotifier implements ControllerState {
           final savedResult = await repository.save(template);
           if (savedResult case Failure<ShiftTemplate>()) {
             seedSucceeded = false;
-            error ??= 'เตรียมรูปแบบเวรในอุปกรณ์ไม่สำเร็จ: ${savedResult.message}';
+            error ??=
+                'เตรียมรูปแบบเวรในอุปกรณ์ไม่สำเร็จ: ${savedResult.message}';
             break;
           }
         }
@@ -692,9 +704,7 @@ class AppController extends ChangeNotifier implements ControllerState {
   /// Only an explicitly selected source is used for roster import/sync.
   /// Saved sources are not automatically substituted when selection is empty.
   SavedSheet? get currentSourceSheet =>
-      savedSheetsForCurrentAccount
-          .where((sheet) => sheet.isActive)
-          .firstOrNull;
+      savedSheetsForCurrentAccount.where((sheet) => sheet.isActive).firstOrNull;
 
   String get currentSourceUrl => currentSourceSheet?.url ?? '';
 
@@ -859,8 +869,7 @@ class AppController extends ChangeNotifier implements ControllerState {
           await _saveSheetReference(
             account.id,
             reference,
-            setActive:
-                shouldActivateFirst && selected.id == firstSelectedId,
+            setActive: shouldActivateFirst && selected.id == firstSelectedId,
           );
           addedCount++;
         }
@@ -955,7 +964,8 @@ class AppController extends ChangeNotifier implements ControllerState {
     await _run('ลบชีตออกจากรายการบันทึก', () async {
       final wasCurrent = currentSourceSheet?.key == sheet.key;
       savedSheets.removeWhere(
-        (item) => item.ownerAccountId == sheet.ownerAccountId &&
+        (item) =>
+            item.ownerAccountId == sheet.ownerAccountId &&
             item.key == sheet.key,
       );
       await _settingsService.saveSavedSheets(savedSheets);
@@ -993,7 +1003,9 @@ class AppController extends ChangeNotifier implements ControllerState {
     if (busy) throw StateError('กำลังทำงานอื่นอยู่ กรุณารอสักครู่');
     if (!auth.isSignedIn) throw StateError('กรุณาเข้าสู่ระบบ Google ก่อน');
     if (!hasSelectedSourceSheet) {
-      throw StateError('กรุณาเลือก Google Sheets ที่ต้องการซิงค์ Timeline ก่อน');
+      throw StateError(
+        'กรุณาเลือก Google Sheets ที่ต้องการซิงค์ Timeline ก่อน',
+      );
     }
 
     await loadRoster(
@@ -1070,7 +1082,9 @@ class AppController extends ChangeNotifier implements ControllerState {
             .parseForWorkersWithDiagnostics(
               parsedMonthlyAll,
               targetNames: searchNames,
-              shiftTemplates: _shiftTemplates,
+              shiftTemplates: _shiftTemplates.isEmpty
+                  ? defaultShiftTemplates
+                  : _shiftTemplates,
             );
         monthlyRosterConversion = MonthlyRosterConversionReport(
           shifts: List.unmodifiable(
@@ -1088,7 +1102,8 @@ class AppController extends ChangeNotifier implements ControllerState {
         );
         final recoveredMonthlyCount = smartAnalysis.recoveredCount;
         final parsed = smartAnalysis.mergedShifts;
-        final usedMonthlyFallback = legacyParsed.isEmpty && monthlyParsed.isNotEmpty;
+        final usedMonthlyFallback =
+            legacyParsed.isEmpty && monthlyParsed.isNotEmpty;
         final monthlyReportSource = parsedMonthlyAll.sections.isEmpty
             ? MonthlyRosterParseReport.fromShifts(parsed)
             : parsedMonthlyAll;
@@ -1214,212 +1229,220 @@ class AppController extends ChangeNotifier implements ControllerState {
         GoogleScopes.driveReadOnly,
       ], promptIfNecessary: false);
       if (generation != _timelineLoadGeneration) return;
-    final currentRevision = RosterRevisionDocument(
-      revisionId: 'current',
-      modifiedAt: DateTime.now(),
-      snapshots: snapshots,
-    );
-    final timelineGenerator = RosterTimelineGenerator(
-      shiftTemplates: _shiftTemplates,
-    );
-    void appendTimelineGenerationWarnings(Iterable<String> source) {
-      final messages = source.toList(growable: false);
-      if (messages.isEmpty) return;
-      final shown = messages.take(4).join('；');
-      final more = messages.length > 4
-          ? ' และอีก ${messages.length - 4} รายการ'
-          : '';
-      final warning = 'Timeline มีข้อมูลบางส่วนที่ถูกข้าม: $shown$more';
-      timelineWarning = timelineWarning == null
-          ? warning
-          : '$timelineWarning; $warning';
-    }
-    if (background &&
-        _loadedRevisionCount > 0 &&
-        _loadedTimelineScope == timelineScope) {
-      timelineWarning =
-          'ใช้ประวัติ Timeline จากการอ่านล่าสุด; '
-          'กดอ่านใหม่เพื่อโหลด revision ล่าสุดจาก Drive';
-    } else {
-      if (generation == _timelineLoadGeneration) timelineWarning = null;
-      try {
-        final skippedArchiveRevisionIds = <String>{};
-        final skippedDriveRevisionIds = <String>{};
-        final legacyAccountId = auth.account?.email.trim();
-        const archive = TimelineArchiveService();
-        var archivedRevisions = <RosterRevisionDocument>[];
+      final currentRevision = RosterRevisionDocument(
+        revisionId: 'current',
+        modifiedAt: DateTime.now(),
+        snapshots: snapshots,
+      );
+      final timelineGenerator = RosterTimelineGenerator(
+        shiftTemplates: _shiftTemplates.isEmpty
+            ? defaultShiftTemplates
+            : _shiftTemplates,
+      );
+      void appendTimelineGenerationWarnings(Iterable<String> source) {
+        final messages = source.toList(growable: false);
+        if (messages.isEmpty) return;
+        final shown = messages.take(4).join('；');
+        final more = messages.length > 4
+            ? ' และอีก ${messages.length - 4} รายการ'
+            : '';
+        final warning = 'Timeline มีข้อมูลบางส่วนที่ถูกข้าม: $shown$more';
+        timelineWarning = timelineWarning == null
+            ? warning
+            : '$timelineWarning; $warning';
+      }
 
-        // Render the durable local archive first. A temporary Drive or
-        // network failure must not hide history already saved on this device.
-        if (accountId != null && accountId.isNotEmpty) {
+      if (background &&
+          _loadedRevisionCount > 0 &&
+          _loadedTimelineScope == timelineScope) {
+        timelineWarning =
+            'ใช้ประวัติ Timeline จากการอ่านล่าสุด; '
+            'กดอ่านใหม่เพื่อโหลด revision ล่าสุดจาก Drive';
+      } else {
+        if (generation == _timelineLoadGeneration) timelineWarning = null;
+        try {
+          final skippedArchiveRevisionIds = <String>{};
+          final skippedDriveRevisionIds = <String>{};
+          final legacyAccountId = auth.account?.email.trim();
+          const archive = TimelineArchiveService();
+          var archivedRevisions = <RosterRevisionDocument>[];
+
+          // Render the durable local archive first. A temporary Drive or
+          // network failure must not hide history already saved on this device.
+          if (accountId != null && accountId.isNotEmpty) {
+            try {
+              archivedRevisions = await archive.readRevisionsWithLegacyAccountScope(
+                accountId: accountId,
+                legacyAccountId: legacyAccountId,
+                fileId: spreadsheetId,
+                onRevisionSkipped: (revisionId, error) {
+                  skippedArchiveRevisionIds.add(revisionId);
+                },
+                onMigrationError: (migrationError) {
+                  final message =
+                      'ย้ายคลัง Timeline จากอีเมลไปยังรหัสบัญชี Google ไม่สำเร็จ: '
+                      '$migrationError';
+                  if (generation == _timelineLoadGeneration)
+                    timelineWarning = message;
+                  unawaited(
+                    _addAudit(
+                      'sheet.timeline.archive.migration.failed',
+                      message,
+                      false,
+                    ),
+                  );
+                },
+              );
+            } on Object catch (archiveReadError) {
+              final archiveWarning =
+                  'อ่านคลัง Timeline ในเครื่องไม่สำเร็จ: $archiveReadError';
+              if (generation == _timelineLoadGeneration)
+                timelineWarning = archiveWarning;
+              await _addAudit(
+                'sheet.timeline.archive.read.failed',
+                archiveWarning,
+                false,
+              );
+            }
+          } else {
+            if (generation == _timelineLoadGeneration) {
+              timelineWarning =
+                  'ไม่พบอีเมลบัญชี Google จึงไม่สามารถแยกคลัง Timeline ตามบัญชีได้';
+            }
+          }
+          skippedArchiveRevisionIds.removeAll(
+            archivedRevisions.map((revision) => revision.revisionId),
+          );
+
           try {
-            archivedRevisions = await archive.readRevisionsWithLegacyAccountScope(
-              accountId: accountId,
-              legacyAccountId: legacyAccountId,
-              fileId: spreadsheetId,
-              onRevisionSkipped: (revisionId, error) {
-                skippedArchiveRevisionIds.add(revisionId);
-              },
-              onMigrationError: (migrationError) {
-                final message =
-                    'ย้ายคลัง Timeline จากอีเมลไปยังรหัสบัญชี Google ไม่สำเร็จ: '
-                    '$migrationError';
-                if (generation == _timelineLoadGeneration) timelineWarning = message;
-                unawaited(_addAudit(
-                  'sheet.timeline.archive.migration.failed',
-                  message,
-                  false,
-                ));
-              },
-            );
-          } on Object catch (archiveReadError) {
-            final archiveWarning =
-                'อ่านคลัง Timeline ในเครื่องไม่สำเร็จ: $archiveReadError';
-            if (generation == _timelineLoadGeneration) timelineWarning = archiveWarning;
+            if (generation != _timelineLoadGeneration) return;
+            final knownRevisionIds = archivedRevisions
+                .map((revision) => revision.revisionId)
+                .toSet();
+            // Bootstrap an empty local archive once so historical Timeline
+            // remains available on first use. Routine reads with an existing
+            // archive avoid Drive revision exports; explicit refresh still
+            // checks Drive for revisions added since the last archive.
+            final shouldRefreshDriveHistory =
+                refreshHistoricalTimeline ||
+                archivedRevisions.isEmpty ||
+                skippedArchiveRevisionIds.isNotEmpty;
+            final missingRevisions = shouldRefreshDriveHistory
+                ? await const RosterRevisionService().readHistoryTransient(
+                    client,
+                    spreadsheetId,
+                    knownRevisionIds: knownRevisionIds,
+                    onRevisionSkipped: (revisionId, error) {
+                      skippedDriveRevisionIds.add(revisionId);
+                    },
+                  )
+                : <RosterRevisionDocument>[];
+
+            if (generation != _timelineLoadGeneration) return;
+            final recoveredRevisionIds = missingRevisions
+                .map((revision) => revision.revisionId)
+                .toSet();
+            final unresolvedRevisionIds = <String>{
+              ...skippedArchiveRevisionIds.difference(recoveredRevisionIds),
+              ...skippedDriveRevisionIds,
+            };
+
+            // Persist each downloaded revision before adding it to the
+            // in-memory timeline. If a write fails, the local archive remains
+            // valid and the warning makes the incomplete refresh visible.
+            if (accountId != null && accountId.isNotEmpty) {
+              for (final revision in missingRevisions) {
+                await archive.putRevision(
+                  accountId: accountId,
+                  fileId: spreadsheetId,
+                  document: revision,
+                );
+              }
+            }
+
+            final mergedRevisions =
+                <String, RosterRevisionDocument>{
+                  for (final revision in archivedRevisions)
+                    revision.revisionId: revision,
+                  for (final revision in missingRevisions)
+                    revision.revisionId: revision,
+                }.values.toList()..sort(
+                  (left, right) => left.modifiedAt.compareTo(right.modifiedAt),
+                );
+
+            if (generation != _timelineLoadGeneration) return;
+            _revisionDocuments = List.unmodifiable(mergedRevisions);
+            _loadedRevisionCount = mergedRevisions.length + 1;
+            final generatedTimeline = await timelineGenerator
+                .generateFromDocumentsWithDiagnosticsAsync([
+                  ...mergedRevisions,
+                  currentRevision,
+                ]);
+            if (generation != _timelineLoadGeneration) return;
+            _revisionTimelines = generatedTimeline.timelines;
+            _loadedTimelineScope = timelineScope;
+            if (mergedRevisions.isEmpty) {
+              timelineWarning = shouldRefreshDriveHistory
+                  ? 'ไม่พบประวัติ revision ที่อ่านได้ จึงแสดงเฉพาะรายชื่อเวรปัจจุบัน'
+                  : 'ใช้คลัง Timeline ในเครื่อง; กด “ซิงค์ Timeline ย้อนหลัง” เพื่อตรวจ revision ใหม่จาก Drive';
+            }
+            appendTimelineGenerationWarnings(generatedTimeline.warnings);
+            if (unresolvedRevisionIds.isNotEmpty) {
+              final skippedIds = unresolvedRevisionIds.toList()..sort();
+              final shownIds = skippedIds.take(5).join(', ');
+              final more = skippedIds.length > 5
+                  ? ' และอีก ${skippedIds.length - 5} รายการ'
+                  : '';
+              final skippedWarning =
+                  'อ่าน revision ไม่สำเร็จ ${skippedIds.length} รายการ '
+                  '($shownIds$more); Timeline อาจไม่ครบ';
+              timelineWarning = timelineWarning == null
+                  ? skippedWarning
+                  : '$timelineWarning; $skippedWarning';
+            }
+          } on Object catch (historyError) {
+            if (generation != _timelineLoadGeneration) return;
+            _loadedRevisionCount = archivedRevisions.length + 1;
+            final fallbackTimeline = await timelineGenerator
+                .generateFromDocumentsWithDiagnosticsAsync([
+                  ...archivedRevisions,
+                  currentRevision,
+                ]);
+            if (generation != _timelineLoadGeneration) return;
+            _revisionTimelines = fallbackTimeline.timelines;
+            appendTimelineGenerationWarnings(fallbackTimeline.warnings);
+            _loadedTimelineScope = timelineScope;
+            final fallbackWarning = archivedRevisions.isEmpty
+                ? 'อ่านประวัติ Timeline จาก Drive ไม่สำเร็จและไม่มีคลังในเครื่อง: $historyError'
+                : 'Drive ยังอ่านประวัติใหม่ไม่ได้ จึงใช้ Timeline ที่บันทึกในเครื่อง '
+                      '(${archivedRevisions.length} revision): $historyError';
+            timelineWarning = timelineWarning == null
+                ? fallbackWarning
+                : '$timelineWarning; $fallbackWarning';
             await _addAudit(
-              'sheet.timeline.archive.read.failed',
-              archiveWarning,
+              'sheet.timeline.drive.failed',
+              fallbackWarning,
               false,
             );
           }
-        } else {
-          if (generation == _timelineLoadGeneration) {
-            timelineWarning =
-                'ไม่พบอีเมลบัญชี Google จึงไม่สามารถแยกคลัง Timeline ตามบัญชีได้';
-          }
-        }
-        skippedArchiveRevisionIds.removeAll(
-          archivedRevisions.map((revision) => revision.revisionId),
-        );
-
-        try {
+        } on Object catch (caught, stackTrace) {
           if (generation != _timelineLoadGeneration) return;
-          final knownRevisionIds = archivedRevisions
-              .map((revision) => revision.revisionId)
-              .toSet();
-          // Bootstrap an empty local archive once so historical Timeline
-          // remains available on first use. Routine reads with an existing
-          // archive avoid Drive revision exports; explicit refresh still
-          // checks Drive for revisions added since the last archive.
-          final shouldRefreshDriveHistory =
-              refreshHistoricalTimeline ||
-              archivedRevisions.isEmpty ||
-              skippedArchiveRevisionIds.isNotEmpty;
-          final missingRevisions = shouldRefreshDriveHistory
-              ? await const RosterRevisionService().readHistoryTransient(
-                  client,
-                  spreadsheetId,
-                  knownRevisionIds: knownRevisionIds,
-                  onRevisionSkipped: (revisionId, error) {
-                    skippedDriveRevisionIds.add(revisionId);
-                  },
-                )
-              : <RosterRevisionDocument>[];
-
+          _loadedRevisionCount = 1;
+          final currentTimeline = await timelineGenerator
+              .generateFromDocumentsWithDiagnosticsAsync([currentRevision]);
           if (generation != _timelineLoadGeneration) return;
-          final recoveredRevisionIds = missingRevisions
-              .map((revision) => revision.revisionId)
-              .toSet();
-          final unresolvedRevisionIds = <String>{
-            ...skippedArchiveRevisionIds.difference(recoveredRevisionIds),
-            ...skippedDriveRevisionIds,
-          };
-
-          // Persist each downloaded revision before adding it to the
-          // in-memory timeline. If a write fails, the local archive remains
-          // valid and the warning makes the incomplete refresh visible.
-          if (accountId != null && accountId.isNotEmpty) {
-            for (final revision in missingRevisions) {
-              await archive.putRevision(
-                accountId: accountId,
-                fileId: spreadsheetId,
-                document: revision,
-              );
-            }
-          }
-
-          final mergedRevisions = <String, RosterRevisionDocument>{
-            for (final revision in archivedRevisions)
-              revision.revisionId: revision,
-            for (final revision in missingRevisions)
-              revision.revisionId: revision,
-          }.values.toList()
-            ..sort((left, right) =>
-                left.modifiedAt.compareTo(right.modifiedAt));
-
-          if (generation != _timelineLoadGeneration) return;
-          _revisionDocuments = List.unmodifiable(mergedRevisions);
-          _loadedRevisionCount = mergedRevisions.length + 1;
-          final generatedTimeline = await timelineGenerator
-              .generateFromDocumentsWithDiagnosticsAsync([
-                ...mergedRevisions,
-                currentRevision,
-              ]);
-          if (generation != _timelineLoadGeneration) return;
-          _revisionTimelines = generatedTimeline.timelines;
+          _revisionTimelines = currentTimeline.timelines;
           _loadedTimelineScope = timelineScope;
-          if (mergedRevisions.isEmpty) {
-            timelineWarning = shouldRefreshDriveHistory
-                ? 'ไม่พบประวัติ revision ที่อ่านได้ จึงแสดงเฉพาะรายชื่อเวรปัจจุบัน'
-                : 'ใช้คลัง Timeline ในเครื่อง; กด “ซิงค์ Timeline ย้อนหลัง” เพื่อตรวจ revision ใหม่จาก Drive';
-          }
-          appendTimelineGenerationWarnings(generatedTimeline.warnings);
-          if (unresolvedRevisionIds.isNotEmpty) {
-            final skippedIds = unresolvedRevisionIds.toList()..sort();
-            final shownIds = skippedIds.take(5).join(', ');
-            final more = skippedIds.length > 5
-                ? ' และอีก ${skippedIds.length - 5} รายการ'
-                : '';
-            final skippedWarning =
-                'อ่าน revision ไม่สำเร็จ ${skippedIds.length} รายการ '
-                '($shownIds$more); Timeline อาจไม่ครบ';
-            timelineWarning = timelineWarning == null
-                ? skippedWarning
-                : '$timelineWarning; $skippedWarning';
-          }
-        } on Object catch (historyError) {
-          if (generation != _timelineLoadGeneration) return;
-          _loadedRevisionCount = archivedRevisions.length + 1;
-          final fallbackTimeline = await timelineGenerator
-              .generateFromDocumentsWithDiagnosticsAsync([
-                ...archivedRevisions,
-                currentRevision,
-              ]);
-          if (generation != _timelineLoadGeneration) return;
-          _revisionTimelines = fallbackTimeline.timelines;
-          appendTimelineGenerationWarnings(fallbackTimeline.warnings);
-          _loadedTimelineScope = timelineScope;
-          final fallbackWarning = archivedRevisions.isEmpty
-              ? 'อ่านประวัติ Timeline จาก Drive ไม่สำเร็จและไม่มีคลังในเครื่อง: $historyError'
-              : 'Drive ยังอ่านประวัติใหม่ไม่ได้ จึงใช้ Timeline ที่บันทึกในเครื่อง '
-                    '(${archivedRevisions.length} revision): $historyError';
-          timelineWarning = timelineWarning == null
-              ? fallbackWarning
-              : '$timelineWarning; $fallbackWarning';
-          await _addAudit(
-            'sheet.timeline.drive.failed',
-            fallbackWarning,
-            false,
+          timelineWarning =
+              'อ่านประวัติ Timeline จาก Google Drive ไม่สำเร็จ: $caught';
+          appendTimelineGenerationWarnings(currentTimeline.warnings);
+          await _addAudit('sheet.timeline.failed', timelineWarning!, false);
+          debugPrintStack(
+            label: 'Could not load Google Sheets revision timeline',
+            stackTrace: stackTrace,
           );
         }
-      } on Object catch (caught, stackTrace) {
-        if (generation != _timelineLoadGeneration) return;
-        _loadedRevisionCount = 1;
-        final currentTimeline = await timelineGenerator
-            .generateFromDocumentsWithDiagnosticsAsync([currentRevision]);
-        if (generation != _timelineLoadGeneration) return;
-        _revisionTimelines = currentTimeline.timelines;
-        _loadedTimelineScope = timelineScope;
-        timelineWarning =
-            'อ่านประวัติ Timeline จาก Google Drive ไม่สำเร็จ: $caught';
-        appendTimelineGenerationWarnings(currentTimeline.warnings);
-        await _addAudit('sheet.timeline.failed', timelineWarning!, false);
-        debugPrintStack(
-          label: 'Could not load Google Sheets revision timeline',
-          stackTrace: stackTrace,
-        );
       }
-    }
 
       if (generation == _timelineLoadGeneration) {
         if (_loadedRosterShifts.isNotEmpty) {
@@ -1441,10 +1464,17 @@ class AppController extends ChangeNotifier implements ControllerState {
         _loadedRevisionCount = 1;
         _revisionTimelines = const {};
         _revisionDocuments = const [];
-        await _addAudit('sheet.timeline.background.failed', timelineWarning!, false);
+        await _addAudit(
+          'sheet.timeline.background.failed',
+          timelineWarning!,
+          false,
+        );
         notifyListeners();
       }
-      debugPrintStack(label: 'Background roster Timeline load failed', stackTrace: stackTrace);
+      debugPrintStack(
+        label: 'Background roster Timeline load failed',
+        stackTrace: stackTrace,
+      );
     } finally {
       client?.close();
     }
@@ -1473,10 +1503,18 @@ class AppController extends ChangeNotifier implements ControllerState {
         return;
       }
 
+      // ignore: avoid_print
+      print(
+        'SNAP>>> ${document.snapshots.map((s) => '${s.title}:${s.rows.length}').join(' ; ')}',
+      );
       final parsedMonthlyAll = _parseMonthlyRosterSnapshots(
         document.snapshots,
         spreadsheetId: 'local-${document.extension}',
         applyPeriodFilter: false,
+      );
+      // ignore: avoid_print
+      print(
+        'SEC>>> ${parsedMonthlyAll.sections.map((s) => '${s.assignments.firstOrNull?.sheetTitle}|${s.title}|${s.assignments.length}').join(' ; ')}',
       );
       // Personal mode represents one source owner by explicit user choice;
       // it must not borrow a signed-in profile name or call a parser that
@@ -1490,22 +1528,23 @@ class AppController extends ChangeNotifier implements ControllerState {
       // legacy readers expose checkmark cells as assigned names, so remove
       // assignment markers before they participate in identity resolution
       // or conversion.
-      final allWorkerParsed = _parseAllRosterSnapshots(
-        document.snapshots,
-        fallback: const [],
-      ).where((shift) => !_isRosterAssignmentMarker(shift.assignedName))
-          .toList(growable: false);
+      final allWorkerParsed =
+          _parseAllRosterSnapshots(document.snapshots, fallback: const [])
+              .where((shift) => !_isRosterAssignmentMarker(shift.assignedName))
+              .toList(growable: false);
       // A remembered target is only a candidate filter. A stale group name
       // must not prevent an explicitly personal, no-name Grid from importing;
       // the resolver below will ignore it when no source identity matches.
       final configuredLegacyParsed = configuredSearchNames.isEmpty
           ? const <Shift>[]
           : _parseRosterSnapshots(
-              document.snapshots,
-              searchNames: configuredSearchNames,
-            ).where(
-              (shift) => !_isRosterAssignmentMarker(shift.assignedName),
-            ).toList(growable: false);
+                  document.snapshots,
+                  searchNames: configuredSearchNames,
+                )
+                .where(
+                  (shift) => !_isRosterAssignmentMarker(shift.assignedName),
+                )
+                .toList(growable: false);
       final observedWorkerNamesByKey = <String, String>{};
       for (final worker in [
         ...allWorkerParsed.map((shift) => shift.assignedName),
@@ -1533,10 +1572,12 @@ class AppController extends ChangeNotifier implements ControllerState {
       final hasConfiguredSourceMatch = observedWorkerNames.any((worker) {
         final normalizedWorker = _compactRosterWorkerName(worker);
         return normalizedConfiguredNames.any(
-          (target) => normalizedWorker == target || normalizedWorker.contains(target),
+          (target) =>
+              normalizedWorker == target || normalizedWorker.contains(target),
         );
       });
-      final configuredNamesForResolution = personalRoster &&
+      final configuredNamesForResolution =
+          personalRoster &&
               (observedWorkerNames.isEmpty ||
                   (observedWorkerNames.length == 1 &&
                       !hasConfiguredSourceMatch))
@@ -1547,7 +1588,8 @@ class AppController extends ChangeNotifier implements ControllerState {
         observedWorkerNames: observedWorkerNames,
       );
 
-      final needsTargetSelection = !targetResolution.hasTarget &&
+      final needsTargetSelection =
+          !targetResolution.hasTarget &&
           (!personalRoster ||
               targetResolution.requiresSelection ||
               targetResolution.configuredTargetNotFound);
@@ -1572,8 +1614,8 @@ class AppController extends ChangeNotifier implements ControllerState {
         lastRefresh = DateTime.now();
         status = targetResolution.requiresSelection
             ? personalRoster
-                ? 'ไฟล์นี้มีหลายคน กรุณาระบุชื่อเต็มของคนที่ต้องการในช่องชื่อก่อนนำเข้าตารางส่วนตัว; ยังไม่มีการเขียนทับตาราง'
-                : 'อ่านไฟล์แล้วพบรายชื่อหลายคน กรุณากรอกชื่อเต็มที่ตรงกับตาราง แล้วนำเข้าอีกครั้ง (ไม่ต้องลงชื่อ Google); ยังไม่ได้เขียนทับตารางปัจจุบัน'
+                  ? 'ไฟล์นี้มีหลายคน กรุณาระบุชื่อเต็มของคนที่ต้องการในช่องชื่อก่อนนำเข้าตารางส่วนตัว; ยังไม่มีการเขียนทับตาราง'
+                  : 'อ่านไฟล์แล้วพบรายชื่อหลายคน กรุณากรอกชื่อเต็มที่ตรงกับตาราง แล้วนำเข้าอีกครั้ง (ไม่ต้องลงชื่อ Google); ยังไม่ได้เขียนทับตารางปัจจุบัน'
             : targetResolution.configuredTargetNotFound
             ? 'ไม่พบชื่อที่ระบุในไฟล์ กรุณาตรวจชื่อหรือเลือกชื่อเต็มที่ตรงกับต้นฉบับ; ยังไม่ได้เขียนทับตารางปัจจุบัน'
             : 'ไม่พบชื่อบุคลากรในไฟล์ หากเป็นตารางส่วนตัวให้เลือก “นำเข้าตารางส่วนตัว”; หากเป็นตารางกลุ่มให้กรอกชื่อผู้ปฏิบัติงานก่อน (ไม่ต้องลงชื่อ Google)';
@@ -1608,13 +1650,10 @@ class AppController extends ChangeNotifier implements ControllerState {
       // that layout the monthly adapter is authoritative. Calling the legacy
       // target-name parser with a shift label such as "GEN" would incorrectly
       // treat the shift label as a person and throw "กรุณาระบุชื่อผู้ปฏิบัติงาน".
-      final resolvedLegacyParsed = searchNames.isEmpty ||
-              configuredLegacyParsed.isNotEmpty
+      final resolvedLegacyParsed =
+          searchNames.isEmpty || configuredLegacyParsed.isNotEmpty
           ? configuredLegacyParsed
-          : _parseRosterSnapshots(
-              document.snapshots,
-              searchNames: searchNames,
-            );
+          : _parseRosterSnapshots(document.snapshots, searchNames: searchNames);
       List<Shift> legacyCandidates;
       if (resolvedLegacyParsed.isNotEmpty) {
         legacyCandidates = resolvedLegacyParsed;
@@ -1653,9 +1692,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       final List<Shift> legacyParsed = personalRoster
           ? legacyCandidates
                 .map(
-                  (shift) => shift.copyWith(
-                    assignedName: personalDisplayName,
-                  ),
+                  (shift) => shift.copyWith(assignedName: personalDisplayName),
                 )
                 .toList(growable: false)
           : legacyCandidates;
@@ -1670,14 +1707,17 @@ class AppController extends ChangeNotifier implements ControllerState {
                       ? searchNames
                       : const []
                 : searchNames,
-            shiftTemplates: _shiftTemplates,
-            includeAllAssignments: personalRoster &&
-                !personalSourceHasMultipleWorkers,
-            personalDisplayName: personalRoster &&
-                    !personalSourceHasMultipleWorkers
+            shiftTemplates: _shiftTemplates.isEmpty
+                ? defaultShiftTemplates
+                : _shiftTemplates,
+            includeAllAssignments:
+                personalRoster && !personalSourceHasMultipleWorkers,
+            personalDisplayName:
+                personalRoster && !personalSourceHasMultipleWorkers
                 ? personalDisplayName
                 : null,
-            exactTargetMatch: personalSourceHasMultipleWorkers ||
+            exactTargetMatch:
+                personalSourceHasMultipleWorkers ||
                 (!personalRoster && searchNames.isNotEmpty),
           );
       monthlyRosterConversion = MonthlyRosterConversionReport(
@@ -1726,9 +1766,7 @@ class AppController extends ChangeNotifier implements ControllerState {
           ? MonthlyRosterParseReport.fromShifts(parsed)
           : parsedMonthlyAll;
       _allMonthlyRoster = monthlyReportSource;
-      monthlyRoster = _filterMonthlyReportToSelectedPeriods(
-        _allMonthlyRoster,
-      );
+      monthlyRoster = _filterMonthlyReportToSelectedPeriods(_allMonthlyRoster);
       _loadedRosterShifts = parsed;
       _syncRangeCustomized = false;
       _setDefaultSyncDateRange(parsed);
@@ -1894,11 +1932,10 @@ class AppController extends ChangeNotifier implements ControllerState {
         spreadsheetId: 'local-monthly-${document.extension}',
         applyPeriodFilter: false,
       );
-      final allWorkerParsed = _parseAllRosterSnapshots(
-        document.snapshots,
-        fallback: const [],
-      ).where((shift) => !_isRosterAssignmentMarker(shift.assignedName))
-          .toList(growable: false);
+      final allWorkerParsed =
+          _parseAllRosterSnapshots(document.snapshots, fallback: const [])
+              .where((shift) => !_isRosterAssignmentMarker(shift.assignedName))
+              .toList(growable: false);
       final observedWorkerNamesByKey = <String, String>{};
       for (final worker in [
         ...allWorkerParsed.map((shift) => shift.assignedName),
@@ -1930,7 +1967,8 @@ class AppController extends ChangeNotifier implements ControllerState {
               normalizedWorker == target || normalizedWorker.contains(target),
         );
       });
-      final targetNamesForResolution = personalRoster &&
+      final targetNamesForResolution =
+          personalRoster &&
               (observedWorkerNames.isEmpty ||
                   (observedWorkerNames.length == 1 &&
                       !hasConfiguredSourceMatch))
@@ -1957,17 +1995,12 @@ class AppController extends ChangeNotifier implements ControllerState {
       final List<Shift> legacyParsed = personalRoster
           ? allWorkerParsed
                 .map(
-                  (shift) => shift.copyWith(
-                    assignedName: personalDisplayName,
-                  ),
+                  (shift) => shift.copyWith(assignedName: personalDisplayName),
                 )
                 .toList(growable: false)
           : targetNames.isEmpty
           ? allWorkerParsed
-          : _parseRosterSnapshots(
-              document.snapshots,
-              searchNames: targetNames,
-            );
+          : _parseRosterSnapshots(document.snapshots, searchNames: targetNames);
       final monthlyParsed = const MonthlyRosterShiftAdapter()
           .parseForWorkers(
             parsedMonthly,
@@ -1994,9 +2027,7 @@ class AppController extends ChangeNotifier implements ControllerState {
       } else {
         _allMonthlyRoster = parsedMonthly;
       }
-      monthlyRoster = _filterMonthlyReportToSelectedPeriods(
-        _allMonthlyRoster,
-      );
+      monthlyRoster = _filterMonthlyReportToSelectedPeriods(_allMonthlyRoster);
       sheetTitles = document.snapshots.map((sheet) => sheet.title).toList();
       localSourceLabel = personalRoster
           ? 'ตารางส่วนตัวจากไฟล์ .${document.extension}'
@@ -2049,11 +2080,9 @@ class AppController extends ChangeNotifier implements ControllerState {
   ) {
     if (settings.effectivePeriods.isEmpty) return report;
     return report.filtered(
-      includesDate: (date) =>
-          settings.includesPeriod(date.year, date.month),
+      includesDate: (date) => settings.includesPeriod(date.year, date.month),
     );
   }
-
 
   Future<void> attachLocalReferenceFile() async {
     final searchNames = rosterSearchNames;
@@ -2210,7 +2239,9 @@ class AppController extends ChangeNotifier implements ControllerState {
         _duplicateCalendarEventIds = snapshots
             .map((item) => item.eventId)
             .toSet();
-        final safeCount = snapshots.where((item) => item.canDeleteConditionally).length;
+        final safeCount = snapshots
+            .where((item) => item.canDeleteConditionally)
+            .length;
         final blockedCount = snapshots.length - safeCount;
         status = snapshots.isEmpty
             ? 'ไม่พบเวรซ้ำที่สร้างโดย Shift Tools'
@@ -2237,8 +2268,12 @@ class AppController extends ChangeNotifier implements ControllerState {
     if (snapshots.isEmpty) {
       throw StateError('กรุณากดตรวจหาเวรซ้ำก่อนลบ');
     }
-    if (snapshots.any((item) => !item.canDeleteConditionally || item.managedKey.isEmpty)) {
-      throw StateError('รายการซ้ำบางรายการไม่มี ETag หรือ managed identity กรุณาตรวจใหม่ก่อนลบ');
+    if (snapshots.any(
+      (item) => !item.canDeleteConditionally || item.managedKey.isEmpty,
+    )) {
+      throw StateError(
+        'รายการซ้ำบางรายการไม่มี ETag หรือ managed identity กรุณาตรวจใหม่ก่อนลบ',
+      );
     }
     final gateway = _calendarService;
     if (gateway is! ConditionalLegacyCalendarGateway) {
@@ -2294,9 +2329,7 @@ class AppController extends ChangeNotifier implements ControllerState {
     }
     final preparedWorkflow = _pendingCalendarWorkflow;
     if (preparedWorkflow == null) {
-      throw StateError(
-        'ยังไม่มีแผนซิงก์ที่เตรียมไว้ กรุณาตรวจตัวอย่างก่อน',
-      );
+      throw StateError('ยังไม่มีแผนซิงก์ที่เตรียมไว้ กรุณาตรวจตัวอย่างก่อน');
     }
     if (shifts.isEmpty) throw StateError('กรุณาอ่านตารางเวรก่อน');
     if (pendingAlertCount > 0) {
@@ -2432,7 +2465,9 @@ class AppController extends ChangeNotifier implements ControllerState {
         throw StateError('ธุรกรรมนี้กำลังซิงก์หรือซิงก์สำเร็จแล้ว');
       }
       if (shiftTransactionProjectionWarnings.isNotEmpty) {
-        throw StateError('มีธุรกรรมที่นำไปใช้กับตารางไม่ได้ กรุณาแก้ไขก่อนซิงก์ Calendar');
+        throw StateError(
+          'มีธุรกรรมที่นำไปใช้กับตารางไม่ได้ กรุณาแก้ไขก่อนซิงก์ Calendar',
+        );
       }
       _pendingShiftTransactionCalendarSync?.workflow.dispose();
       _pendingShiftTransactionCalendarSync = null;
@@ -2448,28 +2483,36 @@ class AppController extends ChangeNotifier implements ControllerState {
       try {
         await workflow.prepareSchedule(schedule);
         if (workflow.hasBlockingFailures) {
-          throw StateError(workflow.validationResult?.errors
-              .map((item) => item.message).join('\n') ?? 'ตารางเวรไม่ผ่านการตรวจสอบ');
+          throw StateError(
+            workflow.validationResult?.errors
+                    .map((item) => item.message)
+                    .join('\n') ??
+                'ตารางเวรไม่ผ่านการตรวจสอบ',
+          );
         }
         final preparation = workflow.schedulePreparation;
-        if (preparation == null) throw StateError('ไม่พบแผน Calendar ที่ผ่านการตรวจสอบ');
+        if (preparation == null)
+          throw StateError('ไม่พบแผน Calendar ที่ผ่านการตรวจสอบ');
         final plannedIds = {
           ...preparation.existingEventIdsBySyncId.keys,
           ...preparation.plan.inserts.map((item) => item.syncId),
           ...preparation.plan.updates.map((item) => item.command.syncId),
         };
         if (syncIds.any((id) => !plannedIds.contains(id))) {
-          throw StateError('ไม่พบรายการเวรของธุรกรรมในแผน Calendar ที่เตรียมไว้');
+          throw StateError(
+            'ไม่พบรายการเวรของธุรกรรมในแผน Calendar ที่เตรียมไว้',
+          );
         }
-        _pendingShiftTransactionCalendarSync = _PendingShiftTransactionCalendarSync(
-          transactionId: transaction.id,
-          transactionVersion: transaction.version,
-          sourceSchedule: canonicalSchedule,
-          schedule: schedule,
-          workflow: workflow,
-          calendarId: preparation.plan.calendarId,
-          syncTargets: syncTargets,
-        );
+        _pendingShiftTransactionCalendarSync =
+            _PendingShiftTransactionCalendarSync(
+              transactionId: transaction.id,
+              transactionVersion: transaction.version,
+              sourceSchedule: canonicalSchedule,
+              schedule: schedule,
+              workflow: workflow,
+              calendarId: preparation.plan.calendarId,
+              syncTargets: syncTargets,
+            );
         return ShiftTransactionCalendarSyncPreview(
           transactionId: transaction.id,
           transactionVersion: transaction.version,
@@ -2481,10 +2524,16 @@ class AppController extends ChangeNotifier implements ControllerState {
               '${transfer['shift_code'] ?? 'Shift'} · ${transfer['from_employee_id'] ?? '?'} → ${transfer['to_employee_id'] ?? '?'} · ${transfer['starts_at'] ?? ''} – ${transfer['ends_at'] ?? ''}',
           ],
           insertTitles: [for (final item in preparation.diff.toAdd) item.title],
-          updateTitles: [for (final item in preparation.diff.toUpdate) item.title],
-          deleteTitles: [for (final item in preparation.diff.toDelete) item.title],
-          warnings: workflow.validationResult?.warnings
-                  .map((item) => item.message).toList(growable: false) ??
+          updateTitles: [
+            for (final item in preparation.diff.toUpdate) item.title,
+          ],
+          deleteTitles: [
+            for (final item in preparation.diff.toDelete) item.title,
+          ],
+          warnings:
+              workflow.validationResult?.warnings
+                  .map((item) => item.message)
+                  .toList(growable: false) ??
               const <String>[],
         );
       } catch (_) {
@@ -2521,7 +2570,9 @@ class AppController extends ChangeNotifier implements ControllerState {
       googleAccessToken: accessToken,
     );
     if (result['verification_status'] != 'verified') {
-      throw StateError('Backend ไม่สามารถยืนยัน Google Calendar Event ได้ครบถ้วน');
+      throw StateError(
+        'Backend ไม่สามารถยืนยัน Google Calendar Event ได้ครบถ้วน',
+      );
     }
     final updated = await apiClient.getTransaction(transaction.id);
     _shiftTransactions = List.unmodifiable([
@@ -2539,7 +2590,8 @@ class AppController extends ChangeNotifier implements ControllerState {
     required bool userConfirmed,
   }) {
     return _run('ยืนยันและซิงก์ Calendar สำหรับธุรกรรมเวร', () async {
-      if (!userConfirmed) throw StateError('ต้องยืนยันจากหน้าตัวอย่างก่อนบันทึก Calendar');
+      if (!userConfirmed)
+        throw StateError('ต้องยืนยันจากหน้าตัวอย่างก่อนบันทึก Calendar');
       final pending = _pendingShiftTransactionCalendarSync;
       final currentTransactions = _shiftTransactions.where(
         (item) => item.id == transaction.id,
@@ -2552,10 +2604,11 @@ class AppController extends ChangeNotifier implements ControllerState {
           !identical(pending.sourceSchedule, canonicalSchedule)) {
         throw StateError('ตัวอย่างหมดอายุแล้ว กรุณาเตรียม Preview ใหม่');
       }
-      final currentTargets = const ShiftTransactionCalendarSyncMapper().mapTargets(
-        schedule: _scheduleForActivePeriods(),
-        transaction: transaction,
-      );
+      final currentTargets = const ShiftTransactionCalendarSyncMapper()
+          .mapTargets(
+            schedule: _scheduleForActivePeriods(),
+            transaction: transaction,
+          );
       if (currentTargets.length != pending.syncTargets.length ||
           List.generate(currentTargets.length, (index) {
             final current = currentTargets[index];
@@ -2570,7 +2623,10 @@ class AppController extends ChangeNotifier implements ControllerState {
       ShiftCalendarWorkflowController? verification;
       try {
         syncStartAttempted = true;
-        await apiClient.startCalendarSync(transaction.id, previewConfirmed: true);
+        await apiClient.startCalendarSync(
+          transaction.id,
+          previewConfirmed: true,
+        );
         await pending.workflow.synchronize();
         final result = pending.workflow.lastResult;
         if (result == null || result.hasFailures) {
@@ -2582,7 +2638,8 @@ class AppController extends ChangeNotifier implements ControllerState {
             verification.schedulePreparation == null) {
           throw StateError('อ่านยืนยันรายการ Calendar หลังซิงก์ไม่สำเร็จ');
         }
-        final providerIds = verification.schedulePreparation!.existingEventIdsBySyncId;
+        final providerIds =
+            verification.schedulePreparation!.existingEventIdsBySyncId;
         final writtenIds = {
           for (final operation in result.operations)
             if (operation.success &&
@@ -2603,16 +2660,20 @@ class AppController extends ChangeNotifier implements ControllerState {
             );
           }
           eventIds.add(readBackId);
-          eventMappings.add(ShiftTransactionCalendarEventMapping(
-            transferId: target.transferId,
-            syncId: target.syncId,
-            provider: 'google',
-            calendarId: pending.calendarId,
-            eventId: readBackId,
-          ));
+          eventMappings.add(
+            ShiftTransactionCalendarEventMapping(
+              transferId: target.transferId,
+              syncId: target.syncId,
+              provider: 'google',
+              calendarId: pending.calendarId,
+              eventId: readBackId,
+            ),
+          );
         }
         if (eventIds.toSet().length != pending.syncTargets.length) {
-          throw StateError('Calendar read-back ไม่พบ Event ID ที่ไม่ซ้ำกันครบทุกเวร');
+          throw StateError(
+            'Calendar read-back ไม่พบ Event ID ที่ไม่ซ้ำกันครบทุกเวร',
+          );
         }
         final updated = await apiClient.completeCalendarSyncWithEvents(
           transaction.id,
@@ -2637,7 +2698,10 @@ class AppController extends ChangeNotifier implements ControllerState {
       } catch (error) {
         if (syncStartAttempted && !syncCompleted) {
           try {
-            await apiClient.failCalendarSync(transaction.id, reason: error.toString());
+            await apiClient.failCalendarSync(
+              transaction.id,
+              reason: error.toString(),
+            );
           } catch (_) {}
         }
         rethrow;
@@ -2656,12 +2720,9 @@ class AppController extends ChangeNotifier implements ControllerState {
     _pendingShiftTransactionCalendarSync = null;
   }
 
-
   /// Prepares a preview for a pre-mapped list of desired calendar event
   /// candidates (used for swap/one-off previews) and returns the computed diff.
-  Future<CalendarDiff> previewCandidates(
-    List<CalendarEventCandidate> desired,
-  ) {
+  Future<CalendarDiff> previewCandidates(List<CalendarEventCandidate> desired) {
     return _run('เตรียมตัวอย่างรายการปฏิทิน', () async {
       final workflow = await _calendarWorkflowControllerFactory();
       try {
@@ -2732,10 +2793,12 @@ class AppController extends ChangeNotifier implements ControllerState {
     final schedule = _scheduleForActivePeriods();
     final assignmentCount = schedule.months.fold<int>(
       0,
-      (total, month) => total + month.days.fold<int>(
-        0,
-        (dayTotal, day) => dayTotal + day.assignments.length,
-      ),
+      (total, month) =>
+          total +
+          month.days.fold<int>(
+            0,
+            (dayTotal, day) => dayTotal + day.assignments.length,
+          ),
     );
     if (assignmentCount == 0) {
       final selectedPeriods = _activeRosterPeriods();
@@ -2836,7 +2899,30 @@ class AppController extends ChangeNotifier implements ControllerState {
       _replaceLegacyShifts(updatedShifts);
     }
     _rebuildAlerts();
-    unawaited(recordShiftTimelineEvent(action: excluded == true || category == ShiftCategory.given ? 'SHIFT_CANCELLED' : (category == ShiftCategory.majorSwap || category == ShiftCategory.borrowedPaid || category == ShiftCategory.borrowedUnpaid) ? 'SHIFT_EXCHANGED' : 'SHIFT_UPDATED', summary: excluded == true || category == ShiftCategory.given ? 'ยกเวร' : (category == ShiftCategory.majorSwap || category == ShiftCategory.borrowedPaid || category == ShiftCategory.borrowedUnpaid) ? 'แลกเวร' : 'ปรับสถานะเวร', details: 'เวร: ${shift.displayName}\nผู้ปฏิบัติงาน: ${shift.assignedName}\nเวลาเดิม: ${shift.start}–${shift.end}\nประเภทเดิม: ${shift.category.label}\nประเภทใหม่: ${updatedShifts[index].category.label}\nยกเวร: ${excluded == true}', shift: shift).catchError((Object error) { status = 'บันทึก Timeline ไม่สำเร็จ: $error'; notifyListeners(); }));
+    unawaited(
+      recordShiftTimelineEvent(
+        action: excluded == true || category == ShiftCategory.given
+            ? 'SHIFT_CANCELLED'
+            : (category == ShiftCategory.majorSwap ||
+                  category == ShiftCategory.borrowedPaid ||
+                  category == ShiftCategory.borrowedUnpaid)
+            ? 'SHIFT_EXCHANGED'
+            : 'SHIFT_UPDATED',
+        summary: excluded == true || category == ShiftCategory.given
+            ? 'ยกเวร'
+            : (category == ShiftCategory.majorSwap ||
+                  category == ShiftCategory.borrowedPaid ||
+                  category == ShiftCategory.borrowedUnpaid)
+            ? 'แลกเวร'
+            : 'ปรับสถานะเวร',
+        details:
+            'เวร: ${shift.displayName}\nผู้ปฏิบัติงาน: ${shift.assignedName}\nเวลาเดิม: ${shift.start}–${shift.end}\nประเภทเดิม: ${shift.category.label}\nประเภทใหม่: ${updatedShifts[index].category.label}\nยกเวร: ${excluded == true}',
+        shift: shift,
+      ).catchError((Object error) {
+        status = 'บันทึก Timeline ไม่สำเร็จ: $error';
+        notifyListeners();
+      }),
+    );
     notifyListeners();
   }
 
@@ -2876,8 +2962,52 @@ class AppController extends ChangeNotifier implements ControllerState {
     existingKeys = {};
     _rebuildAlerts();
     status = 'ปรับชื่อ เวลา ประเภท และสีของรายการแล้ว';
-    unawaited(recordShiftTimelineEvent(action: 'SHIFT_UPDATED', summary: 'แก้ไขรายละเอียดเวร', details: 'เวรเดิม: ${shift.displayName}\nเวรใหม่: ${updated.displayName}\nผู้ปฏิบัติงาน: ${shift.assignedName}\nเวลาเดิม: ${shift.start}–${shift.end}\nเวลาใหม่: ${updated.start}–${updated.end}\nสีใหม่: ${updated.effectiveCalendarColorId}\nประเภทใหม่: ${updated.category.label}', shift: shift).catchError((Object error) { status = 'บันทึก Timeline ไม่สำเร็จ: $error'; notifyListeners(); }));
+    unawaited(
+      recordShiftTimelineEvent(
+        action: 'SHIFT_UPDATED',
+        summary: 'แก้ไขรายละเอียดเวร',
+        details:
+            'เวรเดิม: ${shift.displayName}\nเวรใหม่: ${updated.displayName}\nผู้ปฏิบัติงาน: ${shift.assignedName}\nเวลาเดิม: ${shift.start}–${shift.end}\nเวลาใหม่: ${updated.start}–${updated.end}\nสีใหม่: ${updated.effectiveCalendarColorId}\nประเภทใหม่: ${updated.category.label}',
+        shift: shift,
+      ).catchError((Object error) {
+        status = 'บันทึก Timeline ไม่สำเร็จ: $error';
+        notifyListeners();
+      }),
+    );
     notifyListeners();
+  }
+
+  void dismissUnconvertedAssignments(Set<String> sourceKeys) {
+    if (sourceKeys.isEmpty) return;
+    final report = monthlyRosterConversion;
+    monthlyRosterConversion = MonthlyRosterConversionReport(
+      shifts: report.shifts,
+      unconvertedAssignments: report.unconvertedAssignments
+          .where((item) => !sourceKeys.contains(item.sourceIdentityKey))
+          .toList(growable: false),
+      blockingDateAnomalies: report.blockingDateAnomalies,
+    );
+    status = 'ลบรายการที่ยังแปลงไม่ได้ ${sourceKeys.length} รายการแล้ว';
+    notifyListeners();
+  }
+
+  Future<void> convertUnconvertedAssignment(
+    MonthlyRosterAssignment assignment, {
+    required String title,
+    required DateTime start,
+    required DateTime end,
+    required ShiftCategory category,
+    required String colorCommand,
+  }) async {
+    await addManualShift(
+      sourceKind: 'รายการที่ยังแปลงไม่ได้',
+      title: title,
+      start: start,
+      end: end,
+      category: category,
+      colorCommand: colorCommand,
+    );
+    dismissUnconvertedAssignments({assignment.sourceIdentityKey});
   }
 
   Future<void> addManualShift({
@@ -2932,7 +3062,18 @@ class AppController extends ChangeNotifier implements ControllerState {
           'ไม่บันทึกชื่อกิจกรรมหรือข้อมูลต้นฉบับใน Audit log',
       true,
     );
-    unawaited(recordShiftTimelineEvent(action: 'SHIFT_CREATED', summary: 'เพิ่มเวรใหม่', details: 'เวร: ${shift.displayName}\nผู้รับเวร: ${shift.assignedName}\nเวลา: ${shift.start}–${shift.end}\nประเภท: ${shift.category.label}\nสี Calendar: ${shift.effectiveCalendarColorId}', shift: shift).catchError((Object error) { status = 'บันทึก Timeline ไม่สำเร็จ: $error'; notifyListeners(); }));
+    unawaited(
+      recordShiftTimelineEvent(
+        action: 'SHIFT_CREATED',
+        summary: 'เพิ่มเวรใหม่',
+        details:
+            'เวร: ${shift.displayName}\nผู้รับเวร: ${shift.assignedName}\nเวลา: ${shift.start}–${shift.end}\nประเภท: ${shift.category.label}\nสี Calendar: ${shift.effectiveCalendarColorId}',
+        shift: shift,
+      ).catchError((Object error) {
+        status = 'บันทึก Timeline ไม่สำเร็จ: $error';
+        notifyListeners();
+      }),
+    );
     notifyListeners();
   }
 
@@ -2959,7 +3100,9 @@ class AppController extends ChangeNotifier implements ControllerState {
       try {
         final etag = alert.calendarEventEtag;
         if (etag == null || etag.trim().isEmpty) {
-          throw StateError('กิจกรรมนี้ไม่มี ETag จากการเปรียบเทียบล่าสุด กรุณาเปรียบเทียบ Calendar ใหม่');
+          throw StateError(
+            'กิจกรรมนี้ไม่มี ETag จากการเปรียบเทียบล่าสุด กรุณาเปรียบเทียบ Calendar ใหม่',
+          );
         }
         final gateway = _calendarService;
         if (gateway is! ConditionalLegacyCalendarGateway) {
@@ -3066,10 +3209,11 @@ class AppController extends ChangeNotifier implements ControllerState {
     var changed = false;
 
     for (final accountId in accountIds) {
-      final accountSheets = savedSheets
-          .where((sheet) => sheet.ownerAccountId == accountId)
-          .toList()
-        ..sort((left, right) => right.savedAt.compareTo(left.savedAt));
+      final accountSheets =
+          savedSheets
+              .where((sheet) => sheet.ownerAccountId == accountId)
+              .toList()
+            ..sort((left, right) => right.savedAt.compareTo(left.savedAt));
 
       if (accountSheets.any((sheet) => sheet.isActive)) continue;
       // Migrate only accounts whose records all predate explicit selection.
@@ -3144,7 +3288,9 @@ class AppController extends ChangeNotifier implements ControllerState {
     notifyListeners();
     try {
       return await body();
-    } catch (caught) {
+    } catch (caught, stack) {
+      debugPrint('STACK>>> ' + action + ' :: ' + caught.toString());
+      debugPrint(stack.toString());
       error = caught.toString().replaceFirst('Bad state: ', '');
       await _addAudit('error', '$action: $error', false);
       rethrow;
@@ -3379,7 +3525,11 @@ class AppController extends ChangeNotifier implements ControllerState {
       // filtering here would make a later month change reuse a truncated roster.
       if (allPeriods.isNotEmpty || settings.effectivePeriods.isEmpty) {
         return allPeriods
-            .map((shift) => _applyShiftOverride(_attachRosterSourceIdentity(shift, snapshots)))
+            .map(
+              (shift) => _applyShiftOverride(
+                _attachRosterSourceIdentity(shift, snapshots),
+              ),
+            )
             .toList(growable: false)
           ..sort((left, right) => left.start.compareTo(right.start));
       }
@@ -3403,14 +3553,20 @@ class AppController extends ChangeNotifier implements ControllerState {
       ..sort((left, right) => left.start.compareTo(right.start));
   }
 
-  Shift _attachRosterSourceIdentity(Shift shift, List<SheetSnapshot> snapshots) {
+  Shift _attachRosterSourceIdentity(
+    Shift shift,
+    List<SheetSnapshot> snapshots,
+  ) {
     if (shift.sourceSpreadsheetId != null && shift.sourceSheetId != null) {
       return shift;
     }
-    final source = snapshots.where((snapshot) => snapshot.title == shift.sheetTitle).firstOrNull;
+    final source = snapshots
+        .where((snapshot) => snapshot.title == shift.sheetTitle)
+        .firstOrNull;
     final sheetId = source?.sheetId;
     final spreadsheetId = source?.spreadsheetId;
-    if (sheetId == null || spreadsheetId == null || shift.cell.isEmpty) return shift;
+    if (sheetId == null || spreadsheetId == null || shift.cell.isEmpty)
+      return shift;
     return shift.withSourceIdentity(
       spreadsheetId: spreadsheetId,
       sheetId: sheetId,
@@ -3611,6 +3767,24 @@ class AppController extends ChangeNotifier implements ControllerState {
   }
 
   void _setDefaultSyncDateRange(List<Shift> parsed) {
+    // ignore: avoid_print
+    print(
+      'RNG>>> ranges=${monthlyRoster.dateRanges.map((r) => '${r.start}..${r.end}').join(' | ')} '
+      'parsed=${parsed.length} '
+      'min=${parsed.isEmpty ? null : parsed.map((s) => s.start).reduce((a, b) => a.isBefore(b) ? a : b)} '
+      'max=${parsed.isEmpty ? null : parsed.map((s) => s.start).reduce((a, b) => a.isAfter(b) ? a : b)} '
+      'custom=$_syncRangeCustomized sync=$syncRangeStart..$syncRangeEnd '
+      'periods=${settings.effectivePeriods.map((e) => e.key).join(',')} '
+      'byMonth=${() {
+        final m = <String, int>{};
+        for (final s in parsed) {
+          final k = '${s.start.year}-${s.start.month}';
+          m[k] = (m[k] ?? 0) + 1;
+        }
+        return m;
+      }()} '
+      'dec16plus=${parsed.where((s) => !s.start.isBefore(DateTime(2026, 12, 16)) && !s.start.isAfter(DateTime(2027, 1, 15))).length}',
+    );
     if (_syncRangeCustomized &&
         syncRangeStart != null &&
         syncRangeEnd != null) {
@@ -3636,16 +3810,12 @@ class AppController extends ChangeNotifier implements ControllerState {
       syncRangeEnd = parsed.last.start;
       return;
     }
-    final anchor = parsed.firstOrNull?.start;
-    final selected = anchor == null
-        ? ranges.first
-        : ranges.firstWhere(
-            (range) =>
-                !anchor.isBefore(range.start) && !anchor.isAfter(range.end),
-            orElse: () => ranges.first,
-          );
-    syncRangeStart = selected.start;
-    syncRangeEnd = selected.end;
+    syncRangeStart = ranges
+        .map((range) => range.start)
+        .reduce((a, b) => a.isBefore(b) ? a : b);
+    syncRangeEnd = ranges
+        .map((range) => range.end)
+        .reduce((a, b) => a.isAfter(b) ? a : b);
   }
 
   void _resetSyncRange() {
@@ -3768,33 +3938,33 @@ class AppController extends ChangeNotifier implements ControllerState {
       // into the guest device namespace (or vice versa).
       final repositoryForWrite = _scheduleRepositoryForCurrentContext();
       final accountIdForWrite = auth.account?.id;
-      _pendingScheduleWrite = _pendingScheduleWrite
-          .catchError((_) {})
-          .then((_) async {
-            final writeContextStillMatches =
-                auth.account?.id == accountIdForWrite &&
-                identical(
-                  _scheduleRepositoryForCurrentContext(),
-                  repositoryForWrite,
-                );
-            final baseForWrite = writeContextStillMatches
-                ? (_lastPersistedSchedule ?? previousSchedule)
-                : previousSchedule;
-            final result = await _saveCanonicalSchedule(
-              next: conversion.schedule,
-              base: baseForWrite,
-              repositoryOverride: repositoryForWrite,
-              expectedAccountId: accountIdForWrite,
+      _pendingScheduleWrite = _pendingScheduleWrite.catchError((_) {}).then((
+        _,
+      ) async {
+        final writeContextStillMatches =
+            auth.account?.id == accountIdForWrite &&
+            identical(
+              _scheduleRepositoryForCurrentContext(),
+              repositoryForWrite,
             );
-            if (_isDisposed) return;
-            if (result case Failure<Schedule>()) {
-              error = 'บันทึกตารางไม่สำเร็จ: ${result.message}';
-              notifyListeners();
-              throw StateError(result.message);
-            }
-            error = null;
-            notifyListeners();
-          });
+        final baseForWrite = writeContextStillMatches
+            ? (_lastPersistedSchedule ?? previousSchedule)
+            : previousSchedule;
+        final result = await _saveCanonicalSchedule(
+          next: conversion.schedule,
+          base: baseForWrite,
+          repositoryOverride: repositoryForWrite,
+          expectedAccountId: accountIdForWrite,
+        );
+        if (_isDisposed) return;
+        if (result case Failure<Schedule>()) {
+          error = 'บันทึกตารางไม่สำเร็จ: ${result.message}';
+          notifyListeners();
+          throw StateError(result.message);
+        }
+        error = null;
+        notifyListeners();
+      });
     }
   }
 
@@ -3839,15 +4009,14 @@ class AppController extends ChangeNotifier implements ControllerState {
         _scheduleContextReady = contextReady;
         _scheduleContextLoading = false;
         if (!contextReady) {
-          error ??= 'ยังไม่พร้อมนำเข้าหรือบันทึก: โหลดข้อมูลของบัญชีปัจจุบันไม่สำเร็จ กรุณาลองใหม่';
-        } else if (
-          error?.startsWith('ยังไม่พร้อมนำเข้าหรือบันทึก:') == true ||
-          error?.startsWith('โหลดรูปแบบเวรไม่สำเร็จ:') == true ||
-          error?.startsWith('เตรียมรูปแบบเวรในอุปกรณ์ไม่สำเร็จ:') == true ||
-          error?.startsWith('โหลดตารางหลักจาก Backend ไม่สำเร็จ:') == true ||
-          error?.startsWith('โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ:') == true ||
-          error?.startsWith('โหลดตารางหลักไม่สำเร็จ:') == true
-        ) {
+          error ??=
+              'ยังไม่พร้อมนำเข้าหรือบันทึก: โหลดข้อมูลของบัญชีปัจจุบันไม่สำเร็จ กรุณาลองใหม่';
+        } else if (error?.startsWith('ยังไม่พร้อมนำเข้าหรือบันทึก:') == true ||
+            error?.startsWith('โหลดรูปแบบเวรไม่สำเร็จ:') == true ||
+            error?.startsWith('เตรียมรูปแบบเวรในอุปกรณ์ไม่สำเร็จ:') == true ||
+            error?.startsWith('โหลดตารางหลักจาก Backend ไม่สำเร็จ:') == true ||
+            error?.startsWith('โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ:') == true ||
+            error?.startsWith('โหลดตารางหลักไม่สำเร็จ:') == true) {
           // A successful identity-context retry supersedes errors produced by
           // the previous identity-scoped read. Do not leave the retry UI closed.
           error = null;
@@ -3915,7 +4084,8 @@ class AppController extends ChangeNotifier implements ControllerState {
         generation: generation,
         accountId: accountId,
       )) {
-        error ??= 'Schedule repository ไม่รองรับ conditional read/write และ revision source สำหรับการบันทึกอย่างปลอดภัย';
+        error ??=
+            'Schedule repository ไม่รองรับ conditional read/write และ revision source สำหรับการบันทึกอย่างปลอดภัย';
       }
       return false;
     }
@@ -3954,10 +4124,12 @@ class AppController extends ChangeNotifier implements ControllerState {
                   _legacySchedule = _legacyScheduleAdapter.wrapCanonical(
                     localSchedule,
                   );
-                  status = 'พบตารางส่วนตัวที่เก็บไว้ในอุปกรณ์; ยังไม่ได้อัปโหลดไปยังบัญชี Google';
+                  status =
+                      'พบตารางส่วนตัวที่เก็บไว้ในอุปกรณ์; ยังไม่ได้อัปโหลดไปยังบัญชี Google';
                 }
               case Failure<Schedule?>():
-                error ??= 'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ${local.message}';
+                error ??=
+                    'โหลดตารางส่วนตัวจากอุปกรณ์ไม่สำเร็จ: ${local.message}';
                 notifyListeners();
                 return false;
             }
@@ -3983,7 +4155,8 @@ class AppController extends ChangeNotifier implements ControllerState {
   }
 
   ScheduleRepository _scheduleRepositoryForCurrentContext() {
-    final useGuestRepository = _usingGuestScheduleRepository ||
+    final useGuestRepository =
+        _usingGuestScheduleRepository ||
         (!auth.isSignedIn && _scheduleRepository is BackendScheduleRepository);
     return useGuestRepository ? _guestScheduleRepository : _scheduleRepository;
   }

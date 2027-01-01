@@ -130,7 +130,7 @@ class LegacyScheduleAdapter {
     final endTime = _timeOfDay(shift.end);
     return ShiftType(
       id:
-          'legacy:${_identifier(shift.code)}:'
+          'legacy:${_identifier(shift.code)}:${_identifier(shift.rowLabel)}:'
           '${startTime.inMicroseconds}:${endTime.inMicroseconds}',
       code: shift.code,
       name: shift.rowLabel,
@@ -180,10 +180,7 @@ class LegacyScheduleConversion {
         'A conversion cannot be rebound to a different Schedule identity.',
       );
     }
-    return LegacyScheduleConversion._(
-      schedule: schedule,
-      metadata: _metadata,
-    );
+    return LegacyScheduleConversion._(schedule: schedule, metadata: _metadata);
   }
 
   /// Reconstructs legacy shifts from the canonical assignments.

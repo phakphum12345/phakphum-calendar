@@ -92,19 +92,24 @@ class MonthlyRosterSection {
   final String? sourceSpreadsheetId;
   final int? sourceSheetId;
   final String? sourceSheetTitle;
+
   /// Zero-based page index for a PDF-derived source unit.
   final int? sourcePageIndex;
+
   /// Fingerprint of the rasterized page image, not the whole PDF.
   final String? sourcePageFingerprint;
+
   /// Region identity is set only after a reviewer accepts a discovered boundary.
   final String? sourceRegionId;
   final int? sourceRegionStartRow;
   final int? sourceRegionEndRow;
   final int? sourceRegionStartColumn;
   final int? sourceRegionEndColumn;
+
   /// Original normalized worksheet cells retained for source-bound correction.
   final List<NormalizedCell> sourceCells;
   final RosterGridOrientation orientation;
+
   /// Declares whether sourceCells are original coordinates or normalized sequence positions.
   final RosterSourceLocationKind sourceLocationKind;
 
@@ -131,6 +136,7 @@ class MonthlyRosterAssignment {
   final String rowLabel;
   final int rowIndex;
   final int? columnIndex;
+
   /// Explicitly classified source locator; null means the source location is unknown.
   final RosterSourceLocation? sourceLocation;
   final String workerName;
@@ -206,14 +212,19 @@ class MonthlyRosterParseReport {
   final int sourceSheetCount;
   final List<MonthlyRosterSheetScanSummary> sheetSummaries;
   final String? sourceFingerprint;
+
   /// OCR word/line geometry retained independently from parsed assignments.
   final List<RosterSourceObservation> sourceObservations;
+
   /// Original/cropped image lineage, independent of cropped-space OCR bounds.
   final RosterImageProvenance? imageProvenance;
+
   /// Conservative source-coordinate regions; candidates are never auto-accepted.
   final List<RosterRegionCandidate> regionCandidates;
+
   /// Transient validated image bytes available only during the review session.
   final List<XlsxEmbeddedMediaAsset> embeddedMediaAssets;
+
   /// Byte-free source/hash lineage retained for journal persistence.
   final List<XlsxEmbeddedMediaEvidence> embeddedMediaEvidence;
 
@@ -328,6 +339,7 @@ class MonthlyRosterParseReport {
   }) {
     final normalizedQuery = query.trim().toLowerCase();
     final filteredSections = <MonthlyRosterSection>[];
+    final seenAssignments = <String>{};
 
     for (final section in sections) {
       if (sectionTitle != null && section.title != sectionTitle) continue;
@@ -335,6 +347,19 @@ class MonthlyRosterParseReport {
         normalizedQuery,
       );
       final filteredAssignments = section.assignments
+          .where(
+            (assignment) =>
+                !(assignment.rowLabel.contains('วันที่') &&
+                    const {
+                      'จ',
+                      'อ',
+                      'พ',
+                      'พฤ',
+                      'ศ',
+                      'ส',
+                      'อา',
+                    }.contains(assignment.workerName.trim())),
+          )
           .where((assignment) {
             if (includesDate != null && !includesDate(assignment.date)) {
               return false;
@@ -354,6 +379,13 @@ class MonthlyRosterParseReport {
                   normalizedQuery,
                 ) ||
                 'row ${assignment.rowIndex + 1}'.contains(normalizedQuery);
+          })
+          .where((assignment) {
+            final key =
+                '${assignment.rowLabel.trim().toLowerCase()}|'
+                '${assignment.workerName.trim().toLowerCase()}|'
+                '${assignment.date.year}-${assignment.date.month}-${assignment.date.day}';
+            return seenAssignments.add(key);
           })
           .toList(growable: false);
       var anomalousSectionInScope = false;
@@ -385,7 +417,11 @@ class MonthlyRosterParseReport {
           sourceLocationKind: section.sourceLocationKind,
           assignments: List.unmodifiable(filteredAssignments),
           rowLabels: section.rowLabels,
-          dateColumns: section.dateColumns,
+          dateColumns: includesDate == null
+              ? section.dateColumns
+              : section.dateColumns
+                    .where((column) => includesDate(column.date))
+                    .toList(growable: false),
           rosterRows: section.rosterRows,
           startDate: section.startDate,
           endDate: section.endDate,

@@ -54,13 +54,14 @@ class MonthlyRosterSectionParser {
     RosterGridOrientation orientation,
   ) {
     final structure = switch (orientation) {
-      RosterGridOrientation.datesAcrossColumns =>
-        generateDateStructure(input, includeVertical: false),
-      RosterGridOrientation.datesDownRows =>
-        VerticalMonthlyRosterSectionParser(
-          periodParser: periodParser,
-          shiftCodeRegistry: shiftCodeRegistry,
-        ).parse(input, populateAssignments: false),
+      RosterGridOrientation.datesAcrossColumns => generateDateStructure(
+        input,
+        includeVertical: false,
+      ),
+      RosterGridOrientation.datesDownRows => VerticalMonthlyRosterSectionParser(
+        periodParser: periodParser,
+        shiftCodeRegistry: shiftCodeRegistry,
+      ).parse(input, populateAssignments: false),
     };
     return populateAssignments(input, structure);
   }
@@ -73,14 +74,10 @@ class MonthlyRosterSectionParser {
     required Map<int, DateTime> correctedDatesByColumn,
   }) {
     if (section.orientation == RosterGridOrientation.datesDownRows) {
-      throw ArgumentError(
-        'Use correctDateRows for a date-down section.',
-      );
+      throw ArgumentError('Use correctDateRows for a date-down section.');
     }
     if (correctedDatesByColumn.isEmpty) {
-      throw ArgumentError(
-        'At least one explicit date correction is required.',
-      );
+      throw ArgumentError('At least one explicit date correction is required.');
     }
     if (section.sourceCells.isEmpty) {
       throw StateError(
@@ -114,25 +111,27 @@ class MonthlyRosterSectionParser {
       }
     }
 
-    final cells = section.sourceCells.map((cell) {
-      final corrected = correctedDatesByColumn[cell.columnIndex];
-      if (cell.rowIndex != section.headerRowIndex || corrected == null) {
-        return cell;
-      }
-      final date = DateTime(corrected.year, corrected.month, corrected.day);
-      return NormalizedCell(
-        sheetId: cell.sheetId,
-        sheetTitle: cell.sheetTitle,
-        a1: cell.a1,
-        rowIndex: cell.rowIndex,
-        columnIndex: cell.columnIndex,
-        text: date.day.toString(),
-        rawValue: date,
-        backgroundColor: cell.backgroundColor,
-        isMerged: cell.isMerged,
-        mergedAnchorA1: cell.mergedAnchorA1,
-      );
-    }).toList(growable: false);
+    final cells = section.sourceCells
+        .map((cell) {
+          final corrected = correctedDatesByColumn[cell.columnIndex];
+          if (cell.rowIndex != section.headerRowIndex || corrected == null) {
+            return cell;
+          }
+          final date = DateTime(corrected.year, corrected.month, corrected.day);
+          return NormalizedCell(
+            sheetId: cell.sheetId,
+            sheetTitle: cell.sheetTitle,
+            a1: cell.a1,
+            rowIndex: cell.rowIndex,
+            columnIndex: cell.columnIndex,
+            text: date.day.toString(),
+            rawValue: date,
+            backgroundColor: cell.backgroundColor,
+            isMerged: cell.isMerged,
+            mergedAnchorA1: cell.mergedAnchorA1,
+          );
+        })
+        .toList(growable: false);
     final input = ShiftParserInput(
       spreadsheetId: section.sourceSpreadsheetId ?? '',
       spreadsheetTitle: section.sourceSheetTitle ?? section.title,
@@ -173,9 +172,7 @@ class MonthlyRosterSectionParser {
       throw ArgumentError('correctDateRows requires a date-down section.');
     }
     if (correctedDatesByRow.isEmpty) {
-      throw ArgumentError(
-        'At least one explicit date correction is required.',
-      );
+      throw ArgumentError('At least one explicit date correction is required.');
     }
     if (section.sourceCells.isEmpty ||
         (section.dateColumns.isEmpty && section.dateAnomalies.isEmpty)) {
@@ -190,9 +187,7 @@ class MonthlyRosterSectionParser {
       throw StateError('The vertical date-axis column is unknown.');
     }
     final validRows = <int>{
-      ...section.dateColumns
-          .map((column) => column.rowIndex)
-          .whereType<int>(),
+      ...section.dateColumns.map((column) => column.rowIndex).whereType<int>(),
       ...section.dateAnomalies
           .map((anomaly) => anomaly.rowIndex)
           .whereType<int>(),
@@ -201,8 +196,7 @@ class MonthlyRosterSectionParser {
       if (!validRows.contains(entry.key) ||
           !section.sourceCells.any(
             (cell) =>
-                cell.rowIndex == entry.key &&
-                cell.columnIndex == dateColumn,
+                cell.rowIndex == entry.key && cell.columnIndex == dateColumn,
           )) {
         throw ArgumentError(
           'Row ${entry.key + 1} is not a date row in the source section.',
@@ -225,25 +219,27 @@ class MonthlyRosterSectionParser {
       }
     }
 
-    final cells = section.sourceCells.map((cell) {
-      final corrected = correctedDatesByRow[cell.rowIndex];
-      if (cell.columnIndex != dateColumn || corrected == null) {
-        return cell;
-      }
-      final date = DateTime(corrected.year, corrected.month, corrected.day);
-      return NormalizedCell(
-        sheetId: cell.sheetId,
-        sheetTitle: cell.sheetTitle,
-        a1: cell.a1,
-        rowIndex: cell.rowIndex,
-        columnIndex: cell.columnIndex,
-        text: date.day.toString(),
-        rawValue: date,
-        backgroundColor: cell.backgroundColor,
-        isMerged: cell.isMerged,
-        mergedAnchorA1: cell.mergedAnchorA1,
-      );
-    }).toList(growable: false);
+    final cells = section.sourceCells
+        .map((cell) {
+          final corrected = correctedDatesByRow[cell.rowIndex];
+          if (cell.columnIndex != dateColumn || corrected == null) {
+            return cell;
+          }
+          final date = DateTime(corrected.year, corrected.month, corrected.day);
+          return NormalizedCell(
+            sheetId: cell.sheetId,
+            sheetTitle: cell.sheetTitle,
+            a1: cell.a1,
+            rowIndex: cell.rowIndex,
+            columnIndex: cell.columnIndex,
+            text: date.day.toString(),
+            rawValue: date,
+            backgroundColor: cell.backgroundColor,
+            isMerged: cell.isMerged,
+            mergedAnchorA1: cell.mergedAnchorA1,
+          );
+        })
+        .toList(growable: false);
     final input = ShiftParserInput(
       spreadsheetId: section.sourceSpreadsheetId ?? '',
       spreadsheetTitle: section.sourceSheetTitle ?? section.title,
@@ -305,11 +301,13 @@ class MonthlyRosterSectionParser {
     final headerRows = <int>{
       ...detectedHeaderRows,
       ...validConfiguredHeaderRows,
-    }.toList()
-      ..sort();
+    }.toList()..sort();
     if (configuredHeaderRows.isNotEmpty &&
-        validConfiguredHeaderRows.length != configuredHeaderRows.toSet().length) {
-      warnings.add('ไม่พบแถววันที่ตาม Layout Profile ครบทุกแถวที่กำหนด; ใช้การค้นหาอัตโนมัติร่วมด้วย');
+        validConfiguredHeaderRows.length !=
+            configuredHeaderRows.toSet().length) {
+      warnings.add(
+        'ไม่พบแถววันที่ตาม Layout Profile ครบทุกแถวที่กำหนด; ใช้การค้นหาอัตโนมัติร่วมด้วย',
+      );
     }
     final sections = <MonthlyRosterSection>[];
     final tabPeriod = _tryParsePeriod(input.sheetTitle);
@@ -350,7 +348,8 @@ class MonthlyRosterSectionParser {
       // only when no section declares (or attempts to declare) its own range.
       // An invalid/ambiguous explicit range must never silently fall back to
       // the worksheet month, even when the sheet contains only one section.
-      final canUseSheetFallback = !hasExplicitRange &&
+      final canUseSheetFallback =
+          !hasExplicitRange &&
           (headerRows.length == 1 ||
               (!hasExplicitSectionPeriod &&
                   _canUseSingleMonthTabFallback(tabPeriod, daysByColumn)));
@@ -396,11 +395,11 @@ class MonthlyRosterSectionParser {
       final start = period.start;
       final end = period.end;
 
-      final expectedDayCount = DateTime.utc(
-        end.year,
-        end.month,
-        end.day,
-      ).difference(DateTime.utc(start.year, start.month, start.day)).inDays + 1;
+      final expectedDayCount =
+          DateTime.utc(end.year, end.month, end.day)
+              .difference(DateTime.utc(start.year, start.month, start.day))
+              .inDays +
+          1;
       final useExpectedSequence =
           explicitDatesByColumn.isEmpty &&
           daysByColumn.length == expectedDayCount;
@@ -474,8 +473,8 @@ class MonthlyRosterSectionParser {
       // absolute worksheet rows as universal coordinates.
       final profileHeaderAnchor = configuredHeaderRows.isEmpty
           ? (detectedHeaderRows.isEmpty
-              ? headerRow
-              : detectedHeaderRows.reduce((a, b) => a < b ? a : b))
+                ? headerRow
+                : detectedHeaderRows.reduce((a, b) => a < b ? a : b))
           : configuredHeaderRows.reduce((a, b) => a < b ? a : b);
       final sectionRowOffset = headerRow - profileHeaderAnchor;
       final configuredStart = profileStartRow == null
@@ -484,25 +483,27 @@ class MonthlyRosterSectionParser {
       final configuredEnd = profileEndRow == null
           ? null
           : profileEndRow + sectionRowOffset;
-      final hasValidConfiguredStart = configuredStart != null &&
+      final hasValidConfiguredStart =
+          configuredStart != null &&
           configuredStart > headerRow &&
           configuredStart < nextHeader;
       final firstDataRow = hasValidConfiguredStart
           ? configuredStart
           : headerRow + 1;
       final isLastSection = index + 1 == headerRows.length;
-      final hasValidConfiguredEnd = configuredEnd != null &&
+      final hasValidConfiguredEnd =
+          configuredEnd != null &&
           configuredEnd >= firstDataRow &&
           (configuredEnd < nextHeader ||
               (isLastSection && configuredEnd == nextHeader));
       final sectionEnd = hasValidConfiguredEnd
-          ? (configuredEnd + 1 < nextHeader
-              ? configuredEnd + 1
-              : nextHeader)
+          ? (configuredEnd + 1 < nextHeader ? configuredEnd + 1 : nextHeader)
           : nextHeader;
       if ((profileStartRow != null && !hasValidConfiguredStart) ||
           (profileEndRow != null && !hasValidConfiguredEnd)) {
-        warnings.add('Layout Profile ไม่ตรงกับขอบเขตส่วน "$title"; ใช้ขอบเขตที่ค้นพบจากแหล่งข้อมูลแทน');
+        warnings.add(
+          'Layout Profile ไม่ตรงกับขอบเขตส่วน "$title"; ใช้ขอบเขตที่ค้นพบจากแหล่งข้อมูลแทน',
+        );
       }
       for (var rowIndex = firstDataRow; rowIndex < sectionEnd; rowIndex++) {
         final rowCells = cellsByRow[rowIndex] ?? const [];
@@ -549,8 +550,8 @@ class MonthlyRosterSectionParser {
           sourceSpreadsheetId: input.spreadsheetId,
           sourceSheetId: input.sheetId,
           sourceSheetTitle: input.sheetTitle,
-              sourcePageIndex: input.sourcePageIndex,
-              sourcePageFingerprint: input.sourcePageFingerprint,
+          sourcePageIndex: input.sourcePageIndex,
+          sourcePageFingerprint: input.sourcePageFingerprint,
           sourceRegionId: input.sourceRegionId,
           sourceRegionStartRow: input.sourceRegionStartRow,
           sourceRegionEndRow: input.sourceRegionEndRow,
@@ -573,7 +574,9 @@ class MonthlyRosterSectionParser {
         warnings.add('ไม่พบบล็อกตารางรายเดือนในชีต ${input.sheetTitle}');
       }
     } else if (headerRows.isEmpty) {
-      warnings.add('ไม่พบบล็อกตารางวันที่เรียงตามคอลัมน์ในชีต ${input.sheetTitle}');
+      warnings.add(
+        'ไม่พบบล็อกตารางวันที่เรียงตามคอลัมน์ในชีต ${input.sheetTitle}',
+      );
     }
     return MonthlyRosterParseReport(
       sections: List.unmodifiable(sections),
@@ -589,8 +592,7 @@ class MonthlyRosterSectionParser {
     MonthlyRosterParseReport structure,
   ) {
     final cellsByCoordinate = <(int, int), dynamic>{
-      for (final cell in input.cells)
-        (cell.rowIndex, cell.columnIndex): cell,
+      for (final cell in input.cells) (cell.rowIndex, cell.columnIndex): cell,
     };
     final populatedSections = <MonthlyRosterSection>[];
     final warnings = [...structure.warnings];
@@ -606,8 +608,7 @@ class MonthlyRosterSectionParser {
           for (final rosterColumn in section.rosterRows) {
             final sourceColumn = rosterColumn.columnIndex;
             if (sourceColumn == null) continue;
-            final workerCell =
-                cellsByCoordinate[(sourceRow, sourceColumn)];
+            final workerCell = cellsByCoordinate[(sourceRow, sourceColumn)];
             final worker = workerCell?.text?.toString().trim() ?? '';
             if (worker.isEmpty) continue;
             final sourceReference = _sourceCellReference(
@@ -670,7 +671,8 @@ class MonthlyRosterSectionParser {
       final resolvedDateColumns = section.dateColumns
           .map((column) => column.columnIndex)
           .toSet();
-      final hasMatchingNameColumnHint = configuredNameColumns != null &&
+      final hasMatchingNameColumnHint =
+          configuredNameColumns != null &&
           configuredNameColumns.isNotEmpty &&
           configuredNameColumns.any(resolvedDateColumns.contains);
       if (configuredNameColumns != null &&
@@ -735,8 +737,8 @@ class MonthlyRosterSectionParser {
           sourceSpreadsheetId: section.sourceSpreadsheetId,
           sourceSheetId: section.sourceSheetId,
           sourceSheetTitle: section.sourceSheetTitle,
-            sourcePageIndex: section.sourcePageIndex,
-            sourcePageFingerprint: section.sourcePageFingerprint,
+          sourcePageIndex: section.sourcePageIndex,
+          sourcePageFingerprint: section.sourcePageFingerprint,
           sourceRegionId: section.sourceRegionId,
           sourceRegionStartRow: section.sourceRegionStartRow,
           sourceRegionEndRow: section.sourceRegionEndRow,
@@ -838,7 +840,8 @@ class MonthlyRosterSectionParser {
       code: 'heading_month_mismatch',
       rowIndex: headingCell?.rowIndex,
       columnIndex: headingCell?.columnIndex,
-      message: 'ชื่อเดือนในหัวข้อระบุ '
+      message:
+          'ชื่อเดือนในหัวข้อระบุ '
           '${mismatch.startMonthLabel}-${mismatch.endMonthLabel} '
           'แต่ช่วงวันที่ที่ระบุชัดเจนคือ '
           '${explicitPeriod.start.month}/${explicitPeriod.start.year} '
@@ -917,12 +920,22 @@ class MonthlyRosterSectionParser {
 
     for (var rowIndex = headerRow + 1; rowIndex < nextHeader; rowIndex++) {
       final rowCells = cellsByRow[rowIndex] ?? const [];
-      const weekdayLabels = <String>{'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา', 'วัน'};
+      const weekdayLabels = <String>{
+        'จ',
+        'อ',
+        'พ',
+        'พฤ',
+        'ศ',
+        'ส',
+        'อา',
+        'วัน',
+      };
       final nonEmptyLabels = rowCells
           .map((cell) => cell.text?.toString().trim() ?? '')
           .where((text) => text.isNotEmpty)
           .toList();
-      final isWeekdayHeader = nonEmptyLabels.isNotEmpty &&
+      final isWeekdayHeader =
+          nonEmptyLabels.isNotEmpty &&
           nonEmptyLabels.every(weekdayLabels.contains);
       final isHeadingRow = rowCells.any((cell) {
         final text = cell.text?.toString().trim() ?? '';
@@ -1014,7 +1027,8 @@ class MonthlyRosterSectionParser {
       final explicitDate = _explicitDateValue(value);
       // Explicit dates take precedence over numeric day labels. This supports
       // Excel DateTime cells and textual Gregorian/Buddhist Era date cells.
-      final day = explicitDate?.day ??
+      final day =
+          explicitDate?.day ??
           (value is num
               ? (value.isFinite && value == value.roundToDouble()
                     ? value.toInt()
@@ -1123,8 +1137,7 @@ class MonthlyRosterSectionParser {
       ) {
         if (date.day == entry.key) possibleOccurrences++;
       }
-      if (entry.value.length > 1 &&
-          entry.value.length > possibleOccurrences) {
+      if (entry.value.length > 1 && entry.value.length > possibleOccurrences) {
         anomalies.add(
           MonthlyRosterDateAnomaly(
             code: 'duplicate_day',
@@ -1136,9 +1149,13 @@ class MonthlyRosterSectionParser {
       }
     }
 
-    final expectedDayCount = DateTime.utc(
-      end.year, end.month, end.day,
-    ).difference(DateTime.utc(start.year, start.month, start.day)).inDays + 1;
+    final expectedDayCount =
+        DateTime.utc(
+          end.year,
+          end.month,
+          end.day,
+        ).difference(DateTime.utc(start.year, start.month, start.day)).inDays +
+        1;
     final completeRangeHeader = columns.length == expectedDayCount;
     // Treat near-full headers as complete enough to validate their endpoints;
     // short sample grids remain valid when they cover only part of a period.
@@ -1155,18 +1172,23 @@ class MonthlyRosterSectionParser {
               code: 'unresolved_date',
               displayedDay: day,
               columnIndex: column,
-              message: 'วันที่ $day ที่คอลัมน์ ${column + 1} เรียงผิดลำดับหรืออยู่นอกช่วงที่ระบุ',
+              message:
+                  'วันที่ $day ที่คอลัมน์ ${column + 1} เรียงผิดลำดับหรืออยู่นอกช่วงที่ระบุ',
             ),
           );
         }
         continue;
       }
       if (nearCompleteRangeHeader && previousResolved != null) {
-        final gap = DateTime.utc(
-          resolved.year, resolved.month, resolved.day,
-        ).difference(DateTime.utc(
-          previousResolved.year, previousResolved.month, previousResolved.day,
-        )).inDays;
+        final gap = DateTime.utc(resolved.year, resolved.month, resolved.day)
+            .difference(
+              DateTime.utc(
+                previousResolved.year,
+                previousResolved.month,
+                previousResolved.day,
+              ),
+            )
+            .inDays;
         if (gap > 1) {
           final missing = <String>[];
           for (var offset = 1; offset < gap; offset++) {
@@ -1182,7 +1204,8 @@ class MonthlyRosterSectionParser {
               code: 'missing_dates',
               columnIndex: column,
               displayedDay: daysByColumn[column],
-              message: 'ลำดับวันที่ขาด ${missing.join(', ')} ก่อนคอลัมน์ ${column + 1}',
+              message:
+                  'ลำดับวันที่ขาด ${missing.join(', ')} ก่อนคอลัมน์ ${column + 1}',
             ),
           );
         } else if (gap <= 0) {
@@ -1245,7 +1268,9 @@ class MonthlyRosterSectionParser {
         if (entry.value.length == 1) {
           missing.add(_formatDate(entry.value.single));
         } else {
-          missing.add('วันที่ ${entry.key} ขาด $missingCount ครั้งในช่วงที่ระบุ');
+          missing.add(
+            'วันที่ ${entry.key} ขาด $missingCount ครั้งในช่วงที่ระบุ',
+          );
         }
       }
 
@@ -1259,7 +1284,8 @@ class MonthlyRosterSectionParser {
             code: 'day_sequence_mismatch',
             columnIndex: columns[offset],
             displayedDay: actualDay,
-            message: 'คอลัมน์ ${columns[offset] + 1} แสดงวันที่ $actualDay แต่ตามช่วงที่ระบุควรเป็น ${expected.day}',
+            message:
+                'คอลัมน์ ${columns[offset] + 1} แสดงวันที่ $actualDay แต่ตามช่วงที่ระบุควรเป็น ${expected.day}',
           ),
         );
 
@@ -1273,7 +1299,8 @@ class MonthlyRosterSectionParser {
               code: 'out_of_order',
               columnIndex: columns[offset],
               displayedDay: actualDay,
-              message: 'วันที่ในคอลัมน์ ${columns[offset] + 1} ไม่เรียงตามช่วงที่ระบุ',
+              message:
+                  'วันที่ในคอลัมน์ ${columns[offset] + 1} ไม่เรียงตามช่วงที่ระบุ',
             ),
           );
         }
@@ -1283,7 +1310,8 @@ class MonthlyRosterSectionParser {
         anomalies.add(
           MonthlyRosterDateAnomaly(
             code: 'missing_dates',
-            message: 'ไม่สามารถจับคู่วันที่ในช่วงที่ระบุได้ครบ: ${missing.join(', ')}',
+            message:
+                'ไม่สามารถจับคู่วันที่ในช่วงที่ระบุได้ครบ: ${missing.join(', ')}',
           ),
         );
       }
@@ -1310,7 +1338,8 @@ class MonthlyRosterSectionParser {
         anomalies.add(
           MonthlyRosterDateAnomaly(
             code: 'missing_dates',
-            message: 'ไม่สามารถจับคู่วันที่ในช่วงที่ระบุได้ครบ: ${missing.join(', ')}',
+            message:
+                'ไม่สามารถจับคู่วันที่ในช่วงที่ระบุได้ครบ: ${missing.join(', ')}',
           ),
         );
       }
@@ -1318,7 +1347,8 @@ class MonthlyRosterSectionParser {
 
     final unique = <String, MonthlyRosterDateAnomaly>{};
     for (final anomaly in anomalies) {
-      final key = '${anomaly.code}|${anomaly.columnIndex ?? ''}|${anomaly.displayedDay ?? ''}|${anomaly.message}';
+      final key =
+          '${anomaly.code}|${anomaly.columnIndex ?? ''}|${anomaly.displayedDay ?? ''}|${anomaly.message}';
       unique.putIfAbsent(key, () => anomaly);
     }
     return List.unmodifiable(unique.values);
@@ -1514,17 +1544,17 @@ class MonthlyRosterSectionParser {
         normalized.contains('ประจำเดือน') ||
         _tryParsePeriod(value) != null;
   }
+
   String _sourceCellReference(
     ShiftParserInput input, {
     required int rowIndex,
     required int columnIndex,
   }) {
     return switch (input.sourceLocationKind) {
-      RosterSourceLocationKind.originalGridCell =>
-        A1Notation.fromZeroBased(
-          rowIndex: rowIndex,
-          columnIndex: columnIndex,
-        ),
+      RosterSourceLocationKind.originalGridCell => A1Notation.fromZeroBased(
+        rowIndex: rowIndex,
+        columnIndex: columnIndex,
+      ),
       RosterSourceLocationKind.generatedSequence =>
         'SEQUENCE:R${rowIndex + 1}C${columnIndex + 1}',
       RosterSourceLocationKind.unknown =>
@@ -1532,10 +1562,9 @@ class MonthlyRosterSectionParser {
       RosterSourceLocationKind.ocrTextSequence =>
         'OCR-TEXT:R${rowIndex + 1}C${columnIndex + 1}',
       RosterSourceLocationKind.imageBoundingBox ||
-      RosterSourceLocationKind.pdfTextGeometry =>
-        throw StateError(
-          'Geometric source locations must be supplied by their source adapter.',
-        ),
+      RosterSourceLocationKind.pdfTextGeometry => throw StateError(
+        'Geometric source locations must be supplied by their source adapter.',
+      ),
     };
   }
 
@@ -1560,8 +1589,9 @@ class MonthlyRosterSectionParser {
           columnIndex: columnIndex,
           pageIndex: input.sourcePageIndex,
         ),
-      RosterSourceLocationKind.unknown =>
-        RosterSourceLocation.unknown(reference: reference),
+      RosterSourceLocationKind.unknown => RosterSourceLocation.unknown(
+        reference: reference,
+      ),
       RosterSourceLocationKind.ocrTextSequence =>
         RosterSourceLocation.ocrTextSequence(
           reference: reference,
@@ -1570,14 +1600,12 @@ class MonthlyRosterSectionParser {
           pageIndex: input.sourcePageIndex,
         ),
       RosterSourceLocationKind.imageBoundingBox ||
-      RosterSourceLocationKind.pdfTextGeometry =>
-        throw StateError(
-          'Geometric source locations must be supplied by their source adapter.',
-        ),
+      RosterSourceLocationKind.pdfTextGeometry => throw StateError(
+        'Geometric source locations must be supplied by their source adapter.',
+      ),
     };
   }
 }
-
 
 /// Converts recognizable monthly-grid assignments into calendar shifts.
 /// This is the fallback when the legacy row parser cannot recognize a sheet.
@@ -1598,16 +1626,32 @@ class MonthlyRosterShiftAdapter {
         .toSet();
     if (targets.isEmpty && !includeAllAssignments) return const [];
 
+    // ignore: avoid_print
+    print(
+      'TPL>>> ${shiftTemplates.map((e) => '${e.code}|${e.name}|${e.shortName}|${e.active}').join(' ; ')}',
+    );
+    // ignore: avoid_print
+    print(
+      'LBL>>> ${report.sections.expand((s) => s.assignments).map((a) => a.rowLabel).toSet().take(30).join(' ; ')}',
+    );
     final personalName = personalDisplayName?.trim().isNotEmpty == true
         ? personalDisplayName!.trim()
         : 'ส่วนตัว';
     final shiftsByKey = <String, Shift>{};
     for (final section in report.sections) {
+      // ignore: avoid_print
+      print(
+        'SEC>>> ${section.title} | ${section.startDate}..${section.endDate} '
+        '| n=${section.assignments.length} '
+        '| blocking=${section.hasBlockingDateAnomalies} '
+        '| anomalies=${section.dateAnomalies.map((a) => a.code).join(',')}',
+      );
       if (section.hasBlockingDateAnomalies) continue;
       for (final assignment in section.assignments) {
         final worker = assignment.workerName.trim();
         final normalizedWorker = _compact(worker);
-        final matchesTarget = worker.isNotEmpty &&
+        final matchesTarget =
+            worker.isNotEmpty &&
             (exactTargetMatch
                 ? targets.contains(normalizedWorker)
                 : targets.any(normalizedWorker.contains));
@@ -1679,17 +1723,15 @@ class MonthlyRosterShiftAdapter {
     }
 
     final templates = shiftTemplates.toList(growable: false);
-    final matchingTemplates = templates.where((template) {
-      if (!template.active) return false;
-      return [
-        template.code,
-        template.name,
-        template.shortName,
-      ].any(
-        (alias) =>
-            alias.trim().isNotEmpty && _compact(alias) == normalizedLabel,
-      );
-    }).toList(growable: false);
+    final matchingTemplates = templates
+        .where((template) {
+          if (!template.active) return false;
+          return [template.code, template.name, template.shortName].any(
+            (alias) =>
+                alias.trim().isNotEmpty && _compact(alias) == normalizedLabel,
+          );
+        })
+        .toList(growable: false);
 
     if (matchingTemplates.length > 1) {
       return const MonthlyRosterShiftRuleResolution(
@@ -1697,10 +1739,7 @@ class MonthlyRosterShiftAdapter {
       );
     }
 
-    final rule = _ruleForLabel(
-      label,
-      shiftTemplates: templates,
-    );
+    final rule = _ruleForLabel(label, shiftTemplates: templates);
     if (rule == null) {
       return const MonthlyRosterShiftRuleResolution(
         status: MonthlyRosterShiftRuleStatus.unsupportedLabel,
@@ -1710,14 +1749,8 @@ class MonthlyRosterShiftAdapter {
     return MonthlyRosterShiftRuleResolution(
       status: MonthlyRosterShiftRuleStatus.configuredTemplate,
       code: rule.code,
-      startTime: Duration(
-        hours: rule.startHour,
-        minutes: rule.startMinute,
-      ),
-      endTime: Duration(
-        hours: rule.endHour,
-        minutes: rule.endMinute,
-      ),
+      startTime: Duration(hours: rule.startHour, minutes: rule.startMinute),
+      endTime: Duration(hours: rule.endHour, minutes: rule.endMinute),
       category: rule.category,
       templateId: matchingTemplates.isEmpty
           ? null
@@ -1730,20 +1763,46 @@ class MonthlyRosterShiftAdapter {
     required Iterable<ShiftTemplate> shiftTemplates,
   }) {
     final normalizedLabel = _compact(label);
-    final matchingTemplates = shiftTemplates.where((template) {
-      if (!template.active) return false;
-      return [
-        template.code,
-        template.name,
-        template.shortName,
-      ].any((alias) => alias.trim().isNotEmpty && _compact(alias) == normalizedLabel);
-    }).toList(growable: false);
+    final matchingTemplates = shiftTemplates
+        .where((template) {
+          if (!template.active) return false;
+          return [template.code, template.name, template.shortName].any(
+            (alias) =>
+                alias.trim().isNotEmpty && _compact(alias) == normalizedLabel,
+          );
+        })
+        .toList(growable: false);
 
     // A configured template is authoritative. Never choose arbitrarily when
     // two active templates share an alias (for example, across departments).
     if (matchingTemplates.isNotEmpty) {
       if (matchingTemplates.length != 1) return null;
       final template = matchingTemplates.single;
+      return _MonthlyShiftRule(
+        code: template.code,
+        startHour: template.startTime.inHours.remainder(24),
+        startMinute: template.startTime.inMinutes.remainder(60),
+        endHour: template.endTime.inHours.remainder(24),
+        endMinute: template.endTime.inMinutes.remainder(60),
+        category: ShiftCategory.own,
+      );
+    }
+
+    // General labels often carry a unit prefix, e.g. "P1 เช้า" for the
+    // user's own "เวรเช้า" template. Match when exactly one active template's
+    // name (without the เวร prefix) appears inside the label; the times still
+    // come from that user-configured template, never from a built-in table.
+    final containsMatches = shiftTemplates
+        .where((template) {
+          if (!template.active) return false;
+          return [template.name, template.shortName].any((alias) {
+            final core = _compact(alias.replaceFirst('เวร', ''));
+            return core.length >= 2 && normalizedLabel.contains(core);
+          });
+        })
+        .toList(growable: false);
+    if (containsMatches.length == 1) {
+      final template = containsMatches.single;
       return _MonthlyShiftRule(
         code: template.code,
         startHour: template.startTime.inHours.remainder(24),
@@ -1789,7 +1848,6 @@ class _MonthlyShiftRule {
   final ShiftCategory category;
 }
 
-
 enum MonthlyRosterShiftRuleStatus {
   configuredTemplate,
   ambiguousTemplate,
@@ -1822,5 +1880,4 @@ class MonthlyRosterShiftRuleResolution {
 
   /// Mapping evidence alone never authorizes persistence.
   bool get canCommit => false;
-
 }

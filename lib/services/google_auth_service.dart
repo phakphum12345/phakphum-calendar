@@ -1,14 +1,17 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../core/google/google_scopes.dart';
+import '../features/authentication/domain/google_user.dart';
+import 'desktop_google_oauth.dart';
 import 'google_api_client.dart';
 
 /// Authentication boundary required by the legacy application workflow.
 abstract interface class GoogleAuthGateway implements Listenable {
-  GoogleSignInAccount? get account;
+  GoogleUser? get account;
   String? get idToken;
   bool get isSignedIn;
   bool get initialized;
@@ -64,8 +67,17 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
   static const _serverClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
   );
+  static const _desktopClientId = String.fromEnvironment(
+    'GOOGLE_DESKTOP_CLIENT_ID',
+  );
+  static const _desktopClientSecret = String.fromEnvironment(
+    'GOOGLE_DESKTOP_CLIENT_SECRET',
+  );
 
-  GoogleSignInAccount? _account;
+  GoogleSignInAccount? _pluginAccount;
+  GoogleUser? _desktopUser;
+  DesktopOAuthTokens? _desktopTokens;
+  final Set<String> _desktopScopes = <String>{};
   StreamSubscription<GoogleSignInAuthenticationEvent>? _subscription;
   bool _initialized = false;
   bool _pluginInitialized = false;
@@ -75,15 +87,26 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
   bool _readAccessGranted = false;
 
   @override
-  GoogleSignInAccount? get account => _account;
+  GoogleUser? get account =>
+      _desktopUser ??
+      (_pluginAccount == null
+          ? null
+          : GoogleUser(
+              id: _pluginAccount!.id,
+              email: _pluginAccount!.email,
+              displayName: _pluginAccount!.displayName,
+              photoUrl: _pluginAccount!.photoUrl,
+            ));
   @override
-  String? get idToken => _account?.authentication.idToken;
+  String? get idToken =>
+      _desktopTokens?.idToken ?? _pluginAccount?.authentication.idToken;
   @override
-  bool get isSignedIn => _account != null;
+  bool get isSignedIn => account != null;
+  bool get _isDesktop => DesktopGoogleOAuth.supported;
   @override
   bool get initialized => _initialized;
   @override
-  bool get signInReady => _pluginInitialized;
+  bool get signInReady => _isDesktop ? oauthConfigured : _pluginInitialized;
   @override
   String? get error => _error;
   @override
@@ -97,15 +120,22 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
   bool get canConfigureWebOAuth => false;
   @override
   bool get platformSupported =>
+      _isDesktop ||
       kIsWeb ||
       defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS ||
       defaultTargetPlatform == TargetPlatform.macOS;
   @override
   String? get oauthUnavailableMessage {
+    if (_isDesktop &&
+        (!isValidGoogleOAuthClientId(_desktopClientId) ||
+            _desktopClientSecret.isEmpty)) {
+      return 'Google Login บน Windows ยังไม่พร้อมใช้งาน เจ้าของแอปต้องสร้าง '
+          'OAuth Client แบบ Desktop app แล้วส่ง GOOGLE_DESKTOP_CLIENT_ID และ '
+          'GOOGLE_DESKTOP_CLIENT_SECRET ตอน build';
+    }
     if (!platformSupported) {
-      return 'Google Sign-In ยังไม่รองรับ Windows/Linux โดยแพ็กเกจที่ใช้ '
-          'กรุณาใช้แอปเวอร์ชันเว็บสำหรับการเชื่อมต่อ Google';
+      return 'Google Sign-In ยังไม่รองรับแพลตฟอร์มนี้';
     }
     if (kIsWeb && !isValidGoogleOAuthClientId(webClientId)) {
       return 'Google Login ยังไม่พร้อมใช้งาน เจ้าของแอปต้องตั้งค่า GOOGLE_WEB_CLIENT_ID และ Web origin/redirect URI ให้ถูกต้องก่อน ผู้ใช้ไม่ต้องกรอกหรือตั้งค่า Client ID เอง';
@@ -150,6 +180,12 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
       notifyListeners();
       return;
     }
+    if (_isDesktop) {
+      _initialized = true;
+      _error = null;
+      notifyListeners();
+      return;
+    }
 
     await _initializePlugin();
   }
@@ -184,13 +220,13 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
       (event) {
         switch (event) {
           case GoogleSignInAuthenticationEventSignIn():
-            _account = event.user;
+            _pluginAccount = event.user;
             _error = null;
             _readAccessGranted = false;
             _checkingReadAccess = true;
             unawaited(_checkReadAccess(event.user));
           case GoogleSignInAuthenticationEventSignOut():
-            _account = null;
+            _pluginAccount = null;
             _checkingReadAccess = false;
             _readAccessGranted = false;
         }
@@ -238,6 +274,10 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
       if (unavailableMessage != null) {
         throw StateError(unavailableMessage);
       }
+      if (_isDesktop) {
+        await _desktopAuthorize(const ['openid', 'email', 'profile']);
+        return;
+      }
       if (!GoogleSignIn.instance.supportsAuthenticate()) {
         throw StateError('กรุณาใช้ปุ่ม Google ที่แสดงบนหน้าเว็บ');
       }
@@ -251,8 +291,16 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
 
   @override
   Future<void> signOut() async {
+    if (_isDesktop) {
+      _desktopUser = null;
+      _desktopTokens = null;
+      _desktopScopes.clear();
+      _readAccessGranted = false;
+      notifyListeners();
+      return;
+    }
     await GoogleSignIn.instance.signOut();
-    _account = null;
+    _pluginAccount = null;
     _checkingReadAccess = false;
     _readAccessGranted = false;
     notifyListeners();
@@ -260,8 +308,12 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
 
   @override
   Future<void> disconnect() async {
+    if (_isDesktop) {
+      await signOut();
+      return;
+    }
     await GoogleSignIn.instance.disconnect();
-    _account = null;
+    _pluginAccount = null;
     _checkingReadAccess = false;
     _readAccessGranted = false;
     notifyListeners();
@@ -269,7 +321,27 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
 
   @override
   Future<void> requestReadAccess() async {
-    final current = _account;
+    if (_isDesktop) {
+      if (_desktopUser == null) {
+        throw StateError('กรุณาเข้าสู่ระบบ Google ก่อน');
+      }
+      _checkingReadAccess = true;
+      _error = null;
+      notifyListeners();
+      try {
+        await _desktopAuthorize(readAccessScopes);
+        _readAccessGranted = true;
+      } catch (error) {
+        _readAccessGranted = false;
+        _error = _friendlyError(error);
+        rethrow;
+      } finally {
+        _checkingReadAccess = false;
+        notifyListeners();
+      }
+      return;
+    }
+    final current = _pluginAccount;
     if (current == null) {
       throw StateError('กรุณาเข้าสู่ระบบ Google ก่อน');
     }
@@ -294,15 +366,15 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
     try {
       final authorization = await current.authorizationClient
           .authorizationForScopes(readAccessScopes);
-      if (_account?.id == current.id) {
+      if (_pluginAccount?.id == current.id) {
         _readAccessGranted = authorization != null;
       }
     } catch (_) {
-      if (_account?.id == current.id) {
+      if (_pluginAccount?.id == current.id) {
         _readAccessGranted = false;
       }
     } finally {
-      if (_account?.id == current.id) {
+      if (_pluginAccount?.id == current.id) {
         _checkingReadAccess = false;
         notifyListeners();
       }
@@ -314,20 +386,30 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
     List<String> scopes, {
     bool promptIfNecessary = true,
   }) async {
-    final current = _account;
+    if (_isDesktop) {
+      return _desktopAccessToken(scopes, promptIfNecessary: promptIfNecessary);
+    }
+    final current = _pluginAccount;
     if (current == null) {
       throw StateError('กรุณาเข้าสู่ระบบ Google ก่อน');
     }
     final normalizedScopes = scopes.map((scope) => scope.trim()).toSet();
-    if (normalizedScopes.isEmpty || normalizedScopes.any((scope) => scope.isEmpty)) {
-      throw ArgumentError.value(scopes, 'scopes', 'ต้องระบุ OAuth scopes ที่ถูกต้อง');
+    if (normalizedScopes.isEmpty ||
+        normalizedScopes.any((scope) => scope.isEmpty)) {
+      throw ArgumentError.value(
+        scopes,
+        'scopes',
+        'ต้องระบุ OAuth scopes ที่ถูกต้อง',
+      );
     }
     final headers = await current.authorizationClient.authorizationHeaders(
       normalizedScopes.toList(growable: false),
       promptIfNecessary: promptIfNecessary,
     );
-    if (headers == null || _account?.id != current.id) {
-      throw StateError('สิทธิ์ Google ไม่พร้อมใช้งานหรือบัญชีเปลี่ยนระหว่างยืนยัน');
+    if (headers == null || _pluginAccount?.id != current.id) {
+      throw StateError(
+        'สิทธิ์ Google ไม่พร้อมใช้งานหรือบัญชีเปลี่ยนระหว่างยืนยัน',
+      );
     }
     String? authorization;
     for (final entry in headers.entries) {
@@ -338,11 +420,15 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
     }
     final match = authorization == null
         ? null
-        : RegExp(r'^Bearer\s+(.+)$', caseSensitive: false)
-            .firstMatch(authorization);
+        : RegExp(
+            r'^Bearer\s+(.+)$',
+            caseSensitive: false,
+          ).firstMatch(authorization);
     final token = match?.group(1)?.trim();
     if (token == null || token.isEmpty) {
-      throw StateError('Google ไม่ได้ส่ง access token สำหรับ Calendar verification');
+      throw StateError(
+        'Google ไม่ได้ส่ง access token สำหรับ Calendar verification',
+      );
     }
     return token;
   }
@@ -352,13 +438,34 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
     List<String> scopes, {
     bool promptIfNecessary = true,
   }) async {
-    final current = _account;
+    if (_isDesktop) {
+      if (_desktopUser == null) {
+        throw StateError('กรุณาเข้าสู่ระบบ Google ก่อน');
+      }
+      final accountId = _desktopUser!.id;
+      return GoogleApiClient.withHeaderProvider(() async {
+        if (_desktopUser?.id != accountId) {
+          throw StateError('บัญชี Google เปลี่ยนหรือถูกตัดการเชื่อมต่อ');
+        }
+        final token = await _desktopAccessToken(
+          scopes,
+          promptIfNecessary: false,
+        );
+        return {'Authorization': 'Bearer $token'};
+      });
+    }
+    final current = _pluginAccount;
     if (current == null) {
       throw StateError('กรุณาเข้าสู่ระบบ Google ก่อน');
     }
     final normalizedScopes = scopes.map((scope) => scope.trim()).toSet();
-    if (normalizedScopes.isEmpty || normalizedScopes.any((scope) => scope.isEmpty)) {
-      throw ArgumentError.value(scopes, 'scopes', 'ต้องระบุ OAuth scopes ที่ถูกต้อง');
+    if (normalizedScopes.isEmpty ||
+        normalizedScopes.any((scope) => scope.isEmpty)) {
+      throw ArgumentError.value(
+        scopes,
+        'scopes',
+        'ต้องระบุ OAuth scopes ที่ถูกต้อง',
+      );
     }
     final headers = await current.authorizationClient.authorizationHeaders(
       normalizedScopes.toList(growable: false),
@@ -369,7 +476,7 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
     }
     final accountId = current.id;
     return GoogleApiClient.withHeaderProvider(() async {
-      final activeAccount = _account;
+      final activeAccount = _pluginAccount;
       if (activeAccount == null || activeAccount.id != accountId) {
         throw StateError(
           'บัญชี Google เปลี่ยนหรือถูกตัดการเชื่อมต่อ กรุณาเชื่อมต่อใหม่',
@@ -385,11 +492,92 @@ class GoogleAuthService extends ChangeNotifier implements GoogleAuthGateway {
           'สิทธิ์ Google หมดอายุหรือถูกเพิกถอน กรุณาเชื่อมต่อบัญชีและอนุญาตใหม่',
         );
       }
-      if (_account?.id != accountId) {
+      if (_pluginAccount?.id != accountId) {
         throw StateError('บัญชี Google เปลี่ยนระหว่างส่งคำขอ กรุณาลองใหม่');
       }
       return refreshedHeaders;
     });
+  }
+
+  Future<void> _desktopAuthorize(List<String> scopes) async {
+    final wanted = <String>{
+      'openid',
+      'email',
+      'profile',
+      ..._desktopScopes,
+      ...scopes,
+    };
+    final tokens = await DesktopGoogleOAuth.authorize(
+      clientId: _desktopClientId,
+      clientSecret: _desktopClientSecret,
+      scopes: wanted.toList(growable: false),
+    );
+    _desktopTokens = tokens;
+    _desktopScopes
+      ..clear()
+      ..addAll(wanted);
+    final claims = _idTokenClaims(tokens.idToken);
+    if (claims != null) {
+      _desktopUser = GoogleUser(
+        id: claims['sub'] as String? ?? '',
+        email: claims['email'] as String? ?? '',
+        displayName: claims['name'] as String?,
+        photoUrl: claims['picture'] as String?,
+      );
+    }
+    _error = null;
+    notifyListeners();
+  }
+
+  Map<String, dynamic>? _idTokenClaims(String? idToken) {
+    if (idToken == null) return null;
+    final parts = idToken.split('.');
+    if (parts.length < 2) return null;
+    try {
+      final payload = base64Url.normalize(parts[1]);
+      return jsonDecode(utf8.decode(base64Url.decode(payload)))
+          as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String> _desktopAccessToken(
+    List<String> scopes, {
+    required bool promptIfNecessary,
+  }) async {
+    if (_desktopUser == null) {
+      throw StateError('กรุณาเข้าสู่ระบบ Google ก่อน');
+    }
+    final missing = scopes.where((scope) => !_desktopScopes.contains(scope));
+    if (missing.isNotEmpty) {
+      if (!promptIfNecessary) {
+        throw StateError('ยังไม่ได้อนุญาตสิทธิ์ที่จำเป็น');
+      }
+      await _desktopAuthorize(scopes);
+    }
+    var tokens = _desktopTokens;
+    if (tokens == null) {
+      throw StateError('สิทธิ์ Google ไม่พร้อมใช้งาน');
+    }
+    if (DateTime.now().isAfter(tokens.expiry)) {
+      final refreshToken = tokens.refreshToken;
+      if (refreshToken == null) {
+        if (!promptIfNecessary) {
+          throw StateError('สิทธิ์ Google หมดอายุ กรุณาเชื่อมต่อใหม่');
+        }
+        await _desktopAuthorize(scopes);
+        tokens = _desktopTokens!;
+      } else {
+        tokens = await DesktopGoogleOAuth.refresh(
+          clientId: _desktopClientId,
+          clientSecret: _desktopClientSecret,
+          refreshToken: refreshToken,
+        );
+        _desktopTokens = tokens;
+      }
+    }
+    return tokens.accessToken;
   }
 
   String _friendlyError(Object error) {

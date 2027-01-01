@@ -54,3 +54,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /android/.kotlin/
+
+run_google.ps1
+patch_*.py
+fix_patch.py
+build-log.txt
+.vscode/

@@ -1,6 +1,15 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../excel_import/data/excel_reader_service.dart';
+import '../../excel_import/data/pdf_roster_text_layer_extractor.dart';
+import '../../excel_import/domain/import_file.dart';
 import '../application/ai_support_local_assistant.dart';
+import '../application/ai_support_ollama_client.dart';
 
 import '../../ai_roster_analyzer/application/ai_roster_analyzer.dart';
 import '../../ai_roster_analyzer/domain/roster_analysis_models.dart';
@@ -20,9 +29,13 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
   final _input = TextEditingController();
   final _scrollController = ScrollController();
   final _localAssistant = const AiSupportLocalAssistant();
+  final _ollama = const AiSupportOllamaClient();
+  bool _waiting = false;
+  ({String name, String content})? _attachment;
   final List<_ChatMessage> _messages = [
     const _ChatMessage(
-      text: 'สวัสดีครับ ผมคือ AI Support รุ่นทดลอง\n'
+      text:
+          'สวัสดีครับ ผมคือ AI Support รุ่นทดลอง\n'
           'ตอนนี้ช่วยแนะนำขั้นตอนทั่วไปได้ ยังไม่ได้เชื่อมต่อ AI จริง '
           'และจะไม่แก้ไขหรือซิงก์ข้อมูลแทนคุณ',
       fromUser: false,
@@ -37,34 +50,80 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _ollama.warmUp();
+  }
+
+  @override
   void dispose() {
     _input.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  void _send([String? suggested]) {
-    final text = (suggested ?? _input.text).trim();
-    if (text.isEmpty) return;
-    final tableAnalysis = _analyzePastedTable(text);
-    final localAnswer = tableAnalysis == null
-        ? _localAssistant.answer(text)
-        : null;
+  Future<void> _send([String? suggested]) async {
+    final typed = (suggested ?? _input.text).trim();
+    if ((typed.isEmpty && _attachment == null) || _waiting) return;
+    final attachment = _attachment;
+    final text = typed.isEmpty ? 'ช่วยสรุปไฟล์นี้ให้หน่อย' : typed;
+    final tableAnalysis = attachment == null ? _analyzePastedTable(text) : null;
     setState(() {
-      _messages.add(_ChatMessage(text: text, fromUser: true));
-      _messages.add(_ChatMessage(
-        text: tableAnalysis ?? localAnswer!.text,
-        fromUser: false,
-        sourceTitle: tableAnalysis == null
-            ? localAnswer!.sourceTitle
-            : 'วิเคราะห์ CSV/TSV ในเครื่อง',
-        sourcePath: tableAnalysis == null
-            ? localAnswer!.sourcePath
-            : 'docs/AI_SUPPORT_CHAT.md',
-        knowledgeBaseVersion: AiSupportLocalAssistant.knowledgeBaseVersion,
-      ));
+      _messages.add(
+        _ChatMessage(
+          text: attachment == null ? text : '📎 ${attachment.name}\n$text',
+          fromUser: true,
+          promptText: attachment == null
+              ? null
+              : '$text\n\nเนื้อหาไฟล์ ${attachment.name}:\n${attachment.content}',
+        ),
+      );
+      _attachment = null;
       _input.clear();
+      _waiting = tableAnalysis == null;
     });
+    _scrollToEnd();
+    if (tableAnalysis != null) {
+      setState(() {
+        _messages.add(
+          _ChatMessage(
+            text: tableAnalysis,
+            fromUser: false,
+            sourceTitle: 'วิเคราะห์ CSV/TSV ในเครื่อง',
+            sourcePath: 'docs/AI_SUPPORT_CHAT.md',
+            knowledgeBaseVersion: AiSupportLocalAssistant.knowledgeBaseVersion,
+          ),
+        );
+      });
+      _scrollToEnd();
+      return;
+    }
+    final history = <({String role, String content})>[
+      for (final message
+          in _messages.skip(1).toList().reversed.take(10).toList().reversed)
+        (role: message.fromUser ? 'user' : 'assistant', content: message.text),
+    ];
+    final aiReply = await _ollama.ask(history);
+    if (!mounted) return;
+    final localAnswer = aiReply == null ? _localAssistant.answer(text) : null;
+    setState(() {
+      _waiting = false;
+      _messages.add(
+        _ChatMessage(
+          text: aiReply ?? localAnswer!.text,
+          fromUser: false,
+          sourceTitle: aiReply == null
+              ? localAnswer!.sourceTitle
+              : 'AI ในเครื่อง (Ollama)',
+          sourcePath: aiReply == null ? localAnswer!.sourcePath : _ollama.model,
+          knowledgeBaseVersion: AiSupportLocalAssistant.knowledgeBaseVersion,
+        ),
+      );
+    });
+    _scrollToEnd();
+  }
+
+  void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
@@ -74,6 +133,134 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
         );
       }
     });
+  }
+
+  Future<void> _pickFile() async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const [
+        'xlsx',
+        'pdf',
+        'docx',
+        'pptx',
+        'csv',
+        'tsv',
+        'txt',
+        'md',
+        'json',
+        'log',
+      ],
+      withData: true,
+    );
+    final file = picked?.files.singleOrNull;
+    final bytes = file?.bytes;
+    if (file == null || bytes == null) return;
+    String content;
+    try {
+      content = switch (file.extension?.toLowerCase()) {
+        'xlsx' => _xlsxToTsv(bytes, file.name),
+        'pdf' => await _pdfToText(bytes, file.name),
+        'docx' => _docxToText(bytes),
+        'pptx' => _pptxToText(bytes),
+        _ => utf8.decode(bytes, allowMalformed: true),
+      };
+    } catch (error) {
+      content = '';
+      debugPrint('AI attach failed (${file.name}): $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('อ่าน ${file.name} ไม่ได้: $error')),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _attachment = content.trim().isEmpty
+          ? null
+          : (name: file.name, content: _truncate(content));
+    });
+    if (content.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'อ่านไฟล์นี้ไม่ได้ หรือเป็น PDF สแกนที่ไม่มีชั้นข้อความ',
+          ),
+        ),
+      );
+    }
+  }
+
+  String _truncate(String content) =>
+      content.length <= 12000 ? content : content.substring(0, 12000);
+
+  String _xlsxToTsv(List<int> bytes, String name) {
+    final reader = ExcelReaderService();
+    reader.openWorkbook(
+      ImportFile(name: name, bytes: Uint8List.fromList(bytes)),
+    );
+    final buffer = StringBuffer();
+    for (final sheet in reader.getWorksheets()) {
+      buffer.writeln('ชีต: ${sheet.name}');
+      for (final row in reader.readWorksheet(sheet).take(200)) {
+        if (row.isEmpty) continue;
+        buffer.writeln(
+          row.cells.take(40).map((cell) => cell.displayValue).join('\t'),
+        );
+      }
+      if (buffer.length > 12000) break;
+    }
+    return buffer.toString();
+  }
+
+  Future<String> _pdfToText(List<int> bytes, String name) async {
+    final extraction = await const PdfrxPdfRosterTextLayerExtractor().extract(
+      Uint8List.fromList(bytes),
+      sourceName: name,
+    );
+    final buffer = StringBuffer();
+    for (final page in extraction.pages) {
+      buffer.writeln('--- หน้า ${page.pageIndex + 1} ---');
+      buffer.writeln(page.fullText);
+      if (buffer.length > 12000) break;
+    }
+    return buffer.toString();
+  }
+
+  String _xmlText(String xml, String tag) {
+    final buffer = StringBuffer();
+    for (final match in RegExp('<$tag[^>]*>([^<]*)</$tag>').allMatches(xml)) {
+      buffer.write('${match.group(1)} ');
+    }
+    return buffer.toString();
+  }
+
+  String _docxToText(List<int> bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    for (final entry in archive.files) {
+      if (entry.name == 'word/document.xml') {
+        final xml = utf8.decode(entry.content as List<int>);
+        return _xmlText(xml, 'w:t').replaceAll(RegExp(r' +'), ' ');
+      }
+    }
+    return '';
+  }
+
+  String _pptxToText(List<int> bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final slides =
+        archive.files
+            .where(
+              (entry) =>
+                  RegExp(r'ppt/slides/slide\d+\.xml$').hasMatch(entry.name),
+            )
+            .toList()
+          ..sort((a, b) => a.name.compareTo(b.name));
+    final buffer = StringBuffer();
+    for (final slide in slides) {
+      buffer.writeln(_xmlText(utf8.decode(slide.content as List<int>), 'a:t'));
+    }
+    return buffer.toString();
   }
 
   /// Analyze a pasted tabular roster locally; this never writes or syncs data.
@@ -87,9 +274,10 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
     if (lines.length < 2) return null;
 
     final delimiter = lines.first.contains('\t') ? '\t' : ',';
-    final columns = _splitDelimitedLine(lines.first, delimiter)
-        .map((value) => value.trim())
-        .toList();
+    final columns = _splitDelimitedLine(
+      lines.first,
+      delimiter,
+    ).map((value) => value.trim()).toList();
     if (columns.length < 2) return null;
 
     final rows = <Map<String, String>>[];
@@ -125,8 +313,10 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
     final warnings = <String>[
       ...analysis.warnings,
       if (unknown > 0) 'มีรายการที่ยังจำแนกประเภทเวรไม่ได้ $unknown รายการ',
-      if (lowConfidence > 0) 'มีรายการความเชื่อมั่นต่ำกว่า 85% จำนวน $lowConfidence รายการ',
-      if (dateWarnings > 0) 'มีรายการที่อ่านวันที่ไม่สำเร็จ $dateWarnings รายการ',
+      if (lowConfidence > 0)
+        'มีรายการความเชื่อมั่นต่ำกว่า 85% จำนวน $lowConfidence รายการ',
+      if (dateWarnings > 0)
+        'มีรายการที่อ่านวันที่ไม่สำเร็จ $dateWarnings รายการ',
     ];
 
     return 'ผลตรวจตารางที่วาง (วิเคราะห์ในเครื่อง)\n'
@@ -176,8 +366,13 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('AI Support'),
-                  Text('ผู้ช่วยเรื่องปฏิทินเวร',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.normal)),
+                  Text(
+                    'ผู้ช่วยเรื่องปฏิทินเวร',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.normal,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -196,7 +391,9 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
                   Icon(Icons.info_outline, size: 20),
                   SizedBox(width: 10),
                   Expanded(
-                    child: Text('โหมดทดลอง: ยังไม่เชื่อม AI จริง • ไม่มีการบันทึกหรือซิงก์อัตโนมัติ'),
+                    child: Text(
+                      'เชื่อม AI ในเครื่องผ่าน Ollama • ถ้าเปิด Ollama ไม่ได้จะใช้คำตอบในเครื่องแทน • ไม่มีการบันทึกหรือซิงก์อัตโนมัติ',
+                    ),
                   ),
                 ],
               ),
@@ -226,7 +423,8 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(message.text),
-                            if (!message.fromUser && message.sourceTitle != null) ...[
+                            if (!message.fromUser &&
+                                message.sourceTitle != null) ...[
                               const SizedBox(height: 8),
                               Text(
                                 'อ้างอิง: ${message.sourceTitle} • ${message.sourcePath} • ฐานความรู้ ${message.knowledgeBaseVersion}',
@@ -237,12 +435,43 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
                         ),
                       ),
                     ),
+                  if (_waiting)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                              ),
+                            ),
+                            SizedBox(width: 10),
+                            Text('AI กำลังคิด...'),
+                          ],
+                        ),
+                      ),
+                    ),
                   if (_messages.length == 1) ...[
                     const SizedBox(height: 4),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('ลองถามเรื่องเหล่านี้',
-                          style: Theme.of(context).textTheme.titleSmall),
+                      child: Text(
+                        'ลองถามเรื่องเหล่านี้',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Wrap(
@@ -263,29 +492,51 @@ class _AiSupportChatPageState extends State<AiSupportChatPage> {
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      key: const Key('ai-support-input'),
-                      controller: _input,
-                      minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(
-                        hintText: 'พิมพ์คำถามเกี่ยวกับเวร...',
-                        prefixIcon: Icon(Icons.chat_bubble_outline),
+                  if (_attachment != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: InputChip(
+                        avatar: const Icon(Icons.attach_file, size: 18),
+                        label: Text(_attachment!.name),
+                        onDeleted: () => setState(() => _attachment = null),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    key: const Key('ai-support-send'),
-                    tooltip: 'ส่งข้อความ',
-                    onPressed: _send,
-                    icon: const Icon(Icons.send_rounded),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      IconButton.filledTonal(
+                        key: const Key('ai-support-attach'),
+                        tooltip: 'เพิ่มไฟล์ Excel/PDF/Word/CSV',
+                        onPressed: _waiting ? null : _pickFile,
+                        icon: const Icon(Icons.add),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          key: const Key('ai-support-input'),
+                          controller: _input,
+                          minLines: 1,
+                          maxLines: 4,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _send(),
+                          decoration: const InputDecoration(
+                            hintText: 'พิมพ์คำถามเกี่ยวกับเวร...',
+                            prefixIcon: Icon(Icons.chat_bubble_outline),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton.filled(
+                        key: const Key('ai-support-send'),
+                        tooltip: 'ส่งข้อความ',
+                        onPressed: _waiting ? null : _send,
+                        icon: const Icon(Icons.send_rounded),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -304,9 +555,11 @@ class _ChatMessage {
     this.sourceTitle,
     this.sourcePath,
     this.knowledgeBaseVersion,
+    this.promptText,
   });
 
   final String text;
+  final String? promptText;
   final bool fromUser;
   final String? sourceTitle;
   final String? sourcePath;

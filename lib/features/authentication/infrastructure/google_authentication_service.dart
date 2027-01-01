@@ -1,5 +1,3 @@
-import 'package:google_sign_in/google_sign_in.dart';
-
 import '../../../services/google_auth_service.dart';
 import '../domain/authentication_service.dart';
 import '../domain/google_user.dart';
@@ -21,7 +19,7 @@ class GoogleAuthenticationService implements AuthenticationService {
   Future<GoogleUser?> restoreSession() async {
     await initialize();
     final account = _gateway.account;
-    return account == null ? null : _toDomain(account);
+    return account;
   }
 
   @override
@@ -34,7 +32,7 @@ class GoogleAuthenticationService implements AuthenticationService {
         'Google Sign-In completed without an authenticated account.',
       );
     }
-    return _toDomain(account);
+    return account;
   }
 
   @override
@@ -42,13 +40,4 @@ class GoogleAuthenticationService implements AuthenticationService {
 
   @override
   Future<void> disconnect() => _gateway.disconnect();
-
-  GoogleUser _toDomain(GoogleSignInAccount account) {
-    return GoogleUser(
-      id: account.id,
-      email: account.email,
-      displayName: account.displayName,
-      photoUrl: account.photoUrl,
-    );
-  }
 }
