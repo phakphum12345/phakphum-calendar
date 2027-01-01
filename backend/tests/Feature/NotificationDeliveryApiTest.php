@@ -100,6 +100,50 @@ class NotificationDeliveryApiTest extends TestCase
         $this->assertStringNotContainsString('owner-device', $response->getContent());
     }
 
+    public function test_notification_history_paginates_same_timestamp_rows_without_leaking_other_users(): void
+    {
+        $this->getJson('/api/v1/me', $this->auth('owner-token'))->assertOk();
+        $this->getJson('/api/v1/me', $this->auth('other-token'))->assertOk();
+
+        $ownerId = (int) DB::table('users')
+            ->where('email', 'owner@example.com')
+            ->value('id');
+        $otherId = (int) DB::table('users')
+            ->where('email', 'other@example.com')
+            ->value('id');
+        $now = now();
+
+        $firstId = $this->insertOutbox($ownerId, 'page-owner-1', ['title' => 'First'], $now);
+        $secondId = $this->insertOutbox($ownerId, 'page-owner-2', ['title' => 'Second'], $now);
+        $thirdId = $this->insertOutbox($ownerId, 'page-owner-3', ['title' => 'Third'], $now);
+        $this->insertOutbox($otherId, 'page-other', ['title' => 'Private other user row'], $now);
+
+        $firstPage = $this->getJson(
+            '/api/v1/notifications/deliveries?limit=2&page=1',
+            $this->auth('owner-token'),
+        )->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.current_page', 1)
+            ->assertJsonPath('meta.has_more', true);
+
+        $secondPage = $this->getJson(
+            '/api/v1/notifications/deliveries?limit=2&page=2',
+            $this->auth('owner-token'),
+        )->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.has_more', false);
+
+        $firstPageIds = collect($firstPage->json('data'))->pluck('id')->all();
+        $secondPageIds = collect($secondPage->json('data'))->pluck('id')->all();
+
+        $this->assertSame([$thirdId, $secondId], $firstPageIds);
+        $this->assertSame([$firstId], $secondPageIds);
+        $this->assertSame([], array_values(array_intersect($firstPageIds, $secondPageIds)));
+        $this->assertStringNotContainsString('Private other user row', $firstPage->getContent());
+        $this->assertStringNotContainsString('Private other user row', $secondPage->getContent());
+    }
+
     public function test_notification_history_requires_authentication(): void
     {
         $this->getJson('/api/v1/notifications/deliveries')->assertUnauthorized();
