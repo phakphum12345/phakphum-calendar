@@ -164,8 +164,8 @@ void main() {
             section.sourceSheetTitle == '16 ธค 69 - 15 มค 70' &&
             section.title.contains('US คลินิคพิเศษ ภปร. 4'),
       );
-      expect(usClinic.startDate, DateTime(2026, 7, 16));
-      expect(usClinic.endDate, DateTime(2026, 8, 15));
+      expect(usClinic.startDate, DateTime(2026, 12, 16));
+      expect(usClinic.endDate, DateTime(2027, 1, 15));
       expect(usClinic.hasBlockingDateAnomalies, isTrue);
       expect(
         usClinic.dateAnomalies.any((anomaly) => anomaly.code == 'missing_dates'),
