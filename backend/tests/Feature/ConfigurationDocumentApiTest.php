@@ -142,6 +142,50 @@ class ConfigurationDocumentApiTest extends TestCase
             ->assertJsonPath('data.payload.time_zone', 'Asia/Bangkok');
     }
 
+    public function test_revoked_organization_admin_cannot_read_write_or_list_configuration_revisions(): void
+    {
+        $organization = $this->organization();
+        $memberId = DB::table('users')->where('email', 'member@example.com')->value('id');
+        DB::table('organization_memberships')->insert([
+            'organization_id' => $organization['id'],
+            'user_id' => $memberId,
+            'employee_id' => 'EMP-ADMIN',
+            'role' => 'admin',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $path = "/api/v1/organizations/{$organization['id']}/configuration/shift.defaults";
+
+        $this->putJson($path, [
+            'expected_version' => 0,
+            'payload' => ['time_zone' => 'Asia/Bangkok'],
+        ], $this->auth('owner-token'))->assertOk()
+            ->assertJsonPath('data.version', 1);
+
+        $this->getJson($path, $this->auth('member-token'))
+            ->assertOk()
+            ->assertJsonPath('data.payload.time_zone', 'Asia/Bangkok');
+
+        DB::table('organization_memberships')
+            ->where('organization_id', $organization['id'])
+            ->where('user_id', $memberId)
+            ->update(['status' => 'revoked', 'updated_at' => now()]);
+
+        $this->getJson($path, $this->auth('member-token'))->assertForbidden();
+        $this->getJson($path.'/revisions', $this->auth('member-token'))->assertForbidden();
+        $this->putJson($path, [
+            'expected_version' => 1,
+            'payload' => ['time_zone' => 'UTC'],
+        ], $this->auth('member-token'))->assertForbidden();
+
+        $this->getJson($path, $this->auth('owner-token'))
+            ->assertOk()
+            ->assertJsonPath('data.version', 1)
+            ->assertJsonPath('data.payload.time_zone', 'Asia/Bangkok');
+        $this->assertDatabaseCount('configuration_document_revisions', 1);
+    }
+
     public function test_configuration_rejects_invalid_effective_intervals_and_oversized_payloads(): void
     {
         $path = '/api/v1/configuration/shift.policy';
