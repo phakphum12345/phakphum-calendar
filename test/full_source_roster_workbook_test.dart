@@ -164,8 +164,35 @@ void main() {
             section.sourceSheetTitle == '16 ธค 69 - 15 มค 70' &&
             section.title.contains('US คลินิคพิเศษ ภปร. 4'),
       );
-      expect(usClinic.startDate, DateTime(2026, 12, 16));
-      expect(usClinic.endDate, DateTime(2027, 1, 15));
+      // The worksheet contains multiple independent sections. Its tab title
+      // is December–January, but the US Clinic block has its own explicit
+      // July–August period in B56 and must not inherit the tab period.
+      expect(usClinic.startDate, DateTime(2026, 7, 16));
+      expect(usClinic.endDate, DateTime(2026, 8, 15));
+
+      final decemberJanuarySections = report.sections
+          .where(
+            (section) =>
+                section.sourceSheetTitle == '16 ธค 69 - 15 มค 70' &&
+                (section.title.contains('MRI') ||
+                    section.title.contains('GEN') ||
+                    section.title.contains('CT')),
+          )
+          .toList(growable: false);
+      expect(decemberJanuarySections, hasLength(3));
+      for (final section in decemberJanuarySections) {
+        expect(
+          section.startDate,
+          DateTime(2026, 12, 16),
+          reason: section.title,
+        );
+        expect(
+          section.endDate,
+          DateTime(2027, 1, 15),
+          reason: section.title,
+        );
+      }
+
       expect(usClinic.hasBlockingDateAnomalies, isTrue);
       expect(
         usClinic.dateAnomalies.any((anomaly) => anomaly.code == 'missing_dates'),
