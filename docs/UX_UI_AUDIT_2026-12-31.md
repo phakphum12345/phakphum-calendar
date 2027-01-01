@@ -2,9 +2,16 @@
 
 ## Scope and evidence
 
-- Repository: `phakphum12345/phakphum-calendar`; branch: `main`; audited baseline: `0d12cc57fe16fca6489b0c82d59b23e92122b19a`.
+- Repository: `phakphum12345/phakphum-calendar`; branch: `main`; audited baseline: `7bdceedf12562d52a85dc5d28e4606f7452e0b90` (reconciled 2027-01-01).
 - This is a source-level audit of navigation and key Flutter presentation entry points. It is not a screenshot review, installed-app test, accessibility certification, or production acceptance.
 - The audit reuses existing feature pages and widgets. It does not propose rebuilding existing calendar, import, Shift Exchange, Shift Pay, or Google Sync capabilities.
+
+## Main-source reconciliation — 2027-01-01
+
+- Reconciled the prior audit baseline `0d12cc57fe16fca6489b0c82d59b23e92122b19a` against current `main` at `7bdceedf12562d52a85dc5d28e4606f7452e0b90` using the Git commit comparison.
+- The comparison contains 18 commits and 9 changed paths. The only Flutter product-source path in that range is `lib/features/shift_parser/application/monthly_roster_section_parser.dart`; no app-shell/navigation or listed presentation-page/widget path changed in that range. The remaining changed paths are manifests and documentation/status files, including this audit's addition.
+- This supports carrying forward the listed presentation-source inventory as a source-level snapshot, but it does not prove the UI was executed, rendered or accepted on a device. The parser change is outside the UI inventory and must be reviewed in the import workstream rather than silently treated as a UI fix.
+- The audit remains a source-level review. Runtime screenshots, real viewport/keyboard/screen-reader checks, installed-app flows and production service acceptance are still outstanding under #419/#426 and their related workstreams.
 
 ## Verified UI inventory
 
