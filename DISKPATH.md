@@ -398,7 +398,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `docs/UNIVERSAL_GENERATOR_SPEC.md` | 9200 | `9e6e37b15269dea08d1433b9b80df8c6e5454ee25012ad9ec7dfeead3c084fc3` |
 | `docs/UNIVERSAL_ROSTER_INTELLIGENCE_MASTER_PLAN.md` | 15362 | `0ffb34ecb4805ed771f1edaea551a70997ee7f9939e3508885ab99cd0f92b78c` |
 | `docs/USER_CONFIGURABLE_PLATFORM_SPEC.md` | 16540 | `2f7df659ed25bf797cf11d21348dc48e9221281a61bffd6ccca26baefefcf678` |
-| `docs/UX_UI_AUDIT_2026-12-31.md` | 6756 | `1641db775c9f2f84273504b4ab8693bd553ddce337bc0503847b9557ffba57a3` |
+| `docs/UX_UI_AUDIT_2026-12-31.md` | 7896 | `ae5b882e0a3052ed9928efaa24d8a374fcdc93891bd4f2f0deae81786879c3c1` |
 | `docs/WEB_PUSH_NOTIFICATIONS.md` | 4349 | `d3e25e4640a55e3566a8c07bb6f40cca68efb7b63c757370b9759dce6278ec1e` |
 | `docs/adr/ADR-0001-project-structure.md` | 561 | `c308f72d365dcc18de908148f5ff335dd00cc822a8e3f0f4f298917a9297ce9f` |
 | `docs/adr/ADR-0002-state-management.md` | 408 | `1923c9e6e55047a54a8de57637a869e46e8e38cc9ec55c0a4b26e4c5db2d83fd` |
