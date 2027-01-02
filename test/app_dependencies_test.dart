@@ -460,7 +460,7 @@ void main() {
   );
 
   testWidgets(
-    'guest repeat import rejects unchanged duplicates and re-reviews changed source revisions',
+    'guest repeat import survives app restart and re-reviews changed source revisions',
     (tester) async {
       expect(
         SharedPreferencesAsyncPlatform.instance,
@@ -475,12 +475,13 @@ void main() {
         unchangedSource,
         changedSource,
       ];
-      final dependencies = AppDependencies(
+      final reader = ExcelReaderService(
+        filePicker: () async => pickedFiles.removeAt(0),
+      );
+      var dependencies = AppDependencies(
         googleAuthService: auth,
         legacySettingsService: _FakeSettingsService(),
-        excelReaderService: ExcelReaderService(
-          filePicker: () async => pickedFiles.removeAt(0),
-        ),
+        excelReaderService: reader,
         guestGridScheduleStore: guestStorage,
       );
 
@@ -664,9 +665,23 @@ void main() {
       );
       await closeImportRoute();
 
+      // Recreate the whole app and dependency graph while retaining only the
+      // same device-local stores. The unchanged re-import below must therefore
+      // recover its source identity and committed Journal from durable storage,
+      // not from the previous route or dependency instances.
+      dependencies = AppDependencies(
+        googleAuthService: auth,
+        legacySettingsService: _FakeSettingsService(),
+        excelReaderService: reader,
+        guestGridScheduleStore: guestStorage,
+      );
+      await tester.pumpWidget(ShiftToolsApp(dependencies: dependencies));
+      await tester.pumpAndSettle();
+      expect(auth.isSignedIn, isFalse);
+
       // The exact same immutable file bytes are selected again after the
-      // route is recreated. A repeated approval must produce an explicit
-      // collision, never a duplicate canonical assignment.
+      // application/dependency graph restart. A repeated approval must produce
+      // an explicit collision, never a duplicate canonical assignment.
       final secondReview = await openGuestReview();
       expect(
         secondReview.contextSnapshot.session.sourceFingerprint,
