@@ -664,9 +664,25 @@ void main() {
       );
       await closeImportRoute();
 
+      // Recreate the application and its complete dependency graph while
+      // retaining only the same device-local guest store and source fixtures.
+      // This models a process restart rather than merely reopening a route.
+      final repeatDependencies = AppDependencies(
+        googleAuthService: auth,
+        legacySettingsService: _FakeSettingsService(),
+        excelReaderService: ExcelReaderService(
+          filePicker: () async => pickedFiles.removeAt(0),
+        ),
+        guestGridScheduleStore: guestStorage,
+      );
+      await tester.pumpWidget(
+        ShiftToolsApp(dependencies: repeatDependencies),
+      );
+      await tester.pumpAndSettle();
+
       // The exact same immutable file bytes are selected again after the
-      // route is recreated. A repeated approval must produce an explicit
-      // collision, never a duplicate canonical assignment.
+      // application/dependency graph is recreated. A repeated approval must
+      // produce an explicit collision, never a duplicate canonical assignment.
       final secondReview = await openGuestReview();
       expect(
         secondReview.contextSnapshot.session.sourceFingerprint,
@@ -677,7 +693,7 @@ void main() {
       await tester.tap(find.text('ยืนยันรายการที่เลือกและบันทึก'));
       await pumpUntilVisible(find.textContaining('Assignment collision on'));
       expect(find.byType(GridRosterReviewPage), findsOneWidget);
-      final unchangedScheduleResult = await dependencies
+      final unchangedScheduleResult = await repeatDependencies
           .guestGridScheduleRepository
           .findById('imported');
       final unchangedSchedule = unchangedScheduleResult.fold(
@@ -691,7 +707,10 @@ void main() {
             .expand((day) => day.assignments),
         hasLength(1),
       );
-      final unchangedBundle = await firstWorkflow.journal.recover('imported');
+      final unchangedBundle = await repeatDependencies
+          .createGridRosterImportWorkflow()
+          .journal
+          .recover('imported');
       expect(unchangedBundle, isNotNull);
       expect(unchangedBundle!.provenance.importRunId, firstRunId);
       expect(
@@ -718,7 +737,7 @@ void main() {
       await pumpUntilVisible(find.text('บันทึกตารางเวรจาก Grid แล้ว'));
       await tester.pumpAndSettle();
 
-      final changedScheduleResult = await dependencies
+      final changedScheduleResult = await repeatDependencies
           .guestGridScheduleRepository
           .findById('imported');
       final changedSchedule = changedScheduleResult.fold(
@@ -732,7 +751,7 @@ void main() {
             .expand((day) => day.assignments),
         hasLength(2),
       );
-      final changedBundle = await dependencies
+      final changedBundle = await repeatDependencies
           .createGridRosterImportWorkflow()
           .journal
           .recover('imported');
@@ -751,12 +770,12 @@ void main() {
         [2026, 7, 25],
       );
 
-      final restartedDependencies = AppDependencies(
+      final finalRestartedDependencies = AppDependencies(
         googleAuthService: auth,
         legacySettingsService: _FakeSettingsService(),
         guestGridScheduleStore: guestStorage,
       );
-      final restartedScheduleResult = await restartedDependencies
+      final restartedScheduleResult = await finalRestartedDependencies
           .guestGridScheduleRepository
           .findById('imported');
       final restartedSchedule = restartedScheduleResult.fold(
@@ -770,7 +789,7 @@ void main() {
             .expand((day) => day.assignments),
         hasLength(2),
       );
-      final restartedBundle = await restartedDependencies
+      final restartedBundle = await finalRestartedDependencies
           .createGridRosterImportWorkflow()
           .journal
           .recover('imported');
