@@ -164,8 +164,46 @@ void main() {
             section.sourceSheetTitle == '16 ธค 69 - 15 มค 70' &&
             section.title.contains('US คลินิคพิเศษ ภปร. 4'),
       );
+      // The worksheet contains multiple independent sections. Its tab title
+      // is December–January, but the US Clinic block has its own explicit
+      // July–August period in B56 and must not inherit the tab period.
       expect(usClinic.startDate, DateTime(2026, 7, 16));
       expect(usClinic.endDate, DateTime(2026, 8, 15));
+
+      final decemberJanuarySections = report.sections
+          .where(
+            (section) =>
+                section.sourceSheetTitle == '16 ธค 69 - 15 มค 70' &&
+                (section.title.contains('MRI') ||
+                    section.title.contains('GEN') ||
+                    section.title.contains('CT')),
+          )
+          .toList(growable: false);
+      // The scanner emits five section records for these three named blocks;
+      // validate every matching record rather than assuming one record per label.
+      expect(decemberJanuarySections, hasLength(5));
+      for (final section in decemberJanuarySections) {
+        // The MRI block includes a separately dated first-half December
+        // section (1–15 December); the remaining blocks use the worksheet's
+        // 16 December–15 January period. Respect each explicit heading.
+        final isFirstHalfDecember = section.title.contains('1ธันวาคม 2569') ||
+            section.title.contains('1 ธันวาคม 2569');
+        expect(
+          section.startDate,
+          isFirstHalfDecember
+              ? DateTime(2026, 12, 1)
+              : DateTime(2026, 12, 16),
+          reason: section.title,
+        );
+        expect(
+          section.endDate,
+          isFirstHalfDecember
+              ? DateTime(2026, 12, 15)
+              : DateTime(2027, 1, 15),
+          reason: section.title,
+        );
+      }
+
       expect(usClinic.hasBlockingDateAnomalies, isTrue);
       expect(
         usClinic.dateAnomalies.any((anomaly) => anomaly.code == 'missing_dates'),
