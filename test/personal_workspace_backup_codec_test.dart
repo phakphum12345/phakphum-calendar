@@ -86,6 +86,29 @@ void main() {
     );
   });
 
+  test('rejects non-canonical employee and template IDs', () {
+    expect(
+      () => codec.encode(
+        ownerNamespace: 'guest:local',
+        exportedAtUtc: exportedAt,
+        scheduleArtifactJson: scheduleJson(),
+        employees: [employee(' emp-1 ')],
+        shiftTemplates: const [],
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => codec.encode(
+        ownerNamespace: 'guest:local',
+        exportedAtUtc: exportedAt,
+        scheduleArtifactJson: scheduleJson(),
+        employees: const [],
+        shiftTemplates: [template(' tpl-1 ')],
+      ),
+      throwsFormatException,
+    );
+  });
+
   test('rejects tampered section payload', () {
     final root = jsonDecode(encode()) as Map<String, Object?>;
     final sections = root['sections'] as List<Object?>;

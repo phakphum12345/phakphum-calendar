@@ -168,8 +168,10 @@ class PersonalWorkspaceBackupCodec {
   void _requireUniqueIds(Iterable<String> ids, String kind) {
     final seen = <String>{};
     for (final id in ids) {
-      if (id.trim().isEmpty || !seen.add(id)) {
-        throw FormatException('Every $kind must have a unique non-empty ID.');
+      if (id.trim().isEmpty || id != id.trim() || !seen.add(id)) {
+        throw FormatException(
+          'Every $kind must have a unique, canonical non-empty ID without surrounding whitespace.',
+        );
       }
     }
   }
