@@ -1,3 +1,16 @@
+## Live closeout checkpoint — 2027-01-02 (main @ ac646f7c2b4d3029144df6bd02bcd5c36212651c)
+
+- Verified latest `main` HEAD: `ac646f7c2b4d3029144df6bd02bcd5c36212651c`. Its parent is PR #529 merge commit `7ff2092535ca2f907b5544465d2ae9cba7e7d3a5`; the canonical DISKPATH maintainer refresh is the current tree head.
+- PR #526 merged as `e567c7eddc0f66218a4dd9d64c5a8f4aa4b517c6` after all observed exact-head workflows passed on `bb19fa35d56b7362f9c29502ec87d25a489216bf`. It adds regression coverage that changed source dates cannot inherit prior reviewer decisions and semantic changes at a stable coordinate require reconfirmation.
+- PR #529 merged as `7ff2092535ca2f907b5544465d2ae9cba7e7d3a5` after all observed exact-head workflows passed on `12efadbae77c7a5b1e54a1b087893645baa2599c`. It adds fail-closed mock-provider tests for update/delete when the managed Google event identity changes after preview; the provider mutation is not sent.
+- PR #530 is open against current main, exact head `904865c17fa7e404d41976e64b766c6c6dbddc1b`. It extends guest import E2E to recreate the app/dependency graph between first commit and unchanged repeat import, requiring durable source identity/Journal recovery and explicit duplicate rejection. Exact-head CI is running; no pass or merge is claimed.
+- PR #517 remains Draft and intentionally unmerged. Its exact-head CI passed, but the available redacted workbook does not establish the correctness of the original owner's US Clinic B56 heading. Keep the source period, missing-date anomaly and I59/I60/I61 coordinates unchanged unless the original unredacted workbook or owner-confirmed extract resolves them.
+- The open implementation PR inventory is #517 (Draft/source-evidence hold) and #530 (CI running). Parent acceptance issues remain open; implementation slices do not close them.
+- Post-merge CI is a separate evidence class. Some workflows triggered by the #526 merge were cancelled as later main updates were processed, and the current canonical DISKPATH refresh has no associated push workflow runs in the retrieved run list. Do not claim complete post-merge green until the current main SHA has a complete terminal-success workflow set.
+- Continue distinguishing exact-head CI, post-merge main validation, installed-app acceptance, live Google provider acceptance, owner-source acceptance and production deployment. In particular, mock Google tests do not prove authorized OAuth/provider write/read-back, and Flutter widget E2E does not prove installed-device/browser acceptance.
+
+> Historical checkpoints below are retained for audit only and must not override this live checkpoint.
+
 ## Live closeout checkpoint — 2027-01-01 (supersedes stale 2026-12-31 snapshot)
 
 - Verified `main` at the start of this checkpoint: `8b0c7fa4bd2ab25385041df009c1ebe4778465c6`. PR #518 merged as `211a602a51c3936cd3c1db85505c8b5c6af4b2dd`; PR #519 merged as `7310e41458e2f1174a7ba0b4ea891add9cfd20ff`; the subsequent canonical DISKPATH maintainer refresh produced `8b0c7fa...`.
