@@ -5838,8 +5838,8 @@
     },
     {
       "path": "test/google_calendar_sync_gateway_test.dart",
-      "size": 20332,
-      "sha256": "e9b75c20d4452c89b0c9967cb5357fbefe247c3c5ca4649d2bed0c8458aae7da"
+      "size": 23206,
+      "sha256": "444bae8bf85c82125a5f2f37e1ede060b8ed5abc7ed78961770a22fa64490109"
     },
     {
       "path": "test/google_calendar_sync_gateway_timeout_test.dart",
@@ -6328,8 +6328,8 @@
     },
     {
       "path": "test/roster_revision_diff_service_test.dart",
-      "size": 4307,
-      "sha256": "9bfff41779debaafb24b727c800951fe4eec8dbaa3ac57560d480ee01af9018e"
+      "size": 7831,
+      "sha256": "55fa32b45d7f41cb6d6420de0ad5da8a9e0a967728bd918832e35dc346df9942"
     },
     {
       "path": "test/roster_revision_service_test.dart",

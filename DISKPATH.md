@@ -1195,7 +1195,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/full_source_roster_workbook_test.dart` | 25574 | `85e2f22e0aa8b8929e0221f33c98070e4815e03a52d0ace77670df13f86bf819` |
 | `test/google_api_client_test.dart` | 3377 | `fa33b2fad6558d99cf32df244622b11f24e9d552b15e6e35dc0a66a4271e5d83` |
 | `test/google_auth_service_test.dart` | 5245 | `dd6e11a1737a4d5ee1c4893210a697533bc4a068947e8587aec6a6d4662ccfd4` |
-| `test/google_calendar_sync_gateway_test.dart` | 20332 | `e9b75c20d4452c89b0c9967cb5357fbefe247c3c5ca4649d2bed0c8458aae7da` |
+| `test/google_calendar_sync_gateway_test.dart` | 23206 | `444bae8bf85c82125a5f2f37e1ede060b8ed5abc7ed78961770a22fa64490109` |
 | `test/google_calendar_sync_gateway_timeout_test.dart` | 5894 | `f309978ee52e2afde0f0ded53f809777c75f4f104efab2bf5a24479364f74cdd` |
 | `test/google_calendar_workflow_integration_test.dart` | 23903 | `b6bcba61b404411205d7fcc95ab1982a7a64d8e968acbc51578790e1c6f03355` |
 | `test/google_employee_sync_service_test.dart` | 3691 | `266b6dd3b9a7e72df07735dd1bd9f47da626798b51292f5eb63e25c1e514d98f` |
@@ -1293,7 +1293,7 @@ This manifest is documentation/evidence only. It does not define runtime authori
 | `test/roster_period_heading_after_date_row_test.dart` | 4366 | `84b42c48361dfcbcdaa732f95f24f175a7e0de675cf299e1c16896f3cd02bbab` |
 | `test/roster_reference_comparison_test.dart` | 1607 | `d16ca98671685e19099f51a87e4cc023dae166057b3aa436ba5991a040749cc1` |
 | `test/roster_region_discovery_test.dart` | 5704 | `5d83bbc9f7512c8ec3754a579663b6248e99ac69249b9281714c4231ef6cf13b` |
-| `test/roster_revision_diff_service_test.dart` | 4307 | `9bfff41779debaafb24b727c800951fe4eec8dbaa3ac57560d480ee01af9018e` |
+| `test/roster_revision_diff_service_test.dart` | 7831 | `55fa32b45d7f41cb6d6420de0ad5da8a9e0a967728bd918832e35dc346df9942` |
 | `test/roster_revision_service_test.dart` | 3656 | `626890606153330b3bca7e548d334c2cbdda278772b1b8ee7dfeb4077d240bbd` |
 | `test/roster_source_identity_test.dart` | 7754 | `1317a1f1f73aebc079e6100f60c40cb0baf53ac28ef9cf828e4056c3174a426d` |
 | `test/roster_source_location_test.dart` | 3241 | `93d570f94ba12a640374461661d3966a79bd3309df3a249c730f8ea8ce191262` |
